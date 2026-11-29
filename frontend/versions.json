@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.53",
+      "date": "2026-11-29",
+      "name": "Colour checker setup window keeps refreshing after it is reopened, and Files...",
+      "published": true,
+      "summary": "Colour checker setup window keeps refreshing after it is reopened, and Files shows what it costs when colours share a head.",
+      "changes": [
+        "Colour checker setup window keeps refreshing after it is reopened, and Files shows what it costs when colours share a head"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.52",
       "date": "2026-11-27",
       "name": "Find the colour checker's setup from the Filament toolbar, the search bar and...",
