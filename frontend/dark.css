@@ -174,6 +174,11 @@ html[data-theme="dark"] :is(.accent-swatch, .bp-dot, .bp-swatch, .chip, .cm-dot,
   box-shadow: 0 0 0 1px rgba(200, 215, 235, .45);
 }
 
+/* Colours on the U1's heads (Files): the head cards and the filament rows are pale tiles in the light theme, which left light text on pale grey. */
+html[data-theme="dark"] :is(.cm-headcard, .cm-row) { background: var(--raised); border-color: var(--edge); }
+html[data-theme="dark"] .cm-headcard.is-idle .cm-dot { background: repeating-linear-gradient(45deg, rgba(200, 215, 235, .18) 0 4px, transparent 4px 8px); }
+html[data-theme="dark"] .cm-swatch.is-empty { background: repeating-linear-gradient(45deg, rgba(200, 215, 235, .22) 0 3px, transparent 3px 6px); }
+
 /* ---- charts and gauges on the dark cards: light grid lines and labels ---- */
 html[data-theme="dark"] :is(.fh-grid, .tc-grid, .rs-track, .g-track, .lp-track) { stroke: rgba(200, 215, 235, .14); }
 html[data-theme="dark"] .fh-hit.is-on { fill: rgba(200, 215, 235, .06); }
