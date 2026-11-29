@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.55",
+      "date": "2026-11-29",
+      "name": "Files opens on your projects from every slicer, and Open sets them up for the U1",
+      "published": true,
+      "summary": "Files opens on your projects from every slicer, and Open sets them up for the U1.",
+      "changes": [
+        "Files opens on your projects from every slicer, and Open sets them up for the U1"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.54",
       "date": "2026-11-29",
       "name": "The colours panel in Files is readable in dark mode",
