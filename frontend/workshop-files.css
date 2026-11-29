@@ -143,6 +143,8 @@
 .cm-fit.is-near::before { background: var(--warn); }
 .cm-fit.is-far { color: var(--warn-text); }
 .cm-fit.is-far::before { background: var(--bad); }
+.cm-merges { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.cm-merges .cm-fit { grid-column: auto; }
 .cm-warn { margin: 0; padding: 8px 12px; border-radius: 12px; font-size: 13px; color: var(--warn-text); background: color-mix(in oklch, var(--warn) 16%, transparent); }
 .cm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .cm-status { margin: 0; font-size: 13px; min-height: 1em; }

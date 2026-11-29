@@ -170,7 +170,7 @@ Preview parts, `frontend/slicer*.js`; "The Slicer" below). The first Files › S
   `compact_vertices` (regex on the XML, never a re-serialise) drops vertices no triangle uses; `project_plates.engine_input` applies it to the
   temporary engine copy of every 3MF, plate or direct, and leaves the library file and untouched meshes byte for byte as they were.
 - `colour_map.py`: which filaments a 3MF uses (objects, parts, paint, height ranges) and a head for each; writes a copy using at most
-  four. Paint codec per OrcaSlicer's TriangleSelector.
+  four. Paint codec per OrcaSlicer's TriangleSelector. **Sharing a head (COLOUR.6, 29 November 2026):** `describe` gives each head a `merged` list (the used filaments that print in the head's colour, each with `distance` and `level` close, near or far by `CLOSE` and `FAR`) and one whole sentence per merged colour in the warnings (`merge_says`); the head prints the colour painted most. `GET /api/colours/plan` adds `distances` (used colours, at most 32), `bands` and `over` (`over_heads`), and the Files panel (`renderColours`, workshop-part4.js) works the cost lines out again after every pick from them, with no new request. Not built: splitting a model into jobs of four colours, pausing for a hand swap. `tools/colour-plan-check.js` (`tests/test_colour_plan_browser.py`) uploads the five-colour test project and checks the lines at 1366 and 390 px.
 - Slicer keyboard (`slicer-prepare.js` `onKey`): single keys act only while the stage has focus and no field or sheet is open; Escape closes the sheet, the
   engine card and the why card first; arrows alone orbit. Never rebuild mesh buffers to select another object. Edits mark the Preview stale; a stale
   reply can't accept a new slice.

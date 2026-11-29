@@ -380,6 +380,10 @@ def _colour_plan(name, demo=False):
     info["fit"] = colour_map.head_fit(info["filaments"], loaded) if loaded else None
     info["loaded"] = loaded
     info["heads"] = colour_map.HEADS
+    # What sharing a head costs: the panel works it out again after every change from these (no new request).
+    info["distances"] = colour_map.colour_distances(info["filaments"])
+    info["bands"] = {"close": colour_map.CLOSE, "far": colour_map.FAR}
+    info["over"] = colour_map.over_heads(info["filaments"])
     return info
 
 
