@@ -212,7 +212,7 @@ const Plugins = (() => {
     const dlg = $('plugin-pane');
     if (dlg) {
       $('plugin-pane-close').addEventListener('click', () => closePane());
-      dlg.addEventListener('close', () => closePane());
+      dlg.addEventListener('close', () => { if (!dlg.open) closePane(); });
     }
     window.addEventListener('message', onMessage);
     window.addEventListener('pagehide', () => { try { localStorage.removeItem(OPEN_KEY); } catch (_) {} });

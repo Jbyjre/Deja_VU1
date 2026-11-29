@@ -106,6 +106,7 @@
     else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); $('pl-full').click(); }
   });
   dialog.addEventListener('close', () => {
+    if (dialog.open) return;                                                            // opened again before this late event: leave the new video alone
     stopFrames();
     video.pause();
     video.removeAttribute('src');

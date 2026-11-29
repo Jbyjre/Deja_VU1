@@ -65,6 +65,7 @@ function noteModules(body) {
   modGate.at = Date.now();
   syncModuleBodies();
   syncSettingSwitches();
+  document.dispatchEvent(new Event('dv-modules'));
 }
 
 /* The few features that are ordinary settings (the camera, time-lapses, continue on another
