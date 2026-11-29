@@ -43,6 +43,7 @@ import model_maker
 import modules
 import notifications
 import orca_import
+import project_index
 import os
 import photo_studio
 import print_gate
@@ -225,6 +226,7 @@ _APP_ROUTES = {
     "/api/plugins/pane": (None, lambda q: plugins.pane(_q(q, "id"))),
     "/api/models/inbox": ("file_library", lambda q: model_inbox.status()),
     "/api/import/orca": ("file_library", lambda q: orca_import.public()),
+    "/api/projects": ("file_library", lambda q: project_index.listing()),
     # The camera's frozen-stream watchdog is about the camera relay, not
     # printer figures: it stays readable while a printer's link is down,
     # like the stream itself, which is when a frozen picture matters most.

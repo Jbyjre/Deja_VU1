@@ -44,6 +44,7 @@ import model_inbox
 import photo_studio
 import memory
 import orca_import
+import project_index
 import readiness
 import selfcheck
 import sandbox
@@ -63,7 +64,7 @@ import tester_study
 import watch_only
 import wled_bridge
 from app_part1 import (  # noqa: F401
-    PORT, _CONTROL_ACTIONS, _QUEUE_ACTIONS, _q, _restart_soon,
+    PORT, _CONTROL_ACTIONS, _QUEUE_ACTIONS, _loaded_heads, _q, _restart_soon,
 )
 
 # app.py hands these over right after it defines them (they stay there because they read settings that tests and
@@ -250,6 +251,34 @@ class PostRoutes:
             if self._module_blocked("file_library"):
                 return None
             return self._send_json(orca_import.import_projects(self._read_json_body().get("ids")))
+        if route == "/api/projects/open":
+            if self._module_blocked("file_library"):
+                return None
+            body = self._read_json_body()
+            demo = bool(body.get("demo"))
+            result = project_index.open_project(body.get("key"), body.get("plan"), _loaded_heads(demo),
+                                                again=bool(body.get("again")), convert=modules.is_enabled("converter"))
+            if result["converted"]:
+                tester.note_convert(result["original"], result["report"])
+            elif result["problem"]:
+                tester.note_convert(result["name"], None, error=result["problem"].get("error"))
+            return self._send_json(result)
+        if route == "/api/projects/settings":
+            if self._module_blocked("file_library"):
+                return None
+            body = self._read_json_body()
+            # It decides whether this computer's slicer folders are read, so only a browser on this computer may.
+            if not self._this_computer():
+                return self._send_json({"error": "Change this on the computer that runs Deja Vu1"}, status=403)
+            return self._send_json(project_index.set_slicers(body.get("slicers")))
+        if route == "/api/projects/reveal":
+            if self._module_blocked("file_library"):
+                return None
+            body = self._read_json_body()
+            # It starts a program on this computer, so only a browser on this computer may ask.
+            if not self._this_computer():
+                return self._send_json({"error": "Open it on the computer that runs Deja Vu1"}, status=403)
+            return self._send_json(project_index.reveal(body.get("key"), body.get("how")))
         if route == "/api/import/orca/profile":
             if self._module_blocked("auto_print"):
                 return None

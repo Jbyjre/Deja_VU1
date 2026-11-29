@@ -17,6 +17,7 @@ import live_feed
 import mock_moonraker
 import model_inbox
 import modules
+import project_index
 import pairing
 import print_record
 import printer_control
@@ -145,6 +146,14 @@ class GetRoutes:
             data = file_library.thumbnail(_q(query, "name"))
             if not data:
                 return self._send_json({"error": "No thumbnail for this file"}, status=404)
+            return self._send_bytes(data, "image/png", cache=True)
+
+        if route == "/api/projects/thumb":
+            if self._module_blocked("file_library"):
+                return None
+            data = project_index.thumbnail(_q(query, "key"))
+            if not data:
+                return self._send_json({"error": "No picture for this project"}, status=404)
             return self._send_bytes(data, "image/png", cache=True)
 
         if route == "/api/files/raw":
