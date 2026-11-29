@@ -166,5 +166,27 @@ class TestPageWiring(unittest.TestCase):
             self.assertNotIn("setInterval(", body, helper)
 
 
+class TestDialogCloseHandlers(unittest.TestCase):
+    """A dialog's close event is delivered as a queued task, so it can arrive after the dialog was opened again.
+    A handler that stops a timer, a video or a plugin must ignore a late event, or it stops the new window's work
+    (the colour checker's setup window stopped refreshing and Turn it on stayed on "Turning on...", 29 November 2026)."""
+
+    RECORDERS = {"tester.js", "tester-study.js"}        # they only write down that a dialog closed; they stop nothing
+
+    def test_a_close_handler_that_stops_work_ignores_a_late_event(self):
+        seen = 0
+        for name in sorted(os.listdir(FRONTEND)):
+            if not name.endswith(".js") or name in self.RECORDERS:
+                continue
+            with open(os.path.join(FRONTEND, name), encoding="utf-8") as handle:
+                src = handle.read()
+            for found in re.finditer(r"addEventListener\(\s*'close'\s*,", src):
+                seen += 1
+                handler = src[found.start():found.start() + 420]
+                self.assertTrue(re.search(r"\.open\b|\[open\]", handler),
+                                "%s: a close handler must check that the dialog is still closed (dialog.open)" % name)
+        self.assertGreaterEqual(seen, 7)                  # the scan found the dialogs it is meant to guard
+
+
 if __name__ == "__main__":
     unittest.main()

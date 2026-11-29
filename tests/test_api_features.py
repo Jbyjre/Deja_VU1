@@ -226,6 +226,24 @@ class TestFilesAndConversion(FeatureAPI):
         self.assertNotIn("model", body["report"]["plates"])
 
 
+class TestColourPlanRoute(FeatureAPI):
+    """GET /api/colours/plan carries what the Files panel needs to say what sharing a head costs (COLOUR.6)."""
+
+    def test_the_plan_has_the_distances_the_bands_and_the_over_note(self):
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from test_colour_map import five_colour_project
+        status, entry = self.request("/api/files/upload?name=five%20colours.3mf", raw=five_colour_project())
+        self.assertEqual(status, 200, entry)
+        status, plan = self.request("/api/colours/plan?name=five%20colours.3mf")
+        self.assertEqual(status, 200)
+        self.assertEqual(plan["over"], {"used": 5, "heads": 4, "over": 1})
+        self.assertEqual(plan["bands"], {"close": 0.08, "far": 0.18})
+        self.assertEqual(sorted(plan["distances"]), ["1", "2", "3", "4", "5"])      # used colours only: filament 6 is an empty slot
+        self.assertAlmostEqual(plan["distances"]["3"]["4"], plan["distances"]["4"]["3"], places=6)
+        self.assertEqual(plan["suggested"][2], plan["suggested"][3])                   # the pair the distances call "near"
+        self.assertEqual(sorted(plan["distances"]["3"]), ["1", "2", "4", "5"])
+
+
 class TestAutomationDemoPath(FeatureAPI):
     """The pitch moment: build a rule, trigger it, watch it fire."""
 

@@ -598,7 +598,14 @@ const ColourSetup = (() => {
 
   function bind() {
     const dialog = $('colour-setup');
-    dialog.addEventListener('close', () => { clearInterval(st.timer); st.timer = null; document.body.classList.remove('has-glass-dialog'); });
+    /* A dialog's close event arrives as a queued task, so it can land after the window was opened again: that late event must not
+       stop the new window's refresh (the window then never redrew, and Turn it on stayed on "Turning on…"). */
+    dialog.addEventListener('close', () => {
+      if (dialog.open) return;
+      clearInterval(st.timer);
+      st.timer = null;
+      document.body.classList.remove('has-glass-dialog');
+    });
     $('colour-setup-close').addEventListener('click', () => dialog.close());
     ['cs-ssid', 'cs-pass', 'cs-address-typed', 'cs-code'].forEach(id => $(id).addEventListener('input', renderPreview));
     $('cs-addresses').addEventListener('change', renderPreview);
@@ -659,6 +666,8 @@ const ColourSetup = (() => {
     if (button && !button.dataset.bound) { button.dataset.bound = '1'; button.addEventListener('click', () => open(button)); }
   }
   document.addEventListener('DOMContentLoaded', bindCard);
+  // The page has just read the module list again (Turn it on, or a switch flipped on another device): look at the sensors now.
+  document.addEventListener('dv-modules', () => { if ($('colour-setup') && $('colour-setup').open) refresh(); });
   // Any control marked data-colour-setup (the Optional extras row) opens the window.
   document.addEventListener('click', e => { const button = e.target.closest && e.target.closest('[data-colour-setup]'); if (button) open(button); });
 

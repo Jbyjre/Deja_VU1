@@ -420,8 +420,20 @@ async function renderColours(entry) {
       }
       return heads;
     };
+    // What sharing a head costs (COLOUR.6): how far each colour is from the one its head prints, by the server's distances and bands.
+    const levelOf = d => (d <= data.bands.close ? 'close' : d <= data.bands.far ? 'near' : 'far');
+    const mergeSays = {
+      close: (f, lead) => `Filament ${f.n} (${f.name}) will print as filament ${lead.n} (${lead.name}): a barely visible difference.`,
+      near: (f, lead) => `Filament ${f.n} (${f.name}) will print as filament ${lead.n} (${lead.name}): a visible difference.`,
+      far: (f, lead) => `Filament ${f.n} (${f.name}) will print as filament ${lead.n} (${lead.name}): a big difference.`,
+    };
+    const mergesOf = heads => (!data.distances || !data.bands ? [] : heads.flatMap(x => (x.lead && x.lead.used ? x.members.filter(f => f.used && f !== x.lead).map(f => {
+      const d = (data.distances[String(f.n)] || {})[String(x.lead.n)];
+      return d == null ? null : { level: levelOf(d), say: mergeSays[levelOf(d)](f, x.lead) };
+    }).filter(Boolean) : [])));
     const draw = () => {
       const heads = headsOf();
+      const merges = mergesOf(heads);
       const mixed = heads.filter(x => new Set(x.members.map(f => (f.type || 'PLA').split(/[\s+-]/)[0])).size > 1);
       const missing = fil.filter((f, i) => f.used && plan[i] == null);
       host.innerHTML = `
@@ -439,6 +451,8 @@ async function renderColours(entry) {
               ${data.loaded && data.loaded[x.h] && data.loaded[x.h].colour ? `<span class="cm-loaded" title="Loaded in the printer now">${swatch(data.loaded[x.h].colour, '')}${data.loaded[x.h].source === 'sensor' ? `<span>measured</span>` : `<span>loaded</span>`}</span>` : ''}
             </li>`).join('')}
           </ol>
+          ${data.over ? `<p class="cm-sub cm-over">${data.over.used} colours are used and the U1 has ${data.over.heads} heads, so some colours share a head.</p>` : ''}
+          ${merges.length ? `<ul class="cm-merges" aria-label="What changes when colours share a head">${merges.map(m => `<li class="cm-fit is-${esc(m.level)}"><span>${esc(m.say)}</span></li>`).join('')}</ul>` : ''}
           <div class="cm-rows" role="list">
             ${fil.map((f, i) => `<div class="cm-row${f.used ? '' : ' is-unused'}" role="listitem">
               ${swatch(f.colour, f.name)}
