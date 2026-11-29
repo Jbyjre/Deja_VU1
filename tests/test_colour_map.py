@@ -158,6 +158,66 @@ class TestReadAndSuggest(unittest.TestCase):
             colour_map.check_plan(info["filaments"], [0, 1, 2, 3, 4, None])
 
 
+def _fil(n, colour, name, used=True, painted=0, kind="PLA"):
+    return {"n": n, "colour": colour, "name": name, "used": used, "painted": painted, "type": kind}
+
+
+class TestWhatSharingAHeadCosts(unittest.TestCase):
+    """COLOUR.6: when colours share a head, say how different the colour that changes looks, in words."""
+
+    def test_the_level_follows_the_bands(self):
+        self.assertEqual(colour_map.merge_level(0.0), "close")
+        self.assertEqual(colour_map.merge_level(colour_map.CLOSE), "close")
+        self.assertEqual(colour_map.merge_level(colour_map.CLOSE + 0.001), "near")
+        self.assertEqual(colour_map.merge_level(colour_map.FAR), "near")
+        self.assertEqual(colour_map.merge_level(colour_map.FAR + 0.001), "far")
+
+    def test_a_shared_head_says_what_it_costs(self):
+        fil = colour_map.read(five_colour_project())["filaments"]
+        heads, warnings = colour_map.describe(fil, colour_map.suggest(fil))
+        shared = [h for h in heads if h["merged"]]
+        self.assertEqual(len(shared), 1)                      # blue and navy are the only pair that had to share
+        m = shared[0]["merged"][0]
+        self.assertEqual((m["n"], m["level"]), (4, "near"))
+        self.assertAlmostEqual(m["distance"], colour_map.distance(fil[3]["colour"], fil[2]["colour"]), places=3)
+        self.assertIn("Filament 4 (dark blue) will print as filament 3 (dark blue): a visible difference.", warnings)
+
+    def test_each_level_has_its_own_whole_sentence(self):
+        fil = [_fil(1, "#FF0000", "red", painted=9), _fil(2, "#FE0000", "red two"), _fil(3, "#0000FF", "blue")]
+        heads, warnings = colour_map.describe(fil, [0, 0, 0])
+        self.assertEqual([m["level"] for m in heads[0]["merged"]], ["close", "far"])
+        self.assertIn("Filament 2 (red two) will print as filament 1 (red): a barely visible difference.", warnings)
+        self.assertIn("Filament 3 (blue) will print as filament 1 (red): a big difference.", warnings)
+
+    def test_the_head_prints_the_colour_painted_most(self):
+        fil = [_fil(1, "#FFFFFF", "white", painted=1), _fil(2, "#E02020", "red", painted=10)]
+        heads, warnings = colour_map.describe(fil, [0, 0])
+        self.assertEqual(heads[0]["name"], "red")
+        self.assertEqual([m["n"] for m in heads[0]["merged"]], [1])
+        self.assertIn("Filament 1 (white) will print as filament 2 (red): a big difference.", warnings)
+
+    def test_a_head_of_its_own_and_an_unused_filament_cost_nothing(self):
+        fil = [_fil(1, "#FF0000", "red"), _fil(2, "#00FF00", "green"), _fil(3, "#0000FF", "blue", used=False)]
+        heads, warnings = colour_map.describe(fil, [0, 1, 1])      # the unused one shares head 2 but prints nothing
+        self.assertEqual([h["merged"] for h in heads], [[], []])
+        self.assertFalse([w for w in warnings if "will print as" in w])
+
+    def test_the_distance_table_is_for_used_colours_and_symmetric(self):
+        fil = [_fil(1, "#FF0000", "red"), _fil(2, "#0000FF", "blue"), _fil(3, "#00FF00", "green", used=False)]
+        table = colour_map.colour_distances(fil)
+        self.assertEqual(sorted(table), ["1", "2"])
+        self.assertEqual(table["1"], {"2": table["2"]["1"]})
+        self.assertAlmostEqual(table["1"]["2"], colour_map.distance("#FF0000", "#0000FF"), places=3)
+        self.assertEqual(colour_map.colour_distances([_fil(i, "#808080", "g%d" % i) for i in range(1, 40)], limit=5).keys(),
+                         {"1", "2", "3", "4", "5"})
+
+    def test_more_colours_than_heads_is_said_with_the_numbers(self):
+        five = colour_map.read(five_colour_project())["filaments"]
+        self.assertEqual(colour_map.over_heads(five), {"used": 5, "heads": 4, "over": 1})
+        self.assertIsNone(colour_map.over_heads(colour_map.read(five_colour_project(extra_unused=False))["filaments"][:4]))
+        self.assertIsNone(colour_map.over_heads([_fil(1, "#FF0000", "red")]))
+
+
 class TestHowWellAHeadFits(unittest.TestCase):
     """COLOUR.1: how close each loaded head is to a colour, in bands, and whose colour it was."""
 

@@ -63,7 +63,7 @@ window.Replay = (() => {
     </div>`;
     document.body.appendChild(dialog);
     dialog.querySelector('[data-close]').addEventListener('click', close);
-    dialog.addEventListener('close', stopped);
+    dialog.addEventListener('close', () => { if (!dialog.open) stopped(); });
     dialog.addEventListener('cancel', () => stopped());
     $('replay-scrub').addEventListener('input', e => { pause(); go(+e.target.value); });
     $('replay-play').addEventListener('click', () => (st.timer ? pause() : play()));

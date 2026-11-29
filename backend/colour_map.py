@@ -552,8 +552,46 @@ def check_plan(filaments, plan, heads=HEADS):
     return out
 
 
+def merge_level(gap):
+    """How a colour that has to share a head looks next to the head's own: close, near or far (the bands above)."""
+    return "close" if gap <= CLOSE else "near" if gap <= FAR else "far"
+
+
+# One whole sentence per level, so a translation never has to join pieces.
+_MERGE_SAYS = {
+    "close": "Filament {n} ({name}) will print as filament {lead_n} ({lead}): a barely visible difference.",
+    "near": "Filament {n} ({name}) will print as filament {lead_n} ({lead}): a visible difference.",
+    "far": "Filament {n} ({name}) will print as filament {lead_n} ({lead}): a big difference.",
+}
+
+
+def merge_says(level, n, name, lead_n, lead):
+    return _MERGE_SAYS[level].format(n=n, name=name, lead_n=lead_n, lead=lead)
+
+
+def colour_distances(filaments, limit=32):
+    """
+    How far apart each pair of colours the model uses looks, {"1": {"2": 0.07, ...}, ...} by filament number, so a
+    screen can say what sharing a head costs after every change without asking again. Only used filaments, at most
+    `limit` of them (a project with more says nothing rather than a table nobody reads).
+    """
+    used = [f for f in filaments if f.get("used")][:limit]
+    return {str(a["n"]): {str(b["n"]): round(distance(a.get("colour"), b.get("colour")), 3)
+                          for b in used if b is not a} for a in used}
+
+
+def over_heads(filaments, heads=HEADS):
+    """{"used", "heads", "over"} when the model uses more colours than the printer has heads, else None."""
+    used = sum(1 for f in filaments if f.get("used"))
+    return {"used": used, "heads": heads, "over": used - heads} if used > heads else None
+
+
 def describe(filaments, plan):
-    """What each head gets: [{"head", "colour", "name", "type", "from": [n...]}], plus warnings."""
+    """
+    What each head gets: [{"head", "colour", "name", "type", "from": [n...], "merged": [...]}], plus warnings.
+    "merged" lists the used filaments that print in the head's colour instead of their own, each with how far
+    apart the two colours look ("distance", and "level": close, near or far).
+    """
     heads, warnings = {}, []
     for f, h in zip(filaments, plan):
         if h is None:
@@ -563,8 +601,15 @@ def describe(filaments, plan):
     for h in sorted(heads):
         group = heads[h]
         lead = max(group, key=lambda f: (f.get("used"), f.get("painted", 0), -f["n"]))
+        merged = []
+        for f in group:
+            if f is lead or not f.get("used"):
+                continue
+            gap = distance(f.get("colour"), lead.get("colour"))
+            merged.append({"n": f["n"], "name": f.get("name"), "colour": f.get("colour"), "distance": round(gap, 3),
+                           "level": merge_level(gap)})
         out.append({"head": h, "toolhead": f"T{h}", "colour": lead.get("colour"), "name": lead.get("name"),
-                    "type": lead.get("type"), "from": [f["n"] for f in group]})
+                    "type": lead.get("type"), "from": [f["n"] for f in group], "merged": merged})
         mats = sorted({_material(f) for f in group})
         if len(mats) > 1:
             warnings.append(f"Head {h + 1} gets different materials ({', '.join(mats)}). They need different "
@@ -573,6 +618,8 @@ def describe(filaments, plan):
             names = ", ".join(f"{f['n']} ({f['name']})" for f in group)
             warnings.append(f"Head {h + 1} prints filaments {names} in one colour: {lead.get('name')}, "
                             "the one painted most")
+        for m in merged:
+            warnings.append(merge_says(m["level"], m["n"], m["name"], lead["n"], lead.get("name")))
     return out, warnings
 
 
