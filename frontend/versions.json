@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.56",
+      "date": "2026-11-29",
+      "name": "Settings lists everything that can leave your computer, and a test keeps the...",
+      "published": true,
+      "summary": "Settings lists everything that can leave your computer, and a test keeps the list true.",
+      "changes": [
+        "Settings lists everything that can leave your computer, and a test keeps the list true"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.55",
       "date": "2026-11-29",
       "name": "Files opens on your projects from every slicer, and Open sets them up for the U1",
