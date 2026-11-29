@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A security problem
+    url: https://github.com/Jbyjre/Deja_VU1/security/advisories/new
+    about: Please report these privately. Do not open a public issue.
+  - name: Getting started and first connection
+    url: https://github.com/Jbyjre/Deja_VU1/blob/main/docs/first-connection.md
+    about: Steps for connecting a U1, and what to check when it does not connect.

@@ -119,6 +119,11 @@ API endpoints
   GET  /api/import/orca              presets and recent projects found in Orca on this computer
   POST /api/import/orca/projects     {"ids"} copy recent projects into Files
   POST /api/import/orca/profile      {"name", "machine", "process", "filaments"} a profile from your presets
+  GET  /api/projects                 every project Files can open: the library and every slicer's recent projects, newest first
+  GET  /api/projects/thumb           ?key=file:<name>|slicer:<id> the picture a project carries for its first plate
+  POST /api/projects/open            {"key", "plan"?, "again"?} bring a project in and set it up for the U1 by itself
+  POST /api/projects/reveal          {"key", "how": "open"|"show"} open it with this computer's .3mf program, or show its folder
+  POST /api/projects/settings        {"slicers": true|false} may Files list the projects in your slicers (asked once; this computer only)
   GET  /api/tester/status            Tester mode: days used, actions, errors and slow spots recorded so far (module "tester")
   GET  /api/tester/report.html       the tester report as one readable page (?theme=light|dark)
   GET  /api/tester/report.zip        the report as deja-vu1-tester-report-YYYY-MM-DD.zip to attach to a forum message
@@ -344,6 +349,7 @@ import print_preview
 import insights
 import memory
 import orca_import
+import project_index
 import readiness
 import selfcheck
 import print_queue

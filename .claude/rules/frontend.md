@@ -22,10 +22,10 @@ mode at least as good as light. Cards stay only where a small, self-contained ta
   `workshop.js` → `player.js` → `studio.js` → `layer-stack.js` →
   `farm-part1.js` → `farm-part2.js` → `farm.js` → `guide.js` → `launchpad.js` → `phone.js` → `explain.js` → `versions.js` → `finder.js`
   → `desk.js` → `telemetry.js` → `printer-page.js` → `printer-extras.js` → `colour-bridge.js` → `colour-setup.js` → `logbook.js` → `errorhelp.js` →
-  `insights.js` → `prints.js` → `printroom.js` → `gcode-view.js` → `slicer-cut.js` → `slicer-model.js` → `slicer-scene.js` → `slicer-ui.js` → `slicer-prepare.js` → `slicer-cutui.js` → `slicer-keys.js` → `slicer-settings.js` → `slicer-filament.js` → `slicer-sets.js` → `slicer-help.js` → `slicer-sheet.js` → `slicer-path.js` → `slicer-preview.js` → `slicer.js` →
+  `insights.js` → `projects.js` → `prints.js` → `printroom.js` → `gcode-view.js` → `slicer-cut.js` → `slicer-model.js` → `slicer-scene.js` → `slicer-ui.js` → `slicer-prepare.js` → `slicer-cutui.js` → `slicer-keys.js` → `slicer-settings.js` → `slicer-filament.js` → `slicer-sets.js` → `slicer-help.js` → `slicer-sheet.js` → `slicer-path.js` → `slicer-preview.js` → `slicer.js` →
   `backup.js` → `maker.js` → `assistant-part1.js` → `assistant-part2.js` → `assistant.js` → `panes.js` → `deck.js` → `cockpit.js` → `overview.js` → `settings.js` → `strip.js` → `text.js` → `pagebar.js` → `activity.js` → `rail.js` → `intro.js`. The arcade loads on demand (`loadGames()`). `tester.js` loads
   right after the app parts (it wraps `fetch`, `toast` and `syncModuleBodies`, which they define).
-- CSS: `style.css` → `style-games.css` → `style-layout.css` → `workshop.css` → `workshop-files.css` → `workshop-panels.css` → `farm.css` → `printer.css` →
+- CSS: `style.css` → `style-games.css` → `style-layout.css` → `workshop.css` → `workshop-files.css` → `projects.css` → `workshop-panels.css` → `farm.css` → `printer.css` →
   `guide.css` → `assistant.css` → `tester.css` → `errorhelp.css` → `colour-setup.css` → `theme.css` → `theme-screens.css` → `theme-shell.css` → `dark.css` →
   `shell.css` → `shell-panes.css` → `cockpit.css` → `glass.css` → `text.css` → `looks.css`.
 
@@ -173,8 +173,16 @@ code can sit in more than one part: search the family (`grep -n "function render
   line over it (`.is-looking`, transform only).
 - Time left (`hoursLeft`, `etaWords`, app-shell.js): the server's one estimate (`state.eta`, backend/print_eta.py); the old elapsed/progress guess remains only as the
   fallback for the static demo's recording. Show `etaWords(state)` beside a time so the figure says where it comes from.
-- Files: the Snapmaker U1 profiles banner (`#convert-card`, the converter for .3mf projects from Bambu Studio and other slicers) is the first thing on Files; the toolbar
-  has "Bambu to U1 profiles"; Models points to it (`#models-to-profiles`).
+- Files (29 November 2026): three parts, **Projects** (`#projects-card`, `projects.js`, `projects.css`; `#/files` opens it), **Library** (`#/library`: the file library, the file detail with
+  its viewer, `#orca-import`, the converter banner `#convert-card`, `#studio-link`) and **Queue**. Projects is one list of the library and the slicers' recent projects (`GET /api/projects`), with
+  search, sort (remembered), source chips, List or Grid (remembered), a preview pane, and **Open** as the main action: `POST /api/projects/open`, then `Slicer.open(name)` for a model or project
+  (G-code goes to the Library viewer). A dialog (`#pj-report`) interrupts only when the converter could not carry something over, the colours exceed the heads or the file would not convert; otherwise a toast
+  says it in one line, and the words stay in the preview pane. The slicers' folders are asked about once (`#pj-ask`, `[data-allow]`; the demo never asks); the list reloads when the part opens, when the
+  window gets focus, and every 8 s while it shows (`visible()`), and again after 1.2 s while `pending > 0`. "Continue where you left off" is the library's most recently opened file (the Slicer restores its
+  own last plate by itself: `SL.restoreProject`). The toolbar has Bambu to U1 profiles, Photo to print and Add files; the command bar has Projects from your slicers and Open my last project.
+  `tools/projects-check.js` (`tests/test_projects_browser.py`) drives all of it at 1366 and 390 px in light and dark. **Its contrast probe lays translucent layers over the room's own gradient
+  colours (the body's background image) when nothing opaque sits behind; a probe that assumes white measures a pale room that is not there** (`tools/colour-plan-check.js` still assumes white).
+  `tools/text-audit.js` lists `library` as a place, because `#/files` no longer opens it.
 - Settings (`settings.js`): Preferences' cards are moved into the Settings screen, `SECTIONS.modules` sorts every card into a group (Printers &
   connection, Look & layout, Phone & away, Alerts & smart home, Tester mode, Updates, Advanced, Help), the left list shows one group at a time and the
   search shows every card that mentions the words. Demo data is in Advanced (`#demo-toggle` stays as a hidden input that `#demo-setting` mirrors).

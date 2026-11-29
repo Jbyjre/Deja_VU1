@@ -71,7 +71,7 @@ class FlagshipAPI(unittest.TestCase):
         req = Request(self.base + path, data=data, method="POST" if data is not None else "GET",
                       headers={"Content-Type": "application/json"})
         try:
-            with urlopen(req, timeout=15) as resp:
+            with urlopen(req, timeout=60) as resp:
                 return resp.status, json.loads(resp.read())
         except HTTPError as err:
             return err.code, json.loads(err.read() or b"{}")

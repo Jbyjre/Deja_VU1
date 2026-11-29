@@ -120,7 +120,7 @@ named in text.
 - `setup-phone.png`, `launch-overview.png`, `launch-phone.png` and `native-*`:
   earlier setup/studio captures, retained as historical comparisons.
 
-The current boards use the **2365-test** suite count (By the numbers re-rendered 29 November 2026, version 0.20.52 plus the colour checker window fix, the shared-head cost lines and the colours panel in dark mode).
+The current boards use the **2412-test** suite count (By the numbers re-rendered 29 November 2026, version 0.20.54 plus the Projects part of Files).
 Historical engine screenshots keep their original provenance.
 
 [Workspace validation](../../docs/slicer-workspace-validation.md) records engine,

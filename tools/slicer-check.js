@@ -405,7 +405,7 @@ async function main() {
 
     /* ---- files hands over ---- */
     {
-      const c2 = await open(browser, server.base, { width: 1366, height: 800 }, false, '#/files');
+      const c2 = await open(browser, server.base, { width: 1366, height: 800 }, false, '#/library');
       await c2.page.evaluate(() => { try { localStorage.removeItem('dejavu1.slicer.project'); } catch (e) { /* none */ } });
       await c2.page.click('[data-open-file="3dbenchy.stl"]', { timeout: 20000 }).catch(() => {});
       await c2.page.waitForSelector('#fd-slice', { timeout: 15000 }).catch(() => {});

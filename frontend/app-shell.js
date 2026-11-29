@@ -611,7 +611,8 @@ const SECTIONS = {
     ['sandbox', 'Practice printers', ['#tab-sandbox']],
   ],
   files: [
-    ['library', 'Your files', ['#orca-import', '#convert-card', 'file library', '#file-detail', '#studio-link']],
+    ['projects', 'Projects', ['#projects-card']],
+    ['library', 'Library', ['#orca-import', '#convert-card', 'file library', '#file-detail', '#studio-link']],
     ['jobs', 'Queue', ['print queue']],
   ],
   slicer: [

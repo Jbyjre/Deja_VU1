@@ -186,13 +186,24 @@ def _projects(folder):
     return out
 
 
-def scan():
-    """What can be brought in, per slicer found. Paths are kept back (see public)."""
+def scan(presets=True):
+    """What can be brought in, per slicer found. Paths are kept back (see public).
+
+    presets=False skips reading the preset files: the Projects list asks again every few seconds."""
     apps = []
     for label, folder, key in data_folders():
-        presets = _presets(folder) if key in PRESET_APPS else {k: [] for k in KINDS}
-        apps.append({"app": label, "presets": presets, "projects": _projects(folder)})
+        found = _presets(folder) if presets and key in PRESET_APPS else {k: [] for k in KINDS}
+        apps.append({"app": label, "key": key, "presets": found, "projects": _projects(folder)})
     return apps
+
+
+def find_project(item_id):
+    """One recent project by its id, with its path and slicer, or None. The browser never names a path."""
+    for a in scan(presets=False):
+        for item in a["projects"]:
+            if item["id"] == item_id:
+                return {**item, "app": a["app"]}
+    return None
 
 
 def public(apps=None):
