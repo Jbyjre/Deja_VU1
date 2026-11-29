@@ -306,7 +306,38 @@ Windows yet; macOS does not record it in a form Deja Vu1 reads, so there only th
 the designer and site a model came from) and a sort: newest first, last used first, by name, or longest print first.
 The sort is remembered on that device. A model under 10 mm across carries a May be in inches tag, and its panel says
 to open it in the Slicer and press Scale × 25.4 on the warning there. A 3MF project with more than one plate says how
-many. Print time and filament from inside a sliced 3MF are not read yet.
+many. The Library's cards do not show the print time and filament stored inside a sliced 3MF; the Projects list does.
+
+**Projects.** Files opens on Projects: one list of everything you can open, newest first. Beside your own files it lists
+the recent projects of Snapmaker Orca, OrcaSlicer, Bambu Studio, Creality Print, Elegoo Slicer, QIDI Studio, Flashforge
+Orca and PrusaSlicer on this computer, once you press Show them. The question is asked one time, and Stop showing my
+slicers' projects takes the answer back. Deja Vu1 reads only each slicer's own list of recent projects and the parts
+of each project file it needs. It never changes a slicer's folder, and the browser sees names and details, never paths.
+
+- Each row says which slicer made the project, how many plates it has, its colours and how many heads they need. A
+  project that was sliced also shows the estimated time and weight stored in it. A project that was never sliced shows
+  none: nothing is estimated.
+- Search by name, slicer or material, sort by newest, last opened, name or longest print, filter by slicer, and switch
+  between List and Grid (remembered on that device). Choose a row for its picture and details.
+- **Open** is the main action. It brings a copy into Files and puts the project on the Slicer's plate. A project made
+  for another printer (MakerWorld, Bambu Studio, Printables, PrusaSlicer, Elegoo, Creality and the other
+  OrcaSlicer-family slicers) is set up for the U1 first: its plates and painted colours stay, more than four colours are
+  fitted onto the four heads, and a short list in words says what did not carry over, in a window when there is
+  something to say. The project as it came stays in Files beside the U1 copy. A 3MF with no slicer project in it opens
+  as a model. A file the converter cannot read still comes in as it is, and says why.
+- A project you save again in its slicer shows as Changed in that slicer when the window gets focus back, or within
+  8 seconds while the part is on screen. Open new version brings it in again. The earlier copies stay in Files under a
+  dated name.
+- Open in my slicer starts the program this computer uses for .3mf files, and Show in folder opens its folder. Only a
+  browser on this computer can use them. The computer decides which program opens a .3mf, so it is not always the
+  slicer the project came from.
+- A slicer lists a project when it has opened or saved it, so a new project shows up after the slicer has written it
+  to its recent list. G-code opens in the file viewer under Library, because it has no plate.
+
+What ran: the list, Open, the conversion of each source's sample project, the permission and the slicer hand-off run
+in the test suite and in a browser (1366 and 390 px, light and dark) against stand-in slicer folders. Not run yet: a
+real install of each slicer, the Windows and macOS ways of starting a program, and opening a converted project in
+Snapmaker Orca itself.
 
 ## Models and project fidelity
 

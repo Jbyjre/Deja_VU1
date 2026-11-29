@@ -129,6 +129,19 @@ slicing and launcher files have their own notes in this folder.
 - `pairing.py`: device keys (hash stored, HttpOnly cookie); redeeming again from a paired browser
   replaces its entry. The optional device lock (`_locked_out`) always allows loopback.
 - `qr.py`: standard-library QR codes, checked against python-qrcode. `phone_link()` in app.py.
+- `project_index.py` (Files' Projects part, 29 November 2026): `listing()` is the library plus the slicers' recent projects (`orca_import.scan(presets=False)`), newest first.
+  `read_details` reads a project from its path part by part (`safe_zip.open_archive` takes bytes or a path): slicer, plates, the colours used and heads, whether it carries a picture,
+  and the sliced time and weight from `Metadata/slice_info.config` (`<plate>` with `<metadata key="prediction">` in seconds and `key="weight"` in grams, checked against OrcaSlicer's
+  `bbs_3mf.cpp` and `PartPlate.cpp`; a DOCTYPE is refused; none when the project was never sliced). Details are cached by path, mtime and size; a call reads at most
+  `DETAILS_PER_REQUEST` (4) uncached projects or `DETAILS_SECONDS` (2.5), the rest are `detail_state: "pending"` and the page asks again; over `DETAIL_MAX_BYTES` (96 MB) is `too_large`.
+  **The slicers' folders are read only after `set_slicers(True)`** (`<data>/project_settings.json`, `POST /api/projects/settings`, this computer only); with no answer or no, `_scan`/`_find`
+  return nothing and no slicer path is touched. Every path comes from `orca_import.find_project`, never from the browser. `open_project(key, plan, loaded, again, convert)` brings a copy in
+  (a different file with the same name is never overwritten: `_free_name`), runs `converter_3mf.inspect` (ready, no settings, unknown) then `convert`, saves the U1 copy `<name>_U1.3mf`,
+  keeps the earlier copies of a changed project as `<name>-before-<yyyymmdd-hhmmss>.3mf` and records which library file came from which slicer item in `<data>/project_links.json`
+  (`changed` is the slicer file's mtime or size differing from the record). A conversion error does not stop the copy: the result carries `problem`. `reveal(key, "open"|"show")` starts the
+  computer's own .3mf program or file manager (`os.startfile`, `open`, `xdg-open`; unverified on Windows and macOS; only `.3mf` opens). Routes: `GET /api/projects`, `GET /api/projects/thumb`,
+  `POST /api/projects/open|reveal|settings` (module `file_library`; `converter` off means a project opens as it came). The recorder points `DEJAVU_ORCA_DIR` at a folder that does not exist so a
+  developer's real project names never reach the public demo.
 - `insights.py` (evidence thresholds), `orca_import.py` (recent projects from eight slicers' data
   folders; paths never sent to the browser), `selfcheck.py`, `readiness.py` (ok / note / bad per
   check, `next` names the paste block).
