@@ -633,7 +633,7 @@ const SECTIONS = {
     ['updates', 'Updates', ['#version-card', '#desktop-card', '#about-card']],
     ['plugins', 'Plugins', ['#plugins-card']],
     ['advanced', 'Advanced', ['#demo-card', '#demo-tools-card', '#memory-card', 'optional extras']],
-    ['help', 'Help', ['.setup-settings']],
+    ['help', 'Help', ['.setup-settings', '#privacy-card']],
   ],
 };
 const SECTION_KEY = 'dejavu1.section.';
