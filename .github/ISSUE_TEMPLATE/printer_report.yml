@@ -1,0 +1,43 @@
+name: A report from my printer
+description: What Deja Vu1 showed next to what your printer showed. These reports help most.
+labels: ["printer-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Deja Vu1 has run on one real U1. A report from yours, on another network with other filaments, tells us what holds up. A report that says everything matched is as useful as one that says something did not.
+  - type: input
+    id: firmware
+    attributes:
+      label: U1 firmware version
+      description: As your printer reports it. Write "not sure" if you cannot find it.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Deja Vu1 version
+      description: Settings, Version & updates shows it.
+    validations:
+      required: true
+  - type: textarea
+    id: did
+    attributes:
+      label: What you tried
+      description: For example a print, a pause, a camera view, a colour check, an error code.
+    validations:
+      required: true
+  - type: textarea
+    id: matched
+    attributes:
+      label: What matched the printer
+  - type: textarea
+    id: differed
+    attributes:
+      label: What differed from the printer
+      description: What Deja Vu1 said, and what the printer's screen said.
+  - type: textarea
+    id: extra
+    attributes:
+      label: Pictures
+      description: A photo of the printer's screen beside a screenshot of Deja Vu1 is the best evidence.
