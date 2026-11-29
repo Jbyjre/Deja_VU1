@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.54",
+      "date": "2026-11-29",
+      "name": "The colours panel in Files is readable in dark mode",
+      "published": true,
+      "summary": "The colours panel in Files is readable in dark mode.",
+      "changes": [
+        "The colours panel in Files is readable in dark mode"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.53",
       "date": "2026-11-29",
       "name": "Colour checker setup window keeps refreshing after it is reopened, and Files...",

@@ -140,6 +140,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.20.54 (29 November 2026): The colours panel in Files is readable in dark mode
+
+- The colours panel in Files is readable in dark mode
+
 ## 0.20.53 (29 November 2026): Colour checker setup window keeps refreshing after it is reopened, and Files...
 
 - Colour checker setup window keeps refreshing after it is reopened, and Files shows what it costs when colours share a head
