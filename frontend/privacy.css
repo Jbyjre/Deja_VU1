@@ -1,0 +1,15 @@
+/* privacy.css: Settings, Help, "What leaves this computer" (privacy.js). Tokens only, so every look and the accessibility fallbacks follow. */
+.pv-never { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
+.pv-never li { padding: 5px 10px; font: 600 12px/1.2 var(--font-sans); color: var(--ok-text); border: 1px solid var(--hair-strong); border-radius: 999px; }
+.pv-never li::before { content: "No "; font-weight: 500; color: var(--text-dim); }
+.pv-h { margin: 14px 0 6px; font: 600 11px/1 var(--font-mono); text-transform: uppercase; letter-spacing: .5px; color: var(--text-faint); }
+.pv-item { border-bottom: 1px solid var(--hair); }
+.pv-item > summary { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 2px; cursor: pointer; color: var(--text); }
+.pv-item > summary b { flex: 1 1 auto; min-width: 0; font: 600 14px/1.3 var(--font-sans); }
+.pv-item > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pv-scope { flex: none; padding: 3px 8px; font: 600 11px/1 var(--font-sans); color: var(--text-dim); border: 1px solid var(--hair-strong); border-radius: 999px; }
+.pv-item dl { display: grid; gap: 8px; margin: 4px 0 12px; }
+.pv-item dl > div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 10px; align-items: baseline; }
+.pv-item dt { font: 600 11px/1.3 var(--font-mono); text-transform: uppercase; letter-spacing: .4px; color: var(--text-faint); }
+.pv-item dd { margin: 0; color: var(--text); }
+@media (max-width: 520px) { .pv-item dl > div { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
