@@ -1,0 +1,66 @@
+name: Something does not work
+description: A screen, a button or a number in Deja Vu1 is wrong or missing.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking the time. Please leave out Wi-Fi names, passwords, API keys and your address.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: What you did, what you saw, and what you expected to see.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again
+      description: The screen you were on and the buttons you pressed, in order.
+  - type: input
+    id: version
+    attributes:
+      label: Deja Vu1 version
+      description: Settings, Version & updates shows it.
+    validations:
+      required: true
+  - type: dropdown
+    id: computer
+    attributes:
+      label: The computer that runs Deja Vu1
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - A Raspberry Pi or similar
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: browser
+    attributes:
+      label: Where you see it
+      options:
+        - The Deja Vu1 window
+        - Chrome or Edge
+        - Firefox
+        - Safari
+        - A phone
+        - Not sure
+  - type: dropdown
+    id: printer
+    attributes:
+      label: Was a printer connected?
+      options:
+        - A real Snapmaker U1
+        - Another Klipper printer
+        - Demo data only
+        - No printer
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Pictures or the tester report
+      description: A screenshot helps most. If Tester mode saved a report, you can attach it. It is a readable zip, so look inside before you attach it.
