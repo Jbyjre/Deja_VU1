@@ -52,6 +52,7 @@ window.Finder = (() => {
     ['Print right now', 'Printer › Farm', 'what can i print now loaded colours match idle', 'Print right now'],
     ['Filament outlook', 'Printer › Farm', 'filament needed shortfall buy stock queue grams resources', 'Filament outlook'],
     ['Worth printing?', 'Printer › Farm', 'profit price sell margin money per hour worth cost per piece', 'Worth printing?'],
+    ['Projects from your slicers', 'Files', 'projects recent slicer orca bambu prusa creality elegoo qidi flashforge open continue', '#projects-card'],
     ['File library', 'Files', 'library files upload gcode stl 3mf obj models library', 'File library'],
     ['Print queue', 'Files › Queue', 'jobs queue next schedule auto advance waiting jobs', 'Print queue'],
     ['Bambu Studio profiles to Snapmaker U1 profiles', 'Files', 'snapmaker u1 profiles library convert converter bambu makerworld elegoo x1c p1s a1 h2d 3mf project import printables other slicer profiles', '#convert-card'],
@@ -109,6 +110,13 @@ window.Finder = (() => {
     ['Keyboard shortcuts', 'Do', 'keyboard shortcuts keys hotkeys go to power user fast', () => window.Rail && Rail.keys && Rail.keys()],
     ['Show beginner tips again', 'Do', 'tips help show me this screen intro beginner new', () => { window.Familiar && Familiar.tipsAgain(); toast('Beginner tips are back on every screen.', 'info'); }],
     ['Turn demo data on or off', 'Do', 'demo simulated toggle sample data', () => document.querySelector('label[for=demo-toggle]')?.click()],
+    ['Open my last project', 'Do', 'continue resume last recent project pick up where left off', async () => {
+      go('#projects-card');
+      if (!window.Projects) return;
+      await Projects.load();
+      const row = Projects.state.list.find(r => r.name === Projects.state.last);
+      if (row) Projects.openRow(row.key); else toast('No project has been opened yet.', 'info');
+    }],
     ['Add the sample files', 'Do', 'samples benchy gear vase example test models', async () => { go('File library'); document.getElementById('file-samples')?.click(); }],
     ['Convert the 3-plate MakerWorld sample', 'Do', 'converter try sample bambu makerworld', async () => { go('#convert-card'); document.getElementById('cv-sample')?.click(); }],
     ['Open 3DBenchy', 'Do', 'benchy boat test model calibration', async () => { showTab('files'); if (window.Workshop) Workshop.openFile('3dbenchy.stl'); }],

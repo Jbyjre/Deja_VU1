@@ -44,7 +44,7 @@ LARGE = 150_000        # answers bigger than this (bytes of JSON) get their own 
 # recorded as a timeline, files and thumbnails as files, and the rest are
 # streams, downloads or images the demo can't use.
 TIMELINE = {"/api/live/snapshot", "/api/live/events", "/api/fleet"}
-NOT_RECORDED = {"/api/files/raw", "/api/files/thumb", "/api/files/lines", "/api/camera/stream", "/api/camera/live",
+NOT_RECORDED = {"/api/files/raw", "/api/files/thumb", "/api/projects/thumb", "/api/files/lines", "/api/camera/stream", "/api/camera/live",
                 "/api/backup", "/api/timelapse/frame", "/api/live",
                 "/api/camera/snapshot", "/api/app/info", "/api/remote", "/api/timelapse/video",
                 "/api/timelapse/printer-video", "/api/assistant/watch/picture",
@@ -121,7 +121,10 @@ def free_port():
 class Server:
     def __init__(self, data_dir):
         self.port = free_port()
-        env = dict(os.environ, PORT=str(self.port), DEJAVU_DATA_DIR=data_dir)
+        # The list of projects reads the slicers on this computer: point it at a folder that does not exist, so no
+        # real project name of the person recording ever reaches the public demo.
+        env = dict(os.environ, PORT=str(self.port), DEJAVU_DATA_DIR=data_dir,
+                   DEJAVU_ORCA_DIR=os.path.join(data_dir, "no-slicers-here"))
         self.proc = subprocess.Popen([sys.executable, os.path.join(ROOT, "backend", "app.py")], env=env,
                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(100):

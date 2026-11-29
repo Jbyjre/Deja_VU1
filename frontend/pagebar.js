@@ -51,6 +51,7 @@
     printers: [{ key: 'add-printer', label: 'Add printer', cls: 'primary', run: openAddPrinter }],
     filament: [{ key: 'colour-setup', label: 'Set up the colour checker', title: 'Connect the colour checker (a Pico W with a colour sensor) to this computer', cls: 'primary', run: () => { if (window.ColourSetup) ColourSetup.open(null); } }],
     files: [{ key: 'convert', label: 'Bambu to U1 profiles', title: 'Turn a Bambu Studio or other slicer project into Snapmaker U1 profiles', run: () => { const f = $('cv-file'); if (f) f.click(); } },
+      { key: 'photo', label: 'Photo to print', title: 'Turn a photo into a colour print with the filaments you have loaded', run: () => showTab('studio') },
       { key: 'add-files', label: 'Add files', cls: 'primary', run: () => { const f = $('file-upload'); if (f) f.click(); } }]
   };
 
