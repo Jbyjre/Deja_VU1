@@ -192,8 +192,22 @@ async function main() {
       await page.locator('#colour-setup[open]').waitFor({ timeout: 10000 });
       check(true, 'the Optional extras button opens the window');
       await page.locator('#colour-setup-close').click();
-    
+
       await post('/api/modules/color_check/toggle', { enabled: true });
+      await page.evaluate(() => { modGate.off.delete('color_check'); });
+      /* A dialog's close event arrives as a late task. Closing the window and opening it again in one go must leave the new window refreshing
+         every two seconds: the late event used to stop its timer, so Turn it on stayed on "Turning on…". With the timer stopped nothing asks again. */
+      let asked = 0;
+      const countAsked = r => { if (/\/api\/colorcheck\/sensors/.test(r.url())) asked += 1; };
+      page.on('request', countAsked);
+      await page.evaluate(() => { ColourSetup.open(null); document.getElementById('colour-setup-close').click(); ColourSetup.open(null); });
+      await page.waitForTimeout(1000);
+      const askedBefore = asked;
+      await page.waitForTimeout(4500);
+      page.off('request', countAsked);
+      check(asked - askedBefore >= 1 && await page.locator('#colour-setup').evaluate(d => d.open),
+        'a window closed and opened again in one go keeps refreshing (the late close event does not stop its timer)');
+      await page.locator('#colour-setup-close').click();
     }
 
     if (!only || only === 'first-run') {

@@ -33,7 +33,7 @@ window.Phone = (() => {
       </div>`;
     document.body.append(dialog);
     dialog.addEventListener('click', onClick);
-    dialog.addEventListener('close', stop);
+    dialog.addEventListener('close', () => { if (!dialog.open) stop(); });
     dialog.addEventListener('cancel', stop);
   }
 

@@ -80,6 +80,10 @@ class TestTheSetupIsEasyToFind(unittest.TestCase):
                      "the Optional extras button opens the window"):
             self.assertIn(line, self.out)
 
+    def test_a_window_closed_and_opened_in_one_go_keeps_refreshing(self):
+        """A dialog's close event arrives late. It used to stop the new window's timer, so Turn it on stayed on "Turning on..."."""
+        self.assertIn("a window closed and opened again in one go keeps refreshing", self.out)
+
 
 if __name__ == "__main__":
     unittest.main()
