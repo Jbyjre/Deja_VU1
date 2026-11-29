@@ -246,6 +246,16 @@ cd ~/Documents/Deja_VU1 && python3 start.py --background
 - **Your data stays on your computer**, in `backend/data/`, as plain JSON and files. Updates never
   touch it.
 
+## What leaves this computer
+
+Deja Vu1 sends no usage counts, no analytics and no crash reports, and it needs no account. A connection
+to the internet starts with something you did: pressing Check for updates, installing the slicing engine,
+opening an error code's guide, connecting an AI, adding an alert service or pasting a model link.
+Everything else stays on your computer or on your own network. The full list, with what each
+connection sends and how to stop it, is in Settings under Help and in
+[What leaves this computer](docs/privacy.md). A test fails when the code can reach an address that list
+does not name.
+
 ## What has been tested
 
 - **On a real U1** (stock firmware 2.1.2, run of 22 November 2026, checked against the printer's own
@@ -255,7 +265,7 @@ cd ~/Documents/Deja_VU1 && python3 start.py --background
   the Printer page controls and the AI assistant. The assistant has also run through a paid API key.
   Not yet run there: a link that drops mid-move, two browser tabs at once, a real notification send,
   Backup restore and an update install.
-- **Automated:** 2412 tests passed on Python 3.13 (29 November 2026; the colour checker setup window's browser check is flaky on a slow computer, see docs/testing.md). GitHub Actions
+- **Automated:** 2424 tests passed on Python 3.13 (29 November 2026; the colour checker setup window's browser check is flaky on a slow computer, see docs/testing.md). GitHub Actions
   runs them on Python 3.8, 3.10, 3.12 and 3.13, and again before every release.
 - **Projects from other slicers:** the list, Open and the conversion of a sample project from each source run in the
   suite and in a browser against stand-in slicer folders. Not yet run: a real install of each slicer, the Windows and
@@ -302,7 +312,7 @@ spool has been measured. [The guide](docs/colour-checker.md)
 - Deja Vu1 is written with the help of an AI coding assistant,
   [Claude Code](https://claude.com/claude-code), and every change is in the public history.
 
-![By the numbers: 2412 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
+![By the numbers: 2424 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
 
 ## Documentation
 
@@ -310,6 +320,7 @@ spool has been measured. [The guide](docs/colour-checker.md)
 |---|---|
 | Installing and first steps | [Getting started](docs/getting-started.md) |
 | Adding a real printer, and what each message means | [Connecting a real printer](docs/real-printer.md) |
+| What can leave your computer, and how to stop each one | [What leaves this computer](docs/privacy.md) |
 | What an error code means, and where the words come from | [Error codes](docs/error-codes.md) |
 | Deja Vu1 in Spanish (a first, AI-made translation), and how a round of translation runs | [Translating Deja Vu1](docs/translating.md) |
 | Trying Deja Vu1 on your own U1 | [Try it on your U1](docs/first-connection.md), [test it and send a report](docs/beta-testing.md) |

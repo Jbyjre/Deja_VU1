@@ -32,6 +32,7 @@
 <link rel="stylesheet" href="workshop.css">
 <link rel="stylesheet" href="workshop-files.css">
 <link rel="stylesheet" href="projects.css">
+<link rel="stylesheet" href="privacy.css">
 <link rel="stylesheet" href="workshop-panels.css">
 <link rel="stylesheet" href="farm.css">
 <link rel="stylesheet" href="printer.css">
@@ -1405,6 +1406,12 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
       </div>
       <p class="field-hint" id="da-running" role="status">Closing the app window or the launcher window doesn&rsquo;t stop Deja Vu1 at once, so your phone can still use it for a while. <a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/how-it-runs.md" target="_blank" rel="noopener">What Deja Vu1 runs on and how it runs</a></p>
     </section>
+    <section class="card liquid-glass privacy-card" id="privacy-card" aria-labelledby="pv-title">
+      <div class="card-head"><div><h2 id="pv-title">What leaves this computer</h2><p class="card-sub" id="pv-sub" role="status" aria-live="polite">Loading the list…</p></div></div>
+      <ul class="pv-never" id="pv-never" aria-label="Deja Vu1 never sends"></ul>
+      <div class="pv-list" id="pv-list"></div>
+    </section>
+
     <section class="card liquid-glass about-card" id="about-card">
       <div class="card-head"><div><h2>About Deja Vu1</h2><p class="card-sub" id="about-version">A dashboard and print-preparation workspace for the Snapmaker U1.</p></div>
         <button class="btn primary" type="button" id="selfcheck-run">Check it yourself</button></div>
@@ -1955,6 +1962,7 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
 <script src="errorhelp.js"></script>
 <script src="insights.js"></script>
 <script src="projects.js"></script>
+<script src="privacy.js"></script>
 <script src="prints.js"></script>
 <script src="recall.js"></script>
 <script src="replay.js"></script>

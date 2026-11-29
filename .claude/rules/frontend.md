@@ -183,6 +183,8 @@ code can sit in more than one part: search the family (`grep -n "function render
   `tools/projects-check.js` (`tests/test_projects_browser.py`) drives all of it at 1366 and 390 px in light and dark. **Its contrast probe lays translucent layers over the room's own gradient
   colours (the body's background image) when nothing opaque sits behind; a probe that assumes white measures a pale room that is not there** (`tools/colour-plan-check.js` still assumes white).
   `tools/text-audit.js` lists `library` as a place, because `#/files` no longer opens it.
+- Privacy card (`privacy.js`, `privacy.css`, `#privacy-card`, in Settings' Help group): draws `privacy.json` the first time Settings opens (a static file, so the online demo needs no route); every text through `esc()`. `tools/privacy-check.js`
+  (`tests/test_privacy_browser.py`) checks it at 1366 and 390 px in light and dark. Its texts come from the JSON and are not in the translation catalogue.
 - Settings (`settings.js`): Preferences' cards are moved into the Settings screen, `SECTIONS.modules` sorts every card into a group (Printers &
   connection, Look & layout, Phone & away, Alerts & smart home, Tester mode, Updates, Advanced, Help), the left list shows one group at a time and the
   search shows every card that mentions the words. Demo data is in Advanced (`#demo-toggle` stays as a hidden input that `#demo-setting` mirrors).

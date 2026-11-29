@@ -129,6 +129,10 @@ slicing and launcher files have their own notes in this folder.
 - `pairing.py`: device keys (hash stored, HttpOnly cookie); redeeming again from a paired browser
   replaces its entry. The optional device lock (`_locked_out`) always allows loopback.
 - `qr.py`: standard-library QR codes, checked against python-qrcode. `phone_link()` in app.py.
+- **Privacy list (29 November 2026): `frontend/privacy.json` is the one list of what can leave this computer** (Settings, Help card `privacy.js`, `docs/privacy.md` written by `python3 tools/privacy_doc.py`, the README section).
+  `tests/test_privacy.py` fails when a backend module calls `urlopen`, `build_opener`, `HTTPSConnection`, `HTTPConnection` or `create_connection` and is not named in an entry's `code`, when a web address in the backend or a
+  script is not covered by an entry's `hosts` (or by `NOT_A_CONNECTION`, which needs a reason), when a script fetches an absolute address or a page loads a script or stylesheet from another site, and when a `tester*.py`
+  module could reach out. **A new connection goes in `privacy.json` first**, with when, what is sent and how to stop it, then the document is written again. The service files `ai_providers.py` and `ai_signin.py` are covered by the `ai` entry.
 - `project_index.py` (Files' Projects part, 29 November 2026): `listing()` is the library plus the slicers' recent projects (`orca_import.scan(presets=False)`), newest first.
   `read_details` reads a project from its path part by part (`safe_zip.open_archive` takes bytes or a path): slicer, plates, the colours used and heads, whether it carries a picture,
   and the sliced time and weight from `Metadata/slice_info.config` (`<plate>` with `<metadata key="prediction">` in seconds and `key="weight"` in grams, checked against OrcaSlicer's

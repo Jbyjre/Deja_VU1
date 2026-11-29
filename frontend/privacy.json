@@ -1,0 +1,191 @@
+{
+  "updated": "2026-11-29",
+  "summary": "Deja Vu1 sends no usage counts, no analytics and no crash reports, and it needs no account. Everything that leaves your computer is on this list, and each item starts with something you did.",
+  "never": [
+    "Usage counts or analytics",
+    "Crash reports",
+    "An account or a sign-in to Deja Vu1",
+    "Anything about you to the people who make Deja Vu1"
+  ],
+  "connections": [
+    {
+      "id": "updates",
+      "title": "Checking for a new version",
+      "scope": "internet",
+      "hosts": [
+        "api.github.com",
+        "github.com",
+        "raw.githubusercontent.com",
+        "release-assets.githubusercontent.com"
+      ],
+      "when": "When you press Check for updates, or on a schedule if you turn on automatic checks in Settings. Automatic checks are off until you turn them on.",
+      "sends": "A request for GitHub's public list of releases or files, from a program named DejaVu1-updater. It carries nothing about you or your printer, and GitHub sees the request as any website does, including your network address. A downloaded file must match GitHub's own record of it before anything is installed.",
+      "stop": "Leave automatic checks off and do not press Check for updates.",
+      "code": [
+        "app_updates.py"
+      ]
+    },
+    {
+      "id": "engine",
+      "title": "Installing the slicing engine",
+      "scope": "internet",
+      "hosts": [
+        "api.github.com",
+        "github.com",
+        "githubusercontent.com"
+      ],
+      "when": "When you press Install or Update on the Slicer's Engine card.",
+      "sends": "A request for Snapmaker's published release of Snapmaker Orca and then the download. GitHub sees the request as any website does, including your network address. The file is checked against its published checksum before it is used.",
+      "stop": "Do not press Install or Update, or point Deja Vu1 at a copy you already have.",
+      "code": [
+        "engine_installer.py"
+      ]
+    },
+    {
+      "id": "error_guides",
+      "title": "Reading an error code's guide",
+      "scope": "internet",
+      "hosts": [
+        "wiki.snapmaker.com",
+        "www.youtube-nocookie.com"
+      ],
+      "when": "When you open the guide for an error code. A guide's video loads only after you press its play button.",
+      "sends": "A request for that guide page on Snapmaker's wiki, kept on this computer for 14 days. The wiki sees the request as any website does. When you press play, your browser contacts YouTube, which sees the address of the page it is shown on.",
+      "stop": "Do not open a guide. The error table and its words are on this computer and work without one.",
+      "code": [
+        "error_guides.py",
+        "wiki_page.py"
+      ]
+    },
+    {
+      "id": "ai",
+      "title": "The AI you connect",
+      "scope": "internet",
+      "hosts": [
+        "the service you choose in AI, Connect: a plan you sign in to (OpenAI or Anthropic), one of the key services listed there, or a model on your own computer"
+      ],
+      "when": "Only after you connect one, and only when you ask it something or turn on Print watch. With none connected nothing is sent.",
+      "sends": "Your message and the readings it needs to answer. Print watch and a photo you attach also send camera pictures. Your key goes only to that service, over https, and is never shown in full or kept in a backup.",
+      "stop": "Disconnect the AI in AI, Connect.",
+      "code": [
+        "ai_providers.py",
+        "ai_signin.py"
+      ]
+    },
+    {
+      "id": "alerts",
+      "title": "Alerts to your phone",
+      "scope": "internet",
+      "hosts": [
+        "ntfy.sh",
+        "discord.com",
+        "api.telegram.org"
+      ],
+      "when": "Only if you add an ntfy topic, a Discord webhook or a Telegram bot in Settings, and only when one of your rules sends an alert.",
+      "sends": "The alert's text. A Print watch alert can carry the camera picture the AI judged. The service you chose sees it, as it sees any message sent to it.",
+      "stop": "Remove the topic, webhook or bot from Settings.",
+      "code": [
+        "outbound.py",
+        "notifications.py"
+      ]
+    },
+    {
+      "id": "model_link",
+      "title": "A model link you paste",
+      "scope": "internet",
+      "hosts": [
+        "the public site in the link you paste"
+      ],
+      "when": "Only when you paste a link to a model file in Models.",
+      "sends": "A plain request for that file. Only https links to public sites work; this computer and your home network are refused, even after a redirect.",
+      "stop": "Do not paste a link.",
+      "code": [
+        "model_inbox.py"
+      ]
+    },
+    {
+      "id": "away",
+      "title": "Away from home",
+      "scope": "internet",
+      "hosts": [
+        "Tailscale, a program you install yourself"
+      ],
+      "when": "Only when you press Share in Settings, Away from home.",
+      "sends": "Deja Vu1 runs Tailscale's own program on this computer and nothing else. What travels between your devices is Tailscale's connection, signed in to your own account.",
+      "stop": "Press Stop sharing.",
+      "code": []
+    },
+    {
+      "id": "links",
+      "title": "Links you click",
+      "scope": "internet",
+      "hosts": [
+        "github.com",
+        "www.youtube.com",
+        "www.thingiverse.com",
+        "www.printables.com",
+        "thangs.com",
+        "makerworld.com",
+        "cults3d.com",
+        "www.myminifactory.com",
+        "www.yeggi.com",
+        "grabcad.com",
+        "duckduckgo.com",
+        "www.snapmaker.com",
+        "forum.snapmaker.com",
+        "snapmaker.formcrafts.com",
+        "tailscale.com"
+      ],
+      "when": "When you click a link to a model site, a Snapmaker page, GitHub or Tailscale, or search for a model in Models.",
+      "sends": "Nothing from Deja Vu1: the link opens in your browser's own tab and your browser talks to that site. A search from Models sends that site the words you searched for. When you starred more than one site, or one that is not Printables, the search goes to DuckDuckGo instead.",
+      "stop": "Do not click a link.",
+      "code": []
+    },
+    {
+      "id": "printer",
+      "title": "Your printer and its camera",
+      "scope": "your network",
+      "hosts": [
+        "the address you entered for each printer or camera"
+      ],
+      "when": "While Deja Vu1 is open and a printer is connected.",
+      "sends": "Reads of the printer's state, and the commands you press. The camera picture is fetched from the printer's own address.",
+      "stop": "Remove the printer, or turn on Watch-only mode to stop commands.",
+      "code": [
+        "moonraker_client_part1.py",
+        "camera.py",
+        "stock_camera.py",
+        "webrtc_camera.py",
+        "webrtc_relay.py"
+      ]
+    },
+    {
+      "id": "bridges",
+      "title": "Home Assistant, WLED and Spoolman",
+      "scope": "your network",
+      "hosts": [
+        "the address you entered for each one"
+      ],
+      "when": "Only if you set one up in Settings.",
+      "sends": "The readings or light commands you chose, to an address on your own network.",
+      "stop": "Remove the address in Settings.",
+      "code": [
+        "wled_bridge.py"
+      ]
+    },
+    {
+      "id": "discovery",
+      "title": "Finding a printer on your network",
+      "scope": "your network",
+      "hosts": [
+        "addresses on your own network"
+      ],
+      "when": "When you press Find printers, test an address, or a saved printer stops answering at its address while a page is open.",
+      "sends": "A local announcement lookup and short connection tests to addresses on your own network, looking for a Moonraker printer.",
+      "stop": "Add the printer by its address and do not press Find printers.",
+      "code": [
+        "discovery.py"
+      ]
+    }
+  ]
+}
