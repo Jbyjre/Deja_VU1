@@ -144,6 +144,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.20.56 (29 November 2026): Settings lists everything that can leave your computer, and a test keeps the...
+
+- Settings lists everything that can leave your computer, and a test keeps the list true
+
 ## 0.20.55 (29 November 2026): Files opens on your projects from every slicer, and Open sets them up for the U1
 
 - Files opens on your projects from every slicer, and Open sets them up for the U1
