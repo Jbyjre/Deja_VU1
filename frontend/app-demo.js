@@ -326,6 +326,13 @@ async function tourPost(url, body) {
   if (url.pathname === '/api/slicer/report') return tourReply({ error: 'The online demo runs in your browser and has no slicer, so there is no slicing report to make. In Deja Vu1 on your computer, this report says what ran, where it stopped and why.', online_demo: true }, 409);
   if (/^\/api\/slicer\/(engine\/|working)/.test(url.pathname)) return tourReply({ error: 'The online demo runs in your browser, so there is no slicing engine here to install, check or slice with. In Deja Vu1 on your computer, the Slicer installs Snapmaker Orca for you and slices on your own machine.', online_demo: true }, 400);
   if (url.pathname === '/api/files/opened') return tourReply({ ok: true, online_demo: true });
+  if (url.pathname === '/api/projects/open') {
+    const key = String(parsed.key || ''), name = key.startsWith('file:') ? key.slice(5) : '';
+    if (!name) return tourReply({ error: 'The online demo runs in your browser, so there are no slicers to read. In Deja Vu1 on your computer, the projects in your slicers are listed here.' }, 400);
+    return tourReply({ name, file: { name }, original: null, converted: false, source: null, source_label: '', report: null, earlier: [], unchanged: true, problem: null, heads: 0, over_heads: false, online_demo: true,
+      words: ['In the online demo a project opens as it is. On your computer, one made for another printer is set up for the U1 as it opens.'] });
+  }
+  if (url.pathname === '/api/projects/reveal') return tourReply({ error: 'The online demo runs in your browser, so there is no slicer on this computer to open.' }, 400);
   if (url.pathname === '/api/files/delete') {
     const name = String(parsed.name || '');
     tour.sim.deleted.add(name); tour.sim.added = tour.sim.added.filter(f => f.name !== name);

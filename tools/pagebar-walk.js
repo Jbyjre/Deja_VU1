@@ -165,7 +165,7 @@ async function walk(browser, server, shots) {
   await page.click('#mt-band [data-mt="overdue"]');
   await page.waitForTimeout(250);
   check((await page.evaluate(() => document.querySelectorAll('#tasks .task').length)) === mt.rows, 'Maintenance: pressing the same count again shows every row');
-  await go(page, 'files');
+  await go(page, 'library');
   const fe = await page.evaluate(() => ({ zone: !!document.getElementById('file-empty'), layout: getComputedStyle(document.querySelector('.files-layout')).gridTemplateColumns.split(' ').length }));
   await page.evaluate(() => {
     const dt = new DataTransfer();
