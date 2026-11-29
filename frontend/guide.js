@@ -319,6 +319,7 @@ window.Guide = (() => {
       { target: '#pp-tune', title: 'Tune', text: 'Speed, flow, part fan and pressure advance, during a print too. Further down: the bed mesh, other fans and lights, and printing a file.' },
     ],
     files: [
+      { target: '#projects-card', title: 'Your projects', text: 'Everything you can open, from Files and from your slicers. Press Open and it lands on the Slicer\'s plate, set up for the U1.' },
       { target: '#file-drop', closest: '.card', title: 'Your files', text: 'Click a file for its 3D view, layers, plate editor and checks.', try: () => tourOn() ? null : 'Add the sample files', action: 'samples' },
       { target: '#queue-host', closest: '.card', title: 'The queue', text: 'Prints waiting their turn, per printer. Confirm Print checks each one before it starts.' },
       { target: '#tab-layerplan', title: 'Slicing and layer heights', text: 'Slicing runs the Snapmaker Orca or OrcaSlicer you installed; Mixed layer heights plans a height per head; Import from Orca brings in your presets.' },

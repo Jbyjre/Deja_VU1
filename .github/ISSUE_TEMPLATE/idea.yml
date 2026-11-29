@@ -1,0 +1,21 @@
+name: An idea
+description: Something you would like Deja Vu1 to do, or do better.
+labels: ["idea"]
+body:
+  - type: textarea
+    id: want
+    attributes:
+      label: What you would like to do
+      description: Say it as what you want to do with your printer, not as how it should be built.
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: What you do today instead
+      description: Another app, a script, a note on the wall. It shows how much it matters.
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: A picture of another tool that does it well is useful.

@@ -61,6 +61,12 @@ and overdue maintenance at the top.</sub>
   you, kept apart from any copy you have, and does the slicing with it.
 Projects from Bambu Studio, PrusaSlicer, OrcaSlicer and its forks, MakerWorld and Printables
   convert to the U1, with any number of colours fitted to its four heads.
+- **Open a project from any slicer.** Files opens on Projects: your files and, after you say yes once, the recent
+  projects of Snapmaker Orca, OrcaSlicer, Bambu Studio, Creality Print, Elegoo Slicer, QIDI Studio, Flashforge Orca and
+  PrusaSlicer on your computer, newest first, with each project's plates, colours and heads, and the time and weight of
+  one that was sliced. Open puts it on the Slicer's plate. One made for another printer is set up for the U1 as it
+  opens, with a short list in words of anything that did not carry over, and one you saved again in its slicer shows as
+  changed. Deja Vu1 only reads your slicers' folders.
 - **Run the printer from your desk.** Move, heat, extrude and tune; fans, lights, the bed mesh,
   macros and the console, on one page per printer. Skip one failed object and let the rest finish.
 - **Keep up with care.** Seven maintenance tasks counted by print hours, print counts and the
@@ -249,8 +255,11 @@ cd ~/Documents/Deja_VU1 && python3 start.py --background
   the Printer page controls and the AI assistant. The assistant has also run through a paid API key.
   Not yet run there: a link that drops mid-move, two browser tabs at once, a real notification send,
   Backup restore and an update install.
-- **Automated:** 2365 tests passed on Python 3.13 (29 November 2026). GitHub Actions
+- **Automated:** 2412 tests passed on Python 3.13 (29 November 2026; the colour checker setup window's browser check is flaky on a slow computer, see docs/testing.md). GitHub Actions
   runs them on Python 3.8, 3.10, 3.12 and 3.13, and again before every release.
+- **Projects from other slicers:** the list, Open and the conversion of a sample project from each source run in the
+  suite and in a browser against stand-in slicer folders. Not yet run: a real install of each slicer, the Windows and
+  macOS ways of starting a program, and opening a converted project in Snapmaker Orca itself.
 - **Slicing engines run for real:** Snapmaker_Orca 02.08.01.55 and OrcaSlicer 2.4.2 on Linux, and
   Snapmaker Orca v2.4.1 on Linux and Windows.
   Other builds slice too, and the Slicer's engine card lists the builds with recorded runs.
@@ -293,7 +302,7 @@ spool has been measured. [The guide](docs/colour-checker.md)
 - Deja Vu1 is written with the help of an AI coding assistant,
   [Claude Code](https://claude.com/claude-code), and every change is in the public history.
 
-![By the numbers: 2365 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
+![By the numbers: 2412 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
 
 ## Documentation
 

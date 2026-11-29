@@ -17,6 +17,11 @@ paths:
   Confirm Print and the bench, then `--only entry` in a browser session of its own: the four places that offer the setup, with the module off, and a close and reopen in one go; skipped without Node, Playwright and Chromium). `tests/test_colour_plan_browser.py` runs `node tools/colour-plan-check.js` (the Files colours panel: what sharing a head costs, at 1366 and 390 px). Three more skip where their tool is missing: `tests/test_colour_lan.py` (no network address besides
   loopback), `tests/test_colour_micropython.py` (no `micropython` program; `sudo apt install micropython`, 1.22.1 was used) and `tests/test_colour_library_contract.py` (set
   `DEJAVU_AS7341_SOURCE` to `adafruit_as7341.py`; `pip download adafruit-circuitpython-as7341 --no-deps --no-binary :all:`). Nothing there ran on a real Pico W.
+- Files' Projects part: `tests/test_project_index.py` (what a file says about itself for each source, the sliced time and weight, the list, the permission, Open and the conversion of each
+  source's sample project, changed projects keeping the earlier copy, the slicer hand-off with a stand-in `Popen`), `tests/test_project_index_api.py` (the routes over HTTP: module switches,
+  this-computer rules, no path from the browser) and `tests/test_projects_browser.py` (runs `node tools/projects-check.js`: the question, the list, search, sort, Open onto the Slicer's plate,
+  a changed project, the grid view, contrast in light and dark, 1366 and 390 px; skipped without Node, Playwright and Chromium). The sample builders stamp the current second into a zip, so
+  two builds of one sample differ by a byte: build it once.
 - Standard-library `unittest`. API tests start the real server on a spare port. Tests use
   simulated printers, temporary folders and `tests/fake_moonraker.py` (a Moonraker stand-in built
   from Moonraker's source); none contacts a physical printer.
