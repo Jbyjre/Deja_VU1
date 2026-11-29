@@ -203,6 +203,46 @@ def detect_source(application, config, prusa=False):
     return "unknown"
 
 
+def source_label_for(source, application):
+    """The words for where a project came from (the report's source_label, and the Projects list)."""
+    return {"makerworld": "MakerWorld (Bambu Studio)",
+            "nexprint": "NexPrint (Elegoo Slicer)",
+            "orca": "OrcaSlicer"}.get(source) or colour_map.source_label(
+                application, "prusa" if source == "prusa" else "orca")
+
+
+def inspect(source):
+    """
+    What a project is, read without changing it. source is the file's bytes or a path.
+    Returns {"source", "source_label", "application", "ready", "has_settings"}: ready is a project already
+    set up for a Snapmaker printer, has_settings is False for a model with no slicer project in it.
+    Raises ConversionError only when the file is not a readable 3MF.
+    """
+    try:
+        archive = safe_zip.open_archive(source, "3MF project")
+    except safe_zip.DamagedArchive as exc:
+        raise ConversionError(f"This isn't a readable 3MF file - {exc}", "not_3mf")
+    with archive:
+        names = set(archive.namelist())
+        try:
+            application = _read_application(archive)
+        except ConversionError:
+            application = ""
+        config = None
+        if PROJECT_CONFIG in names:
+            try:
+                config = json.loads(safe_zip.read(archive, PROJECT_CONFIG, limit=64 * 1024 * 1024,
+                                                  what="3MF project"))
+            except (safe_zip.DamagedArchive, ValueError, UnicodeDecodeError):
+                config = None
+            if not isinstance(config, dict):
+                config = None
+    prusa = config is None and bool({colour_map.PRUSA_MODEL, colour_map.PRUSA_CONFIG} & names)
+    kind = detect_source(application, config, prusa=prusa)
+    return {"source": kind, "source_label": source_label_for(kind, application) if kind != "unknown" else "",
+            "application": application, "ready": kind == "snapmaker", "has_settings": config is not None or prusa}
+
+
 def _nearest(options, value):
     return min(options, key=lambda k: abs(float(k) - value))
 
@@ -270,9 +310,7 @@ def convert(data, plan=None, loaded=None):
             "directly in Snapmaker Orca and pick the Snapmaker U1 printer", "model_only")
 
     report = {"source": source,
-              "source_label": {"makerworld": "MakerWorld (Bambu Studio)",
-                               "nexprint": "NexPrint (Elegoo Slicer)",
-                               "orca": "OrcaSlicer"}.get(source) or colour_map.source_label(application, "orca"),
+              "source_label": source_label_for(source, application),
               "colours": colour_report,
               "application": application, "changes": [], "kept": [], "warnings": [],
               "unverified": ("Built from Snapmaker Orca's source code and profile files. Open it in "

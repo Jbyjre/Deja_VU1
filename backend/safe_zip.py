@@ -28,8 +28,9 @@ class DamagedArchive(ValueError):
 
 
 def open_archive(data, what="3MF file"):
+    """data is the file's bytes, or a path to read it from (only the parts asked for are unpacked)."""
     try:
-        archive = zipfile.ZipFile(io.BytesIO(data))
+        archive = zipfile.ZipFile(io.BytesIO(data) if isinstance(data, (bytes, bytearray, memoryview)) else data)
         infos = archive.infolist()
     except (zipfile.BadZipFile, zipfile.LargeZipFile, NotImplementedError, ValueError, OSError, EOFError) as exc:
         raise DamagedArchive(f"Not a readable {what} (it isn't a valid zip archive: {exc})")
