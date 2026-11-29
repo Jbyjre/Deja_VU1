@@ -48,6 +48,11 @@ class TestTheColourPlanPanel(unittest.TestCase):
                          "no sideways scroll"):
                 self.assertIn(f"{width}: {line}", self.out)
 
+    def test_the_text_is_readable_in_light_and_dark(self):
+        """In dark the head cards and filament rows were pale tiles under light text (contrast 1.1 and 2.5)."""
+        for label in ("desktop", "phone", "dark desktop"):
+            self.assertIn(f"{label}: the head cards, the filament rows and the cost lines are readable", self.out)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -59,11 +59,11 @@ async function main() {
   const browser = await chromium.launch({ args: ['--no-sandbox'] });
   try {
     const errors = [];
-    for (const [width, label] of [[1366, 'desktop'], [390, 'phone']]) {
+    for (const [width, label, theme] of [[1366, 'desktop', 'light'], [390, 'phone', 'light'], [1366, 'dark desktop', 'dark']]) {
       const context = await browser.newContext({ viewport: { width, height: width > 500 ? 900 : 844 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
       const page = await context.newPage();
       page.on('pageerror', e => errors.push(`script error (${label}): ${e.message}`));
-      await page.addInitScript(() => { try { localStorage.setItem('dejavu1.setup-seen', '1'); } catch (e) { /* no storage */ } });
+      await page.addInitScript(t => { try { localStorage.setItem('dejavu1.setup-seen', '1'); localStorage.setItem('dejavu1.pref.theme', t); } catch (e) { /* no storage */ } }, theme);
       await page.goto(base + '/?nointro', { waitUntil: 'load' });
       await page.waitForFunction(() => typeof Workshop !== 'undefined' && Workshop.openFile, null, { timeout: 30000 });
       await page.evaluate(() => { location.hash = '#/files'; });
@@ -106,6 +106,26 @@ async function main() {
       await page.locator('[data-cm="suggest"]').click();
       merges = await page.locator('.cm-merges li').allInnerTexts();
       check(merges.length === 1 && /filament 4 \(dark blue\)/i.test(merges[0]), `${label}: "Group alike colours" brings the suggested grouping and its cost back`);
+
+      // Readable text in both themes: the head cards were pale tiles under light text in dark. Colours are converted by the browser (a 1x1 canvas).
+      const contrast = await page.evaluate(() => {
+        const px = css => { const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d', { willReadFrequently: true }); g.clearRect(0, 0, 1, 1); g.fillStyle = css; g.fillRect(0, 0, 1, 1); return [...g.getImageData(0, 0, 1, 1).data]; };
+        const lum = ([r, g, b]) => [r, g, b].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+        // What the eye sees behind the text: the translucent layers from the element up to the first solid one, laid over each other.
+        const solid = el => {
+          const layers = [];
+          for (let e = el; e; e = e.parentElement) { const c = px(getComputedStyle(e).backgroundColor); if (c[3] === 0) continue; layers.push(c); if (c[3] >= 250) break; }
+          let out = [255, 255, 255];
+          if (layers.length && layers[layers.length - 1][3] >= 250) out = layers.pop().slice(0, 3);
+          while (layers.length) { const c = layers.pop(), a = c[3] / 255; out = out.map((v, i) => c[i] * a + v * (1 - a)); }
+          return out;
+        };
+        const ratio = el => { const a = lum(px(getComputedStyle(el).color)), b = lum(solid(el)); return Math.round((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) * 100) / 100; };
+        const first = sel => document.querySelector(sel);
+        return { card: ratio(first('.cm-headcard:not(.is-idle) .cm-hwhat')), row: ratio(first('.cm-row:not(.is-unused) .cm-fname')), line: ratio(first('.cm-merges li')) };
+      });
+      check(contrast.card >= 4.5 && contrast.row >= 4.5 && contrast.line >= 4.5,
+        `${label}: the head cards, the filament rows and the cost lines are readable (contrast ${contrast.card}, ${contrast.row}, ${contrast.line}; 4.5 needed)`);
 
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       check(overflow <= 0, `${label}: no sideways scroll`);
