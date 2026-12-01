@@ -191,7 +191,7 @@ def open_stream(url=None, timeout=10):
     if not url:
         raise ValueError("No camera stream is set up. Add its address in Modules & devices")
     try:
-        return urllib.request.urlopen(url, timeout=timeout)
+        return urllib.request.urlopen(url, timeout=timeout)  # nosec B310: the address is checked to be http or https when it is saved
     except (urllib.error.URLError, OSError) as exc:
         # In words, the same way the other outbound connections say it
         # ("refused the connection - is it on…"), not Python's own repr.

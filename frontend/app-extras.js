@@ -81,6 +81,18 @@ function modCounts(host) {
 
 /* ---- Pairing ------------------------------------------------------------*/
 
+/* "3 min ago", "yesterday", "12 Nov" for a time the server wrote (its own clock, no zone), counted from the browser's clock. */
+function deviceAgo(iso) {
+  const then = new Date(iso).getTime();
+  if (!isFinite(then)) return '';
+  const s = Math.max(0, (Date.now() - then) / 1000);
+  if (s < 90) return 'just now';
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+  if (s < 172800) return 'yesterday';
+  return new Date(then).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+}
+
 async function loadDevices() {
   const data = await getJSON('/api/pairing/devices');
   const devices = data.devices || [];
@@ -88,11 +100,9 @@ async function loadDevices() {
 
   host.innerHTML = devices.length ? devices.map(d => `
     <div class="log-row">
-      <span>${esc(d.name)}</span>
-      <span>
-        <span style="margin-right:8px;">${esc(d.paired_at.slice(0, 10))}</span>
-        <button class="btn small" data-unpair="${esc(d.id)}">Unpair</button>
-      </span>
+      <span class="dev-id"><b>${esc(d.name)}</b>
+        <small class="dev-meta">${esc([d.agent, d.address, 'paired ' + d.paired_at.slice(0, 10), d.last_seen ? 'last seen ' + deviceAgo(d.last_seen) : ''].filter(Boolean).join(' · '))}</small></span>
+      <span><button class="btn small" data-unpair="${esc(d.id)}">Unpair</button></span>
     </div>`).join('') : '<p class="log-empty">No devices paired yet.</p>';
 
   host.querySelectorAll('[data-unpair]').forEach(btn => {
@@ -132,29 +142,7 @@ function watchForPairing() {
   }, 2000);
 }
 
-async function loadDeviceLock() {
-  const box = $('device-lock');
-  if (!box) return;
-  const st = await getJSON('/api/pairing/status').catch(() => null);
-  if (!st || st.error) { box.disabled = true; return; }
-  box.checked = !!st.lock;
-  box.disabled = !(st.this_computer || st.paired);
-  $('device-lock-note').textContent = box.disabled ? 'Change the lock from the computer running Deja Vu1, or from a paired device.'
-    : st.lock ? `On. ${st.this_computer ? 'This computer' : `This device (${st.device})`} keeps access; others need a pairing code.` : '';
-}
-
 function initPairing() {
-  if ($('device-lock')) {
-    loadDeviceLock();
-    $('device-lock').addEventListener('change', async (e) => {
-      const on = e.target.checked;
-      if (on && !confirm('Only paired devices will be able to use this dashboard. Any phone or computer you haven\'t paired will be asked for a code. Switch the lock on?')) { e.target.checked = false; return; }
-      const { ok, body } = await postJSON('/api/pairing/lock', { on });
-      if (!ok) { e.target.checked = !on; toast(body.error || 'The lock was not changed', 'bad'); }
-      else toast(on ? 'Device lock on' : 'Device lock off', 'ok');
-      loadDeviceLock();
-    });
-  }
   $('phone-connect-btn').addEventListener('click', () => window.Phone && Phone.open());
   $('generate-code-btn').addEventListener('click', async () => {
     const { ok, body } = await postJSON('/api/pairing/code', {});

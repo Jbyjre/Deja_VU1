@@ -194,7 +194,7 @@ def _say_settings(settings):
 
 def _calibration_id(entry):
     body = json.dumps({key: entry.get(key) for key in ("identity", "white", "dark")}, sort_keys=True)
-    return "dv1-" + hashlib.sha1(body.encode("utf-8")).hexdigest()[:8]
+    return "dv1-" + hashlib.sha1(body.encode("utf-8")).hexdigest()[:8]  # nosec B324: a short label for a calibration, not a security check
 
 
 def _load():

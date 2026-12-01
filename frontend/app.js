@@ -19,6 +19,20 @@
 
 const $ = id => document.getElementById(id);
 
+/* A picture that fails to load, or loads, can act without an inline onerror or onload attribute: the page's security policy
+ * (backend/security_headers.py) lets scripts run only from the app's own files, so markup that a script builds says what it
+ * wants with a data attribute and these two listeners do it. Those events do not bubble, so they are caught on the way down.
+ *   data-hide-on-error   remove the picture if it cannot be loaded (a model or project with no thumbnail)
+ *   data-tiny-check      mark a picture of 64 pixels or less wide with is-tiny once it has loaded */
+document.addEventListener('error', e => {
+  const el = e.target;
+  if (el && el.tagName === 'IMG' && el.hasAttribute('data-hide-on-error')) el.remove();
+}, true);
+document.addEventListener('load', e => {
+  const el = e.target;
+  if (el && el.tagName === 'IMG' && el.hasAttribute('data-tiny-check')) el.classList.toggle('is-tiny', el.naturalWidth <= 64);
+}, true);
+
 /* Live readings arrive four times a second. Writing the same text or
  * markup back each time still makes the browser re-measure that part of
  * the page (and restarts any animation inside replaced markup), so these

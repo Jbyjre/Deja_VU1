@@ -58,6 +58,10 @@ NOT_RECORDED = {"/api/files/raw", "/api/files/thumb", "/api/projects/thumb", "/a
                 "/api/plugins/pane",
                 # This computer's network addresses, for setting up a Wi-Fi colour checker: never published.
                 "/api/colorcheck/connection",
+                # Who can reach this computer, its network addresses and what other devices did: never published. The card says the demo has no computer behind it.
+                "/api/security",
+                # A plugin pane's own page: the demo holds only the built-in Print cost plugin, which has no pane.
+                "/api/plugins/pane-frame",
                 # Bench readings of a real sensor's spools: the demo has no sensor.
                 "/api/colorcheck/bench"}
 # Routes that need a file name, and the parameter it goes in.

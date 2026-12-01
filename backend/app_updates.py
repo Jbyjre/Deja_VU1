@@ -400,7 +400,7 @@ _hash_cache = {}
 
 def git_blob_sha(data):
     """Git's own name for a file's content: sha1 of "blob <size>\0" + bytes."""
-    return hashlib.sha1(b'blob %d\x00' % len(data) + data).hexdigest()
+    return hashlib.sha1(b'blob %d\x00' % len(data) + data).hexdigest()  # nosec B324: git's own object id, not a security check
 
 
 def _local_sha(path):

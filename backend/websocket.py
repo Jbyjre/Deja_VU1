@@ -52,7 +52,7 @@ class ConnectionClosed(Exception):
 
 def accept_key(client_key):
     """The Sec-WebSocket-Accept value for a client's Sec-WebSocket-Key."""
-    digest = hashlib.sha1((client_key.strip() + GUID).encode("ascii")).digest()
+    digest = hashlib.sha1((client_key.strip() + GUID).encode("ascii")).digest()  # nosec B324: the WebSocket handshake (RFC 6455) is defined with SHA-1
     return base64.b64encode(digest).decode("ascii")
 
 
