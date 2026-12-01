@@ -89,6 +89,8 @@ def main():
         print(f"Second round changed files on {len(second)} routes" + (":" if second else ". Reading changes nothing."))
         for path, names in second.items():
             print(f"  {path}: {', '.join(names)}")
+    sys.stdout.flush()                    # os._exit skips the flush a normal exit does: the result line was lost when output went to a pipe
+    sys.stderr.flush()
     os._exit(1 if second else 0)
 
 
