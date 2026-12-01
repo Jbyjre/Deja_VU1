@@ -124,7 +124,15 @@ async function openSession(browser, base, cfg) {
   /* A stand-in printer answers only part of Moonraker: its 502s for features it lacks are not the app's fault. */
   const ignored = cfg.standIn ? IGNORED_CONSOLE.concat([/status of 502/]) : IGNORED_CONSOLE;
   page.on('console', m => {
-    if (m.type() === 'error' && !ignored.some(re => re.test(m.text()))) note('console error: ' + m.text());
+    if (m.type() === 'error' && !ignored.some(re => re.test(m.text()))) {
+      // The injection flow plants one payload itself, to prove its detector can see an injection. The page policy refuses that payload's
+      // handler and the browser says so in the console: expected there (and counted), a failure anywhere else.
+      if (page.__expectPolicyRefusal && /Executing inline event handler violates the following Content Security Policy/.test(m.text())) {
+        page.__policyRefusals = (page.__policyRefusals || 0) + 1;
+        return;
+      }
+      note('console error: ' + m.text());
+    }
   });
   page.on('requestfailed', r => {
     if (r.url().startsWith(base) && !/ERR_ABORTED/.test(r.failure() ? r.failure().errorText : '')) {
@@ -463,10 +471,14 @@ async function injectionFlow(s, places, standIns) {
     first: ((document.querySelector('img[src="x"],[onerror*="__xss"],[onload*="__xss"],[onmouseover*="__xss"]') || {}).outerHTML || '').slice(0, 120)
   }));
   // Control: the detector must see a payload that really is injected, or its silence means nothing.
+  page.__expectPolicyRefusal = true;
   await page.evaluate(p => document.body.insertAdjacentHTML('beforeend', p), PAYLOADS[0]);
   await page.waitForTimeout(300);
+  page.__expectPolicyRefusal = false;
   const control = await probe();
   s.check(control.ran > 0 || control.planted > 0, 'the injection check cannot see a payload it planted itself');
+  // Under the page policy (backend/security_headers.py) the planted payload's handler must not run, and the browser must say it refused it.
+  s.check(control.ran === 0 && (page.__policyRefusals || 0) > 0, 'the page policy refused the handler of the payload the check planted itself (' + JSON.stringify({ ran: control.ran, refused: page.__policyRefusals || 0 }) + ')');
   await page.reload();
   await page.waitForSelector('body[data-tab]');
   await page.keyboard.press('Escape');
