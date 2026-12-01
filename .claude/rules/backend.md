@@ -330,3 +330,28 @@ slicing and launcher files have their own notes in this folder.
   `/api/assistant/watch/picture` (GET), POST verbs under `/api/assistant/` (key, forget, select, models,
   check, signin, test, chat, decide, stop, clear, watch, watch/now); provider failures answer 502 with
   words.
+
+## Security (1 December 2026; `docs/security.md` is the public version)
+
+- **Who may use the app** is `pairing.mode()`: `anyone` (default), `paired`, `this_computer`, kept in `<data>/access.json` (`require_pairing: true` alone reads as `paired`).
+  `app._locked_out` gates every `/api/` request and the live link; `this_computer` also answers a non-API GET with a refusal page (`_refuse_page`) and `app._listen` binds
+  `127.0.0.1` at the next start (`app_part1.LISTENING` says what is open now, `GET /api/security` says `restart_needed`). `_locked_out` asks `pairing.lock_enabled()` first
+  (a test stubs it). Routes: `POST /api/pairing/mode` (paired: this computer or a paired device; anything else: this computer only), `POST /api/pairing/lock` (off: this computer
+  only), `POST /api/pairing/devices/revoke-all`, `POST /api/security/log/clear` (this computer only), `GET /api/security` (the Security card: mode, listening, addresses,
+  devices, recent, summary, the headers, limits). Devices keep `address`, `agent` (`pairing.browser_name`: "Chrome on Android", never the rest of the User-Agent) and `last_seen`
+  (memory, written at most every 5 minutes).
+- `access_log.py`: commands (POST) from a device that is not this computer and refusals (`not_paired`, `this_computer_only`, `other_site`, `wrong_name`), newest 200,
+  repeats within a minute add to `count`, `QUIET` routes are skipped, a failed write never breaks a request. `app._note_command` runs in `do_POST`'s `finally`, so the entry can
+  appear a moment after the answer. **`backup.NEVER_SAVED`** (`paired_devices.json`, `access.json`, `access_log.json`) stays out of backups and is dropped from older ones when
+  restored (a restore must never bring back an unpaired device).
+- `security_headers.py` is the one place for the page policy (`page_policy`, `inline_hashes`, `PERMISSIONS_POLICY`, `describe`); `app.end_headers` sends it on HTML pages that
+  are not under `/api/` and sends `frame-ancestors 'self'` on everything else, or the sender's own stricter policy (`_send_bytes(csp=...)`, the tester report). Inline scripts of
+  `offline.html` and `welcome.html` are allowed by hash. **A frame built from text inherits the page's script policy**: a plugin's pane is served as its own document
+  (`GET /api/plugins/pane-frame`, `plugins.pane_document`, its own policy, theme sent by `postMessage`), never as `srcdoc`.
+- `DejaVuServer` closes a connection when `MAX_CONNECTIONS` (256) are being answered (per server instance). `file_library.clean_name` gives Windows device names a trailing `_`.
+  `outbound.send` refuses any scheme but http and https. `photo_studio._refuse_declarations` runs before an XML part of a 3MF is parsed (the same rule as `plate_project._xml`).
+- Checks: `tests/test_security.py` (access choices, the log, headers, refused requests, hostile names, limits, the pane document, planted secrets, backups, page source),
+  `tools/security-audit.py` (every GET asked twice in an empty data folder; the second round must change no file), `tools/csp-check.js` (every screen under the enforced policy,
+  a plugin pane, two probes), `tools/security-check.js` (the Security card). Bandit (`pip install bandit; bandit -r backend -ll`) reports nothing at medium or high; each exception
+  has a `# nosec` note with its reason, and `hashlib.sha1(..., usedforsecurity=False)` cannot be used because CI runs Python 3.8.
+- Not built: a limit on how often commands arrive, a scan of uploaded G-code for firmware-setting commands, an update signature check (SECURITY.5, .6). Unverified on Windows and macOS.

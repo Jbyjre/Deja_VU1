@@ -326,7 +326,7 @@ def unpack_zip(path, root):
                 shutil.copyfileobj(src, out, 1024 * 1024)
             unix = (info.external_attr >> 16) & 0o777
             if unix & 0o111:
-                os.chmod(target, 0o755)
+                os.chmod(target, 0o755)  # nosec B103: the engine program must be executable; this is the app's own folder
             if i % 400 == 0:
                 _progress(stage="unpacking", progress=0.62 + 0.3 * i / max(1, len(infos)))
                 if _cancel.is_set():
@@ -345,7 +345,7 @@ def unpack_appimage(path, root):
     """A Linux AppImage is a program that carries its files; its own --appimage-extract unpacks them without needing FUSE."""
     target = os.path.join(root, "engine.AppImage")
     shutil.move(path, target)
-    os.chmod(target, 0o755)
+    os.chmod(target, 0o755)  # nosec B103: the engine program must be executable; this is the app's own folder
     try:
         code, out = _run([target, "--appimage-extract"], EXTRACT_TIMEOUT, cwd=root)
     except subprocess.TimeoutExpired:
