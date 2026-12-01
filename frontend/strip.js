@@ -153,9 +153,18 @@
     paintHalt();
     // A control reached with the keyboard is never left under the floating dock: if the dock (or the "continue here" offer) sits over it, the screen
     // scrolls it to the middle. (A browser only scrolls a focused control that is out of view, and one under the dock is in view.)
+    //
+    // Only for the keyboard. A press with the mouse or a finger focuses what is under the pointer, which is already where the person is
+    // looking, and it also focuses a scroll area when the press lands on plain text (the panes are tab stops so a keyboard can scroll them).
+    // Centring that big area moved the whole screen under the pointer between the press and the release and lost the click: a radio or a
+    // checkbox row in a scrolled Settings group did nothing (measured 38 px at every window size). A scroll area is never centred.
     document.addEventListener('focusin', e => {
       const el = e.target;
       if (!el || !el.closest || !el.closest('.wrap') || el.closest('.cp-sheet')) return;
+      if (el.matches('.pane, .tab-panel, .tm-scroll')) return;
+      let byKeyboard = true;
+      try { byKeyboard = el.matches(':focus-visible'); } catch (_) { /* a browser without :focus-visible: treat as the keyboard, as before */ }
+      if (!byKeyboard) return;
       const b = el.getBoundingClientRect();
       const under = [...document.querySelectorAll('#strip > *:not([hidden])')].some(p => {
         const q = p.getBoundingClientRect();

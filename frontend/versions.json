@@ -1621,7 +1621,7 @@
         {
           "title": "A simpler phone",
           "tab": "modules",
-          "target": "#device-lock",
+          "target": "#phone-connect-btn",
           "text": "Open Deja Vu1 on your phone: search, help, camera and the rarer screens live under More, and More → Install app puts it on the home screen."
         }
       ],

@@ -19,6 +19,7 @@ import camera
 import color_check
 import colour_bench
 import companion_sensor
+import access_log
 import colour_map
 import storage
 import converter_3mf
@@ -794,7 +795,8 @@ class PostRoutes:
             body = self._read_json_body()
             known = self._device()
             device = pairing.redeem_code(body.get("code"), body.get("device_name"),
-                                         replaces=known.get("id") if known else None)
+                                         replaces=known.get("id") if known else None,
+                                         address=self._peer(), agent=self.headers.get("User-Agent"))
             # The device's key goes into a cookie the page's scripts can't read.
             cookie = (f"{pairing.COOKIE}={device.pop('token')}; Path=/; Max-Age={pairing.COOKIE_DAYS * 86400}; "
                       "HttpOnly; SameSite=Strict")
@@ -805,7 +807,37 @@ class PostRoutes:
             if not (self._this_computer() or self._device()):
                 raise ValueError("Pair this device first, or change the lock on the computer running Deja Vu1, "
                                  "so nobody can lock you out")
-            return self._send_json({"lock": pairing.set_lock(body.get("on"))})
+            if body.get("on") is False and not self._this_computer():
+                raise ValueError("Letting every device in again can only be done on the computer running Deja Vu1, "
+                                 "so a lost phone can't undo the lock")
+            return self._send_json({"lock": pairing.set_lock(body.get("on")), "mode": pairing.mode()})
+
+        if route == "/api/pairing/mode":
+            body = self._read_json_body()
+            wanted = body.get("mode")
+            if wanted not in pairing.MODES:
+                raise ValueError("Choose who may use Deja Vu1: any device, this computer and paired devices, or only this computer")
+            # Tightening to paired devices may come from a paired device. Anything else changes who is let in at all,
+            # or lets everyone in again, and is for the computer running Deja Vu1 (a lost phone must not undo the lock,
+            # and a remote device must not shut itself out).
+            if wanted == "paired" and not (self._this_computer() or self._device()):
+                raise ValueError("Pair this device first, or change this on the computer running Deja Vu1")
+            if wanted != "paired" and not self._this_computer():
+                return self._send_json({"error": "Change this on the computer running Deja Vu1, at "
+                                                 "http://localhost:%d" % PORT}, status=403)
+            return self._send_json({"mode": pairing.set_mode(wanted), "lock": pairing.lock_enabled()})
+
+        if route == "/api/pairing/devices/revoke-all":
+            if not self._this_computer():
+                return self._send_json({"error": "Unpairing every device is done on the computer running Deja Vu1, at "
+                                                 "http://localhost:%d" % PORT}, status=403)
+            return self._send_json({"revoked": pairing.unpair_all(), "devices": []})
+
+        if route == "/api/security/log/clear":
+            if not self._this_computer():
+                return self._send_json({"error": "Clear this list on the computer running Deja Vu1"}, status=403)
+            access_log.clear()
+            return self._send_json({"cleared": True})
 
         if route.startswith("/api/pairing/devices/") and route.endswith("/unpair"):
             device_id = route[len("/api/pairing/devices/"):-len("/unpair")]

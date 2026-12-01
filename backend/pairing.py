@@ -7,19 +7,26 @@ without an account or a password. The desktop shows a short numeric code;
 entering that code on the phone adds it to the paired-devices list.
 
 Pairing also gives each device a secret key, kept in that browser as a
-cookie (only a hash of it is stored here). With the device lock switched on
-(off by default), every device except this computer itself must be paired
-before it can read or change anything: the dashboard asks for a pairing code
-instead. This computer, reached as localhost, always works, so the person at that computer can
-never be locked out; a request that arrives through a tunnel's domain or a
-network address counts as another device, even when it comes from this
-machine. Unpairing a device withdraws its key at once.
+cookie (only a hash of it is stored here). Who may use the dashboard is one
+of three choices (`mode`, kept in access.json):
+
+  anyone         Every device on the network may (the default).
+  paired         This computer and paired devices only. Any other device is
+                 asked for a pairing code instead.
+  this_computer  Only this computer. Paired devices are refused too, and the
+                 network port is closed at the next start (app._listen).
+
+This computer, reached as localhost, always works, so the person at that
+computer can never be locked out; a request that arrives through a tunnel's
+domain or a network address counts as another device, even when it comes
+from this machine. Unpairing a device withdraws its key at once.
 """
 
 import hashlib
 import os
 import secrets
 import threading
+import time
 from datetime import datetime, timedelta
 import storage
 
@@ -34,11 +41,15 @@ CODE_TTL_MINUTES = 10
 # new one has to be shown, so nobody can simply try all million codes.
 MAX_ATTEMPTS = 5
 MAX_DEVICES = 50
+MODES = ("anyone", "paired", "this_computer")
+SEEN_SAVE_SECONDS = 300      # "last seen" is kept in memory and written to disk at most this often
 
 _current_code = None
 _code_expires_at = None
 _failed_attempts = 0
 _lock = threading.Lock()
+_seen = {}                   # device id -> last request, seconds since 1970 (memory only between saves)
+_seen_saved = 0.0
 
 
 def generate_code():
@@ -60,9 +71,10 @@ def _save_devices(devices):
     storage.save_json(_DEVICES_PATH, devices)
 
 
-def redeem_code(code, device_name, replaces=None):
+def redeem_code(code, device_name, replaces=None, address=None, agent=None):
     """Use the waiting code. `replaces` is the id of the device this browser is already paired as:
-    pairing it again swaps its key instead of listing the same phone twice."""
+    pairing it again swaps its key instead of listing the same phone twice. `address` and `agent` (the
+    browser's own description of itself) are kept so the owner can recognise a device in the list."""
     global _current_code, _code_expires_at, _failed_attempts
     with _lock:
         if _current_code is None or _code_expires_at is None:
@@ -93,7 +105,10 @@ def redeem_code(code, device_name, replaces=None):
             "name": device_name,
             "paired_at": datetime.now().isoformat(timespec="seconds"),
             "key_hash": _hash(token),
+            "address": _short(address, 64),
+            "agent": browser_name(agent),
         }
+        device["last_seen"] = device["paired_at"]
         devices.append(device)
         _save_devices(devices)
         return {**_public(device), "token": token}
@@ -118,19 +133,81 @@ def device_for(token):
     return None
 
 
+def mode():
+    """Who may use the dashboard: one of MODES. A file from before the choices existed reads by its old switch."""
+    data = storage.load_json(_ACCESS_PATH, {})
+    if data.get("mode") in MODES:
+        return data["mode"]
+    return "paired" if data.get("require_pairing") else "anyone"
+
+
+def set_mode(new):
+    if new not in MODES:
+        raise ValueError("Choose who may use Deja Vu1: any device, this computer and paired devices, or only this computer")
+    storage.save_json(_ACCESS_PATH, {"mode": new, "require_pairing": new != "anyone"})
+    return mode()
+
+
 def lock_enabled():
-    return bool(storage.load_json(_ACCESS_PATH, {}).get("require_pairing"))
+    """True when any device other than this computer is held back (the paired or the this-computer choice)."""
+    return mode() != "anyone"
 
 
 def set_lock(on):
+    """The old on/off switch: on means paired devices (a stricter choice already made stays), off means anyone."""
     if not isinstance(on, bool):
         raise ValueError("Choose whether the device lock is on or off")
-    storage.save_json(_ACCESS_PATH, {"require_pairing": on})
+    set_mode(("paired" if mode() == "anyone" else mode()) if on else "anyone")
     return lock_enabled()
 
 
+def _short(value, limit):
+    return str(value or "").strip()[:limit] or None
+
+
+def browser_name(agent):
+    """A short description of a browser from its User-Agent text, such as "Chrome on Android". Nothing else is kept."""
+    text = str(agent or "")
+    if not text:
+        return None
+    system = next((name for key, name in (("Android", "Android"), ("iPhone", "iPhone"), ("iPad", "iPad"),
+                                           ("Windows", "Windows"), ("Macintosh", "Mac"), ("Linux", "Linux"),
+                                           ("CrOS", "ChromeOS")) if key in text), None)
+    # Order matters: Edge, Opera and Chrome all say "Chrome"; Chrome and Edge both say "Safari".
+    browser = next((name for key, name in (("Edg/", "Edge"), ("OPR/", "Opera"), ("Firefox/", "Firefox"),
+                                            ("Chrome/", "Chrome"), ("CriOS/", "Chrome"), ("Safari/", "Safari"),
+                                            ("DejaVu1-sensor/", "Colour checker"), ("Python-urllib", "A script")) if key in text), None)
+    if browser and system and browser != "Colour checker":
+        return f"{browser} on {system}"
+    return browser or system or "Unknown browser"
+
+
+def touch(device_id):
+    """Note that a paired device just made a request. Kept in memory; the file is written at most every few minutes."""
+    global _seen_saved
+    now = time.time()
+    with _lock:
+        _seen[device_id] = now
+        if now - _seen_saved < SEEN_SAVE_SECONDS:
+            return
+        _seen_saved = now
+        stamps = dict(_seen)
+    devices = _load_devices()
+    for d in devices:
+        if d.get("id") in stamps:
+            d["last_seen"] = datetime.fromtimestamp(stamps[d["id"]]).isoformat(timespec="seconds")
+    _save_devices(devices)
+
+
 def list_devices():
-    return [_public(d) for d in _load_devices()]
+    out = []
+    for d in _load_devices():
+        row = _public(d)
+        stamp = _seen.get(d.get("id"))
+        if stamp:
+            row["last_seen"] = datetime.fromtimestamp(stamp).isoformat(timespec="seconds")
+        out.append(row)
+    return out
 
 
 def unpair(device_id):
@@ -142,11 +219,21 @@ def unpair(device_id):
     return filtered
 
 
+def unpair_all():
+    """Revoke every paired device at once. Returns how many there were."""
+    count = len(_load_devices())
+    _save_devices([])
+    with _lock:
+        _seen.clear()
+    return count
+
+
 def reset():
     """Useful for tests."""
     global _current_code, _code_expires_at, _failed_attempts
     _current_code = None
     _code_expires_at = None
     _failed_attempts = 0
+    _seen.clear()
     _save_devices([])
-    storage.save_json(_ACCESS_PATH, {"require_pairing": False})
+    storage.save_json(_ACCESS_PATH, {"mode": "anyone", "require_pairing": False})

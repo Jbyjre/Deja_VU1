@@ -628,6 +628,7 @@ const SECTIONS = {
     ['connection', 'Printers & connection', ['#watch-only-card', '#practice-card', '#halt-card', 'printer firmware']],
     ['look', 'Look & layout', ['#layout-card', '#appearance-card', '#prefs-card']],
     ['phone', 'Phone & away', ['#phone-install-card', 'paired devices', '#remote-card']],
+    ['security', 'Security', ['#security-card']],
     ['alerts', 'Alerts & smart home', ['notifications', 'wled bridge', 'home assistant bridge']],
     ['tester', 'Tester mode', ['#tester-card']],
     ['updates', 'Updates', ['#version-card', '#desktop-card', '#about-card']],

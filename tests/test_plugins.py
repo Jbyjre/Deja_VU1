@@ -286,8 +286,13 @@ class TestPage(unittest.TestCase):
         js = read_frontend("plugins.js")
         self.assertIn("el.setAttribute('sandbox', 'allow-scripts')", js)
         self.assertEqual(js.count("setAttribute('sandbox'"), 1)
-        self.assertIn("connect-src", js)
+        self.assertNotIn("srcdoc", js.replace("a frame built from text", ""))   # a frame built from text inherits the page's script policy
+        self.assertIn("/api/plugins/pane-frame", js)
         self.assertIn("e.source", js)
+        with open(os.path.join(ROOT, "backend", "plugins.py"), encoding="utf-8") as f:
+            server = f.read()
+        self.assertIn("connect-src", server)                                    # the pane's network rule is the server's now
+        self.assertIn("e.source !== parent", server)
 
 
 if __name__ == "__main__":

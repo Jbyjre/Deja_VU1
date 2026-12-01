@@ -10,12 +10,16 @@ import sys
 import threading
 import time
 import traceback
+import access_log
 import backup
+import discovery
+import security_headers
 import webrtc_relay
 import file_library
 import live_feed
 import mock_moonraker
 import model_inbox
+import plugins
 import modules
 import project_index
 import pairing
@@ -30,12 +34,36 @@ import tester_report
 import watch_only
 import websocket
 from app_part1 import (  # noqa: F401
-    _APP_ROUTES, _DATA_ROUTES, _FARM_ROUTES, _Gone, _demo, _fleet_rows, _q, module_routes,
+    _APP_ROUTES, _DATA_ROUTES, _FARM_ROUTES, _Gone, LISTENING, MAX_CONNECTIONS, MAX_UPLOAD, PORT, _demo, _fleet_rows, _q, module_routes,
 )
 
 
 class GetRoutes:
     """Methods of DejaVuHandler (app.py), kept here by area."""
+
+    def _security_status(self):
+        """Settings > Security: who can reach the dashboard now, the paired devices and what other devices did lately."""
+        mode = pairing.mode()
+        device = self._device()
+        loopback_only = bool(LISTENING.get("loopback_only"))
+        want_loopback = mode == "this_computer"
+        return {
+            "mode": mode,
+            "this_computer": self._this_computer(),
+            "paired": bool(device),
+            "device": device["name"] if device else None,
+            "port": PORT,
+            "listening": "this_computer" if loopback_only else "network",
+            "restart_needed": loopback_only != want_loopback,
+            "addresses": [] if want_loopback else [f"http://{a}:{PORT}" for a in discovery.home_addresses()],
+            "allowed_hosts": self._extra_hosts(),
+            "devices": pairing.list_devices(),
+            "recent": access_log.recent(40),
+            "summary": access_log.summary(24),
+            "headers": security_headers.describe(),
+            "limits": {"connections": MAX_CONNECTIONS, "upload_megabytes": MAX_UPLOAD // (1024 * 1024)},
+            "pairing": {"minutes": pairing.CODE_TTL_MINUTES, "tries": pairing.MAX_ATTEMPTS},
+        }
 
     def _dispatch_timed(self, handler):
         try:
@@ -131,8 +159,11 @@ class GetRoutes:
             return self._send_json({"devices": pairing.list_devices()})
         if route == "/api/pairing/status":
             device = self._device()
-            return self._send_json({"lock": pairing.lock_enabled(), "this_computer": self._this_computer(),
+            return self._send_json({"lock": pairing.lock_enabled(), "mode": pairing.mode(),
+                                    "this_computer": self._this_computer(),
                                     "paired": bool(device), "device": device["name"] if device else None})
+        if route == "/api/security":
+            return self._send_json(self._security_status())
 
         if route == "/api/backup":
             if self._module_blocked("backup"):
@@ -221,6 +252,10 @@ class GetRoutes:
                 return None
             filename, data = tester_report.build_zip()
             return self._send_bytes(data, "application/zip", filename=filename)
+
+        if route == "/api/plugins/pane-frame":
+            html, policy = plugins.pane_document(_q(query, "id"))
+            return self._send_bytes(html.encode("utf-8"), "text/html; charset=utf-8", csp=policy)
 
         if route == "/api/models/inbox":
             if self._module_blocked("file_library"):
@@ -311,6 +346,7 @@ class GetRoutes:
         """
         self.close_connection = True
         if not self._same_origin():
+            self._note_refused(403, "other_site")
             return self._send_json({"error": "Refused: this connection came from another website"}, status=403)
         try:
             response = websocket.handshake_response(self.headers)

@@ -411,6 +411,7 @@ async function getJSON(url) {
   const response = await fetchRead(url);
   const body = await response.json().catch(() => ({}));
   if (response.status === 401 && body.pairing_required) showPairGate();
+  if (response.status === 403 && body.this_computer_only) showOnlyHere();
   if (path === '/api/modules') noteModules(body);
   return body;
 }
@@ -438,6 +439,16 @@ function showPairGate() {
   };
 }
 
+/* "Only this computer" (backend/pairing.py): a page that was open when the owner chose it is told so, instead of showing empty screens. */
+let onlyHereShown = false;
+function showOnlyHere() {
+  const dlg = $('only-here');
+  if (!dlg || onlyHereShown) return;
+  onlyHereShown = true;
+  if (!dlg.open) { try { dlg.showModal(); } catch (_) { dlg.setAttribute('open', ''); } }
+  dlg.addEventListener('cancel', e => e.preventDefault());
+}
+
 async function postJSON(url, payload) {
   if (!await serverReady()) return { ok: false, status: 0, body: serverMissingBody() };
   let response;
@@ -458,6 +469,7 @@ async function postJSON(url, payload) {
   }
   const body = await response.json().catch(() => ({}));
   if (response.status === 401 && body.pairing_required) showPairGate();
+  if (response.status === 403 && body.this_computer_only) showOnlyHere();
   const toggled = url.split('?')[0].match(/^\/api\/modules\/([\w-]+)\/toggle$/);
   if (toggled && response.ok) {
     if (payload && payload.enabled) modGate.off.delete(toggled[1]); else modGate.off.add(toggled[1]);

@@ -410,6 +410,45 @@ def pane(pid):
             "practice": not builtin and (_load()["plugins"].get(pid) or {}).get("approved") != _folder_hash(folder)}
 
 
+# The script every pane starts with: dejavu.call() asks the page, which checks the frame and asks the server. It also takes the
+# page's colours (a {dv:"theme"} message) so a pane looks like the app. Written for the frame, never run by the page itself.
+PANE_BRIDGE = """(() => {
+  const waiting = new Map(); let n = 0;
+  window.dejavu = { call(method, args) { return new Promise((ok, fail) => { const id = ++n; waiting.set(id, { ok, fail });
+    parent.postMessage({ dv: 'call', id, method, args: args || {} }, '*'); }); } };
+  addEventListener('message', e => {
+    if (e.source !== parent) return;
+    const m = e.data || {};
+    if (m.dv === 'ping') parent.postMessage({ dv: 'pong' }, '*');
+    if (m.dv === 'theme' && typeof m.css === 'string') document.documentElement.style.cssText = m.css;
+    if (m.dv === 'result' && waiting.has(m.id)) { const w = waiting.get(m.id); waiting.delete(m.id); m.ok ? w.ok(m.value) : w.fail(new Error(m.error)); }
+  });
+  addEventListener('error', e => parent.postMessage({ dv: 'error', message: String(e.message || 'error') }, '*'));
+})();"""
+
+
+def pane_document(pid):
+    """
+    The pane as a page of its own, with the rule it runs under: (html, content-security-policy).
+
+    It is served as its own document, not built into the page that opens it, because a frame built from text inherits the
+    page's script policy (backend/security_headers.py) and the plugin's own script would be refused. As a document it keeps
+    its own policy: scripts written in it, nothing loaded from anywhere, and a network connection only when the plugin was
+    granted "network". The frame is sandboxed without allow-same-origin (plugins.js), so it has no origin of its own: it
+    cannot read the page, its storage or its cookies.
+    """
+    info = pane(pid)
+    code = re.sub(r"</script", r"<\/script", str(info["script"]), flags=re.I)
+    policy = "; ".join(["default-src 'none'", "script-src 'unsafe-inline'", "style-src 'unsafe-inline'", "img-src data: blob:",
+                        "font-src data:", "connect-src " + ("https:" if info["network"] else "'none'"), "form-action 'none'",
+                        "base-uri 'none'", "frame-ancestors 'self'"])
+    html = ('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
+            "<style>body{margin:0;padding:12px;font:14px/1.5 var(--font-sans, system-ui, sans-serif);color:var(--text, CanvasText);"
+            "background:transparent}</style>"
+            f'<script>{PANE_BRIDGE}</script></head><body><div id="root"></div><script>{code}</script></body></html>')
+    return html, policy
+
+
 # -- calls from a running plugin --------------------------------------------------------------------------------
 
 

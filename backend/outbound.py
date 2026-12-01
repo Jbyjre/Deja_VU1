@@ -75,6 +75,9 @@ def send(url, what, payload=None, raw=None, method=None, headers=None, timeout=5
     One request. `payload` is sent as JSON, `raw` as bytes. Never raises for
     anything the network or the other side does; the result says what happened.
     """
+    if urlparse(str(url or "")).scheme not in ("http", "https"):
+        # urlopen also reads file: and ftp: addresses; every address saved for a service is checked when it is saved, and this is the second check.
+        return {"ok": False, "status": None, "error": f"The address for {what} must start with http:// or https://"}
     data = raw if raw is not None else (json.dumps(payload).encode("utf-8") if payload is not None else None)
     hdrs = dict(headers or {})
     if payload is not None and raw is None:
@@ -83,7 +86,7 @@ def send(url, what, payload=None, raw=None, method=None, headers=None, timeout=5
                                  headers=hdrs)
     started = time.monotonic()
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:  # nosec B310: send() refuses any scheme but http and https above
             body = resp.read(MAX_REPLY + 1)
             status = resp.status
             declared = resp.headers.get("Content-Length")

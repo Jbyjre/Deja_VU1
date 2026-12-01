@@ -845,7 +845,7 @@ def printer_reading(kind):
     """
     printer = _current()
     if printer.real:
-        return printer.extra(kind)
+        return printer.extra(kind)  # nosec B610: a printer method named extra, not a database call
     with printer.lock:
         if printer.link_lost_at:
             raise PrinterCommandError("No answer from Moonraker - the network link to this printer is down "

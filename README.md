@@ -238,10 +238,12 @@ cd ~/Documents/Deja_VU1 && python3 start.py --background
   open Confirm Print and cannot press Start.
 - **Watch-only mode** makes the server refuse every command to a real printer. Reads, the camera
   and Halt (the stop button) still go through.
-- **Your network only.** There's no login, so keep Deja Vu1 on a network you trust. It answers
-  only to local addresses (which stops DNS rebinding), refuses commands sent by other websites and
-  can't be framed. An optional device lock lets in only paired devices. Away from home, use
-  Tailscale or a Cloudflare Tunnel behind Cloudflare Access. [Security](SECURITY.md) ·
+- **You choose who can use it.** There's no login. Settings, Security lets in any device on your
+  network (the default), this computer and paired devices, or only this computer. It answers only
+  to local addresses (which stops DNS rebinding), refuses commands sent by other websites, can't be
+  framed and runs scripts only from its own files. Settings, Security also lists what other devices
+  asked for lately. Away from home, use Tailscale or a Cloudflare Tunnel behind Cloudflare Access.
+  [How it is protected, and what is not](docs/security.md) · [Reporting a problem](SECURITY.md) ·
   [Remote access](docs/remote-access.md)
 - **Your data stays on your computer**, in `backend/data/`, as plain JSON and files. Updates never
   touch it.
@@ -265,7 +267,7 @@ does not name.
   the Printer page controls and the AI assistant. The assistant has also run through a paid API key.
   Not yet run there: a link that drops mid-move, two browser tabs at once, a real notification send,
   Backup restore and an update install.
-- **Automated:** 2424 tests passed on Python 3.13 (29 November 2026; the colour checker setup window's browser check is flaky on a slow computer, see docs/testing.md). GitHub Actions
+- **Automated:** 2492 tests passed on Python 3.13 (1 December 2026; the colour checker setup window's browser check is flaky on a slow computer, see docs/testing.md). GitHub Actions
   runs them on Python 3.8, 3.10, 3.12 and 3.13, and again before every release.
 - **Projects from other slicers:** the list, Open and the conversion of a sample project from each source run in the
   suite and in a browser against stand-in slicer folders. Not yet run: a real install of each slicer, the Windows and
@@ -312,7 +314,7 @@ spool has been measured. [The guide](docs/colour-checker.md)
 - Deja Vu1 is written with the help of an AI coding assistant,
   [Claude Code](https://claude.com/claude-code), and every change is in the public history.
 
-![By the numbers: 2424 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
+![By the numbers: 2492 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
 
 ## Documentation
 
@@ -321,6 +323,7 @@ spool has been measured. [The guide](docs/colour-checker.md)
 | Installing and first steps | [Getting started](docs/getting-started.md) |
 | Adding a real printer, and what each message means | [Connecting a real printer](docs/real-printer.md) |
 | What can leave your computer, and how to stop each one | [What leaves this computer](docs/privacy.md) |
+| Who can reach Deja Vu1, what protects it, what does not, and what was checked | [Security](docs/security.md), [reporting a problem](SECURITY.md) |
 | What an error code means, and where the words come from | [Error codes](docs/error-codes.md) |
 | Deja Vu1 in Spanish (a first, AI-made translation), and how a round of translation runs | [Translating Deja Vu1](docs/translating.md) |
 | Trying Deja Vu1 on your own U1 | [Try it on your U1](docs/first-connection.md), [test it and send a report](docs/beta-testing.md) |

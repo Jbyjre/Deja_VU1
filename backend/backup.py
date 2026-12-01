@@ -29,6 +29,10 @@ _EXCLUDED = {
     'snapshots',
     'tester',
 }  # snapshots: memory.py's safety copies; tester: Tester mode's own record, kept out of backups
+# Who may use the dashboard is a decision about this computer's network, not data to carry to another one: a restored
+# backup must never bring back a device that was unpaired since, and a shared backup must not carry device key hashes.
+# An older backup that still holds these files has them left out when it is restored (_validate).
+NEVER_SAVED = {'paired_devices.json', 'access.json', 'access_log.json'}
 _SECRET = re.compile(r'(?:api[_-]?key|token|password|secret|webhook|authorization|private[_-]?key)', re.I)
 
 
@@ -101,6 +105,8 @@ def _files():
             if name.startswith('.') or p.is_symlink():
                 continue  # .tmp- writes and .prev copies (storage.py)
             relative = p.relative_to(root).as_posix()
+            if relative in NEVER_SAVED:
+                continue
             _safe_name(relative)
             paths.append((relative, p))
     if len(paths) > MAX_FILES:
@@ -210,6 +216,8 @@ def _validate(data):
             payload[name] = content
         if sorted(expected) != sorted(names) or len(expected) != len(set(expected)):
             raise ValueError('The backup contains files outside its inventory')
+        for never in NEVER_SAVED:
+            payload.pop(never, None)
         return manifest, payload
 
 

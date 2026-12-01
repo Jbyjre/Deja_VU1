@@ -110,7 +110,7 @@
     const thumb = thumbUrl(r);
     return `<li class="pj-item${sel ? ' is-selected' : ''}" role="listitem" data-key="${esc(r.key)}">
       <button type="button" class="pj-select" data-select="${esc(r.key)}" aria-pressed="${sel}" aria-label="${esc(r.name)}">
-        <span class="pj-thumb">${thumb ? `<img loading="lazy" alt="" src="${esc(thumb)}" onerror="this.remove()">` : `<b>${esc(kindOf(r).toUpperCase())}</b>`}</span>
+        <span class="pj-thumb">${thumb ? `<img loading="lazy" alt="" src="${esc(thumb)}" data-hide-on-error>` : `<b>${esc(kindOf(r).toUpperCase())}</b>`}</span>
         <span class="pj-text"><span class="pj-name">${escName(r.name)}</span><span class="pj-meta">${esc(meta)}</span>
           <span class="pj-tags">${swatches(r)}${badges(r)}</span></span>
       </button>
@@ -140,7 +140,7 @@
     const problem = d.error ? `<p class="pj-alert" role="status">${esc(d.error)}</p>` : '';
     const thumb = thumbUrl(r);
     const slicerKey = r.from && r.from.id ? `slicer:${r.from.id}` : '';
-    return `<div class="pj-pv-pic">${thumb ? `<img alt="" src="${esc(thumb)}" onerror="this.remove()">` : ''}</div>
+    return `<div class="pj-pv-pic">${thumb ? `<img alt="" src="${esc(thumb)}" data-hide-on-error>` : ''}</div>
       <h3 class="pj-pv-name" title="${esc(r.name)}">${escName(r.name)}</h3>
       ${changed}${problem}
       <dl class="pj-facts">${rows.join('')}</dl>${large}${words}
