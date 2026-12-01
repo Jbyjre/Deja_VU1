@@ -119,7 +119,7 @@ function renderFileGrid() {
         : (s.size_mm ? `${s.size_mm.map(v => v.toFixed(s.size_mm.some(x => x < 10) ? 1 : 0)).join(' × ')} mm · ${s.plates > 1 ? `${s.plates} plates` : `${(s.triangles || 0).toLocaleString()} triangles`}` : (s.error || ''));
       const tiny = f.kind !== 'gcode' && tinyModel(s) ? '<span class="pf-badge check">May be in inches</span>' : '';
       return `<button class="file-card" type="button" data-open-file="${esc(f.name)}">
-          <span class="fcd-thumb">${s.has_thumbnail ? `<img loading="lazy" alt="" onload="this.classList.toggle('is-tiny', this.naturalWidth <= 64)" src="${tourOn() ? `demo/thumbs/${enc(f.name)}.png` : `/api/files/thumb?name=${enc(f.name)}&v=${enc(f.modified_at || '')}`}">` : `<span class="fcd-kind">${esc(f.kind.toUpperCase())}</span>`}</span>
+          <span class="fcd-thumb">${s.has_thumbnail ? `<img loading="lazy" alt="" data-tiny-check src="${tourOn() ? `demo/thumbs/${enc(f.name)}.png` : `/api/files/thumb?name=${enc(f.name)}&v=${enc(f.modified_at || '')}`}">` : `<span class="fcd-kind">${esc(f.kind.toUpperCase())}</span>`}</span>
           <span class="fcd-name">${escName(f.name)}</span>
           <span class="fcd-meta">${esc(meta)}</span>
           <span class="fcd-tags"><span class="kind-tag">${esc(f.kind.toUpperCase())}</span>${verdict}${tiny}${f.origin && f.origin !== 'upload' ? `<span class="origin-tag">${esc({ converted: 'U1 copy', colours: 'U1 colours', prepared: 'prepared plate', download: 'from the web' }[f.origin] || f.origin)}</span>` : ''}</span>

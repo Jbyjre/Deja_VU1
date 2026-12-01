@@ -25,7 +25,7 @@ def _tree(data):
         )
     plate_project._xml(data)  # reject declarations in every XML encoding before building a tree
     try:
-        return ET.fromstring(data)
+        return ET.fromstring(data)  # nosec B314: plate_project._xml refuses declarations just above
     except ET.ParseError:
         raise ValueError('The project plate settings are damaged')
 

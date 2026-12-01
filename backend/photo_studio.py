@@ -32,6 +32,7 @@ confirmed by opening a studio file in Orca.
 
 import re
 import xml.etree.ElementTree as ET
+from xml.parsers import expat
 
 import safe_zip
 
@@ -46,6 +47,23 @@ MAX_TRIANGLES = 1_500_000
 CUSTOM_GCODE_PART = "Metadata/custom_gcode_per_layer.xml"
 _HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
+
+
+def _refuse_declarations(data):
+    """
+    A 3MF part needs no document type declaration or entity, and one can make a small file unpack into gigabytes (entity
+    expansion). It is refused in every XML encoding before the tree is built, as the other 3MF readers do (plate_project._xml).
+    """
+    def refuse(*_):
+        raise ValueError("The colour-swap plan inside the 3MF has document declarations, which Deja Vu1 does not read")
+
+    parser = expat.ParserCreate()
+    parser.StartDoctypeDeclHandler = refuse
+    parser.EntityDeclHandler = refuse
+    try:
+        parser.Parse(data, True)
+    except expat.ExpatError:
+        pass                                   # damaged XML is reported by the real parse that follows
 
 def _luminance(hex_colour):
     r, g, b = (int(hex_colour[i:i + 2], 16) / 255 for i in (1, 3, 5))
@@ -100,7 +118,9 @@ def read_swap_plan(data):
     if CUSTOM_GCODE_PART not in archive.namelist():
         return []
     try:
-        root = ET.fromstring(safe_zip.read(archive, CUSTOM_GCODE_PART, limit=4 * 1024 * 1024, what="3MF file"))
+        part = safe_zip.read(archive, CUSTOM_GCODE_PART, limit=4 * 1024 * 1024, what="3MF file")
+        _refuse_declarations(part)
+        root = ET.fromstring(part)  # nosec B314: declarations are refused just above
     except safe_zip.DamagedArchive as exc:
         raise ValueError(str(exc))
     except ET.ParseError:

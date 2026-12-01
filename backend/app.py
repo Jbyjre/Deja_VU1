@@ -232,7 +232,11 @@ API endpoints
   POST /api/pairing/redeem           {"code": "...", "device_name": "..."}
   POST /api/pairing/devices/<id>/unpair
   GET  /api/pairing/status           device lock on?, this computer?, this device paired?
-  POST /api/pairing/lock             {"on": bool} only paired devices may use the dashboard
+  POST /api/pairing/lock             {"on": bool} the old switch: on = paired devices only, off = any device
+  POST /api/pairing/mode             {"mode": "anyone"|"paired"|"this_computer"} who may use the dashboard
+  POST /api/pairing/devices/revoke-all   unpair every device (this computer only)
+  GET  /api/security                 who can reach the dashboard now, devices, recent commands from other devices
+  POST /api/security/log/clear       empty the record of commands from other devices (this computer only)
   GET  /api/handoff?device=          "continue where another device was"
   POST /api/handoff                  {"device_id", "device_name", "view"}
 
@@ -343,6 +347,8 @@ import mock_moonraker
 import modules
 import notifications
 import pairing
+import access_log
+import security_headers
 import photo_studio
 import print_gate
 import print_preview
@@ -375,7 +381,7 @@ import watch_only
 import websocket
 import wled_bridge
 from app_part1 import (  # noqa: F401  (split out 19 November 2026; names kept here for callers)
-    DejaVuServer, DualStackServer, LIVE_FPS, LIVE_SECONDS, MAX_UPLOAD, PORT, PORT_IN_USE, WRITE_GRACE, _APP_ROUTES,
+    DejaVuServer, DualStackServer, LIVE_FPS, LIVE_SECONDS, LISTENING, MAX_CONNECTIONS, MAX_UPLOAD, PORT, PORT_IN_USE, WRITE_GRACE, _APP_ROUTES,
     _CONTROL_ACTIONS, _DATA_ROUTES, _FARM_ROUTES, _Gone, _LOCAL_SUFFIXES, _QUEUE_ACTIONS, _chamber, _close_down,
     _colour_plan, _confirm_print, _demo, _fleet_rows, _host_name, _live_snapshot, _loaded_heads, _print_phone_qr,
     _q, _restart_soon, _tester_study, module_routes,
@@ -486,6 +492,8 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
 
     def send_response(self, code, message=None):
         self._reply = {"status": code, "length": False, "connection": False, "keep": True}
+        self._content_type = ""
+        self._csp_sent = False
         super().send_response(code, message)
 
     def _no_keep_alive(self):
@@ -507,10 +515,17 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
         #    dashboard invisibly inside its own page and trick clicks
         #    ("clickjacking") onto Pause or Cancel.
         #  - Referrer-Policy: addresses are not leaked to other sites.
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("X-Frame-Options", "SAMEORIGIN")
-        self.send_header("Content-Security-Policy", "frame-ancestors 'self'")
-        self.send_header("Referrer-Policy", "same-origin")
+        #  - Content-Security-Policy: on the app's own pages, scripts run only from its own files
+        #    (security_headers.py); everything else carries the frame rule alone, or its own stricter one.
+        #  - Permissions-Policy: browser powers the app never asks for are off.
+        for name, value in security_headers.OTHER_HEADERS.items():
+            self.send_header(name, value)
+        self.send_header("Permissions-Policy", security_headers.PERMISSIONS_POLICY)
+        if self._is_page() and not getattr(self, "_csp_sent", False):
+            self.send_header("Content-Security-Policy", self._page_policy())
+        else:
+            self.send_header("Content-Security-Policy", "frame-ancestors 'self'")
+        self._csp_sent = False
         # The page's own files (HTML, scripts, styles) carry no caching rule
         # from the built-in file server, so a browser guessed one and could
         # keep running last week's scripts against today's page after an
@@ -521,8 +536,27 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
         self._cache_rule_sent = False
         super().end_headers()
 
+    def _is_page(self):
+        """One of the app's own HTML pages (not an API answer, which sets its own rules)."""
+        return (getattr(self, "_content_type", "").startswith("text/html")
+                and not (self.path or "").startswith("/api/"))
+
+    def _page_policy(self):
+        path = ""
+        try:
+            path = self.translate_path(self.path)
+            if os.path.isdir(path):
+                path = os.path.join(path, "index.html")
+        except Exception:
+            path = ""
+        return security_headers.page_policy(self.headers.get("Host"), security_headers.inline_hashes(path))
+
     def send_header(self, keyword, value):
         name = keyword.lower()
+        if name == "content-type":
+            self._content_type = str(value)
+        if name == "content-security-policy":
+            self._csp_sent = True
         if name == "cache-control":
             self._cache_rule_sent = True
         reply = getattr(self, "_reply", None)
@@ -555,14 +589,16 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def _send_bytes(self, data, content_type, filename=None, cache=False):
+    def _send_bytes(self, data, content_type, filename=None, cache=False, csp=None):
         self.send_response(200)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
         if filename:
             self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
         self.send_header("Cache-Control", "private, max-age=60" if cache else "no-store")
-        if content_type.startswith("text/html"):
+        if csp:
+            self.send_header("Content-Security-Policy", csp)          # a page that brings its own rule (a plugin's pane)
+        elif content_type.startswith("text/html"):
             # The tester report is one page with no scripts: nothing may run or load in it.
             self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'self'")
         if content_type.startswith("image/svg"):
@@ -758,10 +794,15 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
         host = self.headers.get("Host", "")
         if not host or host_is_local(host):
             return True
+        self._note_refused(421, "wrong_name")
         self._send_json({"error": f"Refused: this dashboard doesn't answer to \"{_host_name(host)}\". "
                                   "If that is your own address for it, start the server with "
                                   f"DEJAVU_ALLOWED_HOSTS={_host_name(host)}"}, status=421)
         return False
+
+    def _extra_hosts(self):
+        """The names set in DEJAVU_ALLOWED_HOSTS (a tunnel's domain), for Settings > Security."""
+        return sorted(EXTRA_HOSTS)
 
     # -- the device lock (pairing.py) ----------------------------------------
 
@@ -786,19 +827,81 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
         except http.cookies.CookieError:
             return None
         morsel = jar.get(pairing.COOKIE)
-        return pairing.device_for(morsel.value) if morsel else None
+        device = pairing.device_for(morsel.value) if morsel else None
+        if device:
+            pairing.touch(device["id"])
+        return device
+
+    def _peer(self):
+        """The caller's address as text (an IPv4 caller on the dual-stack socket shows as ::ffff:a.b.c.d)."""
+        ip = (self.client_address or ("",))[0]
+        try:
+            address = ipaddress.ip_address(ip.split("%")[0])
+            return str(getattr(address, "ipv4_mapped", None) or address)
+        except ValueError:
+            return str(ip)[:64]
+
+    def _note_refused(self, status, reason):
+        """Settings > Security keeps what was turned away (access_log.py). Never raises."""
+        try:
+            access_log.note("refused", urlparse(self.path).path, status, self._peer(),
+                            agent=pairing.browser_name(self.headers.get("User-Agent")), reason=reason)
+        except Exception:
+            pass
+
+    def _note_command(self):
+        """A command (POST) from a device that is not this computer, with how it ended. Never raises."""
+        try:
+            if self._this_computer():
+                return
+            device = self._device()
+            access_log.note("command", urlparse(self.path).path, (getattr(self, "_reply", None) or {}).get("status", 0),
+                            self._peer(), device=device["name"] if device else None,
+                            agent=pairing.browser_name(self.headers.get("User-Agent")))
+        except Exception:
+            pass
 
     def _locked_out(self):
-        """With the device lock on, refuse an unpaired device (with a 401 that says how to pair)."""
+        """
+        Hold back a device the access choice (pairing.mode) does not let in. Paired: an unpaired device gets a 401 that
+        says how to pair. This computer only: every other device gets a 403, paired or not. This computer is never held back.
+        """
+        if not pairing.lock_enabled() or self._this_computer():
+            return False
         route = urlparse(self.path).path
-        if route in self._OPEN_WHEN_LOCKED or not pairing.lock_enabled():
+        if pairing.mode() != "this_computer":
+            if route in self._OPEN_WHEN_LOCKED or self._device():
+                return False
+            self._note_refused(401, "not_paired")
+            self._send_json({"error": "This dashboard only answers devices that have been paired with it. Enter the "
+                                      "pairing code shown on a paired device (Settings, Pair a phone), or open it on the "
+                                      "computer it runs on.", "pairing_required": True}, status=401)
+            return True
+        if route == "/api/pairing/status":
             return False
-        if self._this_computer() or self._device():
-            return False
-        self._send_json({"error": "This dashboard only answers devices that have been paired with it. Enter the "
-                                  "pairing code shown on a paired device (Settings, Pair a phone), or open it on the "
-                                  "computer it runs on.", "pairing_required": True}, status=401)
+        self._note_refused(403, "this_computer_only")
+        self._send_json({"error": "Deja Vu1 is set to answer only the computer it runs on. Open it there, at "
+                                  f"http://localhost:{PORT}, or change this under Settings, Security.",
+                         "this_computer_only": True}, status=403)
         return True
+
+    def _refuse_page(self):
+        """With "only this computer" on, another device is not even handed the page."""
+        route = self.path.split("?")[0]
+        if route in ("/", "/index.html"):
+            self._note_refused(403, "this_computer_only")
+        body = ("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
+                "<title>Deja Vu1</title><body style='font:16px system-ui;margin:12vh auto;max-width:30em;padding:0 1em'>"
+                "<h1 style='font-size:1.2em'>This dashboard answers only the computer it runs on</h1>"
+                "<p>Open Deja Vu1 on that computer, or switch this under Settings, Security.</p>").encode("utf-8")
+        self.send_response(403)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
 
     def _note_page(self):
         """Any request but the launcher's own checks means a page is open (idle_stop.py). Not a security check."""
@@ -811,8 +914,11 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
         if not self._host_allowed():
             return None
         self._note_page()
-        if self.path.startswith("/api/") and self._locked_out():
-            return None
+        if self.path.startswith("/api/"):
+            if self._locked_out():
+                return None
+        elif pairing.mode() == "this_computer" and not self._this_computer():
+            return self._refuse_page()
         if self.path.split("?")[0] == "/api/app/alive":
             # The cheapest possible "is it here?": the launcher, every open page and the offline page ask
             # this all the time, so it does no work that could be slow (no disk scan, no Task Scheduler,
@@ -877,17 +983,23 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
     def do_HEAD(self):
         if not self._host_allowed():
             return None
+        if pairing.mode() == "this_computer" and not self._this_computer():
+            return self._refuse_page()
         return super().do_HEAD()
 
     def do_POST(self):
         if not self._host_allowed():
             return None
         if not self._same_origin():
+            self._note_refused(403, "other_site")
             return self._send_json({"error": "Refused: this request came from another website"}, status=403)
         if self._locked_out():
             return None
         self._note_page()
-        return self._dispatch(self._handle_api_post)
+        try:
+            return self._dispatch(self._handle_api_post)
+        finally:
+            self._note_command()
 
     def _same_origin(self):
         """
@@ -897,6 +1009,10 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
         without an Origin (curl, scripts, the tests) are not from a browser
         page and are allowed, exactly as before.
         """
+        # Every current browser also labels where a request came from (Sec-Fetch-Site) and a page cannot change the
+        # label. "cross-site" is another website, whatever Origin says or leaves out. Scripts and the sensors send none.
+        if (self.headers.get("Sec-Fetch-Site") or "").strip().lower() == "cross-site":
+            return False
         origin = self.headers.get("Origin")
         if not origin:
             return True
@@ -1093,14 +1209,23 @@ def _run_install(server, repair, raise_errors=False):
 
 
 def _listen():
-    """IPv6 and IPv4 on one socket where the system allows it (DualStackServer), IPv4 alone where it doesn't."""
+    """
+    IPv6 and IPv4 on one socket where the system allows it (DualStackServer), IPv4 alone where it doesn't.
+    With "only this computer" chosen (pairing.mode) the port opens on this computer's own address, so no other device
+    on the network can reach it at all; the choice takes effect at the next start.
+    """
+    if pairing.mode() == "this_computer":
+        server = DejaVuServer(("127.0.0.1", PORT), DejaVuHandler)
+        LISTENING["loopback_only"] = True
+        return server
+    LISTENING["loopback_only"] = False
     if socket.has_ipv6 and os.environ.get("DEJAVU_IPV4_ONLY") != "1":
         try:
             return DualStackServer(("::", PORT), DejaVuHandler)
         except OSError as exc:
             if exc.errno in (errno.EADDRINUSE, 10048) or getattr(exc, "winerror", None) == 10048:
                 raise
-    return DejaVuServer(("0.0.0.0", PORT), DejaVuHandler)
+    return DejaVuServer(("0.0.0.0", PORT), DejaVuHandler)  # nosec B104: the dashboard is meant to be reachable on the home network; Settings, Security can limit it
 
 
 def _bind(attempts=10, wait=0.5):

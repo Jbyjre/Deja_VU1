@@ -94,7 +94,7 @@ the dictionaries the simulation has always returned, and
 why the whole project is still testable on a laptop with no printer.
 
 Modules that hold the dashboard's *own* settings - `modules.py`,
-`pairing.py`, `filament_inventory.py`, `notifications.py` - don't go through
+`pairing.py`, `access_log.py`, `filament_inventory.py`, `notifications.py` - don't go through
 `mock_moonraker.py` at all, because they aren't printer data. They read and
 write their own JSON files directly.
 

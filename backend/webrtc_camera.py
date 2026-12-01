@@ -141,7 +141,7 @@ def exchange(offer, timeout=8):
         data=json.dumps({"type": "offer", "sdp": sdp}).encode(),
         headers=headers, method="POST")
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:  # nosec B310: the address is checked to be http or https when it is saved
             body = resp.read(MAX_SDP + 1024)
     except urllib.error.HTTPError as exc:
         detail = exc.read(300).decode("utf-8", "replace").strip()

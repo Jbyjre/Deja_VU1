@@ -1,8 +1,8 @@
 /* plugins.js: Settings, Plugins (backend/plugins.py) and the sealed frame a plugin's pane runs in.
  *
  * A pane runs in an iframe with sandbox="allow-scripts" and no allow-same-origin, so it has no origin of its own: it
- * can't read this page, its storage or its cookies, and a content policy in the frame forbids network access unless
- * the plugin was granted "network". The only way out is dejavu.call(), which posts a message here; this page checks
+ * can't read this page, its storage or its cookies, and the content policy the server sends with the pane's page
+ * (plugins.pane_document) forbids network access unless the plugin was granted "network". The only way out is dejavu.call(), which posts a message here; this page checks
  * the frame it came from and forwards it to the server, which checks the permission again. A pane that throws or
  * stops answering is closed and switched off. Safe start (every plugin off) is always in this card, and is offered by
  * itself when a pane was open as the page last went away without closing it (a frozen or crashed page).
@@ -80,34 +80,10 @@ const Plugins = (() => {
 
   // -- the sealed frame ------------------------------------------------------------------------------------------
 
-  const BRIDGE = `(() => {
-    const waiting = new Map(); let n = 0;
-    window.dejavu = { call(method, args) { return new Promise((ok, fail) => { const id = ++n; waiting.set(id, { ok, fail });
-      parent.postMessage({ dv: 'call', id, method, args: args || {} }, '*'); }); } };
-    addEventListener('message', e => {
-      if (e.source !== parent) return;
-      const m = e.data || {};
-      if (m.dv === 'ping') parent.postMessage({ dv: 'pong' }, '*');
-      if (m.dv === 'result' && waiting.has(m.id)) { const w = waiting.get(m.id); waiting.delete(m.id); m.ok ? w.ok(m.value) : w.fail(new Error(m.error)); }
-    });
-    addEventListener('error', e => parent.postMessage({ dv: 'error', message: String(e.message || 'error') }, '*'));
-  })();`;
-
   function tokens() {
     const css = getComputedStyle(document.documentElement);
     return ['--text', '--text-dim', '--accent', '--ok', '--warn', '--bad', '--font-sans', '--font-mono']
       .map(k => `${k}:${css.getPropertyValue(k).replace(/[<>;{}]/g, '')}`).join(';');
-  }
-
-  function srcdoc(pane) {
-    const none = "'none'", inline = "'unsafe-inline'";
-    const csp = [['default-src', none], ['script-src', inline], ['style-src', inline], ['img-src', 'data:', 'blob:'],
-      ['font-src', 'data:'], ['connect-src', pane.network ? 'https:' : none], ['form-action', none], ['base-uri', none]]
-      .map(rule => rule.join(' ')).join('; ');
-    const code = String(pane.script).replace(/<\/script/gi, '<\\/script');
-    return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}">
-<style>:root{${tokens()}}body{margin:0;padding:12px;font:14px/1.5 var(--font-sans);color:var(--text);background:transparent}</style>
-<script>${BRIDGE}</script></head><body><div id="root"></div><script>${code}</script></body></html>`;
   }
 
   function closePane(reason) {
@@ -157,7 +133,10 @@ const Plugins = (() => {
     el.setAttribute('referrerpolicy', 'no-referrer');
     el.title = r.title;
     el.className = 'plugin-frame';
-    el.srcdoc = srcdoc(r);
+    // The pane is a page of its own with its own policy (plugins.pane_document): a frame built from text would inherit this
+    // page's script policy and the plugin's script would be refused. It is told the colours once it has loaded.
+    el.src = api('/api/plugins/pane-frame?id=' + encodeURIComponent(id));
+    el.addEventListener('load', () => { try { el.contentWindow.postMessage({ dv: 'theme', css: tokens() }, '*'); } catch (_) { /* closed */ } });
     $('plugin-pane-body').replaceChildren(el);
     frame = { id, el, win: el.contentWindow, missed: 0, calls: [] };
     // Asked every 3 seconds; a pane that misses three answers in a row has stopped and is closed.

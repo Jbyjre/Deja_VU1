@@ -478,8 +478,43 @@ class _Gone(Exception):
     """The browser went away mid-stream."""
 
 
+# What the open port really is, for Settings > Security: set by app._listen each time the server starts.
+LISTENING = {"loopback_only": False}
+# Most requests being answered at once. A household uses a few dozen (a page's live link and camera each hold one);
+# past this a new connection is closed at once, so a device that opens thousands cannot use up a small computer's memory.
+MAX_CONNECTIONS = 256
+
+
 class DejaVuServer(ThreadingHTTPServer):
     daemon_threads = True
+
+    def __init__(self, *args, **kwargs):
+        self._active = 0
+        self._active_lock = threading.Lock()
+        super().__init__(*args, **kwargs)
+
+    def process_request(self, request, client_address):
+        with self._active_lock:
+            if self._active >= MAX_CONNECTIONS:
+                self.shutdown_request(request)
+                return
+            self._active += 1
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self._done()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._done()
+
+    def _done(self):
+        with self._active_lock:
+            self._active = max(0, self._active - 1)
+
     # On Windows the usual "reuse address" option lets a second program take the same
     # port while Deja Vu1 still holds it, and Windows then hands each browser connection
     # to either one. There the port is held exclusively instead, so a second copy is

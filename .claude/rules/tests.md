@@ -72,3 +72,8 @@ paths:
   focus ring and not be hidden); run it by hand after changing a screen. A finding is fixed in text.css or the screen's own CSS, never by loosening the audit. `--lang pseudo` (or an installed language) runs the same audit with longer words.
 - GitHub Actions runs the suite on Python 3.8, 3.10, 3.12 and 3.13 (Ubuntu 24.04). Write no
   parenthesised `with (a, b):`; `ruff check --select E701,E702 backend tests tools` must stay clean.
+- Security: `tests/test_security.py` (the real server: the three access choices, the activity list, headers on every page and their hashes, refused requests, hostile names, limits, a flood of connections,
+  zip and XML bombs, planted secrets in answers and backups, the plugin pane's own policy, no inline handler or `eval` in the page's files; it runs `tools/security-audit.py` in a clean process),
+  `tests/test_security_browser.py` (`node tools/csp-check.js`: every place and part at 1366 and 390 px under the enforced policy, a plugin pane, two probes) and
+  `tests/test_security_card_browser.py` (`node tools/security-check.js`: the card, light and dark, a real mouse press that must not move the screen). Browser tests skip without Node, Playwright and Chromium.
+  A request with a network-address Host label stands in for another device; the test client itself connects from loopback, so the activity list shows `127.0.0.1` there.

@@ -33,6 +33,7 @@
 <link rel="stylesheet" href="workshop-files.css">
 <link rel="stylesheet" href="projects.css">
 <link rel="stylesheet" href="privacy.css">
+<link rel="stylesheet" href="security.css">
 <link rel="stylesheet" href="workshop-panels.css">
 <link rel="stylesheet" href="farm.css">
 <link rel="stylesheet" href="printer.css">
@@ -1406,6 +1407,42 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
       </div>
       <p class="field-hint" id="da-running" role="status">Closing the app window or the launcher window doesn&rsquo;t stop Deja Vu1 at once, so your phone can still use it for a while. <a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/how-it-runs.md" target="_blank" rel="noopener">What Deja Vu1 runs on and how it runs</a></p>
     </section>
+    <section class="card liquid-glass security-card" id="security-card" aria-labelledby="sec-title">
+      <div class="card-head"><div><h2 id="sec-title">Who can use Deja Vu1</h2><p class="card-sub" id="sec-sub" role="status" aria-live="polite">Loading…</p></div></div>
+      <div class="sec-now" id="sec-now" aria-label="Right now"></div>
+      <fieldset class="sec-choices" id="sec-choices">
+        <legend class="sr-only">Who can use Deja Vu1</legend>
+        <label class="sec-choice" data-mode="anyone"><input type="radio" name="sec-mode" value="anyone">
+          <span><b>Any device on my network</b>
+          <span class="sec-why">Anyone on your Wi-Fi who knows this computer's address can see your printers and control them. Fine at home, on a network you trust.</span></span></label>
+        <label class="sec-choice" data-mode="paired"><input type="radio" name="sec-mode" value="paired">
+          <span><b>This computer and paired devices</b>
+          <span class="sec-why">A phone or another computer types a code you show here, once. After that it stays on your list until you unpair it.</span></span></label>
+        <label class="sec-choice" data-mode="this_computer"><input type="radio" name="sec-mode" value="this_computer">
+          <span><b>Only this computer</b>
+          <span class="sec-why">Nothing else can open Deja Vu1, paired or not. The network port closes at the next start. Phones, the Wi-Fi colour checker and Away from home stop working.</span></span></label>
+      </fieldset>
+      <p class="field-hint keep" id="sec-note" role="status"></p>
+      <div class="sec-restart" id="sec-restart" hidden>
+        <span id="sec-restart-text"></span>
+        <button class="btn primary" type="button" id="sec-restart-go">Restart now</button>
+      </div>
+      <h3 class="pv-h">Where it can be reached</h3>
+      <ul class="sec-reach" id="sec-reach"></ul>
+      <h3 class="pv-h">Paired devices</h3>
+      <div class="sec-paired"><p id="sec-paired-text"></p><button class="btn small" type="button" id="sec-unpair-all" hidden>Unpair all</button></div>
+      <h3 class="pv-h">What other devices did lately</h3>
+      <div id="sec-recent"></div>
+      <div class="sec-recent-foot"><span class="field-hint keep" id="sec-recent-sum"></span><button class="btn small" type="button" id="sec-clear" hidden>Clear this list</button></div>
+      <details class="pv-item sec-guards">
+        <summary><b>What protects it, and what does not</b></summary>
+        <ul id="sec-guards"></ul>
+        <dl id="sec-headers"></dl>
+        <p class="field-hint keep">The whole picture, in plain words: <a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/security.md" target="_blank" rel="noopener noreferrer">docs/security.md</a>.
+          To report a problem: <a href="https://github.com/Jbyjre/Deja_VU1/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">SECURITY.md</a>.</p>
+      </details>
+    </section>
+
     <section class="card liquid-glass privacy-card" id="privacy-card" aria-labelledby="pv-title">
       <div class="card-head"><div><h2 id="pv-title">What leaves this computer</h2><p class="card-sub" id="pv-sub" role="status" aria-live="polite">Loading the list…</p></div></div>
       <ul class="pv-never" id="pv-never" aria-label="Deja Vu1 never sends"></ul>
@@ -1506,8 +1543,7 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
         <section class="card liquid-glass">
           <div class="card-head"><div><h2>Paired devices</h2><p class="card-sub">Phones and other computers you use with this dashboard.</p></div></div>
           <label class="setup-check handoff-setting"><input type="checkbox" id="handoff-setting" data-setting-module="handoff" data-setting-name="Continue on another device" checked> <span><b>Continue on another device</b> Offers to pick up on your phone exactly where another device left off.</span></label>
-          <label class="setup-check device-lock"><input type="checkbox" id="device-lock"> <span><b>Only paired devices can use this dashboard</b> Off by default. When on, any other device must enter a pairing code before it can see or control anything. This computer always works, so you can't lock yourself out. Pair your phone first.</span></label>
-          <p class="field-hint" id="device-lock-note" role="status"></p>
+          <p class="field-hint keep">Who may use Deja Vu1 at all is chosen under <a href="#/settings" data-sec-open>Security</a>.</p>
           <div id="pairing-code-display" style="display:none; text-align:center; margin-bottom:14px;">
             <div class="pair-code" id="pairing-code-text">— — —</div>
             <p class="log-empty">Enter this code on your phone within 10 minutes.</p>
@@ -1903,6 +1939,10 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
     <button class="btn primary" type="submit" id="pair-gate-go">Pair</button>
   </form>
 </dialog>
+<dialog class="pair-gate" id="only-here" aria-labelledby="only-here-title">
+  <h2 id="only-here-title">Only the computer Deja Vu1 runs on can open this</h2>
+  <p>Whoever runs Deja Vu1 chose that in Settings, Security. Open it on that computer, or ask them to change the choice.</p>
+</dialog>
 <dialog id="tester-dialog" class="glass-dialog setup-dialog tester-dialog" aria-labelledby="tester-dialog-title">
   <div class="tester-dialog-head"><h2 id="tester-dialog-title">Your tester report</h2><button class="btn" type="button" id="tester-close">Close</button></div>
   <p class="tester-dialog-hint">This page is everything the saved file will hold. Nothing has been sent anywhere.</p>
@@ -1963,6 +2003,7 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
 <script src="insights.js"></script>
 <script src="projects.js"></script>
 <script src="privacy.js"></script>
+<script src="security.js"></script>
 <script src="prints.js"></script>
 <script src="recall.js"></script>
 <script src="replay.js"></script>

@@ -79,6 +79,9 @@ _PLAIN_LATIN = str.maketrans({"ß": "ss", "ẞ": "SS", "æ": "ae", "Æ": "AE", "
                               "đ": "d", "Đ": "D", "ł": "l", "Ł": "L", "þ": "th", "Þ": "Th", "ð": "d", "Ð": "D", "ı": "i"})
 
 
+_RESERVED_NAMES = {"CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"} | {f"COM{i}" for i in range(1, 10)} | {f"LPT{i}" for i in range(1, 10)}
+
+
 def clean_name(name):
     """
     A safe file name: no folders, no hidden files, only ordinary characters, and an extension this library understands.
@@ -94,8 +97,13 @@ def clean_name(name):
     if any(ord(c) > 127 and c.isalnum() for c in plain):
         ext = next((cleaned[-len(e):] for e in ALLOWED_EXTENSIONS if cleaned.lower().endswith(e)), "")
         stem = re.sub(r"_+", "_", cleaned[:len(cleaned) - len(ext)]).strip("_ .-")
-        cleaned = f"{stem or 'model'}-{hashlib.sha1(name.encode('utf-8')).hexdigest()[:6]}{ext}"
+        cleaned = f"{stem or 'model'}-{hashlib.sha1(name.encode('utf-8')).hexdigest()[:6]}{ext}"  # nosec B324: a short code that keeps two names apart, not a security check
     name = cleaned
+    # Windows treats CON, NUL, COM1 and the like as devices whatever follows the dot, so saving a file with such a name
+    # can hang or write to the console. A trailing "_" makes it an ordinary name (and CON_.stl is already one).
+    stem, dot, rest = name.partition(".")
+    if stem.rstrip(" ").upper() in _RESERVED_NAMES:
+        name = stem.rstrip(" ") + "_" + dot + rest
     if not name or name.startswith("."):
         raise ValueError("That file name isn't allowed")
     if len(name) > 120:

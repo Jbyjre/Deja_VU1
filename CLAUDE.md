@@ -90,9 +90,16 @@ soften the AI-assistance disclosure. Details: `.claude/rules/public-text.md`.
   server, keeps everything on the computer (`tester.mask`; answers to the questions are masked too) and sends it nowhere. Never
   add a route that sends it anywhere.
 - **Honest controls:** a command the printer refuses is shown as refused, in words.
-- **Security:** there is no login. Protection is a Host-header allowlist (421), an Origin check on
-  POSTs and the WebSocket (403) and anti-framing headers. Never add an exception keyed on a request
-  header; a web page can set it (DNS rebinding). A tunnel's domain goes in `DEJAVU_ALLOWED_HOSTS`.
+- **Security:** there is no login. Protection is a Host-header allowlist (421), an Origin and
+  `Sec-Fetch-Site` check on POSTs and the WebSocket (403), anti-framing headers and a
+  Content-Security-Policy. Never add an exception keyed on a request header; a web page can set it
+  (DNS rebinding). A tunnel's domain goes in `DEJAVU_ALLOWED_HOSTS`. Who may use the app is
+  `pairing.mode()` (`anyone`, `paired`, `this_computer`; Settings, Security); a route that is not for
+  every device checks `_this_computer()` or `_device()`. **A page has no inline handler and no inline
+  script** (an `on...=` attribute in markup a script builds fails `tests/test_security.py`: use a
+  `data-` attribute and a listener, as `data-hide-on-error` does in `app.js`). A new GET route must
+  change nothing the person set (`tools/security-audit.py`). `docs/security.md` is the public threat
+  model: change it with the code.
 - **Escape** everything that reaches `innerHTML` with `esc()`, including file metadata. Colours
   from files are validated server-side because they end up in style attributes.
 - **Accessibility:** `theme.css` loads late, so its reduced-transparency and increased-contrast
@@ -147,7 +154,7 @@ screenshots at 1366 px and 390 px and look at them. To mimic the public static h
   `app_get.py` and `app_post.py`, helpers in `app_part1.py`), `mock_moonraker.py` (one
   interface for simulated and real printers), `moonraker_client.py` (real printers), `live_feed.py`
   (250 ms tick), `fleet.py`, `print_gate.py` (Confirm Print), `gcode_tools.py`, `slicer_bridge.py`,
-  `app_updates.py`, `storage.py`, `modules.py`, `engine_installer.py` + `slicer_working.py` (the Slicer's engine and working profile), `ai_assistant.py` + `ai_providers.py` + `ai_vault.py`
+  `app_updates.py`, `storage.py`, `modules.py`, `pairing.py` + `access_log.py` + `security_headers.py` (who may use the app, what other devices did, the page policy), `engine_installer.py` + `slicer_working.py` (the Slicer's engine and working profile), `ai_assistant.py` + `ai_providers.py` + `ai_vault.py`
   (the assistant, its safety limits and key storage), `error_codes.py` + `error_guides.py` + `wiki_page.py` + `printer_problems.py` (error codes, with
   the table in `reference/`), and one module per feature.
 - `frontend/`: published as the product page and online demo. `index.html` + `app.js` and its six parts (shared

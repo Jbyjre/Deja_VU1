@@ -1,0 +1,179 @@
+# Security
+
+This page says who can reach Deja Vu1, what protects it, what does not, and how to check each claim. It
+describes the code as it is today. [SECURITY.md](../SECURITY.md) says how to report a problem. Settings,
+Security shows the same facts for your copy while it runs.
+
+## What you are protecting
+
+Deja Vu1 runs on your computer and talks to your printers. Anyone it lets in can see the cameras, read your
+files and projects and send commands: pause, cancel, heat, move. It has no accounts and no password. Its
+address on your network is plain `http`, so traffic on the network is not encrypted.
+
+Three things can reach it:
+
+1. **Other devices on your network.** A phone, a guest's laptop, a smart TV, anything that can open the address.
+2. **A web page you open.** Your own browser runs that page's code on your computer, and the page can try to send
+   requests to `localhost` or to your network address.
+3. **A file you open.** A model, a project or a G-code file from someone else.
+
+## Who can use it: three choices
+
+Settings, Security, "Who can use Deja Vu1". The server enforces the choice on every request, including the live
+connection. It takes effect at once, and it never locks out the computer Deja Vu1 runs on.
+
+| Choice | Who gets in | What changes |
+|---|---|---|
+| **Any device on my network** (the default) | Every device that can open the address | Nothing is held back. Fine at home on a network you trust. |
+| **This computer and paired devices** | This computer, and devices that typed a pairing code once | Any other device is asked for a code. Unpair a device and its key stops working at once. |
+| **Only this computer** | This computer only, reached as `localhost` | Paired devices are turned away too, other devices are not handed the page, and the network port closes at the next start. A phone, the Wi-Fi colour checker and Away from home stop working. |
+
+"This computer" means a request from the computer itself that names `localhost`, `127.0.0.1` or `::1`. A request
+that arrives through a tunnel's name or through the computer's own network address counts as another device, even
+from the same machine. No header changes that: a web page can set any header it likes, so a header never makes a
+request count as this computer.
+
+Who can change the choice:
+
+- This computer can change it to anything.
+- A paired device can tighten it to "paired devices". Letting every device in again, or choosing "only this
+  computer", is done on the computer itself, so a lost phone cannot undo the lock and a remote device cannot shut
+  itself out.
+- Unpairing every device at once, and clearing the activity list, are done on the computer itself.
+
+How pairing works (`backend/pairing.py`): a device types a six-digit code shown on a device that already has
+access. A code lasts 10 minutes, pairs one device, and stops working after 5 wrong tries. The device then holds a
+random 256-bit key in an `HttpOnly`, `SameSite=Strict` cookie for a year. Only a hash of the key is stored. At most
+50 devices can be paired. Each paired device is listed with its browser, its address when it paired and when it was
+last seen.
+
+What a stranger on the network can do while the choice is "any device": pair themselves, because the code is
+shown to whoever asks. They can also use Deja Vu1 without pairing, so pairing adds nothing until you choose
+"paired devices". If you suspect a device paired that you do not know, press **Unpair all** in Settings, Security
+before you tighten the choice.
+
+## What protects it
+
+Each line names the test that fails if the protection stops working. `python3 -m unittest tests.test_security`
+runs them.
+
+- **Names that only your own network could have given** (`host_is_local`). A request that names a public web
+  address is refused with `421`. This stops DNS rebinding: a page that points its own domain at your computer to
+  get around the browser's rules. A tunnel's domain goes in `DEJAVU_ALLOWED_HOSTS`.
+- **Another website cannot send a command.** Every `POST` and the live connection must come from the dashboard's
+  own address. The server checks the `Origin` header and the browser's own `Sec-Fetch-Site` label, which a page
+  cannot change. No answer carries a cross-origin permission header, and `OPTIONS` is refused, so another site
+  cannot read an answer either.
+- **Pages run scripts only from Deja Vu1's own files** (Content-Security-Policy). The page has no inline handler
+  and no inline script, so markup that slips past an escape cannot run. The two small inline scripts of
+  `offline.html` and `welcome.html` are allowed by their exact hash. `node tools/csp-check.js` opens every
+  screen in Chromium with the policy enforced and fails on any blocked script.
+- **Browser powers the app never asks for are off.** Geolocation, microphone, payment, USB, HID and MIDI are
+  switched off for the page and for anything inside it. The camera, Web Serial (the colour checker over USB),
+  fullscreen, the clipboard and WebXR (the AR preview) work for the page's own address only.
+- **Plugin panes run in a sealed frame.** A pane is its own page with its own policy, in a frame with no origin
+  of its own, so it cannot read Deja Vu1, its storage or its cookies. It gets a network connection only when you
+  granted the plugin "network".
+- **Limits.** At most 256 requests are answered at once, and a 257th connection is closed. A file upload over
+  64 MB, and any other request body over 1 MB, is refused before it is read. A connection that sends nothing
+  for 60 seconds is closed.
+- **File names.** A name is cut down to plain letters, digits and a few signs. Folders, hidden names, markup and
+  the Windows device names (`CON`, `NUL`, `COM1` and the like) cannot survive, and only `.gcode`, `.3mf`, `.stl` and
+  `.obj` are kept.
+- **Archives.** A 3MF or a backup is a zip. Every part's size is checked before it is unpacked, a part over
+  512 MB or a total over 1 GB is refused, and a name that points outside the folder is refused. A 3MF's XML
+  with a document type declaration or an entity is refused in every encoding, because those can make a small file
+  unpack into gigabytes.
+- **Model links.** Only `https`, no user name or password in the address, at most five redirects, and only public
+  sites: an address on this computer or your own network is refused. The address that was checked is the address
+  that is used.
+- **Secrets.** A saved token is masked when the page asks for settings, the masked text never overwrites the real
+  token, and tokens are left out of backups. Tested with a Home Assistant token, a Telegram bot token and a
+  Discord webhook. The AI keys go to the system's own key store where there is one (`backend/ai_vault.py`).
+- **Backups leave out who may use Deja Vu1.** Paired-device keys, the choice and the activity list never travel in
+  a backup, and a backup made by an older version that holds them has them dropped when it is restored. Without
+  that, restoring an old backup would bring back a device you had unpaired.
+- **Updates.** Downloads come from GitHub's own hosts only. A stable release is installed only when GitHub lists
+  a SHA-256 digest for it and the file matches that digest. An older release is refused: the installer takes a
+  newer version, or the same version to repair this copy.
+- **Reading changes nothing.** A web page can make your browser ask for an address, and the Origin check covers
+  only `POST`. So no `GET` route changes what you set. `python3 tools/security-audit.py` asks all 116 of them twice
+  in an empty data folder and fails if the second round changes a file. The first round only creates files with
+  their defaults.
+- **Every command passes the same checks**, whichever device sent it: watch-only mode, Confirm Print, the
+  printer's own refusals and the assistant's limits.
+
+## What it does not protect against
+
+- **A device you let in.** With "any device on my network", anyone on the network can do what you can, including
+  cancel a print. Choose "paired devices" if the network is shared.
+- **Anyone who can read your computer's files.** Settings, notification tokens and the library are plain files
+  in the data folder.
+- **Traffic on your network.** It is plain `http`. Away from home, use Away from home (Tailscale) and not a router
+  port.
+- **A release published by someone who controls the repository.** The update digest comes from the same GitHub
+  release as the download, so it catches a damaged or swapped download and does not catch a bad release. There is
+  no signature check.
+- **Images from any web address.** The page policy lets pictures and video load from any address, because you
+  type the address of a camera stream and the error guides show pictures from the wiki. With scripts blocked, the
+  most a page can do is ask another site for a picture.
+- **The public demo and product page.** The headers above come from the Deja Vu1 server. The pages hosted on
+  Cloudflare do not carry them.
+- **A burned pairing code.** Five wrong tries end a code, so a device on the network can keep a code from
+  working. It cannot pair by guessing: that takes about a million tries and each code allows five.
+
+## What this round checked
+
+| What | How | Result |
+|---|---|---|
+| Who can use it, last seen, the activity list, revoke all, the port closing | `tests/test_security.py` against the real server | Passed |
+| Page policy and headers on every page | `tests/test_security.py`, then `node tools/csp-check.js` in Chromium at 1366 and 390 px | No blocked script on 20 places and every part of every screen. An inline script and an inline handler written into the page are both refused. |
+| The Settings, Security card | `node tools/security-check.js` in Chromium, light and dark, 1366 and 390 px | Passed, including a real mouse press that must not move the screen |
+| Folders, markup and device names in a file name; zip bombs; oversize and garbled bodies; a flood of connections | `tests/test_security.py` | Passed |
+| `GET` never changes anything | `tools/security-audit.py` | 116 routes, second round changed no file |
+| Static scan of `backend/` | Bandit 1.9.4, `bandit -r backend -ll` | 14 findings at medium or high. 2 were real and are fixed (below), 12 are explained in the code with a `nosec` note. None remains. 91 low findings were not reviewed. |
+
+### What the audit found
+
+Fixed in this round:
+
+1. **Backups carried paired-device key hashes**, and restoring an old backup could bring back a device that had been
+   unpaired. They are left out now, and dropped from older backups when restored.
+2. **A paired device could switch the lock off** for everyone. Only this computer can now.
+3. **No limit on connections.** A device that opened thousands of connections could use up a small computer's
+   memory. The limit is 256.
+4. **No script policy.** Pages now carry a Content-Security-Policy. Four inline handlers moved into a listener, and
+   plugin panes became their own pages, because a frame built from text inherits the page's policy and its script
+   would have been refused.
+5. **A 3MF colour-swap plan was parsed without refusing declarations**, the one XML reader that skipped the check
+   the others make.
+6. **A notification address was opened without checking its scheme.** The saved address was checked, the call was
+   not. It refuses anything but `http` and `https` now.
+7. **Windows device names as file names** (`CON.stl`, `NUL.gcode`). They get a trailing `_`.
+8. **Cross-site labels.** A request the browser labels `cross-site` is refused even when its `Origin` is missing.
+
+Checked and found sound: the library's file names, plugin file names, the printer-video path and root, saved
+time-lapse names, backup file names and checksums, the model-link fetcher, and the camera and WebRTC addresses
+(checked when saved).
+
+## Not done yet
+
+- **A limit on how often commands can arrive**, and a scan of uploaded G-code for commands that change firmware
+  settings (SECURITY.6). Neither was built.
+- **A signature check for updates** (SECURITY.5). This page describes what exists today.
+- **The 91 low findings of the scan.** 38 are `try`/`except` with `pass` and 18 are `subprocess` calls without a
+  shell. They were counted and not reviewed one by one.
+- **Windows and macOS.** Everything above ran on Linux. The file-name rule for Windows device names is tested as
+  logic, not on Windows.
+- **A real printer and a real network.** The tests use a Host label to stand in for another device and a stand-in
+  printer. No packet capture was made.
+
+## Run the checks yourself
+
+```bash
+python3 -m unittest tests.test_security              # the server, the files and the headers
+node tools/csp-check.js                              # the app under its own page policy, in Chromium
+node tools/security-check.js --shots out/            # the Security card, with pictures
+python3 tools/security-audit.py                      # every GET route asked twice
+pip install bandit && bandit -r backend -ll          # the static scan
+```

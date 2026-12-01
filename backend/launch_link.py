@@ -160,7 +160,7 @@ def register(platform=None, env=None, here=HERE, python=None, winreg=None, run=N
             with open(full, "w", encoding="utf-8") as f:
                 f.write(text)
             if executable:
-                os.chmod(full, 0o755)
+                os.chmod(full, 0o755)  # nosec B103: the launcher script must be executable; this is the app's own file
         if os.path.exists(LSREGISTER):
             (run or subprocess.run)([LSREGISTER, "-f", place], capture_output=True, timeout=20)
         return place

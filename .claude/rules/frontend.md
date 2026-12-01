@@ -405,3 +405,15 @@ real answer's words); a cancel parks the head. A command in `HANDS_ON` also need
 pattern in `tourPost`, or the demo refuses it. Halt (`estop`) puts the simulated printer into `sim.mode = 'error'` (heaters off) until Restart firmware, which the demo
 refuses unless the printer reports an error, as the server does. `/api/print/preview?file=` is recorded per sample file, and
 `tourGet` asks for the file on the plate, so a print started in the demo is drawn from its own layers.
+
+## Security card and the page policy (1 December 2026)
+
+- Settings, **Security** (`security.js`, `security.css`, `#security-card`, group `security` in `SECTIONS.modules`): the three choices as radios (`POST /api/pairing/mode`), the readouts, where it can
+  be reached, the paired devices (the list itself is the Phone & away card's `loadDevices`, which now shows browser, address and last seen), what other devices did lately, a restart notice
+  (`POST /api/app/restart`), Unpair all and Clear, and "What protects it, and what does not" with the headers as the server sends them. It reads `GET /api/security`; the online demo
+  has no such route (`NOT_RECORDED`) and the card says so. A page open when the owner chooses "only this computer" shows `#only-here` (`showOnlyHere`, app-demo.js).
+- **No inline handlers, no inline scripts, no `eval`** (`tests/test_security.py` reads every script and page). A picture that may fail or must be measured uses `data-hide-on-error` or
+  `data-tiny-check` (two capture-phase listeners at the top of `app.js`). A plugin pane is `iframe.src` of `/api/plugins/pane-frame`, sandboxed `allow-scripts` only.
+- **`strip.js` recentres a focused control under the floating dock only for the keyboard** (`:focus-visible`) and never for a scroll area. It used to centre the focused pane on every press
+  on plain text, so a radio or checkbox row in a scrolled Settings group moved under the pointer and the click was lost (38 px at every window size). `tools/security-check.js` presses a
+  row with the real mouse and fails when the screen moves.

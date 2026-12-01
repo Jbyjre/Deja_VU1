@@ -327,7 +327,7 @@ function cardHTML(m) {
     }
     if (c.kind === 'model') {
       const size = Array.isArray(c.size) ? c.size.map(v => num(v, v < 10 ? 1 : 0)).join(' × ') + ' mm' : '';
-      return `<div class="ai-card ai-card-model"><img class="ai-thumb" alt="" loading="lazy" src="${esc(api('/api/files/thumb?name=' + encodeURIComponent(c.file)))}" onerror="this.remove()">
+      return `<div class="ai-card ai-card-model"><img class="ai-thumb" alt="" loading="lazy" src="${esc(api('/api/files/thumb?name=' + encodeURIComponent(c.file)))}" data-hide-on-error>
         <div><p class="ai-card-h"><b>${esc(c.file)}</b></p>${size ? `<p class="ai-card-sub">${esc(size)}</p>` : ''}
         <div class="ai-approve"><button class="btn primary small" type="button" data-file="${esc(c.file)}">Open it</button><button class="btn small" type="button" data-say="${esc(`Slice ${c.file} with my default profile.`)}">Slice it</button></div></div></div>`;
     }
