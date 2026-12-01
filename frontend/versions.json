@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.57",
+      "date": "2026-12-01",
+      "name": "Settings, Security: you choose who can use Deja Vu1, and pages run only their...",
+      "published": true,
+      "summary": "Settings, Security: you choose who can use Deja Vu1, and pages run only their own scripts.",
+      "changes": [
+        "Settings, Security: you choose who can use Deja Vu1, and pages run only their own scripts"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.56",
       "date": "2026-11-29",
       "name": "Settings lists everything that can leave your computer, and a test keeps the...",
