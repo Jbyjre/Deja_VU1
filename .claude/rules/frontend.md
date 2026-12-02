@@ -132,6 +132,16 @@ code can sit in more than one part: search the family (`grep -n "function render
   connected, the address reached, the reason in words from the printer's own `last_error` (the registry's `link` text can still say "Connected"), **Try again now** (`POST /api/printers/retry`) and **Halt**
   (`window.Halt.run`, which `strip.js` exports: the same function, the same refusals), plus a way into Connection settings (`data-sec-open="connection"`). Halt in it is `#c8102e` with white text and names `:not(#dv)`.
   `tools/linkorb-check.js` (`tests/test_linkorb_browser.py`) drives it against the Moonraker stand-in as its own process.
+- **The G-code console and the printer's own buttons (COCKPIT.3, 2 December 2026; `console-view.js`, `console-view.css`, the macro rows in `printer-page.js` `renderMacros` and `printer.css`)**: `ConsoleView` is called by the page's
+  own functions (`loadPrinterConsole` → `render`, `sendGcode` → `refused`, `gcodeSuggestions` → `setSuggestions`, `gcodeKeys` → `key`). A server log entry (`{time, kind, detail}`, newest first) becomes a row by `classify`: `gcode` →
+  command (tag `>`), `response` → error if it begins `!!` (tag kept, text stripped), info if `//`, else plain; `error` → error; anything else (`pause`, `temperature`) → action; a refusal is kept in the view only (the server never ran it)
+  with its words. Filters All, Commands, Answers, Problems (remembered, `dejavu1.console.filter`); Copy (the lines in view, plain text); Clear hides what is there now and says the printer keeps its own log. Saved commands
+  (`dejavu1.gcode.snippets`, 30): Save, a press puts one in the box, × removes. Suggestions are a combobox over a listbox, not a `datalist`: matched on the first word, macros with the printer's own description, ArrowDown/Up pick,
+  Tab or Enter takes the pick (Enter does not send), Escape closes, and with the list closed the arrows walk the history. The log refreshes by itself every 4 s while the card is on screen (never in the online demo).
+  **The console is hidden on phones on purpose** (`printer.css`, "computer-only tools"). The buttons sheet groups macros by the words of their names (`PrinterExtras.macroTraits`, `groupMacros`: Heating, Filament, Calibration,
+  Motion, Printing, Lights and fans, Other; a name is split at underscores, so EXECUTE is not CUT) and shows the description the printer gives; a macro whose name or description says erase, reset, restart, flash, permanent,
+  firmware and the like carries "asks first" and `askFirst` puts the question, with the reason, before it runs (for a macro that takes settings, at the Run press). `tools/console-check.js` (`tests/test_console_browser.py`) feeds the
+  log by answering the one route and runs on demo data.
 - The floating dock (`strip.js`, `<footer id="strip">`, `html.has-shell .strip`): **no bar along the bottom**. A fixed column in the bottom right corner holds the
   notification orb with its toasts (`orb.js`; its colour follows the link through `data-link`), the Ask button (`assistant.js` builds it; strip.js adopts it),
   Tester mode's "Something felt off" (`tester.js` moves it into `.strip-end`), the "continue on this computer" offer (`#handoff`, placed by `initDockStack` in

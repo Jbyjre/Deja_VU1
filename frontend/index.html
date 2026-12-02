@@ -35,6 +35,7 @@
 <link rel="stylesheet" href="privacy.css">
 <link rel="stylesheet" href="security.css">
 <link rel="stylesheet" href="linkorb.css">
+<link rel="stylesheet" href="console-view.css">
 <link rel="stylesheet" href="workshop-panels.css">
 <link rel="stylesheet" href="farm.css">
 <link rel="stylesheet" href="printer.css">
@@ -554,11 +555,20 @@
         <div id="pp-macros-body"></div>
       </section>
       <section class="card liquid-glass pp-console" id="pp-console">
-        <div class="card-head"><div><h2>G-code console</h2><p class="card-sub">Type any command the printer understands</p></div></div>
+        <div class="card-head"><div><h2>G-code console</h2><p class="card-sub">Type any command the printer understands</p></div>
+          <div class="con-tools" role="toolbar" aria-label="Console tools">
+            <div class="con-filter" role="group" aria-label="Show">
+              <button type="button" data-con-filter="all" aria-pressed="true">All</button><button type="button" data-con-filter="commands" aria-pressed="false">Commands</button><button type="button" data-con-filter="answers" aria-pressed="false">Answers</button><button type="button" data-con-filter="problems" aria-pressed="false">Problems</button>
+            </div>
+            <button class="btn small" type="button" id="gcode-copy" disabled>Copy</button>
+            <button class="btn small" type="button" id="gcode-clear" disabled title="Clears this view only. The printer keeps its own log.">Clear</button>
+          </div></div>
         <div class="console-log" id="gcode-log" tabindex="0" role="log" aria-label="G-code console output"></div>
-        <div style="display:flex; gap:8px;">
-          <input type="text" id="gcode-input" placeholder="Send a G-code command…" style="flex:1;" disabled aria-label="G-code command">
-          <button class="btn primary" id="gcode-send" disabled>Send</button>
+        <div class="con-snippets" id="gcode-snippets" aria-label="Saved commands" hidden></div>
+        <div class="con-entry">
+          <div class="con-box"><input type="text" id="gcode-input" placeholder="Send a G-code command…" disabled aria-label="G-code command"><ul class="con-suggest" id="gcode-suggest" role="listbox" aria-label="Suggested commands" hidden></ul></div>
+          <button class="btn" type="button" id="gcode-save" disabled title="Keep this command to use again">Save</button>
+          <button class="btn primary" type="button" id="gcode-send" disabled>Send</button>
         </div>
       </section>
     </div>
@@ -2001,6 +2011,7 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
 <script src="printer-page.js"></script>
 <script src="camera-window.js"></script>
 <script src="printer-extras.js"></script>
+<script src="console-view.js"></script>
 <script src="colour-bridge.js"></script>
 <script src="colour-setup.js"></script>
 <script src="logbook.js"></script>

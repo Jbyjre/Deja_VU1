@@ -628,8 +628,10 @@ window.PrinterPage = (() => {
         <button type="button" class="btn" data-act="motors-off" ${off}>Motors off</button>
       </div>
       ${(t.macros || []).length ? `<p class="mc-label">Your printer's macros</p>
-        <div class="mc-list">${t.macros.map(m => `<button type="button" class="pchip" data-macro="${esc(m)}">${esc(m.replace(/_/g, ' ').toLowerCase())}</button>`).join('')}</div>
-        <p class="field-hint">A macro marked … takes settings: press it to fill them in.</p>`
+        ${(window.PrinterExtras ? PrinterExtras.groupMacros(t.macros) : [{ group: '', items: t.macros }]).map(g => `<div class="mc-group">
+          ${g.group ? `<h3 class="mc-group-h">${esc(g.group)}</h3>` : ''}
+          <div class="mc-list mc-rows">${g.items.map(m => `<button type="button" class="pchip mc-macro" data-macro="${esc(m)}"><span class="mc-name">${esc(m.replace(/_/g, ' ').toLowerCase())}</span><span class="mc-desc"></span><span class="mc-risk" hidden>asks first</span></button>`).join('')}</div></div>`).join('')}
+        <p class="field-hint">A macro marked … takes settings: press it to fill them in. One marked "asks first" checks with you before it runs.</p>`
         : '<p class="field-hint">This printer lists no macros of its own.</p>'}
       ${busy(s) ? '<p class="field-hint">Motors off waits until the print ends.</p>' : ''}`;
     host.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => {
@@ -637,6 +639,7 @@ window.PrinterPage = (() => {
     }));
     host.querySelectorAll('[data-macro]').forEach(b => b.addEventListener('click', () => {
       if (window.PrinterExtras && PrinterExtras.macroClicked(b)) return;
+      if (window.PrinterExtras && !PrinterExtras.askFirst(b.dataset.macro)) return;
       if (busy(state) && !confirm(`Run ${b.dataset.macro} while the printer is printing?`)) return;
       runCommand(b, '/api/printer/control/macro', { name: b.dataset.macro },
         { sending: 'Running…', done: `${b.dataset.macro} ran`, failed: `${b.dataset.macro} refused` });

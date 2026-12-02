@@ -129,6 +129,7 @@ async function main() {
     for (const [width, label, theme, phone] of [[1366, 'desktop', 'light', false], [1366, 'dark desktop', 'dark', false], [390, 'phone', 'light', true]]) {
       const { page, context } = await newPage(browser, base, { width, theme, phone, seen: errors });
       await page.goto(base + '/?nointro#/printer', { waitUntil: 'load' });
+      await page.mouse.move(Math.round(width / 2), 450);            // a pointer at the window's left edge opens the sidebar over what is being pressed
       const live = await waitFor(async () => { const i = await orbInfo(page); return i && !i.hidden && i.link === 'live' && /^\d+ ms$/.test(i.ms) ? i : null; }, 30000);
       check(!!live, `${label}: the orb shows a measured delay (${live ? live.ms : JSON.stringify(await orbInfo(page))})`);
       if (!live) { await context.close(); continue; }
