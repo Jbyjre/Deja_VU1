@@ -366,4 +366,7 @@ slicing and launcher files have their own notes in this folder.
   written with `storage._write_atomic` (**never `save_json`: it copies the old file to `.prev`, which keeps the key**); `ai_keys.json` and `paired_devices.json` lose their `.prev`; then `fleet.sync_real_printers()`.
   `app_updates.origin()` says where this copy came from (`update-origin.json` is written when a release's checksum matches; a newer `BUILD.json` install wins; a git folder or a hand-made copy says so); it rides
   in `status()` as `origin` and shows under the version card (`#vc-origin`). Nothing is signed, and the card says so. Checks: `tests/test_security_printer.py` (31), `tests/test_app_updates.py` (origin), `tools/security-check.js` (Forget all keys).
+- **The Console and a print (2 December 2026).** `printer_control.send_gcode` refuses `MOTION_COMMANDS` (G0 to G3, G28 to G30, G90 to G92, M82 to M84, M18, the levelling and probing commands, T0 to T3) while the printer is printing or paused,
+  with the same reason the buttons give (`motion_refusal`; a comment is not a command; heating, fans, speed, flow, pressure advance, reading commands and M112 stay open). A plugin's `send_gcode` line meets the same rule.
+  `GET /api/printer/control/console` returns up to 80 lines (it was 30). `tests/test_console_log.py`.
 - Not built: an update signature check. Unverified on Windows and macOS.

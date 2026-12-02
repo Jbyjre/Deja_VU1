@@ -284,9 +284,51 @@ window.PrinterExtras = (() => {
     document.querySelectorAll('#pp-macros-body [data-macro]').forEach(b => {
       const m = macroInfo[b.dataset.macro];
       b.classList.toggle('has-params', Boolean(m && m.params.length));
-      if (m && m.description) b.title = m.description;
+      const description = (m && m.description) || '';
+      if (description) b.title = description;
+      const shown = b.querySelector('.mc-desc');
+      if (shown && shown.textContent !== description) shown.textContent = description;
+      const { risky } = macroTraits(b.dataset.macro, description);
+      const tag = b.querySelector('.mc-risk');
+      if (tag) tag.hidden = !risky;
+      b.dataset.risky = risky;
     });
   }
+
+  /* ---------- the printer's own buttons: groups, and the ones that ask first ---------- */
+  // The printer gives each macro a name and, sometimes, a description; it gives no group and no risk. Both are read from the words:
+  // a name is split at its underscores and each word is looked up; a macro whose name or description says erase, reset, restart, flash,
+  // permanent and the like asks before it runs, and says why. Nothing here hides a macro or stops one from running.
+  const GROUPS = [
+    ['Heating', 'PREHEAT HEAT HEATER COOL COOLDOWN SOAK WARM WARMUP'],
+    ['Filament', 'FILAMENT LOAD UNLOAD FEED FEEDING PURGE CUT RETRACT EXTRUDE SWAP CHANGE'],
+    ['Calibration', 'CALIBRATE CALIBRATION MESH LEVEL LEVELING PID SHAPER TUNING PROBE OFFSET TILT ALIGN'],
+    ['Motion', 'HOME HOMING PARK MOVE CENTER ZERO MOTORS MOTOR'],
+    ['Printing', 'PRINT PAUSE RESUME CANCEL START END CLEAN WIPE PRIME'],
+    ['Lights and fans', 'LED LIGHT LIGHTS FAN FANS LAMP CAVITY']
+  ].map(([group, words]) => [group, new Set(words.split(' '))]);
+  const RISKY_NAME = new Set('CANCEL RESET FACTORY ERASE FORMAT DELETE CLEAR RESTART REBOOT SHUTDOWN FLASH UPGRADE SAVE CONFIG FIRMWARE DISABLE'.split(' '));
+  const RISKY_WORDS = /\b(erases?|deletes?|factory|resets?|restarts?|reboots?|shuts? ?down|permanent(?:ly)?|overwrites?|flash(?:es)?|firmware)\b/i;
+  function macroTraits(name, description) {
+    const words = String(name || '').toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
+    const group = (GROUPS.find(([, set]) => words.some(w => set.has(w))) || ['Other'])[0];
+    const byName = words.find(w => RISKY_NAME.has(w));
+    const byText = !byName && description ? (String(description).match(RISKY_WORDS) || [])[0] : '';
+    return { group, risky: byName ? `its name says ${byName.toLowerCase()}` : byText ? `its description says ${byText.toLowerCase()}` : '' };
+  }
+  function groupMacros(names) {
+    const order = [...GROUPS.map(g => g[0]), 'Other'];
+    const by = {};
+    (names || []).forEach(n => { const { group } = macroTraits(n, macroDescription(n)); (by[group] = by[group] || []).push(n); });
+    return order.filter(g => by[g]).map(group => ({ group, items: by[group] }));
+  }
+  const macroDescription = name => (macroInfo[name] && macroInfo[name].description) || '';
+  // True when the macro is safe to run or the person said yes.
+  function askFirst(name) {
+    const { risky } = macroTraits(name, macroDescription(name));
+    return !risky || confirm(`${name.replace(/_/g, ' ').toLowerCase()}: ${risky}. Run it anyway?`);
+  }
+
   // Called by printer-page.js for a macro button: settings first when the macro reads any.
   function macroClicked(button) {
     const name = button.dataset.macro, info = macroInfo[name];
@@ -309,6 +351,7 @@ window.PrinterExtras = (() => {
       e.preventDefault();
       const params = {};
       form.querySelectorAll('input').forEach(i => { if (i.value.trim()) params[i.name] = i.value.trim(); });
+      if (!askFirst(name)) return;
       if (busy(state) && !confirm(`Run ${name} while the printer is printing?`)) return;
       runCommand(form.querySelector('[type=submit]'), '/api/printer/control/macro', { name, params },
         { sending: 'Running…', done: `${name} ran`, failed: `${name} refused` });
@@ -408,5 +451,5 @@ window.PrinterExtras = (() => {
     drawOutputs();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-  return { macroClicked, loadMacros, helpHints, get printer() { return printerId; } };
+  return { macroClicked, loadMacros, helpHints, macroDescription, macroTraits, groupMacros, askFirst, get printer() { return printerId; } };
 })();

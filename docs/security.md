@@ -89,6 +89,8 @@ runs them.
   `Z_OFFSET_APPLY_PROBE`. `SAVE_CONFIG` blocks the file, because it rewrites the configuration and restarts the
   printer's software. A tuning test that heats past the limit is an error. The list comes from Klipper's own G-code
   reference. `SET_GCODE_VARIABLE` is not on it, because printer profiles use it to pass settings to their own macros.
+- **The Console will not drive the head through a print.** While a print is running or paused it refuses a command that moves the head, homes or probes it, or changes how the print's moves are read (`G28`, `G1`, `G90`,
+  `BED_MESH_CALIBRATE`, a tool change and the like), with the reason in words, as the buttons already did. Heating, fans, speed, flow and the emergency stop stay open.
 - **Settings commands come from this computer only.** The Console sends any line typed on the computer Deja Vu1
   runs on. Another device, paired or not, can send what the buttons can send (heat, move, macros) and is refused the
   commands above, with the reason in words. The file editor never inserts one, and the assistant sends only
