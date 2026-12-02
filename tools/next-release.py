@@ -61,7 +61,7 @@ def write(root, new, changes, today):
     changes = public(changes or []) or ['Small improvements and fixes']
     name = changes[0].rstrip('.')
     if len(name) > 80:
-        name = name[:77].rstrip() + '...'
+        name = name[:77].rsplit(' ', 1)[0].rstrip(' ,;:') + '...'   # whole words only
     (root / 'VERSION').write_text(new + '\n')
     path = root / 'frontend' / 'versions.json'
     data = json.loads(path.read_text(encoding='utf-8'))

@@ -77,3 +77,6 @@ paths:
   `tests/test_security_browser.py` (`node tools/csp-check.js`: every place and part at 1366 and 390 px under the enforced policy, a plugin pane, two probes) and
   `tests/test_security_card_browser.py` (`node tools/security-check.js`: the card, light and dark, a real mouse press that must not move the screen). Browser tests skip without Node, Playwright and Chromium.
   A request with a network-address Host label stands in for another device; the test client itself connects from loopback, so the activity list shows `127.0.0.1` there.
+  `tests/test_security_printer.py`: the G-code settings scan (`gcode_tools.FIRMWARE_SETTING`), the Console refusing them from another device, the command limit (**`rate_limit` is off under the runner unless a test
+  sets `DEJAVU_RATE_LIMIT=1`; it clears with `rate_limit.reset()`**) and Forget all keys (plants a key of each kind, presses it over HTTP and searches every file in the data folder, hidden `.prev` copies included).
+  `tests/test_app_updates.py` also checks `update-origin.json` and `origin()`.

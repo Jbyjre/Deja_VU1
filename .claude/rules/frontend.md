@@ -23,10 +23,10 @@ mode at least as good as light. Cards stay only where a small, self-contained ta
   `farm-part1.js` → `farm-part2.js` → `farm.js` → `guide.js` → `launchpad.js` → `phone.js` → `explain.js` → `versions.js` → `finder.js`
   → `desk.js` → `telemetry.js` → `printer-page.js` → `printer-extras.js` → `colour-bridge.js` → `colour-setup.js` → `logbook.js` → `errorhelp.js` →
   `insights.js` → `projects.js` → `prints.js` → `printroom.js` → `gcode-view.js` → `slicer-cut.js` → `slicer-model.js` → `slicer-scene.js` → `slicer-ui.js` → `slicer-prepare.js` → `slicer-cutui.js` → `slicer-keys.js` → `slicer-settings.js` → `slicer-filament.js` → `slicer-sets.js` → `slicer-help.js` → `slicer-sheet.js` → `slicer-path.js` → `slicer-preview.js` → `slicer.js` →
-  `backup.js` → `maker.js` → `assistant-part1.js` → `assistant-part2.js` → `assistant.js` → `panes.js` → `deck.js` → `cockpit.js` → `overview.js` → `settings.js` → `strip.js` → `text.js` → `pagebar.js` → `activity.js` → `rail.js` → `intro.js`. The arcade loads on demand (`loadGames()`). `tester.js` loads
+  `backup.js` → `maker.js` → `assistant-part1.js` → `assistant-part2.js` → `assistant.js` → `panes.js` → `deck.js` → `cockpit.js` → `overview.js` → `settings.js` → `strip.js` → `linkorb.js` → `text.js` → `pagebar.js` → `activity.js` → `rail.js` → `intro.js`. The arcade loads on demand (`loadGames()`). `tester.js` loads
   right after the app parts (it wraps `fetch`, `toast` and `syncModuleBodies`, which they define).
 - CSS: `style.css` → `style-games.css` → `style-layout.css` → `workshop.css` → `workshop-files.css` → `projects.css` → `workshop-panels.css` → `farm.css` → `printer.css` →
-  `guide.css` → `assistant.css` → `tester.css` → `errorhelp.css` → `colour-setup.css` → `theme.css` → `theme-screens.css` → `theme-shell.css` → `dark.css` →
+  `guide.css` → `assistant.css` → `tester.css` → `errorhelp.css` → `colour-setup.css` → `linkorb.css` → `theme.css` → `theme-screens.css` → `theme-shell.css` → `dark.css` →
   `shell.css` → `shell-panes.css` → `cockpit.css` → `glass.css` → `text.css` → `looks.css`.
 
 ## Split files (18 and 19 November 2026)
@@ -123,6 +123,15 @@ code can sit in more than one part: search the family (`grep -n "function render
   carried and other scripts write to by id (`#printer-chip`, `#demo-toggle`, `#ver-chip`, `#pb-help`) is kept in the hidden holder `.tb-hold`; `#pb-tabs` stays
   hidden for `Sections`' own part buttons. The search (`finder.js`) is the command bar: the input at rest, a centred sheet while it has focus
   (`.feature-finder:focus-within`). It lists every place, part, settings group and action with its shortcut (`hint`); a new action goes in `ACTIONS` with its keys.
+- **The connection orb (COCKPIT.4, 2 December 2026; `linkorb.js`, `linkorb.css`, `#link-orb`)**: a small floating pill on every screen for the selected printer: a dot (green connected, amber slow, quiet or
+  reconnecting, red offline, grey for a practice printer, demo data or connecting) and the delay in milliseconds. `LinkOrb.read(state, { now, demo })` is pure: not real → `sim` (no delay, ever), `link_lost` →
+  `wait` (never connected), `lost` or, after 120 s, `off`; a median delay of 250 ms or more → `slow`; **`quiet` only while printing** (an idle printer can send nothing for minutes and be well; its pings still answer);
+  otherwise `live`, with the number only when the server timed one. It reads `dv-state` (and `unreachablePrinter()` when a printer was added but sends no state). Drag it (pointer events, kept inside the window,
+  remembered as fractions in `dejavu1.linkorb.pos`), arrow keys move it 12 px (Shift 48), "Put it back" returns it. Its corner is bottom, right of the Printer screen's tool palette (272 px, 150 px under
+  1100 px, above the dock on a phone). Pressing it opens a details card (`GET /api/printers/diagnostics`, every 2.5 s while open): the delay (middle, best, worst, how many timed), the last reading's age, since when
+  connected, the address reached, the reason in words from the printer's own `last_error` (the registry's `link` text can still say "Connected"), **Try again now** (`POST /api/printers/retry`) and **Halt**
+  (`window.Halt.run`, which `strip.js` exports: the same function, the same refusals), plus a way into Connection settings (`data-sec-open="connection"`). Halt in it is `#c8102e` with white text and names `:not(#dv)`.
+  `tools/linkorb-check.js` (`tests/test_linkorb_browser.py`) drives it against the Moonraker stand-in as its own process.
 - The floating dock (`strip.js`, `<footer id="strip">`, `html.has-shell .strip`): **no bar along the bottom**. A fixed column in the bottom right corner holds the
   notification orb with its toasts (`orb.js`; its colour follows the link through `data-link`), the Ask button (`assistant.js` builds it; strip.js adopts it),
   Tester mode's "Something felt off" (`tester.js` moves it into `.strip-end`), the "continue on this computer" offer (`#handoff`, placed by `initDockStack` in

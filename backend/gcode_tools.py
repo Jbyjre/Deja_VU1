@@ -11,7 +11,9 @@ needs from a file:
     materials, settings) and any embedded preview thumbnail
   - a pre-flight risk check: moves outside the U1's build volume, the
     nozzle below the bed, a toolhead the U1 doesn't have, travel moves
-    below plastic that is already printed (a collision risk), and more
+    below plastic that is already printed (a collision risk), commands that
+    rewrite the printer's own settings (motor current, saved offsets, its
+    configuration file), and more
   - a down-sampled toolpath for the 3D viewer
   - small, validated edits: change one number, comment a line out, insert
     one command - never anything that can't be checked first
@@ -51,7 +53,38 @@ _COMMAND_OK = re.compile(r"^[GMT]\d{1,4}(\.\d)?(\s+[A-Z][-+]?(\d+\.?\d*|\.\d+)?)
 _MACRO_OK = re.compile(r"^[A-Z_][A-Z0-9_]{1,60}(\s+[A-Z_][A-Z0-9_]*=[^\s;]{1,40})*$")
 _FORBIDDEN = {"M112": "M112 is an emergency stop - it doesn't belong in a print file",
               "FIRMWARE_RESTART": "A firmware restart would abort the print",
-              "RESTART": "A restart would abort the print"}
+              "RESTART": "A restart would abort the print",
+              "SAVE_CONFIG": "SAVE_CONFIG rewrites the printer's configuration file and restarts its software, "
+                             "which would end the print"}
+
+# Commands a print file has no reason to run: they change what the printer keeps or how its motors and heaters are
+# driven. Worded from Klipper's own G-Codes reference (docs/G-Codes.md); none is something a slicer writes. A file that
+# holds one is listed by Confirm Print before it prints, and the dashboard won't insert one into a file or take one
+# from the Console on another device. SET_GCODE_VARIABLE is left out on purpose: printer profiles use it to pass
+# settings to their own macros, so flagging it would warn about ordinary files.
+FIRMWARE_SETTING = {
+    "Z_OFFSET_APPLY_ENDSTOP": "turns the current Z offset into a permanent change to the printer's Z endstop setting",
+    "Z_OFFSET_APPLY_PROBE": "turns the current Z offset into a permanent change to the probe's saved offset",
+    "PID_CALIBRATE": "runs a heater tuning test (the heater cycles on and off around a target) and can change the "
+                     "printer's saved heater settings",
+    "SET_TMC_CURRENT": "changes the current sent to a motor driver",
+    "SET_TMC_FIELD": "changes a motor driver's register directly, with no sanity checks on the value",
+    "SET_EXTRUDER_ROTATION_DISTANCE": "changes how far the extruder pushes filament for each motor turn",
+    "FORCE_MOVE": "moves a stepper motor without the printer's position and limit checks",
+    "SET_KINEMATIC_POSITION": "tells the printer it is somewhere it may not be, so every limit check after it can be wrong",
+    "STEPPER_BUZZ": "shakes a stepper motor back and forth ten times (a connection test)",
+    "MANUAL_STEPPER": "moves an auxiliary stepper outside the toolhead's own checks",
+}
+
+
+def firmware_setting(command):
+    """Why this one command changes the printer's settings or drive (a sentence), or None. Reads it as Klipper does."""
+    head = klipper_command(str(command or ""))[0]
+    if head == "SAVE_CONFIG":                      # the other forbidden ones are the Console's emergency tools
+        return _FORBIDDEN[head]
+    if head in FIRMWARE_SETTING:
+        return f"{head} {FIRMWARE_SETTING[head]}"
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -356,6 +389,18 @@ def analyze(text, want_toolpath=True, machine=None):
 
         if head in _FORBIDDEN:
             flag("error", "forbidden", line_no, _FORBIDDEN[head])
+            continue
+        if head in FIRMWARE_SETTING:
+            flag("warning", "firmware_" + head.lower(), line_no,
+                 f"{head} {FIRMWARE_SETTING[head]}. A print file has no reason to do this; check the line before printing")
+            if head == "PID_CALIBRATE":
+                ext = _extended(code)
+                target = _num(ext.get("TARGET"))
+                bed = ext.get("HEATER", "").lower() == "heater_bed"
+                if target is not None and target > (MAX_BED_C if bed else MAX_NOZZLE_C):
+                    flag("error", "bed_too_hot" if bed else "nozzle_too_hot", line_no,
+                         f"Heats the bed to {target:.0f}°C for a tuning test; this dashboard allows at most {MAX_BED_C}°C" if bed
+                         else f"Heats the nozzle to {target:.0f}°C for a tuning test; this dashboard allows at most {MAX_NOZZLE_C}°C")
             continue
         if head.startswith("T") and head[1:].isdigit():
             tool = int(head[1:])
@@ -672,6 +717,8 @@ def validate_command(command):
     head = body.split()[0] if body else ""
     if head in _FORBIDDEN:
         raise ValueError(_FORBIDDEN[head])
+    if head in FIRMWARE_SETTING:
+        raise ValueError(f"{head} {FIRMWARE_SETTING[head]}, so it can't be put into a file from here")
     if head in ("M117", "M118"):
         # Display / echo a message: free text is the whole point.
         if not command[len(head):].strip() or not command.isprintable():

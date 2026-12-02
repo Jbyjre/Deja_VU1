@@ -348,6 +348,7 @@ import modules
 import notifications
 import pairing
 import access_log
+import rate_limit
 import security_headers
 import photo_studio
 import print_gate
@@ -568,7 +569,7 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
 
     # -- helpers ----------------------------------------------------------
 
-    def _send_json(self, payload, status=200, cookie=None):
+    def _send_json(self, payload, status=200, cookie=None, headers=None):
         """Send a Python dictionary back to the browser as JSON."""
         body = json.dumps(payload, separators=(",", ":")).encode("utf-8")
         gzipped = len(body) > 32 * 1024 and "gzip" in (self.headers.get("Accept-Encoding") or "")
@@ -583,6 +584,8 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
             self.send_header("Vary", "Accept-Encoding")
         if cookie:
             self.send_header("Set-Cookie", cookie)
+        for name, value in (headers or {}).items():
+            self.send_header(name, value)
         # Stop the browser caching API responses, so the dashboard always
         # shows current data when it refreshes.
         self.send_header("Cache-Control", "no-store")
@@ -885,6 +888,17 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
                          "this_computer_only": True}, status=403)
         return True
 
+    def _too_fast(self):
+        """Hold back a device that sends commands faster than rate_limit allows: 429 with the seconds to wait."""
+        ok, wait = rate_limit.check(self._peer(), urlparse(self.path).path)
+        if ok:
+            return False
+        if not self._this_computer():
+            self._note_refused(429, "too_fast")
+        self._send_json({"error": f"Too many commands too fast from this device. Wait {wait} seconds and try again.",
+                         "rate_limited": True, "retry_after": wait}, status=429, headers={"Retry-After": str(wait)})
+        return True
+
     def _refuse_page(self):
         """With "only this computer" on, another device is not even handed the page."""
         route = self.path.split("?")[0]
@@ -994,6 +1008,8 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
             self._note_refused(403, "other_site")
             return self._send_json({"error": "Refused: this request came from another website"}, status=403)
         if self._locked_out():
+            return None
+        if self._too_fast():
             return None
         self._note_page()
         try:

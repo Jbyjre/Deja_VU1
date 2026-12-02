@@ -12,7 +12,8 @@ It combines checks that already exist elsewhere, plus the file itself:
                      dock reporting an error                    -> blocks
   pre-flight         gcode_tools' check of every move in the file:
                      errors (out of bounds, below the bed, unknown
-                     toolhead, too hot) block; warnings need a confirm
+                     toolhead, too hot, SAVE_CONFIG) block; warnings need a
+                     confirm (a command that rewrites printer settings is one)
   filament match     each toolhead the file uses must have filament
                      loaded, in the colour the file was sliced for,
                      as the printer itself reports it     -> mismatch blocks

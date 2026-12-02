@@ -152,6 +152,24 @@ async function main() {
       await page.waitForFunction(() => document.querySelectorAll('#sec-recent .sec-row').length === 0, null, { timeout: 10000 });
       check((await call(port, 'GET', '/api/security')).json.recent.length === 0, `${label}: Clear empties the list`);
 
+      // Forget all keys: another device cannot press it, a cancelled question changes nothing, the real press removes the
+      // paired device and lists what went, and the key is gone from the server's own answer too.
+      await seed(port);
+      await page.evaluate(() => window.SecurityCard.load());
+      await page.locator('#sec-forget').waitFor({ state: 'visible', timeout: 10000 });
+      check((await call(port, 'POST', '/api/security/forget-keys', { host: '192.168.1.33', body: { confirm: true } })).status === 403, `${label}: another device cannot press Forget all keys`);
+      check((await call(port, 'POST', '/api/security/forget-keys', { body: {} })).status === 400, `${label}: the server wants the second press too`);
+      page.once('dialog', d => d.dismiss());
+      await press(page, '#sec-forget');
+      await sleep(400);
+      check((await call(port, 'GET', '/api/security')).json.devices.length === 1, `${label}: cancelling the question forgets nothing`);
+      page.once('dialog', d => d.accept());
+      await press(page, '#sec-forget');
+      await page.locator('#sec-forgot li').first().waitFor({ state: 'visible', timeout: 10000 });
+      check(/paired devices\s*1/i.test(await text('#sec-forgot')), `${label}: it says what it removed (${(await text('#sec-forgot')).replace(/\s+/g, ' ')})`);
+      check((await call(port, 'GET', '/api/security')).json.devices.length === 0, `${label}: Forget all keys unpaired the device`);
+      check(await page.locator('#sec-forget').isVisible(), `${label}: the button stays for the next time`);
+
       // Readable words and nothing sideways.
       await seed(port);
       await press(page, '.sec-choice[data-mode="anyone"]');
@@ -174,7 +192,7 @@ async function main() {
         const one = sel => document.querySelector(sel);
         return { choice: ratio(one('.sec-choice b')), why: ratio(one('.sec-why')), key: ratio(one('.sec-now dt')), value: ratio(one('.sec-now dd')),
           reach: ratio(one('.sec-reach li')), who: ratio(one('.sec-row b')), route: ratio(one('.sec-row code')), result: ratio(one('.sec-result')),
-          guard: ratio(one('.sec-guards li')), header: ratio(one('.sec-guards dd')), link: ratio(one('.sec-paired a')), docs: ratio(one('.sec-guards a')) };
+          guard: ratio(one('.sec-guards li')), header: ratio(one('.sec-guards dd')), link: ratio(one('.sec-paired a')), docs: ratio(one('.sec-guards a')), forgot: ratio(one('.sec-forgot b')), keys: ratio(one('#sec-keys-text')) };
       });
       check(Object.values(contrast).every(v => v >= 4.5), `${label}: the words are readable (contrast ${JSON.stringify(contrast)}; 4.5 needed)`);
       check(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, `${label}: no sideways scroll`);
