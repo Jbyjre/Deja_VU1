@@ -146,6 +146,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.20.58 (2 December 2026): See the printer's delay on every screen, and forget every saved key in one press
+
+- See the printer's delay on every screen, and forget every saved key in one press
+
 ## 0.20.57 (1 December 2026): Settings, Security: you choose who can use Deja Vu1, and pages run only their...
 
 - Settings, Security: you choose who can use Deja Vu1, and pages run only their own scripts
