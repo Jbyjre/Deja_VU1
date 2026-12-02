@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.58",
+      "date": "2026-12-02",
+      "name": "See the printer's delay on every screen, and forget every saved key in one press",
+      "published": true,
+      "summary": "See the printer's delay on every screen, and forget every saved key in one press.",
+      "changes": [
+        "See the printer's delay on every screen, and forget every saved key in one press"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.57",
       "date": "2026-12-01",
       "name": "Settings, Security: you choose who can use Deja Vu1, and pages run only their...",
