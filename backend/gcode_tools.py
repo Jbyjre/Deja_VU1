@@ -11,7 +11,9 @@ needs from a file:
     materials, settings) and any embedded preview thumbnail
   - a pre-flight risk check: moves outside the U1's build volume, the
     nozzle below the bed, a toolhead the U1 doesn't have, travel moves
-    below plastic that is already printed (a collision risk), and more
+    below plastic that is already printed (a collision risk), commands that
+    rewrite the printer's own settings (motor current, saved offsets, its
+    configuration file), and more
   - a down-sampled toolpath for the 3D viewer
   - small, validated edits: change one number, comment a line out, insert
     one command - never anything that can't be checked first
@@ -397,8 +399,8 @@ def analyze(text, want_toolpath=True, machine=None):
                 bed = ext.get("HEATER", "").lower() == "heater_bed"
                 if target is not None and target > (MAX_BED_C if bed else MAX_NOZZLE_C):
                     flag("error", "bed_too_hot" if bed else "nozzle_too_hot", line_no,
-                         f"Heats the {'bed' if bed else 'nozzle'} to {target:.0f}°C for a tuning test; this dashboard "
-                         f"allows at most {MAX_BED_C if bed else MAX_NOZZLE_C}°C")
+                         f"Heats the bed to {target:.0f}°C for a tuning test; this dashboard allows at most {MAX_BED_C}°C" if bed
+                         else f"Heats the nozzle to {target:.0f}°C for a tuning test; this dashboard allows at most {MAX_NOZZLE_C}°C")
             continue
         if head.startswith("T") and head[1:].isdigit():
             tool = int(head[1:])
