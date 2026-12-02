@@ -68,6 +68,14 @@ its behaviour, never paste it.
 - A `link_lost` state disables Pause, Cancel and Home and never offers the firmware restart. A fresh
   page gets `{"connected": false}` instead, and the empty state names the added printer.
 
+## How fast the printer answers (COCKPIT.4, 2 December 2026)
+
+- `MoonrakerPrinter.latency()` is the middle, best and worst of the round trips in the last 90 s (`RTT_WINDOW`): a WebSocket ping's pong (`WebSocketClient.ping` remembers when it was sent, `receive` times the
+  pong whose payload is `dv`, then calls `on_rtt`) and quick questions only (`RTT_METHODS`: `printer.objects.query`, `printer.objects.list`, `printer.info`, `server.info`; a macro or file listing says nothing
+  about the link). Impossible figures are dropped; `None` until something was timed. It rides in `snapshot()` as `state["latency"]` (with `connected_at`) and in `diagnostics()`. A simulated printer has none.
+- `retry_now()` ends the wait before the next attempt (`_pause`, which also stops at once when the client stops); `mock_moonraker.retry_link(id)` is `None` for a printer with no link and
+  `POST /api/printers/retry` answers 400 in words then. `tests/test_link_latency.py`.
+
 ## Error codes from the printer (`printer_problems.py`, `error_codes.py`)
 
 - The U1's firmware reports a problem as level, id, index, code (`CodedException.structured_code` is `level-id-index-code`, four digits each) in four

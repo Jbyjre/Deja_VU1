@@ -853,6 +853,8 @@ class WebSocketClient:
         self._wlock = threading.Lock()
         self.closed = False
         self.last_rx = time.monotonic()
+        self.on_rtt = None            # called with the milliseconds a ping took to come back as a pong
+        self._ping_sent = None
 
     @classmethod
     def open(cls, endpoint, path="/websocket", headers=None, timeout=CONNECT_TIMEOUT):
@@ -915,6 +917,7 @@ class WebSocketClient:
         self._send(text, ws.OP_TEXT)
 
     def ping(self):
+        self._ping_sent = time.monotonic()
         self._send(b"dv", ws.OP_PING)
 
     def receive(self):
@@ -927,6 +930,12 @@ class WebSocketClient:
                 self._send(payload, ws.OP_PONG)
                 continue
             if opcode == ws.OP_PONG:
+                sent, self._ping_sent = self._ping_sent, None
+                if sent is not None and payload == b"dv" and self.on_rtt:
+                    try:
+                        self.on_rtt((time.monotonic() - sent) * 1000.0)
+                    except Exception:      # a reading of the link must never end it
+                        pass
                 continue
             if opcode == ws.OP_CLOSE:
                 code = struct.unpack("!H", payload[:2])[0] if len(payload) >= 2 else 1005

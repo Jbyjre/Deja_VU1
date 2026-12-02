@@ -344,6 +344,12 @@ def diagnostics(printer_id):
     return printer.diagnostics() if printer else None
 
 
+def retry_link(printer_id):
+    """'Try again now' for a real printer's link: (True when it is up already). None for a simulated printer."""
+    printer = _REAL.get(printer_id)
+    return printer.retry_now() if printer else None
+
+
 MAX_SANDBOX_PRINTERS = 24
 
 

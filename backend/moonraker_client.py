@@ -173,6 +173,8 @@ class MoonrakerPrinter:
         self._last_error = None        # None until a first attempt says otherwise: "connecting"
         self._stop = threading.Event()
         self._wake = threading.Event()
+        self._retry_now = threading.Event()
+        self._rtts = deque(maxlen=16)  # (monotonic time, milliseconds) of recent round trips to the printer
         self._need_setup = threading.Event()
         self._threads = []
 
@@ -199,6 +201,47 @@ class MoonrakerPrinter:
         self._threads = []
         with self.lock:
             self._link_up = False
+
+    # -- how fast the printer answers --------------------------------------------
+
+    # Only quick questions count: a macro or a file listing makes the printer work before it answers, and says nothing about the link.
+    RTT_METHODS = ("printer.objects.query", "printer.objects.list", "printer.info", "server.info")
+    RTT_WINDOW = 90.0
+
+    def _note_rtt(self, ms):
+        if ms is not None and 0 <= ms < 60000:
+            with self.lock:
+                self._rtts.append((time.monotonic(), float(ms)))
+
+    def latency(self, now=None):
+        """{ms (the middle of the last minute and a half), best_ms, worst_ms, samples, age_s} or None while nothing was timed."""
+        now = time.monotonic() if now is None else now
+        with self.lock:
+            recent = [(t, ms) for t, ms in self._rtts if now - t <= self.RTT_WINDOW]
+        if not recent:
+            return None
+        values = sorted(ms for _, ms in recent)
+        middle = values[len(values) // 2] if len(values) % 2 else (values[len(values) // 2 - 1] + values[len(values) // 2]) / 2
+        return {"ms": round(middle), "best_ms": round(values[0]), "worst_ms": round(values[-1]), "samples": len(values),
+                "age_s": round(now - recent[-1][0], 1)}
+
+    def retry_now(self):
+        """'Try again now': cut short the wait before the next connection attempt. Returns whether the link is up already."""
+        if not self.is_connected():
+            self._retry_now.set()
+            self._wake.set()
+        return self.is_connected()
+
+    def _pause(self, seconds):
+        """The wait between connection attempts. True when the client is stopping; 'try again now' ends it early."""
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            if self._stop.wait(0.2):
+                return True
+            if self._retry_now.is_set():
+                break
+        self._retry_now.clear()
+        return False
 
     # -- logging --------------------------------------------------------------
 
@@ -247,7 +290,7 @@ class MoonrakerPrinter:
                 self._down(f"Unexpected error: {exc!r}")
             if time.monotonic() - began > 60:
                 backoff = 1.0
-            if self._stop.wait(backoff):
+            if self._pause(backoff):
                 break
             backoff = min(RECONNECT_MAX, backoff * 2)
 
@@ -279,6 +322,7 @@ class MoonrakerPrinter:
         headers = {"X-Api-Key": self.api_key} if self.api_key else {}
         conn = WebSocketClient.open(self.endpoint, headers=headers)
         conn.settimeout(DEAD_AFTER)
+        conn.on_rtt = self._note_rtt
         self._ws = conn
         reader = threading.Thread(target=self._read_loop, args=(conn,), name=f"moonraker-read-{self.id}",
                                   daemon=True)
@@ -569,6 +613,8 @@ class MoonrakerPrinter:
         reply = slot["reply"]
         entry = {"t": datetime.now().isoformat(timespec="seconds"), "via": "ws", "method": method, "path": "",
                  "sent": _summary(safe), "ms": round((time.monotonic() - started) * 1000)}
+        if method in self.RTT_METHODS:
+            self._note_rtt(entry["ms"])
         if "error" in reply:
             err = reply["error"] if isinstance(reply["error"], dict) else {"message": reply["error"]}
             words = clean_error(err.get("message"))
@@ -770,6 +816,8 @@ class MoonrakerPrinter:
                 state["reading_age_s"] = round(time.monotonic() - self._last_data_at, 1)
                 if self._reading_directly:
                     state["reading_directly"] = True
+            state["latency"] = self.latency()
+            state["connected_at"] = self._connected_at
             return state
 
     def is_connected(self):
@@ -1034,6 +1082,8 @@ class MoonrakerPrinter:
             return {"id": self.id, "name": self.name, "url": self.url, "connected": self._link_up,
                     "door": self.endpoint.label, "serial": self.serial,
                     "connected_at": self._connected_at, "link_lost_at": self._link_lost_at,
+                    "latency": self.latency(),
+                    "reading_age_s": (round(time.monotonic() - self._last_data_at, 1) if self._last_data_at is not None else None),
                     "last_error": self._last_error, "klippy_state": self._klippy_state or
                     ((self._status.get("webhooks") or {}).get("state")),
                     "toolheads": sorted(self._extruders), "chamber_sensor": self._chamber,

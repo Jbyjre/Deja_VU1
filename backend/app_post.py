@@ -631,6 +631,17 @@ class PostRoutes:
             urls = [p["moonraker_url"] for p in fleet.registered()]
             return self._send_json(discovery.discover(urls, wider=bool(body.get("wider"))))
 
+        if route == "/api/printers/retry":
+            # "Try again now" on the connection orb: ends the wait before the next attempt. Changes nothing that is saved.
+            if self._module_blocked("fleet"):
+                return None
+            body = self._read_json_body()
+            target = str(body.get("printer") or printer_id or "")
+            up = mock_moonraker.retry_link(target)
+            if up is None:
+                raise ValueError("That printer has no network link to retry. It is a practice printer, or it is not in the list")
+            return self._send_json({"printer": target, "connected": up, "retrying": not up})
+
         if route == "/api/printers/test":
             # Tries an address before it is added; nothing is saved.
             if self._module_blocked("fleet"):
