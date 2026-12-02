@@ -113,6 +113,30 @@ class EveryMergeIsARelease(unittest.TestCase):
             self.assertEqual([h['target'] for h in after['versions'][0]['highlights']], ['#prints', '#version-history'])
             self.assertEqual(after['next']['highlights'], [])
 
+    def test_a_long_release_name_is_cut_at_a_whole_word_and_the_toast_adds_no_fourth_dot(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('next_release', ROOT / 'tools/next-release.py')
+        nr = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(nr)
+        import datetime
+        import shutil
+        import tempfile
+        long = 'Settings, Security: you choose who can use Deja Vu1, and pages run only their own scripts'
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'frontend').mkdir()
+            shutil.copy(ROOT / 'frontend/versions.json', root / 'frontend/versions.json')
+            shutil.copy(ROOT / 'CHANGELOG.md', root / 'CHANGELOG.md')
+            nr.write(root, nr.bump(app_updates.version(ROOT)), [long], datetime.date(2099, 1, 2))
+            name = json.loads((root / 'frontend/versions.json').read_text(encoding='utf-8'))['versions'][0]['name']
+        self.assertLessEqual(len(name), 80)
+        self.assertTrue(name.endswith('...'))
+        stem = name[:-3]
+        self.assertTrue(long.startswith(stem))
+        self.assertEqual(long[len(stem)], ' ')          # the cut fell between two words
+        source = (ROOT / 'frontend/versions.js').read_text(encoding='utf-8')
+        self.assertRegex(source, r'\[\.!\?…\]\$/\.test\(')   # the toast leaves out its own full stop after "..."
+
     def test_next_release_writes_an_entry_the_version_tests_accept(self):
         import datetime
         import importlib.util

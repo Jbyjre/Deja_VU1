@@ -72,7 +72,7 @@ from mock_moonraker_part1 import (  # noqa: F401  (split out 19 November 2026; n
     PrinterCommandError, PrinterRefused, TOOLHEADS, _FLEET_SPEC, _JOB_NAMES, _REAL, _TUNE_TIMEOUTS, _approach,
     _build_print_history, _demo_objects, _demo_tuning, _fleet_lock, _plate, _point_on_rectangle,
     _attach_problem, _clear_problem, _record_failed_job, _selected, _stop_with_error, any_connected, attach_real_printer, detach_real_printer,
-    diagnostics, is_sandbox_printer, printer_ids, real_printer, real_printer_ids, selection_only,
+    diagnostics, is_sandbox_printer, retry_link, printer_ids, real_printer, real_printer_ids, selection_only,
     simulated_printer_ids,
 )
 

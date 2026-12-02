@@ -77,6 +77,28 @@ runs them.
 - **Limits.** At most 256 requests are answered at once, and a 257th connection is closed. A file upload over
   64 MB, and any other request body over 1 MB, is refused before it is read. A connection that sends nothing
   for 60 seconds is closed.
+- **A limit on how often commands arrive.** One address can send at most 60 printer commands (the control, queue,
+  fleet and print routes) and 300 other commands every 10 seconds. Over the limit, the server answers `429` with the
+  seconds to wait, and nothing reaches the printer. The emergency stop, Pause and Cancel are never held back, and
+  neither are the routine posts a page or a sensor sends. The count uses the address the connection came from, never
+  a header the sender can set. Settings, Security shows the numbers and how many commands were held.
+- **A print file that rewrites the printer's own settings is listed before it prints.** Confirm Print reads each
+  line the way Klipper does and warns about commands that change what the printer keeps or how its motors and heaters
+  are driven: `SET_TMC_CURRENT`, `SET_TMC_FIELD`, `SET_EXTRUDER_ROTATION_DISTANCE`, `FORCE_MOVE`,
+  `SET_KINEMATIC_POSITION`, `STEPPER_BUZZ`, `MANUAL_STEPPER`, `PID_CALIBRATE`, `Z_OFFSET_APPLY_ENDSTOP` and
+  `Z_OFFSET_APPLY_PROBE`. `SAVE_CONFIG` blocks the file, because it rewrites the configuration and restarts the
+  printer's software. A tuning test that heats past the limit is an error. The list comes from Klipper's own G-code
+  reference. `SET_GCODE_VARIABLE` is not on it, because printer profiles use it to pass settings to their own macros.
+- **Settings commands come from this computer only.** The Console sends any line typed on the computer Deja Vu1
+  runs on. Another device, paired or not, can send what the buttons can send (heat, move, macros) and is refused the
+  commands above, with the reason in words. The file editor never inserts one, and the assistant sends only
+  read-only G-code.
+- **Forget all keys** (Settings, Security, this computer only, with a confirmation) removes every saved AI key,
+  every paired device, every key, token, password and webhook address in the app's settings files, and the user name
+  and password inside a saved address. It also removes the earlier copy the app keeps beside each settings file,
+  which would still hold what was just removed. Printers stay in the list and ask for their key again. Nothing is
+  sent anywhere. Tested by planting a key of each kind and searching every file in the data folder, hidden copies
+  included.
 - **File names.** A name is cut down to plain letters, digits and a few signs. Folders, hidden names, markup and
   the Windows device names (`CON`, `NUL`, `COM1` and the like) cannot survive, and only `.gcode`, `.3mf`, `.stl` and
   `.obj` are kept.
@@ -95,7 +117,9 @@ runs them.
   that, restoring an old backup would bring back a device you had unpaired.
 - **Updates.** Downloads come from GitHub's own hosts only. A stable release is installed only when GitHub lists
   a SHA-256 digest for it and the file matches that digest. An older release is refused: the installer takes a
-  newer version, or the same version to repair this copy.
+  newer version, or the same version to repair this copy. Settings, Updates says where this copy came from and what
+  it was checked against: for a release, the digest GitHub published; for a newest build, GitHub's own record of
+  each file. A copy that was not installed by the updater says so. None of it is signed.
 - **Reading changes nothing.** A web page can make your browser ask for an address, and the Origin check covers
   only `POST`. So no `GET` route changes what you set. `python3 tools/security-audit.py` asks all 116 of them twice
   in an empty data folder and fails if the second round changes a file. The first round only creates files with
@@ -130,6 +154,8 @@ runs them.
 | Page policy and headers on every page | `tests/test_security.py`, then `node tools/csp-check.js` in Chromium at 1366 and 390 px | No blocked script on 20 places and every part of every screen. An inline script and an inline handler written into the page are both refused. |
 | The Settings, Security card | `node tools/security-check.js` in Chromium, light and dark, 1366 and 390 px | Passed, including a real mouse press that must not move the screen |
 | Folders, markup and device names in a file name; zip bombs; oversize and garbled bodies; a flood of connections | `tests/test_security.py` | Passed |
+| A print file that changes the printer's settings, the Console from another device, the command limit, Forget all keys | `tests/test_security_printer.py` against the real server and a stand-in printer | Passed. A deliberate break (leaving earlier copies alone) made the key test fail, so it checks what it says. |
+| Where an update came from | `tests/test_app_updates.py` with stand-in releases | Passed |
 | `GET` never changes anything | `tools/security-audit.py` | 116 routes, second round changed no file |
 | Static scan of `backend/` | Bandit 1.9.4, `bandit -r backend -ll` | 14 findings at medium or high. 2 were real and are fixed (below), 12 are explained in the code with a `nosec` note. None remains. 91 low findings were not reviewed. |
 
@@ -158,9 +184,14 @@ time-lapse names, backup file names and checksums, the model-link fetcher, and t
 
 ## Not done yet
 
-- **A limit on how often commands can arrive**, and a scan of uploaded G-code for commands that change firmware
-  settings (SECURITY.6). Neither was built.
-- **A signature check for updates** (SECURITY.5). This page describes what exists today.
+- **A signature check for updates.** GitHub's digest shows that the file is the one GitHub published. It does not
+  show who made it.
+- **Keys kept by other programs.** Forget all keys asks Deja Vu1's own stores to let go. A sign-in made inside the
+  Claude Code or ChatGPT program belongs to that program, so only the link to it is forgotten. The system key stores
+  (Windows Data Protection, the macOS Keychain, the Linux keyring) are asked to remove the key; that was not run on
+  Windows or macOS.
+- **A slow, steady stream of commands.** The command limit is a fixed count in a short window, so it stops a flood
+  and not a trickle.
 - **The 91 low findings of the scan.** 38 are `try`/`except` with `pass` and 18 are `subprocess` calls without a
   shell. They were counted and not reviewed one by one.
 - **Windows and macOS.** Everything above ran on Linux. The file-name rule for Windows device names is tested as
@@ -172,6 +203,7 @@ time-lapse names, backup file names and checksums, the model-link fetcher, and t
 
 ```bash
 python3 -m unittest tests.test_security              # the server, the files and the headers
+python3 -m unittest tests.test_security_printer      # G-code settings commands, the command limit, Forget all keys
 node tools/csp-check.js                              # the app under its own page policy, in Chromium
 node tools/security-check.js --shots out/            # the Security card, with pictures
 python3 tools/security-audit.py                      # every GET route asked twice

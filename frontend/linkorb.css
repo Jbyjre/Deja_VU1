@@ -1,0 +1,49 @@
+/* The connection orb (linkorb.js). A floating pill over every screen; the card is its details. Tokens only, so it follows light, dark,
+ * the looks and the accessibility fallbacks. Tier 3 glass control: a solid surface with a hairline and the anchored shadow, as the dock's pills. */
+/* Its corner: bottom, just right of the Printer screen's tool palette (172 px wide from 1100 px, icons only below that), where every screen
+ * keeps its last 60 px clear. On a phone it sits above the bottom dock. */
+.link-orb { position: fixed; z-index: 55; left: 272px; bottom: 14px; display: block; max-width: calc(100vw - 16px); }
+@media (max-width: 1099px) { .link-orb { left: 150px; } }
+.link-orb[hidden] { display: none; }
+.lo-pill { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; height: 32px; padding: 0 13px 0 11px; border: 1px solid var(--hair-strong); border-radius: 999px;
+  background: var(--surface-solid); box-shadow: var(--shadow-anchored); color: var(--text); font: 600 12px/1 var(--font-mono); letter-spacing: 0; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.link-orb.is-dragging .lo-pill { cursor: grabbing; box-shadow: var(--shadow-float); }
+.lo-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lo-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--text-faint); box-shadow: 0 0 0 3px transparent; }
+.lo-name { min-width: 0; max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-sans); font-weight: 600; color: var(--text-dim); }
+.lo-name:empty { display: none; }
+.lo-ms { white-space: nowrap; }
+.link-orb[data-link="live"] .lo-dot { background: var(--ok-text); }
+.link-orb[data-link="slow"] .lo-dot, .link-orb[data-link="quiet"] .lo-dot, .link-orb[data-link="lost"] .lo-dot { background: var(--warn-text); }
+.link-orb[data-link="off"] .lo-dot { background: var(--bad-text); }
+.link-orb[data-link="off"] .lo-pill { border-color: var(--bad-text); }
+.link-orb[data-link="wait"] .lo-dot, .link-orb[data-link="sim"] .lo-dot { background: var(--text-faint); }
+@media (prefers-reduced-motion: no-preference) {
+  .link-orb[data-link="lost"] .lo-dot, .link-orb[data-link="wait"] .lo-dot { animation: lo-pulse 1.3s ease-in-out infinite; }
+}
+@keyframes lo-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+
+.lo-card { z-index: 56; padding: 12px 14px 14px; border: 1px solid var(--hair-strong); border-radius: 14px; background: var(--surface-solid); box-shadow: var(--shadow-float); color: var(--text); }
+.lo-card[hidden] { display: none; }
+.lo-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 8px; }
+.lo-title { min-width: 0; font: 600 14px/1.3 var(--font-sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lo-word { flex: none; font: 600 11px/1.3 var(--font-mono); text-transform: uppercase; letter-spacing: .4px; color: var(--text-dim); }
+.link-orb[data-link="live"] .lo-word { color: var(--ok-text); }
+.link-orb[data-link="slow"] .lo-word, .link-orb[data-link="quiet"] .lo-word, .link-orb[data-link="lost"] .lo-word { color: var(--warn-text); }
+.link-orb[data-link="off"] .lo-word { color: var(--bad-text); }
+.lo-rows { display: grid; gap: 6px; margin: 0 0 8px; }
+.lo-rows > div { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 8px; align-items: baseline; }
+.lo-rows dt { font: 600 11px/1.3 var(--font-mono); text-transform: uppercase; letter-spacing: .4px; color: var(--text-faint); }
+.lo-rows dd { margin: 0; font: 12px/1.4 var(--font-mono); color: var(--text); overflow-wrap: anywhere; }
+.lo-why { margin: 0 0 10px; font: 13px/1.45 var(--font-sans); color: var(--text-dim); }
+.lo-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.lo-actions .btn { text-decoration: none; }
+/* Halt is #c8102e with white text in every look. The page's button rules are specific, so this one names the same escape (:not(#dv)). */
+html:not(#dv) .lo-card .lo-actions .btn.lo-halt { background: #c8102e; border-color: #c8102e; color: #fff; box-shadow: none; }
+html:not(#dv) .lo-card .lo-actions .btn.lo-halt:hover { background: #a30d26; border-color: #a30d26; }
+
+/* Out of the way of the opening scene, the guided tour and the phone's bottom dock. */
+html.intro-pending .link-orb, html.guide-open .link-orb { display: none; }
+@media (max-width: 720px) { .link-orb { left: 12px; bottom: 84px; } }
+@media print { .link-orb { display: none; } }
+@media (forced-colors: active) { .lo-pill, .lo-card { border: 1px solid CanvasText; } .lo-dot { background: CanvasText; } }

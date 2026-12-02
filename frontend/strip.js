@@ -99,6 +99,8 @@
   }
 
   /* ---- wiring ---- */
+  // The connection orb (linkorb.js) offers Halt too, so it runs the same function with the same refusals.
+  window.Halt = { run: halt };
   function init() {
     const haltKey = document.querySelector('#strip-halt .halt-key');
     if (haltKey) haltKey.dataset.keys = 'H H';

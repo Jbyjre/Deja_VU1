@@ -81,6 +81,7 @@
       : 'No device is paired. A phone pairs from Phone &amp; away, with a code that lasts a few minutes.';
     const all = $('sec-unpair-all');
     all.hidden = !n || !st.this_computer;
+    $('sec-forget').hidden = !st.this_computer;
   }
 
   function recent() {
@@ -101,20 +102,22 @@
   }
 
   function guards() {
-    const lim = st.limits || {}, pair = st.pairing || {};
+    const lim = st.limits || {}, cmd = lim.commands || {}, pair = st.pairing || {};
     const good = [
       'Another website cannot send a command. Every command, and the live link, must come from this dashboard’s own address.',
       'Only names that belong to your own network are answered, so a web address that someone points at this computer is refused.',
       'Pages run scripts only from Deja Vu1’s own files. Markup hidden in a file name or a model’s notes cannot run.',
       'A command from another device goes through the same checks as one from this computer: watch-only, Confirm Print and the printer’s own refusals.',
       `At most ${lim.connections || 256} connections at once. Uploads over ${lim.upload_megabytes || 64} MB, and other requests over 1 MB, are refused before they are read.`,
+      cmd.printer ? `One address can send at most ${cmd.printer} printer commands and ${cmd.other} other commands every ${cmd.window_seconds} seconds. Halt, Pause and Cancel are never held back.` : '',
+      'Commands that rewrite the printer’s own settings (motor current, saved offsets, its configuration file) are taken only from this computer, and Confirm Print lists any print file that holds one.',
       `A pairing code lasts ${pair.minutes || 10} minutes and stops working after ${pair.tries || 5} wrong tries.`,
     ];
     const gaps = [
       'There is no password and the address is plain http. On “Any device on my network”, anyone on that network can do what you can, including pausing and cancelling a print.',
       'Traffic on your own network is not encrypted. Away from home sends it through your own Tailscale network instead.',
     ];
-    $('sec-guards').innerHTML = good.map(t => `<li>${esc(t)}</li>`).join('') + gaps.map(t => `<li class="is-gap">${esc(t)}</li>`).join('');
+    $('sec-guards').innerHTML = good.filter(Boolean).map(t => `<li>${esc(t)}</li>`).join('') + gaps.map(t => `<li class="is-gap">${esc(t)}</li>`).join('');
     const h = st.headers || {};
     const other = Object.entries(h.other || {}).map(([k, v]) => `${k}: ${v}`).join('\n');
     $('sec-headers').innerHTML = [['Page policy', h.content_security_policy], ['Browser powers', h.permissions_policy], ['Also sent', other]]
@@ -133,7 +136,7 @@
       $('sec-sub').textContent = 'This part works when Deja Vu1 runs on your computer. The online demo has no computer behind it.';
       ['sec-now', 'sec-reach', 'sec-recent', 'sec-guards', 'sec-headers', 'sec-paired-text', 'sec-recent-sum', 'sec-note'].forEach(id => { $(id).textContent = ''; });
       host.querySelectorAll('.sec-choice input').forEach(i => { i.disabled = true; i.checked = false; });
-      $('sec-restart').hidden = true; $('sec-unpair-all').hidden = true; $('sec-clear').hidden = true;
+      $('sec-restart').hidden = true; $('sec-unpair-all').hidden = true; $('sec-clear').hidden = true; $('sec-forget').hidden = true;
       return;
     }
     st = body;
@@ -165,6 +168,32 @@
     toast(r.ok ? 'Every device was unpaired' : (r.body.error || 'The devices were not unpaired'), r.ok ? 'ok' : 'bad');
     if (typeof loadDevices === 'function') loadDevices();
     load();
+  });
+
+  // What a Forget all keys removed, one line each (no plural words to get wrong).
+  function forgot(r) {
+    const rows = [];
+    if (r.ai.length) rows.push(['AI keys', r.ai.join(', ')]);
+    if (r.devices) rows.push(['Paired devices', String(r.devices)]);
+    if (r.printers) rows.push(['Printer keys', String(r.printers)]);
+    const other = r.fields - r.printers;
+    if (other > 0) rows.push(['Other saved tokens and passwords', String(other)]);
+    const list = $('sec-forgot');
+    list.innerHTML = rows.length ? rows.map(([k, v]) => `<li><span class="sec-key">${esc(k)}</span><b>${esc(v)}</b></li>`).join('') : '<li>There were no saved keys to forget.</li>';
+    list.hidden = false;
+  }
+
+  $('sec-forget').addEventListener('click', async () => {
+    if (busy) return;
+    if (!confirm('Forget every key on this computer? AI keys, printer keys, alert and smart-home tokens are removed and every paired device is unpaired. Printers stay in the list and ask for their key again. This cannot be undone.')) return;
+    busy = true; $('sec-forget').disabled = true;
+    const r = await postJSON('/api/security/forget-keys', { confirm: true });
+    busy = false; $('sec-forget').disabled = false;
+    if (!r.ok) { toast(r.body.error || 'The keys were not forgotten', 'bad', 6000); return; }
+    toast(r.body.total ? 'Every saved key was forgotten' : 'There were no saved keys to forget', 'ok');
+    forgot(r.body);
+    if (typeof loadDevices === 'function') loadDevices();
+    await load();
   });
 
   $('sec-clear').addEventListener('click', async () => {
