@@ -11,6 +11,7 @@ import threading
 import time
 import traceback
 import access_log
+import rate_limit
 import backup
 import discovery
 import security_headers
@@ -61,7 +62,8 @@ class GetRoutes:
             "recent": access_log.recent(40),
             "summary": access_log.summary(24),
             "headers": security_headers.describe(),
-            "limits": {"connections": MAX_CONNECTIONS, "upload_megabytes": MAX_UPLOAD // (1024 * 1024)},
+            "limits": {"connections": MAX_CONNECTIONS, "upload_megabytes": MAX_UPLOAD // (1024 * 1024),
+                       "commands": rate_limit.limits(), "commands_held": rate_limit.held_count()},
             "pairing": {"minutes": pairing.CODE_TTL_MINUTES, "tries": pairing.MAX_ATTEMPTS},
         }
 

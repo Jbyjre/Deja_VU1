@@ -61,7 +61,12 @@ def _safe_name(name):
     return name
 
 
-def _clean(value, name, omitted, prefix=''):
+def _clean(value, name, omitted, prefix='', paths=True):
+    """
+    A copy of `value` without its secrets (a field named like a key, token or password, and the credentials inside a
+    saved address). `paths` also turns this data folder's own path into @DATA@, which a backup wants and
+    Settings, Security's "Forget all keys" (forget_keys.py) must not do to the files it keeps.
+    """
     if isinstance(value, dict):
         result = {}
         for key, item in value.items():
@@ -70,13 +75,13 @@ def _clean(value, name, omitted, prefix=''):
                 result[key] = ''
                 omitted.append(name + ': ' + field)
             else:
-                result[key] = _clean(item, name, omitted, field + '.')
+                result[key] = _clean(item, name, omitted, field + '.', paths)
         return result
     if isinstance(value, list):
-        return [_clean(item, name, omitted, prefix + str(i) + '.') for i, item in enumerate(value)]
+        return [_clean(item, name, omitted, prefix + str(i) + '.', paths) for i, item in enumerate(value)]
     if isinstance(value, str):
         root = str(Path(_DATA_DIR).resolve()) + os.sep
-        if value.startswith(root):
+        if paths and value.startswith(root):
             return '@DATA@/' + value[len(root) :].replace(os.sep, '/')
         if value.startswith(('http://', 'https://', 'rtsp://')):
             try:

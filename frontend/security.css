@@ -19,6 +19,10 @@
 .sec-reach li small { font: 12px/1.4 var(--font-sans); color: var(--text-dim); margin-left: 6px; }
 .sec-paired, .sec-recent-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .sec-paired a, .sec-guards a, .sec-choices + .field-hint a { color: var(--accent-text); text-underline-offset: 2px; }
+.sec-forgot { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.sec-forgot[hidden] { display: none; }
+.sec-forgot li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; font: 13px/1.45 var(--font-sans); color: var(--text-dim); }
+.sec-forgot b { font: 600 13px/1.45 var(--font-sans); color: var(--text); overflow-wrap: anywhere; }
 .sec-paired p { margin: 0; font: 13px/1.45 var(--font-sans); color: var(--text-dim); }
 .sec-row { display: grid; grid-template-columns: 78px minmax(0, 1fr) auto; gap: 4px 10px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--hair); }
 .sec-row time { font: 12px/1.3 var(--font-mono); color: var(--text-faint); }

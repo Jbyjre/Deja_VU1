@@ -72,6 +72,69 @@ class AppUpdates(unittest.TestCase):
         self.assertEqual((self.root / 'backend/app.py').read_text(), '# new')
         self.assertEqual((self.root / 'backend/data/fleet.json').read_text(), 'private settings')
 
+    def origin_setup(self, kind='download', build=None):
+        for target, value in (('_ORIGIN_PATH', str(self.root / 'update-origin.json')), ('ROOT', self.root)):
+            patcher = patch.object(updates, target, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        for target, value in (('install_kind', kind), ('build', build or {})):
+            patcher = patch.object(updates, target, return_value=value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def test_a_staged_release_records_where_it_came_from_and_only_the_installed_one_is_claimed(self):
+        self.origin_setup()
+        self.stage()                                                    # 0.1.0 is running, 0.2.0 is staged
+        note = json.loads((self.root / 'update-origin.json').read_text())
+        self.assertEqual((note['channel'], note['version'], note['asset']), ('stable', '0.2.0', 'deja-vu1-update.zip'))
+        self.assertRegex(note['sha256'], r'^[0-9a-f]{64}$')
+        self.assertEqual(updates.origin()['channel'], 'download')       # still 0.1.0: nothing is claimed that is not running
+        with patch.object(updates, 'version', return_value='0.2.0'):
+            where = updates.origin()
+            self.assertEqual(updates.status()['origin'], where)
+        self.assertEqual((where['channel'], where['repo'], where['sha256']), ('stable', 'Jbyjre/Deja_VU1', note['sha256']))
+        self.assertIn('SHA-256 digest GitHub publishes', where['checked'])
+        self.assertIn('not signed', where['checked'])
+
+    def test_a_download_that_fails_its_checksum_records_no_origin(self):
+        self.origin_setup()
+        data = package()
+        with patch.dict(os.environ, DEJAVU_LAUNCHER='1'), patch.object(updates, '_read_url',
+                side_effect=[json.dumps(self.release(data)).encode(), b'wrong download']):
+            with self.assertRaisesRegex(ValueError, 'checksum'):
+                updates.prepare(self.root)
+        self.assertFalse((self.root / 'update-origin.json').exists())
+
+    def test_the_newest_build_says_its_commit_and_the_last_install_wins(self):
+        self.origin_setup(build={'commit': 'a' * 40, 'title': 'Something new'})
+        where = updates.origin()
+        self.assertEqual((where['channel'], where['commit'], where['title']), ('latest', 'a' * 40, 'Something new'))
+        self.assertIn("GitHub's own record", where['checked'])
+        # a release was installed, then a main-branch build over it under the same number: the build is what runs
+        (self.root / 'update-origin.json').write_text(json.dumps({'channel': 'stable', 'version': '0.1.0', 'sha256': '0' * 64, 'at': 100}))
+        (self.root / 'BUILD.json').write_text(json.dumps({'commit': 'a' * 40, 'installed_at': 200}))
+        self.assertEqual(updates.origin()['channel'], 'latest')
+        (self.root / 'BUILD.json').write_text(json.dumps({'commit': 'a' * 40, 'installed_at': 50}))
+        self.assertEqual(updates.origin()['channel'], 'stable')           # the release came after the build
+
+    def test_a_git_folder_says_what_it_is(self):
+        self.origin_setup(kind='git')
+        where = updates.origin()
+        self.assertEqual((where['channel'], where['repo']), ('git', 'Jbyjre/Deja_VU1'))
+        self.assertIn('not signed', where['checked'])
+
+    def test_a_hand_made_copy_says_it_is_not_recorded(self):
+        self.origin_setup()
+        where = updates.origin()
+        self.assertEqual(where['channel'], 'download')
+        self.assertIn('Not recorded', where['checked'])
+        self.assertIsNone(where['repo'])
+
+    def test_a_note_that_cannot_be_written_never_stops_an_update(self):
+        self.origin_setup()
+        with patch.object(updates.storage, 'save_json', side_effect=OSError('read-only')):
+            updates._remember_origin({'channel': 'stable'})              # must not raise
+
     def test_checksum_failure_leaves_installation_untouched(self):
         data = package()
         with patch.dict(os.environ, DEJAVU_LAUNCHER='1'), patch.object(updates, '_read_url',

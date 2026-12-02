@@ -354,4 +354,16 @@ slicing and launcher files have their own notes in this folder.
   `tools/security-audit.py` (every GET asked twice in an empty data folder; the second round must change no file), `tools/csp-check.js` (every screen under the enforced policy,
   a plugin pane, two probes), `tools/security-check.js` (the Security card). Bandit (`pip install bandit; bandit -r backend -ll`) reports nothing at medium or high; each exception
   has a `# nosec` note with its reason, and `hashlib.sha1(..., usedforsecurity=False)` cannot be used because CI runs Python 3.8.
-- Not built: a limit on how often commands arrive, a scan of uploaded G-code for firmware-setting commands, an update signature check (SECURITY.5, .6). Unverified on Windows and macOS.
+- **The printer's side (2 December 2026).** `gcode_tools.FIRMWARE_SETTING` (worded from Klipper's G-Codes reference) makes a pre-flight *warning* per command (`firmware_<name>`, one code each so none
+  hides behind another's "more like this"); `SAVE_CONFIG` is in `_FORBIDDEN` (an error: it restarts Klipper); `PID_CALIBRATE` past `MAX_NOZZLE_C` or `MAX_BED_C` is `nozzle_too_hot` or `bed_too_hot`;
+  `validate_command` refuses all of them (the editor and the AI never insert one); `firmware_setting(cmd)` reads one typed command. `SET_GCODE_VARIABLE` is left out on purpose (vendor profiles use it).
+  `POST /api/printer/control/gcode` from a device that is not this computer refuses them (403, `this_computer_only`, access-log reason `settings_command`); the AI's `_gcode` allows read-only G-code only.
+  `rate_limit.py`: a sliding window per connecting address (never a header), `PRINTER_LIMIT` 60 for `PRINTER_PREFIXES` routes and `OTHER_LIMIT` 300 for the rest per `WINDOW_SECONDS` 10;
+  `NEVER_HELD` (estop, pause, cancel) and `access_log.QUIET` routes are never counted; `app._too_fast` answers 429 + `Retry-After` and logs `too_fast` for other devices only; `/api/security` carries
+  `limits.commands` and `commands_held`. **It is off under the test runner unless `DEJAVU_RATE_LIMIT=1`** (the suite posts hundreds of commands a second from one address), like `storage.py`'s data folder.
+  `forget_keys.py` + `POST /api/security/forget-keys` (this computer only, body `{confirm: true}`): AI keys through `ai_assistant.forget`, a ChatGPT sign-in, `pairing.unpair_all`, then every `*.json` and hidden
+  `.name.json.prev` in the data folder through `backup._clean(..., paths=False)` (blank secret-named fields and address credentials; **`paths=False`, or the data folder's own paths turn into `@DATA@`**),
+  written with `storage._write_atomic` (**never `save_json`: it copies the old file to `.prev`, which keeps the key**); `ai_keys.json` and `paired_devices.json` lose their `.prev`; then `fleet.sync_real_printers()`.
+  `app_updates.origin()` says where this copy came from (`update-origin.json` is written when a release's checksum matches; a newer `BUILD.json` install wins; a git folder or a hand-made copy says so); it rides
+  in `status()` as `origin` and shows under the version card (`#vc-origin`). Nothing is signed, and the card says so. Checks: `tests/test_security_printer.py` (31), `tests/test_app_updates.py` (origin), `tools/security-check.js` (Forget all keys).
+- Not built: an update signature check. Unverified on Windows and macOS.
