@@ -1324,6 +1324,7 @@
       </div>
       <div class="vc-update">
         <p class="vc-kind" id="vc-kind"></p>
+        <p class="vc-kind" id="vc-origin"></p>
         <p id="app-update-status" role="status">Loading app information&hellip;</p>
         <div class="vc-progress liquid-glass" id="app-update-progress" hidden><div class="vc-bar" id="app-update-bar" role="progressbar" aria-label="Update progress" aria-valuemin="0" aria-valuemax="100"><span></span></div><p class="vc-step" id="app-update-step"></p><p class="vc-safe"><span class="vc-safe-mark" aria-hidden="true">✓</span> Your printers are not touched. A print that is running keeps going on the printer.</p></div>
         <ul class="vc-coming" id="vc-coming" hidden></ul>
@@ -1431,6 +1432,9 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
       <ul class="sec-reach" id="sec-reach"></ul>
       <h3 class="pv-h">Paired devices</h3>
       <div class="sec-paired"><p id="sec-paired-text"></p><button class="btn small" type="button" id="sec-unpair-all" hidden>Unpair all</button></div>
+      <h3 class="pv-h">Saved keys</h3>
+      <div class="sec-paired"><p id="sec-keys-text">AI keys, printer keys and alert tokens stay on this computer. Forget all keys removes them and unpairs every device.</p><button class="btn small" type="button" id="sec-forget" hidden>Forget all keys</button></div>
+      <ul class="sec-forgot" id="sec-forgot" aria-live="polite" hidden></ul>
       <h3 class="pv-h">What other devices did lately</h3>
       <div id="sec-recent"></div>
       <div class="sec-recent-foot"><span class="field-hint keep" id="sec-recent-sum"></span><button class="btn small" type="button" id="sec-clear" hidden>Clear this list</button></div>

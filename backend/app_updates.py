@@ -100,6 +100,48 @@ def save_settings(body):
     return status()
 
 
+_ORIGIN_PATH = os.path.join(_DATA_DIR, 'update-origin.json')
+
+
+def _remember_origin(record):
+    """Where the release just staged came from, for Settings, Updates. A failed write never stops an update."""
+    try:
+        storage.save_json(_ORIGIN_PATH, {**record, 'at': int(time.time())})
+    except OSError:
+        pass
+
+
+def origin():
+    """
+    Where this copy of Deja Vu1 came from, as far as the updater knows, in words and facts Settings can show: the
+    source, what it was checked against and when. None-valued fields are things it did not record. A copy that was
+    not installed by the updater (a download or a git folder) says so instead of guessing.
+    """
+    root_kind = install_kind()
+    note = storage.load_json(_ORIGIN_PATH, {})
+    note = note if isinstance(note, dict) else {}
+    raw = storage.load_json(str(ROOT / 'BUILD.json'), {})
+    built_at = raw.get('installed_at') if isinstance(raw, dict) and isinstance(raw.get('installed_at'), int) else 0
+    # Whichever install happened last says where the files came from (a main-branch build keeps the release's number).
+    if (note.get('channel') == 'stable' and note.get('version') == version() and root_kind != 'git'
+            and (note.get('at') or 0) >= built_at):
+        return {'channel': 'stable', 'source': 'A published release on GitHub', 'repo': REPO, 'version': note['version'],
+                'asset': note.get('asset'), 'sha256': note.get('sha256'),
+                'checked': 'The package matched the SHA-256 digest GitHub publishes for it. It is not signed.',
+                'at': note.get('at')}
+    built = build()
+    if built.get('commit') and root_kind != 'git':
+        return {'channel': 'latest', 'source': 'The newest build on GitHub (main branch)', 'repo': REPO,
+                'commit': built['commit'], 'title': built.get('title') or None,
+                'checked': "Every file matched GitHub's own record of it for that commit. It is not signed.",
+                'at': None}
+    if root_kind == 'git':
+        return {'channel': 'git', 'source': 'A git folder that follows its branch on GitHub', 'repo': REPO,
+                'checked': 'Updates are fast-forwards only, and git checks every object by its hash. It is not signed.', 'at': None}
+    return {'channel': 'download', 'source': 'A download or a copy made by hand', 'repo': None,
+            'checked': 'Not recorded. Updating from Settings, Updates records where each update comes from.', 'at': None}
+
+
 def build(root=ROOT):
     """Which commit this copy came from, when it was installed by the updater."""
     data = storage.load_json(str(Path(root) / 'BUILD.json'), {})
@@ -118,7 +160,7 @@ def status():
     git_found = bool(find_git()) if kind == 'git' else None
     # A git copy follows its branch on GitHub (git fetch + fast-forward), whatever the channel says.
     return {'version': version(), 'automatic': s['automatic'], 'channel': s['channel'], 'auto_install': s['auto_install'],
-            'latest': _last, 'build': build(),
+            'latest': _last, 'build': build(), 'origin': origin(),
             'install_kind': kind, 'git_checkout': kind == 'git', 'git_found': git_found, 'launcher': launcher,
             'install_supported': launcher and (git_found if kind == 'git' else True),
             'busy': _busy,
@@ -617,6 +659,8 @@ def prepare(root=ROOT, before_commit=None, channel=None, repair=False, step=None
         step('verify', version=info['version'])
         if hashlib.sha256(data).hexdigest() != info['digest'][7:].lower():
             raise ValueError('The download checksum did not match. Nothing was installed')
+        _remember_origin({'channel': 'stable', 'version': info['version'], 'asset': 'deja-vu1-update.zip',
+                          'sha256': info['digest'][7:].lower()})
         base = root / '.dejavu-update'
         _clear_stale_stage(base)
         stage = base / 'stage'

@@ -41,6 +41,8 @@ REASONS = {
     "this_computer_only": "Only this computer is allowed",
     "other_site": "Came from another website",
     "wrong_name": "Used a name this dashboard does not answer to",
+    "settings_command": "Sent a command that changes the printer's settings (only this computer may)",
+    "too_fast": "Sent commands faster than the limit",
 }
 
 

@@ -20,6 +20,8 @@ import color_check
 import colour_bench
 import companion_sensor
 import access_log
+import forget_keys
+import gcode_tools
 import colour_map
 import storage
 import converter_3mf
@@ -367,6 +369,14 @@ class PostRoutes:
                 raise watch_only.WatchOnly(watch_only.MESSAGE)
             if route != "/api/printer/control/estop" and mock_moonraker.is_real(printer_id) and update_hold.active():
                 raise update_hold.UpdateHold(update_hold.MESSAGE)
+            if route == "/api/printer/control/gcode" and not self._this_computer():
+                # The Console takes any line from the computer Deja Vu1 runs on. Another device may send what the
+                # buttons could (heat, move, macros) but not what rewrites the printer's own settings.
+                why = gcode_tools.firmware_setting(body.get("command"))
+                if why:
+                    self._note_refused(403, "settings_command")
+                    return self._send_json({"error": f"{why}. Send this from the computer Deja Vu1 runs on.",
+                                            "this_computer_only": True}, status=403)
             started = time.perf_counter()
             action = _CONTROL_ACTIONS[route] if is_control else _QUEUE_ACTIONS[route]
             result = action(body)
@@ -832,6 +842,14 @@ class PostRoutes:
                 return self._send_json({"error": "Unpairing every device is done on the computer running Deja Vu1, at "
                                                  "http://localhost:%d" % PORT}, status=403)
             return self._send_json({"revoked": pairing.unpair_all(), "devices": []})
+
+        if route == "/api/security/forget-keys":
+            if not self._this_computer():
+                return self._send_json({"error": "Forget every key on the computer running Deja Vu1, at "
+                                                 "http://localhost:%d" % PORT}, status=403)
+            if self._read_json_body().get("confirm") is not True:
+                raise ValueError("Press Forget all keys again to confirm")
+            return self._send_json(forget_keys.forget_all())
 
         if route == "/api/security/log/clear":
             if not self._this_computer():

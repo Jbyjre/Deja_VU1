@@ -31,6 +31,15 @@ window.Versions = (() => {
     return (info.channel === 'latest' ? 'Gets the newest files from GitHub, each checked first.' : 'Gets each new release from GitHub.') + build;
   }
 
+  // Where this copy came from and what it was checked against (app_updates.origin; "not signed" is said as it is).
+  function originText(o) {
+    if (!o || offline()) return '';
+    const when = o.at ? ` on ${new Date(o.at * 1000).toLocaleDateString([], { dateStyle: 'medium' })}` : '';
+    const which = o.version ? ` v${o.version}` : o.commit ? ` build ${String(o.commit).slice(0, 7)}` : '';
+    const sum = o.sha256 ? ` SHA-256 ${String(o.sha256).slice(0, 12)}…` : '';
+    return `Came from: ${o.source}${which}${when}. ${o.checked || ''}${sum}`.trim();
+  }
+
   // A check made on the other channel no longer applies; a git copy's answer always does.
   const current = () => { const l = info && info.latest; return l && (l.kind === 'git' || !l.channel || l.channel === info.channel) ? l : null; };
 
@@ -41,6 +50,7 @@ window.Versions = (() => {
     $('vc-meta').textContent = e ? `${day(e.date)} · ${e.published ? 'published on GitHub' : 'built and tested, not published as a download'}` : '';
     $('vc-tour').hidden = !(e && e.highlights && e.highlights.length);
     $('vc-kind').textContent = kindText();
+    $('vc-origin').textContent = originText(info && info.origin);
 
     const status = $('app-update-status'), check = $('app-update-check'), install = $('app-update-install'), git = $('app-update-git');
     const channels = document.querySelectorAll('input[name=app-update-channel]');
@@ -178,7 +188,9 @@ window.Versions = (() => {
     store.set(SEEN, v);
     // No record: either a brand-new copy (setup runs instead) or an update from a version before this existed.
     const upgraded = seen ? newer(v, seen) : !!store.get('dejavu1.setup-seen');
-    if (upgraded && e) toast(`Updated to v${v}: ${e.name}.`, 'ok', 10000, { action: { label: 'See what’s new', run: () => tour(v) } });
+    // A name cut to fit already ends in "..."; a full stop after it read as four dots.
+    const stop = /[.!?…]$/.test(e && e.name || '') ? '' : '.';
+    if (upgraded && e) toast(`Updated to v${v}: ${e.name}${stop}`, 'ok', 10000, { action: { label: 'See what’s new', run: () => tour(v) } });
   }
 
   document.addEventListener('click', e => {
