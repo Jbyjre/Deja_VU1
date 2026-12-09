@@ -75,6 +75,14 @@
       "Warm up": "Precalentar",
       "Start over": "Empezar de nuevo",
       "Ask": "Preguntar"
+    },
+    "de": {
+      "Confirm Print": "Druck bestätigen",
+      "Needs you": "Wartet auf dich",
+      "Print a file": "Datei drucken",
+      "Warm up": "Aufheizen",
+      "Start over": "Neu beginnen",
+      "Ask": "Fragen"
     }
   }
 }

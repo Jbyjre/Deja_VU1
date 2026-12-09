@@ -229,9 +229,65 @@ class TestSpanishIsInstalled(unittest.TestCase):
 
     def test_a_sentence_keeps_each_of_its_pieces_exactly_once(self):
         # Spanish plurals and word order cannot repeat or drop a piece ({1} twice was refused when the answers were merged).
+        # A choice ({1|device is=dispositivo|devices are=dispositivos}) counts as its piece.
         for key, text in self.en.items():
-            self.assertEqual(sorted(re.findall(r"\{\d+\}", text)), sorted(re.findall(r"\{\d+\}", self.es[key])), text)
+            spanish = TestGermanIsInstalled.CHOICE.sub(r"{\1}", self.es[key])
+            self.assertEqual(sorted(re.findall(r"\{\d+\}", text)), sorted(re.findall(r"\{\d+\}", spanish)), text)
 
+
+
+class TestGermanIsInstalled(unittest.TestCase):
+    """German is the second language (9 December 2026), in the informal "du". Made by an AI in one session, not yet read by a
+    native speaker. Where English glues a letter onto a word ("{0} setting{1} changed"), German chooses whole words with a choice
+    slot, {1|=Einstellung|s=Einstellungen}, which frontend/i18n.js fills from the piece the English had."""
+
+    CHOICE = re.compile(r"\{(\d+)\|[^{}\n]*\}")
+
+    @classmethod
+    def setUpClass(cls):
+        with open(os.path.join(STRINGS, "en.json"), encoding="utf-8") as f:
+            cls.en = json.load(f)
+        with open(os.path.join(STRINGS, "de.json"), encoding="utf-8") as f:
+            cls.de = json.load(f)
+
+    def test_every_english_text_has_a_german_one_and_none_is_left_over(self):
+        self.assertEqual(sorted(self.de), sorted(self.en))
+        self.assertEqual([k for k, v in self.de.items() if not v.strip()], [])
+
+    def test_the_picker_offers_it_by_its_own_name(self):
+        with open(os.path.join(STRINGS, "languages.json"), encoding="utf-8") as f:
+            data = json.load(f)
+        german = [item for item in data["languages"] if item["code"] == "de"]
+        self.assertEqual(len(german), 1)
+        self.assertEqual((german[0]["name"], german[0]["native"]), ("German", "Deutsch"))
+
+    def test_the_screen_names_read_the_same_everywhere(self):
+        glossary = tool.translate.load_glossary(tool.translate.GLOSSARY)
+        chosen = glossary["chosen"]["de"]
+        self.assertEqual(sorted(chosen), sorted(glossary["fixed"]))
+        by_text = {text: key for key, text in self.en.items()}
+        for name in [name for name in chosen if name in by_text]:
+            self.assertEqual(self.de[by_text[name]], chosen[name], name)
+
+    def test_a_sentence_keeps_each_of_its_pieces_exactly_once_counting_a_choice_as_its_piece(self):
+        for key, text in self.en.items():
+            german = self.CHOICE.sub(r"{\1}", self.de[key])
+            self.assertEqual(sorted(re.findall(r"\{\d+\}", text)), sorted(re.findall(r"\{\d+\}", german)), text)
+
+    def test_every_choice_is_well_formed(self):
+        # Each option is "English piece=German words"; one option may stand alone as the default.
+        for key, value in self.de.items():
+            for m in re.finditer(r"\{\d+\|([^{}\n]*)\}", value):
+                options = m.group(1).split("|")
+                self.assertTrue(options and all(o.count("=") <= 1 for o in options), value)
+                self.assertLessEqual(sum(1 for o in options if "=" not in o), 1, value)   # one default at most
+                self.assertTrue(any("=" in o for o in options), value)                   # and at least one English piece
+
+    def test_it_speaks_to_the_owner_as_du_not_sie(self):
+        formal = re.compile(r"\b(Sie|Ihnen|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihres)\b")
+        sentences = [v for v in self.de.values() if re.match(r"(Klicken|Drücken|Wählen|Öffnen) Sie\b", v)]
+        self.assertEqual(sentences, [])
+        self.assertLess(sum(1 for v in self.de.values() if formal.search(v)), 40)
 
 class TestSentencesStayWhole(unittest.TestCase):
     """A sentence the server builds from a bare English word ('task' or 'tasks') leaves that word in English inside a translation."""
@@ -289,6 +345,11 @@ class TestChecksOnATranslation(unittest.TestCase):
         self.assertTrue(tool.why_not("Print the G-code", "Drucke den G-Code", self.keep))
         self.assertEqual(tool.why_not("Print", "Drucken", self.keep), [])
 
+    def test_a_choice_slot_counts_as_its_piece_and_a_wrong_number_is_refused(self):
+        self.assertEqual(tool.why_not("{0} setting{1} changed", "{0} {1|=Einstellung|s=Einstellungen} geändert", self.keep), [])
+        self.assertTrue(tool.why_not("{0} setting{1} changed", "{0} {2|=Einstellung|s=Einstellungen} geändert", self.keep))
+        self.assertTrue(tool.why_not("{0} setting{1} changed", "{0} Einstellungen geändert", self.keep))
+
     def test_empty_runaway_leftover_marks_and_changed_line_breaks_are_refused(self):
         for result in ("", "   ", None, 5, "x" * 500, "⟦0⟧ Drucken"):
             self.assertTrue(tool.why_not("Print", result, self.keep), repr(result))
@@ -311,8 +372,11 @@ class TestTheCommands(unittest.TestCase):
                                                      {"code": "fr", "name": "French", "native": "Français", "dir": "ltr"}]})
         tool.i18n_scan.scan = lambda: {text: ["x.js"] for text in self.en.values()}
         self.glossary_path = os.path.join(d, "glossary.json")
-        with open(tool.translate.GLOSSARY, encoding="utf-8") as src, open(self.glossary_path, "w", encoding="utf-8") as dst:
-            dst.write(src.read())
+        with open(tool.translate.GLOSSARY, encoding="utf-8") as src:
+            glossary = json.load(src)
+        glossary.get("chosen", {}).pop("de", None)              # these tests start German from nothing
+        with open(self.glossary_path, "w", encoding="utf-8") as dst:
+            json.dump(glossary, dst, ensure_ascii=False, indent=2)
         self.real_glossary = tool.translate.GLOSSARY
         tool.translate.GLOSSARY = self.glossary_path           # a merge that saves screen names must never touch the real glossary
         self.addCleanup(self.restore)

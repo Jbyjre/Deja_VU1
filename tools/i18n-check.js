@@ -166,7 +166,7 @@ async function runtime(browser, base) {
     await page.waitForTimeout(1800);
     return { page, context };
   };
-  for (const text of ['Temperatures', 'Removed: {0}']) if (!keyOf(text)) check('catalogue', false, `"${text}" is not in en.json: the scenarios below use it`);
+  for (const text of ['Temperatures', 'Removed: {0}', '{0} setting{1} changed', '{0} object{1} would not fit on this plate. Move {2} to another plate.', '{0} gate{1}{2}']) if (!keyOf(text)) check('catalogue', false, `"${text}" is not in en.json: the scenarios below use it`);
 
   // 1. English costs nothing.
   {
@@ -263,7 +263,45 @@ async function runtime(browser, base) {
     await context.close();
   }
 
-  // 4. A language whose file is missing or broken never breaks the page: it stays English and the page is shown.
+  // 4. A word the code makes plural with a glued "s" ("1 setting", "3 settings"): the empty piece matches too, the ending is
+  //    read before a slot that follows it ("{0} gate{1}{2}"), and a
+  //    translation chooses its words by the English piece ({1|=Einstellung|s=Einstellungen}, {2|it=es|them=sie}).
+  {
+    const lang = {};
+    lang[keyOf('{0} setting{1} changed')] = '{0} {1|=Einstellung|s=Einstellungen} geändert';
+    lang[keyOf('{0} object{1} would not fit on this plate. Move {2} to another plate.')] =
+      '{0} {1|=Objekt passt|s=Objekte passen} nicht auf diese Platte. Verschiebe {2|it=es|them=sie} auf eine andere Platte.';
+    lang[keyOf('{0} gate{1}{2}')] = '{0} {1|=Tor|s=Tore}{2}';
+    const meta = { strings: Object.keys(english).length, languages: { de: { translated: 2, updated: '2026-01-01', app_version: '0' } } };
+    const { page, context } = await open('/?lang=de', async p => {
+      await p.route('**/strings/de.json', r => r.fulfill({ json: lang }));
+      await p.route('**/strings/meta.json', r => r.fulfill({ json: meta }));
+    });
+    const out = await page.evaluate(async () => {
+      const host = document.createElement('div');
+      host.innerHTML = '<p id="p1">1 setting changed</p><p id="p3">3 settings changed</p>'
+        + '<p id="o1">1 object would not fit on this plate. Move it to another plate.</p>'
+        + '<p id="o2">2 objects would not fit on this plate. Move them to another plate.</p>'
+        + '<p id="g3">3 gates · best run of 5</p><p id="g1">1 gate</p>';
+      document.body.append(host);
+      await new Promise(r => setTimeout(r, 100));
+      const g = id => document.getElementById(id).textContent;
+      return { p1: g('p1'), p3: g('p3'), o1: g('o1'), o2: g('o2'), g3: g('g3'), g1: g('g1'), t: I18n.t('{0} setting{1} changed', { 0: 2, 1: 's' }),
+        back1: I18n.source(g('p1')), back3: I18n.source(g('p3')), back2: I18n.source(g('o2')) };
+    });
+    check('plural-one', out.p1 === '1 Einstellung geändert', out.p1);
+    check('plural-many', out.p3 === '3 Einstellungen geändert' && out.t === '2 Einstellungen geändert', `${out.p3} / ${out.t}`);
+    check('plural-words', out.o1 === '1 Objekt passt nicht auf diese Platte. Verschiebe es auf eine andere Platte.'
+      && out.o2 === '2 Objekte passen nicht auf diese Platte. Verschiebe sie auf eine andere Platte.', `${out.o1} / ${out.o2}`);
+    // A slot right after the ending must not take the "s" away from it ("3 Tors · best run of 5" before 9 December 2026).
+    check('plural-ending-then-piece', out.g3 === '3 Tore · best run of 5' && out.g1 === '1 Tor', `${out.g3} / ${out.g1}`);
+    check('plural-back-to-english', out.back1 === '1 setting changed' && out.back3 === '3 settings changed'
+      && out.back2 === '2 objects would not fit on this plate. Move them to another plate.', `${out.back1} / ${out.back3} / ${out.back2}`);
+    check('plural-errors', page.errors.length === 0, `${page.errors.length} script error(s)`);
+    await context.close();
+  }
+
+  // 5. A language whose file is missing or broken never breaks the page: it stays English and the page is shown.
   {
     const { page, context } = await open('/?lang=fr', async p => { await p.route('**/strings/fr.json', r => r.fulfill({ status: 404, body: 'no' })); });
     const out = await page.evaluate(() => ({ visible: getComputedStyle(document.body).visibility, text: document.querySelector('h1, h2, button') ? 'has text' : '' }));
