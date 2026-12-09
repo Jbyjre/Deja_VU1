@@ -92,9 +92,13 @@ def known(code):
 
 # ---- checking a translation ---------------------------------------------------------------------
 
+# A translation may choose words by the English piece a slot gets ({1|=Spule|s=Spulen}, see frontend/i18n.js): it counts as {1}.
+CHOICE = re.compile(r"\{([A-Za-z0-9_]+)\|[^{}\n]*\}")
+
+
 def pieces(text):
     """The parts that must come back exactly: placeholders, tags, code and links (see tools/translate.py)."""
-    return sorted(translate.protect(text)[1])
+    return sorted(translate.protect(CHOICE.sub(r"{\1}", text))[1])
 
 
 def why_not(source, result, keep):
@@ -220,7 +224,11 @@ def cmd_todo(args):
         "how": ("Translate every value in `items` into the language above, as the instructions say. Answer with one JSON object "
                 "{key: translation} for the same keys, then run: python3 tools/i18n.py merge " + code + " <your file>. "
                 "Slots such as {0}, {1}, {name}, tags such as <b>, `code`, [[terms]] and links must stay exactly as they are, "
-                "and each must appear once. Keep a text short enough for a button when the English is."),
+                "and each must appear once. Keep a text short enough for a button when the English is. "
+                "Where the code glues an English piece onto a word or picks a word for one or many (\"{0} setting{1} changed\", "
+                "where {1} is \"\" or \"s\"; {2} is \"it\" or \"them\"), write a choice slot that names the English piece and "
+                "the words to show for it: {1|=Einstellung|s=Einstellungen}, {2|it=es|them=sie}. One option without \"=\" is "
+                "the default. A choice slot counts as its piece."),
         "instructions": system,
         "context": {k: places.get(k, [])[:3] for k in missing},
         "items": missing,

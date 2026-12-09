@@ -28,7 +28,10 @@
   const STORE = 'dejavu1.lang';
   const ATTRS = ['title', 'placeholder', 'aria-label', 'alt', 'data-tip', 'data-title', 'label'];
   const SKIP = 'script, style, pre, code, kbd, samp, textarea, [translate="no"], [data-no-i18n]';
-  const SLOT = /\{[A-Za-z0-9_]+\}/g;
+  // A slot in a translation may choose words by the English piece it gets: {1|=Spule|s=Spulen} or {2|is=ist|are=sind}.
+  // Each choice is "piece=words"; one without "=" is used for any other piece. English never uses this form.
+  const TOKEN = /\{([A-Za-z0-9_]+)(?:\|([^{}\n]*))?\}/g;
+  const HAS_SLOT = /\{[A-Za-z0-9_]+(?:\|[^{}\n]*)?\}/;
   const WORDS = /[^\W\d_]{2,}/;
   const CACHE_MAX = 4000;
   const SHOW_ENGLISH_AFTER_MS = 2500;
@@ -73,16 +76,52 @@
     return /[áéíóúýçñšž]/.test(out) ? out : out + 'ž';                 // a word with nothing to accent still shows that it went through
   }
 
+  function choices(spec) {
+    const map = new Map();
+    let other;
+    for (const part of spec.split('|')) {
+      const at = part.indexOf('=');
+      if (at < 0) other = part;
+      else map.set(part.slice(0, at).trim(), part.slice(at + 1));
+    }
+    return { map, other };
+  }
+
+  // A pattern for one side's text. A slot glued to a word ("spool{1}") or straight after another slot may be empty, because
+  // the code fills it with "" or "s"; any other slot holds at least one character. A choice slot (only in a translation,
+  // read backwards) matches one of its words and gives back the English piece that chose it.
   function compile(english, translation) {
-    const names = [], parts = [];
+    const names = [], parts = [], groups = [];
     let last = 0;
-    english.replace(SLOT, (m, at) => { parts.push(english.slice(last, at)); names.push(m.slice(1, -1)); last = at + m.length; return m; });
+    english.replace(TOKEN, (m, name, spec, at) => {
+      const before = english.slice(last, at);
+      parts.push(before);
+      if (spec !== undefined) {
+        const { map, other } = choices(spec);
+        const back = new Map();
+        for (const [piece, words] of map) if (!back.has(words)) back.set(words, piece);
+        const words = [...back.keys()];
+        if (other !== undefined && !back.has(other)) words.push(other);
+        words.sort((a, b) => b.length - a.length);
+        names.push({ name, back });
+        groups.push('(' + words.map(escapeRe).join('|') + ')');
+      } else {
+        // Glued to a word, the slot is first read as that word's ending ("s" in "gates"), so a slot straight after it
+        // ("{0} gate{1}{2}", where {2} is " · best run of 5") cannot take the ending away from it.
+        const ending = before && /[^\W\d_]$/.test(before);
+        const afterSlot = !before && names.length > 0;
+        names.push({ name });
+        groups.push(ending ? '([^\\W\\d_]*|[\\s\\S]+?)' : afterSlot ? '([\\s\\S]*?)' : '([\\s\\S]+?)');
+      }
+      last = at + m.length;
+      return m;
+    });
     if (!names.length) return null;
     parts.push(english.slice(last));
     const fixed = parts.join('');
     if (!WORDS.test(fixed)) return null;
     return {
-      re: new RegExp('^' + parts.map(escapeRe).join('([\\s\\S]+?)') + '$'),
+      re: new RegExp('^' + parts.map((p, i) => escapeRe(p) + (i < groups.length ? groups[i] : '')).join('') + '$'),
       names, translation, size: fixed.length, head: parts[0], must: parts.reduce((a, b) => (b.length > a.length ? b : a), ''),
     };
   }
@@ -114,10 +153,20 @@
     loose.sort((a, b) => b.size - a.size);
   }
 
-  function fill(template, values) {
-    return template.replace(SLOT, (m, at) => {
-      const name = m.slice(1, -1);
-      return values && values[name] !== undefined && values[name] !== null ? String(values[name]) : m;
+  // `raw` holds the English pieces as found, for a choice slot; `values` what goes into a plain slot.
+  function fill(template, values, raw) {
+    return template.replace(TOKEN, (m, name, spec) => {
+      const have = v => v !== undefined && v !== null;
+      if (spec !== undefined) {
+        const piece = raw && have(raw[name]) ? raw[name] : values && have(values[name]) ? values[name] : null;
+        if (piece === null) return m;
+        const { map, other } = choices(spec);
+        const key = String(piece).trim();
+        if (map.has(key)) return map.get(key);
+        if (map.has(key.toLowerCase())) return map.get(key.toLowerCase());
+        return other !== undefined ? other : String(piece);
+      }
+      return values && have(values[name]) ? String(values[name]) : m;
     });
   }
 
@@ -130,9 +179,9 @@
         if (p.must.length > 2 && core.indexOf(p.must) < 0) continue;
         const m = p.re.exec(core);
         if (!m) continue;
-        const values = {};
-        p.names.forEach((n, i) => { if (!(n in values)) values[n] = pieceOf(m[i + 1]); });
-        return fill(p.translation, values);
+        const values = {}, raw = {};
+        p.names.forEach(({ name }, i) => { if (!(name in values)) { raw[name] = m[i + 1]; values[name] = pieceOf(m[i + 1]); } });
+        return fill(p.translation, values, raw);
       }
     }
     return null;
@@ -141,7 +190,7 @@
   // A piece of a sentence ("{0}") is translated too when it is a whole text of its own, such as "on" or "Sign in".
   function pieceOf(text) {
     const hit = exact.get(collapse(text));
-    return hit !== undefined && !SLOT.test(hit) ? hit : text;
+    return hit !== undefined && !HAS_SLOT.test(hit) ? hit : text;
   }
 
   /* The translation of a text, or null when there is none. */
@@ -286,7 +335,7 @@
       const m = p.re.exec(core);
       if (!m) continue;
       const values = {};
-      p.names.forEach((n, i) => { if (!(n in values)) values[n] = m[i + 1]; });
+      p.names.forEach(({ name, back }, i) => { if (!(name in values)) values[name] = back && back.has(m[i + 1]) ? back.get(m[i + 1]) : m[i + 1]; });
       return fill(p.translation, values);
     }
     return core;

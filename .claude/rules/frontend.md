@@ -71,7 +71,8 @@ code can sit in more than one part: search the family (`grep -n "function render
 - Translations (`i18n.js`, `strings/`, `docs/translating.md`): with English chosen the file does nothing and fetches nothing. With another
   language it loads `strings/en.json` and `strings/<code>.json`, translates every text node and the attributes `title`, `placeholder`,
   `aria-label`, `alt`, `data-tip`, `data-title` and `label` as they appear and change (a MutationObserver), matches a sentence with pieces
-  (`{0}`) as a pattern, translates `alert`, `confirm` and `prompt`, and writes dates in the language. It skips `pre`, `code`, `kbd`, `samp`,
+  (`{0}`) as a pattern (a translation may answer a glued ending or a count word with a choice slot, `{1|=Spule|s=Spulen}`;
+  `docs/translating.md`), translates `alert`, `confirm` and `prompt`, and writes dates in the language. It skips `pre`, `code`, `kbd`, `samp`,
   `textarea`, `[translate="no"]` and `[data-no-i18n]`. So: write English as before, a whole sentence in one string; **never compare what is
   on screen with an English word** (`I18n.same(text, 'English')`, `I18n.source(text)`, `I18n.englishText(el)`; `Sections.titleOf`, explain.js and
   finder.js do); **never compare the DOM with a string you computed to skip a redraw** (keep what you drew, as `tags._drawn` in twin3d.js does).

@@ -6,9 +6,9 @@ the English text would appear. A text without a translation shows in English, so
 a round at a time.
 
 This page says how it works, how a round of translation runs, and what to check in the result.
-Spanish is the first language installed (23 November 2026). An AI wrote it in one session and no
-native speaker has read it yet, so treat it as a first draft: [What was checked](#what-was-checked)
-says what is known.
+Spanish is the first language installed (23 November 2026) and German the second (9 December 2026).
+An AI wrote each in one session and no native speaker has read either yet, so treat them as first
+drafts: [What was checked](#what-was-checked) says what is known.
 
 ## What an owner sees
 
@@ -53,6 +53,20 @@ A sentence the code builds from pieces (`Couldn't change ${name}: ${why}`) is li
 `Couldn't change {0}: {1}`. The page matches the finished sentence against that pattern, translates
 the sentence, and puts the pieces back where the translation wants them, so a language may reorder
 them. A piece that is a whole text of its own ("on", "Sign in") is translated too.
+
+Some pieces are English word endings or small English words that change with a count:
+`{0} setting{1} changed` gets "" or "s" in `{1}`, and a sentence may get "it" or "them". A slot glued
+to a word may be empty, and it is read as that word's ending first, so a slot that follows it
+(`{0} gate{1}{2}`) cannot take the "s" away. A translation chooses its own words for such a piece
+with a **choice slot**: the English piece, an equals sign, and the words to show for it.
+
+```text
+{0} {1|=Einstellung|s=Einstellungen} geändert       1 Einstellung geändert / 3 Einstellungen geändert
+Verschiebe {2|it=es|them=sie} auf eine andere Platte.
+```
+
+An option without an equals sign is the default. English never uses choice slots. The checks count a
+choice slot as its piece, so `{1|...}` still has to appear exactly once.
 
 ## What is translated
 
@@ -203,6 +217,35 @@ Not checked: a native speaker's reading (the first thing to do: `python3 tools/i
 the steps under "Reviewing a round"), a phone, searching the command bar in Spanish, a real printer
 with the app in Spanish, and how the Snapmaker error-code guides read next to Spanish screens (they
 stay in Snapmaker's English).
+
+**German, 9 December 2026** (no browser: this cloud sandbox has no Chromium, so the checks that open
+the page could not run).
+
+- **The translation:** 7,287 of 7,287 texts, in the informal "du" that matches the friendly English and
+  the Spanish "tú". `python3 tools/i18n.py check`: 7,287 good, 0 refused, 0 stale, for German and for
+  Spanish. The six screen names are recorded in `tools/translation-glossary.json` (Confirm Print is
+  "Druck bestätigen", written in „quotes“ inside a sentence so it reads as a name). Printer words follow
+  common German 3D-printing use: Druckbett, Düse, Druckkopf, Referenzfahrt for homing, Filament, Slicer.
+- **Plurals:** 45 sentences glue an English ending or pick an English word by count. Each now uses a
+  choice slot. Before this, a sentence with one of something ("1 setting changed") never matched,
+  because a slot had to hold at least one letter: in Spanish too. Running `frontend/i18n.js` in Node
+  with the real German and Spanish files: every choice slot gives the right words for each of its
+  English pieces (90 German and 2 Spanish cases). Across 1,351 Spanish and 1,307 German sentences with
+  pieces, the change alters one result in each: "{0} left" has two translations that differ only in a
+  capital letter, and the other one is now chosen.
+- **Fit:** German texts are on average 20% longer than the English and 1.4% longer than the Spanish,
+  which passed the fit audit. German labels that ran far past the Spanish were shortened ("Home all" is
+  "Alle referenzieren", "Mark done" is "Erledigt"). German breaks a long compound word at a syllable
+  with a hyphen (`:lang(de)` in `style.css`); code, fields and names keep their letters.
+- **Tests:** `python3 -m unittest tests.test_i18n` adds German: every text present, the picker name,
+  the screen names, every piece once, well-formed choice slots, and the "du" form throughout.
+
+Not checked yet, and the first things to run on a computer with a browser:
+`node tools/i18n-check.js` (it now has a plural scenario), `node tools/text-audit.js --lang de --widths
+1366,390`, `node tools/setup-walk.js`, and a walk through the screens in German. Not checked either: a
+native speaker's reading, a phone, a real printer with the app in German. English that stays in German
+is the same as in Spanish (release notes, the product page, printer-reported words, names), plus a few
+English pieces the code adds to a finished sentence (", about $12", " · best run of 5").
 
 **22 November 2026**, before a real language existed: the pseudo language and a two-text German
 stand-in. 25 loader scenarios (English fetches nothing, text added later and changed in place is
