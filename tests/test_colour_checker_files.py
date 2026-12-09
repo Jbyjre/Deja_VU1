@@ -20,7 +20,7 @@ class TestPublishedFirmware(unittest.TestCase):
     def test_the_page_loads_the_setup_files_in_order(self):
         page = read("frontend", "index.html")
         self.assertIn('href="colour-setup.css"', page)
-        order = [page.index(name) for name in ("app-modules.js", "printer-extras.js", "colour-bridge.js", "colour-setup.js", "rail.js")]
+        order = [page.index(name) for name in ("app-modules.js", "printer-extras.js", "colour-bridge.js", "colour-guide.js", "colour-report.js", "colour-setup.js", "rail.js")]
         self.assertEqual(order, sorted(order))
 
     def test_the_firmware_never_holds_a_unix_time_as_a_float(self):

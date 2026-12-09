@@ -9,6 +9,7 @@
  *   node tools/text-audit.js --only overview,printers   only those screens
  *   node tools/text-audit.js --focus         also tab through each screen and check that the focus is always visible
  *   node tools/text-audit.js --widths 1366,390 --dark --json FILE
+ *   node tools/text-audit.js --wall          lays All printers out as the Wall of cameras (the saved choice) before it looks
  *   node tools/text-audit.js --lang pseudo   the same audit with every translatable text accented and about a third longer (frontend/i18n.js),
  *                                            which finds a label that will not fit once it is translated; --lang de uses a real language
  *
@@ -319,10 +320,10 @@ async function prepare(browser, base, width, height, dark, stress, lang) {
   const page = await context.newPage();
   page.errors = [];
   page.on('pageerror', e => page.errors.push(e.message));
-  await page.addInitScript(([d, l]) => {
-    try { localStorage.setItem('dejavu1.pref.theme', d ? 'dark' : 'light'); localStorage.setItem('dejavu1.setup.done', '1'); if (l) localStorage.setItem('dejavu1.lang', l); } catch (e) { /* blocked */ }
+  await page.addInitScript(([d, l, w]) => {
+    try { localStorage.setItem('dejavu1.pref.theme', d ? 'dark' : 'light'); localStorage.setItem('dejavu1.setup.done', '1'); if (l) localStorage.setItem('dejavu1.lang', l); if (w) localStorage.setItem('dejavu1.fleet.view', 'wall'); } catch (e) { /* blocked */ }
     window.WebSocket = class { constructor() { throw new Error('WebSocket is off for this audit'); } };
-  }, [dark, lang]);
+  }, [dark, lang, flag('--wall')]);
   if (stress) {
     await context.route('**/api/**', async route => {
       try {
