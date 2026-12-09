@@ -329,10 +329,11 @@ class TestPrinterControlRoutes(APITestCase):
         self.assertIn("error", body)
 
     def test_gcode_console_reflects_sent_commands(self):
-        self.post("/api/printer/control/gcode?demo=1", {"command": "G28"})
+        # A reading command: the simulated printer is mid-print and the Console refuses moves then (tests/test_console_log.py).
+        self.post("/api/printer/control/gcode?demo=1", {"command": "M105"})
         status, body = self.get("/api/printer/control/console?demo=1")
         self.assertEqual(status, 200)
-        self.assertTrue(any(entry["detail"] == "G28" for entry in body["log"]))
+        self.assertTrue(any(entry["detail"] == "M105" for entry in body["log"]))
 
 
 class TestPairingRoutes(APITestCase):

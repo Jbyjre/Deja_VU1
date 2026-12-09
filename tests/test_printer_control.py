@@ -113,8 +113,9 @@ class TestHomeAndGcode(unittest.TestCase):
             printer_control.home(["Q"])
 
     def test_gcode_round_trips(self):
-        result = printer_control.send_gcode("G28")
-        self.assertEqual(result["command"], "G28")
+        # Not a move: the default simulated printer is mid-print, and the Console refuses moves then (tests/test_console_log.py).
+        result = printer_control.send_gcode("M105")
+        self.assertEqual(result["command"], "M105")
 
     def test_gcode_rejects_empty(self):
         with self.assertRaises(ValueError):
@@ -125,7 +126,7 @@ class TestHomeAndGcode(unittest.TestCase):
             printer_control.send_gcode("G1 " * 100)
 
     def test_console_log_records_commands(self):
-        printer_control.send_gcode("G28")
+        printer_control.send_gcode("M105")
         printer_control.pause_print()
         log = printer_control.get_console_log()
         kinds = [entry["kind"] for entry in log]
@@ -133,10 +134,10 @@ class TestHomeAndGcode(unittest.TestCase):
         self.assertIn("pause", kinds)
 
     def test_console_log_newest_first(self):
-        printer_control.send_gcode("G1 X10")
-        printer_control.send_gcode("G1 X20")
+        printer_control.send_gcode("M104 S200")
+        printer_control.send_gcode("M104 S210")
         log = printer_control.get_console_log()
-        self.assertEqual(log[0]["detail"], "G1 X20")
+        self.assertEqual(log[0]["detail"], "M104 S210")
 
 
 class TestCapabilities(unittest.TestCase):
