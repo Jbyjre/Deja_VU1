@@ -1,16 +1,16 @@
 {
- "strings": 7287,
+ "strings": 7323,
  "languages": {
   "es": {
-   "translated": 7287,
+   "translated": 7323,
    "updated": "2026-12-09",
-   "app_version": "0.20.58"
+   "app_version": "0.20.59"
   },
   "de": {
-   "translated": 7287,
+   "translated": 7323,
    "updated": "2026-12-09",
-   "app_version": "0.20.58"
+   "app_version": "0.20.59"
   }
  },
- "baseline": "9e93c5a5d64d4307d3f3e62d6a1bc9216097f22b"
+ "baseline": "b217070bbc57f814b5ebe62d6294d14bda2c7aa2"
 }
