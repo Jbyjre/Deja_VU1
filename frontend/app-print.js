@@ -283,6 +283,7 @@ function rememberGcode(command) {
   try { localStorage.setItem('dejavu1.gcode.history', JSON.stringify(gcodeHistory)); } catch (_) { /* a convenience only */ }
 }
 function gcodeKeys(e) {
+  if (window.ConsoleView && ConsoleView.key(e)) return;        // the suggestions list, when it is open (console-view.js)
   if (e.key === 'Enter') { sendGcode(); return; }
   if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
   const list = gcodeHistoryList();
@@ -292,6 +293,15 @@ function gcodeKeys(e) {
   e.currentTarget.value = gcodeAt < 0 ? '' : list[gcodeAt];
 }
 function gcodeSuggestions(state) {
+  const macros = ((state && state.tuning && state.tuning.macros) || []).map(m => {
+    const name = typeof m === 'string' ? m : m.name;
+    return [name, (window.PrinterExtras && PrinterExtras.macroDescription(name)) || 'Printer macro'];
+  });
+  // The printer's own HELP list (printer-extras.js) comes after the common commands.
+  const own = window.PrinterExtras ? PrinterExtras.helpHints() : [];
+  const all = [...macros, ...GCODE_HINTS, ...gcodeHistoryList().slice(0, 10).map(c => [c, 'Sent before']), ...own]
+    .filter((h, i, list) => h[0] && list.findIndex(x => x[0] === h[0]) === i);
+  if (window.ConsoleView) { ConsoleView.setSuggestions(all); return; }       // console-view.js shows them as you type
   const input = $('gcode-input');
   let list = $('gcode-hints');
   if (!list) {
@@ -300,12 +310,7 @@ function gcodeSuggestions(state) {
     input.after(list);
     input.setAttribute('list', 'gcode-hints');
   }
-  const macros = ((state && state.tuning && state.tuning.macros) || []).map(m => [typeof m === 'string' ? m : m.name, 'Printer macro']);
-  // The printer's own HELP list (printer-extras.js) comes after the common commands.
-  const own = window.PrinterExtras ? PrinterExtras.helpHints() : [];
-  const html = [...macros, ...GCODE_HINTS, ...gcodeHistoryList().slice(0, 10).map(c => [c, 'Sent before']), ...own]
-    .filter((h, i, all) => h[0] && all.findIndex(x => x[0] === h[0]) === i)
-    .map(([value, label]) => `<option value="${esc(value)}">${esc(label)}</option>`).join('');
+  const html = all.map(([value, label]) => `<option value="${esc(value)}">${esc(label)}</option>`).join('');
   if (list.dataset.html !== html) { list.innerHTML = html; list.dataset.html = html; }
 }
 
@@ -317,15 +322,15 @@ async function sendGcode() {
   const outcome = await runCommand($('gcode-send'), '/api/printer/control/gcode', { command },
     { sending: 'Sending…', done: `Sent ${command}`, failed: `${command} failed` });
   if (outcome.ok) input.value = '';
+  else if (window.ConsoleView) ConsoleView.refused(command, outcome.result && outcome.result.body && outcome.result.body.error || '');
   await loadPrinterConsole();
 }
 
 async function loadPrinterConsole() {
   const data = await getJSON(api('/api/printer/control/console'));
-  if (isModuleDisabled(data) || !hasData(data) || !data.log) {
-    $('gcode-log').innerHTML = '';
-    return;
-  }
+  const none = isModuleDisabled(data) || !hasData(data) || !data.log;
+  if (window.ConsoleView) { ConsoleView.render(none ? [] : data.log); return; }          // console-view.js draws it
+  if (none) { $('gcode-log').innerHTML = ''; return; }
   $('gcode-log').innerHTML = [...data.log].reverse().map(entry => `
     <div><span class="c-cmd">&gt; ${esc(entry.detail)}</span></div>
     <div class="c-detail ${entry.kind === 'error' ? 'is-failed' : ''}">${entry.kind === 'error' ? 'failed' : 'ok'}: ${esc(entry.kind)}</div>`).join('') || '<span class="c-detail">No commands sent yet.</span>';
