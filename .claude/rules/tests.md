@@ -83,3 +83,12 @@ paths:
 - Cockpit: `tests/test_link_latency.py` (the delay from pongs and quick questions, `retry_now`, `POST /api/printers/retry`; real WebSocket frames fed to the real reader), `tests/test_linkorb_browser.py` (`node tools/linkorb-check.js`: the
   orb against the Moonraker stand-in as its own process), `tests/test_console_log.py` (the Console's motion refusal, the log shapes the page reads, the 80-line route) and `tests/test_console_browser.py` (`node tools/console-check.js`:
   the console and the macro buttons on demo data, the log fed by answering one route). Browser tests skip without Node, Playwright and Chromium.
+- The twin's quiet line and its cards: `tests/test_twin_sure.py` (the words for each state, ages and clocks, the Feed button starting nothing by itself, in Node), `tests/test_twin_touch.py` (`view` and `plan` for
+  every part in Node, units, limits, refusals, every route and field against `_CONTROL_ACTIONS`, load order, pick ids, escaping) and `tests/test_twin_touch_browser.py` (`node tools/twin-touch-check.js`: real presses
+  on demo data at 1366 light, 1366 dark and 390 px, at least 80 passing lines; skipped without Node, Playwright and Chromium).
+- The layer slider: `tests/test_twin_layers.py` (`TwinLayers.read` and `viewFor` in Node: the words for following, looking at an earlier layer, not started and nothing to slide; the markup, load order,
+  the twin's three calls) and `tests/test_twin_layers_browser.py` (`node tools/twin-layers-check.js`: drag, arrow keys, the end of the slider, Back to live, inside the window; light, dark, 390 px; and a file with supports
+  and a prime tower, proven by wrapping the drawing calls and counting what each frame draws; at least 35 passing lines; skipped without Node, Playwright and Chromium). `tests/test_print_preview.py` checks the kinds of extrusion.
+- The printers wall: `tests/test_farm_cams.py` (`FarmCams.every`, `pick`, `say`, `failure` and `layoutFor` in Node, the markup's name and escaping, the load order, the demo's drawing) and `tests/test_farm_cams_browser.py`
+  (`node tools/farm-cams-check.js`: pictures, the heads' spools, the pace, none while hidden, a press opens the printer, Cards, Wall and Live pictures remembered, a failing picture dimmed with its reason; 1366 light, 1366 dark and
+  390 px; skipped without Node, Playwright and Chromium). `tests/test_fleet.py` also checks the heads' spool fields in the fleet row.

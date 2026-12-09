@@ -22,9 +22,11 @@ paths:
 - Two surfaces at one height flicker while the model turns: the frame's base plate stops 1.5 mm
   under the case's inside floor (40 mm). Measure flicker by turning 2 px at a time and comparing
   frames.
-- `print_preview.py` (`GET /api/print/preview`): outer walls and top surfaces per head and object
-  from the print's own G-code, delta-encoded, cached per file version, with nominal times and a
-  byte-to-time `timeline`. Byte offsets count bytes: decode with `surrogateescape`, never `replace`.
+- `print_preview.py` (`GET /api/print/preview`): outer walls, top surfaces, supports and the prime tower per head and object
+  from the print's own G-code (`walls`, `fill`, `support`, `tower`, each with `_t` times; `kinds` counts the paths of each), delta-encoded,
+  cached per file version, with nominal times and a byte-to-time `timeline`. Inner walls and sparse infill are left out on purpose: they cannot
+  be seen from outside, and the budgets (`MAX_SUPPORT_POINTS`, `MAX_TOWER_POINTS`, the wall and fill ones) are kept apart so a big support
+  never thins the walls. Byte offsets count bytes: decode with `surrogateescape`, never `replace`.
 - `Twin3D.sync` follows the G-code between Klipper readings and re-syncs on each
   (`tests/test_twin_sync.py`, run in Node). workshop.js moves the nozzle with a critically damped
   spring (`SPRING_W`) so 4 Hz readings don't make it step.
@@ -34,6 +36,15 @@ paths:
   `retry_s`, and `syncTwinPrint` retries with a back-off and shows the reason in `#twin-sync`. The outline
   fallback is see-through. Without the layers the head only eases toward 4 Hz readings, so check the
   card's sync line before judging how the twin moves.
+- **The layer slider (TWIN.2, 9 December 2026; `twin-layers.js`, `twin-layers.css`, `#twin-layers` in the twin card):** a glass strip above the quiet line, shown when
+  the file's layers are known (two or more). `TwinLayers.read(info, height)` (pure, `tests/test_twin_layers.py`) says "Layer 72 of 240, 14.40 mm." while following the printer
+  and "Layer 30 of 240, 6.00 mm. The printer is at layer 72." when a person looks at an earlier one; `viewFor` returns null at or past the layer being laid, so the slider's
+  end hands the picture back, and so does Back to live. The three calls it uses are `setLayerView(n)`, `layerInfo()` (`{count, live, view}`) and `layerHeight(n)`:
+  a viewed layer sets the clip height to that layer's top and stops the playhead animation; it never sends anything to the printer. `setPrint` resets the view.
+  **The live layer is counted from the height the twin draws** (the head's height while it follows the file), not from the printer's own counter: on a real printer they
+  agree, on a practice printer the simulation's counter runs straight with progress while the twin follows the file's own timing, so the two can differ there (known, not changed).
+  **Not built: a file of more than 160 MB (`MAX_FILE_BYTES`) still gets the outline and a reason**, and nothing reads a 1 GB file in pieces.
+  `tools/twin-layers-check.js` (`tests/test_twin_layers_browser.py`) drives it and wraps the drawing calls to prove supports and the tower reach the picture.
 - Where the head is drawn (`drawnPosition`): exact once X and Y are homed; before that the place it was last
   seen (`dejavu1.twin-last-head`, per printer), else the middle marked "position unknown". The head's tag
   (`l.say`) says printing, paused, on carriage, homing, last known position or position unknown. Never print
@@ -55,8 +66,9 @@ paths:
   belt strands (`kind: 'belt'`) run A = x + y and B = x - y of the drawn head; the chamber light is
   `tuning.leds` (cavity LED RGBW) added to what sits inside the case (`uLamp`); a faulted head's LED pulses.
   The printer reports no feeder speed: a load or an unload (a `tuning.runout` sensor change, else
-  `filament_loaded`, or the Feed button through `Workshop.twinFeed`) is a 6 to 7 s push or pull at about
-  25 mm/s, labelled as typical on the card. A purge strand hangs from the nozzle only while the printer's own
+  `filament_loaded`) is a 6 to 7 s push or pull at about
+  25 mm/s, labelled as typical on the card. **The Feed button starts nothing in the picture by itself** (TWIN.1, 9 December 2026: the old
+  `twinFeed` pre-animated a push the printer might refuse); the picture moves only when a reading changes, and a refusal is shown in words. A purge strand hangs from the nozzle only while the printer's own
   extruder speed is above zero and nothing prints.
 - A head slides between its dock and the carriage (0.35 s) only when the carriage is within 70 mm of that
   dock, else it changes place at once; the optional click (Show menu, off by default) is synthesised in
@@ -79,3 +91,21 @@ paths:
   (`.t3-tag::before/::after`). The studio colours behind the printer (`bgTop`, `bgBot` in `render()`) are the room's cool neutral, light and dark.
 - Borrowing: sheets (deck.js) and the opening scene (intro.js) dock the shared `#twin-card` elsewhere and hand it back; `Panes.dock()` leaves it alone while it sits in
   `.cp-sheet`.
+
+## How sure the twin is, and touching it (TWIN.4 and TWIN.3, 9 December 2026)
+
+- **One quiet line (`twin-sure.js`, `TwinSure.say/ago/clock`; `#twin-sync` in `workshop-part1.js` `renderSync`):** a glass pill at the bottom centre says what the picture is
+  built from: the printer's own G-code layers, an outline only (`twin.layers`, `twin.layersWhy`), how old the last reading is (`twin.lastLiveAt`, set in `workshop-part2.js`), or a practice printer. It
+  never claims more than it knows; the words are whole sentences. It hides while a part's card is open on a narrow picture. `tests/test_twin_sure.py`.
+- **Touch the twin (`twin-touch.js`, `twin-touch.css`, `TwinTouch`):** pressing a part opens a small glass card beside it: a head (`head:T0`), its spool (`spool:T0`), the bed (`bed`), the chamber (`chamber`) or an
+  object on the plate (`obj:NAME`). `view(id, state, ctx)` and `plan(id, controlId, value, state, ctx)` are pure (what the card shows, and the exact route and body a control sends) and run in Node
+  (`tests/test_twin_touch.py` also checks every route and field against `_CONTROL_ACTIONS` in `backend/app_part1.py`). Every control goes through `runCommand`, so the printer's own answer decides what shows; a
+  control that cannot work says why in words (a print is running, the printer is not answering or reports an error, a head has a fault, no runout sensor is listed). Loading filament and Skip object ask first.
+  Heat values are typed in the person's unit and sent in °C within 300 (head) and 120 (bed). The chamber light writes the LED that matches cavity or chamber with all four channels. **The card sits
+  where nothing else is**: `place()` tries eight spots around the part, then scans the whole picture nearest-first, and a spot is free only if nine probes land on the picture itself (`elementFromPoint`;
+  a message toast never counts) and no other reading's tag lies under it; under 560 px wide it is a bottom sheet (`.tt-sheet`).
+- **Parts that can be picked** (`twin3d.js`): bed 2, chamber light bars 3 (new, `pick: 'chamber'`), heads 10 to 13, spools 20 to 23 (now `spool:T0`), objects 40 and up. The light bars sit behind the closed case, so the
+  chamber is usually reached by its tag. **The tags are buttons** (`role="button"`, Tab, Enter or Space, `aria-pressed`, a 24 px minimum height); a tag wholly outside the picture (the twin in a small sheet) is
+  `aria-hidden` with `tabindex="-1"`. `anchorOf(id)` and `onDraw(fn)` hand the card the part's place in pixels. `cockpit.js` still opens the twin sheet for a bare press on the picture; a press that only closes a card
+  does nothing more; the turntable stops while a card is open, hovered or focused.
+- Check: `node tools/twin-touch-check.js` (`--only phone`, `--shots <folder>`) on demo data at 1366 light, 1366 dark and 390 px.

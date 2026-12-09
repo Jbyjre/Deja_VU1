@@ -29,6 +29,104 @@ def decode(path, unit=0.01):
     return pts
 
 
+_E = [0.0]
+
+
+def square(x, y, size, z, kind, loops=1):
+    """One layer of one feature as G-code: a square outline, `loops` times (absolute E, so it keeps rising)."""
+    lines = [f";TYPE:{kind}", f"G1 Z{z:.2f} F600", f"G1 X{x} Y{y} F6000"]
+    for _ in range(loops):
+        for dx, dy in ((size, 0), (0, size), (-size, 0), (0, -size)):
+            x += dx
+            y += dy
+            _E[0] += 0.5
+            lines.append(f"G1 X{x} Y{y} E{_E[0]:.2f} F1800")
+    return lines
+
+
+def file_with(*layers):
+    return "\n".join(["G90", "M82", "G92 E0"] + [line for layer in layers for line in layer]) + "\n"
+
+
+class TestKindsOfExtrusion(unittest.TestCase):
+    def three_layers(self, **names):
+        out = []
+        for n in range(3):
+            z = 0.2 * (n + 1)
+            out.append(square(100, 100, 20, z, names.get("wall", "Outer wall"))
+                       + square(102, 102, 16, z, "Inner wall")
+                       + square(104, 104, 12, z, "Sparse infill", loops=3)
+                       + square(60, 60, 10, z, names.get("support", "Support"))
+                       + square(180, 60, 12, z, names.get("tower", "Prime tower")))
+        return file_with(*out)
+
+    def test_supports_and_the_prime_tower_are_drawn_and_what_is_inside_the_part_is_not(self):
+        p = print_preview.build(self.three_layers())
+        entry = p["tools"]["T0"]
+        self.assertEqual(len(entry["walls"]), 3)
+        self.assertEqual(len(entry["support"]), 3)
+        self.assertEqual(len(entry["tower"]), 3)
+        self.assertEqual(len(entry["support_t"]), 3)
+        self.assertEqual(p["kinds"], {"wall": p["kinds"]["wall"], "support": p["kinds"]["support"], "tower": p["kinds"]["tower"]})
+        self.assertEqual(entry["fill"], [])
+        self.assertFalse(p["simplified"])
+
+    def test_each_slicers_names_are_recognised(self):
+        for names in ({"support": "Support material", "tower": "Wipe tower", "wall": "External perimeter"},
+                      {"support": "Support interface", "tower": "Prime tower", "wall": "Outer wall"},
+                      {"support": "SUPPORT", "tower": "PRIME-TOWER", "wall": "WALL-OUTER"}):
+            entry = print_preview.build(self.three_layers(**names))["tools"]["T0"]
+            self.assertEqual([len(entry["walls"]), len(entry["support"]), len(entry["tower"])], [3, 3, 3], names)
+
+    def test_a_support_sits_at_its_own_place_and_height(self):
+        p = print_preview.build(self.three_layers())
+        path = p["tools"]["T0"]["support"][0]
+        xs = [pt[0] for pt in decode(path)]
+        ys = [pt[1] for pt in decode(path)]
+        self.assertAlmostEqual(min(xs), 60, delta=0.05)
+        self.assertAlmostEqual(max(ys), 70, delta=0.05)
+        self.assertAlmostEqual(p["layers"][path[0]]["z"], 0.2, places=3)
+
+    def test_a_file_without_tags_keeps_every_move_as_a_wall(self):
+        lines = ["G90", "M82", "G92 E0", "G1 Z0.2 F600", "G1 X10 Y10 F6000", "G1 X30 Y10 E1 F1800", "G1 X30 Y30 E2"]
+        p = print_preview.build("\n".join(lines) + "\n")
+        self.assertFalse(p["tagged"])
+        self.assertEqual(len(p["tools"]["T0"]["walls"]), 1)
+        self.assertNotIn("support", p["tools"]["T0"])
+
+    def test_a_kind_over_its_budget_is_thinned_then_left_out_and_the_reply_says_so(self):
+        old = print_preview.MAX_SUPPORT_POINTS
+        try:
+            print_preview.MAX_SUPPORT_POINTS = 5            # three layers of four corners each cannot fit
+            p = print_preview.build(self.three_layers())
+        finally:
+            print_preview.MAX_SUPPORT_POINTS = old
+        self.assertTrue(p["simplified"])
+        self.assertNotIn("support", p["tools"]["T0"])
+        self.assertNotIn("support", p["kinds"])
+        self.assertEqual(len(p["tools"]["T0"]["tower"]), 3)         # the other kinds are untouched
+
+    def test_a_kind_that_thins_to_fit_stays_and_is_marked_simplified(self):
+        points = []
+        for n in range(3):
+            z = 0.2 * (n + 1)
+            # a long zig-zag a third of a millimetre deep: the finest tolerance keeps every point, a looser one drops most of them
+            line = [";TYPE:Support", f"G1 Z{z:.2f} F600", "G1 X10 Y10 F6000"]
+            for k in range(1, 400):
+                _E[0] += 0.01
+                line.append(f"G1 X{10 + k * 0.1:.1f} Y{10 + (k % 2) * 0.3:.2f} E{_E[0]:.2f} F1800")
+            points.append(line)
+        old = print_preview.MAX_SUPPORT_POINTS
+        try:
+            print_preview.MAX_SUPPORT_POINTS = 150
+            p = print_preview.build(file_with(*points))
+        finally:
+            print_preview.MAX_SUPPORT_POINTS = old
+        self.assertTrue(p["simplified"])
+        self.assertIn("support", p["tools"]["T0"])
+        self.assertLessEqual(p["kinds"]["support"], 150)
+
+
 class TestBuild(unittest.TestCase):
     def test_the_two_colour_benchies_come_in_both_heads(self):
         p = print_preview.build(sample_files.two_colour_benchy_pair_gcode())
