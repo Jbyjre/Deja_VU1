@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.59",
+      "date": "2026-12-09",
+      "name": "Read what the printer said in the console, and find its own buttons by what...",
+      "published": true,
+      "summary": "Read what the printer said in the console, and find its own buttons by what they do.",
+      "changes": [
+        "Read what the printer said in the console, and find its own buttons by what they do"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.58",
       "date": "2026-12-02",
       "name": "See the printer's delay on every screen, and forget every saved key in one press",

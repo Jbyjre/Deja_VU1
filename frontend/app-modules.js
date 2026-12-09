@@ -374,7 +374,7 @@ function renderControlTab(state) {
     gcodeSend.disabled = true;
     temps.innerHTML = '';
     temps.dataset.built = '';
-    $('gcode-log').innerHTML = '';
+    if (window.ConsoleView) ConsoleView.render([]); else $('gcode-log').innerHTML = '';
     return;
   }
 
