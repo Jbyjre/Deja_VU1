@@ -21,12 +21,12 @@ mode at least as good as light. Cards stay only where a small, self-contained ta
   `ar.js` → `twin3d-scene.js` → `twin3d-part1.js` → `twin3d.js` → `workshop-part1.js` … `workshop-part5.js` →
   `workshop.js` → `player.js` → `studio.js` → `layer-stack.js` →
   `farm-part1.js` → `farm-part2.js` → `farm.js` → `guide.js` → `launchpad.js` → `phone.js` → `explain.js` → `versions.js` → `finder.js`
-  → `desk.js` → `telemetry.js` → `printer-page.js` → `printer-extras.js` → `colour-bridge.js` → `colour-setup.js` → `logbook.js` → `errorhelp.js` →
+  → `desk.js` → `telemetry.js` → `printer-page.js` → `printer-extras.js` → `colour-bridge.js` → `colour-guide.js` → `colour-report.js` → `colour-setup.js` → `logbook.js` → `errorhelp.js` →
   `insights.js` → `projects.js` → `prints.js` → `printroom.js` → `gcode-view.js` → `slicer-cut.js` → `slicer-model.js` → `slicer-scene.js` → `slicer-ui.js` → `slicer-prepare.js` → `slicer-cutui.js` → `slicer-keys.js` → `slicer-settings.js` → `slicer-filament.js` → `slicer-sets.js` → `slicer-help.js` → `slicer-sheet.js` → `slicer-path.js` → `slicer-preview.js` → `slicer.js` →
-  `backup.js` → `maker.js` → `assistant-part1.js` → `assistant-part2.js` → `assistant.js` → `panes.js` → `deck.js` → `cockpit.js` → `overview.js` → `settings.js` → `strip.js` → `linkorb.js` → `text.js` → `pagebar.js` → `activity.js` → `rail.js` → `intro.js`. The arcade loads on demand (`loadGames()`). `tester.js` loads
+  `backup.js` → `maker.js` → `assistant-part1.js` → `assistant-part2.js` → `assistant.js` → `panes.js` → `deck.js` → `cockpit.js` → `overview.js` → `settings.js` → `strip.js` → `linkorb.js` → `wall-logic.js` → `wall.js` → `text.js` → `pagebar.js` → `activity.js` → `rail.js` → `intro.js`. The arcade loads on demand (`loadGames()`). `tester.js` loads
   right after the app parts (it wraps `fetch`, `toast` and `syncModuleBodies`, which they define).
 - CSS: `style.css` → `style-games.css` → `style-layout.css` → `workshop.css` → `workshop-files.css` → `projects.css` → `workshop-panels.css` → `farm.css` → `printer.css` →
-  `guide.css` → `assistant.css` → `tester.css` → `errorhelp.css` → `colour-setup.css` → `linkorb.css` → `theme.css` → `theme-screens.css` → `theme-shell.css` → `dark.css` →
+  `guide.css` → `assistant.css` → `tester.css` → `errorhelp.css` → `colour-setup.css` → `linkorb.css` → `wall.css` → `theme.css` → `theme-screens.css` → `theme-shell.css` → `dark.css` →
   `shell.css` → `shell-panes.css` → `cockpit.css` → `glass.css` → `text.css` → `looks.css`.
 
 ## Split files (18 and 19 November 2026)
@@ -163,6 +163,12 @@ code can sit in more than one part: search the family (`grep -n "function render
   `#cp-job` is the "This print" sheet's own card (progress, time left with where the figure comes from, `etaWords`, the old head's Pause/Cancel). **The camera window takes
   the picture's own shape** (`shape()` in printer-page.js reads the first frame's size into `--cam-ar` on the camera card; the picture is `object-fit: contain`, so the whole
   of it shows and nothing is cropped). On a phone the scene is a rounded picture at the top of the page, then the tool palette (scrolling sideways), the print card and the camera.
+- All printers (COCKPIT.2, 9 December 2026; `wall-logic.js`, `wall.js`, `wall.css`; loaded after `linkorb.js`): every fleet card gets `.fc-cam`, a button with the printer's latest camera picture (a still from
+  `/api/camera/snapshot?printer=<id>`, one request per printer about every 3 s, at most 3 in the air, only for a tile on screen, none while pictures are off, the screen is hidden or the page is the online demo's
+  recording); pressing it is `Workshop.selectPrinter`. `wall.js` listens to `dv-fleet` and adds the slot and a `.fw-bar` to the card `renderFleet` draws, so the card code is untouched. The `#fw-view` switch (Cards or
+  Wall of cameras, `dejavu1.fleet.view`) sets `#fleet-grid.is-wall`; `#fw-pictures` (`dejavu1.fleet.pictures`) turns the pictures off and drops the held ones. `WallLogic` is pure (`due`, `caption`, `failureWords`, `wait`,
+  `percent`; `tests/test_wall_logic.py`). A picture keeps its own shape (`--cam-ar`, `object-fit: contain`); older than 12 s it reads "Last picture N s ago"; a lost printer keeps its picture greyed; a drawing from a practice
+  printer is "Demo picture, not a photo". `tools/wall-check.js` (`tests/test_wall_browser.py`) drives it with a Moonraker stand-in and demo data.
 - Overview (`overview.js`): no 3D printer. The camera is the hero (`#ov-camera`: a glass window with the picture at its own shape, whole, capped at 54 vh), the
   selected printer's status is a compact card under it (`#ov-now`: state, file, progress with a tick at every tenth, the figures in a grid that wraps by width) and a row
   of chips (Temperatures, Quick control, Maintenance, Totals, Phone) opens sheets; the side is Needs you (the first three; "All N" opens the rest) and every printer

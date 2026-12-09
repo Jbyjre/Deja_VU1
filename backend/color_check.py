@@ -173,16 +173,49 @@ def calibrate(toolhead_id, step="white"):
     if step == "clear":
         return sensor_calibration.record_reference(pid, toolhead_id, identity, "clear", None, None)
     reading = sensor.get("reading")
-    if not reading or sensor["age_s"] is None or sensor["age_s"] > REFERENCE_MAX_AGE_S:
-        raise ValueError(f"Wait for a new reading from {toolhead_id}'s sensor (under {REFERENCE_MAX_AGE_S} seconds "
-                         "old), then try again")
+    if not reading:
+        raise ValueError(f"Head {toolhead_id}'s sensor has not sent a reading yet. Wait for a new reading, and check "
+                         "that the Pico has power and Wi-Fi: its own light stays steady when readings reach Deja Vu1")
+    if sensor["age_s"] is None or sensor["age_s"] > REFERENCE_MAX_AGE_S:
+        raise ValueError(f"Wait for a new reading from {toolhead_id}'s sensor: the newest one is more than "
+                         f"{REFERENCE_MAX_AGE_S} seconds old, so the target may have moved since. Check that the Pico "
+                         "has power and try again")
     # An empty housing is dim on purpose, so "low_light" does not refuse a dark reference.
     blocking = [flag for flag in reading["quality_flags"] if not (step == "dark" and flag == "low_light")]
     if blocking:
-        raise ValueError("The sensor flagged this sample (" + ", ".join(blocking) +
-                         "). Fix the light or the target's position, then try again")
-    return sensor_calibration.record_reference(pid, toolhead_id, identity, step, reading["raw"],
-                                               reading["captured_at"], reading.get("settings"))
+        raise ValueError(_why_not(step, blocking))
+    had_dark = bool((sensor.get("calibration") or {}).get("has_dark"))
+    state = dict(sensor_calibration.record_reference(pid, toolhead_id, identity, step, reading["raw"],
+                                                     reading["captured_at"], reading.get("settings")))
+    kept = sensor_calibration.references(pid, toolhead_id, identity)
+    state["recorded"] = sensor_calibration.reference_notes(
+        identity["sensor_model"], step, reading["raw"], reading.get("settings"), white=(kept or {}).get("white"),
+        dark_dropped=step == "white" and had_dark and not state.get("has_dark"))
+    return state
+
+
+_FLAG_MEANS = {
+    "saturated": "more light reached the sensor than it can count",
+    "low_light": "almost no light reached the sensor",
+    "unstable": "the reading was still moving",
+}
+
+
+def _why_not(step, flags):
+    """The refusal for a reference taken from a flagged reading: what the sensor flagged and what to do about it."""
+    said = "; ".join(_FLAG_MEANS.get(flag, flag) for flag in flags)
+    if "unstable" in flags:
+        fix = "Hold the target and the sensor still, wait for the next reading and try again."
+    elif step == "white" and "saturated" in flags:
+        fix = "Press Find the right brightness with the white target in place, then try again."
+    elif step == "white" and "low_light" in flags:
+        fix = "Hold the white target flat in front of the sensor, check that the sensor's light is on and try again."
+    elif "saturated" in flags:
+        fix = ("Light is getting in. Close the holder's lid, or point the sensor into open space away from lamps and "
+               "surfaces, then try again.")
+    else:
+        fix = "Fix the light or the target's position, then try again."
+    return f"This reading cannot be the {step} reference. The sensor flagged it {', '.join(flags)} ({said}). {fix}"
 
 
 def connection_info(port):

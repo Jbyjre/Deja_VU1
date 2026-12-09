@@ -1,8 +1,15 @@
 /* colour-setup.css: the colour checker's setup window (colour-setup.js). Built from the shared tokens, so it follows
  * light, dark and the accessibility fallbacks. The only raw colours are the eight band fills, which are data. */
 
-.colour-setup .dialog-panel {
+/* The box and its panel share one width and height, so the window sits in the middle of the screen (the panel used to be 80 px
+ * wider than the box the browser centres, which pushed it 40 px to the right). */
+dialog.glass-dialog.colour-setup {
   width: min(800px, calc(100vw - 24px));
+  max-height: calc(100vh - 32px);
+}
+.colour-setup .dialog-panel {
+  width: 100%;
+  box-sizing: border-box;
   max-height: calc(100vh - 32px);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -46,6 +53,25 @@
 .cs-live { min-width: 0; }
 .cs-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--hair-strong, var(--hair)); border-radius: 10px; background: var(--surface-2, var(--well)); }
 .cs-notice .cs-line { flex: 1 1 240px; margin: 0; }
+.cs-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(--hair-strong, var(--hair)); border-radius: 10px; background: var(--accent-soft, var(--surface-2, var(--well))); }
+.cs-next .cs-line { flex: 1 1 260px; margin: 0; }
+.cs-next[data-state="bad"] { border-color: var(--bad); }
+.cs-next[data-state="ok"] { border-color: var(--ok); }
+.cs-step[data-next] { box-shadow: inset 3px 0 0 var(--accent); padding-left: 12px; }
+.cs-step[data-next] .cs-mark { border-color: var(--accent); color: var(--accent); }
+.cs-step[data-next] .cs-mark[data-state="ok"] { color: var(--surface-solid, #fff); }
+.cs-result { margin: 0 0 10px; padding: 8px 12px; border: 1px solid var(--hair); border-radius: 10px; background: var(--well); }
+.cs-result[data-state="bad"] { border-color: var(--bad); }
+.cs-result .cs-line { margin-bottom: 4px; }
+.cs-result .cs-list { margin-bottom: 2px; }
+.cs-now { margin: 4px 0 10px; }
+.cs-meter { position: relative; height: 8px; border-radius: 4px; background: var(--well); border: 1px solid var(--hair); overflow: hidden; }
+.cs-meter > span { display: block; height: 100%; min-width: 2px; background: var(--text-faint); transition: width 0.4s ease-out; }
+.cs-meter > i { position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: var(--hair-strong, var(--text-dim)); }
+.cs-now[data-state="ok"] .cs-meter > span { background: var(--ok); }
+.cs-now[data-state="bad"] .cs-meter > span { background: var(--bad); }
+.cs-now[data-state="wait"] .cs-meter > span { background: var(--warn); }
+.cs-refs { margin-top: 4px; }
 .cs-line { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 8px; font-size: 12.5px; }
 .cs-dot { flex: none; width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; background: var(--text-faint); }
 .cs-dot[data-state="ok"] { background: var(--ok); }
@@ -79,8 +105,8 @@
 @media (max-width: 640px) {
   .cs-ways { grid-template-columns: minmax(0, 1fr); }
   .cs-bars { gap: 4px; height: 130px; }
-  .colour-setup .dialog-panel { max-height: calc(100vh - 16px); }
+  dialog.glass-dialog.colour-setup, .colour-setup .dialog-panel { max-height: calc(100vh - 16px); }
 }
-@media (prefers-reduced-motion: reduce) { .cs-fill { transition: none; } }
-@media (prefers-contrast: more) { .cs-way, .cs-ways > div, .cs-fieldset, .cs-toml { border-color: var(--text-dim); } }
+@media (prefers-reduced-motion: reduce) { .cs-fill, .cs-meter > span { transition: none; } }
+@media (prefers-contrast: more) { .cs-way, .cs-ways > div, .cs-fieldset, .cs-toml, .cs-result, .cs-next, .cs-meter { border-color: var(--text-dim); } }
 .modrow .mod-setup { flex: none; }

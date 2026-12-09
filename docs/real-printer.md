@@ -57,6 +57,12 @@ it's added. A port outside 1-65535 is refused in words.
 Some routers block the printer's network announcement (multicast); step 2
 covers that.
 
+## Seeing all your printers at once
+
+Printer, All printers shows each printer as a card with its latest camera picture on top, then its state, progress, heads and temperatures. Press the picture to open that printer's own screen. The **Wall of cameras** switch above the list makes the pictures large, with the printer's name, its state, a thin progress bar and the colours of its heads under each, and one column on a phone. The layout and the **Camera pictures** switch are remembered.
+
+The pictures are stills; the wall plays no video. Deja Vu1 asks each printer for a new one about every three seconds, three at a time at most, and only for the printers you can see. Nothing is asked for while the pictures are switched off, another screen is open or the page is hidden. A picture older than 12 seconds says so ("Last picture 40 s ago"). A printer that stops answering keeps its last picture, greyed, with its age. A camera that cannot start shows the printer's own reason in its tile, and a frame that arrives broken leaves the last good picture in place. Practice printers and demo data show drawn pictures labelled as demo pictures. The Camera module must be on. The pictures stay in this page's memory: nothing is stored and nothing is sent anywhere.
+
 ## What happens if something is wrong
 
 | What's wrong | What you see |

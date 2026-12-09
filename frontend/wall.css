@@ -1,0 +1,62 @@
+/* wall.css: camera pictures on the Printers screen and the wall of cameras (wall.js). Built from the shared tokens, so it follows
+ * light, dark and the accessibility fallbacks. The picture area is a dark well in every look: a picture is content, not glass. */
+
+.fw-controls { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-left: auto; }
+.fw-pics { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-dim); min-height: 24px; cursor: pointer; }
+.fw-pics input { margin: 0; }
+
+/* The picture area: the whole picture at its own shape (no crop), a note when there is none, a small label over it when there is. */
+.fleet-card .fc-cam {
+  position: relative; display: block; width: 100%; min-height: 96px; max-height: 320px; padding: 0; margin: 0;
+  aspect-ratio: var(--cam-ar, 16 / 9); overflow: hidden; cursor: pointer;
+  border: 1px solid var(--hair); border-radius: 12px; background: var(--well); color: var(--text-dim);
+  font: inherit; text-align: center;
+}
+.fleet-card .fc-cam:hover { border-color: var(--hair-strong, var(--text-dim)); }
+.fleet-card .fc-cam:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fc-cam-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--well); }
+.fc-cam-note { position: absolute; inset: 0; display: grid; place-items: center; padding: 10px 14px; font-size: 12.5px; line-height: 1.4; overflow-wrap: anywhere; }
+.fc-cam-note[hidden], .fc-cam-tag[hidden], .fw-bar[hidden] { display: none; }
+.fc-cam-tag {
+  position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 16px); padding: 2px 8px; border-radius: 6px;
+  font: 600 11px/1.45 var(--font-mono); letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: var(--text); background: var(--paper-solid); border: 1px solid var(--hair);
+}
+.fc-cam[data-tone="ok"] .fc-cam-tag { border-left: 3px solid var(--ok); }
+.fc-cam[data-tone="wait"] .fc-cam-tag { border-left: 3px solid var(--warn); }
+.fc-cam[data-tone="bad"] .fc-cam-tag { border-left: 3px solid var(--bad); }
+.fc-cam[data-tone="bad"] .fc-cam-note { color: var(--bad-text, var(--text)); }
+/* A note that will not change into a picture (a recording, the switch off, the Camera module off) is a slim strip, not an empty well. */
+.fleet-card .fc-cam:is([data-cam-state="recording"], [data-cam-state="off"], [data-cam-state="module"]) { aspect-ratio: auto; min-height: 0; }
+.fc-cam:is([data-cam-state="recording"], [data-cam-state="off"], [data-cam-state="module"]) .fc-cam-note { position: static; justify-items: start; text-align: left; padding: 9px 12px; }
+.fc-cam[data-cam-state="lost"] .fc-cam-img, .fc-cam[data-cam-state="old"] .fc-cam-img { filter: grayscale(.7) brightness(.8); }
+
+/* The thin progress bar: drawn in both layouts, shown only in the wall (the card has its ring). */
+.fw-bar { display: none; height: 4px; border-radius: 2px; background: var(--well); overflow: hidden; margin-bottom: 6px; }
+.fw-bar > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .6s ease; }
+
+/* The wall: pictures large, a quiet strip of state under each. */
+.fleet-grid.is-wall { grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 12px; }
+html .fleet-grid.is-wall .fleet-card:not(#dv) { padding: 8px 8px 10px; gap: 8px; border-radius: 16px; }
+.fleet-grid.is-wall .fleet-card .fc-cam { max-height: none; border-radius: 10px; }
+.fleet-grid.is-wall .fleet-card .fc-head { order: 2; }
+.fleet-grid.is-wall .fleet-card .fc-main { order: 3; }
+.fleet-grid.is-wall .fleet-card .fc-docks { order: 4; }
+.fleet-grid.is-wall .fleet-card .fc-alerts { order: 5; }
+.fleet-grid.is-wall .fleet-card :is(.fc-ring, .fc-temps, .fc-foot, .fc-kind) { display: none; }
+.fleet-grid.is-wall:not(.is-routing) .fleet-card .fc-queue { display: none; } /* a file being dragged onto the printers still shows where it would go */
+.fleet-grid.is-wall .fleet-card .fw-bar { display: block; }
+.fleet-grid.is-wall .fleet-card .fw-bar[hidden] { display: none; }
+.fleet-grid.is-wall .fleet-card .fc-alerts:not(:has(.fc-alert:not(.ok))) { display: none; }
+.fleet-grid.is-wall .fleet-card .fc-alert.ok { display: none; }
+.fleet-grid.is-wall .fleet-card .fc-main { gap: 0; }
+.fleet-grid.is-wall .fleet-card .fc-info { min-width: 0; width: 100%; }
+.fleet-grid.is-wall .fleet-card .fc-file, .fleet-grid.is-wall .fleet-card .fc-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 640px) {
+  .fleet-grid.is-wall { grid-template-columns: minmax(0, 1fr); }
+  .fw-controls { margin-left: 0; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .fw-bar > i { transition: none; } }
+@media (prefers-contrast: more) { .fleet-card .fc-cam, .fc-cam-tag { border-color: var(--text-dim); } }
+@media (prefers-reduced-transparency: reduce) { .fc-cam-tag { background: var(--paper-solid); } }

@@ -52,7 +52,7 @@ async function startServer() {
     env: { ...process.env, PORT: String(port), DEJAVU_DATA_DIR: data, DEJAVU_NO_BROWSER: '1' } });
   const base = 'http://127.0.0.1:' + port;
   for (let i = 0; i < 100; i++) {
-    try { if ((await get(base + '/api/health')).status === 200) return { base, port, child }; } catch (e) { /* not up yet */ }
+    try { if ((await get(base + '/api/health')).status === 200) return { base, port, child, data }; } catch (e) { /* not up yet */ }
     await sleep(200);
   }
   child.kill();
@@ -352,6 +352,7 @@ async function main() {
       await page.locator('#cs-report').click();
       await page.waitForFunction(() => !document.getElementById('cs-report-text').hidden, null, { timeout: 15000 });
       const message = await page.locator('#cs-report-text').innerText();
+      if (!/- T0: pico-deadbeef00000001 \/ inlet-0 \/ as7341-1; reading/.test(message)) console.log('--- the report as the window wrote it:\n' + message + '---');
       check(/Sensors with a head: 1/.test(message) && /- T0: pico-deadbeef00000001 \/ inlet-0 \/ as7341-1; reading/.test(message) && /via wifi -58 dBm, firmware 1\.0\.1/.test(message), 'the report names the sensor, how it connects, its signal and its firmware');
       check(/Right colour loaded\? switched on/.test(message) && /Window steps: connect ok, find ok, test (ok|todo), gain ok, cal ok, done ok/.test(message) && /the colour checker firmware this build offers: 1\.0\.1/.test(message), 'the report says the module is on, which steps are done and which firmware this build offers');
       check(!/correct-horse|HomeNet/.test(message), 'the report holds neither the Wi-Fi name nor the password');
@@ -366,6 +367,7 @@ async function main() {
       await page.locator('#cs-b-take').click();
       await page.waitForFunction(() => /Recorded 3 readings/.test(document.getElementById('cs-b-note').innerText), null, { timeout: 90000 });
       check(/Acme PLA Signal orange/.test(await page.locator('#cs-bench-list').innerText()) && /3 readings/.test(await page.locator('#cs-bench-list').innerText()), 'the bench lists the spool with its three readings');
+      check((await page.locator('#cs-b-mode').boundingBox()).width >= 150, 'the bench\'s How list is wide enough to show "Strand in the holder"');
       const [benchFile] = await Promise.all([page.waitForEvent('download'), page.locator('#cs-b-download').click()]);
       const benchPath = await benchFile.path();
       const benchData = JSON.parse(fs.readFileSync(benchPath, 'utf8'));
@@ -382,6 +384,161 @@ async function main() {
       await post('/api/colorcheck/command' + q, { toolhead: 'T0', cmd: 'set', gain: before });
       await page.waitForFunction(() => /Calibrated against a white reference/i.test(document.getElementById('cs-cal-live').innerText), null, { timeout: 40000 });
       check(true, 'putting the gain back brings the calibration back');
+
+      /* ---- Step 5 and 6 looked after: the window waits for a steady reading, fixes a clipped white itself, keeps a colour from
+       * flickering and says where to go next. The sensor's answers are rewritten only where the stand-in cannot be made to misbehave. ---- */
+      const calEntries = () => {
+        const found = [];
+        const walk = o => { if (o && typeof o === 'object') { if ('white' in o && 'dark' in o) found.push(o); else Object.values(o).forEach(walk); } };
+        try { walk(JSON.parse(fs.readFileSync(path.join(server.data, 'colour_calibrations.json'), 'utf8'))); } catch (e) { /* nothing saved yet */ }
+        return found;
+      };
+      const peakOf = reference => Math.max(...['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8'].map(n => reference.raw[n] || 0));
+      let rewrite = null;
+      await page.route('**/api/colorcheck/sensors*', async route => {
+        if (!rewrite) return route.continue();
+        const res = await route.fetch();
+        const body = await res.json();
+        rewrite(body);
+        await route.fulfill({ response: res, body: JSON.stringify(body), contentType: 'application/json' });
+      });
+      await page.evaluate(() => { ColourSetup.state.settleMs = 30000; ColourSetup.state.holdMs = 3000; });
+      const clearRefs = () => post('/api/colorcheck/calibration' + q, { toolhead: 'T0', step: 'clear' });
+      const calText = () => page.locator('#cs-cal-live').innerText();
+
+      /* A white target that is too bright: the window sets the brightness itself, then records. */
+      await clearRefs();
+      wifiPico.spool('white');
+      await post('/api/colorcheck/command' + q, { toolhead: 'T0', cmd: 'set', gain: 512, led_ma: 20 });
+      await page.waitForFunction(() => { const s = ColourSetup.state.sensors[0]; return s && s.reading && (s.reading.quality_flags || []).includes('saturated'); }, null, { timeout: 40000 });
+      check(true, 'a white target at the highest gain and a strong light makes the sensor flag clipping');
+      await page.locator('[data-cs-cal="white"]').click();
+      await page.waitForFunction(() => /Hold still|sets the brightness/.test(document.getElementById('cs-cal-live').innerText), null, { timeout: 20000 });
+      check(true, 'pressing White reference while it clips shows what the window is waiting for');
+      await page.waitForFunction(() => /White reference recorded/.test(document.getElementById('cs-cal-live').innerText), null, { timeout: 120000 });
+      const clipped = await calText();
+      check(/The brightness was set first\./.test(clipped), 'a clipped white is fixed by the window itself and the note says so');
+      const entry = calEntries().find(e => e.white);
+      check(!!entry && peakOf(entry.white) < 0.9 * (entry.white.settings.full_scale || 65535), 'the white reference it recorded is below the chip\'s limit');
+      check(/brightest band read \d+(\.\d+)? % of the chip's range/.test(clipped), 'the note says how bright the white reference was');
+      if (shots) await page.screenshot({ path: path.join(shots, 'colour-setup-1366-references.png') });
+
+      /* A steady target is recorded without any help, and the dark one with the target taken away. */
+      await clearRefs();
+      wifiPico.spool('white');
+      await page.waitForTimeout(1500);
+      await page.locator('[data-cs-cal="white"]').click();
+      await page.waitForFunction(() => /White reference recorded/.test(document.getElementById('cs-cal-live').innerText), null, { timeout: 60000 });
+      check(!/brightness was set first/.test(await calText()), 'a white target that is already fine is recorded without touching the brightness');
+      wifiPico.spool('none');
+      await page.waitForTimeout(1500);
+      await page.locator('[data-cs-cal="dark"]').click();
+      await page.waitForFunction(() => /Dark reference recorded/.test(document.getElementById('cs-cal-live').innerText), null, { timeout: 60000 });
+      check(calEntries().some(e => e.white && e.dark), 'the dark reference is saved next to the white one');
+      check(/Calibrated against a white and a dark reference|dark reference/i.test(await calText()), 'the window now reports both references');
+
+      /* Moving: the window says why it waits, then records once the target is still. */
+      await clearRefs();
+      wifiPico.spool('white');
+      await page.waitForTimeout(1500);
+      rewrite = body => { const s = body.sensors && body.sensors[0]; if (s && s.reading) { s.reading.quality_flags = ['unstable']; s.status = 'unreadable'; } };
+      await page.locator('[data-cs-cal="white"]').click();
+      await page.waitForFunction(() => /Hold still\. The reading kept moving/.test(document.getElementById('cs-cal-live').innerText), null, { timeout: 30000 });
+      check(true, 'while the sensor reports a moving reading the window says "Hold still" and why');
+      rewrite = null;
+      await page.waitForFunction(() => /White reference recorded/.test(document.getElementById('cs-cal-live').innerText), null, { timeout: 60000 });
+      check(true, 'once the target is still the window records the white reference by itself');
+
+      /* The colour in step 6 does not flash to an error when a reading wobbles. */
+      wifiPico.spool('orange');
+      await page.waitForFunction(() => /measured on head T0/.test(document.getElementById('cs-done-live').innerText), null, { timeout: 60000 });
+      const steady = (await page.locator('#cs-done-live strong').first().innerText()).trim();
+      rewrite = body => { const s = body.sensors && body.sensors[0]; if (s && s.reading) { s.reading.quality_flags = ['unstable']; s.status = 'unreadable'; s.detected_hex = null; } };
+      await page.waitForFunction(() => /last steady reading on head T0/.test(document.getElementById('cs-done-live').innerText), null, { timeout: 15000 });
+      check((await page.locator('#cs-done-live strong').first().innerText()).trim() === steady, 'a wobbling reading keeps the last steady colour on screen, labelled as that');
+      await page.waitForFunction(() => /hold the strand still/i.test(document.getElementById('cs-done-live').innerText) && !/last steady/.test(document.getElementById('cs-done-live').innerText), null, { timeout: 15000 });
+      check(true, 'after a few seconds the held colour goes and the reason is in plain words');
+      rewrite = null;
+
+      /* Quiet: the pointer says the Pico stopped, and what to check. */
+      rewrite = body => { const s = body.sensors && body.sensors[0]; if (s) { s.age_s = 40; s.status = 'stale'; } };
+      await page.waitForFunction(() => /The Pico has gone quiet/.test(document.getElementById('cs-next').innerText), null, { timeout: 15000 });
+      check(/40 seconds/.test(await page.locator('#cs-next').innerText()), 'a Pico that has sent nothing for 40 seconds is named at the top of the window');
+      rewrite = null;
+      await page.waitForFunction(() => !/gone quiet/.test(document.getElementById('cs-next').innerText), null, { timeout: 15000 });
+      check(true, 'the quiet warning goes away when readings come again');
+
+      /* The pointer: after the references are forgotten it says to record them, and its button goes to that step. */
+      await clearRefs();
+      await page.waitForFunction(() => /Next, step 5/.test(document.getElementById('cs-next').innerText), null, { timeout: 15000 });
+      check(await page.locator('.cs-step[data-next]').count() === 1 && await page.locator('#cs-next [data-cs-goto="cal"]').isVisible(), 'the pointer names step 5 once the references are gone, with a button to go there');
+      await page.locator('#cs-next [data-cs-goto="cal"]').click();
+      check(await page.locator('[data-cs-cal="white"]').isVisible(), 'its button brings step 5 into view');
+      wifiPico.spool('white');
+      await page.waitForTimeout(1500);
+      await page.locator('[data-cs-cal="white"]').click();
+      await page.waitForFunction(() => /White reference recorded/.test(document.getElementById('cs-cal-live').innerText), null, { timeout: 60000 });
+      await page.waitForFunction(() => /Next, step 6|Set up/.test(document.getElementById('cs-next').innerText), null, { timeout: 15000 });
+      check(true, 'after the white reference the pointer moves on to step 6');
+
+      /* The window on a phone and in the dark: nothing wider than the window, every button big enough to press, and the pointer, meter
+       * and held colour keep their words readable. */
+      const fit = () => page.evaluate(() => {
+        const d = document.getElementById('colour-setup');
+        const small = [...d.querySelectorAll('button, summary, select, input:not([type=hidden])')].filter(el => el.offsetParent && !el.disabled).map(el => {
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.height > 0 && (r.height < 24 || r.width < 24) && !(el.type === 'checkbox' || el.type === 'radio') ? (el.textContent || el.id || el.tagName).trim().slice(0, 30) : null;
+        }).filter(Boolean);
+        const wide = [...d.querySelectorAll('.cs-step, .cs-next, #cs-cal-meter, #cs-cal-live, #cs-done-live, .cs-refs')].filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.className || el.id);
+        const edge = d.getBoundingClientRect().right + 1;
+        const out = [...d.querySelectorAll('*')].filter(el => el.offsetParent && el.getBoundingClientRect().right > edge && !el.closest('pre, code, .cs-toml, [hidden]')).slice(0, 4)
+          .map(el => `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : ''}`);
+        return { over: d.scrollWidth - d.clientWidth, small, wide, out };
+      });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(500);
+      await page.locator('#cs-cal-live').scrollIntoViewIfNeeded();
+      const phone = await fit();
+      check(phone.over <= 1 && phone.wide.length === 0, `on a 390 px screen nothing in the window is wider than the window (${phone.over} px over${phone.out.length ? '; ' + phone.out.join(', ') : ''}${phone.wide.length ? '; ' + phone.wide.join(', ') : ''})`);
+      check(phone.small.length === 0, `every button and field is at least 24 px both ways${phone.small.length ? ' (' + phone.small.join(', ') + ')' : ''}`);
+      if (shots) await page.screenshot({ path: path.join(shots, 'colour-setup-390-references.png') });
+      await page.setViewportSize({ width: 1366, height: 900 });
+      await page.evaluate(() => DVTheme.set('dark'));
+      await page.waitForTimeout(600);
+      await page.locator('#cs-cal-live').scrollIntoViewIfNeeded();
+      const middle = await page.evaluate(() => { const r = document.querySelector('#colour-setup .dialog-panel').getBoundingClientRect(); return Math.abs((r.left + r.right) / 2 - window.innerWidth / 2); });
+      check(middle <= 2, `the window sits in the middle of the screen (${middle.toFixed(1)} px off)`);
+      const dark = await fit();
+      check(dark.over <= 1 && dark.small.length === 0, `in the dark look the window fits the same way (${dark.over} px over${dark.out.length ? '; ' + dark.out.join(', ') : ''}${dark.small.length ? '; small: ' + dark.small.join(', ') : ''})`);
+      const ink = await page.evaluate(() => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 1;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const rgba = css => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = css; ctx.fillRect(0, 0, 1, 1); const d = ctx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+        const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+        const probe = selector => {
+          const el = document.querySelector(selector);
+          const chain = [];
+          for (let node = el; node; node = node.parentElement) chain.push(node);
+          let base = [0, 0, 0];
+          const body = rgba(getComputedStyle(document.body).backgroundColor);
+          if (body[3] > 0) base = body.slice(0, 3);
+          for (const node of chain.reverse()) {
+            const c = rgba(getComputedStyle(node).backgroundColor);
+            if (c[3] > 0) base = [0, 1, 2].map(i => c[i] * c[3] + base[i] * (1 - c[3]));
+          }
+          const text = rgba(getComputedStyle(el).color);
+          const a = lum(text), b = lum(base);
+          return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        };
+        return Math.min(probe('#cs-next strong'), probe('#cs-cal-live .cs-line'), probe('#cs-cal-meter .cs-line'));
+      });
+      check(ink >= 4.5, `the pointer's words read against their background in the dark look (contrast ${ink.toFixed(1)}:1)`);
+      if (shots) await page.screenshot({ path: path.join(shots, 'colour-setup-1366-references-dark.png') });
+      await page.evaluate(() => DVTheme.set('light'));
+      await page.waitForTimeout(400);
+      await page.unroute('**/api/colorcheck/sensors*');
+      wifiPico.spool('orange');
       await page.locator('#colour-setup-close').click();
 
       /* Confirm Print: the file's colour, the printer's report and the sensor, side by side, and the record of a start
