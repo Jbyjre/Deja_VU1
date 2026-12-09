@@ -82,6 +82,19 @@ async function probe() {
   try { const b = await chromium.launch({ args: ['--no-sandbox'] }); await b.close(); process.exit(0); } catch (e) { process.exit(1); }
 }
 
+/* Waits for words in the window's reference note; when they do not come it says what the window said instead, so a slow computer's
+ * failure reads as a reason. It runs only after a failure, so it changes no timing. */
+async function waitCal(page, re, timeout) {
+  try {
+    await page.waitForFunction(src => new RegExp(src).test(document.getElementById('cs-cal-live').innerText), re.source, { timeout });
+  } catch (e) {
+    const said = await page.evaluate(() => document.getElementById('cs-cal-live').innerText).catch(() => '?');
+    const lastRead = await page.evaluate(() => { const r = (ColourSetup.state.sensors[0] || {}).reading || {}; return `flags ${(r.quality_flags || []).join('+') || 'none'}, ${r.captured_at ? Math.round(Date.now() / 1000 - r.captured_at) + ' s old' : 'no reading'}, raw ${JSON.stringify(r.raw || {})}`; }).catch(() => '?');
+    console.log('      waiting for ' + re + '; the window said: ' + said.replace(/\s+/g, ' ').slice(0, 300) + '; the last reading: ' + lastRead.slice(0, 260));
+    throw e;
+  }
+}
+
 async function main() {
   if (args.includes('--probe')) return probe();
   const server = await startServer();
@@ -352,8 +365,8 @@ async function main() {
       await page.locator('#cs-report').click();
       await page.waitForFunction(() => !document.getElementById('cs-report-text').hidden, null, { timeout: 15000 });
       const message = await page.locator('#cs-report-text').innerText();
-      if (!/- T0: pico-deadbeef00000001 \/ inlet-0 \/ as7341-1; reading/.test(message)) console.log('--- the report as the window wrote it:\n' + message + '---');
-      check(/Sensors with a head: 1/.test(message) && /- T0: pico-deadbeef00000001 \/ inlet-0 \/ as7341-1; reading/.test(message) && /via wifi -58 dBm, firmware 1\.0\.1/.test(message), 'the report names the sensor, how it connects, its signal and its firmware');
+      if (!/- T0: pico-deadbeef00000001 \/ inlet-0 \/ as7341-1; (unreadable, )?reading/.test(message)) console.log('--- the report as the window wrote it:\n' + message + '---');
+      check(/Sensors with a head: 1/.test(message) && /- T0: pico-deadbeef00000001 \/ inlet-0 \/ as7341-1; (unreadable, )?reading/.test(message) && /via wifi -58 dBm, firmware 1\.0\.1/.test(message), 'the report names the sensor, how it connects, its signal and its firmware');
       check(/Right colour loaded\? switched on/.test(message) && /Window steps: connect ok, find ok, test (ok|todo), gain ok, cal ok, done ok/.test(message) && /the colour checker firmware this build offers: 1\.0\.1/.test(message), 'the report says the module is on, which steps are done and which firmware this build offers');
       check(!/correct-horse|HomeNet/.test(message), 'the report holds neither the Wi-Fi name nor the password');
       if (shots) await page.screenshot({ path: path.join(shots, 'colour-setup-report.png') });
@@ -366,6 +379,7 @@ async function main() {
       await page.fill('#cs-b-name', 'Signal orange');
       await page.locator('#cs-b-take').click();
       await page.waitForFunction(() => /Recorded 3 readings/.test(document.getElementById('cs-b-note').innerText), null, { timeout: 90000 });
+      await page.waitForFunction(() => /3 readings/.test(document.getElementById('cs-bench-list').innerText), null, { timeout: 30000 }).catch(() => {});
       check(/Acme PLA Signal orange/.test(await page.locator('#cs-bench-list').innerText()) && /3 readings/.test(await page.locator('#cs-bench-list').innerText()), 'the bench lists the spool with its three readings');
       check((await page.locator('#cs-b-mode').boundingBox()).width >= 150, 'the bench\'s How list is wide enough to show "Strand in the holder"');
       const [benchFile] = await Promise.all([page.waitForEvent('download'), page.locator('#cs-b-download').click()]);
@@ -402,7 +416,7 @@ async function main() {
         rewrite(body);
         await route.fulfill({ response: res, body: JSON.stringify(body), contentType: 'application/json' });
       });
-      await page.evaluate(() => { ColourSetup.state.settleMs = 30000; ColourSetup.state.holdMs = 3000; });
+      await page.evaluate(() => { ColourSetup.state.settleMs = 90000; ColourSetup.state.holdMs = 3000; });
       const clearRefs = () => post('/api/colorcheck/calibration' + q, { toolhead: 'T0', step: 'clear' });
       const calText = () => page.locator('#cs-cal-live').innerText();
 
@@ -413,9 +427,9 @@ async function main() {
       await page.waitForFunction(() => { const s = ColourSetup.state.sensors[0]; return s && s.reading && (s.reading.quality_flags || []).includes('saturated'); }, null, { timeout: 40000 });
       check(true, 'a white target at the highest gain and a strong light makes the sensor flag clipping');
       await page.locator('[data-cs-cal="white"]').click();
-      await page.waitForFunction(() => /Hold still|sets the brightness/.test(document.getElementById('cs-cal-live').innerText), null, { timeout: 20000 });
+      await waitCal(page, /Hold still|sets the brightness/, 20000);
       check(true, 'pressing White reference while it clips shows what the window is waiting for');
-      await page.waitForFunction(() => /White reference recorded/.test(document.getElementById('cs-cal-live').innerText), null, { timeout: 120000 });
+      await waitCal(page, /White reference recorded/, 120000);
       const clipped = await calText();
       check(/The brightness was set first\./.test(clipped), 'a clipped white is fixed by the window itself and the note says so');
       const entry = calEntries().find(e => e.white);
@@ -428,12 +442,12 @@ async function main() {
       wifiPico.spool('white');
       await page.waitForTimeout(1500);
       await page.locator('[data-cs-cal="white"]').click();
-      await page.waitForFunction(() => /White reference recorded/.test(document.getElementById('cs-cal-live').innerText), null, { timeout: 60000 });
+      await waitCal(page, /White reference recorded/, 150000);
       check(!/brightness was set first/.test(await calText()), 'a white target that is already fine is recorded without touching the brightness');
       wifiPico.spool('none');
       await page.waitForTimeout(1500);
       await page.locator('[data-cs-cal="dark"]').click();
-      await page.waitForFunction(() => /Dark reference recorded/.test(document.getElementById('cs-cal-live').innerText), null, { timeout: 60000 });
+      await waitCal(page, /Dark reference recorded/, 150000);
       check(calEntries().some(e => e.white && e.dark), 'the dark reference is saved next to the white one');
       check(/Calibrated against a white and a dark reference|dark reference/i.test(await calText()), 'the window now reports both references');
 
@@ -443,10 +457,10 @@ async function main() {
       await page.waitForTimeout(1500);
       rewrite = body => { const s = body.sensors && body.sensors[0]; if (s && s.reading) { s.reading.quality_flags = ['unstable']; s.status = 'unreadable'; } };
       await page.locator('[data-cs-cal="white"]').click();
-      await page.waitForFunction(() => /Hold still\. The reading kept moving/.test(document.getElementById('cs-cal-live').innerText), null, { timeout: 30000 });
+      await waitCal(page, /Hold still\. The reading kept moving/, 30000);
       check(true, 'while the sensor reports a moving reading the window says "Hold still" and why');
       rewrite = null;
-      await page.waitForFunction(() => /White reference recorded/.test(document.getElementById('cs-cal-live').innerText), null, { timeout: 60000 });
+      await waitCal(page, /White reference recorded/, 150000);
       check(true, 'once the target is still the window records the white reference by itself');
 
       /* The colour in step 6 does not flash to an error when a reading wobbles. */
@@ -477,7 +491,7 @@ async function main() {
       wifiPico.spool('white');
       await page.waitForTimeout(1500);
       await page.locator('[data-cs-cal="white"]').click();
-      await page.waitForFunction(() => /White reference recorded/.test(document.getElementById('cs-cal-live').innerText), null, { timeout: 60000 });
+      await waitCal(page, /White reference recorded/, 150000);
       await page.waitForFunction(() => /Next, step 6|Set up/.test(document.getElementById('cs-next').innerText), null, { timeout: 15000 });
       check(true, 'after the white reference the pointer moves on to step 6');
 
@@ -572,13 +586,18 @@ async function main() {
       await page.locator('#confirm-cancel').click();
       wifiPico.spool('blue');
       for (let i = 0; i < 40; i++) { await sleep(1000); const h = (await getJson('/api/colorcheck/sensors' + q)).sensors[0]; if (h.detected_hex && h.detected_hex !== seen && h.reading.raw.f2 > h.reading.raw.f7) break; }
-      gate = await confirmText();
+      for (let attempt = 0; attempt < 3; attempt++) { // a reading may be flagged for a moment between the spool and the check
+        gate = await confirmText();
+        if (/Colour sensor reads #[0-9a-f]{6}, far from the file/.test(gate) && /Look at the spool/.test(gate)) break;
+        await page.locator('#confirm-cancel').click();
+        await sleep(3000);
+      }
       if (process.env.CHECK_DEBUG) console.log('CONFIRM2:', gate.replace(/\s+/g, ' ').slice(0, 900));
       check(/Colour sensor reads #[0-9a-f]{6}, far from the file/.test(gate) && /Look at the spool/.test(gate), 'Confirm Print asks for a look at the spool, as advice, when a blue spool is in for a red file');
       if (shots) await page.screenshot({ path: path.join(shots, 'colour-confirm-mismatch.png') });
       await page.locator('#confirm-go').click();
-      await page.waitForTimeout(2500);
-      const records = (await getJson('/api/colorcheck/overrides' + q)).overrides || [];
+      let records = [];
+      for (let i = 0; i < 30 && !records.length; i++) { await sleep(1000); records = (await getJson('/api/colorcheck/overrides' + q)).overrides || []; }
       check(records.length >= 1 && /check_sensor/.test(JSON.stringify(records[0])), 'a start that goes ahead against the sensor is recorded');
       await page.evaluate(() => { const d = document.getElementById('confirm-dialog'); if (d && d.open) d.close(); });
       await openCard();

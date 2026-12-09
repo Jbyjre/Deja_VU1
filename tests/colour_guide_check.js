@@ -41,6 +41,7 @@ check(!moving.ok && moving.flag === 'unstable' && !moving.fixable && /steady|sha
 const both = G.judge(reading(65535, ['saturated', 'unstable']), 'white');
 check(both.flag === 'saturated' && !both.fixable, 'clipping and moving together: the brightness is not touched while the target moves');
 check(G.judge(reading(40, ['low_light']), 'dark').ok, 'a dark reference is dim on purpose: low light never stops it');
+check(!G.judge(reading(300, ['unstable']), 'dark').ok && G.judge(reading(300, ['unstable']), 'dark').flag === 'unstable', 'a dark reading that is moving stops, in words, as the server refuses it too');
 const leak = G.judge(reading(65535, ['saturated']), 'dark');
 check(!leak.ok && !leak.fixable && /lid|open space/.test(leak.fix), 'a dark reading that clips is a light leak: the words say close the lid or point at open space');
 check(!G.judge(reading(30000, ['made_up_flag']), 'white').ok && G.judge(reading(30000, ['made_up_flag']), 'white').what.length > 0, 'a flag nobody listed still stops the reading and still has words');
