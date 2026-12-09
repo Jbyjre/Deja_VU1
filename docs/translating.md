@@ -221,8 +221,8 @@ stay in Snapmaker's English).
 **German, 9 December 2026** (no browser: this cloud sandbox has no Chromium, so the checks that open
 the page could not run).
 
-- **The translation:** 7,287 of 7,287 texts, in the informal "du" that matches the friendly English and
-  the Spanish "tú". `python3 tools/i18n.py check`: 7,287 good, 0 refused, 0 stale, for German and for
+- **The translation:** 7,323 of 7,323 texts, in the informal "du" that matches the friendly English and
+  the Spanish "tú". `python3 tools/i18n.py check`: 7,323 good, 0 refused, 0 stale, for German and for
   Spanish. The six screen names are recorded in `tools/translation-glossary.json` (Confirm Print is
   "Druck bestätigen", written in „quotes“ inside a sentence so it reads as a name). Printer words follow
   common German 3D-printing use: Druckbett, Düse, Druckkopf, Referenzfahrt for homing, Filament, Slicer.
@@ -230,7 +230,7 @@ the page could not run).
   choice slot. Before this, a sentence with one of something ("1 setting changed") never matched,
   because a slot had to hold at least one letter: in Spanish too. Running `frontend/i18n.js` in Node
   with the real German and Spanish files: every choice slot gives the right words for each of its
-  English pieces (90 German and 2 Spanish cases). Across 1,351 Spanish and 1,307 German sentences with
+  English pieces (90 German and 2 Spanish cases). Across 1,358 Spanish and 1,314 German sentences with
   pieces, the change alters one result in each: "{0} left" has two translations that differ only in a
   capital letter, and the other one is now chosen.
 - **Fit:** German texts are on average 20% longer than the English and 1.4% longer than the Spanish,
