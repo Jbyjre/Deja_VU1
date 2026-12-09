@@ -148,6 +148,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.20.59 (9 December 2026): Read what the printer said in the console, and find its own buttons by what...
+
+- Read what the printer said in the console, and find its own buttons by what they do
+
 ## 0.20.58 (2 December 2026): See the printer's delay on every screen, and forget every saved key in one press
 
 - See the printer's delay on every screen, and forget every saved key in one press

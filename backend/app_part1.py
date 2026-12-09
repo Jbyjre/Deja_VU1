@@ -150,7 +150,7 @@ _DATA_ROUTES = {
     "/api/printer": (None, lambda q: mock_moonraker.get_printer_state()),
     "/api/printer/job": (None, lambda q: dict(mock_moonraker.get_current_job() or {})),
     "/api/printer/control/capabilities": ("printer_control", lambda q: printer_control.get_capabilities()),
-    "/api/printer/control/console": ("printer_control", lambda q: {"log": printer_control.get_console_log()}),
+    "/api/printer/control/console": ("printer_control", lambda q: {"log": printer_control.get_console_log(80)}),
     # Read on request from the printer itself (printer_extras.py); a simulated printer's answers say "demo".
     "/api/printer/macros": ("printer_control", lambda q: mock_moonraker.printer_reading("macros")),
     "/api/printer/mesh": ("printer_control", lambda q: mock_moonraker.printer_reading("mesh")),

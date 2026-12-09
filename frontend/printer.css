@@ -492,3 +492,16 @@ details.oi-app[open] > summary { border-bottom: 1px solid rgba(0, 0, 0, .06); ma
 .tl-failed { margin: 4px 0; color: var(--bad, #b42318); }
 .tl-printer { margin-top: 14px; padding-top: 12px; border-top: 1px solid color-mix(in oklch, var(--text) 9%, transparent); }
 .tl-printer h3 { margin: 4px 0 6px; font-size: 13px; color: var(--text-dim); }
+
+/* The printer's own buttons, grouped, each with the printer's own description (printer-extras.js groupMacros). */
+.mc-group { margin: 0 0 12px; }
+.mc-group-h { margin: 0 0 6px; font: 600 11px/1.3 var(--font-mono); text-transform: uppercase; letter-spacing: .4px; color: var(--text-dim); }
+.mc-list.mc-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; align-items: stretch; margin-bottom: 8px; }
+.mc-macro { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 2px 8px; height: auto; min-height: 36px; padding: 7px 11px; text-align: left; border-radius: 10px; }
+.mc-macro .mc-name { grid-column: 1; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.mc-macro .mc-desc { grid-column: 1 / -1; font: 12px/1.35 var(--font-sans); text-transform: none; color: var(--text-dim); overflow-wrap: anywhere; }
+.mc-macro .mc-desc:empty { display: none; }
+.mc-macro .mc-risk { grid-column: 2; grid-row: 1; align-self: start; font: 600 11px/1 var(--font-mono); text-transform: none; padding: 3px 6px; border: 1px solid var(--warn-text); border-radius: 999px; color: var(--warn-text); white-space: nowrap; }
+.mc-macro .mc-risk[hidden] { display: none; }
+.mc-list .mc-macro.has-params::after { content: none; }
+.mc-macro.has-params .mc-name::after { content: " …"; }

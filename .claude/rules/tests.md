@@ -80,3 +80,6 @@ paths:
   `tests/test_security_printer.py`: the G-code settings scan (`gcode_tools.FIRMWARE_SETTING`), the Console refusing them from another device, the command limit (**`rate_limit` is off under the runner unless a test
   sets `DEJAVU_RATE_LIMIT=1`; it clears with `rate_limit.reset()`**) and Forget all keys (plants a key of each kind, presses it over HTTP and searches every file in the data folder, hidden `.prev` copies included).
   `tests/test_app_updates.py` also checks `update-origin.json` and `origin()`.
+- Cockpit: `tests/test_link_latency.py` (the delay from pongs and quick questions, `retry_now`, `POST /api/printers/retry`; real WebSocket frames fed to the real reader), `tests/test_linkorb_browser.py` (`node tools/linkorb-check.js`: the
+  orb against the Moonraker stand-in as its own process), `tests/test_console_log.py` (the Console's motion refusal, the log shapes the page reads, the 80-line route) and `tests/test_console_browser.py` (`node tools/console-check.js`:
+  the console and the macro buttons on demo data, the log fed by answering one route). Browser tests skip without Node, Playwright and Chromium.

@@ -15,6 +15,7 @@ import threading
 
 import color_check
 import file_library
+import gcode_tools
 import mock_moonraker
 import print_gate
 import printer_extras
@@ -186,12 +187,37 @@ def home(axes):
     return mock_moonraker.home_axes(cleaned)
 
 
+# What the Console will not send while a print is running or paused: commands that move the head, home or probe it, or change how the
+# print's own moves are read (absolute or relative, the position the printer believes it is at, which head is active). They would drive
+# the head through the print, which is why the buttons refuse the same things (moonraker_client.tune). Heating, fans, speed, flow and
+# pressure advance stay open: tuning is what a running print is for. M112 (emergency stop) is never held back.
+MOTION_COMMANDS = {
+    "G0", "G1", "G2", "G3", "G28", "G29", "G30", "G90", "G91", "G92", "M82", "M83", "M84", "M18",
+    "BED_MESH_CALIBRATE", "QUAD_GANTRY_LEVEL", "Z_TILT_ADJUST", "SCREWS_TILT_CALCULATE", "PROBE", "PROBE_ACCURACY", "PROBE_CALIBRATE",
+    "T0", "T1", "T2", "T3",
+}
+
+
+def motion_refusal(command, state):
+    """Why the Console will not send this command now, in words, or None. `state` is the printer's state (or None when unknown)."""
+    if not state or state.get("state") not in ("printing", "paused"):
+        return None
+    head = gcode_tools.klipper_command(command)[0]
+    if head in MOTION_COMMANDS:
+        return (f"Not while a print is running or paused: {head} would move the head through the print or change how its moves "
+                "are read. Pause or cancel the print first, or use Halt to stop everything")
+    return None
+
+
 def send_gcode(command):
     command = str(command or "").strip()
     if not command:
         raise ValueError("G-code command cannot be empty")
     if len(command) > MAX_GCODE_LENGTH:
         raise ValueError("G-code command is too long")
+    why = motion_refusal(command, mock_moonraker.get_printer_state())
+    if why:
+        raise ValueError(why)
     return mock_moonraker.run_gcode(command)
 
 
