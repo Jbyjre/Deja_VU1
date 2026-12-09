@@ -72,6 +72,13 @@ paths:
   focus ring and not be hidden); run it by hand after changing a screen. A finding is fixed in text.css or the screen's own CSS, never by loosening the audit. `--lang pseudo` (or an installed language) runs the same audit with longer words.
 - GitHub Actions runs the suite on Python 3.8, 3.10, 3.12 and 3.13 (Ubuntu 24.04). Write no
   parenthesised `with (a, b):`; `ruff check --select E701,E702 backend tests tools` must stay clean.
+- **Before every push: `python3 tools/preflight.py`** (stdlib only, under a minute): every tracked `.py` file parses with Python 3.8's grammar, `compileall`
+  (what CI runs first), ruff E701/E702 when ruff is installed, `wrangler.jsonc` keeps its `previews` block and `assets.directory`, `VERSION` matches `frontend/versions.json`.
+  Then the whole suite once for any change to tests, screens or stylesheets. **After the push: `python3 tools/preflight.py --after-push`** lists the check runs
+  for HEAD (Python 3.8, 3.10, 3.12, 3.13 and Cloudflare's "Workers Builds") and exits 1 on a red one. A test that pins a list (the last ten stylesheets in
+  `test_dark_theme.py` and `test_pagebar.py`, load orders) changes in the same commit as the list: 9 December 2026 two new stylesheets went into the page and
+  those two tests, found only by the full suite, would have turned every Python job red. Browser tests skip in CI (Node but no Playwright), so a browser tool's own
+  run is the only proof of it: run its test file before the push.
 - Security: `tests/test_security.py` (the real server: the three access choices, the activity list, headers on every page and their hashes, refused requests, hostile names, limits, a flood of connections,
   zip and XML bombs, planted secrets in answers and backups, the plugin pane's own policy, no inline handler or `eval` in the page's files; it runs `tools/security-audit.py` in a clean process),
   `tests/test_security_browser.py` (`node tools/csp-check.js`: every place and part at 1366 and 390 px under the enforced policy, a plugin pane, two probes) and
