@@ -23,7 +23,7 @@
 
 const Workshop = (() => {
   /* The rest of this closure lives in workshop-part1.js, workshop-part2.js, workshop-part3.js, workshop-part4.js, workshop-part5.js (loaded before this file). */
-  const { fmtHours, isLive, live, printerName, tween, twinFeed, twinFx } = WorkshopPart1;
+  const { fmtHours, isLive, live, printerName, tween, twinAnchor, twinFx, twinPickAt } = WorkshopPart1;
   const { flipbookVideo, loadCamera, morph, stopCamera } = WorkshopPart3;
   const { applyState, loadFiles, loadQueue, openConfirm, openDialog, openDiff, openFile, refreshPrinter } = WorkshopPart4;
   const { closeDialog, init, nudgeLive, onTab, reconnect, refresh, selectPrinter, watchLive } = WorkshopPart5;
@@ -64,7 +64,7 @@ window.addEventListener('dv-section', e => {
     if (e.detail.key === 'camera' || e.detail.key === 'all') loadCamera(); else stopCamera();
   });
 
-return { init, refresh, applyState, refreshPrinter, reconnect, onTab, isLive, selectPrinter, morph, twinFeed, twinFx,
+return { init, refresh, applyState, refreshPrinter, reconnect, onTab, isLive, selectPrinter, morph, twinAnchor, twinFx, twinPickAt,
            openFile, openConfirm, openDiff, loadQueue, loadFiles, printerName, fmtHours, openDialog, closeDialog, tween,
            flipbookVideo };
 })();

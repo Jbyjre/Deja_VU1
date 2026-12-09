@@ -278,7 +278,7 @@ window.Guide = (() => {
       text: 'Each printer has its own page. Its 3D twin moves with the real one, with the camera and the controls beside it. Drag to turn it; click a head for its details.',
       try: 'Show it as a drawing', action: 'twin-drawing' },
     { tab: 'fleet', target: '#fleet-grid', title: 'Every printer at once',
-      text: 'One card per printer: progress, its four colours, temperatures and health. Tick several to pause or preheat them together.' },
+      text: 'One card per printer: its own picture, progress, the spool in each head, temperatures and health. Tick several to pause or preheat them together, or switch to Wall to watch them all.' },
     { tab: 'files', target: '#file-drop', closest: '.card', title: 'From a file to a print',
       text: 'Drop G-code, STL or 3MF files here. Look inside in 3D, slice with your own slicer, and queue it. Every print is checked before it starts.',
       try: () => tourOn() ? null : 'Add the sample files', action: 'samples' },
@@ -307,7 +307,7 @@ window.Guide = (() => {
       { target: '#overview-control', title: 'Quick controls', text: 'Pause, resume and cancel while a print runs; print a file or warm up while the printer waits. A refusal from the printer is shown in words.' },
     ],
     fleet: [
-      { target: '#fleet-grid', title: 'Printer cards', text: 'State, progress, the four heads’ colours, temperatures and health. Drag a file onto a card to queue it there.' },
+      { target: '#fleet-grid', title: 'Printer cards', text: 'One card per printer: its own picture, state, progress, the spool in each head, temperatures and health. Press the picture to open that printer. Drag a file onto a card to queue it there. Wall lays the printers out as pictures.' },
       { target: '#fc-bar', title: 'Command several', text: 'Tick printers, then preheat, pause, resume, home or cancel them together. Each printer’s answer gets its own line.' },
       { target: '#tab-desk', title: 'The farm desk', text: 'Which printer suits a file best, what could print right now, and how long your filament lasts.' },
       { target: '#fleet-registry', title: 'Add your printer', text: 'Find printers looks for U1s on your home network, or type its address. Test first; adding never starts a print. Below: a sandbox of extra pretend printers to practise on.' },

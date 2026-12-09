@@ -244,7 +244,8 @@ function inspectPage() {
   }
   // controls: big enough to hit (WCAG 2.5.8 asks for 24 px), and named for a screen reader
   const controls = [...document.querySelectorAll('a[href], button, input:not([type="hidden"]), select, textarea, [role="button"], [role="tab"], [role="menuitem"], summary')]
-    .filter(c => visible(c) && (!scope || scope.contains(c)) && !c.closest('#intro, .tester-ui, [data-audit-skip]'));
+    // A reading on the twin that lies wholly outside its picture (the twin in a small sheet) is taken out of the tab order and the reading order by twin3d.js, so nobody can reach it.
+    .filter(c => visible(c) && (!scope || scope.contains(c)) && !c.closest('#intro, .tester-ui, [data-audit-skip]') && !c.matches('.t3-tag[aria-hidden="true"][tabindex="-1"]'));
   // How much of a control can be seen: the box above it that clips (overflow hidden or clip) and the window's edge cut it. A box that
   // scrolls (auto, scroll) only defers a control, so it does not count; an absolutely positioned control is clipped only by a positioned box.
   const shareInView = c => {

@@ -218,6 +218,22 @@ AI assistant, which also ran through a paid API key.
   page errors or sideways scrolling; the static demo also passed its browser check.
   [Browser evidence](evidence/colour-sensor-browser.json) and [API contract](colour-sensor-api.md).
 
+### What moves in the 3D twin, and what drives it
+
+Nothing in the picture moves before the printer's own reading says it should. Each moving part, the reading behind it and the test that holds it:
+
+| Moving part | What drives it | Test |
+|---|---|---|
+| Filament dashes along each tube | The working head's extruder speed reading | `tests/test_twin_fx.py` `test_the_working_heads_speed_is_the_printers_own_reading`, `test_dashes_show_only_while_filament_moves` |
+| A spool turning | The filament length that passed, over the spool's radius | `tests/test_twin_fx.py` `test_a_spool_turns_by_the_filament_length_over_its_radius` |
+| A load or an unload of filament | A change in the head's filament sensor | `tests/test_twin_fx.py` `test_a_sensor_change_begins_a_feed`, `test_a_feed_eases_in_runs_and_eases_out` |
+| The belts | The two CoreXY motors, from the head's drawn position | `tests/test_twin_fx.py` `test_the_belts_run_as_the_two_corexy_motors_do` |
+| The chamber light | The cavity LED's own colour | `tests/test_twin_fx.py` `test_the_chamber_light_is_the_leds_own_colour` |
+| The head along a print | The G-code's own timeline, re-synced on each reading | `tests/test_twin_sync.py` `test_one_reading_finds_the_exact_moment`, `test_between_readings_it_keeps_in_step`, `test_a_pause_stops_it` |
+| The head and bed while homing | The motion the printer reports | `tests/test_twin_homing.py` `test_the_bed_does_not_jump_when_home_is_pressed`, `test_the_real_position_takes_over_when_the_endstop_triggers` |
+| The Feed button | Nothing by itself: it sends the command, and the picture waits for the sensor | `tests/test_twin_sure.py` `test_the_feed_button_only_sends_the_command` and `node tools/twin-touch-check.js` (a Feed press with the printer's reading unchanged starts no feed; the old code started one) |
+| The layer the picture shows when a person drags the layer slider | The person's choice, never the printer's: it sends nothing and the printer's own layer goes on | `tests/test_twin_layers.py` `test_the_slider_changes_only_the_picture`, `test_an_earlier_layer_says_where_the_printer_is` and `node tools/twin-layers-check.js` |
+
 ## Slicing engines
 
 Deja Vu1 runs Snapmaker Orca as a separate program: the Slicer's Engine button downloads Snapmaker's own release, or you choose one you installed. Builds run for real:

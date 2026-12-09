@@ -52,7 +52,10 @@ and overdue maintenance at the top.</sub>
   Files are recognised by a fingerprint worked out on your computer; nothing is sent anywhere.
 - **Watch a live 3D twin.** A model of the U1 follows the print: the head on the gantry, the bed
   dropping as layers build, the spools in their colours, and the print itself, drawn from the
-  file's own G-code. One click turns it into an engineering drawing with dimensions.
+  file's own G-code, supports and prime tower included. Press a head, a spool, the bed or the chamber light
+  for its readings and controls, and drag the layer slider to see the print as it stood after any earlier layer.
+  A line under the picture says where it comes from and how old the reading is. One click turns it into an
+  engineering drawing with dimensions.
 - **Slicer.** A screen laid out like Snapmaker Orca, on the U1's own plate: put STL, 3MF and OBJ models on it,
   drag, turn, scale, lay on a face, arrange and orient them, give each model a head T0 to T3, set the four
   heads' layer heights, change any of 118 print settings with a plain-words note beside each, see problems

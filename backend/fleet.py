@@ -338,7 +338,9 @@ def summary_for(printer_id, state=None):
         "nozzle_temperature": head.get("temperature"),
         "bed_temperature": state.get("bed_temperature"),
         "chamber_temperature": state.get("chamber_temperature"),
-        "docks": {th: {"status": d.get("status"), "color": d.get("filament_color_hex")}
+        "docks": {th: {"status": d.get("status"), "color": d.get("filament_color_hex"),
+                       "loaded": d.get("filament_loaded"), "name": d.get("filament_color_name"),
+                       "material": d.get("filament_material")}
                   for th, d in (state.get("toolheads") or {}).items()},
         "alerts": _alerts(state, maint),
         "problem": ({k: state["problem"].get(k) for k in ("code", "level", "level_name", "title", "effect")}
