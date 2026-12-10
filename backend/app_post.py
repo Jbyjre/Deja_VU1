@@ -45,6 +45,7 @@ import pairing
 import plugins
 import model_inbox
 import part_versions
+import mesh_history
 import photo_studio
 import memory
 import orca_import
@@ -69,7 +70,7 @@ import tester_study
 import watch_only
 import wled_bridge
 from app_part1 import (  # noqa: F401
-    PORT, _CONTROL_ACTIONS, _QUEUE_ACTIONS, _loaded_heads, _q, _restart_soon,
+    PORT, _CONTROL_ACTIONS, _QUEUE_ACTIONS, _loaded_heads, _printer_mesh, _q, _restart_soon,
 )
 
 # app.py hands these over right after it defines them (they stay there because they read settings that tests and
@@ -398,6 +399,22 @@ class PostRoutes:
             if module_id == "printer_link":
                 fleet.sync_real_printers()
             return self._send_json({"modules": result})
+
+        if route in ("/api/printer/mesh/keep", "/api/printer/mesh/forget"):
+            # CARE.2: the kept bed meshes. Records only: the printer is read, never written to, so watch-only mode allows it.
+            if self._module_blocked("printer_control"):
+                return None
+            if force_disconnected or (not connected and not self._wants_demo()):
+                return self._send_json({"connected": False, "demo": False}, status=409)
+            body = self._read_json_body()
+            demo = not mock_moonraker.is_real(printer_id)
+            if route.endswith("/forget"):
+                return self._send_json(mesh_history.forget(printer_id, body.get("id"), demo))
+            mesh, why = _printer_mesh()
+            if mesh is None:
+                raise ValueError(why or "The printer has no bed mesh loaded to keep")
+            done = mesh_history.keep(printer_id, mesh, "kept", demo=demo, bed_c=(mock_moonraker.get_printer_state() or {}).get("bed_temperature"))
+            return self._send_json({"new": done["new"], "id": done["entry"]["id"]})
 
         if route in _CONTROL_ACTIONS or route in _QUEUE_ACTIONS:
             is_control = route in _CONTROL_ACTIONS

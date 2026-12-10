@@ -109,3 +109,11 @@ paths:
   `aria-hidden` with `tabindex="-1"`. `anchorOf(id)` and `onDraw(fn)` hand the card the part's place in pixels. `cockpit.js` still opens the twin sheet for a bare press on the picture; a press that only closes a card
   does nothing more; the turntable stops while a card is open, hovered or focused.
 - Check: `node tools/twin-touch-check.js` (`--only phone`, `--shots <folder>`) on demo data at 1366 light, 1366 dark and 390 px.
+
+## The bed mesh on the plate (CARE.2, 10 December 2026)
+
+- `twin.model.setBedMesh(mesh, colour)` (twin3d.js) redraws `tex.plate` from `plateArt(mesh, colour)`; `null` takes it off. `paintMesh` (twin3d-part1.js) draws one pixel a point stretched over the area the printer probed, each point's centre where it was measured (`mesh_min`, `mesh_max`
+  from the printer, 2 px a millimetre, the plate's centre `PLATE_AT` = `bc` in the scene), under the plate's markings, with a dashed outline. Back of the bed is the top of the texture; the first row of `probed_matrix` is the front.
+- **The plate is lit far brighter than its texture** (measured with the case off from above: a texture grey of 40 shows as 174, 0 as about 150, 230 as 251), so `underLight` maps each colour into what can show (`LIT` is the measured table, `SHOWS` the range) and back. If the twin's lighting changes, measure again (grey patches in `plateArt`,
+  a screenshot, the pixel values) and change `LIT`. The twin's tints are paler than the map's; the mesh is only visible with the case see-through or off.
+

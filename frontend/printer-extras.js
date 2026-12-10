@@ -456,5 +456,5 @@ window.PrinterExtras = (() => {
     drawOutputs();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-  return { macroClicked, loadMacros, helpHints, macroDescription, macroTraits, groupMacros, askFirst, get printer() { return printerId; } };
+  return { macroClicked, loadMacros, helpHints, macroDescription, macroTraits, groupMacros, askFirst, meshColour, loadMesh, get printer() { return printerId; } };
 })();

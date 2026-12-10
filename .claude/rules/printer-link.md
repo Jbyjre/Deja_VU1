@@ -112,6 +112,9 @@ its behaviour, never paste it.
   temperatures, feeding) through `mock_moonraker.printer_reading(kind)`. Names follow Snapmaker's
   published U1 config (cavity_fan, cavity_led, e0..e3_filament, AUTO_FEEDING). Pins are shown,
   never switched (on the U1 they are heater switches). Feeding runs `AUTO_FEEDING EXTRUDER=n`.
+- The bed mesh (`printer_extras.mesh_from_status`) reads Klipper's `bed_mesh` object: `profile_name`, `mesh_min`, `mesh_max`, `probed_matrix`, `profiles`. Row 0 of `probed_matrix` is the lowest Y (the front), each row's first value the lowest X (the left), and a higher number
+  is a higher bed (Klipper's bed mesh guide and `bed_mesh.py`); every `BED_MESH_CALIBRATE` saves itself as profile `default` unless `PROFILE=` says otherwise and is active at once. A real U1 gave its mesh to the card on 22 November 2026 (`docs/testing.md`); that the U1's rows
+  run front to back was not checked. Keeping, reading and measuring are in `backend.md` "Bed mesh care". A running probe cannot be cancelled, only Halt (`M112`) and a firmware restart.
 - Printer files (FILES.4, 10 December 2026; `moonraker_files.py` is the `PrinterFiles` mixin of `MoonrakerPrinter`, the helpers are in `printer_extras.py`, the page is Files > On the printer):
   `GET /api/printer/files?limit=` (rows: `path`, `name`, `folder`, `size`, `modified`, `printing`; at most 500; a simulated printer answers `{"files": [], "demo": true}`, no printer
   the exact `{"connected": false, "demo": false}`), `GET /api/printer/files/thumb?path=` (the slicer's picture from the file's metadata, the width nearest 300 px; an empty **204** when
@@ -148,4 +151,4 @@ its behaviour, never paste it.
 `tests/fake_moonraker.py` is a Moonraker stand-in built from Moonraker's source. To check the twin
 against a "real" printer, run it mid-print walking `virtual_sdcard.file_position` and
 `motion_report.live_position` through a real G-code file, add it in Printers and read
-`#twin-sync-text` in Chromium. `DEJAVU_MOONRAKER_LOG=1` prints every exchange.
+`#twin-sync-text` in Chromium. `DEJAVU_MOONRAKER_LOG=1` prints every exchange. The stand-in's `BED_MESH_CALIBRATE` (when a test gives it a `bed_mesh` object through `prepare_fake()`) makes a 5 by 5 mesh with `mesh_runs` counting probes.

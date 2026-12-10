@@ -307,11 +307,19 @@ def demo_macros(listed):
     return {"macros": macros_from_config(config, listed), "demo": True}
 
 
-def demo_mesh(profile):
-    """A gentle, made-up bowl with a tilt, 7 x 7 points: demo data only."""
+def demo_mesh(profile, run=0):
+    """
+    A gentle, made-up bowl with a tilt, 7 x 7 points: demo data only. Each probe (`run`) leans the
+    tilt a little more and moves a small bump, so two kept demo meshes differ the way real ones do.
+    """
     size = 7
+    run = max(0, int(run or 0))
+    lean = 1 + 0.18 * run
+    bump_x, bump_y = (2 * run) % size, (3 * run + 1) % size
     probed = [[round(0.06 * math.cos(math.pi * (x - 3) / 6) * math.cos(math.pi * (y - 3) / 6) - 0.03
-                     + 0.012 * (x - 3) - 0.008 * (y - 3), 4) for x in range(size)] for y in range(size)]
+                     + 0.012 * (x - 3) * lean - 0.008 * (y - 3) * lean
+                     + (0.025 * math.exp(-((x - bump_x) ** 2 + (y - bump_y) ** 2) / 2.0) if run else 0.0), 4)
+               for x in range(size)] for y in range(size)]
     out = mesh_from_status({"profile_name": profile or "", "probed_matrix": probed if profile else None,
                             "mesh_min": [3, 3], "mesh_max": [267, 267], "profiles": {"default": {}}})
     out["demo"] = True
