@@ -2,13 +2,13 @@
  * settings. Split out of the one closure assistant.js was (18 November 2026) so a session reads only the part it
  * needs. Loaded before assistant.js, after assistant-part1.js; it hands its names on through AssistantPart2. Holds:
  * afterDisconnect, applyProposal, build, decorate, demoAdd, demoAsk, demoPaint, demoSay, demoSend, demoStep,
- * demoStop, drawIdeas, feature, goTo, handoff, newChat, openChat, openFile, openForm, paint, poll, refresh,
- * ruleMaker, saveWatch, send, settle, showChat, showConnect, take, toggle, whoMenu, wirePage
+ * demoStop, drawIdeas, feature, goTo, handoff, newChat, openChat, openFile, openForm, openInSlicer, paint, paintPlan, poll, refresh,
+ * ruleMaker, runPlan, showPart, stopPlan, saveWatch, send, settle, showChat, showConnect, take, toggle, whoMenu, wirePage
  */
 const AssistantPart2 = (() => {
   const { FEATURES, I, ICON, KEY, KEY_NOTE, OPENS, PHONE, REDUCED, SPOTS, aiState, closePop, costSoon, demo,
     demoWatch, drawAttached, drawPage, el, glow, greet, head, ideas, isDemo, lists, mark, modelField, modelValue,
-    newId, pickPhoto, planState, proposals, provider, readModels, ready, rowHTML, rows, short, showHistory,
+    newId, pickPhoto, planHTML, planRuns, planState, proposals, provider, readModels, ready, rowHTML, rows, short, showHistory,
     showIdeas, stopPoll, threadId, tile, whoLabel, wireModel } = AssistantPart1;
 
 function build() {
@@ -463,6 +463,7 @@ function paint(messages, busy) {
       if (old) { node.style.animation = 'none'; old.replaceWith(node); } else log.appendChild(node);
       rows.set(m.n, node);
       if (m.proposal) proposals.set(m.n, m.proposal);
+      if (m.card && m.card.part && m.n > aiState.autoFrom && window.Parts && Parts.onScreen()) Parts.show(m.card.part, m.card.version);
       if (m.handoff && m.status === 'done' && m.n > aiState.autoFrom && !node.dataset.ran) {
         node.dataset.ran = '1';
         handoff(m.handoff, node);
@@ -509,6 +510,51 @@ function goTo(place, spot) {
     }, 280);
   }
 
+  /* A Slicer plan's button (CREATE.2): the steps run in this browser, in the Slicer, and each one marks itself on the card as it goes. */
+function paintPlan(n) {
+    const m = proposals.get(n), old = document.querySelector(`.ai-plan[data-plan="${n}"]`);
+    if (!m || !old) return;
+    const holder = document.createElement('div');
+    holder.innerHTML = planHTML({ n, proposal: m });
+    old.replaceWith(holder.firstElementChild);
+  }
+
+async function runPlan(n) {
+    const p = proposals.get(n), run = planRuns.get(n);
+    if (!p || !Array.isArray(p.steps) || !p.steps.length || (run && run.state === 'running')) return;
+    if (!window.SlicerPlan) { toast('The Slicer is not available on this page.', 'warn'); return; }
+    const mine = { state: 'running', marks: [], said: '', failedAt: -1, stop: false };
+    planRuns.set(n, mine);
+    paintPlan(n);
+    if (PHONE.matches && aiState.open) toggle(false);              // on a phone the chat covers the Slicer: close it, the Slicer shows what happens
+    const done = await SlicerPlan.run(p.steps, {
+      stopped: () => mine.stop,
+      step: (i, state, said) => { mine.marks[i] = state; if (state === 'failed') mine.said = said; paintPlan(n); }
+    });
+    mine.state = done.ok ? 'done' : 'failed';
+    mine.said = done.said;
+    mine.failedAt = done.failedAt;
+    paintPlan(n);
+    if (PHONE.matches) toast(done.ok ? done.said || 'The plan is done.' : done.said, done.ok ? 'ok' : 'warn', 8000);
+  }
+
+function stopPlan(n) {
+    const run = planRuns.get(n);
+    if (run && run.state === 'running') run.stop = true;
+  }
+
+/* A made part's card: its version in the Parts card on the AI screen, or the model on the Slicer's plate. */
+function showPart(spec) {
+    const [id, n] = String(spec).split(':');
+    if (window.Parts) Parts.show(id, +n);
+    goTo('ai', '#ai-parts');
+  }
+
+function openInSlicer(name) {
+    if (PHONE.matches && aiState.open) toggle(false);
+    if (window.Slicer) Slicer.open(name);
+  }
+
   /* Open a file: Files first (the file panel lives there), then the file itself. */
 function openFile(name) {
     goTo('files');
@@ -544,7 +590,12 @@ async function poll(first) {
     }
   }
 
-  /* Your message shows the moment you send it; the server's copy takes its place when it arrives. */
+  /* What a message is sent with when none was given: the part the Parts card shows, so "make it taller" means that one. */
+function onScreenContext() {
+    return [window.Parts && Parts.context && Parts.context(), window.SlicerPlan && SlicerPlan.context()].filter(Boolean).join(' ');
+  }
+
+/* Your message shows the moment you send it; the server's copy takes its place when it arrives. */
 async function send(text, context, picture) {
     text = String(text || '').trim();
     const pic = picture || (aiState.photo && aiState.photo.data) || null;
@@ -563,7 +614,7 @@ async function send(text, context, picture) {
     const log = el.body.querySelector('#ai-log');
     log.scrollTop = log.scrollHeight;
     aiState.autoFrom = Math.min(aiState.autoFrom, aiState.seen);
-    const res = await postJSON(api('/api/assistant/chat'), { thread: threadId(), text, context, picture: pic || undefined });
+    const res = await postJSON(api('/api/assistant/chat'), { thread: threadId(), text, context: context || onScreenContext() || undefined, picture: pic || undefined });
     if (!res.ok) {
       const pending = log.querySelector('.ai-msg.is-user.is-sending');
       if (pending) pending.remove();
@@ -862,6 +913,6 @@ async function demoSend(text) {
     demoPaint(false); drawIdeas();
   }
 function demoStop() { if (demo.wait) { demo.wait.m.status = 'declined'; demo.wait = null; } demoPaint(false); }
-  return { applyProposal, build, decorate, demoPaint, demoSay, drawIdeas, goTo, openChat, openFile, poll, refresh,
-    send, toggle, wirePage };
+  return { applyProposal, build, decorate, demoPaint, demoSay, drawIdeas, goTo, openChat, openFile, openInSlicer, paintPlan, poll, refresh,
+    runPlan, send, showPart, stopPlan, toggle, wirePage };
 })();

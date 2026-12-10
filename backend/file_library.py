@@ -124,6 +124,30 @@ def exists(name):
         return False
 
 
+def stamp(name):
+    """(size in bytes, modified time) of a library file, or None when it is not there. Cheap: no reading."""
+    try:
+        st = os.stat(_path(name))
+    except (OSError, ValueError):
+        return None
+    return {"size": st.st_size, "mtime": st.st_mtime_ns}
+
+
+def free_name(name):
+    """`name` if no library file has it, else the same name with -2, -3 ... before the extension (never replaces)."""
+    name = clean_name(name)
+    if not exists(name):
+        return name
+    stem, ext = os.path.splitext(name)
+    n = 2
+    while True:
+        tail = f"-{n}{ext}"
+        candidate = clean_name(stem[:120 - len(tail)] + tail)
+        if not exists(candidate):
+            return candidate
+        n += 1
+
+
 def read_bytes(name):
     path = _path(name)
     if not os.path.isfile(path):

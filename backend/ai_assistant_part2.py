@@ -39,7 +39,7 @@ _GATES = {"explain_error": "error_help", "queue": "print_queue", "queue_add": "p
           "queue_tidy": "print_queue", "maintenance": "maintenance", "care_done": "maintenance", "care_snooze": "maintenance",
           "filament": "filament_inventory", "filament_check": "filament_inventory", "spool_add": "filament_inventory",
           "spool_weight": "filament_inventory", "print_settings": "auto_print", "suggest_settings": "auto_print",
-          "slice": "auto_print", "slice_status": "auto_print", "slicer_profiles": "auto_print",
+          "slice": "auto_print", "slice_status": "auto_print", "slicer_profiles": "auto_print", "slicer_plan": "auto_print",
           "costs": "cost_calculator", "look": "camera", "automations": "automations", "automation_add": "automations",
           "automation_toggle": "automations", "automation_remove": "automations", "print_watch": "camera", "timelapses": "timelapse", "timelapse_keep": "timelapse"}
 
@@ -209,7 +209,15 @@ def _card(name, args, result):
                                                 "grams": f.get("filament_grams"), "layers": f.get("layers")}
                                                for f in result["files"][:3]]}
         if result.get("saved_as"):
-            return {"kind": "model", "file": result["saved_as"], "size": result.get("size_mm") or result.get("size")}
+            card = {"kind": "model", "file": result["saved_as"], "size": result.get("size_mm") or result.get("size")}
+            if result.get("part"):
+                card["part"] = result["part"].get("part")
+                card["part_name"] = result["part"].get("part_name")
+                card["version"] = result["part"].get("version")
+            check = result.get("check") or {}
+            if check:
+                card["check"] = {k: check.get(k) for k in ("volume_cm3", "weight_g", "material", "watertight", "pieces", "verdict")}
+            return card
         if name == "filament" and isinstance(result.get("spools", result), list):
             spools = result.get("spools", result) if isinstance(result, dict) else result
             return {"kind": "spools", "spools": [{"name": f"{s.get('material', '')} {s.get('color_name', '')}".strip(),

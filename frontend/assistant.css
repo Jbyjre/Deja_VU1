@@ -193,6 +193,17 @@ html.ai-open .ai-launch { opacity: 0; pointer-events: none; }
 .ai-proposal th small { display: block; font: 500 10.5px/1.3 var(--font-sans); color: var(--text-faint); }
 .ai-proposal td { text-align: right; font-family: var(--font-mono); color: var(--accent-text); white-space: nowrap; }
 
+/* A plan for the Slicer: its steps, each marked as it is done (slicer-plan.js). */
+.ai-plan-steps { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ai-plan-steps li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; align-items: baseline; font: 600 12.5px/1.4 var(--font-sans); color: var(--text); }
+.ai-plan-steps li.is-wait { color: var(--text-dim); }
+.ai-plan-mark { font: 700 12px/1.4 var(--font-mono); text-align: center; color: var(--text-faint); }
+.ai-plan-steps li.is-doing .ai-plan-mark { color: var(--accent-text); }
+.ai-plan-steps li.is-done .ai-plan-mark { color: var(--ok-text); }
+.ai-plan-steps li.is-failed .ai-plan-mark, .ai-plan-steps li.is-failed small { color: var(--bad-text); }
+.ai-plan-text { min-width: 0; overflow-wrap: anywhere; }
+.ai-plan-text small { display: block; margin-top: 2px; font: 500 12px/1.4 var(--font-sans); }
+
 /* A shortcut in a card's heading. It exists only while an AI is connected. */
 .ai-ask { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; margin-left: auto; padding: 4px 11px 4px 8px; border-radius: 999px; cursor: pointer; font: 600 12px/1 var(--font-sans); color: var(--text-dim); background: color-mix(in oklch, var(--accent) 9%, transparent); border: 1px solid color-mix(in oklch, var(--accent) 32%, transparent); animation: ai-in .3s ease both; }
 .ai-ask svg { width: 14px; height: 14px; fill: none; stroke: var(--accent-text); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }

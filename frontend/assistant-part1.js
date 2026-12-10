@@ -5,7 +5,7 @@
  * SPOTS, SPOT_NAME, STATE_WORD, STATUS, aiState, brief, cardHTML, closePop, connectedPage, costCard, costSoon,
  * costText, count, deleteChat, demo, demoWatch, dollars, drawAttached, drawCost, drawPage, el, gauge, glow, greet,
  * head, hours, ideas, introPage, isDemo, limitsText, lists, live_, mark, modelField, modelValue, modesHTML, newId,
- * now, num, paysPerMessage, pickPhoto, planState, proposalHTML, proposals, provider, readModels, ready, rich,
+ * now, num, paysPerMessage, pickPhoto, planHTML, planRuns, planState, proposalHTML, proposals, provider, readModels, ready, rich,
  * rowHTML, rows, short, showHistory, showIdeas, shrink, stopPoll, svg, threadId, tile, watchCard, whoLabel,
  * wireModel, words
  */
@@ -290,8 +290,28 @@ const STATUS = { running: 'Working', waiting: 'Needs your yes', done: 'Done', re
 const PLACE = { printers: 'All printers', printer: 'the Printer screen', files: 'the file Library', slice: 'the Slicer', queue: 'the queue', filament: 'Filament', maintenance: 'Maintenance', settings: 'Settings', automations: 'Automations', overview: 'Overview', ai: 'the AI screen', prefs: 'Settings › Look & layout', desk: 'the Farm screen', layers: 'Layer heights', studio: 'Photo studio', sandbox: 'the practice printers', games: 'Games', models: 'Models', readings: 'the printer\u2019s readings', camera: 'the camera and time-lapses', history: 'the printer\u2019s history' };
 const SPOT_NAME = { '#twin-card': 'the digital twin', '#pp-camera-card': 'the camera', '#pp-move': 'the move pad', '#pp-heaters': 'temperatures', '#pp-console': 'the console', '#timelapse-card': 'time-lapses', '#pp-mesh': 'the bed mesh', '#tab-filament': 'Filament', '#logbook': 'the logbook', '#tab-autoprint': 'Slice' };
 
+/* A Slicer plan (CREATE.2): what each step did so far is kept here by message number, so drawing the row again never loses it. */
+const planRuns = new Map();
+const PLAN_MARK = { wait: '○', doing: '…', done: '✓', failed: '✕' };
+const PLAN_STATE = { wait: 'Waiting', doing: 'Working on it', done: 'Done', failed: 'Did not work' };
+function planHTML(m) {
+    const p = m.proposal, run = planRuns.get(m.n) || { state: 'idle', marks: [], said: '', failedAt: -1 };
+    const steps = p.steps || [];
+    const sends = steps.find(s => s.do === 'send');
+    const button = run.state === 'running' ? `<button class="btn" type="button" data-plan-stop="${m.n}">Stop</button>`
+      : `<button class="btn primary" type="button" data-plan-run="${m.n}">${run.state === 'done' ? 'Run it again' : run.state === 'failed' ? 'Try again' : 'Run this in the Slicer'}</button>`;
+    const note = run.state === 'running' ? 'Working in the Slicer. Stop ends it after the step in progress.'
+      : run.state === 'done' ? (run.said || 'All steps are done.')
+      : run.state === 'failed' ? 'It stopped at the step marked. Nothing after it ran.'
+      : `Nothing changes until you press this. Ctrl Z in the Slicer undoes plate changes.${sends ? (sends.to === 'queue' ? ' The G-code goes into the print queue; nothing starts by itself.' : ' It stops at Confirm Print: only your tap there starts a print.') : ''}`;
+    return `<div class="ai-proposal ai-plan" data-plan="${m.n}">${p.why ? `<p>${esc(p.why)}</p>` : ''}
+      <ol class="ai-plan-steps">${steps.map((s, i) => { const st = run.marks[i] || 'wait'; return `<li class="is-${st}"><span class="ai-plan-mark" aria-hidden="true">${PLAN_MARK[st]}</span><span class="ai-plan-text">${esc(s.words)}${st === 'failed' && run.said ? `<small>${esc(run.said)}</small>` : ''}</span><span class="sr-only">${esc(PLAN_STATE[st])}</span></li>`; }).join('')}</ol>
+      <div class="ai-approve">${button}</div><p class="ai-step-detail" role="status">${esc(note)}</p></div>`;
+  }
+
 function proposalHTML(m) {
     const p = m.proposal;
+    if (p.kind === 'slicer') return planHTML(m);
     return `<div class="ai-proposal">${p.why ? `<p>${esc(p.why)}</p>` : ''}
       <table><tbody>${(p.changes || []).map(c => `<tr><th scope="row">${esc(c.label)}<small>${esc(c.group)}</small></th><td>${esc(c.value)}${c.unit && !String(c.value).endsWith('%') ? ' ' + esc(c.unit) : ''}</td></tr>`).join('')}</tbody></table>
       <div class="ai-approve"><button class="btn primary" type="button" data-apply="${m.n}">Put these in the profile editor</button></div>
@@ -327,9 +347,11 @@ function cardHTML(m) {
     }
     if (c.kind === 'model') {
       const size = Array.isArray(c.size) ? c.size.map(v => num(v, v < 10 ? 1 : 0)).join(' × ') + ' mm' : '';
+      const ck = c.check || null;
+      const facts = ck ? `<p class="ai-card-check">${c.part_name ? `${esc(c.part_name)}, version ${num(c.version)}. ` : ''}${ck.watertight === true ? '<b>Closed shell.</b>' : ck.watertight === false ? '<b class="is-warn">Not closed.</b>' : ''}${typeof ck.weight_g === 'number' ? ` ${num(ck.weight_g, 1)} g if solid.` : ''}${ck.verdict && ck.watertight !== true ? ` ${esc(ck.verdict)}` : ''}</p>` : '';
       return `<div class="ai-card ai-card-model"><img class="ai-thumb" alt="" loading="lazy" src="${esc(api('/api/files/thumb?name=' + encodeURIComponent(c.file)))}" data-hide-on-error>
-        <div><p class="ai-card-h"><b>${esc(c.file)}</b></p>${size ? `<p class="ai-card-sub">${esc(size)}</p>` : ''}
-        <div class="ai-approve"><button class="btn primary small" type="button" data-file="${esc(c.file)}">Open it</button><button class="btn small" type="button" data-say="${esc(`Slice ${c.file} with my default profile.`)}">Slice it</button></div></div></div>`;
+        <div><p class="ai-card-h"><b>${esc(c.file)}</b></p>${size ? `<p class="ai-card-sub">${esc(size)}</p>` : ''}${facts}
+        <div class="ai-approve"><button class="btn primary small" type="button" data-file="${esc(c.file)}">Open it</button>${c.part ? `<button class="btn small" type="button" data-parts="${esc(c.part)}:${num(c.version)}">See it in 3D</button>` : ''}<button class="btn small" type="button" data-slicer="${esc(c.file)}">Open in Slicer</button><button class="btn small" type="button" data-say="${esc(`Slice ${c.file} with my default profile.`)}">Slice it</button></div></div></div>`;
     }
     if (c.kind === 'spools') {
       return `<div class="ai-card"><ul class="ai-swatches">${(c.spools || []).map(s => `<li><i style="background:${esc(s.hex || '#bbb')}"></i><span>${esc(s.name || 'Spool')}</span><small>${s.grams == null ? 'weight unknown' : num(s.grams) + ' g'}</small></li>`).join('') || '<li><span>No spools on the shelf yet</span></li>'}</ul>
@@ -482,6 +504,8 @@ function drawPage() {
     host.innerHTML = ready() ? connectedPage() : introPage();
     const slot = host.querySelector('#ai-watch-cam');
     if (slot) { slot.append(watchCamHost()); if (window.PrinterPage && PrinterPage.syncCams) PrinterPage.syncCams(); }
+    const partsSlot = host.querySelector('#ai-parts-slot');
+    if (partsSlot && window.Parts) Parts.attach(partsSlot);       // one card kept between drawings, like the camera
     keepOpen.forEach(id => { const d = host.querySelector('#' + id); if (d) d.open = true; });
     typed.forEach(([id, v]) => { const t = host.querySelector('#' + id); if (t) t.value = v; });
     if (focus) { const f = host.querySelector('#' + focus); if (f) f.focus({ preventScroll: true }); }
@@ -503,6 +527,7 @@ function introPage() {
 function connectedPage() {
     const c = now();
     return `${watchCard()}
+      <div id="ai-parts-slot"></div>
       <section class="ai-features" aria-label="More AI features">${FEATURES.map(f => `
         <article class="card liquid-glass ai-feature" id="ai-f-${f.id}"><div class="ai-feature-h"><span class="ai-feature-icon" aria-hidden="true">${I[f.icon]}</span><h2>${esc(f.title)}</h2></div>
           <p>${esc(f.text)}</p>
@@ -683,6 +708,6 @@ const SPOTS = [
 const demo = { log: [], n: 0, wait: null };
   return { FEATURES, I, ICON, KEY, KEY_NOTE, OPENS, PHONE, REDUCED, SPOTS, aiState, closePop, costSoon, deleteChat,
     demo, demoWatch, drawAttached, drawPage, el, glow, greet, head, ideas, isDemo, lists, mark, modelField,
-    modelValue, newId, pickPhoto, planState, proposals, provider, readModels, ready, rowHTML, rows, short,
+    modelValue, newId, pickPhoto, planHTML, planRuns, planState, proposals, provider, readModels, ready, rowHTML, rows, short,
     showHistory, showIdeas, shrink, stopPoll, threadId, tile, whoLabel, wireModel };
 })();

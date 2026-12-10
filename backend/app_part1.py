@@ -21,6 +21,7 @@ import comparison
 import cost_calculator
 import plugins
 import model_inbox
+import part_versions
 import desktop
 import discovery
 import engine_installer
@@ -217,6 +218,7 @@ _APP_ROUTES = {
     "/api/remote": (None, lambda q: remote.status(PORT)),
     "/api/assistant": ("ai_assistant", lambda q: ai_assistant.status()),
     "/api/assistant/chats": ("ai_assistant", lambda q: ai_assistant.chats()),
+    "/api/parts": ("ai_assistant", lambda q: part_versions.listing()),
     "/api/assistant/thread": ("ai_assistant", lambda q: ai_assistant.view(_q(q, "id", "online-demo"), _q(q, "since", "0"))),
     "/api/app/watch-only": (None, lambda q: watch_only.status()),
     "/api/app/info": (None, lambda q: {**app_updates.status(), "watch_only": watch_only.status(), "server_pid": os.getpid(), "phone_address": discovery.home_address(), "port": PORT, "desktop": desktop.settings(), "idle_stop": idle_stop.status(),

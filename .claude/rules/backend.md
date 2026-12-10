@@ -199,8 +199,8 @@ slicing and launcher files have their own notes in this folder.
   pictures and clips only from the wiki's own host, YouTube by id), `error_guides.py` reads a guide on request (only a slug the table lists, same-host
   redirects, 3 MB cap, kept 14 days in `<data>/error_guides/`, 30 s before a retry), `printer_problems.py` is the one shape for a printer's problems.
 - Module `error_help` (core) gates `/api/errors/reference|search|code|guide` and `/api/printer/problems` (current problems, the incident timeline from
-  the logbook, the printer's messages). The assistant's `explain_error` tool is gated by it; the instructions have a 12,300-character cap
-  (`test_the_instructions_tell_it_to_act...`), raised from 12,000 for that tool.
+  the logbook, the printer's messages). The assistant's `explain_error` tool is gated by it; the instructions have a 13,000-character cap
+  (`test_the_instructions_tell_it_to_act...`), raised from 12,000 for that tool and from 12,300 on 10 December 2026 for the parts and plan tools.
 - `fleet.summary_for` rows carry `problem`; `logbook` entries carry `incident`. Tester mode records `printer` events with `ev` `problem`.
 - The guides are Snapmaker's text: keep them out of the repository and out of the online demo's recording (`/api/errors/guide` is in `NOT_RECORDED`).
 
@@ -320,6 +320,15 @@ slicing and launcher files have their own notes in this folder.
   `_check_allowed` applies module switches, watch-only and the restart hold. Conversations are saved
   to `<data>/ai_chats/<id>.json` (pictures left out, newest 80 kept) and reload after a restart; a turn
   runs on its own thread inside `selection_only(printer)`. `chat()` takes an attached photo (`_picture`).
+- **Parts and the Slicer plan (CREATE, 10 December 2026; `part_check.py`, `part_versions.py`, `assistant_create.py`).** `part_check.measure` reads a model's triangles once (corners welded within a micron) and gives size, exact volume,
+  weight if solid (volume times the density of the material; named a ceiling, because a print uses less) and whether the shell is closed (every edge shared by two triangles that agree which way is out; gaps, flipped faces and pieces are counted).
+  Above `MAX_FULL_CHECK` (450,000 triangles) only size, volume and weight are worked out; a file over `MAX_CHECK_BYTES` (30 MB) is not read. `part_versions` keeps `<data>/parts.json`: a part is a name and versions, each a library file with what was measured
+  on it. `_save_model`, `_edit_model`, `_make_shape`, `_build` and `_cut_holes` (ai_assistant parts 1 to 3) record the next version; a library model that is not yet a part starts one (STL, 3MF and OBJ). **Nothing here deletes or replaces a file**
+  (`file_library.free_name` picks a free name; Forget removes the record only), and a version whose file was edited or deleted since says so instead of showing old figures. The model card carries `part`, `part_name`, `version` and `check`.
+  Tools `parts` and `part_check` (level read) and `part_use` (safe) put it in words; `slicer_plan` is a `proposal` gated by `auto_print` that returns `{proposal: 'slicer', changes, why, steps}` and **starts nothing**: steps use the key `do`
+  (`add` a file or part with 1 to 20 copies, `clear`, `arrange`, `orient`, `set` checked by `process_settings`, `slice`, `send` to `confirm` or `queue`, which needs an earlier slice and ends the plan), at most 24, each with its own `words`, and a refusal
+  begins `Step N:`. Routes: `GET /api/parts`; `POST /api/parts/start|use|recheck|rename|forget` (records only; in the online demo's recording). The plan is carried out in the owner's browser (`slicer-plan.js`, `frontend.md`).
+  Tests: `tests/test_part_check.py`, `tests/test_part_versions.py` (the plan's rules too), `tests/test_parts_api.py`.
 - `ai_signin.py`: Sign in with ChatGPT for open-source apps (developers.openai.com/siwc: register with
   `dynamic_agent_client`, PKCE, a loopback listener on 127.0.0.1:1455 or a pasted address, the ID token
   checked against OpenAI's keys with a standard-library RS256 check, tokens in `ai_vault`, refreshed
