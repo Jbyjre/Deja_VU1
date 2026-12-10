@@ -152,6 +152,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.20.62 (10 December 2026): Files shows what is on the printer: rename, delete, download and print it
+
+- Files shows what is on the printer: rename, delete, download and print it
+
 ## 0.20.61 (10 December 2026): Print one object at a time in an order you set, and make calibration towers...
 
 - Print one object at a time in an order you set, and make calibration towers in the Slicer (#150)
