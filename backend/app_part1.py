@@ -4,7 +4,7 @@ answers) on 19 November 2026, so a session reads only the part it needs. app.py 
 `app.<name>` works as before. Holds: DejaVuServer, LIVE_FPS, LIVE_SECONDS, MAX_UPLOAD, PORT, PORT_IN_USE,
 WRITE_GRACE, _APP_ROUTES, _CONTROL_ACTIONS, _DATA_ROUTES, _FARM_ROUTES, _Gone, _LOCAL_SUFFIXES, _QUEUE_ACTIONS,
 _chamber, _close_down, _colour_plan, _confirm_print, _demo, _fleet_rows, _host_name, _live_snapshot,
-_loaded_heads, _mesh_history, _print_phone_qr, _printer_mesh, _q, _restart_soon, _tester_study, module_routes.
+_head_wear, _loaded_heads, _mesh_history, _print_phone_qr, _printer_mesh, _q, _restart_soon, _tester_study, module_routes.
 """
 
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -22,6 +22,7 @@ import cost_calculator
 import plugins
 import model_inbox
 import part_versions
+import head_wear
 import mesh_history
 import mesh_measure
 import desktop
@@ -123,7 +124,7 @@ def _fleet_rows(include_demo):
 # Routes about the whole farm rather than one printer: they have figures to
 # show whenever any real printer is connected (or demo data is on), even if
 # the printer a request defaults to is the one that's down.
-_FARM_ROUTES = {"/api/fleet", "/api/fleet/history", "/api/fleet/queues"}
+_FARM_ROUTES = {"/api/fleet", "/api/fleet/history", "/api/fleet/queues", "/api/fleet/heads"}
 
 
 def _live_snapshot():
@@ -155,6 +156,12 @@ def _printer_mesh():
     return None, (reading.get("none") if isinstance(reading, dict) else None)
 
 
+def _head_wear():
+    """Each toolhead's counters, hours and care records for the selected printer (CARE.1)."""
+    printer_id = mock_moonraker.selected_printer_id()
+    return head_wear.status(printer_id, not mock_moonraker.is_real(printer_id))
+
+
 def _mesh_history(layer):
     """The kept meshes of the selected printer with how they compare and what to do (CARE.2)."""
     printer_id = mock_moonraker.selected_printer_id()
@@ -178,6 +185,7 @@ _DATA_ROUTES = {
     # Read on request from the printer itself (printer_extras.py); a simulated printer's answers say "demo".
     "/api/printer/macros": ("printer_control", lambda q: mock_moonraker.printer_reading("macros")),
     "/api/printer/mesh": ("printer_control", lambda q: mock_moonraker.printer_reading("mesh")),
+    "/api/printer/heads": ("maintenance", lambda q: _head_wear()),
     "/api/printer/mesh/history": ("printer_control", lambda q: _mesh_history(_q(q, "layer", ""))),
     "/api/printer/mesh/measure": ("printer_control", lambda q: mesh_measure.status()),
     "/api/printer/endstops": ("printer_control", lambda q: mock_moonraker.printer_reading("endstops")),
@@ -199,6 +207,7 @@ _DATA_ROUTES = {
     "/api/live/snapshot": (None, lambda q: _live_snapshot()),
     "/api/live/events": (None, lambda q: {"events": live_feed.events_since(int(_q(q, "since", "0")))}),
     "/api/fleet": ("fleet", lambda q: _fleet_rows(_demo(q))),
+    "/api/fleet/heads": ("maintenance", lambda q: head_wear.across(fleet.visible_ids(_demo(q)))),
     "/api/fleet/history": ("fleet_command", lambda q: fleet.history(_q(q, "days", "30"), _q(q, "bucket", "day"),
                                                                     include_demo=_demo(q))),
     "/api/fleet/queues": ("fleet_command", lambda q: fleet.queues(_demo(q)) if modules.is_enabled("print_queue")

@@ -45,6 +45,7 @@ import pairing
 import plugins
 import model_inbox
 import part_versions
+import head_wear
 import mesh_history
 import photo_studio
 import memory
@@ -399,6 +400,20 @@ class PostRoutes:
             if module_id == "printer_link":
                 fleet.sync_real_printers()
             return self._send_json({"modules": result})
+
+        if route in ("/api/printer/heads/done", "/api/printer/heads/limit"):
+            # CARE.1: records of care done to a toolhead and your own tool change limit. Records only: the printer is read, never
+            # written to, so watch-only mode allows them.
+            if self._module_blocked("maintenance"):
+                return None
+            if force_disconnected or (not connected and not self._wants_demo()):
+                return self._send_json({"connected": False, "demo": False}, status=409)
+            body = self._read_json_body()
+            demo = not mock_moonraker.is_real(printer_id)
+            if route.endswith("/limit"):
+                return self._send_json(head_wear.set_limit(printer_id, demo, body.get("limit")))
+            head_wear.mark_done(printer_id, demo, body.get("head"), body.get("task"), on=body.get("on"))
+            return self._send_json(head_wear.status(printer_id, demo))
 
         if route in ("/api/printer/mesh/keep", "/api/printer/mesh/forget"):
             # CARE.2: the kept bed meshes. Records only: the printer is read, never written to, so watch-only mode allows it.
