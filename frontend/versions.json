@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.64",
+      "date": "2026-12-10",
+      "name": "Measure the bed mesh, keep it with its date and compare it with the last one...",
+      "published": true,
+      "summary": "Measure the bed mesh, keep it with its date and compare it with the last one (#153).",
+      "changes": [
+        "Measure the bed mesh, keep it with its date and compare it with the last one (#153)"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.63",
       "date": "2026-12-10",
       "name": "Keep every version of the parts the assistant makes, and let it set up the...",
