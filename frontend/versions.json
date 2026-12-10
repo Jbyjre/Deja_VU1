@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.62",
+      "date": "2026-12-10",
+      "name": "Files shows what is on the printer: rename, delete, download and print it",
+      "published": true,
+      "summary": "Files shows what is on the printer: rename, delete, download and print it.",
+      "changes": [
+        "Files shows what is on the printer: rename, delete, download and print it"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.61",
       "date": "2026-12-10",
       "name": "Print one object at a time in an order you set, and make calibration towers...",
