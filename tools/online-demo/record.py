@@ -44,7 +44,7 @@ LARGE = 150_000        # answers bigger than this (bytes of JSON) get their own 
 # recorded as a timeline, files and thumbnails as files, and the rest are
 # streams, downloads or images the demo can't use.
 TIMELINE = {"/api/live/snapshot", "/api/live/events", "/api/fleet"}
-NOT_RECORDED = {"/api/files/raw", "/api/files/thumb", "/api/projects/thumb", "/api/files/lines", "/api/camera/stream", "/api/camera/live",
+NOT_RECORDED = {"/api/files/raw", "/api/files/thumb", "/api/projects/thumb", "/api/printer/files/thumb", "/api/printer/files/download", "/api/files/lines", "/api/camera/stream", "/api/camera/live",
                 "/api/backup", "/api/timelapse/frame", "/api/live",
                 "/api/camera/snapshot", "/api/app/info", "/api/remote", "/api/timelapse/video",
                 "/api/timelapse/printer-video", "/api/assistant/watch/picture",
@@ -75,7 +75,9 @@ PER_PRINT = ("/api/prints/replay", "/api/prints/replay/layers")
 IGNORED = {"demo", "since", "v", "t", "_", "device"}
 # Routes the dashboard asks with set parameters, and each set it uses.
 VARIANTS = {"/api/fleet/history": [{"days": 7, "bucket": "day"}, {"days": 30, "bucket": "day"},
-                                   {"days": 90, "bucket": "week"}]}
+                                   {"days": 90, "bucket": "week"}],
+            # Files > On the printer asks for the whole list; the Printer page asks without a limit.
+            "/api/printer/files": [{}, {"limit": 500}]}
 
 
 # The error code lookups the public demo can answer: a few searches and each code they list. The guides themselves are not

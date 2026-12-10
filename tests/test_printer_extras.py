@@ -285,6 +285,16 @@ class TestThePrintersOwnFiles(unittest.TestCase):
         with self.assertRaises(ValueError):
             mock_moonraker.fetch_printer_file("../etc/passwd")
 
+    def test_a_copy_never_replaces_a_file_the_person_added(self):
+        self.addCleanup(lambda: [self.lib.delete(n) for n in ("benchy.gcode", "benchy-printer.gcode") if self.lib.exists(n)])
+        self.lib.save("benchy.gcode", b"G1 X9 Y9\n", origin="upload")
+        entry = mock_moonraker.fetch_printer_file("sliced/benchy.gcode")
+        self.assertEqual(entry["name"], "benchy-printer.gcode")
+        self.assertEqual(self.lib.read_bytes("benchy.gcode"), b"G1 X9 Y9\n")              # the person's own file is untouched
+        self.assertEqual(self.lib.read_bytes("benchy-printer.gcode"), b"G1 X1 Y1\n" * 10)
+        again = mock_moonraker.fetch_printer_file("sliced/benchy.gcode")                  # an earlier copy from a printer is refreshed
+        self.assertEqual(again["name"], "benchy-printer.gcode")
+
     def test_demo_printers_hold_no_files(self):
         with mock_moonraker.selection_only("u1-workshop"):
             self.assertEqual(mock_moonraker.printer_reading("files"), {"files": [], "demo": True})

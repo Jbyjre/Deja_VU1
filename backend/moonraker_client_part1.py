@@ -738,8 +738,8 @@ class HttpTransport:
         if status >= 400:
             err = decoded.get("error") if isinstance(decoded, dict) else None
             message = clean_error(err.get("message") if isinstance(err, dict) else err)
-            if status in (401, 403):
-                words = refused_words(status, message)
+            if status in (401, 403) and not (status == 403 and "in use" in message.lower()):
+                words = refused_words(status, message)       # a 403 about a file in use is no sign-in problem
             elif status == 404:
                 words = f"Moonraker has no {path} ({message})"
             elif status == 503:
@@ -752,6 +752,7 @@ class HttpTransport:
             self._log(entry)
             err_obj = PrinterRefused(words)
             err_obj.status = status
+            err_obj.detail = message     # Moonraker's own text, for a caller that words one refusal itself
             raise err_obj
         self._log(entry)
         if not wrapped:

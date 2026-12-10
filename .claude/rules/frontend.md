@@ -22,10 +22,10 @@ mode at least as good as light. Cards stay only where a small, self-contained ta
   `workshop.js` → `player.js` → `studio.js` → `layer-stack.js` →
   `farm-part1.js` → `farm-part2.js` → `farm.js` → `farm-cams.js` → `guide.js` → `launchpad.js` → `phone.js` → `explain.js` → `versions.js` → `finder.js`
   → `desk.js` → `telemetry.js` → `printer-page.js` → `printer-extras.js` → `colour-bridge.js` → `colour-setup.js` → `logbook.js` → `errorhelp.js` →
-  `insights.js` → `projects.js` → `prints.js` → `printroom.js` → `gcode-view.js` → `slicer-cut.js` → `slicer-sequence.js` → `slicer-model.js` → `slicer-scene.js` → `slicer-ui.js` → `slicer-prepare.js` → `slicer-cutui.js` → `slicer-keys.js` → `slicer-settings.js` → `slicer-filament.js` → `slicer-sets.js` → `slicer-calibrate.js` → `slicer-help.js` → `slicer-sheet.js` → `slicer-path.js` → `slicer-preview.js` → `slicer-order.js` → `slicer.js` →
+  `insights.js` → `projects.js` → `printer-files.js` → `prints.js` → `printroom.js` → `gcode-view.js` → `slicer-cut.js` → `slicer-sequence.js` → `slicer-model.js` → `slicer-scene.js` → `slicer-ui.js` → `slicer-prepare.js` → `slicer-cutui.js` → `slicer-keys.js` → `slicer-settings.js` → `slicer-filament.js` → `slicer-sets.js` → `slicer-calibrate.js` → `slicer-help.js` → `slicer-sheet.js` → `slicer-path.js` → `slicer-preview.js` → `slicer-order.js` → `slicer.js` →
   `backup.js` → `maker.js` → `assistant-part1.js` → `assistant-part2.js` → `assistant.js` → `panes.js` → `deck.js` → `cockpit.js` → `overview.js` → `settings.js` → `strip.js` → `linkorb.js` → `text.js` → `pagebar.js` → `activity.js` → `rail.js` → `intro.js`. The arcade loads on demand (`loadGames()`). `tester.js` loads
   right after the app parts (it wraps `fetch`, `toast` and `syncModuleBodies`, which they define).
-- CSS: `style.css` → `style-games.css` → `style-layout.css` → `workshop.css` → `workshop-files.css` → `projects.css` → `workshop-panels.css` → `farm.css` → `farm-cams.css` → `printer.css` →
+- CSS: `style.css` → `style-games.css` → `style-layout.css` → `workshop.css` → `workshop-files.css` → `projects.css` → `printer-files.css` → `workshop-panels.css` → `farm.css` → `farm-cams.css` → `printer.css` →
   `guide.css` → `assistant.css` → `tester.css` → `errorhelp.css` → `colour-setup.css` → `linkorb.css` → `theme.css` → `theme-screens.css` → `theme-shell.css` → `dark.css` →
   `shell.css` → `shell-panes.css` → `cockpit.css` → `twin-touch.css` → `twin-layers.css` → `glass.css` → `text.css` → `looks.css`.
 
@@ -200,7 +200,7 @@ code can sit in more than one part: search the family (`grep -n "function render
   line over it (`.is-looking`, transform only).
 - Time left (`hoursLeft`, `etaWords`, app-shell.js): the server's one estimate (`state.eta`, backend/print_eta.py); the old elapsed/progress guess remains only as the
   fallback for the static demo's recording. Show `etaWords(state)` beside a time so the figure says where it comes from.
-- Files (29 November 2026): three parts, **Projects** (`#projects-card`, `projects.js`, `projects.css`; `#/files` opens it), **Library** (`#/library`: the file library, the file detail with
+- Files (29 November 2026; a fourth part on 10 December): four parts, **Projects** (`#projects-card`, `projects.js`, `projects.css`; `#/files` opens it), **Library** (`#/library`: the file library, the file detail with
   its viewer, `#orca-import`, the converter banner `#convert-card`, `#studio-link`) and **Queue**. Projects is one list of the library and the slicers' recent projects (`GET /api/projects`), with
   search, sort (remembered), source chips, List or Grid (remembered), a preview pane, and **Open** as the main action: `POST /api/projects/open`, then `Slicer.open(name)` for a model or project
   (G-code goes to the Library viewer). A dialog (`#pj-report`) interrupts only when the converter could not carry something over, the colours exceed the heads or the file would not convert; otherwise a toast
@@ -210,6 +210,14 @@ code can sit in more than one part: search the family (`grep -n "function render
   `tools/projects-check.js` (`tests/test_projects_browser.py`) drives all of it at 1366 and 390 px in light and dark. **Its contrast probe lays translucent layers over the room's own gradient
   colours (the body's background image) when nothing opaque sits behind; a probe that assumes white measures a pale room that is not there** (`tools/colour-plan-check.js` still assumes white).
   `tools/text-audit.js` lists `library` as a place, because `#/files` no longer opens it.
+- **On the printer (FILES.4, 10 December 2026; `printer-files.js`, `printer-files.css`, `#printer-files-card`, `#/printerfiles`, the `onprinter` part of Files):** the G-code files the selected printer holds
+  (`GET /api/printer/files?limit=500`, see `printer-link.md`), as a list or a grid (`dejavu1.printerfiles.view`, sort `dejavu1.printerfiles.sort`) with the slicer's picture in each
+  (`<img data-hide-on-error>` over a `G-code` tile; no picture is an empty 204). It reads again every 10 s while the part is on screen, when the window gets focus, when the part opens and when a print
+  starts or ends (`dv-state`). Choosing: a checkbox per file (24 px), All, a bar (`#prf-bar`) with Rename (only for one), Download, Delete and Clear; the file being printed shows "Printing now" and its box is
+  disabled. **Print…** copies the file into the library (`POST /api/printer/files/fetch`) and opens Confirm Print (`Workshop.openConfirm`), held while any print runs. Rename and delete are dialogs
+  (`#prf-dialog`): a refusal shows inside the rename dialog in words and keeps it open; delete lists up to six names, says the printer has no bin and focuses "Keep them". A simulated printer says
+  it holds no files and no printer says so (the online demo records `limit=500` for the route: `VARIANTS` in `tools/online-demo/record.py`). The pointer starts in a new page's top left corner, which opens the
+  sidebar over the first column: a check that clicks a checkbox moves the pointer first. Its List and Grid buttons carry `data-prf-view`, never `data-view`: the Slicer, the twin and Files' other parts read `[data-view]`, and `tools/projects-check.js` finds its Grid button by it. `tools/printer-files-check.js` (`tests/test_printer_files_browser.py`) drives it against the Moonraker stand-in.
 - Privacy card (`privacy.js`, `privacy.css`, `#privacy-card`, in Settings' Help group): draws `privacy.json` the first time Settings opens (a static file, so the online demo needs no route); every text through `esc()`. `tools/privacy-check.js`
   (`tests/test_privacy_browser.py`) checks it at 1366 and 390 px in light and dark. Its texts come from the JSON and are not in the translation catalogue.
 - Settings (`settings.js`): Preferences' cards are moved into the Settings screen, `SECTIONS.modules` sorts every card into a group (Printers &

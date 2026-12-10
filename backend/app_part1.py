@@ -159,7 +159,7 @@ _DATA_ROUTES = {
     "/api/printer/gcode-help": ("printer_control", lambda q: mock_moonraker.printer_reading("help")),
     "/api/printer/temperatures": ("printer_control", lambda q: mock_moonraker.printer_reading("temperatures")),
     "/api/printer/feeding": ("printer_control", lambda q: mock_moonraker.printer_reading("feeding")),
-    "/api/printer/files": ("printer_control", lambda q: mock_moonraker.printer_reading("files")),
+    "/api/printer/files": ("printer_control", lambda q: mock_moonraker.printer_files(int(_q(q, "limit", "40")))),
     "/api/printer/job-queue": ("printer_control", lambda q: mock_moonraker.printer_reading("job_queue")),
     "/api/filament/check": ("filament_inventory", lambda q: filament_inventory.check_job_requirements()),
     "/api/filament/forecast": ("filament_inventory", lambda q: {
@@ -405,6 +405,8 @@ def module_routes():
     routes["/api/timelapse/frame"] = "timelapse"
     routes["/api/timelapse/video"] = "timelapse"
     routes["/api/timelapse/printer-video"] = "timelapse"
+    routes["/api/printer/files/thumb"] = "printer_control"
+    routes["/api/printer/files/download"] = "printer_control"
     routes["/api/camera/snapshot"] = "camera"
     routes["/api/assistant/watch/picture"] = "ai_assistant"
     routes["/api/camera/stream"] = "camera"
