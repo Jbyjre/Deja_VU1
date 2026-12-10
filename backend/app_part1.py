@@ -58,6 +58,7 @@ import qr
 import readiness
 import remote
 import sanity_check
+import calibration
 import slicer_bridge
 import slicer_working
 import socket
@@ -261,6 +262,7 @@ _APP_ROUTES = {
     "/api/slicer/jobs": ("auto_print", lambda q: slicer_bridge.jobs()),
     "/api/slicer/engine": ("auto_print", lambda q: dict(engine_installer.status(), own=slicer_bridge.own_engine())),
     "/api/slicer/working": ("auto_print", lambda q: slicer_working.state()),
+    "/api/slicer/calibration": ("auto_print", lambda q: {"tests": calibration.catalog()}),
     "/api/prints": (None, lambda q: _prints(q)),
     "/api/prints/item": (None, lambda q: _print_item(q)),
     "/api/prints/recall": (None, lambda q: _recall(q, recall.about)),

@@ -58,6 +58,7 @@ import time
 import uuid
 from datetime import datetime
 
+import calibration
 import engine_installer
 import engine_support
 import file_library
@@ -437,7 +438,7 @@ def _is_plate_project(data, kind):
         return False
 
 
-def slice_model(name, profile_id=None, on_step=None, trace=None):
+def slice_model(name, profile_id=None, on_step=None, trace=None, calibration_spec=None):
     """
     Slice one library model and add the G-code to the library. Returns a
     report; raises ValueError (in words) for anything that went wrong.
@@ -610,12 +611,25 @@ def slice_model(name, profile_id=None, on_step=None, trace=None):
                 raise SliceFailed(message, report, slice_diagnosis.make(
                     "no_layers", message, "", ["Check that the model is large enough to print and has a filament "
                                                "assigned to every part."]))
+            if calibration_spec:
+                # A calibration job saves nothing that would print without its tuning command: a file with no layer marker fails here.
+                try:
+                    text, applied = calibration.apply_to_gcode(gcode.decode("utf-8", errors="replace"), calibration_spec["test"],
+                                                               calibration_spec["params"], calibration_spec.get("known"))
+                except ValueError as exc:
+                    trace["output"]["status"] = "calibration_failed"
+                    raise SliceFailed(str(exc), report, slice_diagnosis.make(
+                        "calibration", str(exc), "", ["Slice again. If it stays this way, copy the report to ask for help."]))
+                gcode = text.encode("utf-8")
+                report["calibration"] = {"test": calibration_spec["test"], "lines": applied["inserted"], "left_out": applied["skipped"]}
             trace["stage"] = "save"
             plate_no = int(re.findall(r"\d+", plate_file)[0])
             out_name = _free_name(stem, plate_no, len(plates))
             entry = file_library.save(out_name, gcode, origin="sliced",
                                       note=f"Sliced from {name} with \"{profile['name']}\""
-                                           + (f" by OrcaSlicer {report['orca_version']}" if report["orca_version"] else ""))
+                                           + (f" by OrcaSlicer {report['orca_version']}" if report["orca_version"] else "")
+                                           + (f"; {calibration.test(calibration_spec['test'])['title']} calibration lines added"
+                                              if calibration_spec else ""))
             saved.append({"name": entry["name"], "layers": analysis["layers"],
                           "deposition": slicing_contract.deposition_evidence(gcode.decode('utf-8', 'replace')) if preferred_heights else None,
                           "estimated_hours": analysis["meta"].get("estimated_hours"),
@@ -736,7 +750,7 @@ def help_lines():
 # ---------------------------------------------------------------------------
 
 
-def start_job(name, profile_id=None, queue_to=None, on_done=None):
+def start_job(name, profile_id=None, queue_to=None, on_done=None, calibration_body=None):
     """
     Start slicing in the background. `queue_to` (a printer id) adds the
     result to that printer's queue - not a print start, so no gate yet;
@@ -756,12 +770,14 @@ def start_job(name, profile_id=None, queue_to=None, on_done=None):
     if changed:
         raise ValueError(changed)
     profile = _profile(profile_id, s)
+    calibration_spec = calibration.spec_from(calibration_body)
     job = {"id": uuid.uuid4().hex[:8], "model": name, "profile": profile["name"], "profile_id": profile["id"],
            "printer_id": mock_moonraker.selected_printer_id(),
            "queue_to": queue_to, "status": "waiting", "step": "Waiting for the slicer",
            "created_at": datetime.now().isoformat(timespec="seconds"), "error": None, "report": None,
            "queued": None, "previous": _previous_output(name, profile["id"]),
-           "stage": None, "stage_label": None, "cause": None}
+           "stage": None, "stage_label": None, "cause": None,
+           "calibration": {"test": calibration_spec["test"], "params": calibration_spec["params"]} if calibration_spec else None}
     with _lock:
         if sum(j['status'] in ('waiting','running') for j in _jobs.values()) >= 8:
             raise ValueError('Eight slices are already waiting or running. Cancel one or let the engine finish before adding another')
@@ -774,7 +790,8 @@ def start_job(name, profile_id=None, queue_to=None, on_done=None):
             _jobs.pop(old, None)
             _traces.pop(old, None)
         _persist_locked()
-    threading.Thread(target=_work_selected, args=(mock_moonraker.selected_printer_id(), job["id"], name, profile["id"], queue_to, on_done),
+    threading.Thread(target=_work_selected, args=(mock_moonraker.selected_printer_id(), job["id"], name, profile["id"], queue_to, on_done,
+                                                  calibration_spec),
                      name="slicer", daemon=True).start()
     return dict(job)
 
@@ -792,7 +809,7 @@ def _ended(trace):
             "stage_label": slice_diagnosis.stage_label(stage)}
 
 
-def _work(job_id, name, profile_id, queue_to, on_done):
+def _work(job_id, name, profile_id, queue_to, on_done, calibration_spec=None):
     with _run_lock:
         with _lock:
             _operation.cancel = _cancellations.get(job_id)
@@ -801,7 +818,8 @@ def _work(job_id, name, profile_id, queue_to, on_done):
         try:
             if _operation.cancel and _operation.cancel.is_set():
                 raise SliceCancelled('Slicing cancelled before it started')
-            report = slice_model(name, profile_id, on_step=lambda text: _job_update(job_id, step=text), trace=trace)
+            report = slice_model(name, profile_id, on_step=lambda text: _job_update(job_id, step=text), trace=trace,
+                                 calibration_spec=calibration_spec)
             if _operation.cancel and _operation.cancel.is_set():
                 raise SliceCancelled('Slicing cancelled. No output was queued')
             if any(f.get('preflight')=='blocked' for f in report.get('files',[])):

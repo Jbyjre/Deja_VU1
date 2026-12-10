@@ -1031,7 +1031,8 @@ class MoonrakerPrinter:
             return {"endstops": printer_extras.endstops_from(
                 self.http.request("GET", "/printer/query_endstops/status"))}
         if kind == "help":
-            return {"commands": printer_extras.help_from(self.http.request("GET", "/printer/gcode/help"))}
+            listed = self.http.request("GET", "/printer/gcode/help")
+            return {"commands": printer_extras.help_from(listed), "names": printer_extras.help_names(listed)}
         if kind == "mesh":
             with self.lock:
                 has_mesh = bool(self._extras.get("bed_mesh"))

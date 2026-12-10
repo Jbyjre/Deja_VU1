@@ -26,7 +26,8 @@
     }
     // A cut or split piece is saved as a file of its own first, so the engine gets the shape that is on the plate, not the model it came from.
     if (SL.sources) await SL.sources.ensure(rows.filter(o => o.edited));
-    const planRows = m.rows(plate, { visibleOnly: true });             // a hidden object is not printed, even when a shown one is the same file
+    let planRows = m.rows(plate, { visibleOnly: true });               // a hidden object is not printed, even when a shown one is the same file
+    if (SL.order) planRows = SL.order.arrange(m.onPlate(plate).filter(o => !o.hidden), planRows);   // printing one at a time: the file lists the objects in the order set
     if (planRows.some(row => !row.name)) throw new Error('A cut or split piece could not be saved as a file, so the plate was not sliced.');
     const r = await postJSON('/api/files/plate', { objects: planRows });
     if (!r.ok) throw new Error(r.body.error || 'The plate could not be saved');
@@ -46,6 +47,8 @@
     if (sl.state === 'saving' || sl.state === 'slicing') return;
     const m = state.model;
     if (!m.canSlice()) return say('Fix what the plate shows in red first.', 'warn');
+    let calibration = null;
+    try { calibration = SL.calibrate ? SL.calibrate.forSlice() : null; } catch (e) { return say(e.message, 'warn'); }   // a test is on: the plate must hold only its tower
     sl.state = 'saving'; sl.error = null; sl.cause = null; sl.result = null; sl.stale = false; sl.step = 'Saving the plate'; sl.stage = 0;
     renderGo();
     try {
@@ -53,7 +56,7 @@
       sl.step = 'Checking the settings'; renderGo();
       const profile = await SL.ensureProfile();
       sl.state = 'slicing'; sl.step = 'Starting the engine'; startedAt = Date.now(); renderGo();
-      const r = await postJSON('/api/slicer/slice', { name: file, profile });
+      const r = await postJSON('/api/slicer/slice', calibration ? { name: file, profile, calibration } : { name: file, profile });
       if (window.Activity) Activity.refresh();                        // the tray shows the slice at once
       if (!r.ok) throw new Error(r.body.error || 'The engine could not start');
       sl.job = r.body; sl.plateFile = file; sl.plateVersion = m.version;
@@ -75,6 +78,7 @@
 
   async function endSlice(job) {
     clearInterval(poll); clearInterval(ticker);
+    if (state.calibration && SL.restoreProfile) SL.restoreProfile();      // the server's working profile goes back to the person's own settings
     if (job.status === 'failed') {
       sl.state = 'failed'; sl.error = job.error || 'The slice failed'; sl.cause = job.cause || null; renderGo(); return;
     }
@@ -95,7 +99,7 @@
   function markStale() {
     if (sl.state === 'done' && !sl.stale) { sl.stale = true; renderGo(); }
   }
-  SL.onPlateChanged = (kind) => { if (['transform', 'add', 'remove', 'tool', 'settings', 'arrange', 'duplicate', 'split', 'clear', 'undo', 'redo', 'aside', 'hidden', 'rename'].includes(kind)) markStale(); renderGo(); };
+  SL.onPlateChanged = (kind) => { if (['transform', 'add', 'remove', 'tool', 'settings', 'arrange', 'duplicate', 'split', 'clear', 'undo', 'redo', 'aside', 'hidden', 'rename', 'order'].includes(kind)) markStale(); renderGo(); };
 
   /* ---- the buttons ------------------------------------------------------------------------------------------------------------------------- */
   function renderGo() {
@@ -137,6 +141,7 @@
     on(q('#sl-more'), 'click', e => moreMenu(e.currentTarget));
     on(q('#sl-saveproj'), 'click', () => saveProject3mf());
     void engine;
+    if (SL.calibrate) SL.calibrate.decorate(box);
   }
 
   SL.engineReady = () => !!(state.engine && (state.engine.installed || (state.work && state.work.data && state.work.data.engine && state.work.data.engine.path)));
