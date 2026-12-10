@@ -9,7 +9,7 @@ QUIET_PRINTING, READ_TIMEOUT, RECONNECT_MAX, SLEEP_JUMP, START_WAIT, STATE_WAIT,
 WS_MAX_MESSAGE, WebSocketClient, _BASE_OBJECTS, _CHAMBER_RE, _EXTRA_FAN_TYPES, _EXTRUDER_FIELDS, _HEX6,
 _LED_TYPES, _PRINT_STATES, _RUNOUT_TYPES, _TOOL_RE, _at, _grams_used, _hex, _iso, _num, _obj, _pretty, _short,
 _slept_between, _split, _str, _summary, clean_error, device_name_from, exclude_refusal, extras_from,
-extruder_for, filament_from_metadata, live_or_commanded, mm_to_grams, multipart, packages_from_update_status,
+extruder_for, filament_from_metadata, heads_named, live_or_commanded, mm_to_grams, multipart, packages_from_update_status,
 placeholder_state, plate_objects, print_sync, refused_words, toolhead_for, translate_history_job, tuning_from.
 """
 
@@ -299,6 +299,22 @@ def filament_from_metadata(meta):
     return out
 
 
+def heads_named(meta):
+    """
+    True when a file says which heads it uses: a non-empty list of the tools it calls up (Moonraker's own field) or a weight
+    for each filament slot with something above zero (the U1's way, a zero for a slot it leaves alone). One filament type or
+    one colour alone names no head, so the T0 that filament_from_metadata falls back to there is a guess and is never wear.
+    """
+    meta = meta if isinstance(meta, dict) else {}
+    tools = meta.get("referenced_tools")
+    if isinstance(tools, list):
+        return any(isinstance(t, (int, float)) and not isinstance(t, bool) and 0 <= t < 32 for t in tools)
+    weights = meta.get("filament_weights") or meta.get("filament_weight")
+    if isinstance(weights, list) and len(weights) >= 2:
+        return any(_num(w, 0.0) > 0 for w in weights)
+    return False
+
+
 def _grams_used(mm, meta_or_job, material, completed):
     """
     Grams a job used, and whether that is an estimate. The slicer's own
@@ -363,6 +379,7 @@ def translate_history_job(job):
         "filament_color_name": str(meta.get("filament_name") or colour or "Unknown").split(";")[0][:60],
         "filament_color_hex": colour or "#888888",
         "toolheads_used": sorted({r["toolhead"] for r in required}) or ["T0"],
+        "toolheads_known": bool(required) and heads_named(meta),     # False: the file names no heads, so T0 above is only a placeholder
         "source": "moonraker",
     }
     if out["status"] != status:

@@ -488,6 +488,7 @@ function renderTwin(state) {
       if (typeof TwinTouch !== 'undefined') TwinTouch.hide();
       if (typeof TwinLayers !== 'undefined') TwinLayers.update(null);
       if (typeof MeshCare !== 'undefined') MeshCare.twin(null);
+      if (typeof HeadCare !== 'undefined') HeadCare.twin(null);
       host.innerHTML = demoNeeded('the digital twin'); twin.built = false; twin.state = null; twin.pick = null; twin.model = null; twin.printKey = null;
       if (views) views.hidden = true;
       if ($('twin-modes')) $('twin-modes').hidden = true;
@@ -503,6 +504,7 @@ function renderTwin(state) {
     if (typeof TwinTouch !== 'undefined') TwinTouch.update();
     if (typeof TwinLayers !== 'undefined') TwinLayers.update(twin.model);
     if (typeof MeshCare !== 'undefined') MeshCare.twin(twin.model);
+    if (typeof HeadCare !== 'undefined') HeadCare.twin(twin.model);
     if (twin.model) syncTwinPrint(state);
     const [x, y, z] = state.toolhead_position || [135, 135, 0];
     const [dx, dy, dz] = drawnPosition(state, [x, y, z]);

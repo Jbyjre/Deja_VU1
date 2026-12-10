@@ -75,7 +75,8 @@ Projects from Bambu Studio, PrusaSlicer, OrcaSlicer and its forks, MakerWorld an
 - **Run the printer from your desk.** Move, heat, extrude and tune; fans, lights, the bed mesh (kept with its date,
   read in words, compared with the last one and measured for you), macros and the console, on one page per printer. Skip one failed object and let the rest finish.
 - **Keep up with care.** Seven maintenance tasks counted by print hours, print counts and the
-  calendar, a logbook of problems and fixes, a filament inventory with Spoolman import, and a print
+  calendar, each head's tool changes and the two cleaning jobs Snapmaker's guide describes (marked on the 3D twin
+  when due, ranked across your printers), a logbook of problems and fixes, a filament inventory with Spoolman import, and a print
   queue that waits until you confirm the bed is clear.
 - **Know what an error code means.** When the printer pauses or stops with a code, Deja Vu1 reads it
   and shows what it means in Snapmaker's own words, with the wiki's guide and videos beside it. A lookup
@@ -272,7 +273,7 @@ does not name.
   the Printer page controls and the AI assistant. The assistant has also run through a paid API key.
   Not yet run there: a link that drops mid-move, two browser tabs at once, a real notification send,
   Backup restore and an update install.
-- **Automated:** 2884 tests passed on Python 3.13 (10 December 2026: one serial run of 2,884 tests took 2,862 seconds and had six failures. Three came from the bed mesh work (the quoted test count, seven server sentences built from English words, and the text audit's note size and a cut label on the 3D twin) and were fixed; three, the console's browser run (two tests) and the connection orb's browser check, failed once in the long run and passed when run on their own, cause not found. The 23 modules involved then ran again, 393 tests, all passed. The colour checker setup window's browser check and the Slicer's step that saves a named set are flaky on a slow computer and did not fail this time, see docs/testing.md). GitHub Actions
+- **Automated:** 2939 tests passed on Python 3.13 (10 December 2026: one serial run of 2,884 tests took 2,862 seconds and had six failures. Three came from the bed mesh work (the quoted test count, seven server sentences built from English words, and the text audit's note size and a cut label on the 3D twin) and were fixed; three, the console's browser run (two tests) and the connection orb's browser check, failed once in the long run and passed when run on their own, cause not found. The 23 modules involved then ran again, 393 tests, all passed. The colour checker setup window's browser check and the Slicer's step that saves a named set are flaky on a slow computer and did not fail this time, see docs/testing.md). GitHub Actions
   runs them on Python 3.8, 3.10, 3.12 and 3.13, and again before every release.
 - **Projects from other slicers:** the list, Open and the conversion of a sample project from each source run in the
   suite and in a browser against stand-in slicer folders. Not yet run: a real install of each slicer, the Windows and
@@ -319,7 +320,7 @@ spool has been measured. [The guide](docs/colour-checker.md)
 - Deja Vu1 is written with the help of an AI coding assistant,
   [Claude Code](https://claude.com/claude-code), and every change is in the public history.
 
-![By the numbers: 2884 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
+![By the numbers: 2939 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
 
 ## Documentation
 

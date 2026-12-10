@@ -110,6 +110,13 @@ paths:
   does nothing more; the turntable stops while a card is open, hovered or focused.
 - Check: `node tools/twin-touch-check.js` (`--only phone`, `--shots <folder>`) on demo data at 1366 light, 1366 dark and 390 px.
 
+## A head that is due for care (CARE.1, 10 December 2026)
+
+- `twin.model.setHeadCare(m)` (twin3d.js, beside `setBedMesh`) takes `{ T0: 'overdue' | 'due_soon', ... }` (any other value, or nothing, clears the head's mark). The head's tag (`renderTags`) then carries the class `care`, a small
+  `<em class="t3-care">` reading "care overdue" or "care due soon", and the tag width counts `3 + care.length` characters so the words are never cut. A head with a status that is `ok` or `unrecorded` is never marked: the twin only says
+  what the Head care sheet says. `HeadCare.marks(data)` makes the map and `HeadCare.twin(model)` is handed the model by `workshop-part2.js` (as `MeshCare` and `TwinLayers` are; a script never looks for `twin` itself). Styles: `.t3-care` at the end of `glass.css`.
+  A label with less than half of it in the picture is taken out of the tab order, as for the mesh.
+
 ## The bed mesh on the plate (CARE.2, 10 December 2026)
 
 - `twin.model.setBedMesh(mesh, colour)` (twin3d.js) redraws `tex.plate` from `plateArt(mesh, colour)`; `null` takes it off. `paintMesh` (twin3d-part1.js) draws one pixel a point stretched over the area the printer probed, each point's centre where it was measured (`mesh_min`, `mesh_max`

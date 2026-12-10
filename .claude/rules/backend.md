@@ -222,6 +222,23 @@ slicing and launcher files have their own notes in this folder.
   makes a 5 by 5 mesh; `RealPrinterAPI.prepare_fake()` is the hook a subclass uses to add objects to the stand-in), `tests/test_mesh_care_source.py` and `tests/test_mesh_browser.py` (`node tools/mesh-check.js`).
   **Not run on a real U1:** a measure with the bed heated, the probe's real duration, and the front and left orientation (Klipper's documentation says it; the existing map assumed it).
 
+## Head care (CARE.1, 10 December 2026)
+
+- `head_wear.py` keeps what each head has done and when it was last looked after (`<data>/head_wear.<printer>.json`, demo and real apart, a log of at most `MAX_LOG` 200 records). Two sources, nothing invented: the printer's own lifetime
+  counters per head (`counters(state)`: tool changes, retries and errors from `toolheads[T].swaps / swap_retries / swap_errors`, `None` when unreported, never 0) and print hours per head from the history (`hours_by_head`). A
+  history row counts toward a head only when `toolheads_known` is not False; a job with no head list goes to `other_prints` and `other_hours`. See `printer-link.md` for `heads_named`.
+- **Care tasks and where their numbers come from:** `TASKS` has two, both from Snapmaker's core components guide (`GUIDE`, its video `VIDEO`, the address the error table lists): pogo pins every 4 to 6 months (soon at 120 days,
+  late at 180, a month is `MONTH_DAYS` 30) and steel pins and balls cleaned and greased quarterly (soon at 72 days, late at 90). **Snapmaker publishes no number of tool changes between care jobs, so none is built in.** The owner may type
+  their own limit (`set_limit`, 1 to `MAX_LIMIT`): due soon at 80 % of it, overdue at it, counted from when the job was recorded. A task nobody has recorded is `unrecorded`, with no reason sentence and no due date.
+  The printer's own message `0001-0523-0000-0037` (`SWAP_CODE`) shows as a printer-wide notice with Snapmaker's sentence from the error table (`_printer_said`), not against one head, because the sub-module is not proven to name a head;
+  it hides once every job's `recorded_at` is newer than the message.
+- `status(...)` writes nothing (`storage.load_json` repairs a damaged file by itself); `mark_done` (a day from 2020-01-01 to today, a head the printer reports, a known task id, and **only a U1**: the guide is Snapmaker's for that model, so any other printer is refused in words) and `set_limit` (0, empty or None clears it) write. `across(printer_ids)` ranks every head in the farm by tool changes
+  (most first, `None` last) with each head's care and last-care date, and skips a printer it cannot read. `reset()` is for tests; `forget_printer` is called by `sandbox.py` (and for the mesh history) on teardown.
+- Routes: `GET /api/printer/heads` and `GET /api/fleet/heads` (module `maintenance`; the fleet one is in `_FARM_ROUTES`), `POST /api/printer/heads/done` and `/limit` in `app_post.py` (records only, so watch-only allows them; 409
+  `{"connected": false, "demo": false}` with no printer and no demo). The online demo answers the POSTs with a refusal in words (`app-demo.js`); `tools/online-demo/record.py` seeds care records on the practice printers before recording.
+- Tests: `tests/test_head_wear.py` (counters, hours, the tasks and their reasons, the limit, `across`, which heads a file names, over HTTP, and against `tests/fake_moonraker.py`), `tests/test_head_care_source.py`, `tests/test_heads_browser.py`
+  (`node tools/heads-check.js`). **Not run on a real U1:** whether real extruders report the three counters as read, whether a real history carries tool lists or per-slot weights, and which head message 0037 refers to.
+
 ## Split server files (19 November 2026)
 
 - `app.py` keeps the route tables, the security checks and `DejaVuHandler`; its helpers are in `app_part1.py`, its GET
