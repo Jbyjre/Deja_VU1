@@ -340,6 +340,9 @@ async function tourPost(url, body) {
     list.push({ id: 'demo-' + Date.now(), filename: name, status: 'queued', note: 'online demo', added_at: new Date().toISOString().slice(0, 19), online_demo: true });
     return tourReply({ routed: name, to: target, online_demo: true });
   }
+  if (/^\/api\/printer\/(mesh\/(keep|forget)|control\/mesh-measure(-stop)?)$/.test(url.pathname)) {
+    return tourReply({ error: 'The online demo runs in your browser, so it cannot measure a bed or keep a mesh: the kept meshes are records on your computer. The meshes shown here were recorded from a practice printer. In Deja Vu1 on your computer, Measure the bed probes with the printer\'s own command and keeps the result with its date.', online_demo: true }, 400);
+  }
   if (url.pathname === '/api/slicer/find') return tourReply({ error: 'The online demo runs in your browser, so there is no computer here to search. In Deja Vu1 on your computer, this looks in your Applications, Downloads and program folders.', online_demo: true }, 409);
   if (url.pathname === '/api/slicer/report') return tourReply({ error: 'The online demo runs in your browser and has no slicer, so there is no slicing report to make. In Deja Vu1 on your computer, this report says what ran, where it stopped and why.', online_demo: true }, 409);
   if (/^\/api\/slicer\/(engine\/|working)/.test(url.pathname)) return tourReply({ error: 'The online demo runs in your browser, so there is no slicing engine here to install, check or slice with. In Deja Vu1 on your computer, the Slicer installs Snapmaker Orca for you and slices on your own machine.', online_demo: true }, 400);

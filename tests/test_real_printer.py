@@ -77,6 +77,7 @@ class RealPrinterAPI(unittest.TestCase):
         self.fake = FakeMoonraker()
         self.fake.history = [history_job(i, start=time.time() - 86400 * (30 - i)) for i in range(1, 11)]
         self.addCleanup(self.fake.close)
+        self.prepare_fake()
         status, entry = self.request("/api/fleet/registry", {"name": "Bench U1", "moonraker_url": self.fake.url})
         self.assertEqual(status, 200, entry)
         self.pid = entry["id"]
@@ -91,6 +92,9 @@ class RealPrinterAPI(unittest.TestCase):
                       maintenance.reset_all_logs, filament_inventory.reset if hasattr(filament_inventory, "reset")
                       else (lambda: None)):
             reset()
+
+    def prepare_fake(self):
+        """A test class changes the stand-in here, before the app connects to it (the app reads its object list once)."""
 
     def request(self, path, body=None):
         data = json.dumps(body).encode() if body is not None else None
