@@ -192,7 +192,7 @@
       <button type="button" role="menuitem" class="sl-mi" id="sl-m-files">${ic('folder')}Show it in Files</button>`;
     q('#sl-go').append(menu);
     on(q('#sl-m-project'), 'click', () => { menu.remove(); saveProject3mf(); });
-    on(q('#sl-m-queue'), 'click', async () => { menu.remove(); const res = await postJSON(api('/api/queue/add'), { file: r.name }); say(res.ok ? 'Added to the queue.' : (res.body.error || 'It could not be queued'), res.ok ? 'ok' : 'warn'); });
+    on(q('#sl-m-queue'), 'click', async () => { menu.remove(); const res = await postJSON(api('/api/queue/add'), { filename: r.name }); say(res.ok ? 'Added to the queue.' : (res.body.error || 'It could not be queued'), res.ok ? 'ok' : 'warn'); });
     on(q('#sl-m-files'), 'click', () => { menu.remove(); if (window.Rail) Rail.goDest('files'); });
     const away = e => { if (!menu.contains(e.target) && e.target !== anchor) { menu.remove(); document.removeEventListener('pointerdown', away, true); } };
     document.addEventListener('pointerdown', away, true);
