@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.61",
+      "date": "2026-12-10",
+      "name": "Print one object at a time in an order you set, and make calibration towers...",
+      "published": true,
+      "summary": "Print one object at a time in an order you set, and make calibration towers in the Slicer (#150).",
+      "changes": [
+        "Print one object at a time in an order you set, and make calibration towers in the Slicer (#150)"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.60",
       "date": "2026-12-10",
       "name": "Touch the printer in 3D, look at any layer, and see every printer's camera...",
