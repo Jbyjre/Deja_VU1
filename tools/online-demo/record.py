@@ -77,7 +77,9 @@ IGNORED = {"demo", "since", "v", "t", "_", "device"}
 VARIANTS = {"/api/fleet/history": [{"days": 7, "bucket": "day"}, {"days": 30, "bucket": "day"},
                                    {"days": 90, "bucket": "week"}],
             # Files > On the printer asks for the whole list; the Printer page asks without a limit.
-            "/api/printer/files": [{}, {"limit": 500}]}
+            "/api/printer/files": [{}, {"limit": 500}],
+            # The Bed mesh card asks for its advice for the layer height chosen on it.
+            "/api/printer/mesh/history": [{"layer": layer} for layer in ("0.08", "0.12", "0.16", "0.2", "0.24", "0.28")]}
 
 
 # The error code lookups the public demo can answer: a few searches and each code they list. The guides themselves are not
@@ -182,6 +184,19 @@ def record():
         _, files = srv.get("/api/files")
         names = [f["name"] for f in files["files"]]
         gcode = [n for n in names if n.endswith(".gcode")]
+
+        # Bed mesh: three meshes kept on each printer that is not printing, so the Bed mesh card has a history to read. Each probe of a practice
+        # printer leans a little more than the one before (printer_extras.demo_mesh), so the three differ and the card has something to compare.
+        for pid in printers:
+            _, now = srv.get("/api/printer", demo=1, printer=pid)
+            if (now or {}).get("state") in ("printing", "paused"):
+                continue
+            where = f"?demo=1&printer={pid}"
+            srv.post("/api/printer/control/mesh-profile" + where, {"action": "load", "profile": "default"})
+            srv.post("/api/printer/mesh/keep" + where, {})
+            for _ in range(2):
+                srv.post("/api/printer/control/bed-mesh" + where, {})
+                srv.post("/api/printer/mesh/keep" + where, {})
 
         bodies, index, get = [], {}, {}
         VARIANTS.update(error_variants())

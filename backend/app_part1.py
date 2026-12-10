@@ -4,7 +4,7 @@ answers) on 19 November 2026, so a session reads only the part it needs. app.py 
 `app.<name>` works as before. Holds: DejaVuServer, LIVE_FPS, LIVE_SECONDS, MAX_UPLOAD, PORT, PORT_IN_USE,
 WRITE_GRACE, _APP_ROUTES, _CONTROL_ACTIONS, _DATA_ROUTES, _FARM_ROUTES, _Gone, _LOCAL_SUFFIXES, _QUEUE_ACTIONS,
 _chamber, _close_down, _colour_plan, _confirm_print, _demo, _fleet_rows, _host_name, _live_snapshot,
-_loaded_heads, _print_phone_qr, _q, _restart_soon, _tester_study, module_routes.
+_loaded_heads, _mesh_history, _print_phone_qr, _printer_mesh, _q, _restart_soon, _tester_study, module_routes.
 """
 
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -22,6 +22,8 @@ import cost_calculator
 import plugins
 import model_inbox
 import part_versions
+import mesh_history
+import mesh_measure
 import desktop
 import discovery
 import engine_installer
@@ -142,6 +144,26 @@ def _cost_read(read):
     return read()
 
 
+def _printer_mesh():
+    """What the printer holds now: (the mesh or None, why there is none or None). Never raises."""
+    try:
+        reading = mock_moonraker.printer_reading("mesh")
+    except Exception as exc:              # noqa: BLE001 - a printer that does not answer is said in words, not a 500
+        return None, str(exc) or "The printer did not answer"
+    if isinstance(reading, dict) and reading.get("probed"):
+        return reading, None
+    return None, (reading.get("none") if isinstance(reading, dict) else None)
+
+
+def _mesh_history(layer):
+    """The kept meshes of the selected printer with how they compare and what to do (CARE.2)."""
+    printer_id = mock_moonraker.selected_printer_id()
+    current, why = _printer_mesh()
+    out = mesh_history.listing(printer_id, not mock_moonraker.is_real(printer_id), layer, current)
+    out["problem"] = why
+    return out
+
+
 _DATA_ROUTES = {
     "/api/tools/compatibility": ("printer_control", lambda q: tool_setup.compatibility()),
     "/api/printer/problems": ("error_help", lambda q: logbook.problems_view()),
@@ -156,6 +178,8 @@ _DATA_ROUTES = {
     # Read on request from the printer itself (printer_extras.py); a simulated printer's answers say "demo".
     "/api/printer/macros": ("printer_control", lambda q: mock_moonraker.printer_reading("macros")),
     "/api/printer/mesh": ("printer_control", lambda q: mock_moonraker.printer_reading("mesh")),
+    "/api/printer/mesh/history": ("printer_control", lambda q: _mesh_history(_q(q, "layer", ""))),
+    "/api/printer/mesh/measure": ("printer_control", lambda q: mesh_measure.status()),
     "/api/printer/endstops": ("printer_control", lambda q: mock_moonraker.printer_reading("endstops")),
     "/api/printer/gcode-help": ("printer_control", lambda q: mock_moonraker.printer_reading("help")),
     "/api/printer/temperatures": ("printer_control", lambda q: mock_moonraker.printer_reading("temperatures")),
@@ -448,13 +472,17 @@ _CONTROL_ACTIONS = {
         b.get("toolhead"), b.get("value"), b.get("smooth_time")),
     "/api/printer/control/limits": lambda b: printer_control.set_limits(b.get("velocity"), b.get("accel")),
     "/api/printer/control/motors-off": lambda b: printer_control.motors_off(),
-    "/api/printer/control/bed-mesh": lambda b: printer_control.bed_mesh(),
+    "/api/printer/control/bed-mesh": lambda b: (mesh_measure.refuse_if_running(what="probing the bed again"), printer_control.bed_mesh())[1],
     "/api/printer/control/macro": lambda b: printer_control.run_macro(b.get("name"), b.get("params")),
     "/api/printer/control/fan-generic": lambda b: printer_control.set_fan_generic(b.get("name"), b.get("percent")),
     "/api/printer/control/led": lambda b: printer_control.set_led(b.get("name"), b.get("red"), b.get("green"),
                                                                   b.get("blue"), b.get("white")),
     "/api/printer/control/runout": lambda b: printer_control.set_runout(b.get("name"), b.get("enabled")),
-    "/api/printer/control/mesh-profile": lambda b: printer_control.mesh_profile(b.get("action"), b.get("profile")),
+    "/api/printer/control/mesh-profile": lambda b: (mesh_measure.refuse_if_running(what="changing the bed mesh"),
+                                                    printer_control.mesh_profile(b.get("action"), b.get("profile")))[1],
+    "/api/printer/control/mesh-measure": lambda b: mesh_measure.start(b.get("clear"), b.get("bed_c"), b.get("settle_min"),
+                                                                      b.get("heat_off_after", True)),
+    "/api/printer/control/mesh-measure-stop": lambda b: mesh_measure.stop(),
     "/api/printer/control/feed": lambda b: printer_control.feed(b.get("toolhead")),
     "/api/printer/control/tool": lambda b: printer_control.pick_up(b.get("toolhead")),
     "/api/printer/control/estop": lambda b: printer_control.emergency_stop(),

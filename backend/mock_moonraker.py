@@ -793,6 +793,7 @@ def tune(action, script, effect):
         elif action == "bed_mesh":
             live["homed_axes"] = "xyz"
             tuning["mesh_profile"] = "default"
+            tuning["mesh_runs"] = int(tuning.get("mesh_runs") or 0) + 1
         elif action == "z_nudge":
             tuning["z_offset"] = round((tuning.get("z_offset") or 0.0) + effect["delta"], 3)
         elif action == "fan_generic":
@@ -950,7 +951,7 @@ def printer_reading(kind):
         if kind == "macros":
             return printer_extras.demo_macros(tuning.get("macros") or [])
         if kind == "mesh":
-            return printer_extras.demo_mesh(tuning.get("mesh_profile"))
+            return printer_extras.demo_mesh(tuning.get("mesh_profile"), tuning.get("mesh_runs") or 0)
         if kind == "endstops":
             return printer_extras.demo_endstops()
         if kind == "help":
