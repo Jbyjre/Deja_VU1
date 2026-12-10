@@ -204,6 +204,24 @@ slicing and launcher files have their own notes in this folder.
 - `fleet.summary_for` rows carry `problem`; `logbook` entries carry `incident`. Tester mode records `printer` events with `ev` `problem`.
 - The guides are Snapmaker's text: keep them out of the repository and out of the online demo's recording (`/api/errors/guide` is in `NOT_RECORDED`).
 
+## Bed mesh care (CARE.2, 10 December 2026)
+
+- `mesh_history.py` keeps each printer's bed meshes (`<data>/mesh_history.<printer>.json`, demo and real apart, at most `MAX_KEPT` 30, dates as epoch seconds in `at`; an identical set of heights updates `seen_at` instead of adding a second record) and reads
+  them in words. `analyse(mesh)` is exact arithmetic on `probed_matrix` (row 0 is the lowest Y, the front; each row's first value the lowest X, the left; a higher number is a higher bed): the spread, mean and standard deviation, where the lowest and highest
+  points are in words and in bed millimetres, and a least-squares fit of five shapes (tilt each way, bowl or dome each way, twist) whose shares of the variation add to 1, the rest being bumps and dips. `compare(older, newer)` gives the smallest, largest,
+  mean, standard deviation and largest change, the biggest spot and how much of the change is a shape shift. **There are no advice thresholds of our own:** `advice()` uses only Klipper's published reference (a printer that can probe its whole bed normally reaches a
+  maximum variance of one layer height, from its bed mesh guide) and Snapmaker's page on a severely tilted heated bed (reinstall the plate), and each answer carries its `source`. Nothing claims that heat changes the shape: Klipper's only mention of heat is about the probe's offset.
+- `mesh_measure.py` is the guided measure, a server job per printer so a phone going to sleep cannot stall it: the box "The bed is clear" must be exactly `True`; steps clear, heat (optional, 1 to `MAX_BED_TEMP` 120 °C), settle (0 to 30 minutes), probe (the printer's own
+  `BED_MESH_CALIBRATE`), keep. Stop works until the probe begins; a running probe cannot be cancelled except by Halt and a firmware restart, so `can_stop` goes false (decided under the lock, with the stop flag) and the message says so. The heater goes off afterwards when the job
+  turned it on and "turn off after" was chosen, and always on a stop or a failure. If Deja Vu1 restarts while it heats the bed stays at its target (the job lives in memory only). `refuse_if_running` keeps a print start, the older Probe button and Load or Clear of a mesh
+  waiting while a measure runs (`app_part1._CONTROL_ACTIONS`, `printer_control._start_locked`).
+- Routes: `GET /api/printer/mesh/history` (`?layer=` for the advice, 0.04 to 0.6, default 0.2) and `GET /api/printer/mesh/measure` (`{"job": ...}`) in `_DATA_ROUTES`; `POST /api/printer/control/mesh-measure` and `mesh-measure-stop` in `_CONTROL_ACTIONS`;
+  `POST /api/printer/mesh/keep` and `forget` in `app_post.py` (records only, so watch-only allows them). All are module `printer_control`; with no printer and no demo they answer exactly `{"connected": false, "demo": false}` (409 for the POSTs).
+  The practice printers' probes lean a little more each time (`printer_extras.demo_mesh(profile, run)`, `mock_moonraker.tune("bed_mesh")` counts `mesh_runs`) so two kept demo meshes differ the way real ones do.
+- Tests: `tests/test_mesh_history.py` (the arithmetic on hand-made meshes, the comparison, advice, keeping), `tests/test_mesh_measure.py` (the job on practice printers with a stepped clock, over HTTP, and against `tests/fake_moonraker.py`, whose `BED_MESH_CALIBRATE` now
+  makes a 5 by 5 mesh; `RealPrinterAPI.prepare_fake()` is the hook a subclass uses to add objects to the stand-in), `tests/test_mesh_care_source.py` and `tests/test_mesh_browser.py` (`node tools/mesh-check.js`).
+  **Not run on a real U1:** a measure with the bed heated, the probe's real duration, and the front and left orientation (Klipper's documentation says it; the existing map assumed it).
+
 ## Split server files (19 November 2026)
 
 - `app.py` keeps the route tables, the security checks and `DejaVuHandler`; its helpers are in `app_part1.py`, its GET

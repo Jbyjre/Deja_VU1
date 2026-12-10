@@ -223,8 +223,49 @@ const labelArt = () => canvasOf(1024, 64, (x, w, h) => {
   /* The build plate's markings, as on Snapmaker's photo of the U1 textured PEI plate: a white
    * line on each of the four tabs along the back, the wordmark faintly in the middle, and the
    * plate's name with its materials and a hot-surface sign at the front. Back edge at the top. */
-const plateArt = () => canvasOf(552, 586, (x, w, h) => {
+  /* The plate's centre in bed millimetres, as twin3d-scene.js places it (`bc`): the canvas is 2 px a millimetre, the back edge at the top. */
+const PLATE_AT = [135, 135.5];
+  /* A measured bed mesh painted under the markings (CARE.2): one pixel a point, stretched over the area the printer probed so the colours blend between
+   * points, each point's centre where the printer measured it. `colour(height, lowest, highest)` is the card's own ramp, so the twin and the map agree.
+   * Without the area it covers there is nothing honest to draw. */
+  /* The twin's light is strong: a flat colour laid on the plate comes out pale, however dark it is (measured on 10 December 2026 with the case off, from above: a plate colour of 40 of 255 shows as 174, one of
+   * 0 shows as about 150). LIT lists [what is put on the plate, what shows] for a grey. A map colour is squeezed into the range that can show, then turned back into what must be put on the plate to show it,
+   * so the twin's tints keep the map's hues and their order but are paler than the map. */
+const LIT = [[0, 150], [21, 160], [33, 169], [51, 184], [70, 202], [82, 210], [100, 223], [130, 236], [143, 240], [170, 245], [230, 251], [255, 252]];
+const SHOWS = [156, 248];
+function putFor(show) {
+  const s = Math.max(LIT[0][1], Math.min(LIT[LIT.length - 1][1], show));
+  for (let i = 1; i < LIT.length; i++) {
+    if (s <= LIT[i][1]) { const [a0, b0] = LIT[i - 1], [a1, b1] = LIT[i]; return a0 + (a1 - a0) * (s - b0) / (b1 - b0); }
+  }
+  return 255;
+}
+function underLight(css, read) {
+  read.fillStyle = '#000'; read.fillStyle = css; read.clearRect(0, 0, 1, 1); read.fillRect(0, 0, 1, 1);
+  const d = read.getImageData(0, 0, 1, 1).data;
+  const out = [0, 1, 2].map(i => Math.round(putFor(SHOWS[0] + (d[i] / 255) * (SHOWS[1] - SHOWS[0]))));
+  return `rgb(${out[0]},${out[1]},${out[2]})`;
+}
+function paintMesh(x, m, colour, w, h) {
+  const rows = m.probed.length, cols = m.probed[0].length, lo = m.mesh_min, hi = m.mesh_max;
+  if (!lo || !hi || cols < 2 || rows < 2 || !(hi[0] > lo[0]) || !(hi[1] > lo[1])) return;
+  const small = document.createElement('canvas');
+  small.width = cols; small.height = rows;
+  const sx = small.getContext('2d');
+  const read = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  m.probed.forEach((row, r) => row.forEach((v, c) => { sx.fillStyle = underLight(colour(v, m.lowest, m.highest), read); sx.fillRect(c, rows - 1 - r, 1, 1); }));
+  const k = w / PLATE.w, dx = (hi[0] - lo[0]) / (cols - 1), dy = (hi[1] - lo[1]) / (rows - 1);
+  const left = (lo[0] - dx / 2 - (PLATE_AT[0] - PLATE.w / 2)) * k, top = ((PLATE_AT[1] + PLATE.d / 2) - (hi[1] + dy / 2)) * k;
+  x.save();
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.globalAlpha = 1;
+  x.drawImage(small, left, top, cols * dx * k, rows * dy * k);
+  x.globalAlpha = 1; x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 1.5; x.setLineDash([6, 5]);
+  x.strokeRect(left, top, cols * dx * k, rows * dy * k);
+  x.restore();
+}
+const plateArt = (mesh, colour) => canvasOf(552, 586, (x, w, h) => {
     x.clearRect(0, 0, w, h);
+    if (mesh && mesh.probed && colour) paintMesh(x, mesh, colour, w, h);
     x.strokeStyle = 'rgba(255,255,255,.92)'; x.lineWidth = 5; x.lineCap = 'round';
     [[0.06, 0.2], [0.305, 0.45], [0.55, 0.695], [0.795, 0.94]].forEach(([a, b]) => { x.beginPath(); x.moveTo(a * w, 0.022 * h); x.lineTo(b * w, 0.022 * h); x.stroke(); });
     x.fillStyle = 'rgba(255,240,228,.1)'; x.font = `500 58px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('snapmaker', w / 2, h / 2);

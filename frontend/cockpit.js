@@ -39,7 +39,7 @@
     extrude: { title: 'Extrude and load', main: ['pp-extrude'], side: ['twin-card', 'pp-camera-card'], icon: ICON.extrude },
     tune: { title: 'Tune', main: ['pp-tune'], side: ['twin-card', 'pp-camera-card'], icon: ICON.tune },
     outputs: { title: 'Fans, lights and sensors', main: ['pp-outputs'], side: ['pp-camera-card'], icon: ICON.fans },
-    mesh: { title: 'Bed mesh', main: ['pp-mesh'], side: [], icon: ICON.mesh },
+    mesh: { title: 'Bed mesh', main: ['pp-mesh'], side: ['twin-card'], icon: ICON.mesh },
     macros: { title: "Printer's own buttons", main: ['pp-macros'], side: ['twin-card', 'pp-camera-card'], icon: ICON.macros },
     console: { title: 'G-code console', main: ['pp-console'], side: ['pp-camera-card'], icon: ICON.console },
     print: { title: 'Print a file', main: ['pp-print'], side: [], icon: ICON.print },

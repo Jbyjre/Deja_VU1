@@ -84,6 +84,8 @@ def start_print(filename, confirmed=False, bed_clear=False):
 
 
 def _start_locked(filename, confirmed, bed_clear=False):
+    import mesh_measure          # here and not at the top: mesh_measure imports this module
+    mesh_measure.refuse_if_running()
     gate = print_gate.summary(filename)
     if gate["verdict"] == "blocked" or (gate["verdict"] == "confirm" and not confirmed):
         raise PrintBlocked(gate)

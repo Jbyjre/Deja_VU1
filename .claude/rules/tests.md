@@ -14,6 +14,10 @@ paths:
   `tests/test_parts_api.py` (the routes over HTTP) and `tests/test_parts_browser.py` / `tests/test_plan_browser.py` (run `node tools/parts-check.js`, 53 checks, and `node tools/plan-check.js`, 35 checks; skipped without Node, Playwright and Chromium).
   `tests/test_plan_browser.py` also holds `TestEveryQueueButtonSendsTheKeyTheServerReads`, a source test that runs everywhere. Both browser tools seed their own data folder with Python and a stand-in local AI; the plan check slows the stand-in engine (`STAND_IN_DELAY`)
   so Stop has a running slice to cancel. Nothing there ran a real AI choosing the tools, the real engine on a plan, or a real U1.
+- Bed mesh care (CARE.2): `tests/test_mesh_history.py` (the arithmetic on hand-made meshes: tilt, bowl, twist and a single bump found where they are, the comparison, the advice and its sources, keeping, forgetting and the limit of 30), `tests/test_mesh_measure.py` (the job on practice printers
+  with a stepped clock: heat, settle, probe, Stop before and after the probe begins, a refusal in the printer's words, one at a time, the older Probe and Load buttons waiting; over HTTP; and against `tests/fake_moonraker.py`, whose `BED_MESH_CALIBRATE` now makes a 5 by 5 mesh),
+  `tests/test_mesh_care_source.py` (the page's pieces as source, runs everywhere) and `tests/test_mesh_browser.py` (runs `node tools/mesh-check.js` on demo data at 1366 light, 1366 dark and 390 px, with a pixel check of the twin's colours; skipped without Node, Playwright and Chromium).
+  Nothing there ran on a real U1.
 - The colour checker: `tests/test_colour_firmware.py` and `tests/test_colour_wifi.py` run the real `hardware/colour-checker/code.py` against
   `tools/colour_pico_sim.py` (stand-in `board`, `busio`, `wifi`, `socketpool`, a model of the AS7341; the Wi-Fi tests use real sockets to the real
   server and one shared simulated clock), `tests/test_sensor_settings.py` and `tests/test_sensor_wifi.py` (the server side), `tests/test_colour_holder.py`

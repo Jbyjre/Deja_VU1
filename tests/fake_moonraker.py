@@ -94,6 +94,8 @@ class FakeMoonraker:
         self.device_name = None            # product_info.device_name (u1-moonraker machine.py); None: no endpoint
         self.gcode_errors = {}             # script prefix -> Klipper error message
         self.scripts = []                  # every gcode script received
+        self.mesh_runs = 0                 # BED_MESH_CALIBRATE commands run (each gives a slightly different mesh)
+        self.mesh_delay = 0.0              # seconds a BED_MESH_CALIBRATE takes before it answers
         self.requests = []                 # (method, path)
         self.sent_notifications = []       # every notify_status_update params[0] sent
         self.files = {}
@@ -335,7 +337,22 @@ class FakeMoonraker:
                 return 400, "Unable to open file"
             self.set("print_stats", filename=name)
             self.later(self.start_delay, lambda: self.begin_print(name))
+        for line in script.split("\n"):
+            if line.strip().upper().split(" ")[0] == "BED_MESH_CALIBRATE":
+                self._calibrate_mesh()
         return 200, "ok"
+
+    def _calibrate_mesh(self):
+        """Klipper's BED_MESH_CALIBRATE (docs/Bed_Mesh.md): the new mesh is ready at once and saved as the `default` profile.
+        Rows run from the lowest Y, each row from the lowest X (klippy/extras/bed_mesh.py probe_finalize)."""
+        if self.mesh_delay:
+            time.sleep(self.mesh_delay)
+        self.mesh_runs += 1
+        run, size = self.mesh_runs, 5
+        matrix = [[round(0.02 * (x - 2) - 0.01 * (y - 2) + 0.005 * run * (x - 2) * (y - 2) / 4 + 0.03 * ((x - 2) ** 2 + (y - 2) ** 2) / 8, 4)
+                   for x in range(size)] for y in range(size)]
+        self.set("bed_mesh", profile_name="default", probed_matrix=matrix, mesh_min=[20.0, 20.0], mesh_max=[250.0, 250.0],
+                 profiles={"default": {}})
 
     # -- HTTP + WebSocket -----------------------------------------------------
 

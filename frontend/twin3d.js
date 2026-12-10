@@ -743,9 +743,14 @@ function create(host, { onPick } = {}) {
         }
         l.p = [l.p[0], y]; placed.push({ x: l.p[0], y, w });
       });
-      // A tag is a button: the keyboard reaches it (Tab), Enter or Space opens the part's card. A tag that lies wholly outside the
+      // A tag is a button: the keyboard reaches it (Tab), Enter or Space opens the part's card. A tag with less than half of it inside the
       // picture (the twin in a small sheet) is neither read out nor tabbed to: the keyboard would land on something nobody can see.
-      const off = l => { const w = 26 + 7.2 * (l.text.length + (typeof l.temp === 'number' ? 5 : 0) + (l.say ? 3 + l.say.length : 0)); return l.p[0] + w / 2 <= 0 || l.p[0] - w / 2 >= W || l.p[1] <= 0 || l.p[1] - 28 >= H; };
+      const off = l => {
+        const w = 26 + 7.2 * (l.text.length + (typeof l.temp === 'number' ? 5 : 0) + (l.say ? 3 + l.say.length : 0));
+        const across = Math.max(0, Math.min(l.p[0] + w / 2, W) - Math.max(l.p[0] - w / 2, 0)) / w;
+        const down = Math.max(0, Math.min(l.p[1], H) - Math.max(l.p[1] - 28, 0)) / 28;
+        return across * down < 0.5;
+      };
       const html = !showTags ? '' : list.map(l => `<span class="t3-tag${l.on ? ' on' : ''}${l.fault ? ' fault' : ''}${selected === l.id ? ' sel' : ''}" data-id="${esc(l.id)}" role="button" ${off(l) ? 'tabindex="-1" aria-hidden="true"' : 'tabindex="0"'} aria-pressed="${selected === l.id}" style="left:${l.p[0].toFixed(1)}px;top:${l.p[1].toFixed(1)}px">${l.env ? '' : `<i style="background:${/^#[0-9a-f]{6}$/i.test(l.colour) ? l.colour : '#999'}"></i>`}<span class="t3-n">${esc(l.text)}</span>${tagTemp(l.temp)}${l.say ? '<em>' + esc(l.say) + '</em>' : ''}</span>`).join('');
       if (tags._drawn !== html) {      // what was drawn, not what the page shows now: a translated page shows other words
         // Tags are redrawn as the picture turns; a keyboard focus on one must survive that.
@@ -1168,6 +1173,13 @@ function create(host, { onPick } = {}) {
         state = s; if (p) pos = p;
         if (how && how.pos) posKind = how.pos;
         queue();
+      },
+      /* The bed's measured heights as colour on the plate (CARE.2): a mesh from /api/printer/mesh and the card's colour ramp, or nothing to take it off. */
+      setBedMesh(m, colour) {
+        const on = Boolean(m && m.probed && colour);
+        texture(plateArt(on ? m : null, on ? colour : null), tex.plate);
+        queue();
+        return on;
       },
       /* Following the G-code: whether it is, and how well (for the card's
        * sync note). drift: seconds between the playhead and the last reading. */
