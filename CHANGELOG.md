@@ -158,6 +158,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.20.65 (10 December 2026): Head care: see each head's tool changes and hours and keep track of cleaning...
+
+- Head care: see each head's tool changes and hours and keep track of cleaning (#154)
+
 ## 0.20.64 (10 December 2026): Measure the bed mesh, keep it with its date and compare it with the last one...
 
 - Measure the bed mesh, keep it with its date and compare it with the last one (#153)
