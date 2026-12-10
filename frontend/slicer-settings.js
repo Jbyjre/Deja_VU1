@@ -307,8 +307,11 @@
     if (strict && (!w.data || !w.data.ready)) await refresh();
     const d = w.data;
     if (!d || !d.ready) { if (strict) throw new Error(d && d.problem ? d.problem : 'The slicing engine is not ready yet'); return null; }
-    const heads = state.heads.map(h => ({ toolhead: 'T' + h.i, nozzle: h.nozzle, material: (h.material || 'PLA').toUpperCase(), color_hex: h.hex, height: state.headHeights[h.i] || baseHeight(), spool_id: h.spool || '' }));
-    const body = { process: state.preset.process || null, options: effective(), layer_mode: state.layerMode, heads, filament_presets: state.preset.filaments.map(n => n || null), material_options: state.preset.tune.map(o => ({ ...o })) };
+    // A calibration test's settings go over the person's only for the build a slice asks for (strict); every other build, and the one after the slice, is the person's own.
+    const cal = strict && state.calibration && SL.calibrate ? SL.calibrate : null, calHeight = cal ? Number(cal.process().layer_height) : NaN;
+    const heads = state.heads.map(h => ({ toolhead: 'T' + h.i, nozzle: h.nozzle, material: (h.material || 'PLA').toUpperCase(), color_hex: h.hex, height: (calHeight > 0 ? calHeight : state.headHeights[h.i]) || baseHeight(), spool_id: h.spool || '' }));
+    const body = { process: state.preset.process || null, options: cal ? { ...effective(), ...cal.process() } : effective(), layer_mode: cal ? 'shared' : state.layerMode, heads, filament_presets: state.preset.filaments.map(n => n || null),
+      material_options: state.preset.tune.map((o, i) => ({ ...o, ...(cal ? cal.filament(i) : {}) })), machine_options: { ...(cal ? cal.machine() : {}), ...(SL.order ? SL.order.machine() : {}) } };
     const r = await postJSON('/api/slicer/working', body);
     if (mine !== w.token) return w.profileId;
     if (!r.ok) {
@@ -321,6 +324,8 @@
     return w.profileId;
   }
   SL.ensureProfile = () => applyProfile(true);
+  /* After a calibration slice the server's working profile goes back to the person's own settings, so nothing else that slices meets the test's. */
+  SL.restoreProfile = () => applyProfile(false);
 
   /* ---- the engine card ----------------------------------------------------------------------------------------------------------------- */
   function openEngine() {

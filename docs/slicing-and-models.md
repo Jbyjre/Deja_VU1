@@ -126,13 +126,42 @@ the printer and says no in words. **More** saves the G-code or adds it to the
 queue. Queueing never starts a print or bypasses Confirm Print. Blocked output
 remains inspectable and never enters the automatic queue handoff.
 
+**Print order** (the Tune group of the toolbar) prints one object at a time. Turn the
+switch on and each object finishes before the next one starts. The card lists the
+objects of the plate in the order they will print; the arrows move one earlier or
+later, and **Tallest last** sorts them from the lowest to the tallest. Snapmaker
+Orca refuses the plate when objects stand too close together or when an object
+that prints before another is too tall for the print head to pass over, so the
+card runs both checks on the plate and names the object that is the trouble. The
+three numbers it uses (space between objects, height limit to the lid, height
+limit to the rod) come from the printer settings in the engine. Where the engine
+gives none, or where you have measured your own printer, type them in; a typed number goes to the engine
+for the working profile only and never into your saved presets. A warning here
+never blocks a slice, because the engine checks again and has the last word.
+The order you set is the order the plate's file lists the objects in, which is the
+order the engine prints them in. It is not remembered when you reload the page.
+
+**Calibration prints** (the Tune group of the toolbar) make a test tower for the head
+you pick: temperature, flow, pressure advance, retraction or ringing. The card
+shows the numbers the test will use and the one printer command it adds to the
+G-code (Klipper's `TUNING_TOWER`, or the settings it changes while the tower
+prints), and says when the printer does not list a command the test needs.
+**Put the tower on the plate** replaces the plate with the tower; slice and print
+as usual. The test's own settings (a speed, no infill, the top temperature) apply
+to that slice only, and the plate must hold only the tower. After the print, type what the tower shows (the
+best band, the height of the best corners, or the ripples you counted) and
+**Work it out** gives the number. **Keep it** writes that number into the head's
+filament numbers. Klipper keeps the speed limits of the pressure advance and
+ringing tests until the printer's firmware restarts, so restart it before the next
+print. The public demo describes the tests and makes nothing, because it has no
+engine and no printer.
+
 Built into Deja Vu1 for now: **Arrange** is a quick packing (it names objects
 that do not fit) and **Auto-orient** picks the way up with the least overhang.
 The engine also has its own arrange and orient. They ran for real on
 22 November 2026 ([engine support](engine-support.md)), but the Slicer does not use
 them yet. Not built yet: pins for cut parts,
-painting colours or supports, calibration prints and printing one object at a
-time.
+painting colours or supports.
 
 ## The slicing engine
 

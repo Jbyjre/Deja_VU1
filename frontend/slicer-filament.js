@@ -14,7 +14,8 @@
   const TUNE = [['nozzle_temperature', 'Nozzle', '°C'], ['nozzle_temperature_initial_layer', 'First layer nozzle', '°C'], ['textured_plate_temp', 'Bed', '°C'],
     ['textured_plate_temp_initial_layer', 'First layer bed', '°C'], ['filament_flow_ratio', 'Flow ratio', ''], ['filament_max_volumetric_speed', 'Most flow', 'mm³/s'],
     ['fan_min_speed', 'Fan, least', '%'], ['fan_max_speed', 'Fan, most', '%'], ['overhang_fan_speed', 'Fan on overhangs', '%'],
-    ['close_fan_the_first_x_layers', 'Fan off for the first', 'layers'], ['slow_down_layer_time', 'Slow down under', 's a layer']];
+    ['close_fan_the_first_x_layers', 'Fan off for the first', 'layers'], ['slow_down_layer_time', 'Slow down under', 's a layer'],
+    ['pressure_advance', 'Pressure advance', ''], ['filament_retraction_length', 'Retraction', 'mm']];
   let tuneOpen = false;
   let shown = -1, spools = null, spoolsAt = 0;
   // the head's button is drawn again whenever the Heads block is, so it is looked up each time rather than kept
@@ -147,5 +148,15 @@
     if (first) first.focus();
   }
 
-  SL.filament = { open, close, COLOURS, MATERIALS };
+  /* what a head's slice will use: the filament's own numbers with the typed ones over them (the Calibration card reads its starting points from here) */
+  function current(i) {
+    const h = state.heads[i];
+    if (!h) return {};
+    const chosen = state.preset.filaments[i], rows = offered(h);
+    const using = (chosen && rows.find(r => r.name === chosen || r.label === chosen)) || rows.find(r => r.stock);
+    return { ...((using && using.own) || {}), ...(state.preset.tune[i] || {}) };
+  }
+  const repaint = () => { if (shown >= 0) paint(); };
+
+  SL.filament = { open, close, COLOURS, MATERIALS, current, repaint };
 })();

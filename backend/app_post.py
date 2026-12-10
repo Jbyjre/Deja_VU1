@@ -52,6 +52,7 @@ import readiness
 import selfcheck
 import sandbox
 import engine_installer
+import calibration
 import slicer_bridge
 import slicer_working
 import timelapse
@@ -78,6 +79,30 @@ phone_link = None
 
 class PostRoutes:
     """Methods of DejaVuHandler (app.py), kept here by area."""
+
+    @staticmethod
+    def _calibration(verb, body):
+        """POST /api/slicer/calibration/<plan|model|result>: the Slicer's calibration tests (calibration.py). Reads and makes nothing on a printer."""
+        test_id = body.get("test")
+        params = body.get("params")
+        if verb == "result":
+            return calibration.result(test_id, params, body.get("reading"), body.get("current"))
+        try:
+            nozzle = float(body.get("nozzle") or 0.4)
+        except (TypeError, ValueError):
+            raise ValueError("The nozzle size must be a number") from None
+        if not 0.1 <= nozzle <= 1.0:
+            raise ValueError("The nozzle size must be between 0.1 and 1.0 mm")
+        known = calibration.spec_from({"test": test_id, "params": params, "known": body.get("known")})["known"]
+        plan = calibration.plan(test_id, params, nozzle, known)
+        if verb == "plan":
+            return plan
+        if verb == "model":
+            title = calibration.test(test_id)["title"]
+            entry = file_library.save(plan["model_name"], calibration.model_stl(test_id, params), origin="calibration",
+                                      note=f"{title} tower made by Deja Vu1")
+            return {"file": entry["name"], "plan": plan}
+        raise ValueError("Unknown calibration step")
 
     def _handle_api_post(self, printer_id, force_disconnected=False):
         route = self.path.split("?")[0].rstrip("/")
@@ -519,6 +544,8 @@ class PostRoutes:
                 return self._send_json(engine_installer.install(allow_unverified=bool(body.get("allow_unverified"))), status=202)
             if verb == "engine/cancel":
                 return self._send_json(engine_installer.cancel())
+            if verb.startswith("calibration/"):
+                return self._send_json(self._calibration(verb[len("calibration/"):], body))
             if verb == "working":
                 return self._send_json(slicer_working.set_working(body))
             if verb == "working/sync-heads":
@@ -546,6 +573,7 @@ class PostRoutes:
                                                 "demo": False}, status=409)
                     queue_to = printer_id
                 job = slicer_bridge.start_job(body.get("name"), body.get("profile"), queue_to,
+                                              calibration_body=body.get("calibration"),
                                               on_done=lambda j: live_feed.publish_event({
                                                   "type": "slicer", "job": {k: j.get(k) for k in (
                                                       "id", "model", "status", "step", "error", "queued")}}))
