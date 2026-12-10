@@ -22,11 +22,11 @@ mode at least as good as light. Cards stay only where a small, self-contained ta
   `workshop.js` → `player.js` → `studio.js` → `layer-stack.js` →
   `farm-part1.js` → `farm-part2.js` → `farm.js` → `farm-cams.js` → `guide.js` → `launchpad.js` → `phone.js` → `explain.js` → `versions.js` → `finder.js`
   → `desk.js` → `telemetry.js` → `printer-page.js` → `printer-extras.js` → `colour-bridge.js` → `colour-setup.js` → `logbook.js` → `errorhelp.js` →
-  `insights.js` → `projects.js` → `printer-files.js` → `prints.js` → `printroom.js` → `gcode-view.js` → `slicer-cut.js` → `slicer-sequence.js` → `slicer-model.js` → `slicer-scene.js` → `slicer-ui.js` → `slicer-prepare.js` → `slicer-cutui.js` → `slicer-keys.js` → `slicer-settings.js` → `slicer-filament.js` → `slicer-sets.js` → `slicer-calibrate.js` → `slicer-help.js` → `slicer-sheet.js` → `slicer-path.js` → `slicer-preview.js` → `slicer-order.js` → `slicer.js` →
-  `backup.js` → `maker.js` → `assistant-part1.js` → `assistant-part2.js` → `assistant.js` → `panes.js` → `deck.js` → `cockpit.js` → `overview.js` → `settings.js` → `strip.js` → `linkorb.js` → `text.js` → `pagebar.js` → `activity.js` → `rail.js` → `intro.js`. The arcade loads on demand (`loadGames()`). `tester.js` loads
+  `insights.js` → `projects.js` → `printer-files.js` → `prints.js` → `printroom.js` → `gcode-view.js` → `slicer-cut.js` → `slicer-sequence.js` → `slicer-model.js` → `slicer-scene.js` → `slicer-ui.js` → `slicer-prepare.js` → `slicer-cutui.js` → `slicer-keys.js` → `slicer-settings.js` → `slicer-filament.js` → `slicer-sets.js` → `slicer-calibrate.js` → `slicer-help.js` → `slicer-sheet.js` → `slicer-path.js` → `slicer-preview.js` → `slicer-order.js` → `slicer.js` → `slicer-plan.js` →
+  `backup.js` → `maker.js` → `assistant-part1.js` → `assistant-part2.js` → `assistant.js` → `parts.js` → `panes.js` → `deck.js` → `cockpit.js` → `overview.js` → `settings.js` → `strip.js` → `linkorb.js` → `text.js` → `pagebar.js` → `activity.js` → `rail.js` → `intro.js`. The arcade loads on demand (`loadGames()`). `tester.js` loads
   right after the app parts (it wraps `fetch`, `toast` and `syncModuleBodies`, which they define).
 - CSS: `style.css` → `style-games.css` → `style-layout.css` → `workshop.css` → `workshop-files.css` → `projects.css` → `printer-files.css` → `workshop-panels.css` → `farm.css` → `farm-cams.css` → `printer.css` →
-  `guide.css` → `assistant.css` → `tester.css` → `errorhelp.css` → `colour-setup.css` → `linkorb.css` → `theme.css` → `theme-screens.css` → `theme-shell.css` → `dark.css` →
+  `guide.css` → `assistant.css` → `parts.css` → `tester.css` → `errorhelp.css` → `colour-setup.css` → `linkorb.css` → `theme.css` → `theme-screens.css` → `theme-shell.css` → `dark.css` →
   `shell.css` → `shell-panes.css` → `cockpit.css` → `twin-touch.css` → `twin-layers.css` → `glass.css` → `text.css` → `looks.css`.
 
 ## Split files (18 and 19 November 2026)
@@ -338,6 +338,17 @@ code can sit in more than one part: search the family (`grep -n "function render
   "Explain the last warning". Photos are shrunk in the browser (`shrink`, under 1 MB as JPEG). In the
   online demo (`tour.on`) it never calls the server: a scripted helper sends the demo's own simulated
   commands and says what it is. Model text goes through `rich()`, which escapes first.
+- **Parts card and Slicer plan (CREATE, 10 December 2026; `parts.js`, `parts.css`, `slicer-plan.js`, the plan card in `assistant-part1.js`).** `Parts` (`window.Parts`: `attach`, `refresh`, `context`, `node`, `show`, `onScreen`) owns one persistent
+  `<section id="ai-parts">` that `connectedPage()` slots into the AI screen (`#ai-parts-slot`, `Parts.attach(slot)` after every redraw; reads `/api/parts`, at most every 4 s). It shows the part and version picked (a version list, 3D view through `DV3D.Viewer`
+  with the thumbnail as fallback, size, volume, weight if solid for the chosen material, shell badge), Open in Slicer, Build on this version, Download, Rename, Forget, Measure again and "Ask for a change" (`Assistant.ask`), and a permanent
+  library picker (`#pt-more`) to start a part from an STL, 3MF or OBJ. Weight is volume times density worked out in the browser, named a ceiling. `context()` says which part and version are on screen only while the card is visible, and
+  `onScreenContext()` (assistant-part2.js) joins it with `SlicerPlan.context()` (the plate's objects, why it cannot slice, settings changed from the preset, the last slice) into the message's `context`.
+  A `slicer` proposal draws `planHTML` (steps with `is-wait|doing|done|failed` marks; **Nothing changes until you press Run this in the Slicer**). `SlicerPlan.run(steps, {step, stopped})` carries each step out through the Slicer's own
+  buttons and checks that each did its work (the plate count grew, the slice reached a state, Confirm Print's dialog opened) rather than trusting a toast: a step that fails stops the plan with its reason. **A plan never starts a print:**
+  `send` opens Confirm Print (`Workshop.openConfirm`) or posts `{filename}` to `/api/queue/add`. Stop waits for the job to exist, posts `/api/slicer/jobs/<id>/cancel` **without `api()`** (that adds `?printer=` and the job's own printer must match) and says
+  so honestly when the cancel was refused. Never write `{ file }` to the queue route: it reads `filename` (`TestEveryQueueButtonSendsTheKeyTheServerReads` reads every post in the scripts; the Slicer's own Add to the queue menu item was wrong until
+  10 December). `tools/parts-check.js` (48 checks, `tests/test_parts_browser.py`) and `tools/plan-check.js` (34, `tests/test_plan_browser.py`) drive both at 1366 and 390 px in light and dark against stand-ins (`STAND_IN_DELAY` slows the
+  stand-in engine so Stop has a job to cancel). The online demo shows the Parts card with a note that the assistant is a recording there.
 - `app.js` `Familiar`: after four opens and three screens used, `html.familiar` hides the "Show me this
   screen" buttons and the intro line (Preferences → Beginner tips, or Ctrl+K "tips", brings them back).
 - `rail.js` keyboard: `GO_KEYS` (G then a letter), Alt+1 to 8 (the eight places), `[` keeps the sidebar open or lets it close by itself, `H H` is Halt (`strip.js`), `?` opens

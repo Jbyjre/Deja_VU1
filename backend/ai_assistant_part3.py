@@ -11,6 +11,7 @@ watch_settings, watch_tick, watch_view.
 import ai_providers
 import ai_signin
 import ai_watch_policy
+import assistant_create
 import automations
 import base64
 import cost_calculator
@@ -594,6 +595,9 @@ TOOLS = {
     "print_settings": _tool("read", "The slicing settings you may suggest, with limits.", "find (a word, optional)", _print_settings),
     "slicer_profiles": _tool("read", "The saved slicing profiles and which is the default.", "", _slicer_profiles),
     "slice_status": _tool("read", "How a slicing job is going, and its G-code when done.", "job (id from slice)", _slice_status),
+    "parts": _tool("read", "Your parts and their versions: size, weight if solid, closed or not.", "", lambda: assistant_create.parts()),
+    "part_check": _tool("read", "Measure a library model: size, weight if solid, closed shell or not.", "name",
+                        lambda name: assistant_create.part_check(name)),
 
     "home": _tool("safe", "Home axes.", 'axes: ["X","Y","Z"] (optional, default all)', lambda axes=None: printer_control.home(axes)),
     "move_to": _tool("safe", "Move the head to a position in mm.", "x, y, z, speed (all optional, mm and mm/s)", _move),
@@ -624,6 +628,8 @@ TOOLS = {
     "cut_holes": _tool("safe", "Make a copy of a library model with round holes drilled straight down.",
                        "name, holes: [{x, y (mm from the model's front-left corner), diameter, depth (optional: "
                        "through if left out), from top|bottom}], detail (optional)", _cut_holes),
+    "part_use": _tool("safe", "Go back to an earlier version of a part. Nothing is deleted.", "part, version",
+                      lambda part, version: assistant_create.part_use(part, version)),
     "slice": _tool("safe", "Slice a library model (STL or 3MF) into G-code with a saved profile; waits a few minutes "
                    "at most. Gives the time and filament the slicer worked out.", "name, profile (id, optional)", _slice),
     "fan_named": _tool("safe", "Set one of the printer's other fans by its name.", "name, percent 0-100",
@@ -698,6 +704,9 @@ TOOLS = {
     "open_page": _tool("handoff", "Take the owner to a screen or a card on it.", "to: " + " | ".join(JUMPS), _open_page),
     "suggest_settings": _tool("proposal", "Suggest slicing settings as a list the owner can apply with one press.",
                               "changes {setting_name: value}, why (one or two sentences)", _suggest_settings),
+    "slicer_plan": _tool("proposal", "Steps for the Slicer that the owner runs with one press: do add (file or part, copies), clear, "
+                         "arrange, orient, set (settings), slice, send (to confirm|queue, after slice).", "steps [{do, ...}], why",
+                         lambda steps, why="": assistant_create.slicer_plan(steps, why)),
 }
 
 
@@ -775,6 +784,9 @@ def _label(name, args):
         "file_delete": lambda: f"Delete {g('name')}",
         "printers": lambda: "Read your printers",
         "suggest_settings": lambda: f"Suggest {len(g('changes') or {})} print settings",
+        "slicer_plan": lambda: f"Plan {len(g('steps') or [])} steps for the Slicer",
+        "parts": lambda: "Look through your parts", "part_check": lambda: f"Check {g('name')}",
+        "part_use": lambda: f"Go back to version {g('version')} of {g('part')}",
         "print_settings": lambda: "Read the print settings list",
         "logbook": lambda: "Read the logbook",
         "explain_error": lambda: f"Look up error code {g('code')}" if g("code") else "Look up the printer's current error",
@@ -887,7 +899,9 @@ def _system(ctx, mode):
         "cut_holes drills round holes into a library model. Call model_info first for a library model's size. "
         "Results are accurate to the grid size they report. Scale, turn and mirror with edit_model. For a shape "
         "drawn in a picture or described by its outline, use make_shape outline (trace the points in mm); for a "
-        "round object, revolve; for a gear, gear.",
+        "round object, revolve; for a gear, gear. Each model you save is a version of a part with its size, weight "
+        "if solid and closed or not: quote those, never guess. For the plate, settings, slicing and sending, make "
+        "one slicer_plan.",
         "- To get a part ready to print: make or pick the model, slice it (slicer_profiles lists the profiles), "
         "then start_print opens Confirm Print with the G-code. Say the time and filament the slicer reported.",
         "- Answer in the language the owner writes in. Keep the app's screen and button names, setting names, "
@@ -973,7 +987,8 @@ def _advance(thread, ctx):
             if card:
                 row["card"] = card
         if result.get("proposal"):
-            row["proposal"] = {"kind": result["proposal"], "changes": result.get("changes"), "why": result.get("why")}
+            row["proposal"] = {"kind": result["proposal"], "changes": result.get("changes"), "why": result.get("why"),
+                               "steps": result.get("steps")}
         if result.get("saved_as"):
             row["file"] = result["saved_as"]
         _touch(thread, row)
