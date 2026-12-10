@@ -66,6 +66,11 @@ its behaviour, never paste it.
   motion_report `live_extruder_velocity`.
 - `display_status.progress` (Klipper's last M73 progress, else the bytes' progress; Status_Reference.md) is subscribed through `_BASE_OBJECTS` only when the printer lists the
   object, and arrives as `display_progress` for `print_eta.py`.
+- Each head's own counters ride in `toolheads[T]`: `swaps`, `swap_retries`, `swap_errors` from Klipper's extruder `switch_count`, `retry_count` and `error_count` (`None` when unreported; the stand-in gives `120+i`, `i % 2`, 0).
+  **Which heads a print used (10 December 2026):** `filament_from_metadata` guesses T0 for a file with one filament type or colour and no tool list, which is right for "what to load" but must never count as head wear.
+  `heads_named(meta)` (`moonraker_client_part1.py`) is True only for a non-empty `referenced_tools` or a per-slot weight list (`filament_weights` or `filament_weight`) of at least two entries with one above 0. History rows carry
+  `toolheads_known` (`bool(required) and heads_named(meta)`), live jobs carry `toolheads_named` (`job_from_metadata`), and `_finished_record` combines it with the tool numbers it found. A simulated printer's job has neither key
+  and counts as known. Moonraker's documentation says `referenced_tools` is omitted when the slicer does not give it; `docs/real-printer.md` says the U1's metadata has `filament_weight` per filament and no `referenced_tools`. Used by `head_wear.py`.
 - A `link_lost` state disables Pause, Cancel and Home and never offers the firmware restart. A fresh
   page gets `{"connected": false}` instead, and the empty state names the added printer.
 
