@@ -148,6 +148,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.20.60 (10 December 2026): Touch the printer in 3D, look at any layer, and see every printer's camera...
+
+- Touch the printer in 3D, look at any layer, and see every printer's camera and spools on one wall (#149)
+
 ## 0.20.59 (9 December 2026): Read what the printer said in the console, and find its own buttons by what...
 
 - Read what the printer said in the console, and find its own buttons by what they do

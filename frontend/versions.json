@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.60",
+      "date": "2026-12-10",
+      "name": "Touch the printer in 3D, look at any layer, and see every printer's camera...",
+      "published": true,
+      "summary": "Touch the printer in 3D, look at any layer, and see every printer's camera and spools on one wall (#149).",
+      "changes": [
+        "Touch the printer in 3D, look at any layer, and see every printer's camera and spools on one wall (#149)"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.59",
       "date": "2026-12-09",
       "name": "Read what the printer said in the console, and find its own buttons by what...",
