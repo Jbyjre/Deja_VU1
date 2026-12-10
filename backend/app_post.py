@@ -44,6 +44,7 @@ import notifications
 import pairing
 import plugins
 import model_inbox
+import part_versions
 import photo_studio
 import memory
 import orca_import
@@ -132,6 +133,24 @@ class PostRoutes:
                 return None
             body = self._read_json_body()
             return self._send_json(color_check.calibrate(body.get("toolhead"), body.get("step") or "white"))
+
+        if route.startswith("/api/parts/"):
+            # The parts the assistant made, kept as versions (backend/part_versions.py). The records only: no library file is touched.
+            if self._module_blocked("ai_assistant"):
+                return None
+            body = self._read_json_body()
+            verb = route[len("/api/parts/"):]
+            if verb == "start":
+                return self._send_json(part_versions.start(body.get("file"), body.get("name")))
+            if verb == "use":
+                return self._send_json(part_versions.use(body.get("part"), body.get("version")))
+            if verb == "recheck":
+                return self._send_json(part_versions.recheck(body.get("part"), body.get("version")))
+            if verb == "rename":
+                return self._send_json(part_versions.rename(body.get("part"), body.get("name")))
+            if verb == "forget":
+                return self._send_json(part_versions.forget(body.get("part")))
+            return self._send_json({"error": "Unknown endpoint"}, status=404)
 
         if route.startswith("/api/assistant/"):
             if self._module_blocked("ai_assistant"):
@@ -478,6 +497,8 @@ class PostRoutes:
                 return None
             name = _q(query, "name")
             file_library.clean_name(name)          # refuse bad names before reading the body
+            if _q(query, "keep", "") == "1":
+                name = file_library.free_name(name)      # a page that must never replace a library file (the Parts card) asks for a free name
             return self._send_json(file_library.save(name, self._read_raw_body(), origin="upload"))
 
         if route.startswith("/api/files/"):

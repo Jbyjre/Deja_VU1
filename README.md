@@ -36,7 +36,9 @@ and overdue maintenance at the top.</sub>
   problem (note it, alert you, pause, or let the AI decide), and you can try it first on a recorded
   time-lapse; print doctor reads a photo of a bad print. Ask in
   your own words: it reads the printer, files and history, homes, moves and heats by itself, makes and
-  slices parts, writes automations, and asks only before it ends a print early. Fixed limits hold
+  slices parts, writes automations, and asks only before it ends a print early. Each part it makes
+  keeps every version with a 3D view, its weight and a check that the shell is closed, and it can
+  lay out the Slicer's plate and settings as a plan you run with one press. Fixed limits hold
   whatever it is told, only your tap starts a print, and conversations stay on your computer.
   [AI assistant](docs/ai-assistant.md)
 - **Check a print before it starts.** Confirm Print reads the file and the printer together: the
@@ -270,7 +272,7 @@ does not name.
   the Printer page controls and the AI assistant. The assistant has also run through a paid API key.
   Not yet run there: a link that drops mid-move, two browser tabs at once, a real notification send,
   Backup restore and an update install.
-- **Automated:** 2751 tests passed on Python 3.13 (10 December 2026; the colour checker setup window's browser check is flaky on a slow computer and failed once in this run, then passed on a second run of its own module; the Slicer's step that saves a named set is flaky too and did not fail this time, see docs/testing.md). GitHub Actions
+- **Automated:** 2813 tests passed on Python 3.13 (10 December 2026: 2,812 in one serial run and one added after it on its own; three failures in that run came from one bug of mine in a new upload option and passed once it was fixed, see docs/testing.md). GitHub Actions
   runs them on Python 3.8, 3.10, 3.12 and 3.13, and again before every release.
 - **Projects from other slicers:** the list, Open and the conversion of a sample project from each source run in the
   suite and in a browser against stand-in slicer folders. Not yet run: a real install of each slicer, the Windows and
@@ -317,7 +319,7 @@ spool has been measured. [The guide](docs/colour-checker.md)
 - Deja Vu1 is written with the help of an AI coding assistant,
   [Claude Code](https://claude.com/claude-code), and every change is in the public history.
 
-![By the numbers: 2751 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
+![By the numbers: 2813 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
 
 ## Documentation
 

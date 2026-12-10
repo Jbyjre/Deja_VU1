@@ -215,7 +215,8 @@ class TestAbilities(Base):
                       "- suggest_settings:", "asks only before it ends a print early"):
             self.assertIn(words, system)
         # 12,000 until 21 November 2026; the error code tool (explain_error and its jump) added about 280 characters.
-        self.assertLess(len(system), 12300)
+        # 12,300 until 10 December 2026; the parts tools and the Slicer plan (CREATE) added about 700.
+        self.assertLess(len(system), 13000)
 
 
 FAKE_KEYRING = textwrap.dedent('''\

@@ -1,0 +1,70 @@
+/* The Parts card on the AI screen (parts.js): the 3D view of a version, its figures, the versions, the way back and the way on. Tokens only. */
+.ai-parts { padding: 16px 18px; margin-bottom: 16px; }
+.ai-parts .card-head { margin-bottom: 10px; }
+.pt-error { margin: 0 0 10px; font: 600 13px/1.4 var(--font-sans); color: var(--bad-text); }
+.pt-empty p { margin: 0 0 10px; font: 500 13.5px/1.5 var(--font-sans); color: var(--text-dim); }
+.pt-empty b { color: var(--text); }
+.pt-ideas { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.pt-more { margin-top: 12px; }
+.pt-more summary { cursor: pointer; font: 650 12.5px/1.3 var(--font-sans); color: var(--text-dim); }
+.pt-more .pt-start-row { margin-top: 8px; }
+.pt-hint { margin: 6px 0 0; font: 500 12px/1.4 var(--font-sans); color: var(--text-faint); }
+.pt-start-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pt-start-row select { flex: 1 1 220px; min-width: 0; min-height: 34px; }
+
+.pt-body { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(250px, 1fr); gap: 16px; align-items: start; }
+.pt-parts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.pt-parts[hidden] { display: none; }
+.pt-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 30px; max-width: 100%; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--hair); background: transparent; color: var(--text); font: 600 12.5px/1.2 var(--font-sans); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pt-chip small { flex: none; font: 600 11px/1 var(--font-mono); color: var(--text-faint); }
+.pt-chip.is-on { color: var(--accent-text); border-color: var(--accent-text); background: color-mix(in oklch, var(--accent) 12%, transparent); }
+.pt-chip:focus-visible, .pt-v:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+
+.pt-stage { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.pt-view { position: relative; aspect-ratio: 16 / 10; min-height: 240px; max-height: 440px; border-radius: 14px; overflow: hidden; background: var(--well, color-mix(in oklch, var(--text) 6%, transparent)); border: 1px solid var(--hair); }
+.pt-view canvas, .pt-view img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.pt-view img { object-fit: contain; background: #fff; }
+.pt-view canvas[hidden], .pt-view img[hidden] { display: none; }
+.pt-note { position: absolute; inset: auto 12px 12px 12px; margin: 0; padding: 8px 10px; border-radius: 10px; font: 500 12.5px/1.4 var(--font-sans); color: var(--text); background: var(--paper-solid, #fff); border: 1px solid var(--hair); overflow-wrap: anywhere; }
+.pt-note[hidden] { display: none; }
+
+.pt-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.pt-stats > div { min-width: 0; }
+.pt-stats dt { font: 650 11px/1.2 var(--font-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--text-faint); }
+.pt-stats dd { margin: 3px 0 2px; font: 650 16px/1.25 var(--font-mono); color: var(--text); overflow-wrap: anywhere; }
+.pt-stats small { display: block; font: 500 12px/1.4 var(--font-sans); color: var(--text-dim); overflow-wrap: anywhere; }
+.pt-mat select { min-height: 24px; padding: 1px 4px; font: 600 12px/1.2 var(--font-mono); }
+.pt-change, .pt-stale { margin: 8px 0 0; font: 500 12.5px/1.45 var(--font-sans); color: var(--text-dim); }
+.pt-stale { color: var(--warn-text); }
+.pt-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.pt-side { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.pt-side h3 { margin: 0; font: 650 12px/1.2 var(--font-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--text-faint); }
+.pt-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 360px; overflow: auto; }
+.pt-v { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 3px; align-items: baseline; width: 100%; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--hair); background: transparent; color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+.pt-v.is-on { border-color: var(--accent-text); background: color-mix(in oklch, var(--accent) 10%, transparent); }
+.pt-v-n { grid-row: 1 / span 3; font: 700 13px/1.3 var(--font-mono); color: var(--accent-text); }
+.pt-v-how { font: 600 13px/1.35 var(--font-sans); overflow-wrap: anywhere; }
+.pt-v-meta { display: flex; flex-wrap: wrap; gap: 4px; }
+.pt-v-when { font: 500 11.5px/1.3 var(--font-mono); color: var(--text-faint); overflow-wrap: anywhere; }
+.pt-badge { display: inline-flex; align-items: center; min-height: 20px; padding: 2px 8px; border-radius: 999px; font: 650 11px/1 var(--font-mono); letter-spacing: .02em; color: var(--text-dim); background: color-mix(in oklch, var(--text) 8%, transparent); }
+.pt-badge.is-ok { color: var(--ok-text); background: color-mix(in srgb, var(--ok) 14%, transparent); }
+.pt-badge.is-warn { color: var(--warn-text); background: color-mix(in srgb, var(--warn) 16%, transparent); }
+.pt-badge.is-info, .pt-badge.is-now { color: var(--accent-text); background: color-mix(in oklch, var(--accent) 12%, transparent); }
+
+.pt-ask { display: flex; flex-direction: column; gap: 6px; }
+.pt-ask label { font: 650 12px/1.3 var(--font-sans); color: var(--text-dim); }
+.pt-ask textarea { width: 100%; box-sizing: border-box; resize: vertical; font: 500 13.5px/1.45 var(--font-sans); }
+.pt-ask-row { display: flex; justify-content: flex-end; }
+
+@media (max-width: 900px) { .pt-body { grid-template-columns: minmax(0, 1fr); } .pt-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .ai-parts { padding: 14px; } .pt-view { min-height: 200px; } .pt-list { max-height: none; } }
+
+/* The chat's model card links to this card and to the Slicer. */
+.ai-card-model .ai-approve { flex-wrap: wrap; }
+.ai-card-check { margin: 4px 0 0; font: 500 12px/1.4 var(--font-sans); color: var(--text-dim); }
+.ai-card-check b { color: var(--ok-text); }
+.ai-card-check b.is-warn { color: var(--warn-text); }
+
+@media (prefers-reduced-transparency: reduce) { .pt-note { background: var(--paper-solid, #fff); } }
+@media (forced-colors: active) { .pt-v.is-on, .pt-chip.is-on { outline: 2px solid Highlight; } }

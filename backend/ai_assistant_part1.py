@@ -30,6 +30,8 @@ import math
 import mesh_tools
 import mock_moonraker
 import os
+import part_check
+import part_versions
 import printer_control
 import process_settings
 import re
@@ -375,20 +377,37 @@ def _model_info(name):
             "fits_this_printer": fits}
 
 
-def _save_model(triangles, stem, what):
+def _save_model(triangles, stem, what, parent=None, part=None, name=None, how=""):
+    """
+    Save a made model in the library and keep it as the next version of a part: the one called `part`, the one
+    `parent` (the library file it was made from) belongs to, or the one called `name`, else a new part. The file
+    never replaces one that is there (a taken name gets -2, -3), because an earlier version is one of those files.
+    """
+    if part:
+        part_versions.require(part)             # an unknown part is refused before anything is saved
     box = mesh_tools.bounds(triangles)
     # Sit it on the bed and centre it, so the result is ready for a plate.
     dx, dy, dz = (-(box["min"][0] + box["max"][0]) / 2, -(box["min"][1] + box["max"][1]) / 2, -box["min"][2])
     triangles = [tuple((p[0] + dx, p[1] + dy, p[2] + dz) for p in t) for t in triangles]
-    name = file_library.clean_name(f"{stem}-{what}.stl")
-    file_library.save(name, mesh_tools.to_binary_stl(triangles), origin="assistant",
+    saved_as = file_library.free_name(f"{stem}-{what}.stl")
+    file_library.save(saved_as, mesh_tools.to_binary_stl(triangles), origin="assistant",
                       note=f"Made by the assistant: {what}")
-    return {"saved_as": name, "size_mm": mesh_tools.bounds(triangles)["size"], "triangles": len(triangles)}
+    out = {"saved_as": saved_as, "size_mm": mesh_tools.bounds(triangles)["size"], "triangles": len(triangles)}
+    facts = part_check.check(triangles)
+    try:
+        out["part"] = part_versions.record(saved_as, how or what, parent=parent, part=part, name=name,
+                                           facts=part_versions._compact(facts))
+    except (OSError, ValueError):
+        pass                                    # the record is a convenience: the model is saved either way
+    out["check"] = {k: facts[k] for k in ("volume_cm3", "weight_g", "material", "watertight", "pieces", "verdict") if k in facts}
+    if "weight_g" in out["check"]:
+        out["check"]["weight_note"] = "weight if solid all the way through; a print uses less. Slice it for the real figure."
+    return out
 
 
 def _edit_model(name, scale=None, scale_xyz=None, fit_mm=None, rotate_axis=None, rotate_degrees=None, mirror=None):
     name, triangles = _triangles(name)
-    stem, done = os.path.splitext(name)[0], []
+    stem, done, how = os.path.splitext(name)[0], [], []
     number = printer_control._number
     if fit_mm not in (None, ""):
         longest = max(mesh_tools.bounds(triangles)["size"]) or 1
@@ -402,6 +421,8 @@ def _edit_model(name, scale=None, scale_xyz=None, fit_mm=None, rotate_axis=None,
     if factors:
         triangles = [tuple((p[0] * factors[0], p[1] * factors[1], p[2] * factors[2]) for p in t) for t in triangles]
         done.append("scaled")
+        how.append("scaled x" + " x ".join(f"{f:.4g}" for f in factors) if factors[0] != factors[1] or factors[1] != factors[2]
+                   else f"scaled x{factors[0]:.4g}")
     if rotate_degrees not in (None, ""):
         axis = str(rotate_axis or "Z").upper()
         if axis not in printer_control.VALID_AXES:
@@ -413,6 +434,7 @@ def _edit_model(name, scale=None, scale_xyz=None, fit_mm=None, rotate_axis=None,
                 "Z": lambda p: (p[0] * c - p[1] * s, p[0] * s + p[1] * c, p[2])}[axis]
         triangles = [tuple(turn(p) for p in t) for t in triangles]
         done.append("turned")
+        how.append(f"turned {number(rotate_degrees, 'Angle', -360, 360):g} degrees about {axis}")
     if mirror not in (None, ""):
         i = "XYZ".find(str(mirror).upper())
         if i < 0:
@@ -420,9 +442,10 @@ def _edit_model(name, scale=None, scale_xyz=None, fit_mm=None, rotate_axis=None,
         flip = lambda p: tuple(-v if k == i else v for k, v in enumerate(p))  # noqa: E731
         triangles = [tuple(flip(p) for p in reversed(t)) for t in triangles]   # reversed: the faces stay outward
         done.append("mirrored")
+        how.append(f"mirrored across {str(mirror).upper()}")
     if not done:
         raise ValueError("Say what to change: scale, fit_mm, rotate_degrees or mirror")
-    return _save_model(triangles, stem, "-".join(done))
+    return _save_model(triangles, stem, "-".join(done), parent=name, how=", ".join(how))
 
 
 def _ring(n):
@@ -524,8 +547,11 @@ def _stem(name, fallback):
     return re.sub(r"[^A-Za-z0-9_-]+", "-", str(name or fallback)).strip("-")[:40] or fallback
 
 
-def _make_shape(shape, name=None, **sizes):
-    return _save_model(_shape(shape, **sizes), _stem(name, str(shape or "shape").lower()), "shape")
+def _make_shape(shape, name=None, part=None, **sizes):
+    named = _stem(name, str(shape or "shape").lower())
+    figures = ", ".join(f"{k} {v:g}" for k, v in sizes.items() if isinstance(v, (int, float)) and not isinstance(v, bool))
+    return _save_model(_shape(shape, **sizes), named, "shape", part=part, name=named if name else None,
+                       how=f"{shape} {figures}".strip()[:150])
 
 
 def _placed(triangles, at=None, rotate=None):
@@ -572,23 +598,32 @@ def _op(part):
     return op
 
 
-def _build_model(parts, name=None, detail=None):
+def _build_model(parts, name=None, detail=None, part=None):
     """
     Several solids placed together and saved as one model. Parts are added, cut away (holes, slots,
     pockets) or kept (only where they overlap), in order, and may include models from the library.
+    The first library model among the parts is the version this one comes from.
     """
+    return _build(parts, name, detail, part, None, bool(name))
+
+
+def _build(parts, name, detail, part, how, explicit):
+    """_build_model's work. `explicit` says the name was given by the owner or the model, not made up here."""
     if not isinstance(parts, list) or not parts:
         raise ValueError("List the parts: each one a shape with its sizes, and where it goes")
     if len(parts) > 60:
         raise Refused("That is more than 60 parts, which is too many for one model here")
-    solids = []
-    for part in parts:
-        if not isinstance(part, dict):
+    solids, parent = [], None
+    for piece in parts:
+        if not isinstance(piece, dict):
             raise ValueError("Each part is an object: shape, sizes, at [x, y, z], rotate [x, y, z], op")
-        solids.append((_op(part), _placed(_part_triangles(part), part.get("at"), part.get("rotate"))))
+        solids.append((_op(piece), _placed(_part_triangles(piece), piece.get("at"), piece.get("rotate"))))
+        if parent is None and piece.get("model"):
+            parent = _lib_name(piece["model"])
+    how = how or f"built from {len(parts)} part{'s' if len(parts) != 1 else ''}"
     if all(op == "add" for op, _ in solids) and not any(p.get("model") for p in parts) and detail in (None, ""):
-        tris = [t for _, part in solids for t in part]
-        saved = _save_model(tris, _stem(name, "model"), "built")
+        tris = [t for _, solid in solids for t in solid]
+        saved = _save_model(tris, _stem(name, "model"), "built", parent=parent, part=part, name=_stem(name, "model") if explicit else None, how=how)
         saved["note"] = "Parts that overlap are merged by the slicer when it slices."
         return saved
     detail = str(detail or "normal").lower()
@@ -598,7 +633,7 @@ def _build_model(parts, name=None, detail=None):
         tris, report = carve.carve(solids, cell=_DETAIL[detail])
     except carve.CarveError as error:
         raise Refused(str(error))
-    saved = _save_model(tris, _stem(name, "model"), "built")
+    saved = _save_model(tris, _stem(name, "model"), "built", parent=parent, part=part, name=_stem(name, "model") if explicit else None, how=how)
     saved["accuracy_mm"] = report["cell_mm"]
     saved["note"] = (f"Joined and cut on a {report['cell_mm']:g} mm grid: flat faces are exact, edges are rounded by "
                      "about that much. " + report.get("note", "")).strip()
@@ -632,7 +667,8 @@ def _cut_holes(name, holes, detail=None):
         x = number(hole.get("x"), "x", -270, 270)
         y = number(hole.get("y"), "y", -270, 270)
         parts.append({"shape": "cylinder", "diameter": d, "height": length, "segments": 96, "at": [x, y, z], "op": "cut"})
-    saved = _build_model(parts, os.path.splitext(file_library.clean_name(name))[0] + "-holes", detail)
+    saved = _build(parts, os.path.splitext(file_library.clean_name(name))[0] + "-holes", detail, None,
+                   f"{len(holes)} hole{'s' if len(holes) != 1 else ''} drilled", False)
     saved["holes"] = len(holes)
     return saved
 
@@ -1043,10 +1079,10 @@ def _tool(level, what, args, run):
 
 
 # Steps that work without a printer: files, the queue, care records, notes, spools, screens.
-_OFFLINE = {"explain_error", "timelapse_keep", "automation_add", "automation_toggle", "automation_remove", "print_watch", "file_delete", "set_look",
+_OFFLINE = {"part_use", "explain_error", "timelapse_keep", "automation_add", "automation_toggle", "automation_remove", "print_watch", "file_delete", "set_look",
             "show_tour", "edit_model", "make_shape", "build_model", "cut_holes", "slice", "queue_add", "queue_remove", "queue_move", "queue_tidy", "care_done",
-            "care_snooze", "logbook_add", "spool_add", "spool_weight", "open_page", "suggest_settings", "start_print"}
+            "care_snooze", "logbook_add", "spool_add", "spool_weight", "open_page", "suggest_settings", "start_print", "slicer_plan"}
 
 
-_FILE_TOOLS = {"file_delete", "files", "file_info", "model_info", "edit_model", "make_shape", "build_model", "cut_holes", "slice",
+_FILE_TOOLS = {"parts", "part_check", "part_use", "file_delete", "files", "file_info", "model_info", "edit_model", "make_shape", "build_model", "cut_holes", "slice",
                "start_print"}
