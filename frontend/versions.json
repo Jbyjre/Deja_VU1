@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.63",
+      "date": "2026-12-10",
+      "name": "Keep every version of the parts the assistant makes, and let it set up the...",
+      "published": true,
+      "summary": "Keep every version of the parts the assistant makes, and let it set up the Slicer's plate for you (#152).",
+      "changes": [
+        "Keep every version of the parts the assistant makes, and let it set up the Slicer's plate for you (#152)"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.62",
       "date": "2026-12-10",
       "name": "Files shows what is on the printer: rename, delete, download and print it",
