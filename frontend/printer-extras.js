@@ -399,7 +399,12 @@ window.PrinterExtras = (() => {
     host.querySelectorAll('[data-fetch]').forEach(b => b.addEventListener('click', async () => {
       const r = await runCommand(b, '/api/printer/files/fetch', { path: b.dataset.fetch },
         { sending: 'Copying…', done: `${b.dataset.fetch.split('/').pop()} copied to your files`, failed: 'Couldn\'t copy it' });
-      if (r.ok) { Workshop.loadFiles(); drawPrint(); }
+      if (r.ok) {
+        const wanted = b.dataset.fetch.split('/').pop(), saved = r.result && r.result.body && r.result.body.name;
+        if (saved && saved !== wanted) toast(`Your files already hold a different ${wanted}, so the printer's copy is saved as ${saved}.`, 'ok', 8000);
+        Workshop.loadFiles();
+        drawPrint();
+      }
     }));
     host.querySelectorAll('[data-print]').forEach(b => b.addEventListener('click', () => Workshop.openConfirm(b.dataset.print, b)));
     $('pp-print-file').addEventListener('change', async e => {

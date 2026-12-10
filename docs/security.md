@@ -128,6 +128,10 @@ runs them.
   their defaults.
 - **Every command passes the same checks**, whichever device sent it: watch-only mode, Confirm Print, the
   printer's own refusals and the assistant's limits.
+- **Files on the printer are handled by name only.** Files, On the printer renames, deletes, downloads and copies the printer's G-code files.
+  A path from the browser is checked before it reaches the printer: no leading slash, no `..`, no control characters, G-code files only,
+  and a picture only from inside the file's own folder. The file the printer is running is never renamed or deleted, a rename never
+  replaces a file the printer already holds, and a copy into your Files never replaces a file you added yourself.
 
 ## What it does not protect against
 

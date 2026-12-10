@@ -729,6 +729,15 @@ class PostRoutes:
             body = self._read_json_body()
             return self._send_json(mock_moonraker.fetch_printer_file(body.get("path")))
 
+        if route in ("/api/printer/files/rename", "/api/printer/files/delete"):
+            # Changing what the real printer holds: the printer's own refusals (the file it is running) come back in words.
+            if self._module_blocked("printer_control"):
+                return None
+            body = self._read_json_body()
+            if route.endswith("/rename"):
+                return self._send_json(mock_moonraker.rename_printer_file(body.get("path"), body.get("name")))
+            return self._send_json(mock_moonraker.delete_printer_files(body.get("paths")))
+
         if route == "/api/camera/webrtc":
             # One WebRTC signalling message to the printer's own camera (webrtc_relay.py).
             if self._module_blocked("camera"):

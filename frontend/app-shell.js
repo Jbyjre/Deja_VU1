@@ -612,6 +612,7 @@ const SECTIONS = {
   ],
   files: [
     ['projects', 'Projects', ['#projects-card']],
+    ['onprinter', 'On the printer', ['#printer-files-card']],
     ['library', 'Library', ['#orca-import', '#convert-card', 'file library', '#file-detail', '#studio-link']],
     ['jobs', 'Queue', ['print queue']],
   ],
