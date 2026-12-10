@@ -834,8 +834,102 @@ def fetch_printer_file(path):
         raise ValueError("Demo printers print from your file library; they keep no files of their own")
     import file_library
     data = printer.fetch_gcode(path, file_library.MAX_BYTES)
-    name = str(path).replace("\\", "/").split("/")[-1]
+    name = _copy_name(file_library, str(path).replace("\\", "/").split("/")[-1])
     return file_library.save(name, data, origin="printer", note=f"Copied from {printer.name}")
+
+
+def _copy_name(file_library, name):
+    """The library name for a copy of a printer's file. Its own name, unless the library holds a different file by that name (one the person
+    added or edited, which a save would replace): then `name-printer.gcode`, `name-printer-2.gcode` and so on. An earlier copy from a printer
+    is refreshed in place."""
+    stem, dot, ext = name.rpartition(".")
+    if not dot:
+        stem, ext = name, "gcode"
+    for candidate in [name] + [f"{stem}-printer.{ext}"] + [f"{stem}-printer-{i}.{ext}" for i in range(2, 10)]:
+        if not file_library.exists(candidate):
+            return candidate
+        try:
+            if file_library.describe(candidate).get("origin") == "printer":
+                return candidate
+        except ValueError:
+            pass
+    raise ValueError("Your files already hold ten files with this name. Delete or rename one first")
+
+
+def _file_printer():
+    """The selected printer when it is a real one; a simulated printer keeps no files of its own."""
+    printer = _current()
+    if not printer.real:
+        raise ValueError("Demo printers print from your file library; they keep no files of their own")
+    return printer
+
+
+def _running_file(printer):
+    """The path of the file the printer is running or has paused, else None. Moonraker refuses to rename or delete exactly that file."""
+    state = printer.snapshot()
+    state = state if isinstance(state, dict) else {}
+    return state.get("current_file") if state.get("state") in ("printing", "paused") else None
+
+
+def printer_files(limit=40):
+    """The selected printer's own G-code files, newest first, for the Files screen. A simulated printer holds none."""
+    printer = _current()
+    if not printer.real:
+        return {"files": [], "demo": True}
+    running = _running_file(printer)
+    limit = max(1, min(int(limit), printer_extras.MAX_FILE_ROWS))
+    return {"files": printer_extras.file_rows(printer.file_listing(), running, limit), "printing": running}
+
+
+def rename_printer_file(path, new_name):
+    """Rename one file on the real printer. The file that is printing is never touched; the printer would refuse it too."""
+    printer = _file_printer()
+    old = printer_extras.clean_path(path)
+    if old == _running_file(printer):
+        raise ValueError("That file is printing now. It can be renamed when the print ends")
+    return {"from": old, "path": printer.rename_file(old, new_name)}
+
+
+def delete_printer_files(paths):
+    """Delete up to 50 files from the real printer, one by one. Returns what went and what did not, each with its reason in words."""
+    import update_hold
+    import watch_only
+    printer = _file_printer()
+    if not isinstance(paths, (list, tuple)) or not paths:
+        raise ValueError("Choose the files to delete")
+    wanted = list(dict.fromkeys(str(p) for p in paths))[:50]
+    running = _running_file(printer)
+    deleted, refused = [], []
+    for index, raw in enumerate(wanted):
+        try:
+            path = printer_extras.clean_path(raw)
+            if path == running:
+                refused.append({"path": path, "reason": "It is printing now. It can be deleted when the print ends"})
+                continue
+            deleted.append(printer.delete_file(path))
+        except (watch_only.WatchOnly, update_hold.UpdateHold):
+            raise
+        except moonraker_client.PrinterUnreachable as exc:
+            # The link went: say so for this file and the rest, and report what was done before it.
+            for rest in wanted[index:]:
+                refused.append({"path": rest, "reason": str(exc)})
+            break
+        except (ValueError, PrinterRefused) as exc:
+            refused.append({"path": str(raw)[:200], "reason": str(exc)})
+    return {"deleted": deleted, "refused": refused}
+
+
+def printer_file_picture(path):
+    """The small picture a slicer put in one of the real printer's files (PNG or JPEG bytes), or None."""
+    return _file_printer().file_picture(path)
+
+
+def printer_file_stream(path, byte_range=None):
+    """A context manager for one of the real printer's files, passed on as it arrives (nothing is held in memory)."""
+    printer = _file_printer()
+    if not printer.is_connected():
+        raise ValueError("The printer is not connected. Check its address and power")
+    return printer.stream_file(path, byte_range)
 
 
 def printer_reading(kind):

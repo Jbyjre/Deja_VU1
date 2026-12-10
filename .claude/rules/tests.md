@@ -24,6 +24,11 @@ paths:
   this-computer rules, no path from the browser) and `tests/test_projects_browser.py` (runs `node tools/projects-check.js`: the question, the list, search, sort, Open onto the Slicer's plate,
   a changed project, the grid view, contrast in light and dark, 1366 and 390 px; skipped without Node, Playwright and Chromium). The sample builders stamp the current second into a zip, so
   two builds of one sample differ by a byte: build it once.
+- Files' On the printer part (FILES.4): `tests/test_printer_files.py` (the helpers: paths, rows, rename pairs, picture choice; the routes over HTTP against `tests/fake_moonraker.py`: listing, a rename that a taken
+  name cannot spoil, the running file refused with no request to the printer, a batch delete that keeps going, the 403 "in use" worded without blaming the key, watch-only, module off, hostile paths, pictures served,
+  cached and empty, a download with Range) and `tests/test_printer_files_browser.py` (runs `node tools/printer-files-check.js`: the list, pictures, search, sort and grid remembered, the bar, rename, delete,
+  Print into Confirm Print, Download, the running file held, 390 px, dark, no printer and a practice printer; skipped without Node, Playwright and Chromium). The stand-in answers DELETE and move like Moonraker's file
+  manager (a move replaces, the running file is 403) and `tests/fake_moonraker_serve.py` takes `add_file` and `drop_file`. Not run on a real U1.
 - Standard-library `unittest`. API tests start the real server on a spare port. Tests use
   simulated printers, temporary folders and `tests/fake_moonraker.py` (a Moonraker stand-in built
   from Moonraker's source); none contacts a physical printer.

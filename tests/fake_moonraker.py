@@ -21,6 +21,9 @@ check backend/moonraker_client.py against *that*, not against assumptions:
     - /server/files/upload: multipart, optional sha256 "checksum" checked
       after the upload (422 on mismatch), reply NOT wrapped, status 201
       (components/application.py FileUploadHandler)
+    - POST /server/files/move and DELETE /server/files/gcodes/<path>: the file a print is running or has
+      paused is refused with 403 "File currently in use"; a move REPLACES a file already at the destination
+      (components/file_manager.py _handle_file_move_copy, delete_file, _handle_operation_check)
     - the U1's /printer/print/start: a busy or not-ready printer gets a 200
       whose result is {"state": "error", "message": ...}
       (u1-moonraker components/klippy_apis.py _gcode_start_print)
@@ -95,6 +98,8 @@ class FakeMoonraker:
         self.sent_notifications = []       # every notify_status_update params[0] sent
         self.files = {}
         self.metadata = {}
+        self.deleted = []                  # every file path deleted over HTTP
+        self.moved = []                    # every (source, dest) moved over HTTP
         self.history = []
         self.is_paused = False
         self.system_exceptions = []        # problems Moonraker itself holds (raised by another client), which only server.exception.query lists
@@ -559,6 +564,8 @@ class FakeMoonraker:
                     return self._error(401, "Unauthorized")
                 if parsed.path == "/server/files/upload":
                     return self._upload(raw)
+                if parsed.path == "/server/files/move":
+                    return self._move(json.loads(raw or b"{}"))
                 body = json.loads(raw) if raw and "json" in (self.headers.get("Content-Type") or "") else {}
                 q = {k: v[0] for k, v in parse_qs(parsed.query).items()}
                 args = {**q, **body}
@@ -609,6 +616,57 @@ class FakeMoonraker:
                 if path == "/printer/firmware_restart":
                     return self._reply(200, {"result": "ok"})
                 return self._error(404, "Not Found")
+
+            def do_DELETE(self):
+                from urllib.parse import unquote
+                parsed = urlparse(self.path)
+                fake.requests.append(("DELETE", parsed.path))
+                if self._fault(parsed.path):
+                    return None
+                if not self._authorised():
+                    return self._error(401, "Unauthorized")
+                prefix = "/server/files/gcodes/"
+                if parsed.path.startswith(prefix):
+                    return self._delete(unquote(parsed.path[len(prefix):]))
+                return self._error(404, "Not Found")
+
+            def _in_use(self, path):
+                # file_manager.py _handle_operation_check: the file a print is running or has paused.
+                ps = fake.status["print_stats"]
+                return ps["state"] in ("printing", "paused") and ps["filename"] == path
+
+            def _delete(self, path):
+                with fake.lock:
+                    if path not in fake.files:
+                        return self._error(400, f"Invalid file path: gcodes/{path}")
+                    if self._in_use(path):
+                        return self._error(403, "File currently in use")
+                    fake.files.pop(path)
+                    fake.metadata.pop(path, None)
+                fake.deleted.append(path)
+                return self._reply(200, {"result": {"item": {"path": path, "root": "gcodes"}, "action": "delete_file"}})
+
+            def _move(self, body):
+                # file_manager.py _handle_file_move_copy: both paths start with the root; the source and an existing
+                # destination must not be in use; shutil.move REPLACES a file already at the destination.
+                source, dest = str(body.get("source") or ""), str(body.get("dest") or "")
+                if not source.startswith("gcodes/") or not dest.startswith("gcodes/"):
+                    return self._error(400, "Invalid root path")
+                source, dest = source[len("gcodes/"):], dest[len("gcodes/"):]
+                with fake.lock:
+                    if source not in fake.files:
+                        return self._error(400, f"File gcodes/{source} does not exist")
+                    if dest in fake.files and self._in_use(dest):
+                        return self._error(403, "File currently in use")
+                    if self._in_use(source):
+                        return self._error(403, "File currently in use")
+                    fake.files[dest] = fake.files.pop(source)
+                    if source in fake.metadata:
+                        fake.metadata[dest] = fake.metadata.pop(source)
+                fake.moved.append((source, dest))
+                return self._reply(200, {"result": {"item": {"path": dest, "root": "gcodes", "permissions": "rw"},
+                                                    "source_item": {"path": source, "root": "gcodes"},
+                                                    "action": "move_file"}})
 
             def _upload(self, raw):
                 ctype = self.headers.get("Content-Type", "")

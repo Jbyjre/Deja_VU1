@@ -8,6 +8,7 @@ paths:
   - "backend/refind.py"
   - "backend/printer_control.py"
   - "backend/printer_extras.py"
+  - "backend/moonraker_files.py"
   - "backend/stock_camera.py"
   - "backend/camera.py"
   - "backend/webrtc_relay.py"
@@ -111,8 +112,19 @@ its behaviour, never paste it.
   temperatures, feeding) through `mock_moonraker.printer_reading(kind)`. Names follow Snapmaker's
   published U1 config (cavity_fan, cavity_led, e0..e3_filament, AUTO_FEEDING). Pins are shown,
   never switched (on the U1 they are heater switches). Feeding runs `AUTO_FEEDING EXTRUDER=n`.
-- Printer files: `POST /api/printer/files/fetch` copies a printer file into the library so
-  Confirm Print still checks it.
+- Printer files (FILES.4, 10 December 2026; `moonraker_files.py` is the `PrinterFiles` mixin of `MoonrakerPrinter`, the helpers are in `printer_extras.py`, the page is Files > On the printer):
+  `GET /api/printer/files?limit=` (rows: `path`, `name`, `folder`, `size`, `modified`, `printing`; at most 500; a simulated printer answers `{"files": [], "demo": true}`, no printer
+  the exact `{"connected": false, "demo": false}`), `GET /api/printer/files/thumb?path=` (the slicer's picture from the file's metadata, the width nearest 300 px; an empty **204** when
+  the file has none, so a list of hundreds makes no console errors; kept in memory per printer, 300 s, 90 s for a miss), `GET /api/printer/files/download?path=` (streamed, Range passes
+  through), `POST /api/printer/files/rename` `{path, name}`, `POST /api/printer/files/delete` `{paths}` (at most 50, one answer per file: `deleted` and `refused: [{path, reason}]`, so
+  one refusal never stops the rest) and `POST /api/printer/files/fetch` `{path}` (copies a printer file into the library so Confirm Print still checks it). All are module `printer_control`;
+  watch-only blocks the two writes. **Facts from Moonraker's file manager:** a move replaces an existing destination without asking, so rename looks at the listing first and refuses a name
+  the printer holds; moving or deleting the file in state `printing` or `paused` answers **403 "File currently in use"** (the generic 403 wording blames the API key, so
+  `moonraker_client_part1.py` leaves a 403 whose text says "in use" alone and `_refusal` words it: "The printer is running that file right now…"); a thumbnail's `relative_path` is
+  relative to the G-code file's folder. `clean_path` refuses a leading slash, `..`, empty parts, control characters and any extension but a G-code one before anything reaches the
+  printer. **`fetch_printer_file` never replaces a library file the person added** (`_copy_name`: `name-printer.ext`, up to nine); `file_library.save` replaces a same-named file silently,
+  so any new route that saves into the library must choose its name the same way. Not verified on a real U1: whether its firmware lists, moves and deletes exactly as Moonraker's source says
+  (the stand-in `tests/fake_moonraker.py` is built from that source), and where it keeps the pictures a slicer leaves.
 
 ## Camera
 

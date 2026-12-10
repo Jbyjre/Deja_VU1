@@ -191,6 +191,90 @@ def files_from(listed, limit=40):
     return out[:limit]
 
 
+GCODE_KINDS = (".gcode", ".gco", ".g")
+PICTURE_KINDS = (".png", ".jpg", ".jpeg")
+MAX_FILE_ROWS = 500
+MAX_NAME_LENGTH = 120
+_BAD_NAME_CHARS = set('\\/:*?"<>|')
+
+
+def clean_path(path, kinds=GCODE_KINDS):
+    """A file's path on the printer as Moonraker lists it (under its gcodes folder): no leading slash, no "..", no empty parts, no control
+    characters, one of `kinds`. Returns it, or raises ValueError in words."""
+    text = str(path or "").replace("\\", "/").strip().lstrip("/")
+    parts = text.split("/")
+    if not text or any(not part or part == ".." or part == "." for part in parts) or len(text) > 250 \
+            or any(ord(ch) < 32 or ord(ch) == 127 for ch in text):
+        raise ValueError("Choose a file on the printer")
+    if not text.lower().endswith(kinds):
+        raise ValueError("Deja Vu1 handles G-code files on the printer (.gcode, .gco or .g)")
+    return text
+
+
+def file_rows(listed, printing=None, limit=MAX_FILE_ROWS):
+    """Moonraker's file list as rows for the Files screen: `files_from`'s fields plus the file's own name, the folder it sits in and `printing`
+    (true for the file the printer is running or has paused, which the printer will not let anyone rename or delete)."""
+    rows = []
+    for row in files_from(listed, limit):
+        folder, _, name = row["path"].rpartition("/")
+        rows.append({**row, "name": name, "folder": folder, "printing": bool(printing) and row["path"] == printing})
+    return rows
+
+
+def download_name(path):
+    """The name a downloaded file is saved under: the file's own name with anything a header or a file system could trip on (quotes, accents, other
+    alphabets) turned into an underscore."""
+    name = str(path or "").replace("\\", "/").rpartition("/")[2]
+    safe = "".join(ch if (ch.isascii() and (ch.isalnum() or ch in "._-() ")) else "_" for ch in name).strip(". ")
+    return safe[:120] or "file.gcode"
+
+
+def rename_pair(path, new_name):
+    """(old path, new path) for renaming a file to `new_name` in the folder it is in. The extension stays if it was left off. A name with a slash,
+    a character a computer's file system refuses, a leading dot or no letters at all is refused, so a downloaded file always saves."""
+    old = clean_path(path)
+    folder, _, old_name = old.rpartition("/")
+    name = str(new_name or "").strip()
+    if not name:
+        raise ValueError("Type the new name")
+    if len(name) > MAX_NAME_LENGTH:
+        raise ValueError(f"Use a name under {MAX_NAME_LENGTH} characters")
+    if any(ch in _BAD_NAME_CHARS or ord(ch) < 32 or ord(ch) == 127 for ch in name):
+        raise ValueError("A file name can't hold / \\ : * ? \" < > | or control characters")
+    if name.startswith(".") or name in (".", "..") or not any(ch.isalnum() for ch in name):
+        raise ValueError("Start the name with a letter or a number")
+    if not name.lower().endswith(GCODE_KINDS):
+        name += old_name[old_name.rfind("."):] if "." in old_name else ".gcode"
+    new = f"{folder}/{name}" if folder else name
+    if new == old:
+        raise ValueError("That is the name it has already")
+    return old, new
+
+
+def thumbnail_path(path, metadata):
+    """Where, under the printer's gcodes folder, the picture a slicer put in this file lives, or None. Moonraker's metadata lists each picture with
+    a path relative to the G-code file's own folder (file_manager.py, `_handle_list_thumbs`); the closest to 300 pixels wide wins, because a card
+    shows it small and the biggest ones are the slowest to send over the printer's Wi-Fi."""
+    options = []
+    for item in (metadata.get("thumbnails") if isinstance(metadata, dict) else None) or []:
+        if not isinstance(item, dict) or not isinstance(item.get("relative_path"), str):
+            continue
+        rel = item["relative_path"].replace("\\", "/").strip()
+        parts = rel.split("/")
+        if not rel or rel.startswith("/") or any(p in ("", ".", "..") for p in parts) or not rel.lower().endswith(PICTURE_KINDS):
+            continue
+        try:
+            width = int(item.get("width") or 0)
+        except (TypeError, ValueError):
+            width = 0
+        options.append((abs(width - 300) if width else 10_000, rel))
+    if not options:
+        return None
+    folder = clean_path(path).rpartition("/")[0]
+    rel = min(options)[1]
+    return f"{folder}/{rel}" if folder else rel
+
+
 def job_queue_from(reply):
     """GET /server/job_queue/status (Moonraker job_queue.py) -> {queue_state, queued_jobs}."""
     reply = reply if isinstance(reply, dict) else {}
