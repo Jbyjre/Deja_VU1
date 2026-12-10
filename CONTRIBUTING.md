@@ -43,7 +43,9 @@ very good reason.
 ## Making a change
 
 1. Add or update a test in `tests/` for what you changed.
-2. Run the suite; it should pass.
+2. Run `python3 tools/preflight.py` (under a minute: it catches what turns a pull request red, such as Python
+   newer than 3.8, a broken Cloudflare config or a version mismatch), then the suite; both should pass. After
+   you push, `python3 tools/preflight.py --after-push` shows the pull request's checks.
 3. For anything on screen, try it at desktop width and at phone width
    (390 px), with demo data on and off.
 4. Title the pull request with what a U1 owner can now do. Every merge to

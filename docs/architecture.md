@@ -261,7 +261,9 @@ builds the "Add sample files" set, each labelled for what it is.
 
 ### The twin in step with the print
 `print_preview.py` (`GET /api/print/preview`) reads the running file once:
-the outer walls and top surfaces per head and object, each point with its
+the outer walls and top surfaces per head and object, its supports and prime
+tower (inner walls and sparse infill are left out: they cannot be seen from
+outside), each point with its
 time by the file's own feed rates, and a timeline of the nozzle (byte offset
 after each move's line, time, x, y, z; at most about 60,000 points, thinned
 evenly in time, layer and tool changes always kept). Byte offsets count bytes
@@ -290,7 +292,7 @@ against the sample file.
 
 What moves in the model comes from the printer's readings: `extruder_velocity`
 (`motion_report.live_extruder_velocity`, signed, in every state) moves the dashes of the working head's filament
-along its tube and turns its spool; each head's filament sensor (`tuning.runout`) and the Feed button begin a
+along its tube and turns its spool; each head's filament sensor (`tuning.runout`) begins a
 load or an unload, drawn at a typical 25 mm/s because the printer reports no feeder speed; the belts run as the
 CoreXY motors do (A = x + y, B = x - y of the drawn head); the chamber light is the cavity LED's colour; a head
 slides to or from its dock only when the carriage is at that dock. `tests/test_twin_fx.py` runs these rules in Node.

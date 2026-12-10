@@ -253,6 +253,7 @@ async function tourGet(url) {
   if (path === '/api/live/snapshot') return tourReply({ seq: tourFrame().at, t: Date.now() / 1000, state: tourState(printer), event_id: 0, time_scale: 1 });
   if (path === '/api/printer') return tourReply({ ...tourState(printer), connected: true, demo: true });
   if (path === '/api/fleet') return tourReply({ printers: tourFrame().frame.fleet.map(tourFleetCard) });
+  if (path === '/api/camera/snapshot') return new Response(tourCameraFrame(printer), { status: 200, headers: { 'Content-Type': 'image/svg+xml' } });
   if (path === '/api/printer/control/console') return tourReply({ log: tourConsole(printer), connected: true, demo: true });
   if (path === '/api/fleet/queues' || path === '/api/queue') {
     const rec = tour.rec.get[tourKey(path, new URLSearchParams({ printer }))];

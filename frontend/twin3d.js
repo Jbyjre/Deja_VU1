@@ -62,7 +62,7 @@ function create(host, { onPick } = {}) {
     const wrap = document.createElement('div');
     wrap.className = 'twin3d';
     wrap.innerHTML = `<canvas class="twin3d-canvas" tabindex="0" role="img" aria-label="3D model of the printer. Drag to turn, scroll or pinch to zoom."></canvas>
-      <svg class="twin3d-ink" aria-hidden="true"></svg><div class="twin3d-tags" aria-hidden="true"></div>`;
+      <svg class="twin3d-ink" aria-hidden="true"></svg><div class="twin3d-tags" role="group" aria-label="Readings on the printer"></div>`;
     host.appendChild(wrap);
     const canvas = wrap.querySelector('canvas'), tags = wrap.querySelector('.twin3d-tags'), inkSvg = wrap.querySelector('.twin3d-ink');
     const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, preserveDrawingBuffer: true });
@@ -162,6 +162,8 @@ function create(host, { onPick } = {}) {
     // focus: 0 frames the whole machine, 1 the print on the plate (the Print view).
     const cam = { yaw: VIEWS.iso[0], pitch: VIEWS.iso[1], zoom: 1, tx: 0, ty: 0, vyaw: 0, vpitch: 0, focus: 0 };
     let state = null, pos = [135, 135, 0], selected = '', W = 0, H = 0, queued = false, style = 'model', showCase = false;
+    // Where each touchable part sits in the machine's own space (head, spool, bed, chamber, object), and who wants to know when a frame was drawn.
+    let anchors = {}, drawHook = null, layerView = null, layerLive = 0;
     // How well the dashboard knows where the head is: "exact" (homed), "homing" (an axis is homing and is drawn
     // from its reported motion), "last" (not homed, drawn where it was last seen) or "unknown" (not homed and
     // never seen). The head's tag says so.
@@ -257,7 +259,7 @@ function create(host, { onPick } = {}) {
       return [(o[0] / o[3] * 0.5 + 0.5) * W, (1 - (o[1] / o[3] * 0.5 + 0.5)) * H, o[3]];
     };
 
-    /* ---- the print: its own G-code's outside walls, per toolhead ----
+    /* ---- the print: its own G-code's outside walls, supports and prime tower, per toolhead ----
      * From /api/print/preview (backend/print_preview.py): each path is
      * [layer, object, x0, y0, then steps] in hundredths of a millimetre.
      * Walls become upright ribbons one layer tall; top surfaces lie flat.
@@ -265,6 +267,7 @@ function create(host, { onPick } = {}) {
      * and a skipped object can be greyed out. */
     function setPrint(data) {
       printMeshes.forEach(m => free(m.mesh)); printMeshes = []; print = null; follow.track = null; follow.on = false;
+      layerView = null; layerLive = 0;
       if (!data || !data.tools || !Array.isArray(data.layers) || !data.layers.length) { queue(); return; }
       const L = data.layers, k = data.unit_mm || 0.01, groups = new Map();
       const group = (tool, obj) => { const key = `${tool}|${obj}`; if (!groups.has(key)) groups.set(key, { tool, obj, g: geo() }); return groups.get(key).g; };
@@ -275,9 +278,10 @@ function create(host, { onPick } = {}) {
       const along = [];
       const timesOf = (list, i) => (Array.isArray(list) && Array.isArray(list[i]) ? list[i] : null);
       for (const [tool, sets] of Object.entries(data.tools)) {
-        (sets.walls || []).forEach((path, pi) => {
+        // Walls, supports and the prime tower all stand up from the plate as ribbons one layer tall.
+        const ribbons = key => (sets[key] || []).forEach((path, pi) => {
           const layer = L[path[0]]; if (!layer) return;
-          const z1 = layer.z, z0 = z1 - (layer.h || 0.2), g = group(tool, path[1]), tt = timesOf(sets.walls_t, pi);
+          const z1 = layer.z, z0 = z1 - (layer.h || 0.2), g = group(tool, path[1]), tt = timesOf(sets[`${key}_t`], pi);
           hMin = Math.min(hMin, layer.h || 0.2);
           let x = path[2] * k, y = path[3] * k, t = tt ? tt[0] / 1000 : 0, on = tt ? 1 : 0;
           grow(x, y);
@@ -291,6 +295,7 @@ function create(host, { onPick } = {}) {
             x = nx; y = ny; t = nt;
           }
         });
+        ribbons('walls'); ribbons('support'); ribbons('tower');
         (sets.fill || []).forEach((path, pi) => {
           const layer = L[path[0]]; if (!layer) return;
           const z = layer.z, g = group(tool, path[1]), up = [0, 0, 1], w = 0.24, tt = timesOf(sets.fill_t, pi);
@@ -433,13 +438,24 @@ function create(host, { onPick } = {}) {
       }
       const activeColour = active ? (srgb(st.toolheads[active].filament_color_hex) || lin(.6, .6, .62)) : lin(.6, .6, .62);
       pickNames = [];
+      anchors = {};
+      if (plate) plate.list.forEach(o => {
+        if (!Array.isArray(o.polygon) || o.polygon.length < 3) return;
+        const cx = o.polygon.reduce((s, p) => s + p[0], 0) / o.polygon.length, cy = o.polygon.reduce((s, p) => s + p[1], 0) / o.polygon.length;
+        anchors[`obj:${o.name}`] = [cx, cy, bedTop + Math.max(2, Math.min(z, 40))];
+      });
       if (real) {
         // The real print: each head's walls in the colour loaded in it (the
         // file's own colour if the head reports none), up to the layer being
         // printed; the rest of the print faintly above, if asked for.
         const L = print.layers, cur = st.layer && st.layer.current ? Math.min(L.length, st.layer.current) : 0;
-        const clipZ = finished ? print.top + 1 : synced ? Math.max(0.2, z) + 0.001 : cur ? L[cur - 1].z + 0.001 : Math.max(0.2, z) + 0.001;
-        const play = synced && !finished ? follow.play : null;
+        const liveClip = finished ? print.top + 1 : synced ? Math.max(0.2, z) + 0.001 : cur ? L[cur - 1].z + 0.001 : Math.max(0.2, z) + 0.001;
+        // Layers laid so far, for the layer slider; and a layer the person chose to look at instead of following the printer.
+        layerLive = 0;
+        while (layerLive < L.length && L[layerLive].z <= liveClip) layerLive++;
+        const viewing = layerView !== null && L.length > 0;
+        const clipZ = viewing ? L[Math.min(L.length, layerView) - 1].z + 0.001 : liveClip;
+        const play = !viewing && synced && !finished ? follow.play : null;
         // A U1 can print a file's T1 on another head (extruder_map); colour by the head that prints it.
         const physical = tool => (st.extruder_map && st.extruder_map[tool]) || tool;
         const excluded = new Set((plate && plate.excluded) || []);
@@ -544,12 +560,14 @@ function create(host, { onPick } = {}) {
       // The bed and the chamber read on the machine itself, like the heads (the Printer screen is one room: its readings sit in it).
       if (typeof st.bed_temperature === 'number') labels.push({ id: 'bed', text: 'Bed', colour: '', at: [BED / 2, 14, bedTop + 8], on: st.bed_target > 0, fault: false, hot: st.bed_temperature > 60, temp: st.bed_temperature, say: '', env: true });
       if (typeof st.chamber_temperature === 'number') labels.push({ id: 'chamber', text: 'Chamber', colour: '', at: [BED + 26, BED * 0.5, bedTop + 110], on: false, fault: false, hot: false, temp: st.chamber_temperature, say: '', env: true });
+      labels.forEach(l => { anchors[l.id] = l.centre || l.at; });
       if (lamp) items.forEach(it => { if (!it.lining && !it.shell && !it.rest) it.lamp = lamp.rgb; });
       // Spools on the side hubs, in the loaded colours: T0, T1 left (spools 1 and 2), T2, T3 right (3 and 4),
       // the first of each pair on the upper hub, as Snapmaker numbers them. The filament runs to the feeder.
       heads.slice(0, 4).forEach(([name, d], i) => {
         const left = i < 2, hub = i % 2 ? HUB.lower : HUB.upper, sx = left ? BODY.x0 - HUB.out : BODY.x1 + HUB.out;
-        const colour = srgb(d.filament_color_hex) || lin(.6, .6, .62), sel = selected === `head:${name}` ? 1 : 0;
+        const colour = srgb(d.filament_color_hex) || lin(.6, .6, .62), sel = selected === `spool:${name}` ? 1 : 0;
+        anchors[`spool:${name}`] = [sx, hub[0], hub[1]];
         const turn = fx.spin[name] || 0;   // the spool turns as filament leaves it (or goes back on)
         add(dyn.spoolCore.mesh, { c: colour, r: .5, m: 0, kind: 'spool' }, { t: [sx, hub[0], hub[1]], id: 20 + i, sel, colour: null, footOverride: [hub[0], hub[1]], rot: turn });
         add(dyn.spoolFlange.mesh, MAT.kraft, { t: [sx, hub[0], hub[1]], id: 20 + i, sel, rot: turn });
@@ -659,7 +677,7 @@ function create(host, { onPick } = {}) {
       screenUpdate();
       const live = liveScene(), all = allItems(live);
       const M = matrices();
-      if (style === 'drawing') { renderDrawing(M, all, live); return; }
+      if (style === 'drawing') { renderDrawing(M, all, live); if (drawHook) drawHook(); return; }
       const items = withCase(all);
       const opaque = items.filter(it => !(it.mat.a != null && it.mat.a < 1));
       const clear = items.filter(it => it.mat.a != null && it.mat.a < 1);
@@ -707,6 +725,7 @@ function create(host, { onPick } = {}) {
       gl.depthMask(true); gl.disable(gl.BLEND);
       gl.bindVertexArray(null);
       renderTags(M);
+      if (drawHook) drawHook();
     }
 
     // A temperature in the unit the person chose (formatTemp is the app's own; a bare degree sign where the twin runs on its own).
@@ -724,8 +743,16 @@ function create(host, { onPick } = {}) {
         }
         l.p = [l.p[0], y]; placed.push({ x: l.p[0], y, w });
       });
-      const html = !showTags ? '' : list.map(l => `<span class="t3-tag${l.on ? ' on' : ''}${l.fault ? ' fault' : ''}${selected === l.id ? ' sel' : ''}" data-id="${esc(l.id)}" style="left:${l.p[0].toFixed(1)}px;top:${l.p[1].toFixed(1)}px">${l.env ? '' : `<i style="background:${/^#[0-9a-f]{6}$/i.test(l.colour) ? l.colour : '#999'}"></i>`}<span class="t3-n">${esc(l.text)}</span>${tagTemp(l.temp)}${l.say ? '<em>' + esc(l.say) + '</em>' : ''}</span>`).join('');
-      if (tags._drawn !== html) { tags._drawn = html; tags.innerHTML = html; }      // what was drawn, not what the page shows now: a translated page shows other words
+      // A tag is a button: the keyboard reaches it (Tab), Enter or Space opens the part's card. A tag that lies wholly outside the
+      // picture (the twin in a small sheet) is neither read out nor tabbed to: the keyboard would land on something nobody can see.
+      const off = l => { const w = 26 + 7.2 * (l.text.length + (typeof l.temp === 'number' ? 5 : 0) + (l.say ? 3 + l.say.length : 0)); return l.p[0] + w / 2 <= 0 || l.p[0] - w / 2 >= W || l.p[1] <= 0 || l.p[1] - 28 >= H; };
+      const html = !showTags ? '' : list.map(l => `<span class="t3-tag${l.on ? ' on' : ''}${l.fault ? ' fault' : ''}${selected === l.id ? ' sel' : ''}" data-id="${esc(l.id)}" role="button" ${off(l) ? 'tabindex="-1" aria-hidden="true"' : 'tabindex="0"'} aria-pressed="${selected === l.id}" style="left:${l.p[0].toFixed(1)}px;top:${l.p[1].toFixed(1)}px">${l.env ? '' : `<i style="background:${/^#[0-9a-f]{6}$/i.test(l.colour) ? l.colour : '#999'}"></i>`}<span class="t3-n">${esc(l.text)}</span>${tagTemp(l.temp)}${l.say ? '<em>' + esc(l.say) + '</em>' : ''}</span>`).join('');
+      if (tags._drawn !== html) {      // what was drawn, not what the page shows now: a translated page shows other words
+        // Tags are redrawn as the picture turns; a keyboard focus on one must survive that.
+        const held = tags.contains(document.activeElement) && document.activeElement.dataset ? document.activeElement.dataset.id : '';
+        tags._drawn = html; tags.innerHTML = html;
+        if (held) { const again = [...tags.children].find(c => c.dataset.id === held); if (again) again.focus({ preventScroll: true }); }
+      }
     }
 
     /* ---- the engineering drawing ---- */
@@ -763,7 +790,8 @@ function create(host, { onPick } = {}) {
       const heads = state.toolheads || {}, toolCol = [];
       for (let t = 0; t < 4; t++) { const hc = srgb((heads[`T${t}`] || {}).filament_color_hex) || [0.6, 0.6, 0.62]; toolCol.push(...hc.map(c => Math.pow(c, 1 / 2.2))); }
       gl.uniform3fv(P.ink.u.uToolCol, toolCol);
-      const selKey = selected === 'bed' ? 2 : selected.startsWith('head:') ? 10 + Object.keys(state.toolheads || {}).indexOf(selected.slice(5)) : selected.startsWith('obj:') ? 40 + pickNames.indexOf(selected.slice(4)) : -1;
+      const headNo = n => Object.keys(state.toolheads || {}).indexOf(n);
+      const selKey = selected === 'bed' ? 2 : selected === 'chamber' ? 3 : selected.startsWith('head:') ? 10 + headNo(selected.slice(5)) : selected.startsWith('spool:') ? 20 + headNo(selected.slice(6)) : selected.startsWith('obj:') ? 40 + pickNames.indexOf(selected.slice(4)) : -1;
       gl.uniform1f(P.ink.u.uSelId, ids.has(selKey) ? ids.get(selKey) : -1);
       gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
       drawSheet(M, live);
@@ -925,8 +953,9 @@ function create(host, { onPick } = {}) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       const id = out[0], names = Object.keys(state.toolheads || {});
       if (id === 2) return 'bed';
+      if (id === 3) return 'chamber';      // the chamber's light bars
       if (id >= 10 && id < 14) return names[id - 10] ? `head:${names[id - 10]}` : null;
-      if (id >= 20 && id < 24) return names[id - 20] ? `head:${names[id - 20]}` : null;
+      if (id >= 20 && id < 24) return names[id - 20] ? `spool:${names[id - 20]}` : null;
       if (id >= 40 && pickNames[id - 40]) return `obj:${pickNames[id - 40]}`;
       return null;
     }
@@ -1069,9 +1098,15 @@ function create(host, { onPick } = {}) {
       if (e.key === '-') { cam.zoom = Math.max(0.6, cam.zoom / 1.2); queue(); }
       if (e.key === 'Escape' && onPick) onPick(null);
     });
-    const tagClick = e => { const t = e.target.closest('[data-id]'); if (t && onPick) onPick(t.dataset.id || null); };
+    const tagClick = e => { const t = e.target.closest('[data-id]'); if (t && onPick) onPick(t.dataset.id || null, { keyboard: e.detail === 0 }); };
     tags.addEventListener('click', tagClick);
     inkSvg.addEventListener('click', tagClick);
+    tags.addEventListener('keydown', e => {
+      const t = e.target.closest && e.target.closest('[data-id]');
+      if (!t || !onPick || (e.key !== 'Enter' && e.key !== ' ')) return;
+      e.preventDefault();
+      onPick(t.dataset.id || null, { keyboard: true });
+    });
 
     const glideTo = { raf: 0 };
     function setView(name) {
@@ -1146,8 +1181,17 @@ function create(host, { onPick } = {}) {
                  live: !!follow.hasLive, error_mm: follow.err, drift: follow.pending, matched: follow.matched, readings: follow.readings };
       },
       select(id) { selected = id || ''; queue(); },
-      /* A feed begun from outside (the Feed button): 'load' pushes filament toward the nozzle, 'unload' draws it back. */
-      feed(head, mode) { if (head) { fx.feed[head] = { mode: mode === 'unload' ? 'unload' : 'load', t0: performance.now() }; fx.busy = true; queue(); } },
+      /* Where a touchable part is on the picture right now, in pixels from the picture's top left corner (null when it is not in view):
+       * the touch card sits beside it. fn is called after every drawing so the card follows the picture as it turns. */
+      anchorOf(id) {
+        const a = anchors[id];
+        if (!a || !W || !H) return null;
+        const p = project(matrices().VP, a[0], a[1], a[2]);
+        return p[2] > 0 && isFinite(p[0]) && isFinite(p[1]) ? [p[0], p[1]] : null;
+      },
+      onDraw(fn) { drawHook = typeof fn === 'function' ? fn : null; },
+      /* Which part is under a point of the picture (pixels from its top left corner), or null: what a press there would pick. */
+      pickAt,
       /* What is moving now, for the card's note and for tests. */
       fxInfo() { return { speeds: { ...fx.v }, feeding: Object.keys(fx.feed), busy: fx.busy, sound: soundOn, places: Object.fromEntries(Object.entries(fx.place).map(([k, p]) => [k, +p.t.toFixed(2)])) }; },
       setView,
@@ -1155,6 +1199,14 @@ function create(host, { onPick } = {}) {
       setCase(on) { showCase = !!on; queue(); },
       setCaseMode(m) { caseMode = ['closed', 'glass', 'open'].includes(m) ? m : 'closed'; shadowKey = ''; queue(); },
       setPrint,
+      /* The layer slider: look at the print as it stood after layer n (1 to the last), or null to follow the printer again. */
+      setLayerView(n) {
+        const m = Number.isFinite(+n) && +n >= 1 ? Math.floor(+n) : null;
+        layerView = m === null || !print ? null : Math.min(m, print.layers.length);
+        queue();
+      },
+      layerInfo() { return print ? { count: print.layers.length, live: layerLive, view: layerView } : null; },
+      layerHeight(n) { const l = print && print.layers[n - 1]; return l ? l.z : null; },
       /* print: the part on the plate; rest: what's still to print, faintly;
        * tags: the heads' name tags; spin: the turntable. */
       setOptions(o = {}) {
