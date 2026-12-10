@@ -22,6 +22,7 @@
     temps: 'M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0zM12 9v7',
     fans: 'M12 12m-1.5 0a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M12 10.5C12 6 14 4 16.5 5c2 .9 1 4.5-4.5 5.5M13.5 12c4.5 0 6.5 2 5.5 4.5-.9 2-4.5 1-5.5-4.5M12 13.5c0 4.5-2 6.5-4.5 5.5-2-.9-1-4.5 4.5-5.5M10.5 12c-4.5 0-6.5-2-5.5-4.5.9-2 4.5-1 5.5 4.5',
     mesh: 'M4 8l8-4 8 4-8 4zM4 12l8 4 8-4M4 16l8 4 8-4',
+    heads: 'M8 4h8v5l-2.5 3h-3L8 9zM12 12v5M10.5 20l1.5-3 1.5 3',
     macros: 'M5 5h6v6H5zM13 5h6v6h-6zM5 13h6v6H5zM16 13v6M13 16h6',
     console: 'M4 5h16v14H4zM7.5 10l3 2.5-3 2.5M12.5 15h4',
     print: 'M7 4h10v5H7zM5 9h14v8h-3v3H8v-3H5zM8 14h8',
@@ -40,12 +41,13 @@
     tune: { title: 'Tune', main: ['pp-tune'], side: ['twin-card', 'pp-camera-card'], icon: ICON.tune },
     outputs: { title: 'Fans, lights and sensors', main: ['pp-outputs'], side: ['pp-camera-card'], icon: ICON.fans },
     mesh: { title: 'Bed mesh', main: ['pp-mesh'], side: ['twin-card'], icon: ICON.mesh },
+    heads: { title: 'Head care', main: ['pp-heads'], side: ['twin-card'], icon: ICON.heads },
     macros: { title: "Printer's own buttons", main: ['pp-macros'], side: ['twin-card', 'pp-camera-card'], icon: ICON.macros },
     console: { title: 'G-code console', main: ['pp-console'], side: ['pp-camera-card'], icon: ICON.console },
     print: { title: 'Print a file', main: ['pp-print'], side: [], icon: ICON.print },
     camera: { title: 'Camera', main: ['pp-camera-card'], side: [], icon: ICON.camera },
   };
-  const DOCK = [['temps', 'Temperatures'], ['move', 'Move'], ['extrude', 'Extrude'], ['outputs', 'Fans & lights'], ['mesh', 'Bed mesh'], ['macros', 'Buttons'], ['console', 'Console'], ['print', 'Print']];
+  const DOCK = [['temps', 'Temperatures'], ['move', 'Move'], ['extrude', 'Extrude'], ['outputs', 'Fans & lights'], ['mesh', 'Bed mesh'], ['heads', 'Head care', 'maintenance'], ['macros', 'Buttons'], ['console', 'Console'], ['print', 'Print']];
   const svg = d => `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="${d}"/></svg>`;
 
   let grid = null, deck = null, state = null;
@@ -82,8 +84,8 @@
         <div class="tile tile-cam" id="tile-cam"><button type="button" class="tile-cam-open" data-open="camera" aria-haspopup="dialog"><span class="tile-h">Camera</span><span class="tile-more">Open large</span></button><div class="tile-cam-slot" id="cp-cam-slot" data-open="camera" data-open-only="plain"></div></div>
       </aside>
       <button type="button" class="cp-twin-open" id="twin-open" data-open="twin">Press the printer to open it</button>
-      <nav class="cp-dock" id="cp-dock" aria-label="Printer controls">${DOCK.map(([n, label]) =>
-        `<button type="button" class="dk-btn" data-open="${n}" data-module-body="printer_control" aria-haspopup="dialog" aria-label="${label}" title="${label}">${svg(SHEETS[n].icon)}<span>${label}</span></button>`).join('')}</nav>`;
+      <nav class="cp-dock" id="cp-dock" aria-label="Printer controls">${DOCK.map(([n, label, module]) =>
+        `<button type="button" class="dk-btn" data-open="${n}" data-module-body="${module || 'printer_control'}" aria-haspopup="dialog" aria-label="${label}" title="${label}">${svg(SHEETS[n].icon)}<span>${label}</span></button>`).join('')}</nav>`;
     const head = $('pp-head');
     if (head) head.after(grid); else panel.prepend(grid);
     const hold = $('cp-hold'), stage = $('p-stage');
@@ -102,7 +104,7 @@
     const actions = head && head.querySelector('.pp-actions');
     if (actions) $('cp-job-actions').append(actions);
 
-    ['pp-heaters', 'pp-move', 'pp-extrude', 'pp-tune', 'pp-outputs', 'pp-mesh', 'pp-macros', 'pp-console', 'pp-print', 'ctrl-plate'].forEach(id => put(id, hold));
+    ['pp-heaters', 'pp-move', 'pp-extrude', 'pp-tune', 'pp-outputs', 'pp-mesh', 'pp-heads', 'pp-macros', 'pp-console', 'pp-print', 'ctrl-plate'].forEach(id => put(id, hold));
     put('pp-camera-card', $('cp-cam-slot'));
     panel.querySelectorAll('.pp-stage, .pp-side, .grid-2').forEach(el => { if (!el.querySelector('.card')) el.remove(); });
     panel.querySelectorAll(':scope > div[data-module-body]').forEach(el => { if (!el.children.length) el.remove(); });

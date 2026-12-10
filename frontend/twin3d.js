@@ -162,6 +162,7 @@ function create(host, { onPick } = {}) {
     // focus: 0 frames the whole machine, 1 the print on the plate (the Print view).
     const cam = { yaw: VIEWS.iso[0], pitch: VIEWS.iso[1], zoom: 1, tx: 0, ty: 0, vyaw: 0, vpitch: 0, focus: 0 };
     let state = null, pos = [135, 135, 0], selected = '', W = 0, H = 0, queued = false, style = 'model', showCase = false;
+    let headCare = {};                      // heads whose care is due, from the Head care card (setHeadCare)
     // Where each touchable part sits in the machine's own space (head, spool, bed, chamber, object), and who wants to know when a frame was drawn.
     let anchors = {}, drawHook = null, layerView = null, layerLive = 0;
     // How well the dashboard knows where the head is: "exact" (homed), "homing" (an axis is homing and is drawn
@@ -555,7 +556,8 @@ function create(host, { onPick } = {}) {
         const at = style === 'drawing' ? [hx, hy, tipZ + HEAD.h + 14] : [hx, hy, tipZ + HEAD.h + 24];
         // The working head's tag says what it is doing, or how sure the dashboard is of where it is.
         const say = !on ? '' : posKind === 'unknown' ? 'position unknown' : posKind === 'last' ? 'last known position' : posKind === 'homing' ? 'homing' : note;
-        labels.push({ id: `head:${name}`, text: name, colour: d.filament_color_hex || '#999999', at, centre: [hx, hy, tipZ + HEAD.h / 2], on, fault, hot, temp: d.temperature, say });
+        const care = headCare[name] === 'overdue' ? 'care overdue' : headCare[name] === 'due_soon' ? 'care due soon' : '';
+        labels.push({ id: `head:${name}`, text: name, colour: d.filament_color_hex || '#999999', at, centre: [hx, hy, tipZ + HEAD.h / 2], on, fault, hot, temp: d.temperature, say, care });
       });
       // The bed and the chamber read on the machine itself, like the heads (the Printer screen is one room: its readings sit in it).
       if (typeof st.bed_temperature === 'number') labels.push({ id: 'bed', text: 'Bed', colour: '', at: [BED / 2, 14, bedTop + 8], on: st.bed_target > 0, fault: false, hot: st.bed_temperature > 60, temp: st.bed_temperature, say: '', env: true });
@@ -746,12 +748,12 @@ function create(host, { onPick } = {}) {
       // A tag is a button: the keyboard reaches it (Tab), Enter or Space opens the part's card. A tag with less than half of it inside the
       // picture (the twin in a small sheet) is neither read out nor tabbed to: the keyboard would land on something nobody can see.
       const off = l => {
-        const w = 26 + 7.2 * (l.text.length + (typeof l.temp === 'number' ? 5 : 0) + (l.say ? 3 + l.say.length : 0));
+        const w = 26 + 7.2 * (l.text.length + (typeof l.temp === 'number' ? 5 : 0) + (l.say ? 3 + l.say.length : 0) + (l.care ? 3 + l.care.length : 0));
         const across = Math.max(0, Math.min(l.p[0] + w / 2, W) - Math.max(l.p[0] - w / 2, 0)) / w;
         const down = Math.max(0, Math.min(l.p[1], H) - Math.max(l.p[1] - 28, 0)) / 28;
         return across * down < 0.5;
       };
-      const html = !showTags ? '' : list.map(l => `<span class="t3-tag${l.on ? ' on' : ''}${l.fault ? ' fault' : ''}${selected === l.id ? ' sel' : ''}" data-id="${esc(l.id)}" role="button" ${off(l) ? 'tabindex="-1" aria-hidden="true"' : 'tabindex="0"'} aria-pressed="${selected === l.id}" style="left:${l.p[0].toFixed(1)}px;top:${l.p[1].toFixed(1)}px">${l.env ? '' : `<i style="background:${/^#[0-9a-f]{6}$/i.test(l.colour) ? l.colour : '#999'}"></i>`}<span class="t3-n">${esc(l.text)}</span>${tagTemp(l.temp)}${l.say ? '<em>' + esc(l.say) + '</em>' : ''}</span>`).join('');
+      const html = !showTags ? '' : list.map(l => `<span class="t3-tag${l.on ? ' on' : ''}${l.fault ? ' fault' : ''}${l.care ? ' care' : ''}${selected === l.id ? ' sel' : ''}" data-id="${esc(l.id)}" role="button" ${off(l) ? 'tabindex="-1" aria-hidden="true"' : 'tabindex="0"'} aria-pressed="${selected === l.id}" style="left:${l.p[0].toFixed(1)}px;top:${l.p[1].toFixed(1)}px">${l.env ? '' : `<i style="background:${/^#[0-9a-f]{6}$/i.test(l.colour) ? l.colour : '#999'}"></i>`}<span class="t3-n">${esc(l.text)}</span>${tagTemp(l.temp)}${l.say ? '<em>' + esc(l.say) + '</em>' : ''}${l.care ? '<em class="t3-care">' + esc(l.care) + '</em>' : ''}</span>`).join('');
       if (tags._drawn !== html) {      // what was drawn, not what the page shows now: a translated page shows other words
         // Tags are redrawn as the picture turns; a keyboard focus on one must survive that.
         const held = tags.contains(document.activeElement) && document.activeElement.dataset ? document.activeElement.dataset.id : '';
@@ -1180,6 +1182,12 @@ function create(host, { onPick } = {}) {
         texture(plateArt(on ? m : null, on ? colour : null), tex.plate);
         queue();
         return on;
+      },
+      /* Heads whose care is due (CARE.1): { T0: 'overdue', T2: 'due_soon' } from the Head care card, or nothing to take the notes off. */
+      setHeadCare(m) {
+        headCare = m && typeof m === 'object' ? m : {};
+        queue();
+        return Object.keys(headCare).length;
       },
       /* Following the G-code: whether it is, and how well (for the card's
        * sync note). drift: seconds between the playhead and the last reading. */

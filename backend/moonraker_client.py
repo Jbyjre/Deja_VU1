@@ -84,8 +84,8 @@ from moonraker_client_part1 import (  # noqa: F401  (split out 19 November 2026;
     STATUS_CHECK, VERBOSE, WS_MAX_MESSAGE, WebSocketClient, _BASE_OBJECTS, _CHAMBER_RE, _EXTRA_FAN_TYPES,
     _EXTRUDER_FIELDS, _HEX6, _LED_TYPES, _PRINT_STATES, _RUNOUT_TYPES, _TOOL_RE, _at, _grams_used, _hex, _iso,
     _num, _obj, _pretty, _short, _slept_between, _split, _str, _summary, clean_error, device_name_from,
-    exclude_refusal, extras_from, extruder_for, filament_from_metadata, live_or_commanded, mm_to_grams, multipart,
-    packages_from_update_status, placeholder_state, plate_objects, print_sync, refused_words, toolhead_for,
+    exclude_refusal, extras_from, extruder_for, filament_from_metadata, heads_named, live_or_commanded, mm_to_grams,
+    multipart, packages_from_update_status, placeholder_state, plate_objects, print_sync, refused_words, toolhead_for,
     translate_history_job, tuning_from,
 )
 from moonraker_client_part2 import _count, _toolheads, job_from_metadata, translate_state  # noqa: F401  (split out)
@@ -771,6 +771,7 @@ class MoonrakerPrinter(PrinterFiles):
             "filament_color_name": colour or "Unknown",
             "filament_color_hex": colour or "#888888",
             "toolheads_used": sorted({r["toolhead"] for r in required if r.get("toolhead")}) or ["T0"],
+            "toolheads_known": bool(job.get("toolheads_named")) and any(r.get("toolhead") for r in required),
             "source": "moonraker",
         }
 

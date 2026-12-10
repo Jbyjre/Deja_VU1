@@ -23,6 +23,7 @@ Re-run it when the screens or the routes change; the tests check that every
 GET route the server has is in the recording.
 """
 
+import datetime
 import json
 import os
 import shutil
@@ -197,6 +198,18 @@ def record():
             for _ in range(2):
                 srv.post("/api/printer/control/bed-mesh" + where, {})
                 srv.post("/api/printer/mesh/keep" + where, {})
+
+        # Head care: a mix on the practice printers (done lately, due soon, overdue, nothing recorded) so the Head care sheet and the Farm desk's heads
+        # card have something to read. The dates are the recording day's, and the demo replays them as recorded.
+        today = datetime.date.today()
+        plans = {"u1-workshop": [("T0", "pogo", 130), ("T1", "steel", 95), ("T2", "pogo", 5), ("T2", "steel", 5)],
+                 "u1-studio": [("T0", "pogo", 20), ("T0", "steel", 40), ("T1", "pogo", 200)]}
+        for pid, plan in plans.items():
+            if pid not in printers:
+                continue
+            for head, task, days in plan:
+                day = (today - datetime.timedelta(days=days)).isoformat()
+                srv.post(f"/api/printer/heads/done?demo=1&printer={pid}", {"head": head, "task": task, "on": day})
 
         bodies, index, get = [], {}, {}
         VARIANTS.update(error_variants())

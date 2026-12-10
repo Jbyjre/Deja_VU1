@@ -449,6 +449,13 @@ def keep(printer_id, mesh, source="kept", demo=False, bed_c=None, settle_min=Non
     return {"entry": entry, "new": True}
 
 
+def forget_printer(printer_id):
+    """Delete a removed simulated printer's kept meshes."""
+    path = _path(printer_id)
+    if os.path.exists(path):
+        os.remove(path)
+
+
 def forget(printer_id, entry_id, demo=False):
     """Remove one kept record. Only the record: the printer's own meshes are never touched."""
     printer_id = printer_id or mock_moonraker.selected_printer_id()

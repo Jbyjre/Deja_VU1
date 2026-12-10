@@ -52,6 +52,10 @@ window.FarmDesk = (() => {
         <div class="card-head"><div><h2 id="dk-fil-h">Filament outlook</h2><p class="card-sub">What running and queued jobs still need, against the spools you track.</p></div></div>
         <div id="dk-fil" class="dk-out"></div>
       </section>
+      <section class="card liquid-glass desk-card" aria-labelledby="dk-heads-h">
+        <div class="card-head"><div><h2 id="dk-heads-h">Heads across your printers</h2><p class="card-sub">Ranked by tool changes, the printer's own count. Care is what you recorded on each printer's Head care sheet.</p></div></div>
+        <div id="dk-heads" class="dk-out"></div>
+      </section>
       <section class="card liquid-glass desk-card" aria-labelledby="dk-worth-h">
         <div class="card-head"><div><h2 id="dk-worth-h">Worth printing?</h2><p class="card-sub">Cost per piece and earnings per printer hour. A name ending “x24” means 24 pieces on the plate.</p></div></div>
         <div class="dk-worth-form"><label class="dk-pick">File <select id="dk-worth-file"></select></label>
@@ -84,13 +88,14 @@ window.FarmDesk = (() => {
     if (busy) return;
     busy = true;
     try {
-      const [fleet, files, queues, fil, cost] = await Promise.all(['/api/fleet', '/api/files', '/api/fleet/queues', '/api/filament', '/api/cost/settings']
+      const [fleet, files, queues, fil, cost, wear] = await Promise.all(['/api/fleet', '/api/files', '/api/fleet/queues', '/api/filament', '/api/cost/settings', '/api/fleet/heads']
         .map(p => getJSON(api(p)).catch(() => null)));
       const printers = (fleet && fleet.printers) || [];
       const states = await Promise.all(printers.map(p => getJSON(at('/api/printer', { printer: p.id })).catch(() => null)));
       const gcode = ((files && files.files) || []).filter(f => f.kind === 'gcode' && f.summary);
       data = { printers: printers.map((p, i) => ({ ...p, detail: states[i] || {} })), files: gcode,
-        queues: (queues && queues.queues) || {}, spools: (fil && fil.spools) || null, cost: cost && cost.filament_price_per_kg ? cost : null };
+        queues: (queues && queues.queues) || {}, spools: (fil && fil.spools) || null, cost: cost && cost.filament_price_per_kg ? cost : null,
+        wear: wear && Array.isArray(wear.rows) ? wear : null };
       const needed = new Set();
       Object.values(data.queues).forEach(q => (q.items || []).forEach(it => needed.add(it.filename)));
       const worth = prefs.worth && gcode.some(f => f.name === prefs.worth) ? prefs.worth : gcode[0] && gcode[0].name;
@@ -141,7 +146,7 @@ window.FarmDesk = (() => {
 
   function render() {
     if (!data) return;
-    renderTimeline(); renderBest(); renderNow(); renderFilament(); renderWorth();
+    renderTimeline(); renderBest(); renderNow(); renderFilament(); renderHeads(); renderWorth();
   }
 
   /* ---- Dispatch timeline ---- */
@@ -272,6 +277,29 @@ window.FarmDesk = (() => {
           <td>${have == null ? '<span class="dk-tag">no spools tracked</span>' : short > 0 && unknownW ? `<span class="dk-tag">weigh ${unknownW === 1 ? 'a spool' : 'spools'} to know</span>` : short > 0 ? `<span class="dk-tag is-bad">short ${Math.round(short)} g</span>` : `<span class="dk-tag is-ok">covered</span>`}</td></tr>`;
       }).join('')}</tbody></table>
       <p class="dk-note">From the slicer's per-head figures for each queued file${unknown ? `; ${unknown} file${unknown > 1 ? 's' : ''} had none and ${unknown > 1 ? 'are' : 'is'} left out` : ''}. Spools are matched by material and a close colour. Track spools in Maintenance → Filament inventory.</p>`;
+  }
+
+  /* ---- Heads across your printers (CARE.1): the printer's own tool change counts side by side, with the care you recorded ---- */
+  const CARE_WORDS = { ok: 'Up to date', due_soon: 'Due soon', overdue: 'Overdue', unrecorded: 'Not recorded' };
+  let headsAll = false;
+  function careDay(iso) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+    return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  }
+  function renderHeads() {
+    const host = $('dk-heads'), w = data.wear;
+    if (!host) return;
+    if (!w || !w.rows.length) { host.innerHTML = '<p class="log-empty">No head counts to show. A printer reports them while it is connected.</p>'; return; }
+    const shown = headsAll ? w.rows : w.rows.slice(0, 12);
+    const number = v => (typeof v === 'number' && isFinite(v) ? v.toLocaleString() : '—');
+    host.innerHTML = `<table class="dk-table"><thead><tr><th scope="col">Head</th><th scope="col" class="dk-num">Tool changes</th><th scope="col">Care</th></tr></thead><tbody>
+      ${shown.map(r => `<tr><th scope="row">${esc(r.name)}<small>${esc(r.head)}</small></th>
+        <td class="dk-num">${number(r.tool_changes)}<small>Retries ${number(r.retries)} · Errors ${number(r.errors)}</small></td>
+        <td>${r.care ? `<span class="hcare-chip" data-status="${esc(r.care)}">${esc(CARE_WORDS[r.care] || r.care)}</span><small>${esc(r.last_care ? careDay(r.last_care) : 'no care recorded')}</small>` : '<small>not a U1</small>'}</td></tr>`).join('')}</tbody></table>
+      ${w.rows.length > 12 ? `<p class="dk-note"><button type="button" class="btn small" id="dk-heads-all" aria-expanded="${headsAll}">${headsAll ? 'Show fewer' : `Show all ${w.rows.length} heads`}</button></p>` : ''}
+      <p class="dk-note">A higher count does not say a head is worn out: Snapmaker publishes no number of tool changes between care jobs. Open a printer's Head care sheet to record care.</p>`;
+    const more = $('dk-heads-all');
+    if (more) more.addEventListener('click', () => { headsAll = !headsAll; renderHeads(); $('dk-heads-all').focus(); });
   }
 
   /* ---- Worth printing ---- */

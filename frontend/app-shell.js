@@ -600,7 +600,7 @@ const TAB_INTROS = {
 const SECTIONS = {
   control: [
     ['control', 'Control', ['#pp-head', '#twin-card', '#pp-camera-card', '#pp-move', '#pp-heaters', '#pp-extrude', '#pp-tune',
-      '#pp-outputs', '#pp-mesh', '#pp-macros', '#pp-console', '#pp-print', '#ctrl-plate']],
+      '#pp-outputs', '#pp-mesh', '#pp-heads', '#pp-macros', '#pp-console', '#pp-print', '#ctrl-plate']],
     ['live', 'Live readings', ['#telemetry', '#chamber-card']],
     ['history', 'Prints & upkeep', ['#prints-card', '#insights-card', 'ready to print', 'print cost']],
     ['camera', 'Camera & time-lapses', ['#camera-card', '#timelapse-card']],

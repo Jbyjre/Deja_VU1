@@ -18,6 +18,9 @@ paths:
   with a stepped clock: heat, settle, probe, Stop before and after the probe begins, a refusal in the printer's words, one at a time, the older Probe and Load buttons waiting; over HTTP; and against `tests/fake_moonraker.py`, whose `BED_MESH_CALIBRATE` now makes a 5 by 5 mesh),
   `tests/test_mesh_care_source.py` (the page's pieces as source, runs everywhere) and `tests/test_mesh_browser.py` (runs `node tools/mesh-check.js` on demo data at 1366 light, 1366 dark and 390 px, with a pixel check of the twin's colours; skipped without Node, Playwright and Chromium).
   Nothing there ran on a real U1.
+- Head care (CARE.1): `tests/test_head_wear.py` (counters read as `None` when unreported, hours per head, the two Snapmaker tasks and their reason sentences, an owner's own limit, the printer's message, `across`, which heads a file names, over HTTP, and a stand-in real printer), `tests/test_head_care_source.py` (the
+  page's pieces as source, runs everywhere) and `tests/test_heads_browser.py` (runs `node tools/heads-check.js` on three practice printers in light, dark and at phone width, then the Farm desk; skipped without Node, Playwright and Chromium). Nothing there ran on a real U1.
+  **When you wait on a background job written as `( cmd; echo exit=$? >> log ) &`, a "completed" notice only means the wrapper returned; the real finish is the `exit=` line, and a reused log can still hold an old one: check the log was rewritten first.**
 - The colour checker: `tests/test_colour_firmware.py` and `tests/test_colour_wifi.py` run the real `hardware/colour-checker/code.py` against
   `tools/colour_pico_sim.py` (stand-in `board`, `busio`, `wifi`, `socketpool`, a model of the AS7341; the Wi-Fi tests use real sockets to the real
   server and one shared simulated clock), `tests/test_sensor_settings.py` and `tests/test_sensor_wifi.py` (the server side), `tests/test_colour_holder.py`
