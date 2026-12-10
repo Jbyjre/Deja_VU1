@@ -23,6 +23,9 @@
     { group: 'Check', items: [
       { id: 'measure', icon: 'measure', label: 'Measure', key: 'U', tool: true, needs: 'objects' },
       { id: 'overhang', icon: 'overhang', label: 'Show overhangs', key: '', toggle: true, run: () => toggleOverhang(), needs: 'objects' }] },
+    { group: 'Tune', items: [
+      { id: 'order', icon: 'order', label: 'Print order', key: '', run: () => SL.order && SL.order.open() },
+      { id: 'calibrate', icon: 'tower', label: 'Calibration prints', key: '', run: () => SL.calibrate && SL.calibrate.open() }] },
     { group: 'History', items: [
       { id: 'undo', icon: 'undo', label: 'Undo', key: 'Ctrl Z', run: () => P().undo() },
       { id: 'redo', icon: 'redo', label: 'Redo', key: 'Ctrl Y', run: () => P().redo() }] }

@@ -208,9 +208,30 @@ class TestFilamentChoice(WorkingProfile):
         self.assertEqual(first["textured_plate_temp"], ["55"])
         self.assertEqual(first["filament_flow_ratio"], ["0.97"])
         self.assertEqual(json.loads(Path(prof["filaments"][3]).read_text())["fan_max_speed"], ["80"])
-        for bad in ({"nozzle_temperature": 900}, {"filament_flow_ratio": "x"}, {"pressure_advance": 1}, {"fan_min_speed": 90, "fan_max_speed": 10}):
+        for bad in ({"nozzle_temperature": 900}, {"filament_flow_ratio": "x"}, {"pressure_advance": 3}, {"filament_notes": "x"}, {"fan_min_speed": 90, "fan_max_speed": 10}):
             with self.assertRaises(ValueError):
                 work.set_working({"material_options": [bad, {}, {}, {}]})
+
+    def test_pressure_advance_and_retraction_reach_the_profile_and_a_printer_setting_is_allowlisted(self):
+        result = work.set_working({"material_options": [{"pressure_advance": 0.04, "filament_retraction_length": 0.8}, {}, {}, {}], "machine_options": {"use_firmware_retraction": True}})
+        prof = next(p for p in slicer_bridge.get_settings()["profiles"] if p["id"] == result["profile_id"])
+        first = json.loads(Path(prof["filaments"][0]).read_text())
+        self.assertEqual((first["pressure_advance"], first["enable_pressure_advance"], first["filament_retraction_length"]), (["0.04"], ["1"], ["0.8"]))
+        self.assertEqual(json.loads(Path(prof["machine"]).read_text())["use_firmware_retraction"], "1")
+        with self.assertRaises(ValueError):
+            work.set_working({"machine_options": {"gcode_flavor": "marlin"}})
+        self.assertIn("clearance", work.state()["machine"])
+
+    def test_the_clearance_the_person_typed_reaches_the_printer_preset_of_the_working_profile_only(self):
+        result = work.set_working({"machine_options": {"extruder_clearance_radius": 42, "extruder_clearance_height_to_lid": 90}})
+        prof = next(p for p in slicer_bridge.get_settings()["profiles"] if p["id"] == result["profile_id"])
+        machine = json.loads(Path(prof["machine"]).read_text())
+        self.assertEqual((machine["extruder_clearance_radius"], machine["extruder_clearance_height_to_lid"]), ("42", "90"))
+        with self.assertRaises(ValueError):
+            work.set_working({"machine_options": {"extruder_clearance_radius": 4000}})
+        later = work.set_working({})                                                    # the next build is the person's own again: nothing carries over
+        prof = next(p for p in slicer_bridge.get_settings()["profiles"] if p["id"] == later["profile_id"])
+        self.assertNotEqual(json.loads(Path(prof["machine"]).read_text()).get("extruder_clearance_radius"), "42")
 
     def test_a_stranger_or_a_special_material_is_refused_in_words(self):
         for name in ("Nonsense", "Generic PLA-CF", "Generic ABS"):

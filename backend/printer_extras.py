@@ -166,6 +166,13 @@ def feeding_from(variables, heads):
     return out
 
 
+def help_names(reply, limit=3000):
+    """gcode/help -> every listed command name, upper case and sorted: the Printer page shows a capped list, but a check for one
+    command (the Slicer's calibration tests look for TUNING_TOWER) must see them all."""
+    reply = reply if isinstance(reply, dict) else {}
+    return sorted({k.upper() for k in reply if isinstance(k, str) and re.match(r"^[A-Za-z0-9_]{1,64}$", k)})[:limit]
+
+
 def files_from(listed, limit=40):
     """GET /server/files/list?root=gcodes -> [{path, size, modified}], newest first, G-code only."""
     out = []
@@ -237,6 +244,8 @@ DEMO_HELP = {
     "BED_MESH_CLEAR": "Clear the Mesh so no z-adjustment is made",
     "SET_PRESSURE_ADVANCE": "Set pressure advance parameters",
     "SET_VELOCITY_LIMIT": "Set printer velocity limits",
+    "TUNING_TOWER": "Tool to adjust a parameter at each Z height",
+    "SET_INPUT_SHAPER": "Set cartesian parameters for input shaper",
     "SET_FAN_SPEED": "Sets the speed of a fan",
     "SET_LED": "Set the color of an LED",
     "SET_FILAMENT_SENSOR": "Sets the filament sensor on/off",
@@ -248,7 +257,7 @@ def demo_help(macros):
     commands = dict(DEMO_HELP)
     for name in macros:
         commands[name.upper()] = "G-Code macro"
-    return {"commands": commands, "demo": True}
+    return {"commands": commands, "names": sorted(commands), "demo": True}
 
 
 def demo_endstops():
