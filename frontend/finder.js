@@ -53,6 +53,7 @@ window.Finder = (() => {
     ['Filament outlook', 'Printer › Farm', 'filament needed shortfall buy stock queue grams resources', 'Filament outlook'],
     ['Worth printing?', 'Printer › Farm', 'profit price sell margin money per hour worth cost per piece', 'Worth printing?'],
     ['Projects from your slicers', 'Files', 'projects recent slicer orca bambu prusa creality elegoo qidi flashforge open continue', '#projects-card'],
+    ['Files on the printer', 'Files › On the printer', 'printer files on the printer usb stick storage gcode list grid thumbnails download rename delete remove print copy', '#printer-files-card'],
     ['File library', 'Files', 'library files upload gcode stl 3mf obj models library', 'File library'],
     ['Print queue', 'Files › Queue', 'jobs queue next schedule auto advance waiting jobs', 'Print queue'],
     ['Bambu Studio profiles to Snapmaker U1 profiles', 'Files', 'snapmaker u1 profiles library convert converter bambu makerworld elegoo x1c p1s a1 h2d 3mf project import printables other slicer profiles', '#convert-card'],

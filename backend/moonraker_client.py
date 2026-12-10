@@ -89,6 +89,7 @@ from moonraker_client_part1 import (  # noqa: F401  (split out 19 November 2026;
     translate_history_job, tuning_from,
 )
 from moonraker_client_part2 import _count, _toolheads, job_from_metadata, translate_state  # noqa: F401  (split out)
+from moonraker_files import PrinterFiles
 
 
 # ---------------------------------------------------------------------------
@@ -112,7 +113,7 @@ from moonraker_client_part2 import _count, _toolheads, job_from_metadata, transl
 # ---------------------------------------------------------------------------
 
 
-class MoonrakerPrinter:
+class MoonrakerPrinter(PrinterFiles):
     """
     Everything the dashboard knows about one real printer, kept current by
     a background connection, with the same methods mock_moonraker.py calls
