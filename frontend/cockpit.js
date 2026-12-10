@@ -147,19 +147,31 @@
   const open = (name, from) => { if (deck) deck.open(name, from); };
   const close = () => { if (deck) deck.close(); };
   const isOpen = () => !!deck && deck.isOpen();
+  const cardOpen = () => !!window.TwinTouch && TwinTouch.isOpen();
   function stageGestures(stage) {
     if (store.get('dejavu1.cockpit.hinted')) grid.classList.add('twin-hinted');
     let down = null;
-    stage.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: Date.now() }; });
+    // Touching a part of the printer (a head, a spool, the bed, the chamber light, an object, or its tag) opens that part's card (twin-touch.js);
+    // that card's "All temperatures" opens the sheet. A press on bare picture opens the twin's sheet, and a press that only closes a card does nothing more.
+    stage.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: Date.now(), card: cardOpen() }; });
     stage.addEventListener('pointerup', e => {
-      if (!down || isOpen() || e.target.closest('button, a, input, select, summary, label')) { down = null; return; }
-      const still = Math.abs(e.clientX - down.x) < 5 && Math.abs(e.clientY - down.y) < 5 && Date.now() - down.t < 400;
+      if (!down || isOpen() || e.target.closest('button, a, input, select, summary, label, .tt-card')) { down = null; return; }
+      const still = Math.abs(e.clientX - down.x) < 5 && Math.abs(e.clientY - down.y) < 5 && Date.now() - down.t < 400, hadCard = down.card;
       down = null;
-      if (still && e.target.closest('.t3-tag')) open('temps', e.target.closest('.t3-tag'));          // a reading on the machine opens its depth
-      else if (still && e.target.closest('#twin-card')) open('twin', stage);
+      if (!still) return;
+      const tag = e.target.closest('.t3-tag');
+      if (tag) { if (!window.TwinTouch) open('temps', tag); return; }              // the tag's own click shows its card
+      if (hadCard || (window.TwinTouch && TwinTouch.justShown())) return;
+      if (e.target.closest('#twin-card')) open('twin', stage);
     });
-    stage.addEventListener('pointerenter', () => { if (!isOpen() && spinning()) { spunByUs = true; spin(false); } });
-    stage.addEventListener('pointerleave', () => { if (spunByUs && !isOpen()) { spunByUs = false; spin(true); } });
+    // The picture holds still while a hand is on it or a card is beside a part: a part that moves away from the pointer cannot be pressed.
+    const hold = () => { if (!isOpen() && spinning()) { spunByUs = true; spin(false); } };
+    const letGo = () => { if (spunByUs && !isOpen() && !cardOpen() && !stage.matches(':hover') && !stage.contains(document.activeElement)) { spunByUs = false; spin(true); } };
+    stage.addEventListener('pointerenter', hold);
+    stage.addEventListener('pointerleave', letGo);
+    stage.addEventListener('focusin', hold);
+    stage.addEventListener('focusout', () => setTimeout(letGo, 0));
+    document.addEventListener('dv-twin-touch', e => { if (e.detail && e.detail.open) hold(); else letGo(); });
     window.addEventListener('dv-tab', autoSpin);
     autoSpin();
   }
@@ -172,7 +184,7 @@
     }
     setTimeout(() => {
       const stage = $('p-stage');
-      if (document.body.dataset.tab !== 'control' || isOpen() || (stage && stage.matches(':hover')) || spinning()) return;
+      if (document.body.dataset.tab !== 'control' || isOpen() || cardOpen() || (stage && (stage.matches(':hover') || stage.contains(document.activeElement))) || spinning()) return;
       spin(true);
       autoOn = spinning();
     }, 900);

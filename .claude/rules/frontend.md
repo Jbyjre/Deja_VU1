@@ -18,16 +18,16 @@ mode at least as good as light. Cards stay only where a small, self-contained ta
 ## Load order and shared names
 
 - Scripts: `theme-boot.js` and `i18n.js` in `<head>`, then `app.js` and its six parts (below) → `tester.js` → `tester-study.js` → `layout.js` → `orb.js` → `backdrop.js` → `viewer3d.js` →
-  `ar.js` → `twin3d-scene.js` → `twin3d-part1.js` → `twin3d.js` → `workshop-part1.js` … `workshop-part5.js` →
+  `ar.js` → `twin3d-scene.js` → `twin3d-part1.js` → `twin3d.js` → `twin-sure.js` → `twin-touch.js` → `twin-layers.js` → `workshop-part1.js` … `workshop-part5.js` →
   `workshop.js` → `player.js` → `studio.js` → `layer-stack.js` →
-  `farm-part1.js` → `farm-part2.js` → `farm.js` → `guide.js` → `launchpad.js` → `phone.js` → `explain.js` → `versions.js` → `finder.js`
+  `farm-part1.js` → `farm-part2.js` → `farm.js` → `farm-cams.js` → `guide.js` → `launchpad.js` → `phone.js` → `explain.js` → `versions.js` → `finder.js`
   → `desk.js` → `telemetry.js` → `printer-page.js` → `printer-extras.js` → `colour-bridge.js` → `colour-setup.js` → `logbook.js` → `errorhelp.js` →
   `insights.js` → `projects.js` → `prints.js` → `printroom.js` → `gcode-view.js` → `slicer-cut.js` → `slicer-model.js` → `slicer-scene.js` → `slicer-ui.js` → `slicer-prepare.js` → `slicer-cutui.js` → `slicer-keys.js` → `slicer-settings.js` → `slicer-filament.js` → `slicer-sets.js` → `slicer-help.js` → `slicer-sheet.js` → `slicer-path.js` → `slicer-preview.js` → `slicer.js` →
   `backup.js` → `maker.js` → `assistant-part1.js` → `assistant-part2.js` → `assistant.js` → `panes.js` → `deck.js` → `cockpit.js` → `overview.js` → `settings.js` → `strip.js` → `linkorb.js` → `text.js` → `pagebar.js` → `activity.js` → `rail.js` → `intro.js`. The arcade loads on demand (`loadGames()`). `tester.js` loads
   right after the app parts (it wraps `fetch`, `toast` and `syncModuleBodies`, which they define).
-- CSS: `style.css` → `style-games.css` → `style-layout.css` → `workshop.css` → `workshop-files.css` → `projects.css` → `workshop-panels.css` → `farm.css` → `printer.css` →
+- CSS: `style.css` → `style-games.css` → `style-layout.css` → `workshop.css` → `workshop-files.css` → `projects.css` → `workshop-panels.css` → `farm.css` → `farm-cams.css` → `printer.css` →
   `guide.css` → `assistant.css` → `tester.css` → `errorhelp.css` → `colour-setup.css` → `linkorb.css` → `theme.css` → `theme-screens.css` → `theme-shell.css` → `dark.css` →
-  `shell.css` → `shell-panes.css` → `cockpit.css` → `glass.css` → `text.css` → `looks.css`.
+  `shell.css` → `shell-panes.css` → `cockpit.css` → `twin-touch.css` → `twin-layers.css` → `glass.css` → `text.css` → `looks.css`.
 
 ## Split files (18 and 19 November 2026)
 
@@ -159,7 +159,7 @@ code can sit in more than one part: search the family (`grep -n "function render
   behind the sidebar and the toolbar, and everything else floats over it as glass. The twin frames itself from three CSS values read where it sits (`--twin-fit`,
   `--twin-dx`, `--twin-dy`; `fit` in twin3d.js `resize()` and `matrices()`), so the printer sits in the free area and a sheet or the opening scene gets the same framing by
   setting the same values. The readings sit on the machine: each head, the bed and the chamber carry their temperature in a tag drawn by twin3d.js (`renderTags`, `tagTemp`,
-  `.t3-tag` with a leader line to the part); pressing a tag opens the Temperatures sheet. Over the scene: the "This print" card top left (`#tile-job`; its foot is the
+  `.t3-tag` with a leader line to the part); pressing a tag, a head, a spool, the bed or the chamber light opens that part's small card (`twin-touch.js`, see `twin.md`). Once a print's layers are known, a glass strip above the twin's quiet line (`#twin-layers`, `twin-layers.js`) lets a person look at the print as it stood after any layer and press Back to live (see `twin.md`). Over the scene: the "This print" card top left (`#tile-job`; its foot is the
   tune row `#tile-tune`), Halt top right and the camera window under it (`#tile-cam`, `#cp-cam-slot`), and a tool palette of labelled buttons at the left (`#cp-dock`: Temperatures,
   Move, Extrude, Fans & lights, Bed mesh, Buttons, Console, Print; icons only under 1100 px, each with a title). The messages stay clear because they stack in the bottom right
   corner, above the "continue here" offer. **Nothing scrolls, and nothing is a rail or a divider.** A press on a tile, a tag or a palette button opens a **sheet**
@@ -173,6 +173,14 @@ code can sit in more than one part: search the family (`grep -n "function render
   `#cp-job` is the "This print" sheet's own card (progress, time left with where the figure comes from, `etaWords`, the old head's Pause/Cancel). **The camera window takes
   the picture's own shape** (`shape()` in printer-page.js reads the first frame's size into `--cam-ar` on the camera card; the picture is `object-fit: contain`, so the whole
   of it shows and nothing is cropped). On a phone the scene is a rounded picture at the top of the page, then the tool palette (scrolling sideways), the print card and the camera.
+- **The printers wall (COCKPIT.2, 9 December 2026; `farm-cams.js`, `farm-cams.css`, Printer > All printers):** each fleet card (`renderFleet`, workshop-part5.js) carries a picture button
+  (`.fc-cam`, `data-open` = the printer, named "Open printer <name>") above its figures, and each head shows the spool it holds (`.fc-dock-what`: colour name and material from the fleet row's `docks`
+  `name` and `material`; "empty" with a dashed chip when `loaded` is false). `FarmCams` asks for **one still at a time** (`/api/camera/snapshot?printer=<id>`, never the live stream: a browser keeps six
+  connections to one address): every 3 s for a printing printer, 8 s otherwise, 20 s when the link is lost, only for a card on screen (IntersectionObserver), only while the list is shown and the
+  tab is visible, the most overdue first (`pick`). A picture that stops coming stays, dimmed, with the printer's own words and its age; with none it is the words alone (`say`, `failure`). A simulated
+  printer's picture is the server's labelled drawing, and the online demo draws the same one in `tourCameraFrame` (app-demo.js), so nothing needs a new recording. **Cards or Wall** (a `pill-toggle`,
+  `dejavu1.fleet.layout`; without a choice, four printers or more start as a wall: `layoutFor`) and **Live pictures** (`dejavu1.fleet.pictures`) are remembered. The wall hides each card's temperatures,
+  queue and Open button and keeps the picture, the state, the progress ring, the file and the heads. `tools/farm-cams-check.js` (`tests/test_farm_cams_browser.py`) drives it on demo data.
 - Overview (`overview.js`): no 3D printer. The camera is the hero (`#ov-camera`: a glass window with the picture at its own shape, whole, capped at 54 vh), the
   selected printer's status is a compact card under it (`#ov-now`: state, file, progress with a tick at every tenth, the figures in a grid that wraps by width) and a row
   of chips (Temperatures, Quick control, Maintenance, Totals, Phone) opens sheets; the side is Needs you (the first three; "All N" opens the rest) and every printer

@@ -143,7 +143,7 @@ function buildTwin() {
     $('wf-outer').addEventListener('change', (e) => { twin.outer = e.target.checked; if (twin.model) twin.model.setCase(twin.outer); else drawTwin(true); });
     $('wf-picks').addEventListener('click', (e) => {
       const b = e.target.closest('[data-pick]');
-      if (b) choose(twin.pick === b.dataset.pick ? null : b.dataset.pick);
+      if (b) choose(twin.pick === b.dataset.pick ? null : b.dataset.pick, { keyboard: e.detail === 0 });
     });
     $('wf-detail').addEventListener('click', (e) => {
       const b = e.target.closest('[data-act]');
@@ -178,7 +178,7 @@ function buildTwin() {
    * without WebGL 2 the SVG line drawing below takes over. */
 function setTwinMode(mode) {
     if (!twin.model && twin.built && typeof Twin3D !== 'undefined') {
-      twin.model = Twin3D.create($('twin-model'), { onPick: id => choose(id) });
+      twin.model = Twin3D.create($('twin-model'), { onPick: (id, how) => choose(id, how) });
       twin.sig = null;
       if (twin.model) { twin.model.onViewChange(name => markView(name)); twin.printKey = null; applyTwinOptions(); syncTwinPrint(twin.state); }
     }
@@ -455,10 +455,23 @@ function drawTags(P, { x, y, z, heads, active, s }) {
   }
 
   /* ---- picking a part ---------------------------------------------- */
-function choose(id) {
+/* What the touch card (twin-touch.js) reads from this page: the picture it sits on, the printer's latest reading, what the print
+   needs, the person's temperature unit, and the two ways out (a sheet of the Printer screen, another part). */
+const touchContext = {
+    get model() { return twin.model; },
+    state: () => twin.state,
+    get job() { return twin.job; },
+    get unit() { return typeof tempUnit === 'string' ? tempUnit : 'C'; },
+    open: (sheet, from) => { if (window.Cockpit) Cockpit.open(sheet, from); },
+    pick: (id, how) => choose(id, how),
+  };
+
+function choose(id, how) {
     twin.pick = id || null;
     if (twin.model) twin.model.select(twin.pick);
-    if (id && id.startsWith('head:') && Date.now() - twin.jobAt > 10000) {
+    // A touched part opens its card beside it (twin-touch.js); the 3D picture owns the card, the line drawing keeps the details box under it.
+    if (typeof TwinTouch !== 'undefined') { if (id && twin.model) TwinTouch.show(id, touchContext, how || {}); else TwinTouch.hide(); }
+    if (id && (id.startsWith('head:') || id.startsWith('spool:')) && Date.now() - twin.jobAt > 10000) {
       twin.jobAt = Date.now();
       getJSON(api('/api/printer/job')).then(j => { twin.job = j && !j.error ? j : null; renderPick(); }).catch(() => {});
     }
@@ -472,6 +485,8 @@ function renderTwin(state) {
     if (!state) {
       const away = unreachablePrinter();
       setText($('twin-sub'), away ? unreachableWords(away)[0] : 'Waiting for a printer connection');
+      if (typeof TwinTouch !== 'undefined') TwinTouch.hide();
+      if (typeof TwinLayers !== 'undefined') TwinLayers.update(null);
       host.innerHTML = demoNeeded('the digital twin'); twin.built = false; twin.state = null; twin.pick = null; twin.model = null; twin.printKey = null;
       if (views) views.hidden = true;
       if ($('twin-modes')) $('twin-modes').hidden = true;
@@ -480,9 +495,12 @@ function renderTwin(state) {
     if (views && views.hidden) views.hidden = false;
     if ($('twin-modes') && $('twin-modes').hidden) $('twin-modes').hidden = false;
     if (!twin.built) buildTwin();
-    if (twin.state && twin.state.printer_id !== state.printer_id) { twin.pick = null; twin.job = null; twin.jobAt = 0; twin.held = null; twin.homing = null; }
+    if (twin.state && twin.state.printer_id !== state.printer_id) { twin.pick = null; twin.job = null; twin.jobAt = 0; twin.held = null; twin.homing = null; if (typeof TwinTouch !== 'undefined') TwinTouch.hide(); }
     if (twin.state && twin.state.current_file !== state.current_file) { twin.job = null; twin.jobAt = 0; }
     twin.state = state;
+    if (!state.link_lost) twin.lastLiveAt = performance.now();
+    if (typeof TwinTouch !== 'undefined') TwinTouch.update();
+    if (typeof TwinLayers !== 'undefined') TwinLayers.update(twin.model);
     if (twin.model) syncTwinPrint(state);
     const [x, y, z] = state.toolhead_position || [135, 135, 0];
     const [dx, dy, dz] = drawnPosition(state, [x, y, z]);

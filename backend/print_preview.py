@@ -19,10 +19,14 @@ Nothing is drawn for a file none of these can supply; the reply says why.
 
 Only extrusion is kept, and of that only what can be seen from outside:
 walls tagged as the outer wall by the slicer (";TYPE:Outer wall" in Orca,
-"External perimeter" in PrusaSlicer) and top or solid surfaces. A file with
-no such tags keeps every extruding move. Paths are thinned to a tolerance of
-a few hundredths of a millimetre and capped, so a large print still loads in
-the browser in a moment.
+"External perimeter" in PrusaSlicer), top or solid surfaces, supports and the
+prime or wipe tower. Inner walls and sparse infill sit inside the part and
+are left out. A file with no such tags keeps every extruding move. Each kind
+has its own point budget; a kind over its budget is thinned to a looser
+tolerance, and when thinning is not enough the kind is left out and the
+reply says the picture is simplified. Paths are thinned to a tolerance of a
+few hundredths of a millimetre, so a large print still loads in the browser
+in a moment.
 """
 
 import math
@@ -34,6 +38,8 @@ import print_eta
 WALL_TOLERANCE_MM = 0.04         # a point closer than this to its neighbours' line is dropped
 MAX_WALL_POINTS = 160000
 MAX_FILL_POINTS = 60000
+MAX_SUPPORT_POINTS = 60000
+MAX_TOWER_POINTS = 50000
 MAX_FILE_BYTES = 160 * 1024 * 1024
 MAX_TRACK_POINTS = 30000          # nozzle keyframes kept for the twin's G-code sync (up to twice this)
 MAX_EXTRUSION_RUNS = 40000        # stretches of extrusion kept for the twin's nozzle glow
@@ -44,6 +50,13 @@ _UNIT = 100                      # coordinates are sent as hundredths of a milli
 # and Cura (";TYPE:WALL-OUTER", ";TYPE:SKIN": CuraEngine gcodeExport.cpp).
 _WALL_FEATURES = ("outer wall", "external perimeter", "overhang wall", "overhang perimeter", "wall-outer")
 _FILL_FEATURES = ("top surface", "top solid infill", "solid infill", "ironing", "skin")
+# Orca ("Support", "Support interface", "Support transition"), PrusaSlicer ("Support material", "Support material interface"),
+# Cura (";TYPE:SUPPORT", "SUPPORT-INTERFACE").
+_SUPPORT_FEATURES = ("support",)
+# Orca ("Prime tower"), PrusaSlicer ("Wipe tower"), Cura (";TYPE:PRIME-TOWER").
+_TOWER_FEATURES = ("prime tower", "prime-tower", "wipe tower")
+
+_KEYS = {"wall": "walls", "fill": "fill", "support": "support", "tower": "tower"}
 
 _cache = {}
 _cache_order = []
@@ -57,6 +70,10 @@ def _feature_kind(name):
         return "wall"
     if any(n.startswith(f) for f in _FILL_FEATURES):
         return "fill"
+    if any(n.startswith(f) for f in _SUPPORT_FEATURES):
+        return "support"
+    if any(n.startswith(f) for f in _TOWER_FEATURES):
+        return "tower"
     return None
 
 
@@ -304,16 +321,22 @@ def build(text):
     layers = [{"z": z, "h": round(z - (zs[k - 1] if k else 0.0), 3) or 0.2} for k, z in enumerate(zs)]
 
     result = {"layers": layers, "tools": {}, "objects": objects, "tagged": any_tags, "simplified": False}
-    budgets = {"wall": MAX_WALL_POINTS, "fill": MAX_FILL_POINTS}
-    tol = WALL_TOLERANCE_MM
-    for attempt in range(4):
-        counts = {"wall": 0, "fill": 0}
+    budgets = {"wall": MAX_WALL_POINTS, "fill": MAX_FILL_POINTS, "support": MAX_SUPPORT_POINTS, "tower": MAX_TOWER_POINTS}
+    # A wall keeps its fine tolerance, every other kind is allowed twice as much. Over its budget a wall, a support and a tower are
+    # thinned further (up to four times); top surfaces are all or nothing.
+    tols = {"wall": WALL_TOLERANCE_MM, "fill": WALL_TOLERANCE_MM * 2, "support": WALL_TOLERANCE_MM * 2, "tower": WALL_TOLERANCE_MM * 2}
+    left_out = set()
+    for attempt in range(5):
+        counts = {kind: 0 for kind in budgets}
         tools = {}
         for tl, kind, li, oi, pts in paths:
-            thin = _thin(pts, tol if kind == "wall" else tol * 2)
+            if kind in left_out:
+                continue
+            thin = _thin(pts, tols[kind])
             if len(thin) < 2:
                 continue
             counts[kind] += len(thin)
+            key = _KEYS[kind]
             entry = tools.setdefault(f"T{tl}", {"walls": [], "fill": [], "walls_t": [], "fill_t": []})
             # [layer, object, x0, y0, then each next point as a step from the one before]
             flat = [remap[li], oi]
@@ -325,21 +348,32 @@ def build(text):
                 flat.append(iy - py)
                 times.append(it - pt)
                 px, py, pt = ix, iy, it
-            key = "walls" if kind == "wall" else "fill"
-            entry[key].append(flat)
-            entry[key + "_t"].append(times)
-        if counts["fill"] > budgets["fill"]:
-            for entry in tools.values():
-                entry["fill"] = []
-                entry["fill_t"] = []
-            result["simplified"] = True
-            counts["fill"] = 0
-        if counts["wall"] <= budgets["wall"]:
+            entry.setdefault(key, []).append(flat)
+            entry.setdefault(key + "_t", []).append(times)
+        over = [kind for kind in budgets if counts[kind] > budgets[kind]]
+        if not over:
             break
-        tol *= 2.5
         result["simplified"] = True
+        for kind in over:
+            if kind == "fill" or attempt >= 3:
+                left_out.add(kind)             # thinning would not save it: leave this kind out whole
+            else:
+                tols[kind] *= 2.5
+        if attempt == 4:                       # the last pass only counts what is left
+            break
+    for kind in left_out:
+        counts[kind] = 0
+    for entry in tools.values():
+        for kind in left_out:
+            if kind in ("wall", "fill"):
+                entry[_KEYS[kind]] = []
+                entry[_KEYS[kind] + "_t"] = []
+            else:
+                entry.pop(_KEYS[kind], None)
+                entry.pop(_KEYS[kind] + "_t", None)
     result["tools"] = tools
-    result["points"] = counts["wall"] + counts["fill"]
+    result["points"] = sum(counts.values())
+    result["kinds"] = {kind: n for kind, n in counts.items() if n}
     result["unit_mm"] = 1.0 / _UNIT
 
     flat = []

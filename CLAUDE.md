@@ -55,6 +55,11 @@ is the default look). For public text, `anthropic-skills:stop-slop`. Others as t
   jobs, unless asked in this session. Never change model, effort, fast mode or permission mode
   unless asked. Never subscribe to PR or CI activity, poll checks or turn on auto-merge unless asked.
 - Confirm before delete, overwrite, force-push or `reset --hard`.
+- **Never push a red pull request.** Before every push run `python3 tools/preflight.py` and, if the change touches tests, a screen or a stylesheet,
+  the whole suite once (`python3 -m unittest discover tests`); a test that pins a list (the stylesheet order in `tests/test_dark_theme.py` and
+  `tests/test_pagebar.py`, a script order, a count) is changed in the same commit as the list. After the push read the checks once with `python3 tools/preflight.py --after-push`
+  (one read, no waiting or polling) and fix a red check at its cause (never skip, delete or loosen a test, never push an empty commit or reopen the pull request to kick a run).
+  A new Python test must run on Python 3.8 and skip, not fail, where Node, Playwright or Chromium are missing (CI has Node but not Playwright).
 - Every change also shows in the online demo: frontend changes reach it by themselves (check
   `/?demo` on a static server); a new or changed route needs `tools/online-demo/record.py` and
   `frontend/demo/`.
@@ -124,6 +129,8 @@ python3 -m unittest discover tests          # the full suite, about 15 minutes; 
 python3 -m unittest tests.test_api          # one module
 python3 -m unittest tests.test_api.TestRoutingAndErrors.test_every_file_the_pages_load_is_served
 ruff check --select E701,E702 backend tests tools   # must stay clean
+python3 tools/preflight.py                  # before EVERY push: the quick checks a red pull request usually comes from (under a minute)
+python3 tools/preflight.py --after-push     # after a push: reads the pull request's checks and exits 1 on a red one
 python3 tools/online-demo/record.py         # re-record the online demo (about 3 minutes)
 python3 backend/maintenance.py              # console demos (also led_status.py, color_check.py)
 ```
@@ -166,7 +173,8 @@ screenshots at 1366 px and 390 px and look at them. To mimic the public static h
 - `docs/`: user guides and the evidence (`testing.md`, `slicer-workspace-validation.md`,
   `engine-support.md`). `docs/architecture.md` is the long version of this map.
 - Root: `start.py` and the double-click launchers `start-windows.bat`, `start-mac.command`,
-  `start-linux.sh`; `wrangler.jsonc` publishes `frontend/` to Cloudflare.
+  `start-linux.sh`; `wrangler.jsonc` publishes `frontend/` to Cloudflare (keep its `previews` block, even empty: Cloudflare builds every pull request
+  branch with it and the check fails at once without it; `tools/preflight.py` checks for it).
 
 ## Known open issues
 

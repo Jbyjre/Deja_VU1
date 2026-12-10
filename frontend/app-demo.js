@@ -88,6 +88,24 @@ function tourFleetCard(card) {
   } else if (st.state !== 'printing') out.remaining_hours = null;
   return out;
 }
+/* The picture a practice printer's camera gives in the online demo: the same drawing the server makes for a simulated
+ * printer (backend/timelapse.py simulated_frame), labelled as simulated on the image. A real photo is never faked. */
+function tourCameraFrame(pid) {
+  const st = tourState(pid) || {}, layer = st.layer || {};
+  const now = +layer.current || 0, total = Math.max(1, +layer.total || 1), frac = Math.min(1, now / total);
+  const partW = 100, partH = 8 + 150 * frac, x0 = 200 - partW / 2;
+  const head = (st.toolheads || {})[st.active_toolhead] || {};
+  const colour = /^#[0-9a-f]{6}$/i.test(head.filament_color_hex || '') ? head.filament_color_hex : '#f26a1b';
+  const headX = 200 + (((st.toolhead_position || [135])[0] || 135) - 135) * 2.2, headY = 262 - partH - 34;
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">'
+    + '<stop offset="0" stop-color="#1b2230"/><stop offset="1" stop-color="#0c1018"/></linearGradient></defs>'
+    + '<rect width="400" height="300" fill="url(#bg)"/><rect x="40" y="262" width="320" height="10" rx="2" fill="#3a4454"/>'
+    + `<rect x="${x0}" y="${(262 - partH).toFixed(1)}" width="${partW}" height="${partH.toFixed(1)}" rx="3" fill="${colour}"/>`
+    + `<rect x="20" y="${(headY - 18).toFixed(1)}" width="360" height="6" rx="3" fill="#56627a"/>`
+    + `<rect x="${(headX - 16).toFixed(1)}" y="${(headY - 26).toFixed(1)}" width="32" height="30" rx="5" fill="#d9dee8"/>`
+    + '<text x="14" y="24" font-family="monospace" font-size="13" fill="#ffb37a">SIMULATED FRAME</text>'
+    + `<text x="386" y="24" font-family="monospace" font-size="13" fill="#9aa6bb" text-anchor="end">layer ${now}/${total}</text></svg>`;
+}
 function tourSimFor(pid) {
   return tour.sim.printers[pid] || (tour.sim.printers[pid] = { tempFrom: {}, tempAt: Date.now() });
 }

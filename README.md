@@ -52,7 +52,10 @@ and overdue maintenance at the top.</sub>
   Files are recognised by a fingerprint worked out on your computer; nothing is sent anywhere.
 - **Watch a live 3D twin.** A model of the U1 follows the print: the head on the gantry, the bed
   dropping as layers build, the spools in their colours, and the print itself, drawn from the
-  file's own G-code. One click turns it into an engineering drawing with dimensions.
+  file's own G-code, supports and prime tower included. Press a head, a spool, the bed or the chamber light
+  for its readings and controls, and drag the layer slider to see the print as it stood after any earlier layer.
+  A line under the picture says where it comes from and how old the reading is. One click turns it into an
+  engineering drawing with dimensions.
 - **Slicer.** A screen laid out like Snapmaker Orca, on the U1's own plate: put STL, 3MF and OBJ models on it,
   drag, turn, scale, lay on a face, arrange and orient them, give each model a head T0 to T3, set the four
   heads' layer heights, change any of 118 print settings with a plain-words note beside each, see problems
@@ -267,7 +270,7 @@ does not name.
   the Printer page controls and the AI assistant. The assistant has also run through a paid API key.
   Not yet run there: a link that drops mid-move, two browser tabs at once, a real notification send,
   Backup restore and an update install.
-- **Automated:** 2565 tests passed on Python 3.13 (2 December 2026; two browser checks are flaky on a slow computer, the colour checker setup window and, once, the Slicer's step that saves a named set, see docs/testing.md). GitHub Actions
+- **Automated:** 2671 tests passed on Python 3.13 (10 December 2026; two browser checks are flaky on a slow computer, the colour checker setup window and the Slicer's step that saves a named set, which failed once in this run and passed on a second one, see docs/testing.md). GitHub Actions
   runs them on Python 3.8, 3.10, 3.12 and 3.13, and again before every release.
 - **Projects from other slicers:** the list, Open and the conversion of a sample project from each source run in the
   suite and in a browser against stand-in slicer folders. Not yet run: a real install of each slicer, the Windows and
@@ -314,7 +317,7 @@ spool has been measured. [The guide](docs/colour-checker.md)
 - Deja Vu1 is written with the help of an AI coding assistant,
   [Claude Code](https://claude.com/claude-code), and every change is in the public history.
 
-![By the numbers: 2565 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
+![By the numbers: 2671 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
 
 ## Documentation
 
