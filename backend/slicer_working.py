@@ -117,7 +117,9 @@ def state():
         out["problem"] = str(exc)
         return out
     machine = next(r for r in found["presets"] if r["id"] == pick["machine"])
-    out.update({"ready": True, "heads": heads, "heads_saved": not made, "machine": {"id": machine["id"], "name": machine["name"], "nozzles": machine.get("nozzles")},
+    out.update({"ready": True, "heads": heads, "heads_saved": not made,
+                "machine": {"id": machine["id"], "name": machine["name"], "nozzles": machine.get("nozzles"),
+                            "clearance": slicer_profiles.clearance_of(machine.get("machine_facts"))},
                 "stock": {"process": pick["process"], "filaments": pick["filaments"], "names": pick["names"], "notes": pick["notes"]},
                 "processes": _process_rows(found["presets"], machine), "filaments": _filament_rows(found["presets"], machine),
                 "filament_limits": {k: list(v) for k, v in slicer_profiles.FILAMENT_NUMBERS.items()}})
@@ -173,7 +175,8 @@ def set_working(body):
     pick["names"] = {**pick["names"], "filaments": filament_names}
     request = {"name": WORKING_NAME, "machine": pick["machine"], "process": process_id, "filaments": filaments,
                "options": options, "layer_mode": body.get("layer_mode") or "shared",
-               "material_options": body.get("material_options") or [{}, {}, {}, {}]}
+               "material_options": body.get("material_options") or [{}, {}, {}, {}],
+               "machine_options": body.get("machine_options") or {}}
     settings = slicer_bridge.get_settings()
     old = [p["id"] for p in settings["profiles"] if p.get("working")]
     # Checked first, so a refused change leaves the working profile that was there; the old one goes only once the new one exists
