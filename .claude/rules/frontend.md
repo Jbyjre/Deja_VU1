@@ -347,7 +347,7 @@ code can sit in more than one part: search the family (`grep -n "function render
   buttons and checks that each did its work (the plate count grew, the slice reached a state, Confirm Print's dialog opened) rather than trusting a toast: a step that fails stops the plan with its reason. **A plan never starts a print:**
   `send` opens Confirm Print (`Workshop.openConfirm`) or posts `{filename}` to `/api/queue/add`. Stop waits for the job to exist, posts `/api/slicer/jobs/<id>/cancel` **without `api()`** (that adds `?printer=` and the job's own printer must match) and says
   so honestly when the cancel was refused. Never write `{ file }` to the queue route: it reads `filename` (`TestEveryQueueButtonSendsTheKeyTheServerReads` reads every post in the scripts; the Slicer's own Add to the queue menu item was wrong until
-  10 December). `tools/parts-check.js` (48 checks, `tests/test_parts_browser.py`) and `tools/plan-check.js` (34, `tests/test_plan_browser.py`) drive both at 1366 and 390 px in light and dark against stand-ins (`STAND_IN_DELAY` slows the
+  10 December). `tools/parts-check.js` (53 checks, `tests/test_parts_browser.py`) and `tools/plan-check.js` (35, `tests/test_plan_browser.py`) drive both at 1366 and 390 px in light and dark against stand-ins (`STAND_IN_DELAY` slows the
   stand-in engine so Stop has a job to cancel). The online demo shows the Parts card with a note that the assistant is a recording there.
 - `app.js` `Familiar`: after four opens and three screens used, `html.familiar` hides the "Show me this
   screen" buttons and the intro line (Preferences → Beginner tips, or Ctrl+K "tips", brings them back).

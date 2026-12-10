@@ -13,9 +13,10 @@ import assistant_create  # noqa: E402
 import file_library  # noqa: E402
 import mesh_tools  # noqa: E402
 import part_check  # noqa: E402
+import modules  # noqa: E402
 import part_versions  # noqa: E402
 import storage  # noqa: E402
-from test_ai_assistant import volume  # noqa: E402
+from test_ai_assistant import PRINTER, Base, act, volume  # noqa: E402
 from test_part_check import box  # noqa: E402
 
 
@@ -342,6 +343,51 @@ class TestTheSlicerPlan(Clean):
     def test_the_words_for_the_chat_step_and_the_row_carry_the_steps(self):
         self.assertEqual(ai_assistant._label("slicer_plan", {"steps": [{}, {}, {}]}), "Plan 3 steps for the Slicer")
         self.assertEqual(ai_assistant._label("part_use", {"part": "cube", "version": 2}), "Go back to version 2 of cube")
+
+
+class TestThePlanThroughTheChat(Base):
+    """A scripted model sends the plan through the real chat loop: what the owner's screen gets and what the model is told."""
+
+    def setUp(self):
+        super().setUp()
+        file_library.reset()
+        part_versions.reset()
+        self.addCleanup(file_library.reset)
+        self.addCleanup(part_versions.reset)
+        file_library.save("cube.stl", mesh_tools.to_binary_stl(box()), origin="upload")
+
+    PLAN = [{"do": "clear"}, {"do": "add", "file": "cube.stl", "copies": 2}, {"do": "arrange"},
+            {"do": "set", "settings": {"layer_height": 0.16}}, {"do": "slice"}]
+
+    def test_a_plan_arrives_as_a_card_and_nothing_else_happens(self):
+        before = (self.state()["state"], sorted(f["name"] for f in file_library.list_files()["files"]))
+        view = self.say("set the plate up", act("slicer_plan", steps=self.PLAN, why="Two cubes"), "The plan is on your screen.")
+        row = [m for m in view["messages"] if m["role"] == "action"][0]
+        self.assertEqual((row["tool"], row["level"], row["status"]), ("slicer_plan", "proposal", "done"))
+        self.assertEqual(row["label"], "Plan 5 steps for the Slicer")
+        self.assertEqual(row["proposal"]["kind"], "slicer")
+        self.assertEqual([step["do"] for step in row["proposal"]["steps"]], ["clear", "add", "arrange", "set", "slice"])
+        self.assertTrue(all(step["words"] for step in row["proposal"]["steps"]))
+        self.assertIsNone(view["pending"])
+        # the model is told the plate has not been touched, so it cannot say that it ran the plan
+        self.assertIn("Nothing happens on the plate until the owner presses it", self.script.seen[1][-1]["text"])
+        # and nothing outside the card changed: the printer state and the library are as they were
+        self.assertEqual((self.state()["state"], sorted(f["name"] for f in file_library.list_files()["files"])), before)
+
+    def test_a_plan_with_a_bad_step_is_refused_in_words_with_its_number(self):
+        steps = [{"do": "clear"}, {"do": "add", "file": "no-such-model.stl"}, {"do": "slice"}]
+        view = self.say("set it up", act("slicer_plan", steps=steps), "That model is not in the library.")
+        row = [m for m in view["messages"] if m["role"] == "action"][0]
+        self.assertEqual(row["status"], "refused")
+        self.assertNotIn("proposal", row)
+        self.assertTrue(row["detail"].startswith("Step 2:"), row["detail"])
+        self.assertIn("Step 2:", self.script.seen[1][-1]["text"])
+
+    def test_a_plan_cannot_be_made_while_slicing_is_switched_off(self):
+        modules.set_enabled("auto_print", False)
+        ok, result = ai_assistant._carry_out("slicer_plan", {"steps": self.PLAN}, ai_assistant._ctx(PRINTER, True))
+        self.assertFalse(ok)
+        self.assertIn("Slicing is switched off", result["refused"])
 
 
 if __name__ == "__main__":

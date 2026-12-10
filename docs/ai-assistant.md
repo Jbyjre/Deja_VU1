@@ -263,12 +263,14 @@ released are listed beside the settings, and one press makes each ask again.
   against a real server with a stand-in local AI marked as connected: three versions of a bracket
   made by the assistant's own shape, scale and hole functions, a box with a missing face, the 3D
   view drawing each version, the weight following the material, going back a version, the chat
-  card's See it in 3D and Open in Slicer, rename, forget, start from the library, 390 px, light and
-  dark (48 checks, `tools/parts-check.js`). A plan made by the real `slicer_plan` tool ran in the
+  card's See it in 3D and Open in Slicer, rename, forget, start from the library, add a model from the computer under a free name, a file that is not a
+  model refused, 390 px, light and dark (53 checks, `tools/parts-check.js`). A plan made by the real `slicer_plan` tool ran in the
   Slicer against the stand-in engine: three models arranged, settings changed, sliced, Confirm
   Print opened and no print started; a queued plan; a missing file stopping the plan; no engine;
-  Stop cancelling a slice; the plate going to the AI with a message (34 checks,
-  `tools/plan-check.js`). **Not run:** a real AI choosing these tools (the tests feed the tools
+  Stop cancelling a slice; undo bringing back what the empty-the-plate step removed; the plate going to the AI with a message (35 checks,
+  `tools/plan-check.js`). A scripted model sending a plan through the real chat loop gives a card and
+  changes nothing else, a bad step is refused with its number, and slicing switched off refuses the
+  tool (`tests/test_part_versions.py`). **Not run:** a real AI choosing these tools (the tests feed the tools
   the calls an AI would write), the real slicing engine on a plan, a real U1.
 - **The suite** covers both wire formats, error messages, redirects, every safety limit and every
   setting with stand-in services and stand-in `claude` and `codex` programs.
