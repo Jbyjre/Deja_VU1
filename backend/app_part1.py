@@ -22,6 +22,8 @@ import cost_calculator
 import plugins
 import model_inbox
 import part_versions
+import calibrate_jobs
+import calibrate_view
 import head_wear
 import mesh_history
 import mesh_measure
@@ -188,6 +190,8 @@ _DATA_ROUTES = {
     "/api/printer/heads": ("maintenance", lambda q: _head_wear()),
     "/api/printer/mesh/history": ("printer_control", lambda q: _mesh_history(_q(q, "layer", ""))),
     "/api/printer/mesh/measure": ("printer_control", lambda q: mesh_measure.status()),
+    "/api/printer/calibrate": ("printer_control", lambda q: calibrate_view.view()),
+    "/api/printer/calibrate/job": ("printer_control", lambda q: calibrate_jobs.status()),
     "/api/printer/endstops": ("printer_control", lambda q: mock_moonraker.printer_reading("endstops")),
     "/api/printer/gcode-help": ("printer_control", lambda q: mock_moonraker.printer_reading("help")),
     "/api/printer/temperatures": ("printer_control", lambda q: mock_moonraker.printer_reading("temperatures")),
@@ -492,6 +496,9 @@ _CONTROL_ACTIONS = {
     "/api/printer/control/mesh-measure": lambda b: mesh_measure.start(b.get("clear"), b.get("bed_c"), b.get("settle_min"),
                                                                       b.get("heat_off_after", True)),
     "/api/printer/control/mesh-measure-stop": lambda b: mesh_measure.stop(),
+    "/api/printer/control/pid-tune": lambda b: calibrate_jobs.start_pid(b.get("heater"), b.get("target")),
+    "/api/printer/control/shaper-tune": lambda b: calibrate_jobs.start_shaper(b.get("clear")),
+    "/api/printer/control/shaper-read": lambda b: calibrate_jobs.read_shaper(),
     "/api/printer/control/feed": lambda b: printer_control.feed(b.get("toolhead")),
     "/api/printer/control/tool": lambda b: printer_control.pick_up(b.get("toolhead")),
     "/api/printer/control/estop": lambda b: printer_control.emergency_stop(),

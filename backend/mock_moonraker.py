@@ -64,6 +64,7 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta
 
 import machines
+import mock_calibrate
 import moonraker_client
 import print_eta
 import printer_extras
@@ -756,6 +757,8 @@ def tune(action, script, effect):
     printer = _current()
     if printer.real:
         return printer.tune(action, script, _TUNE_TIMEOUTS.get(action))
+    if action in mock_calibrate.ACTIONS:
+        return mock_calibrate.simulate(printer, action, script)       # a run takes a moment: it must not hold the printer's lock
     with printer.lock:
         printer.check_link(action)
         printer.check_failure(action)
@@ -817,6 +820,23 @@ def tune(action, script, effect):
             live["active_toolhead"] = effect["head"]
         printer.log(action, script.replace("\n", " · "))
         return printer.snapshot()
+
+
+def listen_responses():
+    """
+    Collect every line the selected printer prints from now on (the replies to a long command), for `with listen_responses() as heard:`
+    and `heard.snapshot()`. A real printer's come from its WebSocket, a practice printer's from `mock_calibrate`.
+    """
+    printer = _current()
+    if printer.real:
+        return printer.listen_responses()
+    return mock_calibrate.listen(printer)
+
+
+def responses_after(command):
+    """The replies the printer's own store holds after the last time `command` was sent: a way to read a result the live link missed."""
+    printer = _current()
+    return printer.responses_after(command) if printer.real else []
 
 
 def get_console_log(limit=30):
@@ -958,6 +978,8 @@ def printer_reading(kind):
             return printer_extras.demo_help(tuning.get("macros") or [])
         if kind == "feeding":
             return printer_extras.demo_feeding(heads)
+        if kind == "calibration":
+            return mock_calibrate.reading(printer)
         if kind == "temperatures":
             # A simulated printer keeps no history: the page's chart fills from the live readings it sees.
             return {"interval_s": 1, "series": [], "demo": True}

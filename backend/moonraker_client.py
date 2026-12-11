@@ -89,6 +89,7 @@ from moonraker_client_part1 import (  # noqa: F401  (split out 19 November 2026;
     translate_history_job, tuning_from,
 )
 from moonraker_client_part2 import _count, _toolheads, job_from_metadata, translate_state  # noqa: F401  (split out)
+from moonraker_calibrate import PrinterCalibrate
 from moonraker_files import PrinterFiles
 
 
@@ -113,7 +114,7 @@ from moonraker_files import PrinterFiles
 # ---------------------------------------------------------------------------
 
 
-class MoonrakerPrinter(PrinterFiles):
+class MoonrakerPrinter(PrinterFiles, PrinterCalibrate):
     """
     Everything the dashboard knows about one real printer, kept current by
     a background connection, with the same methods mock_moonraker.py calls
@@ -134,6 +135,8 @@ class MoonrakerPrinter(PrinterFiles):
         self.api_key = api_key or None
         self.on_change = on_change or (lambda printer_id: None)
         self.console = deque(maxlen=100)
+        self._taps = []                # listeners that collect the replies to a long command (moonraker_calibrate.py)
+        self._calib_facts = None       # the few configuration facts the calibration card uses, read once per connection
 
         self._status = {}              # the merged subscription
         self._objects = []             # what printer.objects.list said
@@ -525,6 +528,7 @@ class MoonrakerPrinter(PrinterFiles):
                             "config_accel": _num(_obj(full, "toolhead").get("max_accel"))}
             self._subscription = subscription
             self._macro_info = None    # read again from the printer's config after each reconnect
+            self._calib_facts = None
             self._last_status_at = self._last_data_at = time.monotonic()
             self._reading_directly = False
             self._klippy_state = None if state == "ready" else state
@@ -666,6 +670,7 @@ class MoonrakerPrinter(PrinterFiles):
                 self.console.append({"time": datetime.now().isoformat(timespec="seconds"),
                                      "kind": "response", "detail": str(line)[:300]})
                 self._keep_message("response", line)
+            self._feed_taps(line)
 
     def _read_standing(self, objects):
         """
@@ -1019,6 +1024,8 @@ class MoonrakerPrinter(PrinterFiles):
     def extra(self, kind):
         """What the Printer page reads on request (printer_extras.py): straight from Moonraker each time."""
         self._require_link()
+        if kind == "calibration":
+            return self.calibration_reading()
         if kind == "temperatures":
             try:
                 store = self.http.request("GET", "/server/temperature_store", query={"include_monitors": "false"},
@@ -1337,7 +1344,7 @@ class MoonrakerPrinter(PrinterFiles):
     def tune(self, action, script, timeout=None):
         """A hands-on command checked by printer_control: run it, then report the fresh state."""
         state = self._fresh_state()
-        if action in ("jog", "move", "motors_off", "bed_mesh", "tool", "mesh_profile", "feed") \
+        if action in ("jog", "move", "motors_off", "bed_mesh", "tool", "mesh_profile", "feed", "shaper_calibrate") \
                 and state["state"] in ("printing", "paused"):
             raise ValueError("Not while a print is running or paused - it would move the head through the print")
         self._gcode(script, timeout=timeout or GCODE_TIMEOUT)
