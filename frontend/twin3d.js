@@ -312,7 +312,7 @@ function create(host, { onPick } = {}) {
         });
       }
       groups.forEach(({ tool, obj, g }) => { if (g.v.length) printMeshes.push({ tool, obj, mesh: upload(g) }); });
-      print = { file: data.file, layers: L, objects: data.objects || [], colours: data.file_colours || [], layerH: isFinite(hMin) ? hMin : 0.2, top: L[L.length - 1].z,
+      print = { file: data.file, layers: L, objects: data.objects || [], colours: data.file_colours || [], bands: data.colour || null, layerH: isFinite(hMin) ? hMin : 0.2, top: L[L.length - 1].z,
         centre: isFinite(x0) ? [(x0 + x1) / 2, (y0 + y1) / 2] : [135, 135], size: isFinite(x0) ? Math.max(x1 - x0, y1 - y0, L[L.length - 1].z) : 60 };
       follow.track = buildTrack(data.timeline, along, k);
       follow.started = false;
@@ -1227,6 +1227,7 @@ function create(host, { onPick } = {}) {
       },
       layerInfo() { return print ? { count: print.layers.length, live: layerLive, view: layerView } : null; },
       layerHeight(n) { const l = print && print.layers[n - 1]; return l ? l.z : null; },
+      layerColours() { return print ? print.bands : null; },
       /* print: the part on the plate; rest: what's still to print, faintly;
        * tags: the heads' name tags; spin: the turntable. */
       setOptions(o = {}) {

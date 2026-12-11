@@ -233,4 +233,8 @@ def translate_state(status, ctx):
                    if isinstance(table[i], int) and table[i] != i and f"T{table[i]}" in extruders}
         if mapping:
             out["extruder_map"] = mapping
+        # The whole table (heads only), so "no change" and "not reported" can be told apart.
+        heads = min(len(table), len(extruders))
+        if heads and all(isinstance(v, int) and not isinstance(v, bool) and 0 <= v < heads for v in table[:heads]):
+            out["head_map_table"] = list(table[:heads])
     return out
