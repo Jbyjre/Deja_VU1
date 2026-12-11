@@ -102,7 +102,8 @@ def _head(value, name):
 def target(body, now):
     """The table a request asks for, built on the printer's current table `now`.
 
-    `{"reset": true}` gives every colour back its own head. `{"colour": "T0", "head": "T2"}` sends that
+    `{"reset": true}` gives every colour back its own head, `{"table": [2, 1, 0, 3]}` sets a whole table that uses
+    each head once (how a screen puts back what it found). `{"colour": "T0", "head": "T2"}` sends that
     colour to that head and moves whichever colour had the head to the head the first one left (a swap),
     so each head stays used once.
     """
@@ -110,6 +111,11 @@ def target(body, now):
         raise ValueError("Say which colour goes to which head")
     if body.get("reset"):
         return identity(len(now))
+    if "table" in body:                    # put back exactly what a person's screen held before
+        asked = body["table"]
+        if not isinstance(asked, list) or len(asked) != len(now) or table_from(asked, len(now)) is None or not is_valid(asked):
+            raise ValueError("The head map must send each colour to a different head, T0 to T3")
+        return list(asked)
     colour = _head(body.get("colour"), "colour")
     head = _head(body.get("head"), "head")
     out = list(now)

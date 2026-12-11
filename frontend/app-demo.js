@@ -346,6 +346,9 @@ async function tourPost(url, body) {
   if (/^\/api\/printer\/(calibrate\/(keep-offsets|forget)|control\/(pid-tune|shaper-tune|shaper-read))$/.test(url.pathname)) {
     return tourReply({ error: 'The online demo runs in your browser, so it cannot tune a heater, calibrate the vibration compensation or keep a copy of head offsets: those use the printer\'s own commands and are kept as records on your computer. The figures shown here were recorded from a practice printer. In Deja Vu1 on your computer, each run uses the printer\'s own command and keeps what it found with its date.', online_demo: true }, 400);
   }
+  if (url.pathname === '/api/printer/control/head-map') {
+    return tourReply({ error: 'The online demo runs in your browser, so it cannot change which head prints which colour: that goes to your printer, and only while it is idle. The head lists shown here were recorded from a practice printer.' }, 400);
+  }
   if (url.pathname === '/api/printer/safety/plate') {
     return tourReply({ error: 'The online demo runs in your browser, so it cannot keep which plate you use: that is a setting on your computer. The suggestion shown here was recorded for the textured PEI plate.', online_demo: true }, 400);
   }
