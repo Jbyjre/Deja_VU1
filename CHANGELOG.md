@@ -177,6 +177,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.20.68 (11 December 2026): The 3D twin draws prints of any size, and the AI screen gets an AI settings...
+
+- The 3D twin draws prints of any size, and the AI screen gets an AI settings card (#158)
+
 ## 0.20.67 (11 December 2026): Confirm Print can print a colour on another head, shows where a file changes...
 
 - Confirm Print can print a colour on another head, shows where a file changes colour, names weak-bonding materials and warns about unknown commands (#157)
