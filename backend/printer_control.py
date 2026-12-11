@@ -14,6 +14,7 @@ moonraker_client, depending on which printer is selected.
 import threading
 
 import color_check
+import control_safety
 import file_library
 import gcode_tools
 import mock_moonraker
@@ -167,6 +168,10 @@ def set_temperature(toolhead, target):
         raise ValueError("Target temperature must be a number")
     if not (MIN_TEMP <= target <= MAX_TEMP):
         raise ValueError(f"Target temperature must be between {MIN_TEMP} and {MAX_TEMP}")
+    heater = "extruder" if toolhead == "T0" else f"extruder{toolhead[1:]}"
+    ceiling = control_safety.heater_ceiling(mock_moonraker.heater_limits(), heater, MAX_TEMP)
+    if target > ceiling:
+        raise ValueError(f"{toolhead}'s limit on this printer is {ceiling:g} °C (its own configuration), so {target:g} °C is refused")
     return mock_moonraker.set_target_temperature(toolhead, target)
 
 
@@ -177,6 +182,9 @@ def set_bed_temperature(target):
         raise ValueError("Bed temperature must be a number")
     if not (MIN_TEMP <= target <= MAX_BED_TEMP):
         raise ValueError(f"Bed temperature must be between {MIN_TEMP} and {MAX_BED_TEMP}")
+    ceiling = control_safety.heater_ceiling(mock_moonraker.heater_limits(), "heater_bed", MAX_BED_TEMP)
+    if target > ceiling:
+        raise ValueError(f"The bed's limit on this printer is {ceiling:g} °C (its own configuration), so {target:g} °C is refused")
     return mock_moonraker.set_bed_temperature(target)
 
 
@@ -266,6 +274,15 @@ def _idle_for(what):
     return state
 
 
+def _homed_or_refuse(state, axis):
+    """A move needs the axis homed: the printer must say so. A printer that does not report it gets no moves, never a guess."""
+    homed = state.get("homed_axes")
+    if homed is None:
+        raise ValueError("The printer has not said whether it is homed, so Deja Vu1 will not move it")
+    if axis.lower() not in homed:
+        raise ValueError(f"Home {axis} first: the printer doesn't know where {axis} is yet")
+
+
 def jog(axis, distance, speed=None):
     """Move one axis by a set distance (G91 relative move, then back to G90)."""
     axis = str(axis or "").upper()
@@ -276,9 +293,11 @@ def jog(axis, distance, speed=None):
         raise ValueError("Pick one of the step sizes: " + ", ".join(f"{s:g}" for s in JOG_STEPS) + " mm")
     speed = _number(DEFAULT_JOG_SPEED[axis] if speed in (None, "") else speed, "Speed", 1, MAX_JOG_SPEED[axis])
     state = _idle_for("Moving the head")
-    homed = state.get("homed_axes")
-    if homed is not None and axis.lower() not in homed:
-        raise ValueError(f"Home {axis} first: the printer doesn't know where {axis} is yet")
+    _homed_or_refuse(state, axis)
+    if axis == "Z":
+        why = control_safety.z_refusal(state, delta=distance)
+        if why:
+            raise ValueError(why)
     script = f"G91\nG1 {axis}{distance:g} F{speed * 60:.0f}\nG90"
     return mock_moonraker.tune("jog", script, {"axis": axis, "distance": distance})
 
@@ -296,9 +315,11 @@ def move_to(x=None, y=None, z=None, speed=None):
             continue
         low, high = float(lows[i]), float(highs[i])
         target[axis] = _number(value, axis, low, high)
-        homed = state.get("homed_axes")
-        if homed is not None and axis.lower() not in homed:
-            raise ValueError(f"Home {axis} first: the printer doesn't know where {axis} is yet")
+        _homed_or_refuse(state, axis)
+        if axis == "Z":
+            why = control_safety.z_refusal(state, new_z=target[axis])
+            if why:
+                raise ValueError(why)
         parts.append(f"{axis}{target[axis]:.2f}")
     if not parts:
         raise ValueError("Give at least one of X, Y or Z")
@@ -312,6 +333,9 @@ def z_nudge(delta):
     delta = _number(delta, "Nudge", -MAX_Z_NUDGE, MAX_Z_NUDGE)
     if delta == 0:
         raise ValueError("Nudge by more than 0 mm")
+    why = control_safety.nudge_refusal(mock_moonraker.get_printer_state() or {}, delta)
+    if why:
+        raise ValueError(why)
     return mock_moonraker.tune("z_nudge", f"SET_GCODE_OFFSET Z_ADJUST={delta:+.3f} MOVE=1", {"delta": delta})
 
 
@@ -409,6 +433,7 @@ def run_macro(name, params=None):
     if not _MACRO_NAME.match(name):
         raise ValueError("That isn't a macro name")
     state = mock_moonraker.get_printer_state() or {}
+    control_safety.refuse_in_a_print("macro", state)
     macros = (state.get("tuning") or {}).get("macros") or []
     if name.upper() not in {m.upper() for m in macros}:
         raise ValueError(f"The printer doesn't list a macro called {name}")

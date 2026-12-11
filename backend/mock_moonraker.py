@@ -833,6 +833,13 @@ def listen_responses():
     return mock_calibrate.listen(printer)
 
 
+def heater_limits():
+    """The highest target each heater takes by the printer's own configuration ({"extruder": 300.0, "heater_bed": 120.0}). {} when unknown,
+    always for a practice printer: the app's own ceilings apply then."""
+    printer = _current()
+    return printer.heater_limits() if printer.real else {}
+
+
 def responses_after(command):
     """The replies the printer's own store holds after the last time `command` was sent: a way to read a result the live link missed."""
     printer = _current()

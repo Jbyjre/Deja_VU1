@@ -48,6 +48,8 @@ import part_versions
 import head_wear
 import calibrate_jobs
 import calibrate_view
+import control_safety
+import control_view
 import mesh_history
 import photo_studio
 import memory
@@ -417,6 +419,13 @@ class PostRoutes:
             head_wear.mark_done(printer_id, demo, body.get("head"), body.get("task"), on=body.get("on"))
             return self._send_json(head_wear.status(printer_id, demo))
 
+        if route == "/api/printer/safety/plate":
+            # CARE.5: which build plate the bed suggestion is for. A setting of this computer; nothing is sent to the printer.
+            if self._module_blocked("printer_control"):
+                return None
+            body = self._read_json_body()
+            return self._send_json(control_view.set_plate(body.get("plate")))
+
         if route in ("/api/printer/calibrate/keep-offsets", "/api/printer/calibrate/forget"):
             # CARE.3: the kept head offsets and calibration records. Records only: the printer is read, never written to, so watch-only
             # mode allows them.
@@ -472,7 +481,12 @@ class PostRoutes:
                 calibrate_jobs.refuse_control(route, printer_id)
             started = time.perf_counter()
             action = _CONTROL_ACTIONS[route] if is_control else _QUEUE_ACTIONS[route]
-            result = action(body)
+            if is_control:
+                # CARE.5: one move, home, extrusion, head change, feed or macro at a time on a printer. Settings and stops pass.
+                with control_safety.one_motion_at_a_time(printer_id, route):
+                    result = action(body)
+            else:
+                result = action(body)
             # Re-read the printer straight away rather than waiting for the
             # next 250 ms tick, and wake every live connection with it.
             fresh = live_feed.refresh(printer_id)
