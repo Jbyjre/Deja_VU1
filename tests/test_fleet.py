@@ -57,6 +57,16 @@ class TestFleet(unittest.TestCase):
         fleet.remove(entry["id"])
         self.assertEqual(fleet.registry()["printers"], [])
 
+    def test_each_head_in_a_row_carries_the_spool_it_holds(self):
+        rows = {p["id"]: p for p in fleet.overview()["printers"]}
+        for row in rows.values():
+            for head, dock in row["docks"].items():
+                self.assertEqual(set(dock), {"status", "color", "loaded", "name", "material"}, head)
+        loaded = rows["u1-workshop"]["docks"]["T0"]
+        self.assertIs(loaded["loaded"], True)
+        self.assertTrue(loaded["name"])
+        self.assertRegex(loaded["color"], r"^#[0-9a-fA-F]{6}$")
+
     def test_overview_rows(self):
         rows = {p["id"]: p for p in fleet.overview()["printers"]}
         self.assertEqual(rows["u1-workshop"]["state"], "printing")

@@ -37,8 +37,11 @@ import threading
 from datetime import datetime
 
 import file_library
+import head_wear
 import live_feed
 import maintenance
+import calibrate_records
+import mesh_history
 import mock_moonraker
 import print_gate
 import print_queue
@@ -161,6 +164,9 @@ def teardown():
         live_feed.forget(pid)
         print_queue.forget(pid)
         maintenance.forget_printer(pid)
+        head_wear.forget_printer(pid)
+        mesh_history.forget_printer(pid)
+        calibrate_records.forget_printer(pid)
     if removed:
         _log(None, "farm", True, f"Removed {len(removed)} sandbox printer(s)")
     return status()

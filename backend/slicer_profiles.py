@@ -33,7 +33,20 @@ FILAMENT_NUMBERS = {
     'overhang_fan_speed': (0, 100),
     'close_fan_the_first_x_layers': (0, 20),
     'slow_down_layer_time': (0, 100),
+    # Calibration results (calibration.py): the engine's own filament settings, `pressure_advance` is capped at 2 in its definition.
+    'pressure_advance': (0, 2),
+    'filament_retraction_length': (0, 10),
 }
+
+# Printer settings the Slicer may change for one slice, and no others: a calibration test asks for firmware retraction, and printing one
+# object at a time uses the person's own clearance numbers (millimetres) in place of the printer preset's.
+MACHINE_FLAGS = ('use_firmware_retraction',)
+MACHINE_NUMBERS = {
+    'extruder_clearance_radius': (0, 400),
+    'extruder_clearance_height_to_lid': (0, 400),
+    'extruder_clearance_height_to_rod': (0, 400),
+}
+MACHINE_OPTIONS = MACHINE_FLAGS + tuple(MACHINE_NUMBERS)
 
 
 def material_options(options):
@@ -51,10 +64,62 @@ def material_options(options):
         if not math.isfinite(number) or not lo <= number <= hi:
             raise ValueError(f'{key} must be between {lo} and {hi}')
         result[key] = [f'{number:g}']
+    if 'pressure_advance' in result:
+        # The engine only writes the value when the switch is on; a value of 0 is the way to say "leave pressure advance off".
+        result['enable_pressure_advance'] = ['1' if float(result['pressure_advance'][0]) > 0 else '0']
     if all(k in result for k in ('fan_min_speed', 'fan_max_speed')) and float(result['fan_min_speed'][0]) > float(
         result['fan_max_speed'][0]
     ):
         raise ValueError('Minimum fan speed cannot exceed maximum fan speed')
+    return result
+
+
+# What the engine's own check for printing one object at a time reads from the printer preset (Print.cpp, sequential_print_clearance_valid).
+CLEARANCE_KEYS = ('extruder_clearance_radius', 'extruder_clearance_height_to_lid', 'extruder_clearance_height_to_rod', 'printable_height')
+
+
+def clearance_of(facts):
+    """The clearance numbers a printer preset states, as numbers in millimetres; a key the preset does not state is left out."""
+    out = {}
+    for key in CLEARANCE_KEYS:
+        value = (facts or {}).get(key)
+        if isinstance(value, list):
+            value = value[0] if value else None
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            continue
+        if math.isfinite(number) and number >= 0:
+            out[key] = number
+    return out
+
+
+def machine_options(options):
+    """Printer settings for one slice: only the names in MACHINE_OPTIONS. A switch is true or false and is written as the engine's '1' or '0';
+    a clearance is a finite number of millimetres inside its range, written as text."""
+    if options in (None, {}):
+        return {}
+    if not isinstance(options, dict):
+        raise ValueError('Printer settings must be a settings object')
+    result = {}
+    for key, value in options.items():
+        if key in MACHINE_NUMBERS:
+            if isinstance(value, bool):
+                raise ValueError(f'{key} needs a number')
+            try:
+                number = float(value)
+            except (ValueError, TypeError):
+                raise ValueError(f'{key} needs a number')
+            lo, hi = MACHINE_NUMBERS[key]
+            if not math.isfinite(number) or not lo <= number <= hi:
+                raise ValueError(f'{key} must be between {lo} and {hi}')
+            result[key] = f'{number:g}'
+        elif key in MACHINE_FLAGS:
+            if not isinstance(value, bool):
+                raise ValueError(f'{key} must be true or false')
+            result[key] = '1' if value else '0'
+        else:
+            raise ValueError(f'Unsupported printer setting: {key}')
     return result
 
 
@@ -145,6 +210,7 @@ def catalog(program, preset_folder=None):
                 'layer_height': resolved.get('layer_height'),
                 'options': {k: resolved[k] for k in process_settings.OPTIONS if k in resolved},
                 'material_options': {k: resolved[k] for k in FILAMENT_NUMBERS if k in resolved},
+                'machine_facts': {k: resolved[k] for k in CLEARANCE_KEYS if k in resolved} if d['type'] == 'machine' else {},
                 'material': (resolved.get('filament_type') or [None])[0],
             }
         )
@@ -257,6 +323,7 @@ def prepare(program, body, heads, capabilities=None, preset_folder=None):
         raise ValueError(
             'The printer preset nozzle sizes do not match the saved tools. Choose a matching nozzle variant or correct the fitted-tool records'
         )
+    machine.update(machine_options(body.get('machine_options')))
     machine['nozzle_diameter'] = [str(h['nozzle']) for h in heads]
     machine['min_layer_height'] = [str(layer_planner.U1_LIMITS[h['nozzle']][0]) for h in heads]
     machine['max_layer_height'] = [str(layer_planner.U1_LIMITS[h['nozzle']][1]) for h in heads]

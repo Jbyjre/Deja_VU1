@@ -37,6 +37,7 @@ TRAVEL_SLACK = 5.0
 VALID_TOOLS = {0, 1, 2, 3}
 MAX_NOZZLE_C = 300
 MAX_COMMAND_LENGTH = 200
+MAX_COMMAND_NAMES = 300        # different command words kept per file, for the check against the printer's own list
 # A colour from a file's metadata: #RRGGBB, optionally with alpha (#RRGGBBAA).
 _HEX_COLOUR = re.compile(r"#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?")
 MAX_SEGMENTS = 60000
@@ -356,6 +357,7 @@ def analyze(text, want_toolpath=True, machine=None):
     layer_table=[]
     layer_index=-1
     line_count = 0
+    command_words = {}
 
     # Lines are split where Klipper splits them - at "\n" only
     # (virtual_sdcard.py: data.split('\n')) - and each is read with Klipper's
@@ -382,6 +384,10 @@ def analyze(text, want_toolpath=True, machine=None):
         head, params, code = klipper_command(raw)
         if not head:
             continue
+        if head in command_words:
+            command_words[head][0] += 1
+        elif len(command_words) < MAX_COMMAND_NAMES:
+            command_words[head] = [1, line_no]
         if any(sep in code for sep in _OTHER_BREAKS):
             flag("error", "line_break", line_no,
                  "This line holds a line break Klipper doesn't split on (a lone carriage return or similar), "
@@ -620,6 +626,10 @@ def analyze(text, want_toolpath=True, machine=None):
         "layers": meta.get("layers") or len(layer_zs),
         "layer_heights": sorted(layer_zs),
         "layer_table": layer_table,
+        # Every command word the file calls (as Klipper reads it), with how often and the first line: the Confirm Print check against the
+        # printer's own list (firmware_commands.py). Capped at MAX_COMMAND_NAMES different words.
+        "commands": {word: {"count": n, "line": first} for word, (n, first) in command_words.items()},
+        "commands_capped": len(command_words) >= MAX_COMMAND_NAMES,
         "nominal_motion_seconds": round(time_s,3),
         "nominal_motion_note": "Move lengths divided by requested speeds; excludes acceleration, heating, macros and pauses",
         "bounds": ({"min": [round(v, 2) for v in ext_min], "max": [round(v, 2) for v in ext_max]}

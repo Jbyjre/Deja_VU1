@@ -88,6 +88,24 @@ function tourFleetCard(card) {
   } else if (st.state !== 'printing') out.remaining_hours = null;
   return out;
 }
+/* The picture a practice printer's camera gives in the online demo: the same drawing the server makes for a simulated
+ * printer (backend/timelapse.py simulated_frame), labelled as simulated on the image. A real photo is never faked. */
+function tourCameraFrame(pid) {
+  const st = tourState(pid) || {}, layer = st.layer || {};
+  const now = +layer.current || 0, total = Math.max(1, +layer.total || 1), frac = Math.min(1, now / total);
+  const partW = 100, partH = 8 + 150 * frac, x0 = 200 - partW / 2;
+  const head = (st.toolheads || {})[st.active_toolhead] || {};
+  const colour = /^#[0-9a-f]{6}$/i.test(head.filament_color_hex || '') ? head.filament_color_hex : '#f26a1b';
+  const headX = 200 + (((st.toolhead_position || [135])[0] || 135) - 135) * 2.2, headY = 262 - partH - 34;
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">'
+    + '<stop offset="0" stop-color="#1b2230"/><stop offset="1" stop-color="#0c1018"/></linearGradient></defs>'
+    + '<rect width="400" height="300" fill="url(#bg)"/><rect x="40" y="262" width="320" height="10" rx="2" fill="#3a4454"/>'
+    + `<rect x="${x0}" y="${(262 - partH).toFixed(1)}" width="${partW}" height="${partH.toFixed(1)}" rx="3" fill="${colour}"/>`
+    + `<rect x="20" y="${(headY - 18).toFixed(1)}" width="360" height="6" rx="3" fill="#56627a"/>`
+    + `<rect x="${(headX - 16).toFixed(1)}" y="${(headY - 26).toFixed(1)}" width="32" height="30" rx="5" fill="#d9dee8"/>`
+    + '<text x="14" y="24" font-family="monospace" font-size="13" fill="#ffb37a">SIMULATED FRAME</text>'
+    + `<text x="386" y="24" font-family="monospace" font-size="13" fill="#9aa6bb" text-anchor="end">layer ${now}/${total}</text></svg>`;
+}
 function tourSimFor(pid) {
   return tour.sim.printers[pid] || (tour.sim.printers[pid] = { tempFrom: {}, tempAt: Date.now() });
 }
@@ -180,7 +198,7 @@ async function tourControl(action, pid, body) {
     if (action === 'fan-generic') tune.fan[name] = Math.max(0, Math.min(1, (Number(body.percent) || 0) / 100));
     if (action === 'fan') tune.part = Math.max(0, Math.min(1, (Number(body.percent) || 0) / 100));
     if (action === 'runout') tune.runout[name] = !!body.enabled;
-    const moves = ['jog', 'move', 'motors-off', 'bed-mesh', 'tool', 'mesh-profile', 'feed'];
+    const moves = ['jog', 'move', 'motors-off', 'bed-mesh', 'tool', 'mesh-profile', 'feed', 'macro'];
     if (moves.includes(action) && ['printing', 'paused'].includes(live.state)) return tourReply({ error: 'Not while a print is running or paused - it would move the head through the print' }, 400);
     tourLog(pid, HANDS_ON[action](body || {}));
     tourLog(pid, 'ok (online demo: nothing was sent to a printer)');
@@ -321,6 +339,21 @@ async function tourPost(url, body) {
     const list = tour.sim.queued[target] || (tour.sim.queued[target] = []);
     list.push({ id: 'demo-' + Date.now(), filename: name, status: 'queued', note: 'online demo', added_at: new Date().toISOString().slice(0, 19), online_demo: true });
     return tourReply({ routed: name, to: target, online_demo: true });
+  }
+  if (/^\/api\/printer\/(mesh\/(keep|forget)|control\/mesh-measure(-stop)?)$/.test(url.pathname)) {
+    return tourReply({ error: 'The online demo runs in your browser, so it cannot measure a bed or keep a mesh: the kept meshes are records on your computer. The meshes shown here were recorded from a practice printer. In Deja Vu1 on your computer, Measure the bed probes with the printer\'s own command and keeps the result with its date.', online_demo: true }, 400);
+  }
+  if (/^\/api\/printer\/(calibrate\/(keep-offsets|forget)|control\/(pid-tune|shaper-tune|shaper-read))$/.test(url.pathname)) {
+    return tourReply({ error: 'The online demo runs in your browser, so it cannot tune a heater, calibrate the vibration compensation or keep a copy of head offsets: those use the printer\'s own commands and are kept as records on your computer. The figures shown here were recorded from a practice printer. In Deja Vu1 on your computer, each run uses the printer\'s own command and keeps what it found with its date.', online_demo: true }, 400);
+  }
+  if (url.pathname === '/api/printer/control/head-map') {
+    return tourReply({ error: 'The online demo runs in your browser, so it cannot change which head prints which colour: that goes to your printer, and only while it is idle. The head lists shown here were recorded from a practice printer.' }, 400);
+  }
+  if (url.pathname === '/api/printer/safety/plate') {
+    return tourReply({ error: 'The online demo runs in your browser, so it cannot keep which plate you use: that is a setting on your computer. The suggestion shown here was recorded for the textured PEI plate.', online_demo: true }, 400);
+  }
+  if (/^\/api\/printer\/heads\/(done|limit)$/.test(url.pathname)) {
+    return tourReply({ error: 'The online demo runs in your browser, so it cannot keep a record of care: what you press Done on is saved on your computer. The counts and dates shown here were recorded from a practice printer. In Deja Vu1 on your computer, Done keeps the day and the head\'s counters, and your own tool change limit is kept there too.', online_demo: true }, 400);
   }
   if (url.pathname === '/api/slicer/find') return tourReply({ error: 'The online demo runs in your browser, so there is no computer here to search. In Deja Vu1 on your computer, this looks in your Applications, Downloads and program folders.', online_demo: true }, 409);
   if (url.pathname === '/api/slicer/report') return tourReply({ error: 'The online demo runs in your browser and has no slicer, so there is no slicing report to make. In Deja Vu1 on your computer, this report says what ran, where it stopped and why.', online_demo: true }, 409);

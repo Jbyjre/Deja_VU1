@@ -135,6 +135,9 @@ function onEvent(event) {
       const effect = { paused: ' The print is paused.', stopped: ' The print was stopped.' }[p.effect] || '';
       toast(`${event.printer_name}: ${what}.${effect}`, p.level >= 3 ? 'bad' : 'warn', 20000,
         window.ErrorHelp ? { action: { label: 'What does this mean?', run: () => ErrorHelp.open(p.code, event.printer) } } : undefined);
+    } else if (event.type === 'printer_notice') {
+      // backend/live_feed.py: the printer announced an update waiting or a throttled processor (the same words sit in "What the printer said lately").
+      toast(`${event.printer_name}: ${event.text}`, 'warn', 20000);
     } else if (event.type === 'automation') {
       toast(`Rule "${event.rule_name}": ${event.ok ? event.detail : event.error}`, event.ok ? 'ok' : 'warn', 6500);
       loadRuleLog();
@@ -222,6 +225,7 @@ function renderFleet(printers) {
             <span class="fc-state" data-f="state"></span>
           </div>
           <p class="fc-kind" data-f="machine" hidden></p>
+          <button type="button" class="fc-cam" data-f="cam" data-open="${esc(p.id)}" aria-label="Open printer ${esc(p.name)}"><img class="fc-cam-img" alt="" hidden><span class="fc-cam-say">No picture yet</span><span class="fc-cam-note"></span></button>
           <div class="fc-main">
             <div class="fc-ring" data-f="ring"></div>
             <div class="fc-info">
@@ -266,10 +270,14 @@ function renderFleet(printers) {
       setText(f('file'), p.current_file || (p.state === 'error' ? p.state_message : 'Ready for a print'));
       setText(f('meta'), p.remaining_hours != null
         ? `${fmtHours(p.remaining_hours)} left · done ${doneAt(p.remaining_hours)}` : (p.state_message || ''));
-      setHTML(f('docks'), Object.entries(p.docks || {}).map(([th, d]) => `
-        <span class="fc-dock ${d.status}" title="${esc(th)}: ${esc(d.status)}">
-          <span class="fc-dock-chip" style="background:${esc(d.color)}"></span>${esc(th)}
-        </span>`).join(''));
+      // Each head with the spool it holds: the colour, its name and material when the printer reports them, "empty" when no filament is loaded.
+      setHTML(f('docks'), Object.entries(p.docks || {}).map(([th, d]) => {
+        const empty = d.loaded === false, what = empty ? 'empty' : [d.name, d.material].filter(Boolean).join(' ');
+        return `
+        <span class="fc-dock ${esc(d.status)}${empty ? ' is-empty' : ''}" title="${esc(th)}: ${esc(what || d.status)}${what ? ', ' + esc(d.status) : ''}">
+          <span class="fc-dock-chip" style="background:${empty ? 'transparent' : esc(d.color)}"></span>${esc(th)}${what ? ` <small class="fc-dock-what">${esc(what)}</small>` : ''}
+        </span>`;
+      }).join(''));
       setHTML(f('temps'), `
         <span><small>Nozzle</small><b>${p.nozzle_temperature != null ? formatTemp(p.nozzle_temperature) : '—'}</b></span>
         <span><small>Bed</small><b>${formatTemp(p.bed_temperature)}</b></span>
@@ -444,6 +452,7 @@ function initConfirm() {
       if (!b) return;
       const name = wsState.confirmFile, kind = b.dataset.fix;
       if (kind === 'bed') { const t = $('confirm-bed-clear'); if (t) { t.scrollIntoView({ block: 'center' }); t.focus(); } return; }
+      if (kind === 'head') { if (window.HeadSwap) HeadSwap.swap(b.dataset.fixColour, b.dataset.fixHead); return; }
       if (kind === 'queue') {
         const r = await runCommand(b, '/api/queue/add', { filename: name }, { sending: 'Adding…', done: `Added ${name} to the queue`, failed: 'Could not queue it' });
         if (r.ok) { closeDialog($('confirm-dialog')); loadQueue(); goPlace('queue'); }

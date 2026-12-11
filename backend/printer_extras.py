@@ -166,6 +166,13 @@ def feeding_from(variables, heads):
     return out
 
 
+def help_names(reply, limit=3000):
+    """gcode/help -> every listed command name, upper case and sorted: the Printer page shows a capped list, but a check for one
+    command (the Slicer's calibration tests look for TUNING_TOWER) must see them all."""
+    reply = reply if isinstance(reply, dict) else {}
+    return sorted({k.upper() for k in reply if isinstance(k, str) and re.match(r"^[A-Za-z0-9_]{1,64}$", k)})[:limit]
+
+
 def files_from(listed, limit=40):
     """GET /server/files/list?root=gcodes -> [{path, size, modified}], newest first, G-code only."""
     out = []
@@ -182,6 +189,90 @@ def files_from(listed, limit=40):
         out.append({"path": path[:200], "size": size, "modified": modified})
     out.sort(key=lambda f: -f["modified"])
     return out[:limit]
+
+
+GCODE_KINDS = (".gcode", ".gco", ".g")
+PICTURE_KINDS = (".png", ".jpg", ".jpeg")
+MAX_FILE_ROWS = 500
+MAX_NAME_LENGTH = 120
+_BAD_NAME_CHARS = set('\\/:*?"<>|')
+
+
+def clean_path(path, kinds=GCODE_KINDS):
+    """A file's path on the printer as Moonraker lists it (under its gcodes folder): no leading slash, no "..", no empty parts, no control
+    characters, one of `kinds`. Returns it, or raises ValueError in words."""
+    text = str(path or "").replace("\\", "/").strip().lstrip("/")
+    parts = text.split("/")
+    if not text or any(not part or part == ".." or part == "." for part in parts) or len(text) > 250 \
+            or any(ord(ch) < 32 or ord(ch) == 127 for ch in text):
+        raise ValueError("Choose a file on the printer")
+    if not text.lower().endswith(kinds):
+        raise ValueError("Deja Vu1 handles G-code files on the printer (.gcode, .gco or .g)")
+    return text
+
+
+def file_rows(listed, printing=None, limit=MAX_FILE_ROWS):
+    """Moonraker's file list as rows for the Files screen: `files_from`'s fields plus the file's own name, the folder it sits in and `printing`
+    (true for the file the printer is running or has paused, which the printer will not let anyone rename or delete)."""
+    rows = []
+    for row in files_from(listed, limit):
+        folder, _, name = row["path"].rpartition("/")
+        rows.append({**row, "name": name, "folder": folder, "printing": bool(printing) and row["path"] == printing})
+    return rows
+
+
+def download_name(path):
+    """The name a downloaded file is saved under: the file's own name with anything a header or a file system could trip on (quotes, accents, other
+    alphabets) turned into an underscore."""
+    name = str(path or "").replace("\\", "/").rpartition("/")[2]
+    safe = "".join(ch if (ch.isascii() and (ch.isalnum() or ch in "._-() ")) else "_" for ch in name).strip(". ")
+    return safe[:120] or "file.gcode"
+
+
+def rename_pair(path, new_name):
+    """(old path, new path) for renaming a file to `new_name` in the folder it is in. The extension stays if it was left off. A name with a slash,
+    a character a computer's file system refuses, a leading dot or no letters at all is refused, so a downloaded file always saves."""
+    old = clean_path(path)
+    folder, _, old_name = old.rpartition("/")
+    name = str(new_name or "").strip()
+    if not name:
+        raise ValueError("Type the new name")
+    if len(name) > MAX_NAME_LENGTH:
+        raise ValueError(f"Use a name under {MAX_NAME_LENGTH} characters")
+    if any(ch in _BAD_NAME_CHARS or ord(ch) < 32 or ord(ch) == 127 for ch in name):
+        raise ValueError("A file name can't hold / \\ : * ? \" < > | or control characters")
+    if name.startswith(".") or name in (".", "..") or not any(ch.isalnum() for ch in name):
+        raise ValueError("Start the name with a letter or a number")
+    if not name.lower().endswith(GCODE_KINDS):
+        name += old_name[old_name.rfind("."):] if "." in old_name else ".gcode"
+    new = f"{folder}/{name}" if folder else name
+    if new == old:
+        raise ValueError("That is the name it has already")
+    return old, new
+
+
+def thumbnail_path(path, metadata):
+    """Where, under the printer's gcodes folder, the picture a slicer put in this file lives, or None. Moonraker's metadata lists each picture with
+    a path relative to the G-code file's own folder (file_manager.py, `_handle_list_thumbs`); the closest to 300 pixels wide wins, because a card
+    shows it small and the biggest ones are the slowest to send over the printer's Wi-Fi."""
+    options = []
+    for item in (metadata.get("thumbnails") if isinstance(metadata, dict) else None) or []:
+        if not isinstance(item, dict) or not isinstance(item.get("relative_path"), str):
+            continue
+        rel = item["relative_path"].replace("\\", "/").strip()
+        parts = rel.split("/")
+        if not rel or rel.startswith("/") or any(p in ("", ".", "..") for p in parts) or not rel.lower().endswith(PICTURE_KINDS):
+            continue
+        try:
+            width = int(item.get("width") or 0)
+        except (TypeError, ValueError):
+            width = 0
+        options.append((abs(width - 300) if width else 10_000, rel))
+    if not options:
+        return None
+    folder = clean_path(path).rpartition("/")[0]
+    rel = min(options)[1]
+    return f"{folder}/{rel}" if folder else rel
 
 
 def job_queue_from(reply):
@@ -216,11 +307,19 @@ def demo_macros(listed):
     return {"macros": macros_from_config(config, listed), "demo": True}
 
 
-def demo_mesh(profile):
-    """A gentle, made-up bowl with a tilt, 7 x 7 points: demo data only."""
+def demo_mesh(profile, run=0):
+    """
+    A gentle, made-up bowl with a tilt, 7 x 7 points: demo data only. Each probe (`run`) leans the
+    tilt a little more and moves a small bump, so two kept demo meshes differ the way real ones do.
+    """
     size = 7
+    run = max(0, int(run or 0))
+    lean = 1 + 0.18 * run
+    bump_x, bump_y = (2 * run) % size, (3 * run + 1) % size
     probed = [[round(0.06 * math.cos(math.pi * (x - 3) / 6) * math.cos(math.pi * (y - 3) / 6) - 0.03
-                     + 0.012 * (x - 3) - 0.008 * (y - 3), 4) for x in range(size)] for y in range(size)]
+                     + 0.012 * (x - 3) * lean - 0.008 * (y - 3) * lean
+                     + (0.025 * math.exp(-((x - bump_x) ** 2 + (y - bump_y) ** 2) / 2.0) if run else 0.0), 4)
+               for x in range(size)] for y in range(size)]
     out = mesh_from_status({"profile_name": profile or "", "probed_matrix": probed if profile else None,
                             "mesh_min": [3, 3], "mesh_max": [267, 267], "profiles": {"default": {}}})
     out["demo"] = True
@@ -237,6 +336,8 @@ DEMO_HELP = {
     "BED_MESH_CLEAR": "Clear the Mesh so no z-adjustment is made",
     "SET_PRESSURE_ADVANCE": "Set pressure advance parameters",
     "SET_VELOCITY_LIMIT": "Set printer velocity limits",
+    "TUNING_TOWER": "Tool to adjust a parameter at each Z height",
+    "SET_INPUT_SHAPER": "Set cartesian parameters for input shaper",
     "SET_FAN_SPEED": "Sets the speed of a fan",
     "SET_LED": "Set the color of an LED",
     "SET_FILAMENT_SENSOR": "Sets the filament sensor on/off",
@@ -248,7 +349,7 @@ def demo_help(macros):
     commands = dict(DEMO_HELP)
     for name in macros:
         commands[name.upper()] = "G-Code macro"
-    return {"commands": commands, "demo": True}
+    return {"commands": commands, "names": sorted(commands), "demo": True}
 
 
 def demo_endstops():

@@ -11,6 +11,7 @@ watch_settings, watch_tick, watch_view.
 import ai_providers
 import ai_signin
 import ai_watch_policy
+import assistant_create
 import automations
 import base64
 import cost_calculator
@@ -32,7 +33,7 @@ import threading
 import time
 import update_hold
 import watch_only
-from ai_assistant_part1 import CHARS_PER_TOKEN, DEFAULT_MODE, HIGH_STAKES, JUMPS, LIMITS, MAX_ACTIONS, MAX_ROUNDS, MAX_TEXT, MODES, Refused, STATE_CHARS, TALK, WATCH_CONFIRM_S, WATCH_LOOKS, WATCH_MINUTES, WATCH_SENSITIVITY, _FILE_TOOLS, _OFFLINE, _SETTINGS_PATH, _automation_add, _automation_toggle, _automations, _brief_state, _build_model, _connections, _cool_down, _cut_holes, _edit_model, _explain_error, _extrude, _file_delete, _file_info, _files, _gcode, _lock, _logbook_add, _logbook_read, _look, _make_shape, _model_info, _model_name, _money, _move, _move_by, _now, _nozzle, _open_page, _print_settings, _printers, _set_look, _slice, _slice_status, _slicer_profiles, _snapshot, _start_print, _suggest_settings, _threads, _timelapse_keep, _timelapses, _tokens, _tool, _tour, _watch, _watch_due, _watch_log, _watch_settings, _watch_system, _watch_verdict  # noqa: F401
+from ai_assistant_part1 import CHARS_PER_TOKEN, DEFAULT_MODE, HIGH_STAKES, JUMPS, LIMITS, MAX_ACTIONS, MAX_ROUNDS, MAX_TEXT, MODES, Refused, STATE_CHARS, TALK, HINTS, JOBS, JOBS_FOR_CHAT, WATCH_CONFIRM_S, WATCH_LOOKS, WATCH_MINUTES, WATCH_SENSITIVITY, _FILE_TOOLS, _OFFLINE, _SETTINGS_PATH, _automation_add, _automation_toggle, _automations, _brief_state, _build_model, _connections, _cool_down, _cut_holes, _edit_model, _explain_error, _extrude, _file_delete, _file_info, _files, _gcode, _lock, _logbook_add, _logbook_read, _look, _make_shape, _model_info, _model_name, _money, _move, _move_by, _now, _nozzle, _open_page, _print_settings, _printers, _set_look, _slice, _slice_status, _slicer_profiles, _snapshot, _start_print, _suggest_settings, _threads, _timelapse_keep, _timelapses, _tokens, _tool, _tour, _watch, _watch_due, _watch_log, _watch_settings, _watch_system, _watch_verdict  # noqa: F401
 from ai_assistant_part2 import _GATES, _add, _card, _ctx, _neg, _picture, _results_text, _save_chat, _thread, _touch, parse, view  # noqa: F401
 
 
@@ -45,10 +46,14 @@ def _settings():
     data["watch"] = _watch_settings(data)
     if not isinstance(data.get("cap_usd"), (int, float)) or data["cap_usd"] <= 0:
         data["cap_usd"] = None
-    if data.get("mode") not in MODES:
-        data["mode"] = DEFAULT_MODE
-    if data.get("talk") not in TALK:
-        data["talk"] = "normal"
+    # A saved value that is not one of the words (a damaged file) reads as the default; a list or a number must not stop the screen.
+    data["mode"] = data["mode"] if isinstance(data.get("mode"), str) and data["mode"] in MODES else DEFAULT_MODE
+    data["talk"] = data["talk"] if isinstance(data.get("talk"), str) and data["talk"] in TALK else "normal"
+    data["hints"] = data["hints"] if isinstance(data.get("hints"), str) and data["hints"] in HINTS else "all"
+    jobs = data.get("jobs") if isinstance(data.get("jobs"), dict) else {}
+    data["jobs"] = {job: {"ai": str((jobs.get(job) or {}).get("ai") or "")[:60],
+                          "model": str((jobs.get(job) or {}).get("model") or "")[:200] if (jobs.get(job) or {}).get("ai") else ""}
+                    for job in JOBS_FOR_CHAT}
     tested = data.get("tested")
     if isinstance(tested, str):                       # an earlier version kept one connection
         tested = {tested: 0}
@@ -76,6 +81,9 @@ def status():
         "mode": s["mode"],
         "modes": MODES,
         "talk": s["talk"],
+        "hints": s["hints"],
+        "hint_words": HINTS,
+        "jobs": _jobs_view(s, connections, active),
         "default_mode": DEFAULT_MODE,
         "never_ask": [{"tool": t, "label": TOOLS[t]["what"].rstrip(".")} for t in s["never_ask"]],
         "ready": bool(active),
@@ -88,8 +96,40 @@ def status():
     }
 
 
-def select(provider=None, model=None, mode=None, never_ask=None, talk=None):
-    """Choose the AI in use, a connection's model, how much it may do, how much it says, or which steps never ask."""
+def _jobs_view(s, connections, active):
+    """Which AI and model does each job, and which one will really do it (a job whose AI was removed falls back to the one in use)."""
+    def row(what, pick):
+        conn = next((c for c in connections if c["id"] == pick.get("ai")), None)
+        using = conn or active
+        model = (pick.get("model") or "") if conn else ""
+        return {"what": what, "ai": conn["id"] if conn else "", "model": model,
+                "using": {"id": using["id"], "name": using["name"], "model": model or using["model"]} if using else None}
+    return {"chat": row("Chat: the AI in use", {}),
+            "watch": row(JOBS["watch"], s["watch"]),
+            "parts": row(JOBS["parts"], s["jobs"]["parts"])}
+
+
+def _job_pick(s, pick):
+    """One job's own AI and model, checked: an AI that is connected, or "" for the one in use. The model is a name, never a list."""
+    pick = pick if isinstance(pick, dict) else {}
+    ai = str(pick.get("ai") or "")[:60]
+    if ai and ai not in s["tested"]:
+        raise ValueError("Choose an AI that is connected, or the one in use for chat")
+    model = _model_name(pick["model"]) if ai and str(pick.get("model") or "").strip() else ""
+    return {"ai": ai, "model": model}
+
+
+def _chat_ai(settings, job, connections):
+    """The AI and model that answer one request: the one in use, or the one chosen for this kind of job while it is still connected."""
+    pick = settings["jobs"].get(job) if job in JOBS_FOR_CHAT else None
+    conn = next((c for c in connections if pick and c["id"] == pick["ai"]), None)
+    if conn:
+        return conn["id"], pick["model"] or conn["model"]
+    return settings["provider"], settings["models"].get(settings["provider"], "")
+
+
+def select(provider=None, model=None, mode=None, never_ask=None, talk=None, hints=None, jobs=None):
+    """Choose the AI in use, a connection's model, how much it may do, how much it says, where hints show, which AI does a job, or which steps never ask."""
     with _lock:
         s = _settings()
         target = s["provider"]
@@ -109,6 +149,20 @@ def select(provider=None, model=None, mode=None, never_ask=None, talk=None):
             if talk not in TALK:
                 raise ValueError("Choose short, normal or detailed")
             s["talk"] = talk
+        if hints is not None:
+            if hints not in HINTS:
+                raise ValueError("Choose all, few or none")
+            s["hints"] = hints
+        if jobs is not None:
+            if not isinstance(jobs, dict) or any(job not in JOBS for job in jobs):
+                raise ValueError("Choose the watch or parts job")
+            for job, pick in jobs.items():
+                pick = _job_pick(s, pick)
+                if job == "watch":
+                    s["watch"]["ai"], s["watch"]["model"] = pick["ai"], pick["model"]
+                else:
+                    s["jobs"][job] = pick
+            s["watch"] = _watch_settings(s)
         if never_ask is not None:
             s["never_ask"] = [t for t in never_ask if t in TOOLS and TOOLS[t]["level"] in ("safe", "ask")]
         storage.save_json(_SETTINGS_PATH, s)
@@ -159,7 +213,7 @@ def budget(provider=None, model=None, price_in=None, price_out=None, cap_usd=Non
     return status()
 
 
-def estimate(tid, text="", printer_id=None, demo=False, context=None):
+def estimate(tid, text="", printer_id=None, demo=False, context=None, job=None):
     """
     Before sending: about how many tokens the next answer reads, and what it costs at the known price.
     When the service has answered in this conversation, its own count is the starting point; before that,
@@ -183,9 +237,10 @@ def estimate(tid, text="", printer_id=None, demo=False, context=None):
     tokens_out = round(usage["out"] / usage["counted"]) if usage.get("counted") else None
     requests = (thread or {}).get("requests") or 0
     answers = round(usage["answers"] / requests, 1) if requests and usage.get("answers") else None
-    price = s["price"]
+    pid, model = _chat_ai(settings, job, s["connections"])        # the AI that will answer: the one chosen for this job, else the one in use
+    price = s["price"] if (pid, model) == (s["provider"], s["model"]) else _price_row(pid, model)
     per_answer = _money(price, tokens_in, tokens_out)
-    out = {"ready": True, "provider": s["provider"], "model": s["model"], "price": price, "tokens_in": tokens_in,
+    out = {"ready": True, "provider": pid, "model": model, "price": price, "tokens_in": tokens_in,
            "basis": basis, "tokens_out": tokens_out, "answers_per_request": answers, "cost_usd": per_answer,
            "cap_usd": settings["cap_usd"], "pictures": any(h.get("images") for h in history)}
     if per_answer is not None and settings["cap_usd"] and per_answer > settings["cap_usd"]:
@@ -303,6 +358,8 @@ def watch_settings(on=None, minutes=None, pause=None, **more):
             pick = str(more["ai"] or "")
             if pick and pick not in s["tested"]:
                 raise ValueError("Choose an AI that is connected, or the one in use for chat")
+            if pick != w.get("ai"):
+                w["model"] = ""                   # a model name belongs to the AI it was chosen for
             w["ai"] = pick
         s["watch"] = _watch_settings(s)
         storage.save_json(_SETTINGS_PATH, s)
@@ -369,7 +426,7 @@ def watch_rehearse(data_url, label="", printer_name=""):
 def _watch_ai(st, w):
     """The AI that looks: the owner's own pick for print watch (AI.3) while it is still set up, else the one in use."""
     pick = next((c for c in st["connections"] if c["id"] == w.get("ai")), None)
-    return {**st, "provider": pick["id"], "model": pick["model"]} if pick else st
+    return {**st, "provider": pick["id"], "model": w.get("model") or pick["model"]} if pick else st
 
 
 def _watch_ask(st, w, text, pictures, more=None):
@@ -594,6 +651,9 @@ TOOLS = {
     "print_settings": _tool("read", "The slicing settings you may suggest, with limits.", "find (a word, optional)", _print_settings),
     "slicer_profiles": _tool("read", "The saved slicing profiles and which is the default.", "", _slicer_profiles),
     "slice_status": _tool("read", "How a slicing job is going, and its G-code when done.", "job (id from slice)", _slice_status),
+    "parts": _tool("read", "Your parts and their versions: size, weight if solid, closed or not.", "", lambda: assistant_create.parts()),
+    "part_check": _tool("read", "Measure a library model: size, weight if solid, closed shell or not.", "name",
+                        lambda name: assistant_create.part_check(name)),
 
     "home": _tool("safe", "Home axes.", 'axes: ["X","Y","Z"] (optional, default all)', lambda axes=None: printer_control.home(axes)),
     "move_to": _tool("safe", "Move the head to a position in mm.", "x, y, z, speed (all optional, mm and mm/s)", _move),
@@ -624,6 +684,8 @@ TOOLS = {
     "cut_holes": _tool("safe", "Make a copy of a library model with round holes drilled straight down.",
                        "name, holes: [{x, y (mm from the model's front-left corner), diameter, depth (optional: "
                        "through if left out), from top|bottom}], detail (optional)", _cut_holes),
+    "part_use": _tool("safe", "Go back to an earlier version of a part. Nothing is deleted.", "part, version",
+                      lambda part, version: assistant_create.part_use(part, version)),
     "slice": _tool("safe", "Slice a library model (STL or 3MF) into G-code with a saved profile; waits a few minutes "
                    "at most. Gives the time and filament the slicer worked out.", "name, profile (id, optional)", _slice),
     "fan_named": _tool("safe", "Set one of the printer's other fans by its name.", "name, percent 0-100",
@@ -698,6 +760,9 @@ TOOLS = {
     "open_page": _tool("handoff", "Take the owner to a screen or a card on it.", "to: " + " | ".join(JUMPS), _open_page),
     "suggest_settings": _tool("proposal", "Suggest slicing settings as a list the owner can apply with one press.",
                               "changes {setting_name: value}, why (one or two sentences)", _suggest_settings),
+    "slicer_plan": _tool("proposal", "Steps for the Slicer that the owner runs with one press: do add (file or part, copies), clear, "
+                         "arrange, orient, set (settings), slice, send (to confirm|queue, after slice).", "steps [{do, ...}], why",
+                         lambda steps, why="": assistant_create.slicer_plan(steps, why)),
 }
 
 
@@ -775,6 +840,9 @@ def _label(name, args):
         "file_delete": lambda: f"Delete {g('name')}",
         "printers": lambda: "Read your printers",
         "suggest_settings": lambda: f"Suggest {len(g('changes') or {})} print settings",
+        "slicer_plan": lambda: f"Plan {len(g('steps') or [])} steps for the Slicer",
+        "parts": lambda: "Look through your parts", "part_check": lambda: f"Check {g('name')}",
+        "part_use": lambda: f"Go back to version {g('version')} of {g('part')}",
         "print_settings": lambda: "Read the print settings list",
         "logbook": lambda: "Read the logbook",
         "explain_error": lambda: f"Look up error code {g('code')}" if g("code") else "Look up the printer's current error",
@@ -887,7 +955,9 @@ def _system(ctx, mode):
         "cut_holes drills round holes into a library model. Call model_info first for a library model's size. "
         "Results are accurate to the grid size they report. Scale, turn and mirror with edit_model. For a shape "
         "drawn in a picture or described by its outline, use make_shape outline (trace the points in mm); for a "
-        "round object, revolve; for a gear, gear.",
+        "round object, revolve; for a gear, gear. Each model you save is a version of a part with its size, weight "
+        "if solid and closed or not: quote those, never guess. For the plate, settings, slicing and sending, make "
+        "one slicer_plan.",
         "- To get a part ready to print: make or pick the model, slice it (slicer_profiles lists the profiles), "
         "then start_print opens Confirm Print with the G-code. Say the time and filament the slicer reported.",
         "- Answer in the language the owner writes in. Keep the app's screen and button names, setting names, "
@@ -973,7 +1043,8 @@ def _advance(thread, ctx):
             if card:
                 row["card"] = card
         if result.get("proposal"):
-            row["proposal"] = {"kind": result["proposal"], "changes": result.get("changes"), "why": result.get("why")}
+            row["proposal"] = {"kind": result["proposal"], "changes": result.get("changes"), "why": result.get("why"),
+                               "steps": result.get("steps")}
         if result.get("saved_as"):
             row["file"] = result["saved_as"]
         _touch(thread, row)
@@ -1002,7 +1073,8 @@ def _run(thread, ctx):
     try:
         with mock_moonraker.selection_only(ctx["printer"]):
             settings = _settings()
-            pid, model = settings["provider"], settings["models"].get(settings["provider"], "")
+            pid, model = _chat_ai(settings, thread.get("job"), status()["connections"])
+            thread["ai"] = [pid, model]
             while not thread["stop"]:
                 work = thread["work"]
                 if work is not None:
@@ -1068,7 +1140,8 @@ def _count_usage(thread, answer):
         total["cost_usd"] = round(total["cost_usd"] + cost, 6)
     elif isinstance(used.get("in"), int):
         s = _settings()
-        cost = _money(_price_row(s["provider"], s["models"].get(s["provider"], "")), used.get("in"), used.get("out"))
+        pid, model = thread.get("ai") or (s["provider"], s["models"].get(s["provider"], ""))
+        cost = _money(_price_row(pid, model), used.get("in"), used.get("out"))
         if cost is not None:
             total["priced_usd"] = round(total.get("priced_usd", 0.0) + cost, 6)
     if cost is not None:
@@ -1096,13 +1169,14 @@ def retry(tid, provider, printer_id, demo=False):
     name = next((c["name"] for c in s["connections"] if c["id"] == provider), provider)
     _add(thread, "note", text=f"Asking again with {name}.")
     thread["rounds"], thread["work"] = 0, None
+    thread["job"] = None                    # the AI just chosen for this retry answers, not the one chosen for the job
     _save_chat(thread)
     _start(thread, _ctx(printer_id, demo))
     return view(tid)
 
 
-def chat(tid, text, printer_id, demo=False, context=None, picture=None):
-    """The owner says something, perhaps with a photo. The answer arrives through view()."""
+def chat(tid, text, printer_id, demo=False, context=None, picture=None, job=None):
+    """The owner says something, perhaps with a photo. The answer arrives through view(). `job` names where it started (AI.3: "parts")."""
     photo = _picture(picture)
     text = str(text or "").strip() or ("What do you see in this photo?" if photo else "")
     if not text:
@@ -1115,7 +1189,7 @@ def chat(tid, text, printer_id, demo=False, context=None, picture=None):
     thread = _thread(tid, printer_id)
     if thread["busy"] or thread["pending"]:
         raise ValueError("The assistant is still working on the last request. Stop it first to send another")
-    guess = estimate(tid, text, printer_id, demo, context) if s["cap_usd"] else {}
+    guess = estimate(tid, text, printer_id, demo, context, job=job) if s["cap_usd"] else {}
     if guess.get("over_cap"):
         raise ValueError(f"This message would cost about ${guess['cost_usd']:.4f} for the first answer, more than "
                          f"your limit of ${s['cap_usd']:g} a request. Raise the limit on the AI screen, or press "
@@ -1123,6 +1197,7 @@ def chat(tid, text, printer_id, demo=False, context=None, picture=None):
     _add(thread, "user", text=text, picture=bool(photo))
     thread["requests"] = thread.get("requests", 0) + 1
     thread["request_cost"] = 0.0
+    thread["job"] = job if job in JOBS_FOR_CHAT else None
     ctx = _ctx(printer_id, demo)
     sent = "[Their message]\n" + text
     if context:

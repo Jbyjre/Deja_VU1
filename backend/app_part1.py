@@ -4,7 +4,7 @@ answers) on 19 November 2026, so a session reads only the part it needs. app.py 
 `app.<name>` works as before. Holds: DejaVuServer, LIVE_FPS, LIVE_SECONDS, MAX_UPLOAD, PORT, PORT_IN_USE,
 WRITE_GRACE, _APP_ROUTES, _CONTROL_ACTIONS, _DATA_ROUTES, _FARM_ROUTES, _Gone, _LOCAL_SUFFIXES, _QUEUE_ACTIONS,
 _chamber, _close_down, _colour_plan, _confirm_print, _demo, _fleet_rows, _host_name, _live_snapshot,
-_loaded_heads, _print_phone_qr, _q, _restart_soon, _tester_study, module_routes.
+_head_wear, _loaded_heads, _mesh_history, _print_phone_qr, _printer_mesh, _q, _restart_soon, _tester_study, module_routes.
 """
 
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -21,6 +21,13 @@ import comparison
 import cost_calculator
 import plugins
 import model_inbox
+import part_versions
+import calibrate_jobs
+import calibrate_view
+import control_view
+import head_wear
+import mesh_history
+import mesh_measure
 import desktop
 import discovery
 import engine_installer
@@ -58,6 +65,7 @@ import qr
 import readiness
 import remote
 import sanity_check
+import calibration
 import slicer_bridge
 import slicer_working
 import socket
@@ -119,7 +127,7 @@ def _fleet_rows(include_demo):
 # Routes about the whole farm rather than one printer: they have figures to
 # show whenever any real printer is connected (or demo data is on), even if
 # the printer a request defaults to is the one that's down.
-_FARM_ROUTES = {"/api/fleet", "/api/fleet/history", "/api/fleet/queues"}
+_FARM_ROUTES = {"/api/fleet", "/api/fleet/history", "/api/fleet/queues", "/api/fleet/heads"}
 
 
 def _live_snapshot():
@@ -140,6 +148,32 @@ def _cost_read(read):
     return read()
 
 
+def _printer_mesh():
+    """What the printer holds now: (the mesh or None, why there is none or None). Never raises."""
+    try:
+        reading = mock_moonraker.printer_reading("mesh")
+    except Exception as exc:              # noqa: BLE001 - a printer that does not answer is said in words, not a 500
+        return None, str(exc) or "The printer did not answer"
+    if isinstance(reading, dict) and reading.get("probed"):
+        return reading, None
+    return None, (reading.get("none") if isinstance(reading, dict) else None)
+
+
+def _head_wear():
+    """Each toolhead's counters, hours and care records for the selected printer (CARE.1)."""
+    printer_id = mock_moonraker.selected_printer_id()
+    return head_wear.status(printer_id, not mock_moonraker.is_real(printer_id))
+
+
+def _mesh_history(layer):
+    """The kept meshes of the selected printer with how they compare and what to do (CARE.2)."""
+    printer_id = mock_moonraker.selected_printer_id()
+    current, why = _printer_mesh()
+    out = mesh_history.listing(printer_id, not mock_moonraker.is_real(printer_id), layer, current)
+    out["problem"] = why
+    return out
+
+
 _DATA_ROUTES = {
     "/api/tools/compatibility": ("printer_control", lambda q: tool_setup.compatibility()),
     "/api/printer/problems": ("error_help", lambda q: logbook.problems_view()),
@@ -154,11 +188,17 @@ _DATA_ROUTES = {
     # Read on request from the printer itself (printer_extras.py); a simulated printer's answers say "demo".
     "/api/printer/macros": ("printer_control", lambda q: mock_moonraker.printer_reading("macros")),
     "/api/printer/mesh": ("printer_control", lambda q: mock_moonraker.printer_reading("mesh")),
+    "/api/printer/heads": ("maintenance", lambda q: _head_wear()),
+    "/api/printer/mesh/history": ("printer_control", lambda q: _mesh_history(_q(q, "layer", ""))),
+    "/api/printer/mesh/measure": ("printer_control", lambda q: mesh_measure.status()),
+    "/api/printer/safety": ("printer_control", lambda q: control_view.view()),
+    "/api/printer/calibrate": ("printer_control", lambda q: calibrate_view.view()),
+    "/api/printer/calibrate/job": ("printer_control", lambda q: calibrate_jobs.status()),
     "/api/printer/endstops": ("printer_control", lambda q: mock_moonraker.printer_reading("endstops")),
     "/api/printer/gcode-help": ("printer_control", lambda q: mock_moonraker.printer_reading("help")),
     "/api/printer/temperatures": ("printer_control", lambda q: mock_moonraker.printer_reading("temperatures")),
     "/api/printer/feeding": ("printer_control", lambda q: mock_moonraker.printer_reading("feeding")),
-    "/api/printer/files": ("printer_control", lambda q: mock_moonraker.printer_reading("files")),
+    "/api/printer/files": ("printer_control", lambda q: mock_moonraker.printer_files(int(_q(q, "limit", "40")))),
     "/api/printer/job-queue": ("printer_control", lambda q: mock_moonraker.printer_reading("job_queue")),
     "/api/filament/check": ("filament_inventory", lambda q: filament_inventory.check_job_requirements()),
     "/api/filament/forecast": ("filament_inventory", lambda q: {
@@ -173,6 +213,7 @@ _DATA_ROUTES = {
     "/api/live/snapshot": (None, lambda q: _live_snapshot()),
     "/api/live/events": (None, lambda q: {"events": live_feed.events_since(int(_q(q, "since", "0")))}),
     "/api/fleet": ("fleet", lambda q: _fleet_rows(_demo(q))),
+    "/api/fleet/heads": ("maintenance", lambda q: head_wear.across(fleet.visible_ids(_demo(q)))),
     "/api/fleet/history": ("fleet_command", lambda q: fleet.history(_q(q, "days", "30"), _q(q, "bucket", "day"),
                                                                     include_demo=_demo(q))),
     "/api/fleet/queues": ("fleet_command", lambda q: fleet.queues(_demo(q)) if modules.is_enabled("print_queue")
@@ -181,6 +222,7 @@ _DATA_ROUTES = {
     "/api/health": (None, lambda q: print_gate.printer_health()),
     "/api/print/confirm": (None, lambda q: _confirm_print(_q(q, "file"))),
     "/api/print/preview": (None, lambda q: print_preview.for_current(_q(q, "file", ""))),
+    "/api/print/colours": (None, lambda q: print_preview.colours(_q(q, "file", ""))),
     "/api/insights": (None, lambda q: insights.current()),
     "/api/queue": ("print_queue", lambda q: print_queue.get()),
     "/api/timelapse": ("timelapse", lambda q: {
@@ -216,6 +258,7 @@ _APP_ROUTES = {
     "/api/remote": (None, lambda q: remote.status(PORT)),
     "/api/assistant": ("ai_assistant", lambda q: ai_assistant.status()),
     "/api/assistant/chats": ("ai_assistant", lambda q: ai_assistant.chats()),
+    "/api/parts": ("ai_assistant", lambda q: part_versions.listing()),
     "/api/assistant/thread": ("ai_assistant", lambda q: ai_assistant.view(_q(q, "id", "online-demo"), _q(q, "since", "0"))),
     "/api/app/watch-only": (None, lambda q: watch_only.status()),
     "/api/app/info": (None, lambda q: {**app_updates.status(), "watch_only": watch_only.status(), "server_pid": os.getpid(), "phone_address": discovery.home_address(), "port": PORT, "desktop": desktop.settings(), "idle_stop": idle_stop.status(),
@@ -261,6 +304,7 @@ _APP_ROUTES = {
     "/api/slicer/jobs": ("auto_print", lambda q: slicer_bridge.jobs()),
     "/api/slicer/engine": ("auto_print", lambda q: dict(engine_installer.status(), own=slicer_bridge.own_engine())),
     "/api/slicer/working": ("auto_print", lambda q: slicer_working.state()),
+    "/api/slicer/calibration": ("auto_print", lambda q: {"tests": calibration.catalog()}),
     "/api/prints": (None, lambda q: _prints(q)),
     "/api/prints/item": (None, lambda q: _print_item(q)),
     "/api/prints/recall": (None, lambda q: _recall(q, recall.about)),
@@ -403,6 +447,8 @@ def module_routes():
     routes["/api/timelapse/frame"] = "timelapse"
     routes["/api/timelapse/video"] = "timelapse"
     routes["/api/timelapse/printer-video"] = "timelapse"
+    routes["/api/printer/files/thumb"] = "printer_control"
+    routes["/api/printer/files/download"] = "printer_control"
     routes["/api/camera/snapshot"] = "camera"
     routes["/api/assistant/watch/picture"] = "ai_assistant"
     routes["/api/camera/stream"] = "camera"
@@ -417,6 +463,7 @@ def module_routes():
 # each is followed straight away by a fresh read of the printer's state.
 _CONTROL_ACTIONS = {
     "/api/printer/control/filament": lambda b: mock_moonraker.set_filament(b),
+    "/api/printer/control/head-map": lambda b: mock_moonraker.set_head_map(b),
     "/api/printer/control/start": lambda body: printer_control.start_print(
         body.get("filename"), confirmed=bool(body.get("confirmed")), bed_clear=bool(body.get("bed_clear"))),
     "/api/printer/control/pause": lambda body: printer_control.pause_print(),
@@ -442,13 +489,20 @@ _CONTROL_ACTIONS = {
         b.get("toolhead"), b.get("value"), b.get("smooth_time")),
     "/api/printer/control/limits": lambda b: printer_control.set_limits(b.get("velocity"), b.get("accel")),
     "/api/printer/control/motors-off": lambda b: printer_control.motors_off(),
-    "/api/printer/control/bed-mesh": lambda b: printer_control.bed_mesh(),
+    "/api/printer/control/bed-mesh": lambda b: (mesh_measure.refuse_if_running(what="probing the bed again"), printer_control.bed_mesh())[1],
     "/api/printer/control/macro": lambda b: printer_control.run_macro(b.get("name"), b.get("params")),
     "/api/printer/control/fan-generic": lambda b: printer_control.set_fan_generic(b.get("name"), b.get("percent")),
     "/api/printer/control/led": lambda b: printer_control.set_led(b.get("name"), b.get("red"), b.get("green"),
                                                                   b.get("blue"), b.get("white")),
     "/api/printer/control/runout": lambda b: printer_control.set_runout(b.get("name"), b.get("enabled")),
-    "/api/printer/control/mesh-profile": lambda b: printer_control.mesh_profile(b.get("action"), b.get("profile")),
+    "/api/printer/control/mesh-profile": lambda b: (mesh_measure.refuse_if_running(what="changing the bed mesh"),
+                                                    printer_control.mesh_profile(b.get("action"), b.get("profile")))[1],
+    "/api/printer/control/mesh-measure": lambda b: mesh_measure.start(b.get("clear"), b.get("bed_c"), b.get("settle_min"),
+                                                                      b.get("heat_off_after", True)),
+    "/api/printer/control/mesh-measure-stop": lambda b: mesh_measure.stop(),
+    "/api/printer/control/pid-tune": lambda b: calibrate_jobs.start_pid(b.get("heater"), b.get("target")),
+    "/api/printer/control/shaper-tune": lambda b: calibrate_jobs.start_shaper(b.get("clear")),
+    "/api/printer/control/shaper-read": lambda b: calibrate_jobs.read_shaper(),
     "/api/printer/control/feed": lambda b: printer_control.feed(b.get("toolhead")),
     "/api/printer/control/tool": lambda b: printer_control.pick_up(b.get("toolhead")),
     "/api/printer/control/estop": lambda b: printer_control.emergency_stop(),

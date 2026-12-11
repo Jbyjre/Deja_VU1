@@ -41,9 +41,12 @@ import color_check
 import cost_calculator
 import file_library
 import filament_inventory
+import firmware_commands
 import gcode_tools
+import head_map
 import layer_planner
 import maintenance
+import material_bond
 import mock_moonraker
 import modules
 import plugins
@@ -117,6 +120,78 @@ def _filament_match(required, state):
     return rows, blocking, warnings
 
 
+def _bond_notes(rows, state):
+    """Which materials share this print, and a sentence for each weak pair (material_bond.py). Advice only.
+
+    A file that names its materials is judged by them; one that does not, by what the heads that will print it hold.
+    """
+    mapping = state.get("extruder_map") or {}
+    materials = []
+    for row in rows:
+        material = row.get("expected_material")
+        if not material:
+            head = row.get("prints_on") or mapping.get(row["toolhead"], row["toolhead"])
+            material = (state["toolheads"].get(head) or {}).get("filament_material")
+        if material:
+            materials.append(material)
+    return {"notes": material_bond.notes(materials), "bonding": material_bond.check(materials)}
+
+
+def _firmware_check(analysis, state):
+    """The file's command words against the commands the printer lists (firmware_commands.py). Advice only: a practice printer has nothing to
+    ask, a real one that gives no list is "cannot tell", and the printer's list is asked for only when the file calls commands."""
+    real = mock_moonraker.is_real_selected()
+    error = state.get("state") == "error"
+    listed = None
+    if real and not error and analysis.get("commands"):
+        listed = mock_moonraker.command_names()
+    return firmware_commands.check(analysis.get("commands"), listed, real=real, error=error,
+                                   capped=bool(analysis.get("commands_capped")))
+
+
+def _head_panel(state):
+    """What Confirm Print needs to let a person send a colour to another head: the table, who may change it and what each head holds."""
+    table = head_map.current(state)
+    if table is None:
+        return None
+    why = head_map.refusal(state)
+    heads = []
+    for name in head_map.HEADS:
+        dock = state["toolheads"].get(name) or {}
+        heads.append({"head": name, "loaded": dock.get("filament_loaded"), "name": dock.get("filament_color_name"),
+                      "hex": dock.get("filament_color_hex"), "material": dock.get("filament_material")})
+    return {"table": table, "words": head_map.words(table), "can_change": why is None, "why": why, "heads": heads}
+
+
+def _head_suggestions(required, state, blocked_now):
+    """Swaps that would clear a filament refusal, worked out by running the same check on each swapped table.
+
+    Only a swap that leaves fewer refusals than now is offered, at most one per colour and three in all: the
+    check itself decides, so a swap that would break another colour is never suggested.
+    """
+    now = head_map.current(state)
+    if now is None or head_map.refusal(state) or not blocked_now:
+        return []
+    out = []
+    for req in required:
+        colour = req["toolhead"]
+        if colour not in head_map.HEADS:
+            continue
+        best = None
+        for head in head_map.HEADS:
+            wanted = head_map.target({"colour": colour, "head": head}, now)
+            if wanted == now:
+                continue
+            probe = {k: v for k, v in state.items() if k != "extruder_map"}
+            probe.update(head_map.state_fields(wanted))
+            blocks = len(_filament_match(required, probe)[1])
+            if blocks < blocked_now and (best is None or blocks < best[0]):
+                best = (blocks, head)
+        if best:
+            out.append({"colour": colour, "head": best[1]})
+    return out[:3]
+
+
 def _box(analysis):
     """Where a file prints on the bed: [min x, min y, max x, max y] in mm, from the extruded moves."""
     bounds = (analysis or {}).get("bounds")
@@ -152,12 +227,12 @@ def _model_of(filename):
     return m.group(1) if m and file_library.exists(m.group(1)) else None
 
 
-def _fixes(filename, state, pre, fil_block, noz_block, bed_check):
+def _fixes(filename, state, pre, fil_block, noz_block, bed_check, swaps=()):
     """Each refusal's way out, in the order the screen offers them: one per kind, each a place, never a start."""
     out = []
 
     def add(kind, label, **extra):
-        if not any(f["kind"] == kind for f in out):
+        if not any(f["kind"] == kind and f.get("colour") == extra.get("colour") for f in out):
             out.append({"kind": kind, "label": label, **extra})
     if state["state"] in ("printing", "paused") and modules.is_enabled("print_queue"):
         add("queue", "Add it to the queue")
@@ -166,6 +241,10 @@ def _fixes(filename, state, pre, fil_block, noz_block, bed_check):
     model = _model_of(filename) if (pre["errors"] or fil_block) else None
     if model:
         add("slicer", f"Open {model} in the Slicer", model=model)
+    for swap in swaps:
+        loaded = (state["toolheads"].get(swap["head"]) or {}).get("filament_color_name")
+        add("head", f"Print {swap['colour']}'s colour on {swap['head']}" + (f" ({loaded})" if loaded else ""),
+            colour=swap["colour"], head=swap["head"])
     if fil_block:
         add("loaded", "See what is loaded")
     if noz_block:
@@ -219,6 +298,13 @@ def summary(filename, printer_state=None):
     warnings += fil_warn
     info += [row["measured"]["advice"]["text"] for row in rows
              if row.get("measured", {}).get("advice", {}).get("level") == "info"]
+    bond = _bond_notes(rows, state)
+    info += bond["notes"]
+    firmware = _firmware_check(analysis, state)
+    if firmware["state"] == "checked":
+        warnings += firmware["words"]
+    elif state.get("state") != "error":        # a printer in an error state is already refused above
+        info += firmware["words"]
     spools = None
     if modules.is_enabled("filament_inventory"):
         spools = filament_inventory.estimate_for_job(required,state)
@@ -272,7 +358,8 @@ def summary(filename, printer_state=None):
     warnings += p_warn
 
     verdict = "blocked" if blocking else ("confirm" if warnings else "clear")
-    fixes = _fixes(filename, state, pre, fil_block, noz_block, bed_check)
+    swaps = _head_suggestions(required, state, len(fil_block))
+    fixes = _fixes(filename, state, pre, fil_block, noz_block, bed_check, swaps)
     return {
         "filename": filename,
         "verdict": verdict,
@@ -291,6 +378,12 @@ def summary(filename, printer_state=None):
         "layers": analysis["layers"],
         "preflight": pre,
         "filament": rows,
+        # Which head prints which colour, and whether it may change now (None: the printer does not report its head map).
+        "head_map": _head_panel(state),
+        # Which of the plate's materials bond, from Snapmaker's table: advice only, the source named (material_bond.py).
+        "bonding": bond["bonding"],
+        # The file's commands against what the printer lists (state: checked, cannot_tell, practice, none), advice only (firmware_commands.py).
+        "commands": firmware,
         "nozzles": nozzles,
         "spools": spools,
         "maintenance": {"overdue": overdue, "due_soon": [t["name"] for t in maint["tasks"]

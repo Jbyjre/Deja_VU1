@@ -14,6 +14,7 @@ moonraker_client, depending on which printer is selected.
 import threading
 
 import color_check
+import control_safety
 import file_library
 import gcode_tools
 import mock_moonraker
@@ -84,6 +85,10 @@ def start_print(filename, confirmed=False, bed_clear=False):
 
 
 def _start_locked(filename, confirmed, bed_clear=False):
+    import mesh_measure          # here and not at the top: mesh_measure imports this module
+    mesh_measure.refuse_if_running()
+    import calibrate_jobs        # likewise: calibrate_jobs imports this module
+    calibrate_jobs.refuse_if_running()
     gate = print_gate.summary(filename)
     if gate["verdict"] == "blocked" or (gate["verdict"] == "confirm" and not confirmed):
         raise PrintBlocked(gate)
@@ -163,6 +168,10 @@ def set_temperature(toolhead, target):
         raise ValueError("Target temperature must be a number")
     if not (MIN_TEMP <= target <= MAX_TEMP):
         raise ValueError(f"Target temperature must be between {MIN_TEMP} and {MAX_TEMP}")
+    heater = "extruder" if toolhead == "T0" else f"extruder{toolhead[1:]}"
+    ceiling = control_safety.heater_ceiling(mock_moonraker.heater_limits(), heater, MAX_TEMP)
+    if target > ceiling:
+        raise ValueError(f"{toolhead}'s limit on this printer is {ceiling:g} °C (its own configuration), so {target:g} °C is refused")
     return mock_moonraker.set_target_temperature(toolhead, target)
 
 
@@ -173,6 +182,9 @@ def set_bed_temperature(target):
         raise ValueError("Bed temperature must be a number")
     if not (MIN_TEMP <= target <= MAX_BED_TEMP):
         raise ValueError(f"Bed temperature must be between {MIN_TEMP} and {MAX_BED_TEMP}")
+    ceiling = control_safety.heater_ceiling(mock_moonraker.heater_limits(), "heater_bed", MAX_BED_TEMP)
+    if target > ceiling:
+        raise ValueError(f"The bed's limit on this printer is {ceiling:g} °C (its own configuration), so {target:g} °C is refused")
     return mock_moonraker.set_bed_temperature(target)
 
 
@@ -262,6 +274,15 @@ def _idle_for(what):
     return state
 
 
+def _homed_or_refuse(state, axis):
+    """A move needs the axis homed: the printer must say so. A printer that does not report it gets no moves, never a guess."""
+    homed = state.get("homed_axes")
+    if homed is None:
+        raise ValueError("The printer has not said whether it is homed, so Deja Vu1 will not move it")
+    if axis.lower() not in homed:
+        raise ValueError(f"Home {axis} first: the printer doesn't know where {axis} is yet")
+
+
 def jog(axis, distance, speed=None):
     """Move one axis by a set distance (G91 relative move, then back to G90)."""
     axis = str(axis or "").upper()
@@ -272,9 +293,11 @@ def jog(axis, distance, speed=None):
         raise ValueError("Pick one of the step sizes: " + ", ".join(f"{s:g}" for s in JOG_STEPS) + " mm")
     speed = _number(DEFAULT_JOG_SPEED[axis] if speed in (None, "") else speed, "Speed", 1, MAX_JOG_SPEED[axis])
     state = _idle_for("Moving the head")
-    homed = state.get("homed_axes")
-    if homed is not None and axis.lower() not in homed:
-        raise ValueError(f"Home {axis} first: the printer doesn't know where {axis} is yet")
+    _homed_or_refuse(state, axis)
+    if axis == "Z":
+        why = control_safety.z_refusal(state, delta=distance)
+        if why:
+            raise ValueError(why)
     script = f"G91\nG1 {axis}{distance:g} F{speed * 60:.0f}\nG90"
     return mock_moonraker.tune("jog", script, {"axis": axis, "distance": distance})
 
@@ -292,9 +315,11 @@ def move_to(x=None, y=None, z=None, speed=None):
             continue
         low, high = float(lows[i]), float(highs[i])
         target[axis] = _number(value, axis, low, high)
-        homed = state.get("homed_axes")
-        if homed is not None and axis.lower() not in homed:
-            raise ValueError(f"Home {axis} first: the printer doesn't know where {axis} is yet")
+        _homed_or_refuse(state, axis)
+        if axis == "Z":
+            why = control_safety.z_refusal(state, new_z=target[axis])
+            if why:
+                raise ValueError(why)
         parts.append(f"{axis}{target[axis]:.2f}")
     if not parts:
         raise ValueError("Give at least one of X, Y or Z")
@@ -308,6 +333,9 @@ def z_nudge(delta):
     delta = _number(delta, "Nudge", -MAX_Z_NUDGE, MAX_Z_NUDGE)
     if delta == 0:
         raise ValueError("Nudge by more than 0 mm")
+    why = control_safety.nudge_refusal(mock_moonraker.get_printer_state() or {}, delta)
+    if why:
+        raise ValueError(why)
     return mock_moonraker.tune("z_nudge", f"SET_GCODE_OFFSET Z_ADJUST={delta:+.3f} MOVE=1", {"delta": delta})
 
 
@@ -405,6 +433,7 @@ def run_macro(name, params=None):
     if not _MACRO_NAME.match(name):
         raise ValueError("That isn't a macro name")
     state = mock_moonraker.get_printer_state() or {}
+    control_safety.refuse_in_a_print("macro", state)
     macros = (state.get("tuning") or {}).get("macros") or []
     if name.upper() not in {m.upper() for m in macros}:
         raise ValueError(f"The printer doesn't list a macro called {name}")
@@ -425,6 +454,89 @@ def run_macro(name, params=None):
             parts.append(f"{key}={value}")
     script = " ".join([name, *parts])
     return mock_moonraker.tune("macro", script, {"name": name, "params": parts})
+
+
+# ---------------------------------------------------------------------------
+# Calibration helpers (CARE.3): a heater tuning and the vibration compensation. Both are the printer's own commands, sent only when the printer
+# lists them; a value is checked against what the printer reports about itself (its heaters, their limits, its accelerometer). Neither writes a
+# settings file from here: on a U1 the printer keeps the result itself (calibrate_read.py says how, and where that was read).
+# ---------------------------------------------------------------------------
+
+MIN_PID_TARGET = 30
+
+
+def _calibration_reading(what, busy_check=True):
+    """The printer's calibration reading, refused in words when it is not a U1 or is busy with a calibration of its own."""
+    reading = mock_moonraker.printer_reading("calibration")
+    if not reading.get("u1"):
+        raise ValueError(f"{what} is written for the Snapmaker U1, whose own software was read to build it. This printer is not a U1")
+    if busy_check and reading.get("busy"):
+        raise ValueError(f"The printer is {reading.get('main_state_words') or 'busy with a calibration'} (started on its own screen). "
+                         f"Wait for it to finish before {what[0].lower() + what[1:]}")
+    return reading
+
+
+def _listed_command(reading, name):
+    commands = reading.get("commands")
+    if commands is not None and not commands.get(name):
+        raise ValueError(f"The printer does not list {name}, so it cannot be used here")
+
+
+def pid_plan(heater, target):
+    """
+    Check a heater tuning and give the command that would run it: {"heater", "label", "target", "script", "kept"}. Nothing is sent. The heater must be
+    one the printer reports, the printer must list PID_CALIBRATE and allow it for that heater, and the target stays between a little above
+    room temperature and the lower of this app's own limit and the heater's own `max_temp`.
+    """
+    _idle_for("Tuning a heater")
+    import mesh_measure              # here and not at the top: mesh_measure imports this module
+    mesh_measure.refuse_if_running(what="tuning a heater")
+    reading = _calibration_reading("Tuning a heater")
+    _listed_command(reading, "PID_CALIBRATE")
+    rows = {h["heater"]: h for h in (reading.get("heads") or []) + ([reading["bed"]] if reading.get("bed") else [])}
+    name = str(heater or "").strip().lower()
+    if name not in rows:
+        raise ValueError("The printer does not report a heater with that name")
+    row = rows[name]
+    if row.get("pid_allowed") is False:
+        raise ValueError("The printer's configuration does not allow tuning this heater")
+    limit = MAX_BED_TEMP if name == "heater_bed" else MAX_TEMP
+    if isinstance(row.get("max_temp"), (int, float)):
+        limit = min(limit, row["max_temp"])
+    target = _number(target, "Target temperature", MIN_PID_TARGET, limit)
+    label = "Bed" if name == "heater_bed" else f"Head {row['head'][1:]}"
+    return {"heater": name, "label": label, "target": target, "script": f"PID_CALIBRATE HEATER={name} TARGET={target:g}",
+            "kept": row.get("pid_kept")}
+
+
+def run_pid(plan):
+    """Send a checked heater tuning. The printer answers when it has finished, which takes minutes."""
+    return mock_moonraker.tune("pid_calibrate", plan["script"], {"heater": plan["heater"], "target": plan["target"]})
+
+
+def shaper_plan(clear):
+    """Check the vibration compensation run: the plate must be confirmed clear, the printer must list SHAPER_CALIBRATE and say it has an accelerometer set up."""
+    if clear is not True:
+        raise ValueError("Confirm the plate is clear first: the printer homes, picks up its first head (T0) and shakes it hard along X, then Y")
+    _idle_for("Calibrating the vibration compensation")
+    import mesh_measure
+    mesh_measure.refuse_if_running(what="calibrating the vibration compensation")
+    reading = _calibration_reading("Calibrating the vibration compensation")
+    _listed_command(reading, "SHAPER_CALIBRATE")
+    if (reading.get("shaper") or {}).get("has_tester") is False:
+        raise ValueError("This printer's configuration has no vibration tester (an accelerometer), so it cannot calibrate this")
+    return {"script": "SHAPER_CALIBRATE"}
+
+
+def run_shaper(plan):
+    return mock_moonraker.tune("shaper_calibrate", plan["script"], {})
+
+
+def shaper_read(after_run=False):
+    """Ask the printer which input shaper it uses now. A bare SET_INPUT_SHAPER changes nothing: it only reports."""
+    reading = _calibration_reading("Reading the vibration compensation", busy_check=not after_run)
+    _listed_command(reading, "SET_INPUT_SHAPER")
+    return mock_moonraker.tune("shaper_read", "SET_INPUT_SHAPER", {})
 
 
 def _listed(kind, name, what):

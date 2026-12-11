@@ -1,0 +1,87 @@
+/* twin-touch.css: the card that opens beside a part of the twin when it is touched (TWIN.3, twin-touch.js).
+ * One small floating glass panel (tier 3: it floats freely over the picture, so it carries the strongest shadow of the screen's glass).
+ * Corners are concentric: the card is 16 px with 12 px of padding, its fields and buttons 8 px. Loaded after cockpit.css, before glass.css. */
+
+html .tt-card {
+  position: absolute; z-index: 6; left: 8px; top: 8px; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; width: 272px; max-width: calc(100% - 16px);
+  padding: 12px; border-radius: 16px; color: var(--text); font: 13px/1.35 var(--font-sans); isolation: isolate;
+  background: color-mix(in oklch, var(--m-tint-solid) 70%, transparent); box-shadow: var(--g-sh-3);
+  -webkit-backdrop-filter: blur(22px) saturate(1.7); backdrop-filter: blur(22px) saturate(1.7);
+  animation: tt-in 0.16s ease-out;
+}
+html .tt-card[hidden], html .tt-pin[hidden] { display: none; }
+html .tt-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 3;
+  background: linear-gradient(165deg, var(--g-rim-a), var(--g-rim-b) 40%, var(--g-rim-b) 62%, color-mix(in oklch, var(--g-rim-a) 55%, transparent));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+@keyframes tt-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* the quiet line about how sure the twin is gives way to an open card (on a phone the card sits where the line does) */
+html.has-shell .cp-stage > #twin-card:has(.tt-card:not([hidden])) > #twin-sync { visibility: hidden; }
+
+/* the ring where the card points */
+html .tt-pin { position: absolute; z-index: 5; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; pointer-events: none;
+  border: 2px solid var(--accent); background: color-mix(in oklch, var(--accent) 22%, transparent); box-shadow: 0 0 0 3px color-mix(in oklch, var(--m-tint-solid) 55%, transparent); }
+
+/* a narrow picture (a phone): the card is a sheet along its foot */
+html .tt-card.tt-sheet { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-width: none; max-height: calc(100% - 62px); overflow-y: auto; overscroll-behavior: contain; }   /* 62 px keeps clear of Halt at the picture's top right */
+
+html .tt-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+html .tt-swatch { flex: none; width: 14px; height: 14px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.28); }
+html .tt-title { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 14px/1.2 var(--font-display, var(--font-sans)); }
+html .tt-sub { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-dim); }
+html .tt-x { flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin: -4px -4px -4px 0; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--text-dim); font: 400 20px/1 var(--font-sans); cursor: pointer; }
+html .tt-x:hover { background: color-mix(in oklch, var(--text) 9%, transparent); color: var(--text); }
+
+html .tt-facts { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; row-gap: 3px; margin: 0; }
+html .tt-facts > div { display: contents; }
+html .tt-facts dt { margin: 0; font-size: 12px; color: var(--text-dim); white-space: nowrap; }
+html .tt-facts dd { margin: 0; min-width: 0; text-align: right; overflow-wrap: anywhere; font: 600 12.5px var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+
+html .tt-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid var(--g-line); }
+html :is(.tt-heat, .tt-range, .tt-switch) { flex: 1 0 100%; }
+html .tt-controls:empty { display: none; padding: 0; border: 0; }
+html .tt-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; min-width: 0; }
+html .tt-pin { transition: none; }
+html .tt-row label, html .tt-switch > span { font-size: 12.5px; color: var(--text); }
+html .tt-heat label { flex: none; min-width: 46px; }
+html .tt-field { position: relative; display: inline-flex; align-items: center; }
+html .tt-card input[type="number"] { width: 82px; height: 30px; box-sizing: border-box; padding: 0 26px 0 9px; border: 1px solid var(--hair-strong); border-radius: 8px; background: var(--well); color: var(--text);
+  font: 600 13px var(--font-mono); font-variant-numeric: tabular-nums; }
+html .tt-unit { position: absolute; right: 8px; font: 500 11.5px var(--font-mono); color: var(--text-faint); pointer-events: none; }
+html .tt-card .btn.small { min-height: 30px; padding: 0 12px; border-radius: 8px; }
+html .tt-range label { flex: none; min-width: 74px; }
+html .tt-range input[type="range"] { flex: 1; min-width: 80px; height: 24px; margin: 0; accent-color: var(--accent); }
+html .tt-range output { flex: none; min-width: 38px; text-align: right; font: 600 12px var(--font-mono); font-variant-numeric: tabular-nums; }
+html .tt-switch { justify-content: space-between; flex-wrap: nowrap; }
+html .tt-sw { position: relative; flex: none; width: 42px; height: 26px; padding: 0; border: 0; border-radius: 999px; cursor: pointer;
+  background: color-mix(in oklch, var(--text) 24%, transparent); transition: background-color 0.16s ease; }
+html .tt-sw i { position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); transition: transform 0.16s ease; }
+html .tt-sw[aria-checked="true"] { background: var(--accent); }
+html .tt-sw[aria-checked="true"] i { transform: translateX(16px); }
+html .tt-card :disabled { opacity: 0.45; cursor: not-allowed; }
+
+html .tt-why { margin: 0; font-size: 12px; line-height: 1.35; color: var(--text-dim); }
+html .tt-why:empty { display: none; }
+html .tt-links { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+html .tt-links:empty { display: none; }
+html .tt-link { min-height: 24px; padding: 2px 0; border: 0; background: none; color: var(--accent-text); font: 600 12.5px var(--font-sans); cursor: pointer; }
+html .tt-link:hover { text-decoration: underline; }
+
+html :is(.tt-card button, .tt-card input, .t3-tag):focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+html .t3-tag { cursor: pointer; min-height: 24px; box-sizing: border-box; }
+
+/* Workbench and Control room: a solid panel, one hairline, the look's own radii. */
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .tt-card { border-radius: var(--wb-r); background: var(--wb-panel); box-shadow: 0 0 0 1px var(--wb-line-strong); -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .tt-card::after { display: none; }
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) :is(.tt-card input[type="number"], .tt-card .btn.small, .tt-x) { border-radius: var(--wb-r-sm); }
+
+@media (prefers-reduced-motion: reduce) { html .tt-card { animation: none; } html .tt-sw, html .tt-sw i { transition: none; } }
+@media (prefers-reduced-transparency: reduce) {
+  html .tt-card { background: var(--m-tint-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-contrast: more) {
+  html .tt-card { background: var(--m-tint-solid); box-shadow: inset 0 0 0 1.5px var(--text); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html .tt-card::after { display: none; }
+  html .tt-card input[type="number"], html .tt-sw { box-shadow: inset 0 0 0 1.5px var(--text); border-color: var(--text); }
+  html .tt-pin { border-color: var(--text); }
+}

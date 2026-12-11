@@ -63,7 +63,9 @@ import threading
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 
+import head_map
 import machines
+import mock_calibrate
 import moonraker_client
 import print_eta
 import printer_extras
@@ -188,6 +190,7 @@ class SimulatedPrinter:
             "chamber_temperature": 34.0 if printing else 25.5,
             "toolhead_position": [135.0, 135.0, round(layer * 0.2, 2)],
             "homed_axes": "xyz",
+            "head_map_table": head_map.identity(),
             "tuning": _demo_tuning(),
             "layer": {"current": layer, "total": s["layers"]},
             "printer_id": self.id,
@@ -350,6 +353,7 @@ class SimulatedPrinter:
     def _finish(self):
         live = self.live
         live.pop("objects", None)
+        head_map.reset_in(live)              # the printer clears the head map itself when a print ends
         live["state"] = "complete"
         live["progress"] = 1.0
         live["state_message"] = f"Finished {live['current_file']}"
@@ -504,6 +508,12 @@ def printer_messages(limit=40):
     return printer.recent_messages(limit) if printer.real else []
 
 
+def take_printer_notices(printer_id):
+    """What a real printer announced since the last call and an owner should be told about (an update waiting, the processor throttled)."""
+    printer = _get(printer_id)
+    return printer.take_notices() if printer.real else []
+
+
 def advance(seconds, printer_id=None, scaled=True):
     """Move one simulated printer forward (a real one moves by itself). Returns a finish event, if any."""
     printer = _get(printer_id) if printer_id else _current()
@@ -591,6 +601,14 @@ def fetch_gcode(filename, max_bytes):
     return printer.fetch_gcode(filename, max_bytes)
 
 
+def stream_gcode(filename):
+    """A real printer's file as it arrives: a context manager giving (status, headers, chunks). Simulated printers keep none."""
+    printer = _current()
+    if not printer.real:
+        raise ValueError("A simulated printer keeps no file contents")
+    return printer.stream_gcode(filename)
+
+
 def upload_file(filename, size_bytes=0, data=None):
     """POST /server/files/upload (root "gcodes"). A real printer needs `data`."""
     printer = _current()
@@ -629,7 +647,10 @@ def start_print(filename, job=None):
             raise ValueError(f"{filename} has not been uploaded to the printer")
         printer.check_failure("start")
 
-        required = job.get("required_filament") or []
+        # The print runs on the heads the head map names: the colours are the file's, the heads are the map's.
+        mapping = live.get("extruder_map") or {}
+        required = [{**r, "toolhead": mapping.get(r["toolhead"], r["toolhead"])}
+                    for r in (job.get("required_filament") or [])]
         printer.job = {
             "filename": filename,
             "total_hours": max(0.01, float(job.get("estimated_hours") or 1.0)),
@@ -756,6 +777,8 @@ def tune(action, script, effect):
     printer = _current()
     if printer.real:
         return printer.tune(action, script, _TUNE_TIMEOUTS.get(action))
+    if action in mock_calibrate.ACTIONS:
+        return mock_calibrate.simulate(printer, action, script)       # a run takes a moment: it must not hold the printer's lock
     with printer.lock:
         printer.check_link(action)
         printer.check_failure(action)
@@ -793,6 +816,7 @@ def tune(action, script, effect):
         elif action == "bed_mesh":
             live["homed_axes"] = "xyz"
             tuning["mesh_profile"] = "default"
+            tuning["mesh_runs"] = int(tuning.get("mesh_runs") or 0) + 1
         elif action == "z_nudge":
             tuning["z_offset"] = round((tuning.get("z_offset") or 0.0) + effect["delta"], 3)
         elif action == "fan_generic":
@@ -818,6 +842,41 @@ def tune(action, script, effect):
         return printer.snapshot()
 
 
+def listen_responses():
+    """
+    Collect every line the selected printer prints from now on (the replies to a long command), for `with listen_responses() as heard:`
+    and `heard.snapshot()`. A real printer's come from its WebSocket, a practice printer's from `mock_calibrate`.
+    """
+    printer = _current()
+    if printer.real:
+        return printer.listen_responses()
+    return mock_calibrate.listen(printer)
+
+
+def heater_limits():
+    """The highest target each heater takes by the printer's own configuration ({"extruder": 300.0, "heater_bed": 120.0}). {} when unknown,
+    always for a practice printer: the app's own ceilings apply then."""
+    printer = _current()
+    return printer.heater_limits() if printer.real else {}
+
+
+def command_names():
+    """The G-code commands the selected printer lists as its own (upper case), or None when it cannot say. A practice printer has no
+    firmware to ask: it answers None, and `is_real_selected()` says why."""
+    printer = _current()
+    return printer.command_names() if printer.real else None
+
+
+def is_real_selected():
+    return bool(_current().real)
+
+
+def responses_after(command):
+    """The replies the printer's own store holds after the last time `command` was sent: a way to read a result the live link missed."""
+    printer = _current()
+    return printer.responses_after(command) if printer.real else []
+
+
 def get_console_log(limit=30):
     """Recent commands sent to the printer (and, for a real one, its replies), newest first."""
     printer = _current()
@@ -834,8 +893,102 @@ def fetch_printer_file(path):
         raise ValueError("Demo printers print from your file library; they keep no files of their own")
     import file_library
     data = printer.fetch_gcode(path, file_library.MAX_BYTES)
-    name = str(path).replace("\\", "/").split("/")[-1]
+    name = _copy_name(file_library, str(path).replace("\\", "/").split("/")[-1])
     return file_library.save(name, data, origin="printer", note=f"Copied from {printer.name}")
+
+
+def _copy_name(file_library, name):
+    """The library name for a copy of a printer's file. Its own name, unless the library holds a different file by that name (one the person
+    added or edited, which a save would replace): then `name-printer.gcode`, `name-printer-2.gcode` and so on. An earlier copy from a printer
+    is refreshed in place."""
+    stem, dot, ext = name.rpartition(".")
+    if not dot:
+        stem, ext = name, "gcode"
+    for candidate in [name] + [f"{stem}-printer.{ext}"] + [f"{stem}-printer-{i}.{ext}" for i in range(2, 10)]:
+        if not file_library.exists(candidate):
+            return candidate
+        try:
+            if file_library.describe(candidate).get("origin") == "printer":
+                return candidate
+        except ValueError:
+            pass
+    raise ValueError("Your files already hold ten files with this name. Delete or rename one first")
+
+
+def _file_printer():
+    """The selected printer when it is a real one; a simulated printer keeps no files of its own."""
+    printer = _current()
+    if not printer.real:
+        raise ValueError("Demo printers print from your file library; they keep no files of their own")
+    return printer
+
+
+def _running_file(printer):
+    """The path of the file the printer is running or has paused, else None. Moonraker refuses to rename or delete exactly that file."""
+    state = printer.snapshot()
+    state = state if isinstance(state, dict) else {}
+    return state.get("current_file") if state.get("state") in ("printing", "paused") else None
+
+
+def printer_files(limit=40):
+    """The selected printer's own G-code files, newest first, for the Files screen. A simulated printer holds none."""
+    printer = _current()
+    if not printer.real:
+        return {"files": [], "demo": True}
+    running = _running_file(printer)
+    limit = max(1, min(int(limit), printer_extras.MAX_FILE_ROWS))
+    return {"files": printer_extras.file_rows(printer.file_listing(), running, limit), "printing": running}
+
+
+def rename_printer_file(path, new_name):
+    """Rename one file on the real printer. The file that is printing is never touched; the printer would refuse it too."""
+    printer = _file_printer()
+    old = printer_extras.clean_path(path)
+    if old == _running_file(printer):
+        raise ValueError("That file is printing now. It can be renamed when the print ends")
+    return {"from": old, "path": printer.rename_file(old, new_name)}
+
+
+def delete_printer_files(paths):
+    """Delete up to 50 files from the real printer, one by one. Returns what went and what did not, each with its reason in words."""
+    import update_hold
+    import watch_only
+    printer = _file_printer()
+    if not isinstance(paths, (list, tuple)) or not paths:
+        raise ValueError("Choose the files to delete")
+    wanted = list(dict.fromkeys(str(p) for p in paths))[:50]
+    running = _running_file(printer)
+    deleted, refused = [], []
+    for index, raw in enumerate(wanted):
+        try:
+            path = printer_extras.clean_path(raw)
+            if path == running:
+                refused.append({"path": path, "reason": "It is printing now. It can be deleted when the print ends"})
+                continue
+            deleted.append(printer.delete_file(path))
+        except (watch_only.WatchOnly, update_hold.UpdateHold):
+            raise
+        except moonraker_client.PrinterUnreachable as exc:
+            # The link went: say so for this file and the rest, and report what was done before it.
+            for rest in wanted[index:]:
+                refused.append({"path": rest, "reason": str(exc)})
+            break
+        except (ValueError, PrinterRefused) as exc:
+            refused.append({"path": str(raw)[:200], "reason": str(exc)})
+    return {"deleted": deleted, "refused": refused}
+
+
+def printer_file_picture(path):
+    """The small picture a slicer put in one of the real printer's files (PNG or JPEG bytes), or None."""
+    return _file_printer().file_picture(path)
+
+
+def printer_file_stream(path, byte_range=None):
+    """A context manager for one of the real printer's files, passed on as it arrives (nothing is held in memory)."""
+    printer = _file_printer()
+    if not printer.is_connected():
+        raise ValueError("The printer is not connected. Check its address and power")
+    return printer.stream_file(path, byte_range)
 
 
 def printer_reading(kind):
@@ -856,13 +1009,15 @@ def printer_reading(kind):
         if kind == "macros":
             return printer_extras.demo_macros(tuning.get("macros") or [])
         if kind == "mesh":
-            return printer_extras.demo_mesh(tuning.get("mesh_profile"))
+            return printer_extras.demo_mesh(tuning.get("mesh_profile"), tuning.get("mesh_runs") or 0)
         if kind == "endstops":
             return printer_extras.demo_endstops()
         if kind == "help":
             return printer_extras.demo_help(tuning.get("macros") or [])
         if kind == "feeding":
             return printer_extras.demo_feeding(heads)
+        if kind == "calibration":
+            return mock_calibrate.reading(printer)
         if kind == "temperatures":
             # A simulated printer keeps no history: the page's chart fills from the live readings it sees.
             return {"interval_s": 1, "series": [], "demo": True}
@@ -1215,6 +1370,33 @@ def printer_video_download(printer_id, root, path, out, max_bytes, on_progress=N
     if not is_connected(printer_id):
         raise ValueError("The printer is not connected. Check its address and power")
     return real_printer(printer_id).download_video(root, path, out, max_bytes, on_progress)
+
+
+def set_head_map(body):
+    """
+    Which head prints which of the file's colours for the next print. A real printer takes it as
+    SET_PRINT_EXTRUDER_MAP, one slot at a time and only while idle, and clears it when a print ends;
+    a practice printer holds it the same way.
+    """
+    printer = _current()
+    if printer.real:
+        return printer.set_head_map(body)
+    printer = _sim()
+    with printer.lock:
+        printer.check_link("head map")
+        state = printer.snapshot()
+        why = head_map.refusal(state)
+        if why:
+            raise ValueError(why)
+        was = head_map.current(state)
+        wanted = head_map.target(body, was)
+        printer.live["head_map_table"] = list(wanted)
+        if head_map.is_identity(wanted):
+            printer.live.pop("extruder_map", None)
+        else:
+            printer.live["extruder_map"] = head_map.state_fields(wanted)["extruder_map"]
+        printer.log("head map", head_map.words(wanted))
+    return head_map.result(wanted, was)
 
 
 def set_filament(body):

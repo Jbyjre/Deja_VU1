@@ -67,6 +67,7 @@
     ['layers', 'Layer heights', 'slicer', 'slicer', 'prepare', false, true],
     ['files', 'Projects', 'files', 'files', 'projects'],
     ['library', 'Library', 'files', 'files', 'library'],
+    ['printerfiles', 'On the printer', 'files', 'files', 'onprinter'],
     ['queue', 'Queue', 'files', 'files', 'jobs'],
     ['models', 'Models', 'models', 'models', null],
     ['ai', 'AI', 'ai', 'ai', null],

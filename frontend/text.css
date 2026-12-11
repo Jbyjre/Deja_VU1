@@ -21,7 +21,7 @@ html.has-shell .wrap :is(.vc-term, .vc-term pre, .vc-term code, .vc-cmd, pre.cmd
 /* ---- names: one line, an ellipsis, full text on hover ------------------------------------------------------------------------------ */
 html.has-shell :is(.ov-pname, .ov-pword, .fc-name, .fc-file, .dk-name b, .dk-name small, .jb-file, .ov-file, .pb-title, .pb-sub, .tm-kv dt, .tm-kv dd, .log-row > span:first-child,
   .task-name > span:first-child, .rail-who b, .rail-who small, .fh-row > b, .fh-row > span:first-child,
-  .pj-name, .pj-meta, .pj-pv-name, .pj-continue b) {
+  .pj-name, .pj-meta, .pj-pv-name, .pj-continue b, .prf-name, .prf-meta) {
   min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 html.has-shell .log-row > span:first-child { flex: 1 1 auto; }

@@ -6,6 +6,168 @@
   },
   "versions": [
     {
+      "version": "0.20.68",
+      "date": "2026-12-11",
+      "name": "The 3D twin draws prints of any size, and the AI screen gets an AI settings...",
+      "published": true,
+      "summary": "The 3D twin draws prints of any size, and the AI screen gets an AI settings card (#158).",
+      "changes": [
+        "The 3D twin draws prints of any size, and the AI screen gets an AI settings card (#158)"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
+      "version": "0.20.67",
+      "date": "2026-12-11",
+      "name": "Confirm Print can print a colour on another head, shows where a file changes...",
+      "published": true,
+      "summary": "Confirm Print can print a colour on another head, shows where a file changes colour, names weak-bonding materials and warns about unknown commands (#157).",
+      "changes": [
+        "Confirm Print can print a colour on another head, shows where a file changes colour, names weak-bonding materials and warns about unknown commands (#157)"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
+      "version": "0.20.66",
+      "date": "2026-12-11",
+      "name": "Calibrate from the Printer screen: tune a heater, run the vibration...",
+      "published": true,
+      "summary": "Calibrate from the Printer screen: tune a heater, run the vibration compensation and keep a copy of your head offsets (#155).",
+      "changes": [
+        "Calibrate from the Printer screen: tune a heater, run the vibration compensation and keep a copy of your head offsets (#155)"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
+      "version": "0.20.65",
+      "date": "2026-12-10",
+      "name": "Head care: see each head's tool changes and hours and keep track of cleaning...",
+      "published": true,
+      "summary": "Head care: see each head's tool changes and hours and keep track of cleaning (#154).",
+      "changes": [
+        "Head care: see each head's tool changes and hours and keep track of cleaning (#154)"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
+      "version": "0.20.64",
+      "date": "2026-12-10",
+      "name": "Measure the bed mesh, keep it with its date and compare it with the last one...",
+      "published": true,
+      "summary": "Measure the bed mesh, keep it with its date and compare it with the last one (#153).",
+      "changes": [
+        "Measure the bed mesh, keep it with its date and compare it with the last one (#153)"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
+      "version": "0.20.63",
+      "date": "2026-12-10",
+      "name": "Keep every version of the parts the assistant makes, and let it set up the...",
+      "published": true,
+      "summary": "Keep every version of the parts the assistant makes, and let it set up the Slicer's plate for you (#152).",
+      "changes": [
+        "Keep every version of the parts the assistant makes, and let it set up the Slicer's plate for you (#152)"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
+      "version": "0.20.62",
+      "date": "2026-12-10",
+      "name": "Files shows what is on the printer: rename, delete, download and print it",
+      "published": true,
+      "summary": "Files shows what is on the printer: rename, delete, download and print it.",
+      "changes": [
+        "Files shows what is on the printer: rename, delete, download and print it"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
+      "version": "0.20.61",
+      "date": "2026-12-10",
+      "name": "Print one object at a time in an order you set, and make calibration towers...",
+      "published": true,
+      "summary": "Print one object at a time in an order you set, and make calibration towers in the Slicer (#150).",
+      "changes": [
+        "Print one object at a time in an order you set, and make calibration towers in the Slicer (#150)"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
+      "version": "0.20.60",
+      "date": "2026-12-10",
+      "name": "Touch the printer in 3D, look at any layer, and see every printer's camera...",
+      "published": true,
+      "summary": "Touch the printer in 3D, look at any layer, and see every printer's camera and spools on one wall (#149).",
+      "changes": [
+        "Touch the printer in 3D, look at any layer, and see every printer's camera and spools on one wall (#149)"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.59",
       "date": "2026-12-09",
       "name": "Read what the printer said in the console, and find its own buttons by what...",

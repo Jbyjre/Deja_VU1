@@ -3,5 +3,8 @@
   "compatibility_date": "2026-09-19",
   "assets": {
     "directory": "./frontend"
-  }
+  },
+  // Cloudflare builds every pull request branch with `wrangler preview`, which reads this block and fails at once without it.
+  // It may stay empty: the preview publishes the same frontend/ folder as the production Worker.
+  "previews": {}
 }
