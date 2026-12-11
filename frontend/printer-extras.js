@@ -252,8 +252,8 @@ window.PrinterExtras = (() => {
     }));
     host.querySelectorAll('[data-feed]').forEach(b => b.addEventListener('click', () => {
       if (!confirm(`Feed filament into ${b.dataset.feed}? The printer heats that head and pulls filament from its feeder.`)) return;
-      runCommand(b, '/api/printer/control/feed', { toolhead: b.dataset.feed }, { sending: 'Feeding…', done: `${b.dataset.feed} fed`, failed: 'Feeding refused' })
-        .then(out => { if (out && out.ok && window.Workshop && Workshop.twinFeed) Workshop.twinFeed(b.dataset.feed); });
+      // The twin shows the feed only when the printer's own filament reading changes, never because the command was sent.
+      runCommand(b, '/api/printer/control/feed', { toolhead: b.dataset.feed }, { sending: 'Feeding…', done: `${b.dataset.feed} fed`, failed: 'Feeding refused' });
     }));
     $('px-endstops').addEventListener('click', async e => {
       const b = e.currentTarget;
@@ -352,7 +352,6 @@ window.PrinterExtras = (() => {
       const params = {};
       form.querySelectorAll('input').forEach(i => { if (i.value.trim()) params[i.name] = i.value.trim(); });
       if (!askFirst(name)) return;
-      if (busy(state) && !confirm(`Run ${name} while the printer is printing?`)) return;
       runCommand(form.querySelector('[type=submit]'), '/api/printer/control/macro', { name, params },
         { sending: 'Running…', done: `${name} ran`, failed: `${name} refused` });
     });
@@ -399,7 +398,12 @@ window.PrinterExtras = (() => {
     host.querySelectorAll('[data-fetch]').forEach(b => b.addEventListener('click', async () => {
       const r = await runCommand(b, '/api/printer/files/fetch', { path: b.dataset.fetch },
         { sending: 'Copying…', done: `${b.dataset.fetch.split('/').pop()} copied to your files`, failed: 'Couldn\'t copy it' });
-      if (r.ok) { Workshop.loadFiles(); drawPrint(); }
+      if (r.ok) {
+        const wanted = b.dataset.fetch.split('/').pop(), saved = r.result && r.result.body && r.result.body.name;
+        if (saved && saved !== wanted) toast(`Your files already hold a different ${wanted}, so the printer's copy is saved as ${saved}.`, 'ok', 8000);
+        Workshop.loadFiles();
+        drawPrint();
+      }
     }));
     host.querySelectorAll('[data-print]').forEach(b => b.addEventListener('click', () => Workshop.openConfirm(b.dataset.print, b)));
     $('pp-print-file').addEventListener('change', async e => {
@@ -451,5 +455,5 @@ window.PrinterExtras = (() => {
     drawOutputs();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-  return { macroClicked, loadMacros, helpHints, macroDescription, macroTraits, groupMacros, askFirst, get printer() { return printerId; } };
+  return { macroClicked, loadMacros, helpHints, macroDescription, macroTraits, groupMacros, askFirst, meshColour, loadMesh, get printer() { return printerId; } };
 })();

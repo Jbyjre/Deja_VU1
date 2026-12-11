@@ -44,6 +44,13 @@ import notifications
 import pairing
 import plugins
 import model_inbox
+import part_versions
+import head_wear
+import calibrate_jobs
+import calibrate_view
+import control_safety
+import control_view
+import mesh_history
 import photo_studio
 import memory
 import orca_import
@@ -52,6 +59,7 @@ import readiness
 import selfcheck
 import sandbox
 import engine_installer
+import calibration
 import slicer_bridge
 import slicer_working
 import timelapse
@@ -67,7 +75,7 @@ import tester_study
 import watch_only
 import wled_bridge
 from app_part1 import (  # noqa: F401
-    PORT, _CONTROL_ACTIONS, _QUEUE_ACTIONS, _loaded_heads, _q, _restart_soon,
+    PORT, _CONTROL_ACTIONS, _QUEUE_ACTIONS, _loaded_heads, _printer_mesh, _q, _restart_soon,
 )
 
 # app.py hands these over right after it defines them (they stay there because they read settings that tests and
@@ -78,6 +86,30 @@ phone_link = None
 
 class PostRoutes:
     """Methods of DejaVuHandler (app.py), kept here by area."""
+
+    @staticmethod
+    def _calibration(verb, body):
+        """POST /api/slicer/calibration/<plan|model|result>: the Slicer's calibration tests (calibration.py). Reads and makes nothing on a printer."""
+        test_id = body.get("test")
+        params = body.get("params")
+        if verb == "result":
+            return calibration.result(test_id, params, body.get("reading"), body.get("current"))
+        try:
+            nozzle = float(body.get("nozzle") or 0.4)
+        except (TypeError, ValueError):
+            raise ValueError("The nozzle size must be a number") from None
+        if not 0.1 <= nozzle <= 1.0:
+            raise ValueError("The nozzle size must be between 0.1 and 1.0 mm")
+        known = calibration.spec_from({"test": test_id, "params": params, "known": body.get("known")})["known"]
+        plan = calibration.plan(test_id, params, nozzle, known)
+        if verb == "plan":
+            return plan
+        if verb == "model":
+            title = calibration.test(test_id)["title"]
+            entry = file_library.save(plan["model_name"], calibration.model_stl(test_id, params), origin="calibration",
+                                      note=f"{title} tower made by Deja Vu1")
+            return {"file": entry["name"], "plan": plan}
+        raise ValueError("Unknown calibration step")
 
     def _handle_api_post(self, printer_id, force_disconnected=False):
         route = self.path.split("?")[0].rstrip("/")
@@ -108,6 +140,24 @@ class PostRoutes:
             body = self._read_json_body()
             return self._send_json(color_check.calibrate(body.get("toolhead"), body.get("step") or "white"))
 
+        if route.startswith("/api/parts/"):
+            # The parts the assistant made, kept as versions (backend/part_versions.py). The records only: no library file is touched.
+            if self._module_blocked("ai_assistant"):
+                return None
+            body = self._read_json_body()
+            verb = route[len("/api/parts/"):]
+            if verb == "start":
+                return self._send_json(part_versions.start(body.get("file"), body.get("name")))
+            if verb == "use":
+                return self._send_json(part_versions.use(body.get("part"), body.get("version")))
+            if verb == "recheck":
+                return self._send_json(part_versions.recheck(body.get("part"), body.get("version")))
+            if verb == "rename":
+                return self._send_json(part_versions.rename(body.get("part"), body.get("name")))
+            if verb == "forget":
+                return self._send_json(part_versions.forget(body.get("part")))
+            return self._send_json({"error": "Unknown endpoint"}, status=404)
+
         if route.startswith("/api/assistant/"):
             if self._module_blocked("ai_assistant"):
                 return None
@@ -122,7 +172,8 @@ class PostRoutes:
                     return self._send_json(ai_assistant.forget(body.get("provider")))
                 if verb == "select":
                     return self._send_json(ai_assistant.select(body.get("provider"), body.get("model"), body.get("mode"),
-                                                               body.get("never_ask"), body.get("talk")))
+                                                               body.get("never_ask"), body.get("talk"), body.get("hints"),
+                                                               body.get("jobs")))
                 if verb == "budget":
                     return self._send_json(ai_assistant.budget(body.get("provider"), body.get("model"), body.get("price_in"),
                                                                body.get("price_out"), body.get("cap_usd"),
@@ -153,7 +204,7 @@ class PostRoutes:
                                                                body.get("value")))
                 if verb == "chat":
                     return self._send_json(ai_assistant.chat(body.get("thread"), body.get("text"), printer_id, demo,
-                                                             body.get("context"), body.get("picture")))
+                                                             body.get("context"), body.get("picture"), body.get("job")))
                 if verb == "retry":
                     return self._send_json(ai_assistant.retry(body.get("thread"), body.get("provider"), printer_id, demo))
                 if verb == "decide":
@@ -355,6 +406,55 @@ class PostRoutes:
                 fleet.sync_real_printers()
             return self._send_json({"modules": result})
 
+        if route in ("/api/printer/heads/done", "/api/printer/heads/limit"):
+            # CARE.1: records of care done to a toolhead and your own tool change limit. Records only: the printer is read, never
+            # written to, so watch-only mode allows them.
+            if self._module_blocked("maintenance"):
+                return None
+            if force_disconnected or (not connected and not self._wants_demo()):
+                return self._send_json({"connected": False, "demo": False}, status=409)
+            body = self._read_json_body()
+            demo = not mock_moonraker.is_real(printer_id)
+            if route.endswith("/limit"):
+                return self._send_json(head_wear.set_limit(printer_id, demo, body.get("limit")))
+            head_wear.mark_done(printer_id, demo, body.get("head"), body.get("task"), on=body.get("on"))
+            return self._send_json(head_wear.status(printer_id, demo))
+
+        if route == "/api/printer/safety/plate":
+            # CARE.5: which build plate the bed suggestion is for. A setting of this computer; nothing is sent to the printer.
+            if self._module_blocked("printer_control"):
+                return None
+            body = self._read_json_body()
+            return self._send_json(control_view.set_plate(body.get("plate")))
+
+        if route in ("/api/printer/calibrate/keep-offsets", "/api/printer/calibrate/forget"):
+            # CARE.3: the kept head offsets and calibration records. Records only: the printer is read, never written to, so watch-only
+            # mode allows them.
+            if self._module_blocked("printer_control"):
+                return None
+            if force_disconnected or (not connected and not self._wants_demo()):
+                return self._send_json({"connected": False, "demo": False}, status=409)
+            body = self._read_json_body()
+            if route.endswith("/forget"):
+                return self._send_json(calibrate_view.forget(body.get("kind"), body.get("id")))
+            return self._send_json(calibrate_view.keep_offsets())
+
+        if route in ("/api/printer/mesh/keep", "/api/printer/mesh/forget"):
+            # CARE.2: the kept bed meshes. Records only: the printer is read, never written to, so watch-only mode allows it.
+            if self._module_blocked("printer_control"):
+                return None
+            if force_disconnected or (not connected and not self._wants_demo()):
+                return self._send_json({"connected": False, "demo": False}, status=409)
+            body = self._read_json_body()
+            demo = not mock_moonraker.is_real(printer_id)
+            if route.endswith("/forget"):
+                return self._send_json(mesh_history.forget(printer_id, body.get("id"), demo))
+            mesh, why = _printer_mesh()
+            if mesh is None:
+                raise ValueError(why or "The printer has no bed mesh loaded to keep")
+            done = mesh_history.keep(printer_id, mesh, "kept", demo=demo, bed_c=(mock_moonraker.get_printer_state() or {}).get("bed_temperature"))
+            return self._send_json({"new": done["new"], "id": done["entry"]["id"]})
+
         if route in _CONTROL_ACTIONS or route in _QUEUE_ACTIONS:
             is_control = route in _CONTROL_ACTIONS
             if self._module_blocked("printer_control" if is_control else "print_queue"):
@@ -377,9 +477,17 @@ class PostRoutes:
                     self._note_refused(403, "settings_command")
                     return self._send_json({"error": f"{why}. Send this from the computer Deja Vu1 runs on.",
                                             "this_computer_only": True}, status=403)
+            if is_control:
+                # CARE.3: while a heater tuning or a vibration run is going, only Halt and the firmware restart are taken.
+                calibrate_jobs.refuse_control(route, printer_id)
             started = time.perf_counter()
             action = _CONTROL_ACTIONS[route] if is_control else _QUEUE_ACTIONS[route]
-            result = action(body)
+            if is_control:
+                # CARE.5: one move, home, extrusion, head change, feed or macro at a time on a printer. Settings and stops pass.
+                with control_safety.one_motion_at_a_time(printer_id, route):
+                    result = action(body)
+            else:
+                result = action(body)
             # Re-read the printer straight away rather than waiting for the
             # next 250 ms tick, and wake every live connection with it.
             fresh = live_feed.refresh(printer_id)
@@ -453,6 +561,8 @@ class PostRoutes:
                 return None
             name = _q(query, "name")
             file_library.clean_name(name)          # refuse bad names before reading the body
+            if _q(query, "keep", "") == "1":
+                name = file_library.free_name(name)      # a page that must never replace a library file (the Parts card) asks for a free name
             return self._send_json(file_library.save(name, self._read_raw_body(), origin="upload"))
 
         if route.startswith("/api/files/"):
@@ -519,6 +629,8 @@ class PostRoutes:
                 return self._send_json(engine_installer.install(allow_unverified=bool(body.get("allow_unverified"))), status=202)
             if verb == "engine/cancel":
                 return self._send_json(engine_installer.cancel())
+            if verb.startswith("calibration/"):
+                return self._send_json(self._calibration(verb[len("calibration/"):], body))
             if verb == "working":
                 return self._send_json(slicer_working.set_working(body))
             if verb == "working/sync-heads":
@@ -546,6 +658,7 @@ class PostRoutes:
                                                 "demo": False}, status=409)
                     queue_to = printer_id
                 job = slicer_bridge.start_job(body.get("name"), body.get("profile"), queue_to,
+                                              calibration_body=body.get("calibration"),
                                               on_done=lambda j: live_feed.publish_event({
                                                   "type": "slicer", "job": {k: j.get(k) for k in (
                                                       "id", "model", "status", "step", "error", "queued")}}))
@@ -700,6 +813,15 @@ class PostRoutes:
                 return None
             body = self._read_json_body()
             return self._send_json(mock_moonraker.fetch_printer_file(body.get("path")))
+
+        if route in ("/api/printer/files/rename", "/api/printer/files/delete"):
+            # Changing what the real printer holds: the printer's own refusals (the file it is running) come back in words.
+            if self._module_blocked("printer_control"):
+                return None
+            body = self._read_json_body()
+            if route.endswith("/rename"):
+                return self._send_json(mock_moonraker.rename_printer_file(body.get("path"), body.get("name")))
+            return self._send_json(mock_moonraker.delete_printer_files(body.get("paths")))
 
         if route == "/api/camera/webrtc":
             # One WebRTC signalling message to the printer's own camera (webrtc_relay.py).

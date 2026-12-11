@@ -84,11 +84,18 @@ from moonraker_client_part1 import (  # noqa: F401  (split out 19 November 2026;
     STATUS_CHECK, VERBOSE, WS_MAX_MESSAGE, WebSocketClient, _BASE_OBJECTS, _CHAMBER_RE, _EXTRA_FAN_TYPES,
     _EXTRUDER_FIELDS, _HEX6, _LED_TYPES, _PRINT_STATES, _RUNOUT_TYPES, _TOOL_RE, _at, _grams_used, _hex, _iso,
     _num, _obj, _pretty, _short, _slept_between, _split, _str, _summary, clean_error, device_name_from,
-    exclude_refusal, extras_from, extruder_for, filament_from_metadata, live_or_commanded, mm_to_grams, multipart,
-    packages_from_update_status, placeholder_state, plate_objects, print_sync, refused_words, toolhead_for,
+    exclude_refusal, extras_from, extruder_for, filament_from_metadata, heads_named, live_or_commanded, mm_to_grams,
+    multipart, packages_from_update_status, placeholder_state, plate_objects, print_sync, refused_words, toolhead_for,
     translate_history_job, tuning_from,
 )
 from moonraker_client_part2 import _count, _toolheads, job_from_metadata, translate_state  # noqa: F401  (split out)
+
+# Notifications moonraker_announce.py keeps (see printer_announcements.py for what each carries).
+ANNOUNCED = ("notify_update_refreshed", "notify_update_response", "notify_cpu_throttled", "notify_announcement_update",
+             "notify_announcement_dismissed", "notify_power_changed")
+from moonraker_announce import PrinterAnnouncements
+from moonraker_calibrate import PrinterCalibrate
+from moonraker_files import PrinterFiles
 
 
 # ---------------------------------------------------------------------------
@@ -112,7 +119,7 @@ from moonraker_client_part2 import _count, _toolheads, job_from_metadata, transl
 # ---------------------------------------------------------------------------
 
 
-class MoonrakerPrinter:
+class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
     """
     Everything the dashboard knows about one real printer, kept current by
     a background connection, with the same methods mock_moonraker.py calls
@@ -133,6 +140,8 @@ class MoonrakerPrinter:
         self.api_key = api_key or None
         self.on_change = on_change or (lambda printer_id: None)
         self.console = deque(maxlen=100)
+        self._taps = []                # listeners that collect the replies to a long command (moonraker_calibrate.py)
+        self._calib_facts = None       # the few configuration facts the calibration card uses, read once per connection
 
         self._status = {}              # the merged subscription
         self._objects = []             # what printer.objects.list said
@@ -154,6 +163,8 @@ class MoonrakerPrinter:
         self._standing = []            # the U1's list of problems that stay until cleared (as its Moonraker sends it)
         self._notified = deque(maxlen=40)   # problems the U1 raised lately, each as the printer sent it
         self.messages = deque(maxlen=80)    # what the printer said that matters: problems, errors, shutdown reasons
+        self._notice_seen = {}              # what was already announced to the browser, by kind (moonraker_announce.py)
+        self._notices_out = []              # announcements the browser has not been told about yet
         self._job = None
         self._finished_job = None
         self._finished_n = 0
@@ -524,6 +535,7 @@ class MoonrakerPrinter:
                             "config_accel": _num(_obj(full, "toolhead").get("max_accel"))}
             self._subscription = subscription
             self._macro_info = None    # read again from the printer's config after each reconnect
+            self._calib_facts = None
             self._last_status_at = self._last_data_at = time.monotonic()
             self._reading_directly = False
             self._klippy_state = None if state == "ready" else state
@@ -538,6 +550,7 @@ class MoonrakerPrinter:
             self._last_error = None
         self._note("subscribed", {"objects": sorted(subscription), "klippy_state": state})
         self._read_standing(objects)
+        self._read_updates()
         self._history_dirty.set()
         self.on_change(self.id)
         return True
@@ -659,12 +672,15 @@ class MoonrakerPrinter:
             self._history_dirty.set()
         elif method in ("notify_exception_notification", "notify_exception_status"):
             self._exception_report(method, params)
+        elif method in ANNOUNCED:
+            self._announce(method, params)
         elif method == "notify_gcode_response":
             line = params[0] if isinstance(params, list) and params else params
             with self.lock:
                 self.console.append({"time": datetime.now().isoformat(timespec="seconds"),
                                      "kind": "response", "detail": str(line)[:300]})
                 self._keep_message("response", line)
+            self._feed_taps(line)
 
     def _read_standing(self, objects):
         """
@@ -770,6 +786,7 @@ class MoonrakerPrinter:
             "filament_color_name": colour or "Unknown",
             "filament_color_hex": colour or "#888888",
             "toolheads_used": sorted({r["toolhead"] for r in required if r.get("toolhead")}) or ["T0"],
+            "toolheads_known": bool(job.get("toolheads_named")) and any(r.get("toolhead") for r in required),
             "source": "moonraker",
         }
 
@@ -942,11 +959,18 @@ class MoonrakerPrinter:
         The file itself, as the printer holds it (Moonraker's file download,
         GET /server/files/gcodes/<name>; docs/external_api/file_manager.md).
         """
+        return self.http.request("GET", self._gcode_path(filename), raw=True, timeout=120.0, max_bytes=max_bytes)
+
+    @staticmethod
+    def _gcode_path(filename):
         name = str(filename or "").strip().lstrip("/")
         if not name or ".." in name.split("/"):
             raise ValueError("Choose a file on the printer")
-        return self.http.request("GET", "/server/files/gcodes/" + quote(name), raw=True,
-                                 timeout=120.0, max_bytes=max_bytes)
+        return "/server/files/gcodes/" + quote(name)
+
+    def stream_gcode(self, filename):
+        """The same file, passed on as it arrives (a context manager giving (status, headers, chunks), see HttpTransport.stream): a file of any size is read without holding it."""
+        return self.http.stream(self._gcode_path(filename))
 
     def _load_history(self):
         jobs, start = [], 0
@@ -1017,6 +1041,8 @@ class MoonrakerPrinter:
     def extra(self, kind):
         """What the Printer page reads on request (printer_extras.py): straight from Moonraker each time."""
         self._require_link()
+        if kind == "calibration":
+            return self.calibration_reading()
         if kind == "temperatures":
             try:
                 store = self.http.request("GET", "/server/temperature_store", query={"include_monitors": "false"},
@@ -1031,7 +1057,8 @@ class MoonrakerPrinter:
             return {"endstops": printer_extras.endstops_from(
                 self.http.request("GET", "/printer/query_endstops/status"))}
         if kind == "help":
-            return {"commands": printer_extras.help_from(self.http.request("GET", "/printer/gcode/help"))}
+            listed = self.http.request("GET", "/printer/gcode/help")
+            return {"commands": printer_extras.help_from(listed), "names": printer_extras.help_names(listed)}
         if kind == "mesh":
             with self.lock:
                 has_mesh = bool(self._extras.get("bed_mesh"))
@@ -1285,6 +1312,37 @@ class MoonrakerPrinter:
             raise ValueError("The printer did not confirm the requested colour and material. Check its screen; some firmware or tagged spools refuse changes")
         return {"toolhead": toolhead, "color_hex": colour, "material": material, "verified": True}
 
+    def set_head_map(self, body):
+        """Send which head prints which file colour for the next print, then read the table back.
+
+        The printer takes one slot per command and only while idle; it clears the table itself when a print
+        ends. A slot that fails part way would leave two colours on one head, so the earlier table is
+        put back before the error is raised.
+        """
+        import head_map
+        state = self._fresh_state()
+        why = head_map.refusal(state)
+        if why:
+            raise ValueError(why)
+        was = head_map.current(state)
+        wanted = head_map.target(body, was)
+        done = []
+        try:
+            for slot, head in head_map.changes(was, wanted):
+                self._gcode(f"SET_PRINT_EXTRUDER_MAP CONFIG_EXTRUDER={slot} MAP_EXTRUDER={head}")
+                done.append(slot)
+        except Exception as error:
+            for slot in done:
+                try:
+                    self._gcode(f"SET_PRINT_EXTRUDER_MAP CONFIG_EXTRUDER={slot} MAP_EXTRUDER={was[slot]}")
+                except Exception:       # nosec B110 - the printer is not answering; the read-back below says what it holds
+                    pass
+            raise ValueError(f"The printer did not accept the head change ({error}). The heads are as they were") from error
+        updated = self._await(lambda s: head_map.current(s) == wanted, 3)
+        if head_map.current(updated) != wanted:
+            raise ValueError("The printer did not confirm the head change. Check its screen before you print")
+        return head_map.result(wanted, was)
+
     def set_target_temperature(self, toolhead, target):
         heater = self._toolhead_name(toolhead)
         # SET_HEATER_TEMPERATURE names the physical heater; on a U1, "M104 T1"
@@ -1334,7 +1392,7 @@ class MoonrakerPrinter:
     def tune(self, action, script, timeout=None):
         """A hands-on command checked by printer_control: run it, then report the fresh state."""
         state = self._fresh_state()
-        if action in ("jog", "move", "motors_off", "bed_mesh", "tool", "mesh_profile", "feed") \
+        if action in ("jog", "move", "motors_off", "bed_mesh", "tool", "mesh_profile", "feed", "shaper_calibrate") \
                 and state["state"] in ("printing", "paused"):
             raise ValueError("Not while a print is running or paused - it would move the head through the print")
         self._gcode(script, timeout=timeout or GCODE_TIMEOUT)

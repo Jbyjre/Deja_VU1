@@ -336,3 +336,7 @@ html.has-shell .wrap label:has(> input[type="checkbox"], > input[type="radio"]) 
 html.has-shell:has(#handoff:not([hidden])) .wrap > .tab-panel { scroll-padding-bottom: 150px; }
 html.has-shell:has(#handoff:not([hidden])) .wrap > .tab-panel:not(#tab-control):not(#tab-overview)::after { height: 140px; }
 html.has-shell:has(#handoff:not([hidden])) .ovd { padding-bottom: 150px; }
+
+/* A head whose care is due says so in the tag (CARE.1): the words carry the meaning, the dot is only a cue. */
+.t3-tag .t3-care { font: normal 600 11.5px var(--font-sans); opacity: 1; }
+.t3-tag .t3-care::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; background: var(--warn-text, #b26a00); vertical-align: 1px; }

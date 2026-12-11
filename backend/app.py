@@ -65,6 +65,8 @@ API endpoints
   GET  /api/assistant                 the AI assistant: providers, which is connected, mode, limits (never a key)
   GET  /api/assistant/thread          one conversation: messages, busy, the step waiting for a yes
   GET  /api/assistant/chats           saved conversations, newest first (kept on this computer)
+  GET  /api/parts                     the parts the assistant made: versions, size, weight if solid, closed or not
+  POST /api/parts/start|use|recheck|rename|forget   start a part from a library model, go back to a version, measure again, rename, forget the record
   POST /api/assistant/key|forget      save or forget a provider's key (kept by the system keyring where there is one)
   POST /api/assistant/models|test|select   list a provider's models, check the connection, choose the AI in use,
                                      a model, the mode and the steps that never ask
@@ -111,6 +113,7 @@ API endpoints
 
   GET  /api/print/confirm?file=...   the Confirm Print summary (gate)
   GET  /api/print/preview            the running print's visible walls per toolhead (3D twin); ?file= names a sample on a simulated printer
+  GET  /api/print/colours?file=...    the colours a file prints, by layer, and the pauses it asks for
   GET  /api/insights                 findings from the printer's own print history
   GET  /api/app/memory               safety copies of the dashboard's records; repairs made
   POST /api/app/memory/snapshot      make a safety copy now
@@ -141,7 +144,7 @@ API endpoints
   GET  /api/files/raw?name=          the file itself (3D viewer, download)
   GET  /api/files/lines?name=&offset=&limit=&q=
   GET  /api/files/analysis?name=     G-code analysis + toolpath
-  POST /api/files/upload?name=       raw file bytes as the request body
+  POST /api/files/upload?name=       raw file bytes as the request body (&keep=1: never replaces a file, picks name-2.stl instead)
   POST /api/files/samples            add the sample files
   POST /api/files/delete             {"name"}
   POST /api/files/edit               {"name", "edits": [...]}

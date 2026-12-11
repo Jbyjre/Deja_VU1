@@ -1,0 +1,48 @@
+/* twin-layers.css: the layer slider on the twin (TWIN.2; frontend/twin-layers.js). A small glass strip (tier 3: a control floating over the
+ * picture) above the twin's one quiet line. It is a plain range input with its own words beside it, so the keyboard, touch and a screen
+ * reader work as they do for any slider. Loaded after twin-touch.css, before glass.css. */
+
+html.has-shell .cp-stage > #twin-card > .twin-layers {
+  position: absolute; z-index: 3; left: 50%; bottom: 84px; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 12px; margin: 0; padding: 6px 14px 6px 10px;
+  width: min(560px, calc(100vw - 740px)); min-width: 300px; box-sizing: border-box;
+  border: 0; border-radius: 999px; color: var(--text);
+  background: color-mix(in oklch, var(--m-tint-solid) 58%, transparent);
+  box-shadow: var(--g-sh-3), inset 0 0 0 1px var(--g-line, color-mix(in oklch, var(--text) 14%, transparent));
+  -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
+}
+html.has-shell .cp-stage > #twin-card > .twin-layers[hidden] { display: none; }
+html.has-shell .cockpit.has-sheet .cp-stage > #twin-card > .twin-layers { display: none; }
+@media (max-width: 1100px) { html.has-shell .cp-stage > #twin-card > .twin-layers { width: calc(100vw - 32px); min-width: 0; bottom: 80px; } }
+
+/* On a phone the twin is a rounded picture at the top of the page: the strip sits along its foot. */
+@media (max-width: 720px) {
+  html.has-shell .cp-stage > #twin-card > .twin-layers { width: calc(100% - 16px); bottom: 38px; flex-wrap: wrap; border-radius: 16px; padding: 6px 10px; gap: 4px 10px; }
+  .twin-layers .tl-say { flex: 1 1 100%; order: 3; }
+}
+
+.twin-layers #tl-live[hidden] { display: none; }
+.twin-layers #tl-live { flex: 0 0 auto; border-radius: 999px; }
+.twin-layers .tl-track { position: relative; flex: 1 1 140px; min-width: 100px; display: flex; align-items: center; }
+.twin-layers .tl-track input[type="range"] { flex: 1 1 auto; width: 100%; min-width: 0; }
+/* A mark for each change of colour: a short line across the track (never the only sign: the words beside it say the layer and the colour). */
+.twin-layers .tl-marks { position: absolute; inset: 0; pointer-events: none; }
+.twin-layers .tl-marks i { position: absolute; top: 3px; bottom: 3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--text-dim); opacity: .75; }
+.twin-layers input[type="range"] { flex: 1 1 140px; min-width: 100px; height: 24px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.twin-layers .tl-say { flex: 0 1 auto; font: 550 11.5px/1.35 var(--font-mono); color: var(--text-dim); text-wrap: balance; }
+.twin-layers.is-viewing .tl-say { color: var(--text); }
+.twin-layers input[type="range"]:focus-visible, .twin-layers #tl-live:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
+
+/* Workbench and Control room: a flat solid strip with one hairline */
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui).has-shell .cp-stage > #twin-card > .twin-layers {
+  background: var(--paper-solid, var(--wb-raised)); border-radius: var(--wb-r); -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: inset 0 0 0 1px var(--hair-strong, var(--hair));
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  html.has-shell .cp-stage > #twin-card > .twin-layers { background: var(--paper-solid, var(--wb-raised, #fff)); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-contrast: more) {
+  html.has-shell .cp-stage > #twin-card > .twin-layers { box-shadow: inset 0 0 0 2px var(--text); }
+  .twin-layers .tl-say { color: var(--text); }
+}

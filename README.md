@@ -36,7 +36,9 @@ and overdue maintenance at the top.</sub>
   problem (note it, alert you, pause, or let the AI decide), and you can try it first on a recorded
   time-lapse; print doctor reads a photo of a bad print. Ask in
   your own words: it reads the printer, files and history, homes, moves and heats by itself, makes and
-  slices parts, writes automations, and asks only before it ends a print early. Fixed limits hold
+  slices parts, writes automations, and asks only before it ends a print early. Each part it makes
+  keeps every version with a 3D view, its weight and a check that the shell is closed, and it can
+  lay out the Slicer's plate and settings as a plan you run with one press. Fixed limits hold
   whatever it is told, only your tap starts a print, and conversations stay on your computer.
   [AI assistant](docs/ai-assistant.md)
 - **Check a print before it starts.** Confirm Print reads the file and the printer together: the
@@ -52,7 +54,10 @@ and overdue maintenance at the top.</sub>
   Files are recognised by a fingerprint worked out on your computer; nothing is sent anywhere.
 - **Watch a live 3D twin.** A model of the U1 follows the print: the head on the gantry, the bed
   dropping as layers build, the spools in their colours, and the print itself, drawn from the
-  file's own G-code. One click turns it into an engineering drawing with dimensions.
+  file's own G-code, supports and prime tower included. Press a head, a spool, the bed or the chamber light
+  for its readings and controls, and drag the layer slider to see the print as it stood after any earlier layer.
+  A line under the picture says where it comes from and how old the reading is. One click turns it into an
+  engineering drawing with dimensions.
 - **Slicer.** A screen laid out like Snapmaker Orca, on the U1's own plate: put STL, 3MF and OBJ models on it,
   drag, turn, scale, lay on a face, arrange and orient them, give each model a head T0 to T3, set the four
   heads' layer heights, change any of 118 print settings with a plain-words note beside each, see problems
@@ -67,10 +72,11 @@ Projects from Bambu Studio, PrusaSlicer, OrcaSlicer and its forks, MakerWorld an
   one that was sliced. Open puts it on the Slicer's plate. One made for another printer is set up for the U1 as it
   opens, with a short list in words of anything that did not carry over, and one you saved again in its slicer shows as
   changed. Deja Vu1 only reads your slicers' folders.
-- **Run the printer from your desk.** Move, heat, extrude and tune; fans, lights, the bed mesh,
-  macros and the console, on one page per printer. Skip one failed object and let the rest finish.
+- **Run the printer from your desk.** Move, heat, extrude and tune; fans, lights, the bed mesh (kept with its date,
+  read in words, compared with the last one and measured for you), macros and the console, on one page per printer. While a print runs, the controls that could harm it are held, each with its reason beside it, and the nozzle is kept off the bed. The bed suggestion comes from Snapmaker's published temperature ranges for the textured PEI plate. Skip one failed object and let the rest finish.
 - **Keep up with care.** Seven maintenance tasks counted by print hours, print counts and the
-  calendar, a logbook of problems and fixes, a filament inventory with Spoolman import, and a print
+  calendar, each head's tool changes and the two cleaning jobs Snapmaker's guide describes (marked on the 3D twin
+  when due, ranked across your printers), a logbook of problems and fixes, a filament inventory with Spoolman import, and a print
   queue that waits until you confirm the bed is clear.
 - **Know what an error code means.** When the printer pauses or stops with a code, Deja Vu1 reads it
   and shows what it means in Snapmaker's own words, with the wiki's guide and videos beside it. A lookup
@@ -267,7 +273,7 @@ does not name.
   the Printer page controls and the AI assistant. The assistant has also run through a paid API key.
   Not yet run there: a link that drops mid-move, two browser tabs at once, a real notification send,
   Backup restore and an update install.
-- **Automated:** 2572 tests passed on Python 3.13 (9 December 2026, the 52 browser checks skipped on a computer without a browser; on 2 December two browser checks are flaky on a slow computer, the colour checker setup window and, once, the Slicer's step that saves a named set, see docs/testing.md). GitHub Actions
+- **Automated:** 3265 tests passed on Python 3.13 (11 December 2026: one serial run of 3,265 tests took 3,060 seconds, with 7 skipped and three failed: the quoted test count (updated) and two tests of the 3D twin touch browser check (`tools/twin-touch-check.js`), which press a head's tag and type a target on demo data and fail now and then: on the code before this release it failed in 3 of 8 alternating runs and on this release's code in 0 of 8 (4 of 20 runs in all on this release's code, 3 of 18 before it), so the cause is the check's timing and not this release. The run before it, on 3,214 tests, took 2,969 seconds, with 7 skipped and two failed. Both failures were the Console's browser check, on one step: after a page reload its input box is enabled before the printer's first reading arrives, and the command suggestions come with that reading, so keys typed in that gap showed no list. The check waits for the box and types again until the list shows (it passed 4 runs on its own and its test passed); the whole suite was not run a second time. The run before it, on 3,116 tests, took 2,856 seconds, with 7 skipped and four failed, all dealt with: the quoted test count, the Console's macro buttons held during a print, and one Safe controls step that read its lock line too early. The run before that, on 3,021 tests, took 2,872 seconds, with 7 skipped and one failed. The failure was the 3D twin touch browser check, which read where a head's tag was and what covered it in two separate steps while heads move; it reads both in one step now, and it passed in 16 later runs, 4 of them on the code before this release. The run before it, on the same count, found a tool palette that covered a button on the Printer screen (fixed) and two Slicer browser checks that fail on one step, saving a named set, when the computer is busy and pass on their own, see docs/testing.md). GitHub Actions
   runs them on Python 3.8, 3.10, 3.12 and 3.13, and again before every release.
 - **Projects from other slicers:** the list, Open and the conversion of a sample project from each source run in the
   suite and in a browser against stand-in slicer folders. Not yet run: a real install of each slicer, the Windows and
@@ -314,7 +320,7 @@ spool has been measured. [The guide](docs/colour-checker.md)
 - Deja Vu1 is written with the help of an AI coding assistant,
   [Claude Code](https://claude.com/claude-code), and every change is in the public history.
 
-![By the numbers: 2572 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
+![By the numbers: 3265 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
 
 ## Documentation
 

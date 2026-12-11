@@ -6,7 +6,7 @@
  * dockX, downloadDrawing, drawDims, ease, empty, enc, findPrinters, fmtHours, frame, headSolid, hull, hullOf,
  * isLive, live, loadRegistry, markView, money, pathOf, printerName, prismSolid, projector, qs, qsa,
  * refreshAttentionQueues, renderAttention, renderChip, renderChips, renderPick, renderSync, ringSVG, setPath,
- * showTest, since, smooth, sortEdges, springStep, syncTwinPrint, tintRoom, tween, twin, twinFeed, twinFx,
+ * showTest, since, smooth, sortEdges, springStep, syncTwinPrint, tintRoom, tween, twin, twinAnchor, twinFx, twinPickAt,
  * twinMoveTo, wsState
  */
 'use strict';
@@ -446,7 +446,7 @@ const twin = {
       const d = { case: 'closed', print: true, rest: true, tags: true, spin: false, sound: false };
       try { const o = JSON.parse(localStorage.getItem('dejavu1.twin-view') || '{}'); return { ...d, ...(o && typeof o === 'object' ? o : {}) }; } catch (e) { return d; }
     })(),
-    printKey: null, printNote: null, printTries: 0, printRetry: 0,
+    printKey: null, printNote: null, printTries: 0, printRetry: 0, layers: 'none', layersWhy: '', layersSimplified: false, lastLiveAt: 0,
     // How well the head's place is known: exact (homed), last (drawn where it was last seen), unknown.
     posKind: 'exact', seen: null,
   };
@@ -477,11 +477,11 @@ function applyTwinOptions() {
     if (twin.model) { twin.model.setCaseMode(o.case); twin.model.setOptions({ print: o.print, rest: o.rest, tags: o.tags, spin: o.spin, sound: o.sound }); }
   }
 
-  /* Feed pressed and accepted on a head: its filament starts moving in the tube and its spool turns. */
+  /* What is moving on the twin now (for the card's note and for tests). The twin moves only from the printer's readings. */
 function twinFx() { return twin.model && twin.model.fxInfo ? twin.model.fxInfo() : null; }
-function twinFeed(head) {
-    if (twin.model && twin.model.feed) twin.model.feed(head, 'load');
-  }
+/* What a press at a point of the picture would pick (the browser checks find each part this way, then press it with a real pointer). */
+function twinPickAt(x, y) { return twin.model && twin.model.pickAt ? twin.model.pickAt(x, y) : null; }
+function twinAnchor(id) { return twin.model && twin.model.anchorOf ? twin.model.anchorOf(id) : null; }
 
   /* The print on the plate, from its own G-code (backend/print_preview.py),
    * fetched once per printer and file. Without it the twin falls back to the
@@ -492,8 +492,9 @@ async function syncTwinPrint(state) {
     if (key === twin.printKey) return;
     twin.printKey = key;
     clearTimeout(twin.printRetry);
-    if (!key) { twin.printNote = null; twin.printTries = 0; if (twin.model) twin.model.setPrint(null); return; }
+    if (!key) { twin.printNote = null; twin.printTries = 0; twin.layers = 'none'; twin.layersWhy = ''; twin.layersSimplified = false; if (twin.model) twin.model.setPrint(null); return; }
     twin.printNote = { text: 'Reading the file’s layers from the printer…', kind: 'ok' };
+    twin.layers = 'loading'; twin.layersWhy = ''; twin.layersSimplified = false;
     // A read that failed may work in a moment (the printer was busy, or still reading a big file):
     // ask again after 5 s, then a little longer each time, never more than a minute apart.
     const retry = secs => {
@@ -506,15 +507,20 @@ async function syncTwinPrint(state) {
       if (twin.printKey !== key || !twin.model) return;
       const ok = data && data.file === state.current_file && data.layers;
       twin.model.setPrint(ok ? data : null);
-      if (ok) { twin.printNote = data.note ? { text: data.note, kind: 'warn' } : null; twin.printTries = 0; }
+      if (ok) { twin.printNote = data.note ? { text: data.note, kind: 'warn' } : null; twin.printTries = 0; twin.layers = data.note || data.source === 'library' ? 'copy' : 'file'; twin.layersWhy = ''; twin.layersSimplified = data.simplified === true; }
       else {
         const why = String((data && (data.reason || data.error)) || 'the printer has not sent it yet').replace(/[.\s]+$/, '');
         twin.printNote = { text: `Showing the objects’ outlines, not the print itself: ${why}.${data && data.retry_s ? ' Trying again.' : ''}`, kind: 'warn' };
-        if (data && data.retry_s) retry(data.retry_s);
+        twin.layers = data && data.retry_s ? 'loading' : 'outline'; twin.layersWhy = why;
+        if (data && data.retry_s) {
+          if (data.reading) twin.printTries = 0;      // a big file is read in the background: ask at a steady pace while it advances
+          retry(data.retry_s);
+        }
       }
     } catch (e) {
       if (twin.printKey !== key) return;
       twin.printNote = { text: 'Showing the objects’ outlines, not the print itself: the file’s layers could not be loaded. Trying again.', kind: 'warn' };
+      twin.layers = 'outline'; twin.layersWhy = 'the file’s layers could not be loaded';
       retry(5);
     }
   }
@@ -556,31 +562,22 @@ function downloadDrawing() {
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
 
-  /* One line under the twin: is it in step with the printer? Updated twice a second. */
+  /* One quiet line under the twin: where what it draws comes from, and how old the reading is (twin-sure.js says it). Updated twice a second. */
 function renderSync(sync) {
-    const el = $('twin-sync'), note = twin.printNote;
-    if (!el || (performance.now() - (twin.syncAt || 0) < 500 && !!(sync || note) === !el.hidden)) return;
-    twin.syncAt = performance.now();
-    el.hidden = !(sync || note);
-    if (!sync) {
-      // Not following a file: say why the print isn't drawn from its layers (loading, or the reason it can't be).
-      if (note) {
-        el.dataset.kind = note.kind;
-        const t = $('twin-sync-text');
-        if (t.textContent !== note.text) t.textContent = note.text;
-      }
-      return;
-    }
-    const clock = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
-    const where = `${clock(sync.play)} of ${clock(sync.total)} into the file`;
-    let kind = 'ok', text;
-    if (sync.offPath) { kind = 'warn'; text = 'A move outside the file (a tool change, a purge or a park): showing where the nozzle is now'; }
-    else if (sync.paused) { kind = 'warn'; text = `Paused ${where}`; }
-    else if (sync.live) text = `In step with the printer, ${where}${sync.error_mm != null ? ` (within ${sync.error_mm < 0.1 ? '0.1' : sync.error_mm.toFixed(1)} mm)` : ''}`;
-    else text = `Following the file from where the printer is reading, ${where}`;
-    el.dataset.kind = kind;
+    const el = $('twin-sync'), st = twin.state;
+    if (!el) return;
+    const now = performance.now();
+    const sure = st && typeof TwinSure !== 'undefined' ? TwinSure.say(st, {
+      follow: sync || null, posKind: twin.posKind, layers: twin.layers, layersWhy: twin.layersWhy, simplified: twin.layersSimplified,
+      quietFor: twin.lastLiveAt ? (now - twin.lastLiveAt) / 1000 : undefined,
+    }) : null;
+    if (now - (twin.syncAt || 0) < 500 && !!sure === !el.hidden) return;
+    twin.syncAt = now;
+    el.hidden = !sure;
+    if (!sure) return;
+    el.dataset.kind = sure.kind;
     const t = $('twin-sync-text');
-    if (t.textContent !== text) t.textContent = text;
+    if (t.textContent !== sure.text) t.textContent = sure.text;
   }
 
   /* ---- solids, in printer millimetres (X right, Y back, Z up) ----------
@@ -745,13 +742,16 @@ function renderChips() {
     const heads = Object.entries(st.toolheads || {});
     setHTML($('wf-picks'), heads.map(([n, d]) => `<button type="button" class="wf-pick${pick === `head:${n}` ? ' is-on' : ''}${d.status === 'error' ? ' is-fault' : ''}"
       data-pick="head:${esc(n)}" aria-pressed="${pick === `head:${n}`}"><i style="background:${esc(d.filament_color_hex || '#ffffff')}"></i>${esc(n)}</button>`).join('') +
-      `<button type="button" class="wf-pick${pick === 'bed' ? ' is-on' : ''}" data-pick="bed" aria-pressed="${pick === 'bed'}">Bed</button>`);
+      `<button type="button" class="wf-pick${pick === 'bed' ? ' is-on' : ''}" data-pick="bed" aria-pressed="${pick === 'bed'}">Bed</button>` +
+      (typeof st.chamber_temperature === 'number' ? `<button type="button" class="wf-pick${pick === 'chamber' ? ' is-on' : ''}" data-pick="chamber" aria-pressed="${pick === 'chamber'}">Chamber</button>` : ''));
     renderPick();
   }
 
 function renderPick() {
     const box = $('wf-detail'), st = twin.state;
     if (!box || !st) return;
+    // With the 3D picture a touched part opens its own card on it (twin-touch.js); this box is for the line drawing.
+    if (twin.model && typeof TwinTouch !== 'undefined') { if (!box.hidden) box.hidden = true; return; }
     const id = twin.pick || '';
     let html = '';
     const row = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
@@ -805,5 +805,5 @@ function renderPick() {
     boxSolid, demoNeeded, dockX, downloadDrawing, drawDims, empty, enc, findPrinters, fmtHours, headSolid, hullOf,
     isLive, live, loadRegistry, markView, money, pathOf, printerName, prismSolid, projector, qs, qsa,
     renderAttention, renderChip, renderChips, renderPick, renderSync, ringSVG, setPath, showTest, since, smooth,
-    sortEdges, syncTwinPrint, tintRoom, tween, twin, twinFeed, twinFx, wsState };
+    sortEdges, syncTwinPrint, tintRoom, tween, twin, twinAnchor, twinFx, twinPickAt, wsState };
 })();

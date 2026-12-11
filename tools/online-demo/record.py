@@ -23,6 +23,7 @@ Re-run it when the screens or the routes change; the tests check that every
 GET route the server has is in the recording.
 """
 
+import datetime
 import json
 import os
 import shutil
@@ -44,7 +45,7 @@ LARGE = 150_000        # answers bigger than this (bytes of JSON) get their own 
 # recorded as a timeline, files and thumbnails as files, and the rest are
 # streams, downloads or images the demo can't use.
 TIMELINE = {"/api/live/snapshot", "/api/live/events", "/api/fleet"}
-NOT_RECORDED = {"/api/files/raw", "/api/files/thumb", "/api/projects/thumb", "/api/files/lines", "/api/camera/stream", "/api/camera/live",
+NOT_RECORDED = {"/api/files/raw", "/api/files/thumb", "/api/projects/thumb", "/api/printer/files/thumb", "/api/printer/files/download", "/api/files/lines", "/api/camera/stream", "/api/camera/live",
                 "/api/backup", "/api/timelapse/frame", "/api/live",
                 "/api/camera/snapshot", "/api/app/info", "/api/remote", "/api/timelapse/video",
                 "/api/timelapse/printer-video", "/api/assistant/watch/picture",
@@ -66,7 +67,7 @@ NOT_RECORDED = {"/api/files/raw", "/api/files/thumb", "/api/projects/thumb", "/a
                 "/api/colorcheck/bench"}
 # Routes that need a file name, and the parameter it goes in.
 PER_FILE = {"/api/files/analysis": "name", "/api/files/plates": "name", "/api/print/confirm": "file",
-            "/api/colours/plan": "name", "/api/print/preview": "file", "/api/prints/recall": "file",
+            "/api/colours/plan": "name", "/api/print/preview": "file", "/api/print/colours": "file", "/api/prints/recall": "file",
             "/api/prints/repeat": "file"}
 EVERY_FILE = ("/api/files/plates", "/api/colours/plan", "/api/prints/recall", "/api/prints/repeat")   # models and G-code alike
 # Routes that need a print from the record: one answer for each ended G-code print in the demo history.
@@ -75,7 +76,11 @@ PER_PRINT = ("/api/prints/replay", "/api/prints/replay/layers")
 IGNORED = {"demo", "since", "v", "t", "_", "device"}
 # Routes the dashboard asks with set parameters, and each set it uses.
 VARIANTS = {"/api/fleet/history": [{"days": 7, "bucket": "day"}, {"days": 30, "bucket": "day"},
-                                   {"days": 90, "bucket": "week"}]}
+                                   {"days": 90, "bucket": "week"}],
+            # Files > On the printer asks for the whole list; the Printer page asks without a limit.
+            "/api/printer/files": [{}, {"limit": 500}],
+            # The Bed mesh card asks for its advice for the layer height chosen on it.
+            "/api/printer/mesh/history": [{"layer": layer} for layer in ("0.08", "0.12", "0.16", "0.2", "0.24", "0.28")]}
 
 
 # The error code lookups the public demo can answer: a few searches and each code they list. The guides themselves are not
@@ -180,6 +185,60 @@ def record():
         _, files = srv.get("/api/files")
         names = [f["name"] for f in files["files"]]
         gcode = [n for n in names if n.endswith(".gcode")]
+
+        # Bed mesh: three meshes kept on each printer that is not printing, so the Bed mesh card has a history to read. Each probe of a practice
+        # printer leans a little more than the one before (printer_extras.demo_mesh), so the three differ and the card has something to compare.
+        for pid in printers:
+            _, now = srv.get("/api/printer", demo=1, printer=pid)
+            if (now or {}).get("state") in ("printing", "paused"):
+                continue
+            where = f"?demo=1&printer={pid}"
+            srv.post("/api/printer/control/mesh-profile" + where, {"action": "load", "profile": "default"})
+            srv.post("/api/printer/mesh/keep" + where, {})
+            for _ in range(2):
+                srv.post("/api/printer/control/bed-mesh" + where, {})
+                srv.post("/api/printer/mesh/keep" + where, {})
+
+        # Head care: a mix on the practice printers (done lately, due soon, overdue, nothing recorded) so the Head care sheet and the Farm desk's heads
+        # card have something to read. The dates are the recording day's, and the demo replays them as recorded.
+        today = datetime.date.today()
+        plans = {"u1-workshop": [("T0", "pogo", 130), ("T1", "steel", 95), ("T2", "pogo", 5), ("T2", "steel", 5)],
+                 "u1-studio": [("T0", "pogo", 20), ("T0", "steel", 40), ("T1", "pogo", 200)]}
+        for pid, plan in plans.items():
+            if pid not in printers:
+                continue
+            for head, task, days in plan:
+                day = (today - datetime.timedelta(days=days)).isoformat()
+                srv.post(f"/api/printer/heads/done?demo=1&printer={pid}", {"head": head, "task": task, "on": day})
+
+        # Calibrate: every idle practice printer keeps a copy of its head offsets and reads its vibration compensation; the first one also runs a
+        # heater tuning and a vibration calibration (the practice printer answers in a second or two with made-up numbers), so the card has records
+        # and a finished run to show.
+        first = True
+        for pid in printers:
+            _, now = srv.get("/api/printer", demo=1, printer=pid)
+            if (now or {}).get("state") in ("printing", "paused"):
+                continue
+            where = f"?demo=1&printer={pid}"
+            srv.post("/api/printer/calibrate/keep-offsets" + where, {})
+            if first:
+                for path, body in (("/api/printer/control/pid-tune", {"heater": "extruder", "target": 200}),
+                                   ("/api/printer/control/shaper-tune", {"clear": True})):
+                    status, _ = srv.post(path + where, body)
+                    for _ in range(120):
+                        if status != 200 or ((srv.get("/api/printer/calibrate/job", demo=1, printer=pid)[1] or {}).get("job") or {}).get("state") != "running":
+                            break
+                        time.sleep(0.5)
+                first = False
+            else:
+                srv.post("/api/printer/control/shaper-read" + where, {})
+
+        # Safe controls: the idle practice printer holds a PLA and a PETG spool, so the bed advice has two materials to read. Without a
+        # material on any head the card says it has nothing to suggest, which is true and shows nothing of the feature.
+        if "u1-garage" in printers:
+            for head, colour, material in (("T0", "#e03a3e", "PLA"), ("T1", "#2c6fd6", "PETG")):
+                srv.post("/api/printer/control/filament?demo=1&printer=u1-garage",
+                         {"toolhead": head, "color_hex": colour, "material": material})
 
         bodies, index, get = [], {}, {}
         VARIANTS.update(error_variants())

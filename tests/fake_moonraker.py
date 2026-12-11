@@ -21,6 +21,9 @@ check backend/moonraker_client.py against *that*, not against assumptions:
     - /server/files/upload: multipart, optional sha256 "checksum" checked
       after the upload (422 on mismatch), reply NOT wrapped, status 201
       (components/application.py FileUploadHandler)
+    - POST /server/files/move and DELETE /server/files/gcodes/<path>: the file a print is running or has
+      paused is refused with 403 "File currently in use"; a move REPLACES a file already at the destination
+      (components/file_manager.py _handle_file_move_copy, delete_file, _handle_operation_check)
     - the U1's /printer/print/start: a busy or not-ready printer gets a 200
       whose result is {"state": "error", "message": ...}
       (u1-moonraker components/klippy_apis.py _gcode_start_print)
@@ -91,10 +94,22 @@ class FakeMoonraker:
         self.device_name = None            # product_info.device_name (u1-moonraker machine.py); None: no endpoint
         self.gcode_errors = {}             # script prefix -> Klipper error message
         self.scripts = []                  # every gcode script received
+        self.mesh_runs = 0                 # BED_MESH_CALIBRATE commands run (each gives a slightly different mesh)
+        self.mesh_delay = 0.0              # seconds a BED_MESH_CALIBRATE takes before it answers
+        self.gcode_store = []              # Moonraker's gcode store: {"message", "time", "type": "command" | "response"}, oldest first
+        self.tune_delay = 0.0              # seconds PID_CALIBRATE and SHAPER_CALIBRATE take before they answer
+        self.mute_responses = False        # True: replies reach the store but not the WebSocket (a link that missed them)
+        self.response_lag = 0.0            # seconds the WebSocket trails the store: the first line of a command arrives at once, the rest late
+        self._said = 0                     # lines said since the last command began
+        self.pid_runs = []                 # (heater, target) of each PID_CALIBRATE
+        self.shaper_runs = 0
+        self.input_shaper = {"x": ("mzv", 54.0, 0.1), "y": ("mzv", 47.5, 0.1)}     # what a bare SET_INPUT_SHAPER reports
         self.requests = []                 # (method, path)
         self.sent_notifications = []       # every notify_status_update params[0] sent
         self.files = {}
         self.metadata = {}
+        self.deleted = []                  # every file path deleted over HTTP
+        self.moved = []                    # every (source, dest) moved over HTTP
         self.history = []
         self.is_paused = False
         self.system_exceptions = []        # problems Moonraker itself holds (raised by another client), which only server.exception.query lists
@@ -195,6 +210,11 @@ class FakeMoonraker:
         """Change Klipper's state and push the difference, as Klipper would."""
         with self.lock:
             self.status.setdefault(obj, {}).update(copy.deepcopy(fields))
+            if obj == "print_stats" and fields.get("state") in ("complete", "cancelled", "error"):
+                # The firmware gives the head map back to the identity when a print ends, fails or is cancelled.
+                ptc = self.status.get("print_task_config")
+                if ptc and "extruder_map_table" in ptc:
+                    ptc["extruder_map_table"] = list(range(4)) + [0] * 28
         self._push()
 
     def notify(self, method, params=None):
@@ -293,8 +313,25 @@ class FakeMoonraker:
                 self._send(c, {"jsonrpc": "2.0", "method": "notify_status_update",
                                "params": [diff, time.monotonic()]})
 
+    def say(self, line):
+        """What Klipper's respond_info prints: every line marked "// " (gcode.py), kept in the gcode store and sent to every client as
+        notify_gcode_response."""
+        line = "// " + "\n// ".join(part.strip() for part in line.strip().split("\n"))
+        with self.lock:
+            self.gcode_store.append({"message": line, "time": time.time(), "type": "response"})
+        if self.mute_responses:
+            return
+        self._said += 1
+        if self.response_lag and self._said > 1:
+            self.later(self.response_lag, lambda: self.notify("notify_gcode_response", [line]))
+        else:
+            self.notify("notify_gcode_response", [line])
+
     def _run_gcode(self, script):
         self.scripts.append(script)
+        self._said = 0
+        with self.lock:
+            self.gcode_store.append({"message": script, "time": time.time(), "type": "command"})
         for prefix, message in self.gcode_errors.items():
             if script.startswith(prefix):
                 return 400, message
@@ -311,6 +348,22 @@ class FakeMoonraker:
             ptc = copy.deepcopy(self.status["print_task_config"])
             ptc["filament_color_rgba"][n] = args["FILAMENT_COLOR_RGBA"]
             ptc["filament_type"][n] = args["FILAMENT_TYPE"]
+            self.set("print_task_config", **ptc)
+        elif word == "SET_PRINT_EXTRUDER_MAP":
+            # The firmware's own rules: refused while a print runs or is paused, one slot per command, both ends checked.
+            if self.status["print_stats"]["state"] in ("printing", "paused"):
+                return 400, "not allowed to set extruder map during printing!"
+            args = dict(p.split("=", 1) for p in script.split()[1:] if "=" in p)
+            if "CONFIG_EXTRUDER" not in args or "MAP_EXTRUDER" not in args:
+                return 400, "incomplete parameters"
+            try:
+                slot, head = int(args["CONFIG_EXTRUDER"]), int(args["MAP_EXTRUDER"])
+            except ValueError:
+                return 400, "invalid extruder index"
+            if not (0 <= slot < 32 and 0 <= head < 4):
+                return 400, "invalid extruder index"
+            ptc = copy.deepcopy(self.status["print_task_config"])
+            ptc["extruder_map_table"][slot] = head
             self.set("print_task_config", **ptc)
         elif word == "EXCLUDE_OBJECT":
             # Klipper upper-cases the name and adds it whatever it is - it
@@ -330,7 +383,48 @@ class FakeMoonraker:
                 return 400, "Unable to open file"
             self.set("print_stats", filename=name)
             self.later(self.start_delay, lambda: self.begin_print(name))
+        elif word == "PID_CALIBRATE":
+            # Klipper's PID_CALIBRATE: the heater must exist; the result is printed once the tuning ends.
+            args = dict(p.split("=", 1) for p in script.split(" ")[1:] if "=" in p)
+            heater = args.get("HEATER")
+            if heater not in self.status or not (heater == "heater_bed" or heater.startswith("extruder")):
+                return 400, f"Unknown heater '{heater}'"
+            if self.tune_delay:
+                time.sleep(self.tune_delay)
+            target = float(args.get("TARGET", 0))
+            self.pid_runs.append((heater, target))
+            self.say(f"PID parameters: pid_Kp=22.865 pid_Ki=1.292 pid_Kd=101.178\n"
+                     "The SAVE_CONFIG command will update the printer config file")
+            self.set(heater, target=0.0)                      # the tuning ends with the heater off
+        elif word == "SHAPER_CALIBRATE":
+            if self.tune_delay:
+                time.sleep(self.tune_delay)
+            self.shaper_runs += 1
+            for letter, base in (("x", 53.4), ("y", 40.8)):
+                self.say(f"Fitted shaper 'mzv' frequency = {base} Hz (vibrations = 1.7%, smoothing ~= 0.121)")
+                self.say(f"Recommended shaper_type_{letter} = mzv, shaper_freq_{letter} = {base} Hz")
+                self.say(f"Selected shaper_type_{letter} = mzv, shaper_freq_{letter} = {base} Hz")
+                self.input_shaper[letter] = ("mzv", base, 0.1)
+        elif word == "SET_INPUT_SHAPER":
+            for letter in ("x", "y"):
+                kind, freq, damping = self.input_shaper[letter]
+                self.say("shaper_type_%s:%s shaper_freq_%s:%.3f damping_ratio_%s:%.6f" % (letter, kind, letter, freq, letter, damping))
+        for line in script.split("\n"):
+            if line.strip().upper().split(" ")[0] == "BED_MESH_CALIBRATE":
+                self._calibrate_mesh()
         return 200, "ok"
+
+    def _calibrate_mesh(self):
+        """Klipper's BED_MESH_CALIBRATE (docs/Bed_Mesh.md): the new mesh is ready at once and saved as the `default` profile.
+        Rows run from the lowest Y, each row from the lowest X (klippy/extras/bed_mesh.py probe_finalize)."""
+        if self.mesh_delay:
+            time.sleep(self.mesh_delay)
+        self.mesh_runs += 1
+        run, size = self.mesh_runs, 5
+        matrix = [[round(0.02 * (x - 2) - 0.01 * (y - 2) + 0.005 * run * (x - 2) * (y - 2) / 4 + 0.03 * ((x - 2) ** 2 + (y - 2) ** 2) / 8, 4)
+                   for x in range(size)] for y in range(size)]
+        self.set("bed_mesh", profile_name="default", probed_matrix=matrix, mesh_min=[20.0, 20.0], mesh_max=[250.0, 250.0],
+                 profiles={"default": {}})
 
     # -- HTTP + WebSocket -----------------------------------------------------
 
@@ -518,6 +612,12 @@ class FakeMoonraker:
                     return self._reply(200, {"result": fake.temperature_store})
                 if parsed.path == "/printer/query_endstops/status":
                     return self._reply(200, {"result": dict(fake.endstops)})
+                if parsed.path == "/server/gcode_store":
+                    # Moonraker's gcode store (documentation: server.gcode_store): the last `count` lines, oldest first.
+                    count = int((parse_qs(parsed.query).get("count") or ["100"])[0])
+                    with fake.lock:
+                        rows = list(fake.gcode_store)[-count:]
+                    return self._reply(200, {"result": {"gcode_store": rows}})
                 if parsed.path == "/printer/gcode/help":
                     return self._reply(200, {"result": dict(fake.gcode_help)})
                 if parsed.path == "/machine/update/status":
@@ -559,6 +659,8 @@ class FakeMoonraker:
                     return self._error(401, "Unauthorized")
                 if parsed.path == "/server/files/upload":
                     return self._upload(raw)
+                if parsed.path == "/server/files/move":
+                    return self._move(json.loads(raw or b"{}"))
                 body = json.loads(raw) if raw and "json" in (self.headers.get("Content-Type") or "") else {}
                 q = {k: v[0] for k, v in parse_qs(parsed.query).items()}
                 args = {**q, **body}
@@ -609,6 +711,57 @@ class FakeMoonraker:
                 if path == "/printer/firmware_restart":
                     return self._reply(200, {"result": "ok"})
                 return self._error(404, "Not Found")
+
+            def do_DELETE(self):
+                from urllib.parse import unquote
+                parsed = urlparse(self.path)
+                fake.requests.append(("DELETE", parsed.path))
+                if self._fault(parsed.path):
+                    return None
+                if not self._authorised():
+                    return self._error(401, "Unauthorized")
+                prefix = "/server/files/gcodes/"
+                if parsed.path.startswith(prefix):
+                    return self._delete(unquote(parsed.path[len(prefix):]))
+                return self._error(404, "Not Found")
+
+            def _in_use(self, path):
+                # file_manager.py _handle_operation_check: the file a print is running or has paused.
+                ps = fake.status["print_stats"]
+                return ps["state"] in ("printing", "paused") and ps["filename"] == path
+
+            def _delete(self, path):
+                with fake.lock:
+                    if path not in fake.files:
+                        return self._error(400, f"Invalid file path: gcodes/{path}")
+                    if self._in_use(path):
+                        return self._error(403, "File currently in use")
+                    fake.files.pop(path)
+                    fake.metadata.pop(path, None)
+                fake.deleted.append(path)
+                return self._reply(200, {"result": {"item": {"path": path, "root": "gcodes"}, "action": "delete_file"}})
+
+            def _move(self, body):
+                # file_manager.py _handle_file_move_copy: both paths start with the root; the source and an existing
+                # destination must not be in use; shutil.move REPLACES a file already at the destination.
+                source, dest = str(body.get("source") or ""), str(body.get("dest") or "")
+                if not source.startswith("gcodes/") or not dest.startswith("gcodes/"):
+                    return self._error(400, "Invalid root path")
+                source, dest = source[len("gcodes/"):], dest[len("gcodes/"):]
+                with fake.lock:
+                    if source not in fake.files:
+                        return self._error(400, f"File gcodes/{source} does not exist")
+                    if dest in fake.files and self._in_use(dest):
+                        return self._error(403, "File currently in use")
+                    if self._in_use(source):
+                        return self._error(403, "File currently in use")
+                    fake.files[dest] = fake.files.pop(source)
+                    if source in fake.metadata:
+                        fake.metadata[dest] = fake.metadata.pop(source)
+                fake.moved.append((source, dest))
+                return self._reply(200, {"result": {"item": {"path": dest, "root": "gcodes", "permissions": "rw"},
+                                                    "source_item": {"path": source, "root": "gcodes"},
+                                                    "action": "move_file"}})
 
             def _upload(self, raw):
                 ctype = self.headers.get("Content-Type", "")

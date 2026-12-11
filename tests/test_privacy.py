@@ -34,6 +34,7 @@ NOT_A_CONNECTION = {
     "www.w3.org": "the SVG namespace name in a picture drawn by the program, never fetched",
     "homeassistant.local": "the example in a message that asks you for Home Assistant's address",
     "www.python.org": "a link in a message about Python, shown as text",
+    "www.klipper3d.org": "a link under the bed mesh advice that the person may open in their own browser; the program never fetches it",
 }
 # Files whose addresses are the services a person connects, or the pages that give out their keys: the "ai" entry covers them.
 SERVICE_FILES = ("ai_providers.py", "ai_signin.py")

@@ -69,6 +69,30 @@ The AI screen's How much it says card sets the length of chat replies: Short
 (one or two lines unless you ask for more), Normal (about five short lines) or Detailed (the reasons
 and readings behind each answer). Shorter replies cost less on a key that charges per word.
 
+### AI settings
+
+The AI screen's **AI settings** card puts the choices that are about the AI itself in one place. Its two
+parts:
+
+- **Who does what.** Chat always uses the AI in use. Print watch (each look through the camera) and
+  Making parts (a change you ask for from a part's card) can each have their own connected AI and
+  their own model, such as a cheaper one for the camera. Leave a job on **Same as chat** and it follows
+  the AI in use. Type the model's exact name, or leave it empty for that AI's usual model. Only an AI
+  you have connected can be chosen, and a model name goes with its AI: changing the AI clears it. If
+  the chosen AI is disconnected later, the job goes back to the AI in use. The cost limit for a
+  request counts the price of the AI that will answer it, and asking again with another AI after an
+  error uses the AI you pick there, not the job's.
+- **Where hints show.** **All of them** (the default) keeps every hint: the Ask buttons on cards, help with
+  warnings and Confirm Print checks, the rule writer in Automations, the first-answer glow and the
+  suggestions in an empty chat. **Only when something is wrong** keeps the three that explain a
+  problem (Explain these checks, What first? and Explain the replies, plus a suggestion to explain the
+  last warning) and takes the rest away. **None** takes every hint away: the chat and the AI screen
+  stay, nothing else on the dashboard mentions the AI.
+
+Buttons under "The rest of the settings" jump to How much it may do, How much it says and Print watch's
+Customize (how often it looks and what it does for each kind of problem). A saved value that is not one
+of the choices reads as the default instead of stopping the screen.
+
 ### API keys
 
 A key works, and it is the least private way: it is a password that spends your money. Use a plan or
@@ -129,6 +153,30 @@ model on your own computer keeps all of that at home.
   works on a 0.4 mm grid (coarser for a large part, and the answer says the size): flat faces stay
   flat and exact, and edges come out rounded by about one grid step. A model with gaps in its
   surface gets a warning to check the result in the 3D view.
+- **Parts and versions:** every model it makes, scales, turns, mirrors or drills is kept as a
+  version of a part, and an earlier version is never replaced (a taken file name gets a number).
+  The **Parts** card on the AI screen shows each part with its versions, newest first, a 3D view of
+  the one you pick, its size, its volume and its weight if solid (volume times the density of the
+  material you choose; a print uses less, and the figure says so), and whether the shell is closed
+  (the number of gaps, faces turned inside out, or separate pieces; models over 450,000 triangles
+  are measured for size and volume only). From there: **Open in Slicer**, **Download**, **Build on
+  this version** (the next change starts from an earlier version, and nothing is deleted),
+  **Measure again** (when the file was edited outside the app), **Rename**, **Forget this part**
+  (only the list goes; the files stay) and **Ask for a change**, which sends your words with the
+  part and version named. **Start a part** takes any STL, 3MF or OBJ in your library as version 1, or **Add a model from this computer**: the file goes into your library under a name no file has (a taken name becomes `name-2.stl`, so nothing is replaced) and starts a part.
+  The assistant reads the same figures (`parts`, `part_check`, `part_use`) and quotes them rather
+  than guessing. Parts need an AI connected; the online demo shows the card empty.
+- **Work the Slicer:** ask for a plate and it sends one **plan**, a card in the chat listing its
+  steps in plain words: put models on the plate (a file, or a part's current version, up to 20
+  copies), start with an empty plate, arrange, turn for the least support, change slicing settings,
+  slice, and then open Confirm Print or add the G-code to the queue. Nothing happens until you press
+  **Run this in the Slicer**. The steps run in your browser through the Slicer's own functions, so
+  every check the Slicer makes still applies; each step ticks as it is done, a step that fails
+  stops the plan with its reason, and **Stop** cancels a running slice. Ctrl Z in the Slicer undoes
+  plate changes. A plan has at most 24 steps, nothing comes after the send step, and the send step
+  can only open Confirm Print (where only your tap starts a print) or add the file to the queue.
+  While the Slicer is on screen, a message you send carries what is on the plate (the objects, the
+  settings changed from the preset, the last slice) so "why can't I slice this" is about this plate.
 - **Slice:** it slices a model from your library with a saved slicing profile
   and reports the time and filament the slicer worked out. To print the result it opens Confirm
   Print, which checks the file first; it cannot start a print itself.
@@ -146,7 +194,8 @@ model on your own computer keeps all of that at home.
   topic name can open it. An alert held back for quiet hours goes later with its words only.
 - **Which AI looks:** with two or more AIs connected, Customize lets another connected AI do the
   looking than the one you chat with, such as a cheaper one for a long print's many looks. If that
-  AI is removed, the watch goes back to the one in use.
+  AI is removed, the watch goes back to the one in use. The AI settings card sets the same choice and
+  also takes a model name for the watch.
 - **Recent looks:** each look is kept on your computer with the picture it studied (the newest
   30). Mark a look **Correct** or **Wrong**, or **Ignore things like this**; your last ten marks go
   with the next looks as examples, so it learns what is normal on your printer. They are sent as
@@ -235,6 +284,25 @@ released are listed beside the settings, and one press makes each ask again.
   programs, and the fallback to the private file. Windows Data Protection and the macOS Keychain
   follow Microsoft's and Apple's documentation. If either one fails on your computer, the read-back
   check sends the key to the private file and says so.
+- **Parts and the Slicer plan, 10 December 2026:** a real browser (Chromium) drove the Parts card
+  against a real server with a stand-in local AI marked as connected: three versions of a bracket
+  made by the assistant's own shape, scale and hole functions, a box with a missing face, the 3D
+  view drawing each version, the weight following the material, going back a version, the chat
+  card's See it in 3D and Open in Slicer, rename, forget, start from the library, add a model from the computer under a free name, a file that is not a
+  model refused, 390 px, light and dark (53 checks, `tools/parts-check.js`). A plan made by the real `slicer_plan` tool ran in the
+  Slicer against the stand-in engine: three models arranged, settings changed, sliced, Confirm
+  Print opened and no print started; a queued plan; a missing file stopping the plan; no engine;
+  Stop cancelling a slice; undo bringing back what the empty-the-plate step removed; the plate going to the AI with a message (35 checks,
+  `tools/plan-check.js`). A scripted model sending a plan through the real chat loop gives a card and
+  changes nothing else, a bad step is refused with its number, and slicing switched off refuses the
+  tool (`tests/test_part_versions.py`). **Not run:** a real AI choosing these tools (the tests feed the tools
+  the calls an AI would write), the real slicing engine on a plan, a real U1.
+- **AI settings, 11 December 2026:** a job's own AI and model, the three hint levels and a damaged saved value,
+  against a scripted model and a second stand-in connection (`tests/test_ai_settings.py`: the chat is answered
+  by the AI chosen for parts, an ordinary request is not, asking again uses the AI you pick, the cost limit
+  uses the answering AI's price), and the card in Chromium with two stand-in local AIs at 1366 light, 1366
+  dark and 390 px (`tools/ai-settings-check.js`, 27 checks). **Not run:** a real second AI answering for a
+  job, or a real service's price for a job's model.
 - **The suite** covers both wire formats, error messages, redirects, every safety limit and every
   setting with stand-in services and stand-in `claude` and `codex` programs.
 

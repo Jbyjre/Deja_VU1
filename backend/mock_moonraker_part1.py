@@ -12,6 +12,7 @@ selection_only, simulated_printer_ids.
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 import copy
+import head_map
 import math
 import moonraker_client
 import printer_problems
@@ -335,7 +336,10 @@ def any_connected():
 
 
 # Feeding heats the head and pulls filament from the feeder, so it gets the macro allowance.
-_TUNE_TIMEOUTS = {"bed_mesh": 600, "move": 120, "jog": 60, "tool": 180, "macro": 600, "feed": 600}
+# A heater tuning cycles the heater for several minutes and a vibration run homes, picks a head and sweeps X then Y: neither may be cut off by the
+# usual two minutes (the printer's own answer arrives when it has finished).
+_TUNE_TIMEOUTS = {"bed_mesh": 600, "move": 120, "jog": 60, "tool": 180, "macro": 600, "feed": 600,
+                  "pid_calibrate": 1200, "shaper_calibrate": 1800, "shaper_read": 60}
 
 
 def diagnostics(printer_id):
@@ -361,6 +365,7 @@ def is_sandbox_printer(printer_id):
 def _record_failed_job(printer, message, status="error"):
     """A print that stops with an error lands in history, as Moonraker's does."""
     live = printer.live
+    head_map.reset_in(live)              # a print that stops also clears the head map, as the printer does
     hours = round(live["print_duration_hours"], 2)
     total = printer.job["total_hours"] or 1.0
     printer.session_jobs.append({

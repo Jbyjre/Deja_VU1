@@ -183,7 +183,7 @@ const Twin3DScene = (() => {
     }
     add(slab(geo(), innerAt, ic, 34, 40, { top: true, bottom: false }), 'bodyIn', { lining: true });
     // Two light bars on the back wall, below the docked heads (as in Snapmaker's close-ups).
-    for (const [a, b] of [[18, 112], [158, 252]]) add(box(geo(), a, y1 - WT - 4, 350, b, y1 - WT, 357, 1.5), 'led', { lining: true, glow: 0.85 });
+    for (const [a, b] of [[18, 112], [158, 252]]) add(box(geo(), a, y1 - WT - 4, 350, b, y1 - WT, 357, 1.5), 'led', { lining: true, glow: 0.85, id: 3, pick: 'chamber' });
     // Rubber feet.
     for (const [fx, fy] of [[x0 + 44, y0 + 44], [x1 - 44, y0 + 44], [x0 + 44, y1 - 44], [x1 - 44, y1 - 44]]) {
       add(slab(geo(), circle(16, 20), [fx, fy], 0, z0, { bevel: 2, steps: 2 }), 'rubber', { lining: true });

@@ -99,8 +99,8 @@ Preview parts, `frontend/slicer*.js`; "The Slicer" below). The first Files › S
 
 ## The Slicer (frontend)
 
-- Load order (`index.html`): `u1-plate.js` (before `viewer3d.js`), then `slicer-cut.js` (pure geometry), `slicer-model.js`, `slicer-scene.js`, `slicer-ui.js`, `slicer-prepare.js`,
-  `slicer-cutui.js`, `slicer-keys.js`, `slicer-settings.js`, `slicer-filament.js`, `slicer-sets.js`, `slicer-help.js`, `slicer-sheet.js`, `slicer-path.js`, `slicer-preview.js`, `slicer.js` (boots, `window.Slicer.open/openLocal`);
+- Load order (`index.html`): `u1-plate.js` (before `viewer3d.js`), then `slicer-cut.js` (pure geometry), `slicer-sequence.js` (pure geometry for printing one object at a time), `slicer-model.js`, `slicer-scene.js`, `slicer-ui.js`, `slicer-prepare.js`,
+  `slicer-cutui.js`, `slicer-keys.js`, `slicer-settings.js`, `slicer-filament.js`, `slicer-sets.js`, `slicer-calibrate.js`, `slicer-help.js`, `slicer-sheet.js`, `slicer-path.js`, `slicer-preview.js`, `slicer-order.js` (after the preview: it wraps `SL.onPlateChanged`), `slicer.js` (boots, `window.Slicer.open/openLocal`);
   `slicer-gcode-worker.js` is the Preview's Web Worker. Styles are all in `slicer.css` (11 px floor; the page's generic `.tab-sub > *` rule gives
   every direct child a 16 px side margin and its own `max-width`, so set widths outright).
 - `PlateModel` (slicer-model.js) owns the objects and the 12-number transform (3 rows of turn and scale, then the move; row-vector convention, shared with
@@ -122,7 +122,7 @@ Preview parts, `frontend/slicer*.js`; "The Slicer" below). The first Files › S
   walk (the saved STL of each part has the cut shape's volume, the slice's plate 3MF names the two cut files and not the model, the parts come back after a reload). **Not verified: a cut plate on the real engine**
   (the sandbox could not download it).
 - Save project (Ctrl S, the download button beside Slice plate): `savePlate` then a download of the plate 3MF; `viewer3d.js` reads `DejaVu/plate.json` when that file is added again.
-- Unbuilt on purpose: colour and support painting, pins for cut parts, dragging the cut plane in the view, calibration prints and print by object (SLICER.6), multi-plate project save, the engine's own
+- Unbuilt on purpose: colour and support painting, pins for cut parts, dragging the cut plane in the view, multi-plate project save, the engine's own
   arrange and orient export (`tools/engine-selftest.py` prints what settles its 3MF convention), a movable prime tower, a time estimate corrected by
   history. The tower is drawn with its left-front corner at the engine's default (15, 220); the Preview draws what the engine printed.
 - Camera and keys (`slicer-scene.js`, `slicer-prepare.js` `onKey`, `slicer-keys.js`) follow Snapmaker Orca's, read from its v2.4.1 source on 22 November 2026: a left drag turns 0.8 degrees a pixel round the
@@ -137,13 +137,31 @@ Preview parts, `frontend/slicer*.js`; "The Slicer" below). The first Files › S
   `stock_rank` would choose for each material. `POST /api/slicer/working` takes `filament_presets` (four names, short or full, or null) and the browser keeps them in `state.preset.filaments`
   (names, not ids: ids follow the engine's folder). A head change bumps `w.headsVersion`, and a `refresh()` that started before it leaves the heads alone (an older read must not undo it).
   `printerDiff()` words where a head differs from the printer's own toolhead reading. Nothing here writes to the printer.
-  Per-head numbers: `slicer_profiles.FILAMENT_NUMBERS` (11 keys, ranges served as `filament_limits`; the U1's bed temperature is `textured_plate_temp`, because its machine preset's `default_bed_type` is the
+  Per-head numbers: `slicer_profiles.FILAMENT_NUMBERS` (13 keys, with pressure advance and retraction length, ranges served as `filament_limits`; the U1's bed temperature is `textured_plate_temp`, because its machine preset's `default_bed_type` is the
   textured plate) go in `material_options`, one dict per head, and each filament row carries the engine's own values as `own`. The browser keeps them in `state.preset.tune` and clears a head's numbers when its material or
   filament changes. The Preview reader (`slicer-gcode-worker.js`) takes its layers from `;LAYER_CHANGE` when the file has any (the start code's purge line is no layer); `tests/test_slicer_gcode.py` runs it in Node.
+- **Calibration prints (SLICER.6, 10 December 2026; `backend/calibration.py` pure, `slicer-calibrate.js`, the Tune group's Calibration prints button).** `TESTS` are temperature, flow, pressure advance, retraction and ringing towers
+  (Klipper's `TUNING_TOWER`: `value = start + factor * z`, or `start + step_delta * floor(z / step_height)`, from Klipper's own documentation). `plan` gives the numbers, the one command and `slice_hints` (settings for that slice only);
+  `model_stl` makes the tower (closed, outward-facing; checked); `apply_to_gcode` writes a comment header and the command before the first line-start `;LAYER_CHANGE` and raises when there is none, which fails the slice with code `calibration`
+  and saves nothing. The slice request carries `calibration`; `applyProfile(strict)` overlays the test's process, filament and printer settings **only for the build a slice asks for** (`SL.ensureProfile`), and `endSlice` rebuilds the person's own
+  profile (`SL.restoreProfile`), because the server keeps the built profile as its default. The printer's own command list (`GET /api/printer/gcode-help` returns `names` too) decides the "printer lists it" line: Klipper lists only commands registered with a
+  description, so only `TUNING_TOWER`, `SET_PRESSURE_ADVANCE`, `SET_VELOCITY_LIMIT` and `SET_RETRACTION` are ever checked (M104, M221, G10 and G11 never appear in it). A plate holding anything but the tower is refused in words. Klipper keeps the tower's
+  state until the firmware restarts (the card says so after pressure advance and ringing). `GET /api/slicer/calibration` is in the online demo's recording; the demo card is read-only (`paintDemo`).
+- **Print order (SLICER.6, 10 December 2026; `slicer-sequence.js` pure, `slicer-order.js`, the Tune group's Print order button).** The switch is `state.overrides.print_sequence` (`'by object'`; turning it off deletes the override unless the preset itself says by object).
+  The engine prints in the model's object order (read from Snapmaker Orca's source, not run), so `savePlate` calls `SL.order.arrange(shownObjects, rows)` and the plate 3MF lists the objects in the order set (`state.order`, every object's id, kept per session only; each plate reads its own).
+  The card's check is the engine's own `sequential_print_clearance_valid` on the plate: each outline's gap must be at least the clearance radius, and every object but the last must be no taller than the lid height (the rod height when a later object shares its front-to-back range). The numbers come from
+  `GET /api/slicer/working` (`machine.clearance`, read from the machine preset's `machine_facts`) or from what the person typed; a typed number goes in `machine_options` (`slicer_profiles.MACHINE_NUMBERS`, finite 0 to 400) of the working profile and never into saved presets. A missing number
+  leaves its check out and the card says so. Problems join `SL.towerProblems` as warnings with the fix `order`; a warning never blocks a slice. Outlines are cached per object and only shifted while an object is moved (`SlicerSequence.shift`). The prime tower combined with by-object printing is
+  an `#if 0` check in the engine's source: say nothing about it. **Not run on the real engine.** Checks: `tests/slicer_sequence_check.js`, `tools/order-check.js` (`tests/test_order_browser.py`).
+- **A plan from the assistant (CREATE.2, 10 December 2026; `slicer-plan.js`, last Slicer script, loaded after `slicer.js`).** `SlicerPlan.run` drives the Slicer through its own objects, not around them: `SL.openFromLibrary` (a failure is only a toast, so the plate count is checked after), `SL.state.model.clear()` (one undo step, so Ctrl Z brings the objects back),
+  `SL.arrange()`, `SL.orient(true)`, `SL.state.overrides[key]` then `SL.settings.save/render/scheduleProfile` and `SL.prepare.afterChange('settings', [])`, and `SL.preview.slicePlate()` for the slice (state `SL.state.slice.state`; waits up to 45 minutes, polling every 500 ms). Without the engine
+  it opens the engine card and stops. `send` to the queue posts `{filename}` to `/api/queue/add`; to Confirm Print it calls `Workshop.openConfirm` and fails in words when no dialog opened (no printer). **It cannot start a print.** Stop posts `/api/slicer/jobs/<id>/cancel` without `api()`.
+  `SlicerPlan.context()` (only while the Slicer is shown) puts the plate, what blocks a slice, the settings changed from the preset and the last slice into an assistant message. The Slicer's own "Add to the queue" menu item sent `{ file }` and failed every time until 10 December; it sends `filename` now.
+  Checks: `tools/plan-check.js` (35, stand-in engine). **Not run: a plan on the real engine.**
 - Saved sets (`slicer-sets.js`): a set is the print preset's name, `state.overrides`, the speed, `state.preset.filaments` and `state.preset.tune`, kept in `dejavu1.slicer.sets` (30 at most) and exported as
   `{format: 'deja-vu1-slicer-settings', version: 1, ...}`. An imported file goes through `clean()`: keys must match `[a-z0-9_]` and be in `/api/slicer/schema`, values must be numbers, booleans or short strings, tune
   numbers inside `filament_limits`, the speed held to 50 to 120, the name stripped of control characters and angle brackets; what is dropped is counted and reported. Heads' colours and spools are never in a set.
-- Checks: `node tools/slicer-check.js` (104 checks, 16 of them on Cut, saving a part and slicing it, stand-in engine, Chromium at 1366 and 390, light and dark; `tests/test_slicer_browser.py`),
+- Checks: `node tools/slicer-check.js` (104 checks, 16 of them on Cut, saving a part and slicing it, stand-in engine, Chromium at 1366 and 390, light and dark; `tests/test_slicer_browser.py`), `node tools/calibration-check.js` (20; `tests/test_calibration_browser.py`), `node tools/order-check.js` (31; `tests/test_order_browser.py`),
   `tests/slicer_model_check.js` (`tests/test_slicer_model.py`), `tests/test_engine_installer.py`, `tests/test_slicer_working.py`.
 
 ## Profiles and per-head heights

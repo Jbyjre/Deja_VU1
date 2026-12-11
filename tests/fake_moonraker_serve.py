@@ -7,12 +7,16 @@ It serves six 4 MB videos (camera/v1.mp4 to v6.mp4), prints its address on the f
 A line of JSON on standard input changes its state as the real printer would on its own, for a browser check that needs a printer in a
 particular situation: {"set": ["virtual_sdcard", {"pl_env_valid": true}]} (Klipper's status objects),
 {"raise": [level, id, index, number, "message"]} (a problem the way the U1 reports one), {"clear": [id, index, number]}, {"print": "name.gcode"} (starts a print),
-{"finish": 1} (the print is complete). A line that is not understood is ignored.
+{"finish": 1} (the print is complete), {"add_file": ["sliced/benchy.gcode", "G1 X1\n", [r, g, b]]} (a file in the gcodes folder; with a colour it carries a picture
+in the way a slicer leaves one: 32 and 300 pixels wide, listed in the file's metadata), {"drop_file": "name.gcode"}.
+A line that is not understood is ignored.
 """
 
 import json
 import os
+import struct
 import sys
+import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -21,7 +25,38 @@ sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 from fake_moonraker import FakeMoonraker   # noqa: E402
 
 
+def picture(width, colour):
+    """A small valid PNG: a flat square of one colour with a lighter band, so a browser really decodes it."""
+    rows = b"".join(b"\x00" + bytes(colour if (y // 4) % 2 else [min(255, c + 60) for c in colour]) * width for y in range(width))
+
+    def chunk(kind, data):
+        body = kind + data
+        return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body) & 0xFFFFFFFF)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, width, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+
+
+def add_file(fake, path, text, colour):
+    fake.files[path] = text.encode("utf-8")
+    if colour:
+        folder, _, name = path.rpartition("/")
+        stem = name.rsplit(".", 1)[0]
+        thumbs = []
+        for width in (32, 300):
+            rel = ".thumbs/%s-%dx%d.png" % (stem, width, width)
+            fake.files[(folder + "/" if folder else "") + rel] = picture(width, colour)
+            thumbs.append({"width": width, "height": width, "size": 1, "relative_path": rel})
+        fake.metadata[path] = {"thumbnails": thumbs}
+
+
 def command(fake, cmd):
+    if "add_file" in cmd:
+        path, text, colour = (list(cmd["add_file"]) + [None])[:3]
+        add_file(fake, path, text, colour)
+        return
+    if "drop_file" in cmd:
+        fake.files.pop(cmd["drop_file"], None)
+        return
     if "set" in cmd:
         fake.set(cmd["set"][0], **cmd["set"][1])
     elif "raise" in cmd:

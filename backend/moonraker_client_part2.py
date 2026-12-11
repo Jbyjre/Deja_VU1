@@ -6,7 +6,7 @@ moonraker_client.py imports these back, so `moonraker_client.<name>` works as be
 
 import machines
 import printer_problems
-from moonraker_client_part1 import _PRINT_STATES, _at, _hex, _num, _obj, _split, _str, clean_error, filament_from_metadata, live_or_commanded, plate_objects, print_sync, toolhead_for, tuning_from  # noqa: F401
+from moonraker_client_part1 import _PRINT_STATES, _at, _hex, _num, _obj, _split, _str, clean_error, filament_from_metadata, heads_named, live_or_commanded, plate_objects, print_sync, toolhead_for, tuning_from  # noqa: F401
 
 
 def job_from_metadata(filename, meta):
@@ -23,6 +23,7 @@ def job_from_metadata(filename, meta):
         "filament_mm": _num(meta.get("filament_total")),
         "material": types[0] if types else None,
         "required_filament": required,
+        "toolheads_named": heads_named(meta),
         "footprint_mm": None,
         "layer_height": _num(meta.get("layer_height")),
         "first_layer_height": _num(meta.get("first_layer_height")),
@@ -232,4 +233,8 @@ def translate_state(status, ctx):
                    if isinstance(table[i], int) and table[i] != i and f"T{table[i]}" in extruders}
         if mapping:
             out["extruder_map"] = mapping
+        # The whole table (heads only), so "no change" and "not reported" can be told apart.
+        heads = min(len(table), len(extruders))
+        if heads and all(isinstance(v, int) and not isinstance(v, bool) and 0 <= v < heads for v in table[:heads]):
+            out["head_map_table"] = list(table[:heads])
     return out

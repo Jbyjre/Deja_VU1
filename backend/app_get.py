@@ -13,6 +13,7 @@ import traceback
 import access_log
 import rate_limit
 import backup
+import control_safety
 import discovery
 import security_headers
 import webrtc_relay
@@ -26,6 +27,7 @@ import project_index
 import pairing
 import print_record
 import printer_control
+import printer_extras
 import sandbox
 import timelapse
 import update_hold
@@ -93,6 +95,10 @@ class GetRoutes:
             # Refused here on purpose, not by the printer: said as such.
             self._note_refusal(409, str(exc))
             return self._send_json({"error": str(exc), "watch_only": True}, status=409)
+        except control_safety.ControlBusy as exc:
+            # CARE.5: a second motion while the first is still running on this printer. Said in words; nothing was sent.
+            self._note_refusal(409, str(exc))
+            return self._send_json({"error": str(exc), "busy": True}, status=409)
         except update_hold.UpdateHold as exc:
             # Deja Vu1 is restarting: it sends the printer nothing for a few seconds. Not a printer failure.
             self._note_refusal(409, str(exc))
@@ -280,6 +286,26 @@ class GetRoutes:
                 return None
             return self._send_json({"time_scale": mock_moonraker.get_time_scale(),
                                     "printers": mock_moonraker.simulated_printer_ids()})
+
+        if route in ("/api/printer/files/thumb", "/api/printer/files/download"):
+            # A file the real printer holds: its picture, or the file itself passed on as it arrives (never held in memory).
+            if self._module_blocked("printer_control"):
+                return None
+            if force_disconnected or not connected:
+                return self._send_json({"connected": False, "demo": False})
+            path = _q(query, "path")
+            if route.endswith("/thumb"):
+                data = mock_moonraker.printer_file_picture(path)
+                if not data:
+                    # Most files carry no picture and a list asks for each one: an empty answer (204) leaves the browser's console quiet.
+                    self.send_response(204)
+                    self.send_header("Cache-Control", "private, max-age=60")
+                    self.end_headers()
+                    return None
+                return self._send_bytes(data, "image/jpeg" if data[:2] == b"\xff\xd8" else "image/png", cache=True)
+            with mock_moonraker.printer_file_stream(path) as (status, headers, chunks):
+                return self._send_stream(status, "application/octet-stream", chunks, length=headers.get("content-length"),
+                                         filename=printer_extras.download_name(path))
 
         if route in ("/api/timelapse/video", "/api/timelapse/printer-video"):
             if self._module_blocked("timelapse"):

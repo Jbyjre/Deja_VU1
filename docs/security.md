@@ -91,6 +91,7 @@ runs them.
   reference. `SET_GCODE_VARIABLE` is not on it, because printer profiles use it to pass settings to their own macros.
 - **The Console will not drive the head through a print.** While a print is running or paused it refuses a command that moves the head, homes or probes it, or changes how the print's moves are read (`G28`, `G1`, `G90`,
   `BED_MESH_CALIBRATE`, a tool change and the like), with the reason in words, as the buttons already did. Heating, fans, speed, flow and the emergency stop stay open.
+- **The Printer screen's own buttons keep to the same rule, and a few more.** While a print runs or is paused, homing, moving the head, extruding (while it runs), head changes, feeding, turning the motors off, probing the bed and the printer's own macros are refused in words; heating, fans, speed, flow, pressure advance and the nozzle height nudge stay open. A hand move cannot put the nozzle below the printer's lowest Z plus 0.1 mm (raised by its Z offset), a move down is refused when the printer has not said where the nozzle is, and a heater target above the limit the printer's own configuration gives is refused. A second move, home, extrusion, head change, feed or macro waits (409) while one is still running on that printer. `tests/test_control_safety.py` checks each of these against the real server and a stand-in printer.
 - **Settings commands come from this computer only.** The Console sends any line typed on the computer Deja Vu1
   runs on. Another device, paired or not, can send what the buttons can send (heat, move, macros) and is refused the
   commands above, with the reason in words. The file editor never inserts one, and the assistant sends only
@@ -128,6 +129,10 @@ runs them.
   their defaults.
 - **Every command passes the same checks**, whichever device sent it: watch-only mode, Confirm Print, the
   printer's own refusals and the assistant's limits.
+- **Files on the printer are handled by name only.** Files, On the printer renames, deletes, downloads and copies the printer's G-code files.
+  A path from the browser is checked before it reaches the printer: no leading slash, no `..`, no control characters, G-code files only,
+  and a picture only from inside the file's own folder. The file the printer is running is never renamed or deleted, a rename never
+  replaces a file the printer already holds, and a copy into your Files never replaces a file you added yourself.
 
 ## What it does not protect against
 

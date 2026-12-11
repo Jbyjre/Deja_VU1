@@ -32,15 +32,18 @@
 <link rel="stylesheet" href="workshop.css">
 <link rel="stylesheet" href="workshop-files.css">
 <link rel="stylesheet" href="projects.css">
+<link rel="stylesheet" href="printer-files.css">
 <link rel="stylesheet" href="privacy.css">
 <link rel="stylesheet" href="security.css">
 <link rel="stylesheet" href="linkorb.css">
 <link rel="stylesheet" href="console-view.css">
 <link rel="stylesheet" href="workshop-panels.css">
 <link rel="stylesheet" href="farm.css">
+<link rel="stylesheet" href="farm-cams.css">
 <link rel="stylesheet" href="printer.css">
 <link rel="stylesheet" href="guide.css">
 <link rel="stylesheet" href="assistant.css">
+<link rel="stylesheet" href="parts.css">
 <link rel="stylesheet" href="tester.css">
 <link rel="stylesheet" href="errorhelp.css">
 <link rel="stylesheet" href="colour-setup.css">
@@ -51,6 +54,8 @@
 <link rel="stylesheet" href="shell.css">
 <link rel="stylesheet" href="shell-panes.css">
 <link rel="stylesheet" href="cockpit.css">
+<link rel="stylesheet" href="twin-touch.css">
+<link rel="stylesheet" href="twin-layers.css">
 <link rel="stylesheet" href="slicer.css">
 <link rel="stylesheet" href="glass.css">
 <link rel="stylesheet" href="text.css">
@@ -217,7 +222,14 @@
     <section class="card liquid-glass">
       <div class="card-head">
         <div><h2>Your printers</h2><p class="card-sub">Everything at a glance. Tick printers to command them together, or open one to point the whole dashboard at it.</p></div>
-        <span class="badge badge-live" id="fleet-live-badge" hidden>Live</span>
+        <div class="fc-view">
+          <div class="pill-toggle" id="fc-layout" role="group" aria-label="How the printers are laid out">
+            <button type="button" data-layout="cards" class="active" aria-pressed="true">Cards</button>
+            <button type="button" data-layout="wall" aria-pressed="false">Wall</button>
+          </div>
+          <label class="fc-pictures"><input type="checkbox" id="fc-pictures" checked> Live pictures</label>
+          <span class="badge badge-live" id="fleet-live-badge" hidden>Live</span>
+        </div>
       </div>
       <!-- Fleet command center: one action, every ticked printer, each result read back. -->
       <div class="fc-bar liquid-glass" id="fc-bar" role="toolbar" aria-label="Command the selected printers" hidden>
@@ -498,6 +510,11 @@
         <div class="twin-other" id="twin-other" hidden></div>
         <div id="twin-host" class="twin-host"></div>
         <p class="twin-sync" id="twin-sync" role="status" hidden><span class="twin-sync-dot" aria-hidden="true"></span><span id="twin-sync-text"></span></p>
+        <div class="twin-layers" id="twin-layers" role="group" aria-label="Look at a layer" hidden>
+          <button type="button" class="btn small" id="tl-live" hidden>Back to live</button>
+          <input type="range" id="tl-range" min="1" max="2" step="1" value="1" aria-label="Layer">
+          <span id="tl-say" class="tl-say"></span>
+        </div>
         <p class="field-hint twin-note">Modelled on Snapmaker's product photos of the U1 (front, sides, back and top) and its published figures (584 &times; 499 &times; 730 mm overall, a 276 &times; 293 mm plate, a 270 mm print cube). The body's own size (about 456 &times; 499 &times; 458 mm, measured from the photos), the spool and feeder positions, the dock spacing, the inside layout, the frame, motors and lead screw seen with the case off, and which side feeds which head are estimated. The print is drawn from its own G-code: the outside walls of every layer, in the colour loaded in the head that prints them. While it prints, the nozzle runs along that G-code and is checked against the printer's own position about four times a second, so the walls appear where and when they are laid. The chamber light, the fans, the filament moving in its tube, the spools and the belts follow the printer's own readings. The printer reports no feeder speed, so a load or an unload is drawn as a push or pull of a typical size when a filament sensor changes or you press Feed. The belt teeth are larger than real ones and run as far as the head does.</p>
       </section>
       <div class="pp-side">
@@ -515,6 +532,7 @@
             <button class="btn small primary" data-home="all" disabled>Home all</button>
           </div>
           <p class="log-empty home-why" id="home-why" hidden>Moving and homing wait until no print is running or paused: they would drive the head through the print.</p>
+          <p class="field-hint pp-safe-lock" id="pp-safe-lock" role="status" hidden></p>
         </section>
       </div>
     </div>
@@ -524,6 +542,7 @@
         <div class="pp-presets" id="pp-presets"></div></div>
       <div class="divider-row cols-4" id="ctrl-temps"></div>
       <div class="pp-bed" id="pp-bed"></div>
+      <div class="pp-safe-bed" id="pp-safe-bed" hidden></div>
       <div class="pp-chart" id="pp-chart"></div>
     </section>
 
@@ -546,6 +565,21 @@
       <section class="card liquid-glass pp-mesh" id="pp-mesh" aria-labelledby="pp-mesh-title">
         <div class="card-head"><div><h2 id="pp-mesh-title">Bed mesh</h2><p class="card-sub">How flat the bed measured, point by point</p></div></div>
         <div id="pp-mesh-body"></div>
+        <div id="pp-mesh-care" class="mesh-care"></div>
+      </section>
+    </div>
+
+    <div class="grid-2" data-module-body="maintenance">
+      <section class="card liquid-glass pp-heads" id="pp-heads" aria-labelledby="pp-heads-title">
+        <div class="card-head"><div><h2 id="pp-heads-title">Head care</h2><p class="card-sub">What each head has done, and when it was last cleaned</p></div></div>
+        <div id="pp-heads-body" class="hcare"></div>
+      </section>
+    </div>
+
+    <div class="grid-2" data-module-body="printer_control">
+      <section class="card liquid-glass pp-calibrate" id="pp-calibrate" aria-labelledby="pp-calibrate-title">
+        <div class="card-head"><div><h2 id="pp-calibrate-title">Calibrate</h2><p class="card-sub">Heater tuning, vibration compensation, head offsets, flow</p></div></div>
+        <div id="pp-calibrate-body" class="ccal"></div>
       </section>
     </div>
 
@@ -731,6 +765,30 @@
         <ul class="pj-list" id="pj-list" role="list" aria-label="Projects"></ul>
         <aside class="pj-preview" id="pj-preview" aria-label="About the chosen project" hidden></aside>
       </div>
+    </section>
+
+    <section class="card liquid-glass prf-card" id="printer-files-card" aria-labelledby="prf-title" data-prf-view="list">
+      <div class="card-head">
+        <div><h2 id="prf-title">On the printer</h2><p class="card-sub" id="prf-sub" role="status" aria-live="polite">Reading the printer's files…</p></div>
+        <div class="prf-views" role="group" aria-label="How to show the printer's files">
+          <button type="button" class="btn small" data-prf-view="list" aria-pressed="true">List</button>
+          <button type="button" class="btn small" data-prf-view="grid" aria-pressed="false">Grid</button>
+        </div>
+      </div>
+      <div class="prf-tools" id="prf-tools" hidden>
+        <label class="prf-all"><input type="checkbox" id="prf-all"> All</label>
+        <label class="sr-only" for="prf-q">Search the printer's files</label>
+        <input type="search" id="prf-q" placeholder="Search by name or folder" autocomplete="off">
+        <label class="sr-only" for="prf-sort">Sort the printer's files</label>
+        <select id="prf-sort">
+          <option value="new">Newest first</option>
+          <option value="name">By name</option>
+          <option value="big">Biggest first</option>
+        </select>
+      </div>
+      <div class="prf-bar" id="prf-bar" role="toolbar" aria-label="What to do with the chosen files" hidden></div>
+      <ul class="prf-list" id="prf-list" role="list" aria-label="Files on the printer"></ul>
+      <p class="prf-foot" id="prf-foot" hidden><a href="#/camera">Time-lapses the printer recorded</a></p>
     </section>
 
     <section class="card liquid-glass convert-card" id="convert-card" aria-labelledby="cv-title">
@@ -1988,6 +2046,9 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
 <script src="twin3d-scene.js"></script>
 <script src="twin3d-part1.js"></script>
 <script src="twin3d.js"></script>
+<script src="twin-sure.js"></script>
+<script src="twin-touch.js"></script>
+<script src="twin-layers.js"></script>
 <script src="workshop-part1.js"></script>
 <script src="workshop-part2.js"></script>
 <script src="workshop-part3.js"></script>
@@ -2000,6 +2061,7 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
 <script src="farm-part1.js"></script>
 <script src="farm-part2.js"></script>
 <script src="farm.js"></script>
+<script src="farm-cams.js"></script>
 <script src="guide.js"></script>
 <script src="launchpad.js"></script>
 <script src="phone.js"></script>
@@ -2011,6 +2073,12 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
 <script src="printer-page.js"></script>
 <script src="camera-window.js"></script>
 <script src="printer-extras.js"></script>
+<script src="mesh-care.js"></script>
+<script src="head-care.js"></script>
+<script src="calibrate-care.js"></script>
+<script src="safe-controls.js"></script>
+<script src="head-swap.js"></script>
+<script src="colour-runs.js"></script>
 <script src="console-view.js"></script>
 <script src="colour-bridge.js"></script>
 <script src="colour-setup.js"></script>
@@ -2018,6 +2086,7 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
 <script src="errorhelp.js"></script>
 <script src="insights.js"></script>
 <script src="projects.js"></script>
+<script src="printer-files.js"></script>
 <script src="privacy.js"></script>
 <script src="security.js"></script>
 <script src="prints.js"></script>
@@ -2028,6 +2097,7 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
 <script src="printroom.js"></script>
 <script src="gcode-view.js"></script>
 <script src="slicer-cut.js"></script>
+<script src="slicer-sequence.js"></script>
 <script src="slicer-model.js"></script>
 <script src="slicer-scene.js"></script>
 <script src="slicer-ui.js"></script>
@@ -2037,16 +2107,20 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
 <script src="slicer-settings.js"></script>
 <script src="slicer-filament.js"></script>
 <script src="slicer-sets.js"></script>
+<script src="slicer-calibrate.js"></script>
 <script src="slicer-help.js"></script>
 <script src="slicer-sheet.js"></script>
 <script src="slicer-path.js"></script>
 <script src="slicer-preview.js"></script>
+<script src="slicer-order.js"></script>
 <script src="slicer.js"></script>
+<script src="slicer-plan.js"></script>
 <script src="backup.js"></script>
 <script src="maker.js"></script>
 <script src="assistant-part1.js"></script>
 <script src="assistant-part2.js"></script>
 <script src="assistant.js"></script>
+<script src="parts.js"></script>
 <script src="panes.js"></script>
 <script src="deck.js"></script>
 <script src="cockpit.js"></script>

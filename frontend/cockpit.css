@@ -28,7 +28,14 @@ html.has-shell :is(.cp-stage, .cp-side, .cp-main) > #twin-card #twin-host { disp
 html.has-shell :is(.cp-stage, .cp-side, .cp-main) > #twin-card :is(.twin-model, .wf) { flex: 1 1 0; height: auto; min-height: 0; margin: 0; }
 html.has-shell :is(.cp-stage, .cp-side) > #twin-card .twin-model { border-radius: 0; }
 html.has-shell :is(.cp-stage, .cp-side) > #twin-card .wf-picks { display: none; }
-html.has-shell .cp-stage > #twin-card :is(.twin-head, .twin-tools, .twin-chips, .twin-readout, .twin-extras, .twin-note, .twin-other, #twin-sync) { display: none; }
+html.has-shell .cp-stage > #twin-card :is(.twin-head, .twin-tools, .twin-chips, .twin-readout, .twin-extras, .twin-note, .twin-other) { display: none; }
+/* The one quiet line that says where the twin's picture comes from and how old the reading is (twin-sure.js): low in the room, above the hint, never over a control. */
+html.has-shell .cp-stage > #twin-card > #twin-sync { position: absolute; z-index: 2; left: 50%; bottom: 46px; transform: translateX(-50%); margin: 0; max-width: min(640px, calc(100vw - 740px)); padding: 5px 12px;
+  border: 0; border-radius: 999px; font: 550 11.5px/1.35 var(--font-mono); text-align: left; color: var(--text-dim); pointer-events: none; text-wrap: balance;
+  background: color-mix(in oklch, var(--m-tint-solid) 48%, transparent); box-shadow: var(--g-sh-1); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+html.has-shell .cp-stage > #twin-card > #twin-sync[hidden] { display: none; }
+html.has-shell .cockpit.has-sheet .cp-stage > #twin-card > #twin-sync { display: none; }
+@media (max-width: 1100px) { html.has-shell .cp-stage > #twin-card > #twin-sync { max-width: calc(100vw - 32px); bottom: 44px; } }
 
 /* ---- floating things: glass over the room (tier 3) --------------------------------------------------------------------------- */
 html.has-shell .cp-top { position: absolute; z-index: 4; inset: 0 0 auto 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; pointer-events: none; }
@@ -116,11 +123,17 @@ html.has-shell .cockpit.has-sheet .cp-twin-open { display: none; }
 /* ---- the tool palette: one glass column of labelled buttons at the left (a CAD toolbox), clear of the corner where messages appear ---------------------- */
 html.has-shell .cp-dock { position: absolute; z-index: 5; left: 0; bottom: 6px; display: flex; flex-direction: column; align-items: stretch; gap: 2px; width: 172px; padding: 6px;
   border-radius: 14px; background: color-mix(in oklch, var(--m-tint-solid) 55%, transparent); box-shadow: var(--g-sh-3); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); }
+/* the palette stays below the cards above it (cockpit.js measures where they end) and scrolls when the window is too short for both, so a card's buttons are never covered */
+html.has-shell .cp-dock { box-sizing: border-box; max-height: calc(100% - var(--cp-left-bottom, 0px) - 16px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 html.has-shell .dk-btn { display: flex; align-items: center; gap: 9px; height: 36px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: var(--text-dim); font: 580 13px var(--font-sans); cursor: pointer; white-space: nowrap; text-align: left;
   transition: color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease; }
 html.has-shell .dk-btn svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 html.has-shell .dk-btn:hover { color: var(--text); background: var(--g-tint-hi); box-shadow: 0 1px 3px rgba(20, 40, 80, 0.12), inset 0 0 0 1px var(--g-line); }
 html.has-shell .dk-btn:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 1px; }
+@media (min-width: 721px) and (max-height: 880px) {
+  html.has-shell .cp-dock { gap: 1px; }
+  html.has-shell .dk-btn { height: 32px; }
+}
 
 /* ---- the sheet ------------------------------------------------------------------------------------------------------------------ */
 html.has-shell .cp-scrim { position: absolute; z-index: 20; inset: 0; background: oklch(18% 0.02 265 / 0.4); }
@@ -144,7 +157,7 @@ html.has-shell .cp-main > .card:not(#ctrl-plate) > .card-head h2, html.has-shell
 html.has-shell .cp-main > .card > .card-head { min-height: 0; }
 html.has-shell .cp-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; padding: 12px 12px 56px; overflow: hidden; border-left: 1px solid var(--hair); background: var(--well); }
 html.has-shell .cp-side > #twin-card { flex: 1.25 1 0; min-height: 0; display: flex; flex-direction: column; padding: 0; border: 1px solid var(--hair); border-radius: 12px; overflow: hidden; background: var(--stage-a); }
-html.has-shell .cp-side > #twin-card :is(.twin-head, .twin-tools, .twin-chips, .twin-readout, .twin-extras, .twin-note, .twin-other, #twin-sync) { display: none; }
+html.has-shell .cp-side > #twin-card :is(.twin-head, .twin-tools, .twin-chips, .twin-readout, .twin-extras, .twin-note, .twin-other, #twin-sync, #twin-layers) { display: none; }
 html.has-shell .cp-side > #twin-card #twin-host { flex: 1; min-height: 0; margin: 0; }
 html.has-shell .cp-side > #pp-camera-card { flex: 1 1 0; min-height: 0; border-radius: 12px; overflow: hidden; background: #0d1117; border: 1px solid var(--hair); aspect-ratio: auto; }
 html.has-shell .cp-side > #pp-camera-card .pcam, html.has-shell .cp-side > #pp-camera-card .pcam-frame { min-height: 0; }
@@ -287,7 +300,7 @@ html.has-shell .cp-sheet #attention { border: 0; background: none; }
   html.has-shell .cp > .cp-stage { position: relative; inset: auto; z-index: auto; order: 1; flex: none; height: min(96vw, 60vh); min-height: 300px; border-radius: 16px; box-shadow: var(--g-sh-2);
     --twin-fit: 0.92; --twin-dx: 0px; --twin-dy: 0px; }
   html.has-shell .cp > .cp-top { inset: 10px 10px auto 10px; }
-  html.has-shell .cp > .cp-dock { position: relative; left: auto; bottom: auto; order: 2; width: 100%; max-width: none; flex-direction: row; overflow-x: auto; scrollbar-width: none; border-radius: 14px; }
+  html.has-shell .cp > .cp-dock { position: relative; left: auto; bottom: auto; order: 2; width: 100%; max-width: none; max-height: none; flex-direction: row; overflow-x: auto; scrollbar-width: none; border-radius: 14px; }
   html.has-shell .dk-btn { flex: none; width: auto; justify-content: flex-start; padding: 0 12px 0 10px; }
   html.has-shell .dk-btn span { display: inline; }
   html.has-shell .cp > .cp-left, html.has-shell .cp > .cp-right { position: relative; inset: auto; width: 100%; }
@@ -332,7 +345,7 @@ html.intro-pending body::before { content: ""; position: fixed; inset: 0; z-inde
 #intro .intro-stage > #twin-card { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0; border: 0; background: transparent; box-shadow: none; transform-origin: 50% 50%; position: relative; }
 #intro .intro-stage > #twin-card #twin-host { display: flex; flex-direction: column; flex: 1; min-height: 0; margin: 0; }
 #intro .intro-stage > #twin-card :is(.twin-model, .wf) { flex: 1 1 0; height: auto; min-height: 0; margin: 0; border-radius: 0; }
-#intro .intro-stage > #twin-card :is(.twin-head, .twin-tools, .twin-chips, .twin-readout, .twin-extras, .twin-note, .twin-other, #twin-sync, .wf-picks) { display: none; }
+#intro .intro-stage > #twin-card :is(.twin-head, .twin-tools, .twin-chips, .twin-readout, .twin-extras, .twin-note, .twin-other, #twin-sync, #twin-layers, .wf-picks) { display: none; }
 #intro .intro-foot { position: absolute; z-index: 2; left: 28px; right: 28px; bottom: 22px; display: flex; align-items: baseline; gap: 14px; color: var(--text-dim, #5a6575); }
 #intro .intro-brand { font: 640 15px var(--font-display); letter-spacing: -0.01em; color: var(--text, #1b2330); }
 #intro .intro-name { font: 12px var(--font-mono); color: var(--text-faint, #7a8596); }
