@@ -135,10 +135,46 @@ def start_shaper(clear):
     return {"job": _view(job)}
 
 
-def _heard(heard, command):
-    """What the printer printed: the live lines, or (when the link missed them) the lines its own store holds after the command."""
+SETTLE_QUIET = 0.5       # seconds the live lines may stay unchanged before the job stops waiting for more
+SETTLE_MAX = 4.0         # the longest the job waits for the live lines to hold what it needs
+
+
+def _heard(heard, command, ready=None):
+    """
+    What the printer printed after `command`. The replies arrive on the live link and the command's own answer on another connection, so the
+    answer can come first and leave only some of the lines heard (the release run of 11 December 2026 read just the first line of a vibration run).
+    `ready(lines)` says whether the lines hold what the job needs. The live lines are waited for until they do, or until they stop growing for
+    `SETTLE_QUIET` seconds, at most `SETTLE_MAX`; then the printer's own store, which holds every line before the command's answer is sent, is read.
+    The fuller of the two is used. Without `ready` any heard line counts.
+    """
+    ready = ready or bool
     lines = heard.snapshot()
-    return lines if lines else mock_moonraker.responses_after(command)
+    deadline = time.monotonic() + SETTLE_MAX
+    quiet_since = time.monotonic()
+    while not ready(lines) and time.monotonic() < deadline and time.monotonic() - quiet_since < SETTLE_QUIET:
+        time.sleep(0.05)
+        more = heard.snapshot()
+        if len(more) != len(lines):
+            quiet_since = time.monotonic()
+        lines = more
+    if ready(lines):
+        return lines
+    stored = mock_moonraker.responses_after(command)
+    return stored if len(stored) >= len(lines) else lines
+
+
+def _has_pid(lines):
+    return calibrate_read.parse_pid(lines) is not None or bool(calibrate_read.errors_in(lines))
+
+
+def _has_shaper_run(lines):
+    """Both axes have their selected shaper, or the printer said it failed."""
+    axes = calibrate_read.parse_shaper(lines)
+    return all(axes.get(letter, {}).get("selected") for letter in ("x", "y")) or bool(calibrate_read.errors_in(lines))
+
+
+def _has_shaper_state(lines):
+    return len(calibrate_read.parse_shaper_state(lines) or {}) >= 2 or bool(calibrate_read.errors_in(lines))
 
 
 def _pid_from_reading(heater):
@@ -167,7 +203,7 @@ def _run_pid(job, plan):
                 _set(job, seconds=seconds)
                 _step(job, "tune", "done", f"The printer finished in {seconds // 60} min {seconds % 60} s")
                 _step(job, "read", "doing")
-                lines = _heard(heard, plan["script"])
+                lines = _heard(heard, plan["script"], _has_pid)
                 values = calibrate_read.parse_pid(lines) or _pid_from_reading(plan["heater"])
                 if values:
                     _step(job, "read", "done", "Kp %.3f, Ki %.3f, Kd %.3f" % (values["kp"], values["ki"], values["kd"]))
@@ -201,7 +237,7 @@ def _run_shaper(job, plan):
                     printer_control.run_shaper(plan)
                 seconds = int(time.monotonic() - began)
                 _set(job, seconds=seconds)
-                lines = _heard(heard, plan["script"])
+                lines = _heard(heard, plan["script"], _has_shaper_run)
                 axes = calibrate_read.parse_shaper(lines)
                 _step(job, "shake", "done", f"The printer finished in {seconds // 60} min {seconds % 60} s")
                 if not axes:
@@ -212,7 +248,7 @@ def _run_shaper(job, plan):
                 now = None
                 with mock_moonraker.listen_responses() as said:
                     printer_control.shaper_read(after_run=True)
-                now = calibrate_read.parse_shaper_state(_heard(said, "SET_INPUT_SHAPER"))
+                now = calibrate_read.parse_shaper_state(_heard(said, "SET_INPUT_SHAPER", _has_shaper_state))
                 for letter, v in (now or {}).items():
                     axes.setdefault(letter, {"fits": [], "recommended": None, "selected": None, "default_used": False})["now"] = {
                         "type": v["type"], "freq": v["freq"]}
@@ -240,7 +276,7 @@ def read_shaper():
         raise ValueError(busy_words(printer_id))
     with mock_moonraker.listen_responses() as said:
         printer_control.shaper_read()
-    now = calibrate_read.parse_shaper_state(_heard(said, "SET_INPUT_SHAPER"))
+    now = calibrate_read.parse_shaper_state(_heard(said, "SET_INPUT_SHAPER", _has_shaper_state))
     if not now:
         raise ValueError("The printer answered, but not with a vibration compensation Deja Vu1 could read")
     demo = not mock_moonraker.is_real(printer_id)
