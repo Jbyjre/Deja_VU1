@@ -186,7 +186,7 @@ class TestWhatIsLocked(unittest.TestCase):
 
     def test_every_control_route_is_classified_so_a_new_one_cannot_slip_in_unchecked(self):
         classified = set(control_safety.ROUTE_TO_ACTION) | set(control_safety.NEVER_HELD)
-        settings = {"filament", "temperature", "bed-temperature", "fan", "speed", "flow", "pressure-advance", "limits", "z-nudge", "led",
+        settings = {"filament", "head-map", "temperature", "bed-temperature", "fan", "speed", "flow", "pressure-advance", "limits", "z-nudge", "led",
                     "runout", "fan-generic", "gcode", "exclude", "start", "resume", "discard-saved-print", "mesh-profile", "mesh-measure",
                     "mesh-measure-stop", "pid-tune", "shaper-tune", "shaper-read"}
         known = classified | {"/api/printer/control/" + name for name in settings}
