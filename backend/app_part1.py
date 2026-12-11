@@ -222,6 +222,7 @@ _DATA_ROUTES = {
     "/api/health": (None, lambda q: print_gate.printer_health()),
     "/api/print/confirm": (None, lambda q: _confirm_print(_q(q, "file"))),
     "/api/print/preview": (None, lambda q: print_preview.for_current(_q(q, "file", ""))),
+    "/api/print/colours": (None, lambda q: print_preview.colours(_q(q, "file", ""))),
     "/api/insights": (None, lambda q: insights.current()),
     "/api/queue": ("print_queue", lambda q: print_queue.get()),
     "/api/timelapse": ("timelapse", lambda q: {
@@ -462,6 +463,7 @@ def module_routes():
 # each is followed straight away by a fresh read of the printer's state.
 _CONTROL_ACTIONS = {
     "/api/printer/control/filament": lambda b: mock_moonraker.set_filament(b),
+    "/api/printer/control/head-map": lambda b: mock_moonraker.set_head_map(b),
     "/api/printer/control/start": lambda body: printer_control.start_print(
         body.get("filename"), confirmed=bool(body.get("confirmed")), bed_clear=bool(body.get("bed_clear"))),
     "/api/printer/control/pause": lambda body: printer_control.pause_print(),

@@ -210,6 +210,11 @@ class FakeMoonraker:
         """Change Klipper's state and push the difference, as Klipper would."""
         with self.lock:
             self.status.setdefault(obj, {}).update(copy.deepcopy(fields))
+            if obj == "print_stats" and fields.get("state") in ("complete", "cancelled", "error"):
+                # The firmware gives the head map back to the identity when a print ends, fails or is cancelled.
+                ptc = self.status.get("print_task_config")
+                if ptc and "extruder_map_table" in ptc:
+                    ptc["extruder_map_table"] = list(range(4)) + [0] * 28
         self._push()
 
     def notify(self, method, params=None):
@@ -343,6 +348,22 @@ class FakeMoonraker:
             ptc = copy.deepcopy(self.status["print_task_config"])
             ptc["filament_color_rgba"][n] = args["FILAMENT_COLOR_RGBA"]
             ptc["filament_type"][n] = args["FILAMENT_TYPE"]
+            self.set("print_task_config", **ptc)
+        elif word == "SET_PRINT_EXTRUDER_MAP":
+            # The firmware's own rules: refused while a print runs or is paused, one slot per command, both ends checked.
+            if self.status["print_stats"]["state"] in ("printing", "paused"):
+                return 400, "not allowed to set extruder map during printing!"
+            args = dict(p.split("=", 1) for p in script.split()[1:] if "=" in p)
+            if "CONFIG_EXTRUDER" not in args or "MAP_EXTRUDER" not in args:
+                return 400, "incomplete parameters"
+            try:
+                slot, head = int(args["CONFIG_EXTRUDER"]), int(args["MAP_EXTRUDER"])
+            except ValueError:
+                return 400, "invalid extruder index"
+            if not (0 <= slot < 32 and 0 <= head < 4):
+                return 400, "invalid extruder index"
+            ptc = copy.deepcopy(self.status["print_task_config"])
+            ptc["extruder_map_table"][slot] = head
             self.set("print_task_config", **ptc)
         elif word == "EXCLUDE_OBJECT":
             # Klipper upper-cases the name and adds it whatever it is - it

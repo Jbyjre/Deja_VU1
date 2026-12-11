@@ -1305,6 +1305,37 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
             raise ValueError("The printer did not confirm the requested colour and material. Check its screen; some firmware or tagged spools refuse changes")
         return {"toolhead": toolhead, "color_hex": colour, "material": material, "verified": True}
 
+    def set_head_map(self, body):
+        """Send which head prints which file colour for the next print, then read the table back.
+
+        The printer takes one slot per command and only while idle; it clears the table itself when a print
+        ends. A slot that fails part way would leave two colours on one head, so the earlier table is
+        put back before the error is raised.
+        """
+        import head_map
+        state = self._fresh_state()
+        why = head_map.refusal(state)
+        if why:
+            raise ValueError(why)
+        was = head_map.current(state)
+        wanted = head_map.target(body, was)
+        done = []
+        try:
+            for slot, head in head_map.changes(was, wanted):
+                self._gcode(f"SET_PRINT_EXTRUDER_MAP CONFIG_EXTRUDER={slot} MAP_EXTRUDER={head}")
+                done.append(slot)
+        except Exception as error:
+            for slot in done:
+                try:
+                    self._gcode(f"SET_PRINT_EXTRUDER_MAP CONFIG_EXTRUDER={slot} MAP_EXTRUDER={was[slot]}")
+                except Exception:       # nosec B110 - the printer is not answering; the read-back below says what it holds
+                    pass
+            raise ValueError(f"The printer did not accept the head change ({error}). The heads are as they were") from error
+        updated = self._await(lambda s: head_map.current(s) == wanted, 3)
+        if head_map.current(updated) != wanted:
+            raise ValueError("The printer did not confirm the head change. Check its screen before you print")
+        return head_map.result(wanted, was)
+
     def set_target_temperature(self, toolhead, target):
         heater = self._toolhead_name(toolhead)
         # SET_HEATER_TEMPERATURE names the physical heater; on a U1, "M104 T1"

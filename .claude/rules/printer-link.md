@@ -117,6 +117,9 @@ its behaviour, never paste it.
 - `printer_control` builds standard Klipper G-code after checking every value; motion is refused
   mid-print, tuning is not. Both paths go through `mock_moonraker.tune()`.
 - A command the printer refuses is shown as refused, in words. Every Cancel asks twice.
+- **Head swap (COLOUR.2):** `MoonrakerPrinter.set_head_map` sends `SET_PRINT_EXTRUDER_MAP CONFIG_EXTRUDER=<colour 0..31> MAP_EXTRUDER=<head 0..3>` for each changed slot. The printer refuses it while printing or paused ("not allowed to set extruder map during printing!") and clears the table itself when a print ends, fails or is cancelled
+  (read from its published firmware source), so the app asks only when the printer is idle, puts earlier slots back when a later one is refused and reads `print_task_config.extruder_map_table` back (3 s) before it says it worked. `translate_state` carries `head_map_table` (the first four, only when every entry is a head number) beside `extruder_map`. **Not run on a real U1.**
+- **The printer's command list (SLICER.9):** `MoonrakerPrinter.command_names()` (`moonraker_calibrate.py`) reads the `gcode` object's `commands` table with `GET /printer/objects/query?gcode=commands` (every command with a handler, macros included; at most every 20 s; `None` on no link, no answer or no table; never raises). `GET /printer/gcode/help` is not the source for "does the printer know this command": it leaves out commands that have no help text.
 - The U1 ignores PAUSE over a skipped object (`pause_resume.py`); `pause_print` says so.
 - Watch-only mode (`watch_only.py`): `HttpTransport.request` allows only GET and `READ_POSTS`
   (objects query, emergency stop, login) and `MoonrakerPrinter._call` only `READ_CALLS`; anything

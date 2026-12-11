@@ -452,6 +452,7 @@ function initConfirm() {
       if (!b) return;
       const name = wsState.confirmFile, kind = b.dataset.fix;
       if (kind === 'bed') { const t = $('confirm-bed-clear'); if (t) { t.scrollIntoView({ block: 'center' }); t.focus(); } return; }
+      if (kind === 'head') { if (window.HeadSwap) HeadSwap.swap(b.dataset.fixColour, b.dataset.fixHead); return; }
       if (kind === 'queue') {
         const r = await runCommand(b, '/api/queue/add', { filename: name }, { sending: 'Adding…', done: `Added ${name} to the queue`, failed: 'Could not queue it' });
         if (r.ok) { closeDialog($('confirm-dialog')); loadQueue(); goPlace('queue'); }

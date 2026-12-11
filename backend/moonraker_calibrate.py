@@ -15,13 +15,17 @@ kept; the readings of the heads, the bed and the printer's own calibration state
 Nothing here has run against a real U1: `tests/fake_moonraker.py` is built from the same documents.
 """
 import threading
+import time
 
 import calibrate_read
+import firmware_commands
 import printer_extras
 from moonraker_client_part1 import _obj
 
 SETTINGS_MAX_BYTES = 8 * 1024 * 1024      # the whole parsed configuration, asked for once per connection
 STORE_COUNT = 400
+COMMANDS_MAX_BYTES = 2 * 1024 * 1024       # the table of every command the printer has a handler for, with its help text
+COMMANDS_KEEP_S = 20                        # Confirm Print can open several times a minute: one read serves them
 
 
 class ResponseListener:
@@ -127,6 +131,24 @@ class PrinterCalibrate:
             return {}
         return {name: row["max_temp"] for name, row in ((facts or {}).get("heaters") or {}).items()
                 if isinstance(row, dict) and isinstance(row.get("max_temp"), (int, float))}
+
+    def command_names(self):
+        """The commands the printer's own `gcode` object lists (upper case), or None when it cannot say: no link, no answer, no list.
+        Never raises: a check that needs the list says "cannot tell" instead. Read at most every COMMANDS_KEEP_S seconds."""
+        now = time.monotonic()
+        with self.lock:
+            stamp, kept = getattr(self, "_command_names", (0.0, None))
+        if kept is not None and now - stamp < COMMANDS_KEEP_S:
+            return set(kept)
+        try:
+            self._require_link()
+            reply = self.http.request("GET", "/printer/objects/query", query={"gcode": "commands"}, max_bytes=COMMANDS_MAX_BYTES)
+            names = firmware_commands.listed_names(_obj(_obj(reply, "status"), "gcode"))
+        except Exception:                      # noqa: BLE001 - no list means "cannot tell", never a guess
+            return None
+        with self.lock:
+            self._command_names = (now, frozenset(names) if names else None)
+        return set(names) if names else None
 
     def calibration_reading(self):
         """The calibration card's reading: the heaters, each head's offset and pressure advance, the printer's own calibration state."""
