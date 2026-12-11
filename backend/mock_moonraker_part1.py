@@ -335,7 +335,10 @@ def any_connected():
 
 
 # Feeding heats the head and pulls filament from the feeder, so it gets the macro allowance.
-_TUNE_TIMEOUTS = {"bed_mesh": 600, "move": 120, "jog": 60, "tool": 180, "macro": 600, "feed": 600}
+# A heater tuning cycles the heater for several minutes and a vibration run homes, picks a head and sweeps X then Y: neither may be cut off by the
+# usual two minutes (the printer's own answer arrives when it has finished).
+_TUNE_TIMEOUTS = {"bed_mesh": 600, "move": 120, "jog": 60, "tool": 180, "macro": 600, "feed": 600,
+                  "pid_calibrate": 1200, "shaper_calibrate": 1800, "shaper_read": 60}
 
 
 def diagnostics(printer_id):
