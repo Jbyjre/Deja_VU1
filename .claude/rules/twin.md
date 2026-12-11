@@ -43,7 +43,16 @@ paths:
   a viewed layer sets the clip height to that layer's top and stops the playhead animation; it never sends anything to the printer. `setPrint` resets the view.
   **The live layer is counted from the height the twin draws** (the head's height while it follows the file), not from the printer's own counter: on a real printer they
   agree, on a practice printer the simulation's counter runs straight with progress while the twin follows the file's own timing, so the two can differ there (known, not changed).
-  **Not built: a file of more than 160 MB (`MAX_FILE_BYTES`) still gets the outline and a reason**, and nothing reads a 1 GB file in pieces.
+  **A file of any size (TWIN.2, 11 December 2026):** a real printer's file up to `INLINE_FILE_BYTES` (32 MB) is still read in the request, exactly as before; a bigger one, or one whose size
+  the printer does not give, is read by a background job (`preview_reader.py`, one per file name and version, run inside `use_printer`) that streams it in 64 KB pieces
+  (`MoonrakerPrinter.stream_gcode`, `HttpTransport.stream`) and never holds it whole. Until the layers are ready `GET /api/print/preview` answers `{file, reason, retry_s: 5, reading: {bytes, total, percent}}` and the
+  page keeps asking every 5 s (`workshop-part1.js` resets its back-off on `reading`), showing the progress in the quiet line (`twin-sure.js`, `loading` with `layersWhy`). A newer file on the same printer stops an older job;
+  a failed read answers its reason and is tried again after `FAILURE_RETRY_SECONDS` (20 s); past `MAX_STREAM_BYTES` (8 GiB) nothing is read and the reason says so; a file whose version is unknown is never cached.
+  `print_preview.build_lines(lines, bounded=True)` is the streamed parser (`build(text)` is the same code on all the text): `preview_store.Kept` holds each kind's paths in flat arrays (24 bytes a point), thinned as
+  they arrive; a kind past `WORK_FACTOR` (8) times its budget is thinned to a looser tolerance (up to `LOOSEST`, the loosest the whole-text read ever uses), then keeps only every 2nd, 4th ... up to every 64th layer
+  (`Kept.thin_layers`, `MAX_LAYER_STEP`) before it is left out whole; top surfaces stay all or nothing. The answer says `simplified: true` and the quiet line adds "simplified because it is so long". Where the whole-text read would
+  leave a kind out, a streamed read draws it on fewer layers: the two answers are identical for a file that fits (`tests/test_preview_big.py` proves it on every sample file and a two-colour file in three piece sizes; by hand on 11 December 2026 a 21 MB generated file gave the same answer both ways).
+  Measured on generated files, not a printer: 250 MB in 48 s (5.3 MB/s), peak memory 64 MB (it was 234 MB before the pre-squeeze before the answer is made), 600 MB in 112 s. A real U1 serving a huge file during a print is untested.
   `tools/twin-layers-check.js` (`tests/test_twin_layers_browser.py`) drives it and wraps the drawing calls to prove supports and the tower reach the picture.
 - Where the head is drawn (`drawnPosition`): exact once X and Y are homed; before that the place it was last
   seen (`dejavu1.twin-last-head`, per printer), else the middle marked "position unknown". The head's tag

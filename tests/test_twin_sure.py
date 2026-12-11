@@ -36,6 +36,8 @@ out.last = T.say(real({ state: 'idle' }), { posKind: 'last' });
 out.unknown = T.say(real({ state: 'idle' }), { posKind: 'unknown' });
 out.copy = T.say(real(), { posKind: 'exact', layers: 'copy' });
 out.loading = T.say(real(), { posKind: 'exact', layers: 'loading' });
+out.longFile = T.say(real(), { posKind: 'exact', layers: 'file', simplified: true });
+out.loadingBig = T.say(real(), { posKind: 'exact', layers: 'loading', layersWhy: 'the printer’s copy is 812 MB and is still being read (41 %)' });
 out.outline = T.say(real(), { posKind: 'exact', layers: 'outline', layersWhy: 'the printer has not sent it yet' });
 out.quiet = T.say(real({ reading_age_s: 9.4 }), { posKind: 'exact', layers: 'file' });
 out.quietWhileIdle = T.say(real({ state: 'idle', reading_age_s: 9.4 }), { posKind: 'exact' });
@@ -101,6 +103,8 @@ class TwinSaysWhereItsPictureComesFrom(unittest.TestCase):
     def test_the_layers_say_whose_file_they_came_from(self):
         self.assertIn("Layers: this computer’s copy of the file", self.text("copy"))
         self.assertIn("Layers: still being read", self.text("loading"))
+        self.assertIn("Layers: the printer’s own file, simplified because it is so long", self.text("longFile"))
+        self.assertIn("Layers: the printer’s copy is 812 MB and is still being read (41 %)", self.text("loadingBig"))
         self.assertIn("Layers: outlines only (the printer has not sent it yet)", self.text("outline"))
         self.assertEqual(self.out["outline"]["kind"], "warn")
 
