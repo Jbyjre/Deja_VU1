@@ -90,6 +90,16 @@
         `<button type="button" class="dk-btn" data-open="${n}" data-module-body="${module || 'printer_control'}" aria-haspopup="dialog" aria-label="${label}" title="${label}">${svg(SHEETS[n].icon)}<span>${label}</span></button>`).join('')}</nav>`;
     const head = $('pp-head');
     if (head) head.after(grid); else panel.prepend(grid);
+    // The tool palette keeps below the cards above it: say where they end (the palette's height is capped by it, cockpit.css).
+    const left = $('cp-left');
+    const clearBelowCards = () => {
+      const top = grid.getBoundingClientRect().top;
+      let end = 0;
+      [...left.children].forEach(c => { if (!c.hidden) end = Math.max(end, c.getBoundingClientRect().bottom - top); });
+      grid.style.setProperty('--cp-left-bottom', Math.ceil(end) + 'px');
+    };
+    if (window.ResizeObserver) new ResizeObserver(clearBelowCards).observe(left);
+    window.addEventListener('resize', clearBelowCards);
     const hold = $('cp-hold'), stage = $('p-stage');
 
     // The state line (dot, name, state) moves out of the old head card; its buttons move into the "This print" sheet.
