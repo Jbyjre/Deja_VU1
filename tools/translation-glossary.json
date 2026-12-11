@@ -83,6 +83,22 @@
       "Warm up": "Aufheizen",
       "Start over": "Neu beginnen",
       "Ask": "Fragen"
+    },
+    "fr": {
+      "Confirm Print": "Confirmer l'impression",
+      "Needs you": "À traiter",
+      "Print a file": "Imprimer un fichier",
+      "Warm up": "Préchauffer",
+      "Start over": "Recommencer",
+      "Ask": "Demander"
+    },
+    "zh-CN": {
+      "Confirm Print": "确认打印",
+      "Needs you": "待你处理",
+      "Print a file": "打印文件",
+      "Warm up": "预热",
+      "Start over": "重新开始",
+      "Ask": "提问"
     }
   }
 }
