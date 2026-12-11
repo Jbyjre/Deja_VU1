@@ -222,6 +222,7 @@ _DATA_ROUTES = {
     "/api/health": (None, lambda q: print_gate.printer_health()),
     "/api/print/confirm": (None, lambda q: _confirm_print(_q(q, "file"))),
     "/api/print/preview": (None, lambda q: print_preview.for_current(_q(q, "file", ""))),
+    "/api/print/colours": (None, lambda q: print_preview.colours(_q(q, "file", ""))),
     "/api/insights": (None, lambda q: insights.current()),
     "/api/queue": ("print_queue", lambda q: print_queue.get()),
     "/api/timelapse": ("timelapse", lambda q: {

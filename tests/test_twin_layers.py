@@ -37,6 +37,13 @@ out.viewFor = [
   T.viewFor('55', { count: 240, live: 72 }), T.viewFor(0, { count: 240, live: 72 }), T.viewFor(-5, { count: 240, live: 72 }), T.viewFor(999, { count: 240, live: 0 }),
   T.viewFor(5, { count: 240, live: 0 }), T.viewFor('x', { count: 240, live: 72 }), T.viewFor(5, null), T.viewFor(240, { count: 240, live: 240 }),
 ];
+const BANDS = { kind: 'by_height', bands: [{ from: 1, to: 12, tools: ['T0'] }, { from: 13, to: 30, tools: ['T2'] }, { from: 31, to: 60, tools: ['T0'] }] };
+out.colour = [T.read({ count: 60, live: 60, view: 5 }, h, BANDS).text, T.read({ count: 60, live: 60, view: 13 }, h, BANDS).text,
+  T.read({ count: 60, live: 60, view: 40 }, h, BANDS).text, T.read({ count: 60, live: 60, view: 1 }, h, BANDS).text];
+out.noColour = [T.read({ count: 60, live: 60, view: 5 }, h, { kind: 'one', bands: [{ from: 1, to: 60, tools: ['T0'] }] }).text,
+  T.read({ count: 60, live: 60, view: 5 }, h, { kind: 'mixed', bands: BANDS.bands }).text, T.read({ count: 60, live: 60, view: 5 }, h, null).text,
+  T.read({ count: 60, live: 60, view: 5 }, h, { kind: 'by_height', bands: [{ from: 1, to: 60, tools: ['T0'] }] }).text];
+out.marks = [T.marks(BANDS, 60), T.marks(null, 60), T.marks({ kind: 'one', bands: BANDS.bands }, 60), T.marks(BANDS, 1), T.marks(BANDS, 20)];
 process.stdout.write(JSON.stringify(out));
 """
 
@@ -51,6 +58,31 @@ class WhatTheSliderSays(unittest.TestCase):
     def setUpClass(cls):
         done = subprocess.run(["node", "-e", RUNNER, str(FRONTEND / "twin-layers.js")], capture_output=True, text=True, timeout=60, check=True)
         cls.out = json.loads(done.stdout)
+
+    def test_a_file_whose_colours_change_with_height_says_the_colour_and_where_it_changes(self):
+        got = self.out["colour"]
+        self.assertEqual(got[0], "Layer 5 of 60, 1.00 mm. Printing with T0.")
+        self.assertEqual(got[1], "Layer 13 of 60, 2.60 mm. The colour changes here, to T2.")
+        self.assertEqual(got[2], "Layer 40 of 60, 8.00 mm. Printing with T0.")
+        self.assertEqual(got[3], "Layer 1 of 60, 0.20 mm. Printing with T0.")
+
+    def test_a_file_with_no_colour_bands_to_speak_of_says_nothing_about_colour(self):
+        for text in self.out["noColour"]:
+            self.assertEqual(text, "Layer 5 of 60, 1.00 mm.")
+
+    def test_a_mark_stands_at_the_first_layer_of_each_band_after_the_first(self):
+        marks = self.out["marks"]
+        self.assertEqual([round(m, 4) for m in marks[0]], [round(12 / 59, 4), round(30 / 59, 4)])
+        self.assertEqual(marks[1:4], [[], [], []])
+        self.assertEqual([round(m, 4) for m in marks[4]], [round(12 / 19, 4)])
+
+    def test_the_twin_hands_the_files_colour_bands_to_the_slider(self):
+        twin = _read("twin3d.js")
+        self.assertIn("bands: data.colour || null", twin)
+        self.assertIn("layerColours() { return print ? print.bands : null; }", twin)
+        slider = _read("twin-layers.js")
+        self.assertIn("model.layerColours()", slider)
+        self.assertIn("pointer-events: none", _read("twin-layers.css"))
 
     def test_following_the_printer_says_the_layer_and_its_height(self):
         v = self.out["following"]

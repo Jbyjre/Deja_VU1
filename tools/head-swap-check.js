@@ -106,6 +106,16 @@ async function main() {
       check(posts.length === 0, `${label}: nothing was sent to the printer by showing it`);
       if (shotsAt) await page.screenshot({ path: path.join(shotsAt, `heads-${label.replace(/ /g, '-')}-before.png`) });
 
+      if (!phone && !full && label === 'desktop') {
+        // The colours a file prints, by layer, read from the file itself: a three-colour sample says it mixes colours within layers.
+        await close();
+        await page.evaluate(() => Workshop.openConfirm('hex_coaster_three_colour.gcode'));
+        await page.waitForSelector('#confirm-body .gate-colours', { timeout: 20000 });
+        const said = await page.$eval('#confirm-body .gate-colours', n => n.textContent.replace(/\s+/g, ' ').trim());
+        check(/mixes colours within layers \(T0, T1, T2\)/.test(said), `${label}: Confirm Print says a three-colour file mixes colours within layers (${said.slice(0, 80)})`);
+        await close();
+        await open();
+      }
       if (phone || !full) {
         const lay = await page.evaluate(() => {
           const panel = document.querySelector('#confirm-dialog .dialog-panel').getBoundingClientRect();

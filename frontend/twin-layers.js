@@ -9,7 +9,23 @@ const TwinLayers = (() => {
 
   /* What the slider shows. info: { count, live (layers laid so far), view (the layer being looked at, or null) } from Twin3D.layerInfo();
    * height(n): the top of layer n in millimetres. Null when there is nothing to slide through. */
-  function read(info, height) {
+  /* The colour a layer is printed in, for the slider's words: bands = the file's colours by layer (backend/colour_runs.py). Only a file whose
+   * colours change by height says anything; a one-colour file, a file that mixes colours within layers and a layer outside every band say
+   * nothing. */
+  function colourAt(bands, layer) {
+    if (!bands || bands.kind !== 'by_height' || !Array.isArray(bands.bands) || bands.bands.length < 2) return '';
+    const band = bands.bands.find(b => layer >= b.from && layer <= b.to);
+    if (!band) return '';
+    return band.from === layer && layer > 1 ? `The colour changes here, to ${band.tools.join(' and ')}.` : `Printing with ${band.tools.join(' and ')}.`;
+  }
+
+  /* Where the slider's marks go: the first layer of every band after the first, as a share of the slider (0 to 1). */
+  function marks(bands, count) {
+    if (!bands || bands.kind !== 'by_height' || !Array.isArray(bands.bands) || !(count >= 2)) return [];
+    return bands.bands.slice(1).filter(b => b.from > 1 && b.from <= count).map(b => (b.from - 1) / (count - 1));
+  }
+
+  function read(info, height, bands) {
     if (!info || !(info.count >= 2)) return null;
     const count = Math.floor(info.count);
     const live = Math.max(0, Math.min(count, Math.floor(info.live || 0)));
@@ -30,6 +46,8 @@ const TwinLayers = (() => {
     } else {
       text = `Layer ${live} of ${count}${mm ? `, ${mm}` : ''}.`;
     }
+    const colour = colourAt(bands, at);
+    if (colour) text += ` ${colour}`;
     return { max: count, value: at, viewing, live, text };
   }
 
@@ -47,6 +65,8 @@ const TwinLayers = (() => {
   let say = null;
   let back = null;
   let model = null;
+  let ticks = null;
+  let ticked = '';
 
   function build() {
     if (bar) return true;
@@ -55,6 +75,15 @@ const TwinLayers = (() => {
     range = document.getElementById('tl-range');
     say = document.getElementById('tl-say');
     back = document.getElementById('tl-live');
+    // The marks sit over the slider's track: a wrapper, so the range keeps its own id, size and keys.
+    const track = document.createElement('span');
+    track.className = 'tl-track';
+    range.parentNode.insertBefore(track, range);
+    track.appendChild(range);
+    ticks = document.createElement('span');
+    ticks.className = 'tl-marks';
+    ticks.setAttribute('aria-hidden', 'true');
+    track.appendChild(ticks);
     range.addEventListener('input', () => {
       if (!model || !model.layerInfo) return;
       model.setLayerView(viewFor(range.value, model.layerInfo()));
@@ -74,7 +103,8 @@ const TwinLayers = (() => {
   function paint() {
     if (!bar) return;
     const info = model && model.layerInfo ? model.layerInfo() : null;
-    const v = read(info, n => (model.layerHeight ? model.layerHeight(n) : null));
+    const bands = model && model.layerColours ? model.layerColours() : null;
+    const v = read(info, n => (model.layerHeight ? model.layerHeight(n) : null), bands);
     bar.hidden = !v;
     if (!v) return;
     range.max = String(v.max);
@@ -82,6 +112,16 @@ const TwinLayers = (() => {
     if (document.activeElement !== range || !v.viewing) range.value = String(v.value);
     range.setAttribute('aria-valuetext', v.text);
     if (say.textContent !== v.text) say.textContent = v.text;
+    const at = marks(bands, v.max), key = at.join(',');
+    if (key !== ticked) {
+      ticked = key;
+      ticks.textContent = '';
+      for (const share of at) {
+        const tick = document.createElement('i');
+        tick.style.left = `calc(8px + (100% - 16px) * ${share.toFixed(4)})`;
+        ticks.appendChild(tick);
+      }
+    }
     back.hidden = !v.viewing;
     bar.classList.toggle('is-viewing', v.viewing);
   }
@@ -93,6 +133,6 @@ const TwinLayers = (() => {
     paint();
   }
 
-  return { read, viewFor, update };
+  return { read, viewFor, update, marks, colourAt };
 })();
 if (typeof window !== 'undefined') window.TwinLayers = TwinLayers;

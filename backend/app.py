@@ -113,6 +113,7 @@ API endpoints
 
   GET  /api/print/confirm?file=...   the Confirm Print summary (gate)
   GET  /api/print/preview            the running print's visible walls per toolhead (3D twin); ?file= names a sample on a simulated printer
+  GET  /api/print/colours?file=...    the colours a file prints, by layer, and the pauses it asks for
   GET  /api/insights                 findings from the printer's own print history
   GET  /api/app/memory               safety copies of the dashboard's records; repairs made
   POST /api/app/memory/snapshot      make a safety copy now

@@ -23,6 +23,11 @@ html.has-shell .cockpit.has-sheet .cp-stage > #twin-card > .twin-layers { displa
 
 .twin-layers #tl-live[hidden] { display: none; }
 .twin-layers #tl-live { flex: 0 0 auto; border-radius: 999px; }
+.twin-layers .tl-track { position: relative; flex: 1 1 140px; min-width: 100px; display: flex; align-items: center; }
+.twin-layers .tl-track input[type="range"] { flex: 1 1 auto; width: 100%; min-width: 0; }
+/* A mark for each change of colour: a short line across the track (never the only sign: the words beside it say the layer and the colour). */
+.twin-layers .tl-marks { position: absolute; inset: 0; pointer-events: none; }
+.twin-layers .tl-marks i { position: absolute; top: 3px; bottom: 3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--text-dim); opacity: .75; }
 .twin-layers input[type="range"] { flex: 1 1 140px; min-width: 100px; height: 24px; margin: 0; accent-color: var(--accent); cursor: pointer; }
 .twin-layers .tl-say { flex: 0 1 auto; font: 550 11.5px/1.35 var(--font-mono); color: var(--text-dim); text-wrap: balance; }
 .twin-layers.is-viewing .tl-say { color: var(--text); }
