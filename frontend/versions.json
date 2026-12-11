@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.68",
+      "date": "2026-12-11",
+      "name": "The 3D twin draws prints of any size, and the AI screen gets an AI settings...",
+      "published": true,
+      "summary": "The 3D twin draws prints of any size, and the AI screen gets an AI settings card (#158).",
+      "changes": [
+        "The 3D twin draws prints of any size, and the AI screen gets an AI settings card (#158)"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.67",
       "date": "2026-12-11",
       "name": "Confirm Print can print a colour on another head, shows where a file changes...",
