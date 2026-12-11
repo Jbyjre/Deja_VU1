@@ -99,6 +99,8 @@ class FakeMoonraker:
         self.gcode_store = []              # Moonraker's gcode store: {"message", "time", "type": "command" | "response"}, oldest first
         self.tune_delay = 0.0              # seconds PID_CALIBRATE and SHAPER_CALIBRATE take before they answer
         self.mute_responses = False        # True: replies reach the store but not the WebSocket (a link that missed them)
+        self.response_lag = 0.0            # seconds the WebSocket trails the store: the first line of a command arrives at once, the rest late
+        self._said = 0                     # lines said since the last command began
         self.pid_runs = []                 # (heater, target) of each PID_CALIBRATE
         self.shaper_runs = 0
         self.input_shaper = {"x": ("mzv", 54.0, 0.1), "y": ("mzv", 47.5, 0.1)}     # what a bare SET_INPUT_SHAPER reports
@@ -312,11 +314,17 @@ class FakeMoonraker:
         line = "// " + "\n// ".join(part.strip() for part in line.strip().split("\n"))
         with self.lock:
             self.gcode_store.append({"message": line, "time": time.time(), "type": "response"})
-        if not self.mute_responses:
+        if self.mute_responses:
+            return
+        self._said += 1
+        if self.response_lag and self._said > 1:
+            self.later(self.response_lag, lambda: self.notify("notify_gcode_response", [line]))
+        else:
             self.notify("notify_gcode_response", [line])
 
     def _run_gcode(self, script):
         self.scripts.append(script)
+        self._said = 0
         with self.lock:
             self.gcode_store.append({"message": script, "time": time.time(), "type": "command"})
         for prefix, message in self.gcode_errors.items():
