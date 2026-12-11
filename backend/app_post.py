@@ -172,7 +172,8 @@ class PostRoutes:
                     return self._send_json(ai_assistant.forget(body.get("provider")))
                 if verb == "select":
                     return self._send_json(ai_assistant.select(body.get("provider"), body.get("model"), body.get("mode"),
-                                                               body.get("never_ask"), body.get("talk")))
+                                                               body.get("never_ask"), body.get("talk"), body.get("hints"),
+                                                               body.get("jobs")))
                 if verb == "budget":
                     return self._send_json(ai_assistant.budget(body.get("provider"), body.get("model"), body.get("price_in"),
                                                                body.get("price_out"), body.get("cap_usd"),
@@ -203,7 +204,7 @@ class PostRoutes:
                                                                body.get("value")))
                 if verb == "chat":
                     return self._send_json(ai_assistant.chat(body.get("thread"), body.get("text"), printer_id, demo,
-                                                             body.get("context"), body.get("picture")))
+                                                             body.get("context"), body.get("picture"), body.get("job")))
                 if verb == "retry":
                     return self._send_json(ai_assistant.retry(body.get("thread"), body.get("provider"), printer_id, demo))
                 if verb == "decide":

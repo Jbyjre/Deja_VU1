@@ -601,6 +601,14 @@ def fetch_gcode(filename, max_bytes):
     return printer.fetch_gcode(filename, max_bytes)
 
 
+def stream_gcode(filename):
+    """A real printer's file as it arrives: a context manager giving (status, headers, chunks). Simulated printers keep none."""
+    printer = _current()
+    if not printer.real:
+        raise ValueError("A simulated printer keeps no file contents")
+    return printer.stream_gcode(filename)
+
+
 def upload_file(filename, size_bytes=0, data=None):
     """POST /server/files/upload (root "gcodes"). A real printer needs `data`."""
     printer = _current()

@@ -4,10 +4,10 @@
  * Holds: BRIEF, FEATURES, GLOW_MS, I, ICON, IDEAS_FOR, KEY, KEY_NOTE, LOOK_NAME, OPENS, PHONE, PLACE, REDUCED,
  * SPOTS, SPOT_NAME, STATE_WORD, STATUS, aiState, brief, cardHTML, closePop, connectedPage, costCard, costSoon,
  * costText, count, deleteChat, demo, demoWatch, dollars, drawAttached, drawCost, drawPage, el, gauge, glow, greet,
- * head, hours, ideas, introPage, isDemo, limitsText, lists, live_, mark, modelField, modelValue, modesHTML, newId,
+ * head, hintsLevel, hours, ideas, introPage, isDemo, limitsText, lists, live_, mark, modelField, modelValue, modesHTML, newId,
  * now, num, paysPerMessage, pickPhoto, planHTML, planRuns, planState, proposalHTML, proposals, provider, readModels, ready, rich,
  * rowHTML, rows, short, showHistory, showIdeas, shrink, stopPoll, svg, threadId, tile, watchCard, whoLabel,
- * wireModel, words
+ * settingsCard, wireModel, words
  */
 const AssistantPart1 = (() => {
   /* State the parts of this file share (one object, so every file sees the same values). */
@@ -50,6 +50,8 @@ const count = n => Number(n || 0).toLocaleString('en-US');
 const ready = () => !!(aiState.st && aiState.st.ready);
 const live_ = () => ready() && !aiState.st.demo;
 const now = () => (aiState.st && (aiState.st.connections || []).find(c => c.id === aiState.st.provider)) || null;
+/* Where the AI's hints show (AI settings): all of them, only the ones that explain a problem, or none. */
+const hintsLevel = () => ((aiState.st && aiState.st.hints) || 'all');
 
   /* Model text is escaped first, then given the few marks people expect in a chat. */
 function rich(text) {
@@ -101,6 +103,7 @@ function mark() {
 
   /* The edge of the screen glows for a minute the first time an AI answers, then goes back to normal. */
 function glow() {
+    if (hintsLevel() !== 'all') return;
     clearTimeout(aiState.glowing);
     document.documentElement.classList.remove('ai-glow-on');
     void el.glow.offsetWidth;                       // restart the animation if it was already running
@@ -235,6 +238,8 @@ function ideas() {
     if (s.state === 'printing' || s.state === 'paused') out.push(['How is the print going?', 'How is the print going?'], ['Look at the camera', 'Look through the camera and tell me if the print looks right.']);
     else out.push(['Show me the digital twin', 'Take me to the digital twin.'], ['Warm up for PLA', 'Warm up for PLA: the bed and the active head.']);
     out.push(['Catch me up', BRIEF], ['Make a phone stand', 'Make a phone stand with a slot cut through the base for the charging cable, and save it to my files.']);
+    if (hintsLevel() === 'none') return [];
+    if (hintsLevel() === 'few') return aiState.lastTrouble ? out.slice(0, 1) : [];       // only the one that explains a problem
     return out.slice(0, 4);
   }
 const BRIEF = 'Catch me up: anything that needs me, prints that finished or failed lately, care that is due, filament running low and what is in the queue. Keep it short, and skip anything that is fine.';
@@ -483,6 +488,35 @@ function talkCard() {
           <p class="ai-hint">${esc(TALK_HINT[t])}</p></details>`;
 }
 
+/* AI settings (AI.3): which AI and model does each job, and where the hints show. The other settings keep their own cards below; the
+ * jump buttons open them, so every choice has one front door. */
+const HINT_NAME = { all: 'All of them', few: 'Only when something is wrong', none: 'None' };
+const JOB_ROWS = [['watch', 'Print watch', 'Each look through the camera'], ['parts', 'Making parts', 'Shapes, edits and plans you ask for in a chat']];
+function settingsCard() {
+    const st = aiState.st, joined = st.connections || [], jobs = st.jobs || {}, level = st.hints || 'all';
+    const using = row => (row && row.using ? `${short(row.using.name)}, ${row.using.model || 'its usual model'}` : 'no AI connected');
+    const chat = jobs.chat || {};
+    const rowHTML_ = ([id, name, what]) => {
+      const row = jobs[id] || {}, own = joined.some(c => c.id === row.ai) ? row.ai : '';
+      return `<div class="ai-job" data-job="${id}"><div class="ai-job-who"><b>${esc(name)}</b><small>${esc(what)}</small></div>
+          <label><span class="sr-only">${esc(name)}: which AI</span><select id="ai-job-${id}" data-job-ai="${id}"><option value=""${own ? '' : ' selected'}>Same as chat</option>${joined.map(c => `<option value="${esc(c.id)}"${c.id === own ? ' selected' : ''}>${esc(short(c.name))}</option>`).join('')}</select></label>
+          <label><span class="sr-only">${esc(name)}: which model</span><input type="text" id="ai-job-${id}-model" data-job-model="${id}" maxlength="200" autocomplete="off" spellcheck="false" placeholder="its usual model" value="${esc(own ? row.model || '' : '')}"${own ? '' : ' disabled'}></label>
+          <small class="ai-job-using">Using: ${esc(using(row))}</small></div>`;
+    };
+    return `<details class="card liquid-glass ai-mini ai-settings" id="ai-settings"><summary><h2>AI settings</h2><span>Who does what, and where hints show</span></summary>
+          <p class="ai-hint">Each job can have its own AI and its own model, such as a cheaper one for the camera looks. A job left on “Same as chat” follows the AI in use.</p>
+          <div class="ai-jobs" role="group" aria-label="Which AI does what">
+            <div class="ai-job"><div class="ai-job-who"><b>Chat</b><small>Everything you ask in the panel</small></div><p class="ai-job-fixed">The AI in use</p><p></p><small class="ai-job-using">Using: ${esc(using(chat))}</small></div>
+            ${JOB_ROWS.map(rowHTML_).join('')}
+          </div>
+          <div class="ai-actions"><button class="btn small" type="button" data-ai-open="connect">Connect or change an AI</button></div>
+          <h3 class="ai-sub">Where hints show</h3>
+          <div class="ai-seg" role="radiogroup" aria-label="Where hints show">${['all', 'few', 'none'].map(k => `<label><input type="radio" name="ai-hints-page" value="${k}"${k === level ? ' checked' : ''}><span>${esc(HINT_NAME[k])}</span></label>`).join('')}</div>
+          <p class="ai-hint">${esc((st.hint_words || {})[level] || '')}</p>
+          <h3 class="ai-sub">The rest of the settings</h3>
+          <div class="ai-actions ai-jumps"><button class="btn small" type="button" data-ai-jump="ai-may">How much it may do</button><button class="btn small" type="button" data-ai-jump="ai-talk">How much it says</button><button class="btn small" type="button" data-ai-jump="ai-watch-more">Print watch: how often and what to do</button></div></details>`;
+  }
+
 /* Which connected AI does the looking (AI.3): a cheaper or quicker one can watch while another answers chat. */
 function watchAI(w) {
     const joined = aiState.st.connections || [];
@@ -536,6 +570,7 @@ function connectedPage() {
             ${f.photo !== true ? `<button class="btn${f.photo ? '' : ' primary'}" type="button" data-feature="${f.id}">${{ brief: 'Catch me up', rule: 'Make the rule', tune: 'Suggest settings' }[f.id] || 'Make it'}</button>` : ''}</div>
         </article>`).join('')}</section>
       <section class="ai-setup" id="ai-setup" aria-label="Set-up">
+        ${settingsCard()}
         <details class="card liquid-glass ai-mini" id="ai-yours"><summary><h2>Your AI</h2><span>${esc(c ? short(c.name) : 'Demo helper')}</span></summary>
           <p class="ai-mini-big">${esc(c ? c.name : 'Online demo helper')}</p><p class="ai-hint">${esc(c ? (c.model || 'its usual model') : 'A scripted stand-in')}</p>
           <div class="ai-actions"><button class="btn small" type="button" data-ai-open="chat">Open the chat</button><button class="btn small" type="button" data-ai-open="connect">Manage</button></div>
@@ -690,10 +725,10 @@ function watchLook(e) {
 const words = sel => { const n = document.querySelector(sel); return n ? n.innerText.replace(/\s+\n/g, '\n').trim().slice(0, 3500) : ''; };
 const SPOTS = [
     ['#file-detail .card-head', 'Ask about this file', () => [`Tell me what ${words('#fd-name')} needs to print and anything to watch for.`, words('#file-detail')]],
-    ['#confirm-dialog .dialog-head, #confirm-dialog header', 'Explain these checks', () => ['Confirm Print is open. Explain each warning or block in plain words and what I should do about it.', words('#confirm-dialog')]],
-    ['#attention .card-head', 'What first?', () => ['These things need me. Which one first, and how do I deal with it?', words('#attention')]],
+    ['#confirm-dialog .dialog-head, #confirm-dialog header', 'Explain these checks', () => ['Confirm Print is open. Explain each warning or block in plain words and what I should do about it.', words('#confirm-dialog')], true],
+    ['#attention .card-head', 'What first?', () => ['These things need me. Which one first, and how do I deal with it?', words('#attention')], true],
     ['#insights-card .card-head', 'Explain my history', () => ['Explain what my print history says and what I should change.', words('#insights-card')]],
-    ['#pp-console .card-head', 'Explain the replies', () => ['Explain the printer’s latest replies in the console in plain words.', words('#pp-console')]],
+    ['#pp-console .card-head', 'Explain the replies', () => ['Explain the printer’s latest replies in the console in plain words.', words('#pp-console')], true],
     ['#ov-upkeep .card-head', 'What matters most?', () => ['Which care task matters most right now, and how do I do it?', words('#ov-upkeep')]],
     ['#pp-mesh .card-head', 'Read this mesh', () => ['Read the bed mesh and tell me whether the bed is level enough, in plain words.', words('#pp-mesh')]],
     ['#tab-filament .card-head', 'Add a spool from a photo', () => ['photo:spool']],
@@ -707,7 +742,7 @@ const SPOTS = [
    * commands the demo's own buttons send, so the twin moves. It says what it is. */
 const demo = { log: [], n: 0, wait: null };
   return { FEATURES, I, ICON, KEY, KEY_NOTE, OPENS, PHONE, REDUCED, SPOTS, aiState, closePop, costSoon, deleteChat,
-    demo, demoWatch, drawAttached, drawPage, el, glow, greet, head, ideas, isDemo, lists, mark, modelField,
+    demo, demoWatch, drawAttached, drawPage, el, glow, greet, head, hintsLevel, ideas, isDemo, lists, mark, modelField,
     modelValue, newId, pickPhoto, planHTML, planRuns, planState, proposals, provider, readModels, ready, rowHTML, rows, short,
     showHistory, showIdeas, shrink, stopPoll, threadId, tile, whoLabel, wireModel };
 })();

@@ -34,6 +34,7 @@ import threading
 
 import colour_runs
 import gcode_tools
+import preview_store
 import print_eta
 
 WALL_TOLERANCE_MM = 0.04         # a point closer than this to its neighbours' line is dropped
@@ -41,7 +42,12 @@ MAX_WALL_POINTS = 160000
 MAX_FILL_POINTS = 60000
 MAX_SUPPORT_POINTS = 60000
 MAX_TOWER_POINTS = 50000
-MAX_FILE_BYTES = 160 * 1024 * 1024
+INLINE_FILE_BYTES = 32 * 1024 * 1024     # a printer's file up to this size is read in one request; a bigger one by a background job
+MAX_STREAM_BYTES = 8 * 1024 ** 3         # past this a file is not read at all (the reason says so)
+WORK_FACTOR = 8                          # a streamed read keeps at most this many times a kind's budget while it reads
+LOOSEST = 2.5 ** 3                       # the loosest tolerance a kind is thinned to, as a multiple of its first (three steps of 2.5)
+MAX_LAYER_STEP = 64                      # a kind too big at the loosest tolerance keeps every 2nd, 4th ... up to every 64th layer
+RUN_MERGE_FACTOR = 4                     # ... and this many times MAX_EXTRUSION_RUNS stretches of extrusion
 MAX_TRACK_POINTS = 30000          # nozzle keyframes kept for the twin's G-code sync (up to twice this)
 MAX_EXTRUSION_RUNS = 40000        # stretches of extrusion kept for the twin's nozzle glow
 RETRY_SECONDS = 5                 # how soon the browser should ask again after a read that may work later
@@ -90,6 +96,33 @@ def _iter_lines(text):
         start = end + 1
 
 
+def _merge_runs(runs, pause):
+    """Join stretches of extrusion that are less than `pause` seconds apart."""
+    merged = []
+    for start, end in runs:
+        if merged and start - merged[-1][1] < pause:
+            merged[-1][1] = end
+        else:
+            merged.append([start, end])
+    return merged
+
+
+MAX_LINE_BYTES = 4 * 1024 * 1024    # a longer line than this is not G-code (a streamed read stops instead of growing without end)
+
+
+def _lines_from_chunks(chunks):
+    """The lines of a file that arrives as pieces of bytes, exactly as _iter_lines gives them (the last piece included, empty or not)."""
+    tail = b""
+    for chunk in chunks:
+        parts = (tail + chunk).split(b"\n")
+        tail = parts.pop()
+        for part in parts:
+            yield part.decode("utf-8", "surrogateescape")
+        if len(tail) > MAX_LINE_BYTES:
+            raise ValueError("That file has a line longer than 4 MB, so it is not text G-code")
+    yield tail.decode("utf-8", "surrogateescape")
+
+
 def _extrusion_runs(runs):
     """
     Stretches of extrusion as [gap, length, gap, length, ...] in milliseconds, the first gap counted from
@@ -99,13 +132,7 @@ def _extrusion_runs(runs):
     pause = 0.03
     while len(runs) > MAX_EXTRUSION_RUNS and pause < 60:
         pause *= 2
-        merged = []
-        for start, end in runs:
-            if merged and start - merged[-1][1] < pause:
-                merged[-1][1] = end
-            else:
-                merged.append([start, end])
-        runs = merged
+        runs = _merge_runs(runs, pause)
     out, last = [], 0
     for start, end in runs:
         s, e = int(round(start * 1000)), int(round(end * 1000))
@@ -114,23 +141,7 @@ def _extrusion_runs(runs):
     return out
 
 
-def _thin(points, tol):
-    """Drop points that sit on the line between their neighbours (within tol). Points are (x, y, ...)."""
-    if len(points) <= 2:
-        return points
-    out = [points[0]]
-    for i in range(1, len(points) - 1):
-        a, b, p = out[-1], points[i + 1], points[i]
-        dx, dy = b[0] - a[0], b[1] - a[1]
-        length = math.hypot(dx, dy)
-        if length < 1e-9:
-            dist = math.hypot(p[0] - a[0], p[1] - a[1])
-        else:
-            dist = abs(dx * (a[1] - p[1]) - dy * (a[0] - p[0])) / length
-        if dist > tol:
-            out.append(p)
-    out.append(points[-1])
-    return out
+_thin = preview_store.thin
 
 
 class _Track:
@@ -166,8 +177,19 @@ class _Track:
 
 
 def build(text):
+    """The visible paths of a G-code file's text (see build_lines)."""
+    return build_lines(_iter_lines(text))
+
+
+def build_lines(lines, bounded=False, progress=None):
     """
     The visible paths of a G-code file, per toolhead, and when each is laid.
+
+    `lines` is any iterable of the file's lines as split("\\n") gives them (a streamed read passes them as they arrive, so the
+    file is never held whole). With `bounded` the read also keeps its own memory small however long the file is: each kind's
+    paths are thinned as they come and thinned again whenever the kind holds more than WORK_FACTOR times its budget, the extrusion
+    stretches are merged as they pile up, and the answer says `simplified`. `progress(offset)` is called every 20,000 lines
+    with the bytes read so far; it may raise to stop the read.
 
     Returns {"layers": [{"z", "h"}], "tools": {"T0": {"walls": [...], "fill": [...],
     "walls_t": [...], "fill_t": [...]}}, "timeline": {...}, ...} where each path is
@@ -189,7 +211,13 @@ def build(text):
     t = 0.0                       # nominal seconds since the start of the file
     layer_z = []                  # distinct extrusion heights, in print order
     layer_of = {}                 # rounded z -> index
-    paths = []                    # [tool, kind, layer, object, [(x, y, t), ...]]
+    base_tols = {"wall": WALL_TOLERANCE_MM, "fill": WALL_TOLERANCE_MM * 2, "support": WALL_TOLERANCE_MM * 2,
+                 "tower": WALL_TOLERANCE_MM * 2}
+    kept = {kind: preview_store.Kept(base_tols[kind] if bounded else None) for kind in _KEYS}   # flat arrays, not a tuple a point
+    open_path = None              # [tool, kind, layer, object, [(x, y, t), ...]]: the path being drawn, stored when the next begins
+    squeezed = False              # a bounded read had to thin or drop what it held
+    dropped = set()               # kinds a bounded read gave up on: they could only end over their budget
+    run_pause = 0.03              # extrusion stretches closer than this (seconds) are one
     objects = []                  # object names, from EXCLUDE_OBJECT_START (upper-cased, as Klipper does)
     obj = -1
     current = None                # the path being extended
@@ -204,6 +232,37 @@ def build(text):
     line_no = 0
     offset = 0                    # bytes of the file before this line
 
+    def squeeze(kind, limit):
+        """Bring a kind down to `limit` points: first a looser tolerance (up to the loosest the whole-text read uses), then every
+        second, fourth ... layer. Top surfaces are all or nothing. A kind that still cannot fit is dropped and no longer kept."""
+        nonlocal squeezed
+        k = kept[kind]
+        while k.points > limit and kind != "fill":
+            if k.tol < base_tols[kind] * LOOSEST * 0.99:
+                k.rethin(k.tol * 2.5)
+            elif k.step < MAX_LAYER_STEP:
+                k.thin_layers(k.step * 2)
+            else:
+                break
+            squeezed = True
+        if k.points > limit:
+            dropped.add(kind)
+            k.clear()
+            squeezed = True
+
+    def store(path):
+        tl, kind, li, oi, pts = path
+        if kind in dropped:
+            return
+        kept[kind].add(tl, li, oi, pts)
+        if bounded:
+            # Applied as the file goes by: a kind may hold WORK_FACTOR times its budget while it reads (its top surfaces, which are
+            # all or nothing, only their budget), then is squeezed.
+            budget = {"wall": MAX_WALL_POINTS, "fill": MAX_FILL_POINTS, "support": MAX_SUPPORT_POINTS, "tower": MAX_TOWER_POINTS}[kind]
+            limit = budget if kind == "fill" else budget * WORK_FACTOR
+            if kept[kind].points > limit:
+                squeeze(kind, limit)
+
     def layer_index(z):
         key = round(z, 2)
         idx = layer_of.get(key)
@@ -212,9 +271,11 @@ def build(text):
             layer_z.append(key)
         return idx
 
-    for raw in _iter_lines(text):
+    for raw in lines:
         line_no += 1
         offset += (len(raw) if raw.isascii() else len(raw.encode("utf-8", "surrogateescape"))) + 1
+        if progress is not None and line_no % 20000 == 0:
+            progress(offset)
         stripped = raw.strip()
         if not stripped:
             continue
@@ -271,10 +332,13 @@ def build(text):
             if extruding and moved:
                 if first_extrusion is None:
                     first_extrusion = t0
-                if runs and t0 - runs[-1][1] < 0.03:
+                if runs and t0 - runs[-1][1] < run_pause:
                     runs[-1][1] = t
                 else:
                     runs.append([t0, t])
+                    if bounded and len(runs) > RUN_MERGE_FACTOR * MAX_EXTRUSION_RUNS and run_pause < 60:
+                        run_pause *= 2
+                        runs = _merge_runs(runs, run_pause)
                 kind = _feature_kind(feature)
                 keep = kind if any_tags else "wall"
                 last_layer = layer_index(end["Z"])
@@ -290,8 +354,9 @@ def build(text):
                     li = last_layer
                     if (current is None or current[0] != tool or current[1] != keep or current[2] != li
                             or current[3] != obj or current[4][-1][:2] != (pos["X"], pos["Y"])):
-                        current = [tool, keep, li, obj, [(pos["X"], pos["Y"], t0)]]
-                        paths.append(current)
+                        if open_path is not None:
+                            store(open_path)
+                        current = open_path = [tool, keep, li, obj, [(pos["X"], pos["Y"], t0)]]
                     current[4].extend(pts)
                 else:
                     current = None
@@ -329,6 +394,9 @@ def build(text):
                 tool_marks.append([offset, round(t * 1000), n])
                 track.add(offset, t, pos["X"], pos["Y"], pos["Z"], keep=True)
 
+    if open_path is not None:
+        store(open_path)
+
     # Heights, in the order the layers rise (a few files print a lower
     # height after a higher one, for example a second object; sort them).
     order = sorted(range(len(layer_z)), key=lambda i: layer_z[i])
@@ -343,32 +411,44 @@ def build(text):
     budgets = {"wall": MAX_WALL_POINTS, "fill": MAX_FILL_POINTS, "support": MAX_SUPPORT_POINTS, "tower": MAX_TOWER_POINTS}
     # A wall keeps its fine tolerance, every other kind is allowed twice as much. Over its budget a wall, a support and a tower are
     # thinned further (up to four times); top surfaces are all or nothing.
-    tols = {"wall": WALL_TOLERANCE_MM, "fill": WALL_TOLERANCE_MM * 2, "support": WALL_TOLERANCE_MM * 2, "tower": WALL_TOLERANCE_MM * 2}
-    left_out = set()
+    tols = {kind: max(base_tols[kind], kept[kind].tol or 0.0) for kind in budgets}
+    left_out = set(dropped)
+    if bounded:
+        # Squeeze each kind to its budget while it is still flat arrays. The loop below turns every point into Python numbers
+        # (about a hundred bytes a point), and a kind that held eight times its budget would cost that briefly. The rules are
+        # the loop's own: top surfaces are all or nothing, and a kind still over at the loosest tolerance is left out.
+        for kind in kept:
+            if kind not in dropped and kept[kind].points > budgets[kind]:
+                squeeze(kind, budgets[kind])
+        left_out = set(dropped)
+        tols = {kind: max(base_tols[kind], kept[kind].tol or 0.0) for kind in budgets}
     for attempt in range(5):
         counts = {kind: 0 for kind in budgets}
         tools = {}
-        for tl, kind, li, oi, pts in paths:
+        for kind in budgets:
             if kind in left_out:
                 continue
-            thin = _thin(pts, tols[kind])
-            if len(thin) < 2:
-                continue
-            counts[kind] += len(thin)
+            store_k = kept[kind]
             key = _KEYS[kind]
-            entry = tools.setdefault(f"T{tl}", {"walls": [], "fill": [], "walls_t": [], "fill_t": []})
-            # [layer, object, x0, y0, then each next point as a step from the one before]
-            flat = [remap[li], oi]
-            times = []
-            px = py = pt = 0
-            for x, y, tt in thin:
-                ix, iy, it = int(round(x * _UNIT)), int(round(y * _UNIT)), int(round(tt * 1000))
-                flat.append(ix - px)
-                flat.append(iy - py)
-                times.append(it - pt)
-                px, py, pt = ix, iy, it
-            entry.setdefault(key, []).append(flat)
-            entry.setdefault(key + "_t", []).append(times)
+            for tl, li, oi, pts in store_k.paths():
+                # A path already thinned this far (a bounded read does it as the path arrives) is not thinned again.
+                thin = pts if store_k.tol is not None and tols[kind] <= store_k.tol else _thin(pts, tols[kind])
+                if len(thin) < 2:
+                    continue
+                counts[kind] += len(thin)
+                entry = tools.setdefault(f"T{tl}", {"walls": [], "fill": [], "walls_t": [], "fill_t": []})
+                # [layer, object, x0, y0, then each next point as a step from the one before]
+                flat = [remap[li], oi]
+                times = []
+                px = py = pt = 0
+                for x, y, tt in thin:
+                    ix, iy, it = int(round(x * _UNIT)), int(round(y * _UNIT)), int(round(tt * 1000))
+                    flat.append(ix - px)
+                    flat.append(iy - py)
+                    times.append(it - pt)
+                    px, py, pt = ix, iy, it
+                entry.setdefault(key, []).append(flat)
+                entry.setdefault(key + "_t", []).append(times)
         over = [kind for kind in budgets if counts[kind] > budgets[kind]]
         if not over:
             break
@@ -390,7 +470,9 @@ def build(text):
             else:
                 entry.pop(_KEYS[kind], None)
                 entry.pop(_KEYS[kind] + "_t", None)
-    result["tools"] = tools
+    if squeezed:
+        result["simplified"] = True
+    result["tools"] = dict(sorted(tools.items()))
     result["points"] = sum(counts.values())
     result["kinds"] = {kind: n for kind, n in counts.items() if n}
     result["unit_mm"] = 1.0 / _UNIT
@@ -440,6 +522,35 @@ def for_file(name, text, source, version):
         return data
     data = _cached((source, name, version), make)
     return {**data, "file": name, "source": source}
+
+
+def for_stream(name, chunks, source, version, progress=None):
+    """
+    The preview of a file that arrives as pieces of bytes, read with bounded memory (build_lines with bounded=True): the file is
+    never held whole. Remembered per file version like for_file. The only metadata kept is the colour lines.
+    """
+    def make():
+        colour_lines = []
+
+        def lines():
+            for raw in _lines_from_chunks(chunks):
+                if raw[:1] == ";" and "=" in raw and len(colour_lines) < 40 and "colo" in raw[:40].lower():
+                    colour_lines.append(raw)
+                yield raw
+
+        data = build_lines(lines(), bounded=True, progress=progress)
+        data["file_colours"] = _colours("\n".join(colour_lines))
+        return data
+    # A file whose version the printer did not give is never remembered: the same name may be a different file next time.
+    data = make() if version == (None, None) else _cached((source, name, version), make)
+    return {**data, "file": name, "source": source}
+
+
+def cached(source, name, version):
+    """The remembered preview of one file version, or None."""
+    with _cache_lock:
+        hit = _cache.get((source, name, version))
+    return {**hit, "file": name, "source": source} if hit is not None else None
 
 
 def _library_text(name):
@@ -514,9 +625,13 @@ def for_current(file=None):
             if hit is not None and version != (None, None):
                 print_eta.remember(printer_id, name, hit)
                 return {**hit, "file": name, "source": source}
-            data = mock_moonraker.fetch_gcode(name, MAX_FILE_BYTES)
-            if version == (None, None):
-                version = (len(data), None)
+            size = version[0] if isinstance(version[0], int) and not isinstance(version[0], bool) else None
+            if size is None or size > INLINE_FILE_BYTES:
+                # A big file (or one whose size the printer did not say) is read in pieces by a background job, which reports
+                # its progress until the layers are ready (preview_reader.py); the browser keeps asking.
+                import preview_reader
+                return preview_reader.answer(printer_id, name, version, size)
+            data = mock_moonraker.fetch_gcode(name, INLINE_FILE_BYTES * 2)
             out = for_file(name, data.decode("utf-8", "surrogateescape"), source, version)
             print_eta.remember(printer_id, name, out)      # the time-left estimate follows the file's own time, not just its bytes
             return out

@@ -7,7 +7,7 @@
  */
 const AssistantPart2 = (() => {
   const { FEATURES, I, ICON, KEY, KEY_NOTE, OPENS, PHONE, REDUCED, SPOTS, aiState, closePop, costSoon, demo,
-    demoWatch, drawAttached, drawPage, el, glow, greet, head, ideas, isDemo, lists, mark, modelField, modelValue,
+    demoWatch, drawAttached, drawPage, el, glow, greet, head, hintsLevel, ideas, isDemo, lists, mark, modelField, modelValue,
     newId, pickPhoto, planHTML, planRuns, planState, proposals, provider, readModels, ready, rowHTML, rows, short, showHistory,
     showIdeas, stopPoll, threadId, tile, whoLabel, wireModel } = AssistantPart1;
 
@@ -79,7 +79,7 @@ async function refresh() {
     if (isDemo()) {
       aiState.st = aiState.st || { demo: true, ready: true, mode: 'free', providers: [], modes: {}, provider: 'demo', connections: [], never_ask: [] };
       const rec = await getJSON('/api/assistant').catch(() => ({}));
-      if (rec && rec.providers) Object.assign(aiState.st, { providers: rec.providers.map(p => ({ ...p, installed: false, has_key: false, ready: false })), modes: rec.modes, default_mode: rec.default_mode, limits: rec.limits, security: rec.security });
+      if (rec && rec.providers) Object.assign(aiState.st, { providers: rec.providers.map(p => ({ ...p, installed: false, has_key: false, ready: false })), modes: rec.modes, default_mode: rec.default_mode, hint_words: rec.hint_words, limits: rec.limits, security: rec.security });
       aiState.st.watch = demoWatch();
       mark(); decorate(); drawPage();
       return aiState.st;
@@ -596,7 +596,7 @@ function onScreenContext() {
   }
 
 /* Your message shows the moment you send it; the server's copy takes its place when it arrives. */
-async function send(text, context, picture) {
+async function send(text, context, picture, job) {
     text = String(text || '').trim();
     const pic = picture || (aiState.photo && aiState.photo.data) || null;
     if (!text && !pic) return;
@@ -614,7 +614,7 @@ async function send(text, context, picture) {
     const log = el.body.querySelector('#ai-log');
     log.scrollTop = log.scrollHeight;
     aiState.autoFrom = Math.min(aiState.autoFrom, aiState.seen);
-    const res = await postJSON(api('/api/assistant/chat'), { thread: threadId(), text, context: context || onScreenContext() || undefined, picture: pic || undefined });
+    const res = await postJSON(api('/api/assistant/chat'), { thread: threadId(), text, context: context || onScreenContext() || undefined, picture: pic || undefined, job: job || undefined });
     if (!res.ok) {
       const pending = log.querySelector('.ai-msg.is-user.is-sending');
       if (pending) pending.remove();
@@ -752,7 +752,7 @@ function wirePage() {
     const host = document.getElementById('ai-page');
     if (!host) return;
     const post = async body => {
-      if (aiState.st.demo) { if (body.mode) aiState.st.mode = body.mode; if (body.talk) { aiState.st.talk = body.talk; drawPage(); } return; }
+      if (aiState.st.demo) { if (body.mode) aiState.st.mode = body.mode; if (body.talk) { aiState.st.talk = body.talk; drawPage(); } if (body.hints) { aiState.st.hints = body.hints; decorate(); drawPage(); } return; }
       const res = await postJSON('/api/assistant/select', body);
       if (res.ok) take(res.body); else toast(res.body.error || 'That was not saved', 'bad');
     };
@@ -772,6 +772,16 @@ function wirePage() {
       if (t.closest('#ai-watch-card')) { saveWatch(host); return; }
       if (t.name === 'ai-mode-page') post({ mode: t.value });
       if (t.name === 'ai-talk-page') post({ talk: t.value });
+      if (t.name === 'ai-hints-page') post({ hints: t.value });
+      if (t.matches('[data-job-ai], [data-job-model]')) {
+        const jobs = {};
+        host.querySelectorAll('.ai-job[data-job]').forEach(row => {
+          const ai = row.querySelector('[data-job-ai]').value;
+          jobs[row.dataset.job] = { ai, model: ai ? row.querySelector('[data-job-model]').value.trim() : '' };
+        });
+        if (t.matches('[data-job-ai]')) jobs[t.closest('.ai-job').dataset.job].model = '';      // a model name belongs to its AI
+        post({ jobs });
+      }
     });
     host.addEventListener('click', async e => {
       const t = e.target;
@@ -798,6 +808,12 @@ function wirePage() {
       }
       const f = t.closest('[data-feature]');
       if (f) { feature(f.dataset.feature, !!f.dataset.photo); return; }
+      const jump = t.closest('[data-ai-jump]');
+      if (jump) {
+        const card = document.getElementById(jump.dataset.aiJump);
+        if (card) { if (card.tagName === 'DETAILS') card.open = true; card.scrollIntoView({ block: 'start', behavior: REDUCED.matches ? 'auto' : 'smooth' }); }
+        return;
+      }
       const go = t.closest('[data-ai-open]'), again = t.closest('[data-reask]');
       if (again) return post({ never_ask: aiState.st.never_ask.map(n => n.tool).filter(x => x !== again.dataset.reask) });
       if (!go) return;
@@ -807,11 +823,15 @@ function wirePage() {
   }
 function decorate() {
     const on = !!(aiState.st && aiState.st.ready && !aiState.st.demo);
-    document.querySelectorAll('.ai-ask, .ai-rule-maker').forEach(b => { if (!on) b.remove(); });
+    const level = hintsLevel();
+    // AI settings, "Where hints show": all, only the ones that explain a problem (the spots marked with a fourth item), or none.
+    const shows = i => level === 'all' || (level === 'few' && !!SPOTS[i][3]);
+    document.querySelectorAll('.ai-ask').forEach(b => { if (!on || !shows(+b.dataset.spot)) b.remove(); });
+    document.querySelectorAll('.ai-rule-maker').forEach(b => { if (!on || level !== 'all') b.remove(); });
     if (!on) return;
     SPOTS.forEach(([sel, label, make], i) => {
       const head_ = document.querySelector(sel);
-      if (!head_ || head_.querySelector('.ai-ask')) return;
+      if (!shows(i) || !head_ || head_.querySelector('.ai-ask')) return;
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'ai-ask';
@@ -825,7 +845,7 @@ function decorate() {
       });
       head_.appendChild(b);
     });
-    ruleMaker();
+    if (level === 'all') ruleMaker();
   }
 
   /* Automations: write a rule in your own words (only while an AI is connected). */

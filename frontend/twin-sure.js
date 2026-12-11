@@ -7,7 +7,7 @@
  *   state: the printer's state as the page received it.
  *   ctx.follow: what Twin3D.syncInfo() returns while the twin follows the file's G-code, else null.
  *   ctx.posKind: 'exact' | 'homing' | 'last' | 'unknown' (how well the head's place is known).
- *   ctx.layers: 'file' | 'copy' | 'loading' | 'outline' | 'none' (where the print's layers came from); ctx.layersWhy: why they could not be read.
+ *   ctx.layers: 'file' | 'copy' | 'loading' | 'outline' | 'none' (where the print's layers came from); ctx.layersWhy: why they could not be read, or how far a big file has been read; ctx.simplified: the file is so long that its picture was thinned.
  *   ctx.quietFor: seconds since the last live reading, when the link has dropped and the page kept time itself.
  */
 const TwinSure = (() => {
@@ -46,9 +46,9 @@ const TwinSure = (() => {
 
   function layersFrom(ctx) {
     switch (ctx.layers) {
-      case 'file': return 'the printer’s own file';
-      case 'copy': return 'this computer’s copy of the file';
-      case 'loading': return 'still being read';
+      case 'file': return ctx.simplified ? 'the printer’s own file, simplified because it is so long' : 'the printer’s own file';
+      case 'copy': return ctx.simplified ? 'this computer’s copy of the file, simplified because it is so long' : 'this computer’s copy of the file';
+      case 'loading': return ctx.layersWhy ? String(ctx.layersWhy).slice(0, 120) : 'still being read';
       case 'outline': return ctx.layersWhy ? `outlines only (${String(ctx.layersWhy).slice(0, 120)})` : 'outlines only, the file was not read';
       default: return '';
     }
