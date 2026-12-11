@@ -41,6 +41,7 @@ import color_check
 import cost_calculator
 import file_library
 import filament_inventory
+import firmware_commands
 import gcode_tools
 import head_map
 import layer_planner
@@ -134,6 +135,18 @@ def _bond_notes(rows, state):
         if material:
             materials.append(material)
     return {"notes": material_bond.notes(materials), "bonding": material_bond.check(materials)}
+
+
+def _firmware_check(analysis, state):
+    """The file's command words against the commands the printer lists (firmware_commands.py). Advice only: a practice printer has nothing to
+    ask, a real one that gives no list is "cannot tell", and the printer's list is asked for only when the file calls commands."""
+    real = mock_moonraker.is_real_selected()
+    error = state.get("state") == "error"
+    listed = None
+    if real and not error and analysis.get("commands"):
+        listed = mock_moonraker.command_names()
+    return firmware_commands.check(analysis.get("commands"), listed, real=real, error=error,
+                                   capped=bool(analysis.get("commands_capped")))
 
 
 def _head_panel(state):
@@ -287,6 +300,11 @@ def summary(filename, printer_state=None):
              if row.get("measured", {}).get("advice", {}).get("level") == "info"]
     bond = _bond_notes(rows, state)
     info += bond["notes"]
+    firmware = _firmware_check(analysis, state)
+    if firmware["state"] == "checked":
+        warnings += firmware["words"]
+    elif state.get("state") != "error":        # a printer in an error state is already refused above
+        info += firmware["words"]
     spools = None
     if modules.is_enabled("filament_inventory"):
         spools = filament_inventory.estimate_for_job(required,state)
@@ -364,6 +382,8 @@ def summary(filename, printer_state=None):
         "head_map": _head_panel(state),
         # Which of the plate's materials bond, from Snapmaker's table: advice only, the source named (material_bond.py).
         "bonding": bond["bonding"],
+        # The file's commands against what the printer lists (state: checked, cannot_tell, practice, none), advice only (firmware_commands.py).
+        "commands": firmware,
         "nozzles": nozzles,
         "spools": spools,
         "maintenance": {"overdue": overdue, "due_soon": [t["name"] for t in maint["tasks"]

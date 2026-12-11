@@ -852,6 +852,17 @@ def heater_limits():
     return printer.heater_limits() if printer.real else {}
 
 
+def command_names():
+    """The G-code commands the selected printer lists as its own (upper case), or None when it cannot say. A practice printer has no
+    firmware to ask: it answers None, and `is_real_selected()` says why."""
+    printer = _current()
+    return printer.command_names() if printer.real else None
+
+
+def is_real_selected():
+    return bool(_current().real)
+
+
 def responses_after(command):
     """The replies the printer's own store holds after the last time `command` was sent: a way to read a result the live link missed."""
     printer = _current()
