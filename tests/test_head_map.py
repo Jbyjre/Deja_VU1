@@ -285,5 +285,119 @@ class OverHttp(RealPrinterAPI):
         return False
 
 
+def head(hex_, name, material="PLA"):
+    return {"status": "docked", "filament_loaded": True, "filament_color_hex": hex_, "filament_color_name": name,
+            "filament_material": material}
+
+
+def printer_with(table, **loaded):
+    state = {"state": "ready", "head_map_table": list(table), "toolheads": {
+        "T0": head("#111111", "Black"), "T1": head("#d62828", "Red"), "T2": head("#2a9d8f", "Teal"), "T3": head("#f2f2f0", "White")}}
+    state.update(head_map.state_fields(table))
+    state["toolheads"].update(loaded)
+    return state
+
+
+def need(tool, hex_, material=None):
+    return {"toolhead": tool, "expected_color_hex": hex_, "expected_material": material, "grams": 3}
+
+
+class TestTheGateOffersTheSwapThatFixesAColour(unittest.TestCase):
+    def test_a_colour_on_the_wrong_head_is_offered_the_head_that_holds_it(self):
+        import print_gate
+        state = printer_with([0, 1, 2, 3])
+        required = [need("T0", "#d62828"), need("T1", "#111111")]          # the file wants red then black: loaded black then red
+        _, blocking, _ = print_gate._filament_match(required, state)
+        self.assertEqual(len(blocking), 2)
+        swaps = print_gate._head_suggestions(required, state, len(blocking))
+        self.assertEqual(swaps[0], {"colour": "T0", "head": "T1"})
+        probe = {k: v for k, v in state.items() if k != "extruder_map"}
+        probe.update(head_map.state_fields(head_map.target(swaps[0], [0, 1, 2, 3])))
+        self.assertEqual(print_gate._filament_match(required, probe)[1], [])
+
+    def test_nothing_is_offered_when_nothing_is_wrong_or_no_swap_helps(self):
+        import print_gate
+        state = printer_with([0, 1, 2, 3])
+        self.assertEqual(print_gate._head_suggestions([need("T0", "#111111")], state, 0), [])
+        required = [need("T0", "#00ff00")]                                  # no head holds green
+        _, blocking, _ = print_gate._filament_match(required, state)
+        self.assertTrue(blocking)
+        self.assertEqual(print_gate._head_suggestions(required, state, len(blocking)), [])
+
+    def test_a_swap_that_would_break_another_colour_is_not_offered(self):
+        import print_gate
+        state = printer_with([0, 1, 2, 3])
+        required = [need("T0", "#d62828"), need("T1", "#d62828"), need("T3", "#f2f2f0")]
+        _, blocking, _ = print_gate._filament_match(required, state)
+        for swap in print_gate._head_suggestions(required, state, len(blocking)):
+            self.assertNotEqual(swap["head"], "T3")
+
+    def test_nothing_is_offered_while_the_printer_is_busy_or_does_not_report_a_table(self):
+        import print_gate
+        required = [need("T0", "#d62828"), need("T1", "#111111")]
+        self.assertEqual(print_gate._head_suggestions(required, dict(printer_with([0, 1, 2, 3]), state="printing"), 2), [])
+        state = printer_with([0, 1, 2, 3])
+        state.pop("head_map_table")
+        self.assertEqual(print_gate._head_suggestions(required, state, 2), [])
+        self.assertIsNone(print_gate._head_panel(state))
+
+    def test_the_panel_says_who_may_change_the_map_and_what_each_head_holds(self):
+        import print_gate
+        panel = print_gate._head_panel(printer_with([2, 1, 0, 3]))
+        self.assertTrue(panel["can_change"])
+        self.assertEqual(panel["table"], [2, 1, 0, 3])
+        self.assertEqual(panel["words"], "T0's colour prints on T2; T2's colour prints on T0")
+        self.assertEqual([h["name"] for h in panel["heads"]], ["Black", "Red", "Teal", "White"])
+        busy = print_gate._head_panel(dict(printer_with([0, 1, 2, 3]), state="printing"))
+        self.assertFalse(busy["can_change"])
+        self.assertIn("busy with a print", busy["why"])
+
+    def test_a_whole_table_can_be_put_back_but_only_if_it_uses_each_head_once(self):
+        self.assertEqual(head_map.target({"table": [3, 1, 2, 0]}, [0, 1, 2, 3]), [3, 1, 2, 0])
+        for bad in ([0, 0, 2, 3], [0, 1, 2], [0, 1, 2, 4], "0123", None, [0, 1, 2, 3, 0]):
+            with self.assertRaises(ValueError, msg=bad):
+                head_map.target({"table": bad}, [0, 1, 2, 3])
+
+
+class TestTheWholeGateOnAPracticePrinter(unittest.TestCase):
+    def setUp(self):
+        import file_library
+        import maintenance
+        import print_queue
+        mock_moonraker.reset_all()
+        file_library.reset()
+        file_library.add_samples()
+        maintenance.reset_log()
+        print_queue.reset()
+        self.addCleanup(print_queue.reset)
+        self.addCleanup(mock_moonraker.reset_all)
+        self.addCleanup(file_library.reset)
+
+    def test_the_gate_carries_the_head_map_and_the_swap_that_clears_a_wrong_colour(self):
+        import print_gate
+        with mock_moonraker.use_printer("u1-garage"):
+            mock_moonraker.load_filament("T0", 1)               # white where the benchy wants orange
+            mock_moonraker.load_filament("T1", 2)               # and orange on the next head
+            gate = print_gate.summary("3dbenchy_pla.gcode")
+            self.assertEqual(gate["verdict"], "blocked")
+            self.assertTrue(gate["head_map"]["can_change"])
+            self.assertEqual(gate["head_map"]["table"], [0, 1, 2, 3])
+            swaps = [f for f in gate["fixes"] if f["kind"] == "head"]
+            self.assertEqual([(f["colour"], f["head"]) for f in swaps], [("T0", "T1")])
+            self.assertIn("Print T0's colour on T1", swaps[0]["label"])
+            mock_moonraker.set_head_map({"colour": swaps[0]["colour"], "head": swaps[0]["head"]})
+            after = print_gate.summary("3dbenchy_pla.gcode")
+            self.assertNotEqual(after["verdict"], "blocked", after["blocking"])
+            self.assertEqual(after["filament"][0]["prints_on"], "T1")
+            self.assertEqual(after["head_map"]["words"], "T0's colour prints on T1; T1's colour prints on T0")
+
+    def test_a_busy_printer_shows_the_map_but_does_not_offer_to_change_it(self):
+        import print_gate
+        gate = print_gate.summary("3dbenchy_pla.gcode")           # the default practice printer is printing
+        self.assertFalse(gate["head_map"]["can_change"])
+        self.assertIn("busy with a print", gate["head_map"]["why"])
+        self.assertEqual([f for f in gate["fixes"] if f["kind"] == "head"], [])
+
+
 if __name__ == "__main__":
     unittest.main()

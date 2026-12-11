@@ -107,7 +107,7 @@ function renderGate(gate) {
     $('confirm-health').style.setProperty('--gm', { good: 'var(--ok)', fair: 'var(--warn)', poor: 'var(--bad)', blocked: 'var(--bad)' }[gate.health.band]);
     $('confirm-health').title = gate.health.band === 'blocked' ? 'Health is held below fair while this print can\'t start' : '';
     const fil = gate.filament.map(f => `
-      <div class="gate-fil ${f.status}${f.material_mismatch ? ' mismatch' : ''}">
+      <div class="gate-fil ${f.status}${f.material_mismatch ? ' mismatch' : ''}" data-th="${esc(f.toolhead)}">
         <span class="gf-th">${esc(f.toolhead)}</span>
         <span class="chip" style="background:${esc(f.expected_hex || '#ccc')}" title="File expects"></span>
         <span class="arrow" aria-hidden="true">→</span>
@@ -119,7 +119,7 @@ function renderGate(gate) {
     $('confirm-body').innerHTML = `
       <div class="gate-banner ${gate.verdict}">${banner}</div>
       ${gate.blocking.length ? `<ul class="pf-list">${gate.blocking.map(b => `<li class="pf-error">${esc(b)}</li>`).join('')}</ul>` : ''}
-      ${(gate.fixes || []).length ? `<div class="gate-fixes" role="group" aria-label="Ways to fix this">${gate.fixes.map(f => `<button class="btn small" type="button" data-fix="${esc(f.kind)}"${f.model ? ` data-fix-model="${esc(f.model)}"` : ''}>${esc(f.label)}</button>`).join('')}</div>` : ''}
+      ${(gate.fixes || []).length ? `<div class="gate-fixes" role="group" aria-label="Ways to fix this">${gate.fixes.map(f => `<button class="btn small" type="button" data-fix="${esc(f.kind)}"${f.model ? ` data-fix-model="${esc(f.model)}"` : ''}${f.kind === 'head' ? ` data-fix-colour="${esc(f.colour)}" data-fix-head="${esc(f.head)}"` : ''}>${esc(f.label)}</button>`).join('')}</div>` : ''}
       ${gate.warnings.length ? `<ul class="pf-list">${gate.warnings.map(w => `<li class="pf-warning">${esc(w)}</li>`).join('')}</ul>` : ''}
       ${gate.info.length ? `<ul class="pf-list">${gate.info.map(w => `<li class="pf-info">${esc(w)}</li>`).join('')}</ul>` : ''}
       ${gate.bed_check ? bedBlock(gate.bed_check) : ''}
@@ -131,9 +131,10 @@ function renderGate(gate) {
       </div>
       ${gate.preflight.checked_against && gate.preflight.checked_against !== 'Snapmaker U1'
         ? `<p class="field-hint">Checked against this printer's own report: ${esc(gate.preflight.checked_against)}.</p>` : ''}
-      <h3 class="fd-h">Filament, as the printer reports it loaded</h3>
+      <h3 class="fd-h" id="gate-fil-h">Filament, as the printer reports it loaded</h3>
       ${fil || '<p class="log-empty">The file doesn\'t say which toolheads it uses.</p>'}
       ${gate.spools ? `<h3 class="fd-h">Spool weight</h3>${gate.spools.map(s => `<p class="gate-spool ${s.status}">${esc(s.toolhead)}: ${s.status === 'no_spool' ? 'no matching spool in your inventory' : s.status === 'unknown_weight' ? `${esc(s.spool)}: weight unknown, so there's no check that ${Math.round(s.grams_needed)} g is left` : `${esc(s.spool)}: ${s.weight_source === 'weighed' ? '' : '≈ '}${s.grams_remaining} g now, about ${s.grams_after} g after this print`}</p>`).join('')}` : ''}`;
+    if (window.HeadSwap) HeadSwap.into($('confirm-body'), gate);      // which head prints which colour (head-swap.js)
     // A print that ended here may still be on the bed: the start waits for the tick.
     const tick = $('confirm-bed-clear');
     if (tick) {

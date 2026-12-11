@@ -249,6 +249,12 @@
 .cal-row { margin-top: 6px; }
 .cal-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .gf-th { font: 700 12px/1 var(--font-mono); min-width: 24px; }
+/* Which head prints this colour (head-swap.js): on its own line under the row, like the colour sensor's line. */
+.gf-head, .gf-head-note { display: flex; align-items: center; gap: 8px; flex: 0 0 100%; padding-left: 32px; font-size: 12px; color: var(--text-dim); }
+.gf-head select { flex: 1 1 160px; min-width: 0; max-width: 320px; min-height: 28px; }
+.gate-heads { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 8px; padding: 8px 12px; border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--hair)); font-size: 13px; }
+.gate-heads p { margin: 0; flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
 .gf-text { flex: 1; color: var(--text-dim); }
 .gf-status { font: 600 11px/1 var(--font-mono); text-transform: uppercase; }
 .gate-fil.match .gf-status { color: color-mix(in srgb, var(--ok) 55%, black); }
