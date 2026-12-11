@@ -46,6 +46,8 @@ import plugins
 import model_inbox
 import part_versions
 import head_wear
+import calibrate_jobs
+import calibrate_view
 import mesh_history
 import photo_studio
 import memory
@@ -415,6 +417,18 @@ class PostRoutes:
             head_wear.mark_done(printer_id, demo, body.get("head"), body.get("task"), on=body.get("on"))
             return self._send_json(head_wear.status(printer_id, demo))
 
+        if route in ("/api/printer/calibrate/keep-offsets", "/api/printer/calibrate/forget"):
+            # CARE.3: the kept head offsets and calibration records. Records only: the printer is read, never written to, so watch-only
+            # mode allows them.
+            if self._module_blocked("printer_control"):
+                return None
+            if force_disconnected or (not connected and not self._wants_demo()):
+                return self._send_json({"connected": False, "demo": False}, status=409)
+            body = self._read_json_body()
+            if route.endswith("/forget"):
+                return self._send_json(calibrate_view.forget(body.get("kind"), body.get("id")))
+            return self._send_json(calibrate_view.keep_offsets())
+
         if route in ("/api/printer/mesh/keep", "/api/printer/mesh/forget"):
             # CARE.2: the kept bed meshes. Records only: the printer is read, never written to, so watch-only mode allows it.
             if self._module_blocked("printer_control"):
@@ -453,6 +467,9 @@ class PostRoutes:
                     self._note_refused(403, "settings_command")
                     return self._send_json({"error": f"{why}. Send this from the computer Deja Vu1 runs on.",
                                             "this_computer_only": True}, status=403)
+            if is_control:
+                # CARE.3: while a heater tuning or a vibration run is going, only Halt and the firmware restart are taken.
+                calibrate_jobs.refuse_control(route, printer_id)
             started = time.perf_counter()
             action = _CONTROL_ACTIONS[route] if is_control else _QUEUE_ACTIONS[route]
             result = action(body)

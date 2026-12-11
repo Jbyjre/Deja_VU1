@@ -96,6 +96,12 @@ class FakeMoonraker:
         self.scripts = []                  # every gcode script received
         self.mesh_runs = 0                 # BED_MESH_CALIBRATE commands run (each gives a slightly different mesh)
         self.mesh_delay = 0.0              # seconds a BED_MESH_CALIBRATE takes before it answers
+        self.gcode_store = []              # Moonraker's gcode store: {"message", "time", "type": "command" | "response"}, oldest first
+        self.tune_delay = 0.0              # seconds PID_CALIBRATE and SHAPER_CALIBRATE take before they answer
+        self.mute_responses = False        # True: replies reach the store but not the WebSocket (a link that missed them)
+        self.pid_runs = []                 # (heater, target) of each PID_CALIBRATE
+        self.shaper_runs = 0
+        self.input_shaper = {"x": ("mzv", 54.0, 0.1), "y": ("mzv", 47.5, 0.1)}     # what a bare SET_INPUT_SHAPER reports
         self.requests = []                 # (method, path)
         self.sent_notifications = []       # every notify_status_update params[0] sent
         self.files = {}
@@ -300,8 +306,19 @@ class FakeMoonraker:
                 self._send(c, {"jsonrpc": "2.0", "method": "notify_status_update",
                                "params": [diff, time.monotonic()]})
 
+    def say(self, line):
+        """What Klipper's respond_info prints: every line marked "// " (gcode.py), kept in the gcode store and sent to every client as
+        notify_gcode_response."""
+        line = "// " + "\n// ".join(part.strip() for part in line.strip().split("\n"))
+        with self.lock:
+            self.gcode_store.append({"message": line, "time": time.time(), "type": "response"})
+        if not self.mute_responses:
+            self.notify("notify_gcode_response", [line])
+
     def _run_gcode(self, script):
         self.scripts.append(script)
+        with self.lock:
+            self.gcode_store.append({"message": script, "time": time.time(), "type": "command"})
         for prefix, message in self.gcode_errors.items():
             if script.startswith(prefix):
                 return 400, message
@@ -337,6 +354,32 @@ class FakeMoonraker:
                 return 400, "Unable to open file"
             self.set("print_stats", filename=name)
             self.later(self.start_delay, lambda: self.begin_print(name))
+        elif word == "PID_CALIBRATE":
+            # Klipper's PID_CALIBRATE: the heater must exist; the result is printed once the tuning ends.
+            args = dict(p.split("=", 1) for p in script.split(" ")[1:] if "=" in p)
+            heater = args.get("HEATER")
+            if heater not in self.status or not (heater == "heater_bed" or heater.startswith("extruder")):
+                return 400, f"Unknown heater '{heater}'"
+            if self.tune_delay:
+                time.sleep(self.tune_delay)
+            target = float(args.get("TARGET", 0))
+            self.pid_runs.append((heater, target))
+            self.say(f"PID parameters: pid_Kp=22.865 pid_Ki=1.292 pid_Kd=101.178\n"
+                     "The SAVE_CONFIG command will update the printer config file")
+            self.set(heater, target=0.0)                      # the tuning ends with the heater off
+        elif word == "SHAPER_CALIBRATE":
+            if self.tune_delay:
+                time.sleep(self.tune_delay)
+            self.shaper_runs += 1
+            for letter, base in (("x", 53.4), ("y", 40.8)):
+                self.say(f"Fitted shaper 'mzv' frequency = {base} Hz (vibrations = 1.7%, smoothing ~= 0.121)")
+                self.say(f"Recommended shaper_type_{letter} = mzv, shaper_freq_{letter} = {base} Hz")
+                self.say(f"Selected shaper_type_{letter} = mzv, shaper_freq_{letter} = {base} Hz")
+                self.input_shaper[letter] = ("mzv", base, 0.1)
+        elif word == "SET_INPUT_SHAPER":
+            for letter in ("x", "y"):
+                kind, freq, damping = self.input_shaper[letter]
+                self.say("shaper_type_%s:%s shaper_freq_%s:%.3f damping_ratio_%s:%.6f" % (letter, kind, letter, freq, letter, damping))
         for line in script.split("\n"):
             if line.strip().upper().split(" ")[0] == "BED_MESH_CALIBRATE":
                 self._calibrate_mesh()
@@ -540,6 +583,12 @@ class FakeMoonraker:
                     return self._reply(200, {"result": fake.temperature_store})
                 if parsed.path == "/printer/query_endstops/status":
                     return self._reply(200, {"result": dict(fake.endstops)})
+                if parsed.path == "/server/gcode_store":
+                    # Moonraker's gcode store (documentation: server.gcode_store): the last `count` lines, oldest first.
+                    count = int((parse_qs(parsed.query).get("count") or ["100"])[0])
+                    with fake.lock:
+                        rows = list(fake.gcode_store)[-count:]
+                    return self._reply(200, {"result": {"gcode_store": rows}})
                 if parsed.path == "/printer/gcode/help":
                     return self._reply(200, {"result": dict(fake.gcode_help)})
                 if parsed.path == "/machine/update/status":

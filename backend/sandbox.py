@@ -40,6 +40,7 @@ import file_library
 import head_wear
 import live_feed
 import maintenance
+import calibrate_records
 import mesh_history
 import mock_moonraker
 import print_gate
@@ -165,6 +166,7 @@ def teardown():
         maintenance.forget_printer(pid)
         head_wear.forget_printer(pid)
         mesh_history.forget_printer(pid)
+        calibrate_records.forget_printer(pid)
     if removed:
         _log(None, "farm", True, f"Removed {len(removed)} sandbox printer(s)")
     return status()

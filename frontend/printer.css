@@ -620,3 +620,60 @@ details.oi-app[open] > summary { border-bottom: 1px solid rgba(0, 0, 0, .06); ma
 .hcare-meta { font-size: 12px; color: var(--text-dim); }
 .dk-table td small { display: block; margin-top: 2px; font: 500 11px/1.3 var(--font-mono); color: var(--text-faint); white-space: normal; }
 .dk-table td .hcare-chip { display: inline-block; }
+
+/* Calibrate (calibrate-care.js): heater tuning, vibration compensation, head offsets, flow. Tokens only, so it follows light, dark and the accessibility looks. */
+.ccal { display: grid; gap: 0; min-width: 0; }
+.ccal-block { padding: 12px 0; border-top: 1px solid color-mix(in oklch, var(--text) 9%, transparent); min-width: 0; }
+.ccal-block:first-child, .ccal-block[hidden] + .ccal-block { border-top: 0; }
+.ccal-block[hidden] { display: none; }
+.ccal-h { margin: 0 0 8px; font: 600 11px/1.3 var(--font-mono); text-transform: uppercase; letter-spacing: .4px; color: var(--text-dim); }
+.ccal-count { font-weight: 500; color: var(--text-faint); text-transform: none; letter-spacing: 0; margin-left: 6px; }
+.ccal-form { display: grid; gap: 8px; margin-top: 8px; }
+.ccal-form label:not(.ccal-check) { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--text-dim); }
+.ccal-form select, .ccal-form input[type="number"] { min-height: 32px; }
+.ccal-check { display: flex; align-items: center; gap: 8px; font-size: 13px; min-height: 24px; }
+.ccal-check input { width: 24px; height: 24px; flex: none; }
+.ccal-buttons { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
+.ccal-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 0; }
+.ccal-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 8px 0;
+  border-bottom: 1px solid color-mix(in oklch, var(--text) 7%, transparent); }
+.ccal-row-main { display: grid; gap: 2px; min-width: 0; font-size: 13px; }
+.ccal-row-main b { overflow-wrap: anywhere; }
+.ccal-meta { font-size: 12px; color: var(--text-dim); overflow-wrap: anywhere; }
+.ccal-tag { justify-self: start; font: 600 10.5px/1 var(--font-mono); padding: 2px 6px; border-radius: 999px; border: 1px solid color-mix(in oklch, var(--text) 18%, transparent); color: var(--text-dim); margin-left: 4px; }
+.ccal-row-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.ccal-ask { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12.5px; }
+.ccal-axes { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.ccal-axis { display: grid; gap: 2px; font-size: 13px; overflow-wrap: anywhere; }
+.ccal-axis-head { display: block; }
+
+.ccal-steps { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
+.ccal-step { display: grid; grid-template-columns: 4.6em minmax(0, 1fr); gap: 2px 8px; align-items: baseline; font-size: 13px; }
+.ccal-state { font: 600 10.5px/1.2 var(--font-mono); text-transform: uppercase; letter-spacing: .3px; color: var(--text-faint); }
+.ccal-step[data-state="done"] .ccal-state { color: var(--ok-text, var(--ok)); }
+.ccal-step[data-state="doing"] .ccal-state { color: var(--accent-text, var(--accent)); }
+.ccal-step[data-state="failed"] .ccal-state { color: var(--bad-text, var(--bad)); }
+.ccal-step[data-state="doing"] .ccal-label { font-weight: 600; }
+.ccal-step[data-state="skipped"] .ccal-label, .ccal-step[data-state="waiting"] .ccal-label { color: var(--text-dim); }
+.ccal-detail { grid-column: 2; font-size: 12px; color: var(--text-dim); overflow-wrap: anywhere; }
+.ccal-last { margin: 0 0 4px; padding: 8px 10px; border-radius: 10px; border: 1px solid color-mix(in oklch, var(--text) 12%, transparent); }
+.ccal-last[data-state="failed"] { border-color: var(--bad-text, var(--bad)); }
+.ccal-last p { margin: 0 0 6px; font-size: 13px; overflow-wrap: anywhere; }
+
+.ccal-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 0 0 8px; }
+.ccal-table th, .ccal-table td { text-align: left; padding: 5px 8px 5px 0; vertical-align: top; border-bottom: 1px solid color-mix(in oklch, var(--text) 7%, transparent); }
+.ccal-table thead th { font: 600 11px/1.3 var(--font-mono); color: var(--text-faint); }
+.ccal-table td { font-family: var(--font-mono); white-space: normal; overflow-wrap: anywhere; }
+.ccal-table tbody th { font-weight: 600; }
+.ccal-table .ccal-num { white-space: nowrap; }
+.ccal-guide { margin: 8px 0 0; font-size: 12.5px; }
+.ccal-guide summary { cursor: pointer; color: var(--text-dim); min-height: 24px; }
+.ccal-guide p { margin: 4px 0; line-height: 1.45; overflow-wrap: anywhere; }
+.ccal-words { margin: 4px 0 6px; padding-left: 18px; display: grid; gap: 3px; font-size: 12.5px; line-height: 1.45; }
+.ccal a { color: var(--accent-text, var(--accent)); text-underline-offset: 2px; }
+@media (max-width: 720px) {
+  .ccal-table { font-size: 12px; }
+  .ccal-table th, .ccal-table td { padding-right: 6px; }
+  .ccal-row { grid-template-columns: minmax(0, 1fr); }
+  .ccal-row-actions { justify-content: flex-start; }
+}
