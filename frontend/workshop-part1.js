@@ -446,7 +446,7 @@ const twin = {
       const d = { case: 'closed', print: true, rest: true, tags: true, spin: false, sound: false };
       try { const o = JSON.parse(localStorage.getItem('dejavu1.twin-view') || '{}'); return { ...d, ...(o && typeof o === 'object' ? o : {}) }; } catch (e) { return d; }
     })(),
-    printKey: null, printNote: null, printTries: 0, printRetry: 0, layers: 'none', layersWhy: '', lastLiveAt: 0,
+    printKey: null, printNote: null, printTries: 0, printRetry: 0, layers: 'none', layersWhy: '', layersSimplified: false, lastLiveAt: 0,
     // How well the head's place is known: exact (homed), last (drawn where it was last seen), unknown.
     posKind: 'exact', seen: null,
   };
@@ -492,9 +492,9 @@ async function syncTwinPrint(state) {
     if (key === twin.printKey) return;
     twin.printKey = key;
     clearTimeout(twin.printRetry);
-    if (!key) { twin.printNote = null; twin.printTries = 0; twin.layers = 'none'; twin.layersWhy = ''; if (twin.model) twin.model.setPrint(null); return; }
+    if (!key) { twin.printNote = null; twin.printTries = 0; twin.layers = 'none'; twin.layersWhy = ''; twin.layersSimplified = false; if (twin.model) twin.model.setPrint(null); return; }
     twin.printNote = { text: 'Reading the file’s layers from the printer…', kind: 'ok' };
-    twin.layers = 'loading'; twin.layersWhy = '';
+    twin.layers = 'loading'; twin.layersWhy = ''; twin.layersSimplified = false;
     // A read that failed may work in a moment (the printer was busy, or still reading a big file):
     // ask again after 5 s, then a little longer each time, never more than a minute apart.
     const retry = secs => {
@@ -507,12 +507,15 @@ async function syncTwinPrint(state) {
       if (twin.printKey !== key || !twin.model) return;
       const ok = data && data.file === state.current_file && data.layers;
       twin.model.setPrint(ok ? data : null);
-      if (ok) { twin.printNote = data.note ? { text: data.note, kind: 'warn' } : null; twin.printTries = 0; twin.layers = data.note || data.source === 'library' ? 'copy' : 'file'; twin.layersWhy = ''; }
+      if (ok) { twin.printNote = data.note ? { text: data.note, kind: 'warn' } : null; twin.printTries = 0; twin.layers = data.note || data.source === 'library' ? 'copy' : 'file'; twin.layersWhy = ''; twin.layersSimplified = data.simplified === true; }
       else {
         const why = String((data && (data.reason || data.error)) || 'the printer has not sent it yet').replace(/[.\s]+$/, '');
         twin.printNote = { text: `Showing the objects’ outlines, not the print itself: ${why}.${data && data.retry_s ? ' Trying again.' : ''}`, kind: 'warn' };
         twin.layers = data && data.retry_s ? 'loading' : 'outline'; twin.layersWhy = why;
-        if (data && data.retry_s) retry(data.retry_s);
+        if (data && data.retry_s) {
+          if (data.reading) twin.printTries = 0;      // a big file is read in the background: ask at a steady pace while it advances
+          retry(data.retry_s);
+        }
       }
     } catch (e) {
       if (twin.printKey !== key) return;
@@ -565,7 +568,7 @@ function renderSync(sync) {
     if (!el) return;
     const now = performance.now();
     const sure = st && typeof TwinSure !== 'undefined' ? TwinSure.say(st, {
-      follow: sync || null, posKind: twin.posKind, layers: twin.layers, layersWhy: twin.layersWhy,
+      follow: sync || null, posKind: twin.posKind, layers: twin.layers, layersWhy: twin.layersWhy, simplified: twin.layersSimplified,
       quietFor: twin.lastLiveAt ? (now - twin.lastLiveAt) / 1000 : undefined,
     }) : null;
     if (now - (twin.syncAt || 0) < 500 && !!sure === !el.hidden) return;

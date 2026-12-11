@@ -27,10 +27,24 @@ The processor type of the Linux runs was not written down.
 
 ## Slicer plugins and the hand-off script
 
-- **OrcaSlicer plugins.** OrcaSlicer 2.5 added a plugin system (release coverage, 25 November 2026; read from
-  search results, not from OrcaSlicer's own pages, which this check could not open). Not verified: whether
-  Snapmaker Orca's newest release has it, and which licence a plugin for an AGPL-licensed slicer must carry.
-  Until both are answered there is no Deja Vu1 plugin for either slicer.
+- **OrcaSlicer plugins (read on 11 December 2026).** OrcaSlicer 2.5 has a plugin system. OrcaSlicer's own wiki describes it
+  (the plugin system overview, the plugin development guide and the plugin pages for getting started, types and the cloud): a plugin is a Python
+  program that runs inside an interpreter built into OrcaSlicer and sees OrcaSlicer only through a module called `orca`. A permission system
+  asks before a plugin touches files outside its folder, goes online or starts another program, remembers the answer per plugin and asks again
+  after each reinstall. The wiki says plainly that it is a permission system and not a sandbox. The release notes for 2.5.0 to 2.5.1 were read
+  as news coverage, not from the release page itself.
+- **Snapmaker Orca and plugins.** The newest release notes on Snapmaker's wiki are V2.4.2 (the page for V2.4.3 does not exist). Neither V2.4.2 nor
+  V2.4.1 mentions plugins, Python, extensions or scripts, so no plugin system was found in Snapmaker Orca. Not verified: Snapmaker's GitHub
+  release list could not be opened from here (the sandbox refuses that host), so a release newer than V2.4.2 is not ruled out, and Snapmaker Orca's
+  source was not searched for the plugin code.
+- **Which licence a plugin carries.** The licence file of OrcaSlicer and of Snapmaker Orca is the GNU Affero General Public License 3. None of
+  the OrcaSlicer plugin pages read states a licence a plugin must use. The Free Software Foundation's FAQ answers the general question this way
+  (read as search-result text, because gnu.org itself could not be opened from here): when a program and its plug-in form one combined program,
+  the plug-in must be under the GPL or a GPL-compatible free licence and come with its source; when they are separate programs, the main program
+  sets no licence requirement; plug-ins that call each other's functions and share data are, in the FSF's belief, one program, and communication
+  limited to starting a program with options and waiting for it is a borderline case. An OrcaSlicer plugin runs inside OrcaSlicer's own interpreter
+  and calls its `orca` module, which is the combined side of that description. That reading is Deja Vu1's, not a legal opinion. Until the
+  choice of licence for a plugin folder is made, there is no Deja Vu1 plugin for either slicer.
 - **The hand-off script** (`slicer-handoff/`) works in any slicer with a post-processing field: it copies each
   exported G-code file to Deja Vu1's Files for Confirm Print. Run by hand against Deja Vu1 on 25 November 2026;
   not yet run from inside Snapmaker Orca or OrcaSlicer.

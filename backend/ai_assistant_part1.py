@@ -102,6 +102,18 @@ TALK = {"short": "in one or two short lines unless asked for more",
         "normal": "in about five short lines unless asked for more",
         "detailed": "with the reasons and the readings behind them, in short paragraphs"}
 
+# Where the AI's hints show in the app (AI.3): the Ask buttons on cards, help with a warning, the rule writer in Automations
+# and the suggestions in the chat. Only the words here; the page decides which pieces each choice keeps.
+HINTS = {"all": "Every hint: an Ask button on cards, help with warnings and Confirm Print checks, the rule writer in Automations and suggestions in the chat",
+         "few": "Only help when something is wrong: warnings, Confirm Print checks and the console's replies",
+         "none": "No hints anywhere: only the Ask button and the AI screen"}
+
+# The jobs another connected AI can be given (AI.3). Chat is always the AI in use. A look through the camera is Print watch's own
+# setting; "parts" is a request that starts from the Parts card, where a stronger (or cheaper) AI may suit making and changing models.
+JOBS = {"watch": "Print watch: each look through the camera",
+        "parts": "Making parts: changes asked for from the Parts card"}
+JOBS_FOR_CHAT = ("parts",)
+
 
 # The few steps that throw away work that can't be got back. Every mode but "open" asks first.
 HIGH_STAKES = {"cancel_print", "skip_object"}
@@ -867,6 +879,7 @@ def _watch_settings(s):
             "picture": w.get("picture", True) is not False, "looks": looks, "policy": policy, "lessons": lessons,
             "sensitivity": w.get("sensitivity") if w.get("sensitivity") in WATCH_SENSITIVITY else "normal",
             "notes": str(w.get("notes") or "")[:300], "ai": str(w.get("ai") or "")[:60],
+            "model": str(w.get("model") or "")[:200] if w.get("ai") else "",
             **ai_watch_policy.flags(policy)}
 
 

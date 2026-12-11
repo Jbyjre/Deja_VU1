@@ -302,7 +302,7 @@
     const text = box.value.trim();
     if (!p || !text || !window.Assistant) return;
     box.value = '';
-    Assistant.ask(`Change the part ${p.name}, version ${v.n} (file ${v.file}): ${text}`);
+    Assistant.ask(`Change the part ${p.name}, version ${v.n} (file ${v.file}): ${text}`, undefined, undefined, 'parts');
   }
 
   /* The card counts as shown only while it is on a screen the person can see. */

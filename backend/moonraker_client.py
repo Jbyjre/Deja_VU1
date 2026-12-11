@@ -959,11 +959,18 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         The file itself, as the printer holds it (Moonraker's file download,
         GET /server/files/gcodes/<name>; docs/external_api/file_manager.md).
         """
+        return self.http.request("GET", self._gcode_path(filename), raw=True, timeout=120.0, max_bytes=max_bytes)
+
+    @staticmethod
+    def _gcode_path(filename):
         name = str(filename or "").strip().lstrip("/")
         if not name or ".." in name.split("/"):
             raise ValueError("Choose a file on the printer")
-        return self.http.request("GET", "/server/files/gcodes/" + quote(name), raw=True,
-                                 timeout=120.0, max_bytes=max_bytes)
+        return "/server/files/gcodes/" + quote(name)
+
+    def stream_gcode(self, filename):
+        """The same file, passed on as it arrives (a context manager giving (status, headers, chunks), see HttpTransport.stream): a file of any size is read without holding it."""
+        return self.http.stream(self._gcode_path(filename))
 
     def _load_history(self):
         jobs, start = [], 0
