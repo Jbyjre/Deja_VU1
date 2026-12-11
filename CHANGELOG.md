@@ -171,6 +171,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.20.67 (11 December 2026): Confirm Print can print a colour on another head, shows where a file changes...
+
+- Confirm Print can print a colour on another head, shows where a file changes colour, names weak-bonding materials and warns about unknown commands (#157)
+
 ## 0.20.66 (11 December 2026): Calibrate from the Printer screen: tune a heater, run the vibration...
 
 - Calibrate from the Printer screen: tune a heater, run the vibration compensation and keep a copy of your head offsets (#155)
