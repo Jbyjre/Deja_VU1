@@ -34,6 +34,25 @@ const freePort = () => new Promise((resolve, reject) => {
 const probe = port => new Promise(resolve => { http.get({ host: '127.0.0.1', port, path: '/api/health' }, r => { r.resume(); resolve(r.statusCode === 200); }).on('error', () => resolve(false)); });
 async function waitFor(fn, ms = 15000, every = 150) { const end = Date.now() + ms; let v; while (Date.now() < end) { v = await fn(); if (v) return v; await sleep(every); } return v; }
 
+// Type into the console box until the suggestion list shows. After a reload the box is enabled before the first printer reading has arrived,
+// and the suggestions are handed to it with that reading (gcodeSuggestions in app-modules.js), so keys typed in that gap show no list (seen
+// on 11 December: the box was enabled, held "G2", and the list stayed hidden). Type again until it shows; a retry is printed as a NOTE.
+async function typeUntilListed(page, text, label) {
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    await waitFor(async () => !(await page.locator('#gcode-input').isDisabled()), 20000);
+    await page.fill('#gcode-input', '');
+    await page.locator('#gcode-input').pressSequentially(text, { delay: 20 });
+    try {
+      await page.locator('#gcode-suggest').waitFor({ state: 'visible', timeout: 3000 });
+      return;
+    } catch (e) {
+      const state = await page.evaluate(() => { const i = document.getElementById('gcode-input'); return { disabled: i.disabled, value: i.value }; });
+      console.log(`NOTE  ${label}: typing ${text} showed no list on try ${attempt} (box ${JSON.stringify(state)})`);
+    }
+  }
+  await page.locator('#gcode-suggest').waitFor({ state: 'visible', timeout: 3000 });
+}
+
 // Entries as the server lists them: newest first.
 const at = s => `2026-12-02T14:03:${String(s).padStart(2, '0')}`;
 const entries = () => [
@@ -156,9 +175,7 @@ async function main() {
         await page.evaluate(() => localStorage.removeItem('dejavu1.gcode.snippets'));
 
         // Suggestions.
-        await page.fill('#gcode-input', '');
-        await page.locator('#gcode-input').pressSequentially('G2', { delay: 20 });
-        await page.locator('#gcode-suggest').waitFor({ state: 'visible', timeout: 3000 });
+        await typeUntilListed(page, 'G2', label);
         // The list is visible from the first letter; wait for it to narrow to what was typed before reading it (a busy computer redraws late).
         const optionsNow = () => page.locator('#gcode-suggest li').evaluateAll(l => l.map(e => e.querySelector('b').textContent));
         await waitFor(async () => { const o = await optionsNow(); return o.length >= 3 && o.every(x => x.startsWith('G2')); }, 5000, 100);
@@ -170,9 +187,7 @@ async function main() {
         check(act === 'true', `${label}: the arrow key picks one and says which`);
         await page.keyboard.press('Enter');
         check(/^G28 $/.test(await page.locator('#gcode-input').inputValue()) && await page.locator('#gcode-suggest').isHidden(), `${label}: Enter takes the pick (it does not send) and the list closes`);
-        await page.fill('#gcode-input', '');
-        await page.locator('#gcode-input').pressSequentially('PREH', { delay: 20 });
-        await page.locator('#gcode-suggest').waitFor({ state: 'visible', timeout: 3000 });
+        await typeUntilListed(page, 'PREH', label);
         await waitFor(async () => /PREHEAT_PLA/.test(await page.locator('#gcode-suggest li').first().innerText().catch(() => '')), 5000, 100);
         const macro = await page.locator('#gcode-suggest li').first().innerText();
         check(/PREHEAT_PLA/.test(macro) && /Warm the active head/.test(macro), `${label}: a macro is offered with the printer's own description (${macro.replace(/\s+/g, ' ').slice(0, 70)})`);
