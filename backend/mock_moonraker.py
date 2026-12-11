@@ -505,6 +505,12 @@ def printer_messages(limit=40):
     return printer.recent_messages(limit) if printer.real else []
 
 
+def take_printer_notices(printer_id):
+    """What a real printer announced since the last call and an owner should be told about (an update waiting, the processor throttled)."""
+    printer = _get(printer_id)
+    return printer.take_notices() if printer.real else []
+
+
 def advance(seconds, printer_id=None, scaled=True):
     """Move one simulated printer forward (a real one moves by itself). Returns a finish event, if any."""
     printer = _get(printer_id) if printer_id else _current()
@@ -831,6 +837,13 @@ def listen_responses():
     if printer.real:
         return printer.listen_responses()
     return mock_calibrate.listen(printer)
+
+
+def heater_limits():
+    """The highest target each heater takes by the printer's own configuration ({"extruder": 300.0, "heater_bed": 120.0}). {} when unknown,
+    always for a practice printer: the app's own ceilings apply then."""
+    printer = _current()
+    return printer.heater_limits() if printer.real else {}
 
 
 def responses_after(command):

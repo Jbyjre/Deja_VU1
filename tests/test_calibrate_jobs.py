@@ -262,6 +262,76 @@ class OverHttp(APITestCase):
             self.assertEqual(self.post(path + self.q, {"clear": True})[0], 403, path)
 
 
+class ReadingTheReplies(unittest.TestCase):
+    """`calibrate_jobs._heard`: the live lines may trail the command's answer, and the printer's own store is complete."""
+
+    FULL = ["// Fitted shaper 'mzv' frequency = 53.4 Hz (vibrations = 1.7%, smoothing ~= 0.121)",
+            "// Recommended shaper_type_x = mzv, shaper_freq_x = 53.4 Hz", "// Selected shaper_type_x = mzv, shaper_freq_x = 53.4 Hz",
+            "// Fitted shaper 'mzv' frequency = 40.8 Hz (vibrations = 1.7%, smoothing ~= 0.121)",
+            "// Recommended shaper_type_y = mzv, shaper_freq_y = 40.8 Hz", "// Selected shaper_type_y = mzv, shaper_freq_y = 40.8 Hz"]
+
+    class Heard:
+        """A listener whose lines grow by one on every look until all are in (`stall` stops it growing at that many)."""
+
+        def __init__(self, lines, start=1, stall=None):
+            self.lines, self.n, self.stall = lines, start, stall
+
+        def snapshot(self):
+            now = list(self.lines[:self.n])
+            if self.stall is None or self.n < self.stall:
+                self.n = min(len(self.lines), self.n + 1)
+            return now
+
+    def setUp(self):
+        saved = (mock_moonraker.responses_after, calibrate_jobs.SETTLE_QUIET, calibrate_jobs.SETTLE_MAX)
+        self.asked = []
+        mock_moonraker.responses_after = lambda command: (self.asked.append(command), self.stored)[1]
+        calibrate_jobs.SETTLE_QUIET, calibrate_jobs.SETTLE_MAX = 0.2, 2.0
+        self.stored = []
+
+        def restore():
+            mock_moonraker.responses_after, calibrate_jobs.SETTLE_QUIET, calibrate_jobs.SETTLE_MAX = saved
+        self.addCleanup(restore)
+
+    def test_lines_that_keep_arriving_are_waited_for_and_the_store_is_not_read(self):
+        got = calibrate_jobs._heard(self.Heard(self.FULL), "SHAPER_CALIBRATE", calibrate_jobs._has_shaper_run)
+        self.assertEqual(got, self.FULL)
+        self.assertEqual(self.asked, [])
+
+    def test_lines_that_stop_short_are_completed_from_the_printers_own_store(self):
+        self.stored = list(self.FULL)
+        got = calibrate_jobs._heard(self.Heard(self.FULL, start=1, stall=1), "SHAPER_CALIBRATE", calibrate_jobs._has_shaper_run)
+        self.assertEqual(got, self.FULL)
+        self.assertEqual(self.asked, ["SHAPER_CALIBRATE"])
+
+    def test_nothing_heard_reads_the_store(self):
+        self.stored = list(self.FULL)
+        got = calibrate_jobs._heard(self.Heard(self.FULL, start=0, stall=0), "SHAPER_CALIBRATE", calibrate_jobs._has_shaper_run)
+        self.assertEqual(got, self.FULL)
+
+    def test_the_fuller_of_the_two_is_used_when_neither_is_complete(self):
+        live = self.FULL[:4]
+        self.stored = self.FULL[:2]
+        got = calibrate_jobs._heard(self.Heard(live, start=4, stall=4), "SHAPER_CALIBRATE", calibrate_jobs._has_shaper_run)
+        self.assertEqual(got, live)
+
+    def test_an_error_line_ends_the_wait_at_once(self):
+        lines = ["!! Heater extruder not heating at expected rate"]
+        began = time.monotonic()
+        got = calibrate_jobs._heard(self.Heard(lines), "PID_CALIBRATE", calibrate_jobs._has_pid)
+        self.assertEqual(got, lines)
+        self.assertLess(time.monotonic() - began, 0.15)
+        self.assertEqual(self.asked, [])
+
+    def test_both_axes_must_be_in_before_a_shaper_state_counts_as_read(self):
+        one = ["// shaper_type_x:mzv shaper_freq_x:53.400 damping_ratio_x:0.100000"]
+        both = one + ["// shaper_type_y:mzv shaper_freq_y:40.800 damping_ratio_y:0.100000"]
+        self.assertFalse(calibrate_jobs._has_shaper_state(one))
+        self.assertTrue(calibrate_jobs._has_shaper_state(both))
+        self.assertFalse(calibrate_jobs._has_pid(["// nothing yet"]))
+        self.assertFalse(calibrate_jobs._has_shaper_run(self.FULL[:3]))
+
+
 class OnARealPrinter(RealPrinterAPI):
     def prepare_fake(self):
         fake = self.fake
@@ -368,6 +438,15 @@ class OnARealPrinter(RealPrinterAPI):
         self.assertEqual((row["axes"]["x"]["selected"]["freq"], row["axes"]["y"]["selected"]["freq"]), (53.4, 40.8))
         self.assertEqual(row["axes"]["x"]["now"], row["axes"]["x"]["selected"])
         self.assertEqual(row["axes"]["x"]["vibrations"], 1.7)
+
+    def test_a_vibration_run_waits_for_replies_that_trail_the_command_on_the_live_link(self):
+        # The replies travel on the live link, the command's own answer on another connection: the answer can come first. The release
+        # run on 11 December 2026 read only the first line of the run and kept a record with no selected shaper.
+        self.fake.response_lag = 0.8
+        self.request("/api/printer/control/shaper-tune" + self.q, {"clear": True})
+        self.assertEqual(self.wait_done()["state"], "done")
+        row = self.card()["records"]["shaper"][0]
+        self.assertEqual((row["axes"]["x"]["selected"]["freq"], row["axes"]["y"]["selected"]["freq"]), (53.4, 40.8))
 
     def test_a_printer_with_no_accelerometer_in_its_configuration_is_told_so(self):
         printer = mock_moonraker.real_printer(self.pid)

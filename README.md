@@ -73,7 +73,7 @@ Projects from Bambu Studio, PrusaSlicer, OrcaSlicer and its forks, MakerWorld an
   opens, with a short list in words of anything that did not carry over, and one you saved again in its slicer shows as
   changed. Deja Vu1 only reads your slicers' folders.
 - **Run the printer from your desk.** Move, heat, extrude and tune; fans, lights, the bed mesh (kept with its date,
-  read in words, compared with the last one and measured for you), macros and the console, on one page per printer. Skip one failed object and let the rest finish.
+  read in words, compared with the last one and measured for you), macros and the console, on one page per printer. While a print runs, the controls that could harm it are held, each with its reason beside it, and the nozzle is kept off the bed. The bed suggestion comes from Snapmaker's published temperature ranges for the textured PEI plate. Skip one failed object and let the rest finish.
 - **Keep up with care.** Seven maintenance tasks counted by print hours, print counts and the
   calendar, each head's tool changes and the two cleaning jobs Snapmaker's guide describes (marked on the 3D twin
   when due, ranked across your printers), a logbook of problems and fixes, a filament inventory with Spoolman import, and a print
@@ -273,7 +273,7 @@ does not name.
   the Printer page controls and the AI assistant. The assistant has also run through a paid API key.
   Not yet run there: a link that drops mid-move, two browser tabs at once, a real notification send,
   Backup restore and an update install.
-- **Automated:** 3021 tests passed on Python 3.13 (11 December 2026: one serial run of 3,021 tests took 2,872 seconds, with 7 skipped and one failed. The failure was the 3D twin touch browser check, which read where a head's tag was and what covered it in two separate steps while heads move; it reads both in one step now, and it passed in 16 later runs, 4 of them on the code before this release. The run before it, on the same count, found a tool palette that covered a button on the Printer screen (fixed) and two Slicer browser checks that fail on one step, saving a named set, when the computer is busy and pass on their own, see docs/testing.md). GitHub Actions
+- **Automated:** 3116 tests passed on Python 3.13 (11 December 2026: one serial run of 3,116 tests took 2,856 seconds, with 7 skipped and four failed: the quoted test count (updated); the Console's two browser tests, because the check pressed a macro button on the printing practice printer and the Printer screen now holds those buttons during a print (the check asserts they are held and runs the macro form on an idle practice printer); and one step of the Safe controls browser check on the phone look, which read the lock line of a paused printer before the line had finished changing (it passed on its own in 6 runs and waits for the whole line, up to 30 seconds, now). In reruns the Console check's suggestion list (typing G2) also failed once on a busy computer, because the check read the list while it was still narrowing; it waits for the list now and passed 4 runs one at a time and 3 at once. The run before it, on 3,021 tests, took 2,872 seconds, with 7 skipped and one failed. The failure was the 3D twin touch browser check, which read where a head's tag was and what covered it in two separate steps while heads move; it reads both in one step now, and it passed in 16 later runs, 4 of them on the code before this release. The run before it, on the same count, found a tool palette that covered a button on the Printer screen (fixed) and two Slicer browser checks that fail on one step, saving a named set, when the computer is busy and pass on their own, see docs/testing.md). GitHub Actions
   runs them on Python 3.8, 3.10, 3.12 and 3.13, and again before every release.
 - **Projects from other slicers:** the list, Open and the conversion of a sample project from each source run in the
   suite and in a browser against stand-in slicer folders. Not yet run: a real install of each slicer, the Windows and
@@ -320,7 +320,7 @@ spool has been measured. [The guide](docs/colour-checker.md)
 - Deja Vu1 is written with the help of an AI coding assistant,
   [Claude Code](https://claude.com/claude-code), and every change is in the public history.
 
-![By the numbers: 3021 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
+![By the numbers: 3116 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
 
 ## Documentation
 

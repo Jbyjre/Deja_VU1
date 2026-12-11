@@ -119,6 +119,15 @@ class PrinterCalibrate:
             self._calib_facts = facts
         return facts
 
+    def heater_limits(self):
+        """{heater: max_temp} from the printer's own configuration (read once per connection), {} when it cannot be read. Never raises."""
+        try:
+            facts = self._calibration_facts()
+        except Exception:                      # noqa: BLE001 - a limit that cannot be read means the app's own ceiling applies
+            return {}
+        return {name: row["max_temp"] for name, row in ((facts or {}).get("heaters") or {}).items()
+                if isinstance(row, dict) and isinstance(row.get("max_temp"), (int, float))}
+
     def calibration_reading(self):
         """The calibration card's reading: the heaters, each head's offset and pressure advance, the printer's own calibration state."""
         self._require_link()

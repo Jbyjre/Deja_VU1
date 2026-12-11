@@ -388,6 +388,16 @@ def _note_problems(printer_id, state, simulated):
             logbook.clear_problem(printer_id, code)
 
 
+def _note_notices(printer_id):
+    """An update waiting or a throttled processor, said once to the browser. The printer's list keeps the rest (moonraker_announce.py)."""
+    notices = mock_moonraker.take_printer_notices(printer_id)
+    if not notices or not modules.is_enabled("error_help"):
+        return
+    for notice in notices:
+        publish_event({"type": "printer_notice", "printer": printer_id, "printer_name": mock_moonraker.printer_name(printer_id),
+                       "kind": notice["kind"], "text": notice["text"]})
+
+
 def _advance_queue(printer_id, filename=None):
     if not modules.is_enabled("print_queue"):
         return
@@ -458,6 +468,10 @@ def _tick_one(printer_id, seconds, count, scaled, now):
     # time-lapse, a printer's unusual report) stopped every update for that printer, so its page
     # and its twin froze while the printer kept printing.
     _publish(printer_id, state)
+    try:
+        _note_notices(printer_id)
+    except Exception as exc:          # noqa: BLE001 - an announcement is never worth a frozen page
+        _side_failure(printer_id, "the printer's announcements", exc)
     try:
         events, side_effects, simulated = _detect(printer_id, state, finish)
     except Exception as exc:          # noqa: BLE001 - the readings above are already out

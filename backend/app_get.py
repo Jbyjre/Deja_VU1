@@ -13,6 +13,7 @@ import traceback
 import access_log
 import rate_limit
 import backup
+import control_safety
 import discovery
 import security_headers
 import webrtc_relay
@@ -94,6 +95,10 @@ class GetRoutes:
             # Refused here on purpose, not by the printer: said as such.
             self._note_refusal(409, str(exc))
             return self._send_json({"error": str(exc), "watch_only": True}, status=409)
+        except control_safety.ControlBusy as exc:
+            # CARE.5: a second motion while the first is still running on this printer. Said in words; nothing was sent.
+            self._note_refusal(409, str(exc))
+            return self._send_json({"error": str(exc), "busy": True}, status=409)
         except update_hold.UpdateHold as exc:
             # Deja Vu1 is restarting: it sends the printer nothing for a few seconds. Not a printer failure.
             self._note_refusal(409, str(exc))

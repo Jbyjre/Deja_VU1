@@ -159,7 +159,11 @@ async function main() {
         await page.fill('#gcode-input', '');
         await page.locator('#gcode-input').pressSequentially('G2', { delay: 20 });
         await page.locator('#gcode-suggest').waitFor({ state: 'visible', timeout: 3000 });
-        const opts = await page.locator('#gcode-suggest li').evaluateAll(l => l.map(e => e.querySelector('b').textContent));
+        // The list is visible from the first letter; wait for it to narrow to what was typed before reading it (a busy computer redraws late).
+        const optionsNow = () => page.locator('#gcode-suggest li').evaluateAll(l => l.map(e => e.querySelector('b').textContent));
+        await waitFor(async () => { const o = await optionsNow(); return o.length >= 3 && o.every(x => x.startsWith('G2')); }, 5000, 100);
+        await sleep(150);
+        const opts = await optionsNow();
         check(opts.length >= 3 && opts.every(o => o.startsWith('G2')) && (await page.locator('#gcode-input').getAttribute('aria-expanded')) === 'true', `${label}: typing G2 offers commands that begin with it (${opts.slice(0, 3).join(', ')})`);
         await page.keyboard.press('ArrowDown');
         const act = await page.evaluate(() => { const i = document.getElementById('gcode-input'); const li = document.getElementById(i.getAttribute('aria-activedescendant')); return li && li.getAttribute('aria-selected'); });
@@ -169,6 +173,7 @@ async function main() {
         await page.fill('#gcode-input', '');
         await page.locator('#gcode-input').pressSequentially('PREH', { delay: 20 });
         await page.locator('#gcode-suggest').waitFor({ state: 'visible', timeout: 3000 });
+        await waitFor(async () => /PREHEAT_PLA/.test(await page.locator('#gcode-suggest li').first().innerText().catch(() => '')), 5000, 100);
         const macro = await page.locator('#gcode-suggest li').first().innerText();
         check(/PREHEAT_PLA/.test(macro) && /Warm the active head/.test(macro), `${label}: a macro is offered with the printer's own description (${macro.replace(/\s+/g, ' ').slice(0, 70)})`);
         await page.keyboard.press('Tab');
@@ -205,7 +210,13 @@ async function main() {
       await page.keyboard.press('Escape'); await sleep(300);
       await page.locator('#cp-dock button', { hasText: 'Buttons' }).first().click();
       await page.locator('#pp-macros-body .mc-macro').first().waitFor({ state: 'visible', timeout: 15000 });
+      // The practice printer on screen is printing, so the printer's own buttons are held (a macro can move the head); the form below is for an idle one.
+      const heldInPrint = await waitFor(() => page.locator('#pp-macros-body .mc-macro').evaluateAll(b => b.length > 0 && b.every(e => e.disabled)), 8000, 150);
+      check(!!heldInPrint, `${label}: while a print runs every one of the printer's buttons is held`);
+      await page.evaluate(() => Workshop.selectPrinter('u1-garage'));
+      await sleep(1200);
       await page.evaluate(() => PrinterExtras.loadMacros());
+      await page.locator('#pp-macros-body .mc-macro:not([disabled])').first().waitFor({ state: 'visible', timeout: 15000 });
       await sleep(900);
       const groups = await page.locator('#pp-macros-body .mc-group-h').allInnerTexts();
       check(groups.length >= 2 && groups[0].toLowerCase() === 'heating' && groups.map(g => g.toLowerCase()).includes('lights and fans'), `${label}: the macros are in groups (${groups.join(', ')})`);
