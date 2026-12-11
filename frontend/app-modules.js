@@ -205,6 +205,12 @@ async function loadRings() {
   $('rings-note').hidden = false;
 }
 
+/* A button marked data-find-card opens the card with that title (the search bar's own way there). */
+document.addEventListener('click', e => {
+  const jump = e.target.closest && e.target.closest('[data-find-card]');
+  if (jump && window.Finder) window.Finder.go(jump.dataset.findCard);
+});
+
 /* ---- Module: colour check ------------------------------------------------*/
 
 /* One listener for the calibration buttons: they are redrawn with every refresh. */
@@ -213,6 +219,8 @@ function bindCalibration() {
   if (host.dataset.calBound) return;
   host.dataset.calBound = '1';
   host.addEventListener('click', async e => {
+    const use = e.target.closest('[data-use-colour]');
+    if (use) { useMeasuredColour(use.dataset.useColour); return; }
     const button = e.target.closest('[data-cal]');
     if (!button) return;
     const step = button.dataset.cal;
@@ -226,6 +234,63 @@ function bindCalibration() {
     button.textContent = label;
     loadColorCheck();
   });
+}
+
+/* "Use this colour for a new spool": fills the colour (and a name to start from) in the spool form on this screen. It sends
+ * nothing to the printer and adds nothing until the person presses Add spool. */
+function useMeasuredColour(hex) {
+  const form = $('spool-form');
+  if (!/^#[0-9a-f]{6}$/i.test(hex || '')) return;
+  if (!form || !form.offsetParent) { toast('The spool form is hidden. Turn on Filament inventory in Settings, Optional extras.', 'info'); return; }
+  $('spool-color-hex').value = hex.toLowerCase();
+  const words = colourWords(hex);
+  if (!$('spool-color-name').value.trim()) $('spool-color-name').value = words.charAt(0).toUpperCase() + words.slice(1);
+  if (typeof Sections !== 'undefined') Sections.reveal(form);
+  form.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  $('spool-material').focus({ preventScroll: true });
+  toast(`Colour ${hex.toLowerCase()} is in the form. Add the material and press Add spool.`, 'ok');
+}
+
+/* Words for a colour you can see: "dark orange", "light grey". Worked out from the hex alone, so it describes the number and
+ * claims nothing the sensor has not been checked for. Used on the card and when a reading fills the new spool form. */
+function colourWords(hex) {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
+  if (!m) return '';
+  const [r, g, b] = [m[1], m[2], m[3]].map(x => parseInt(x, 16) / 255);
+  const hi = Math.max(r, g, b), lo = Math.min(r, g, b), l = (hi + lo) / 2, d = hi - lo;
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  if (l < 0.1) return 'black';
+  if (l > 0.93 && s < 0.4) return 'white';
+  if (s < 0.14) return l < 0.3 ? 'dark grey' : l < 0.72 ? 'grey' : 'light grey';
+  let h = d === 0 ? 0 : hi === r ? ((g - b) / d) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h = (h * 60 + 360) % 360;
+  const name = h < 15 || h >= 345 ? 'red' : h < 40 ? 'orange' : h < 68 ? 'yellow' : h < 165 ? 'green' : h < 200 ? 'teal'
+    : h < 255 ? 'blue' : h < 290 ? 'purple' : 'pink';
+  if ((name === 'orange' || name === 'yellow') && l < 0.38) return 'brown';
+  return `${l < 0.28 ? 'dark ' : l > 0.74 ? 'light ' : ''}${name}`;
+}
+
+/* What the colour checker sees on one head, in plain words, next to what the printer itself reports for that head.
+ * Advice only: neither side is known to be right, and the card says to look at the spool when they disagree. */
+function measuredBlock(sensor) {
+  const HEX = /^#[0-9a-f]{6}$/i;
+  if (sensor.status !== 'reading' || !HEX.test(sensor.detected_hex || '')) return '';
+  const seen = sensor.detected_hex.toLowerCase();
+  const printerSays = HEX.test(sensor.printer_hex || '') ? (sensor.printer_name || sensor.printer_hex) : '';
+  const chip = hex => `<span class="chip" style="background:${esc(hex)}"></span>`;
+  const verdict = {
+    match: 'the same colour.',
+    close: 'close, but not the same. Look at the spool.',
+    mismatch: 'a different colour. Look at the spool, and check this sensor is assigned to the right head.'
+  }[sensor.versus_printer];
+  const versus = !printerSays
+    ? '<p class="crow-msg">The printer reports no colour for this head.</p>'
+    : `<p class="crow-msg seen-vs" data-versus="${esc(sensor.versus_printer || '')}">${chip(sensor.printer_hex)} The printer reports ${esc(printerSays)}${verdict ? `: ${verdict}` : '.'}</p>`;
+  const age = sensor.age_s == null ? '' : `, ${Math.floor(sensor.age_s)} s ago`;
+  return `<div class="seen">${chip(seen).replace('class="chip"', 'class="chip seen-chip"')}
+      <div class="seen-text"><strong>Looks ${esc(colourWords(seen))}</strong><span>${esc(seen)}${esc(age)}</span></div></div>
+    ${versus}
+    <div class="cal-actions"><button class="btn small" type="button" data-use-colour="${esc(seen)}" title="Fills the new spool form on this screen with this colour. Nothing is sent to the printer.">Use this colour for a new spool</button></div>`;
 }
 
 async function loadColorCheck() {
@@ -265,9 +330,7 @@ async function loadColorCheck() {
     $('colour-sensor-state').textContent = data.hardware_connected ? 'Sensor reporting' : 'Waiting for sensor';
     $('colorfile').hidden = true;
     paint($('colors'), data.sensors.map(sensor => {
-      const colour = sensor.status === 'reading' && /^#[0-9a-f]{6}$/i.test(sensor.detected_hex || '')
-        ? `<div class="sw"><span class="chip" style="background:${esc(sensor.detected_hex)}"></span> ${esc(sensor.detected_hex)} reported by sensor</div>`
-        : '';
+      const colour = measuredBlock(sensor);
       const reading = sensor.reading;
       const age = sensor.age_s == null ? '' : ` · ${Math.floor(sensor.age_s)} s ago`;
       const cal = sensor.calibration;
@@ -312,7 +375,7 @@ async function loadColorCheck() {
     const found = (data.unassigned || []).length;
     paint($('colors'), found
       ? EMPTY(found === 1 ? 'A colour checker is waiting' : 'Colour checkers are waiting', 'Press Set up the colour checker to give it a head.')
-      : EMPTY('No colour sensor set up', 'Press Set up the colour checker. It takes about ten minutes.'));
+      : EMPTY('No colour sensor set up', 'Press Set up the colour checker. It walks you through the parts, the Wi-Fi and the first reading.'));
     $('colors-note').hidden = true;
     return;
   }
@@ -335,7 +398,7 @@ async function loadColorCheck() {
       <div class="swatches">
         <div class="sw"><span class="chip" style="background:${esc(check.expected_hex)}"></span> expected ${esc(check.expected_color_name)}</div>
         <span class="arrow" aria-hidden="true">→</span>
-        <div class="sw"><span class="chip" style="background:${esc(check.detected_hex)}"></span> detected</div>
+        <div class="sw"><span class="chip" style="background:${esc(check.detected_hex)}"></span> detected ${esc(colourWords(check.detected_hex))}</div>
       </div>
       <div class="crow-msg">${esc(check.message)}</div>
     </div>`).join(''));

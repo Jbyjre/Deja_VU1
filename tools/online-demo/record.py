@@ -46,7 +46,7 @@ LARGE = 150_000        # answers bigger than this (bytes of JSON) get their own 
 # streams, downloads or images the demo can't use.
 TIMELINE = {"/api/live/snapshot", "/api/live/events", "/api/fleet"}
 NOT_RECORDED = {"/api/files/raw", "/api/files/thumb", "/api/projects/thumb", "/api/printer/files/thumb", "/api/printer/files/download", "/api/files/lines", "/api/camera/stream", "/api/camera/live",
-                "/api/backup", "/api/timelapse/frame", "/api/live",
+                "/api/backup", "/api/timelapse/frame", "/api/live", "/api/share",
                 "/api/camera/snapshot", "/api/app/info", "/api/remote", "/api/timelapse/video",
                 "/api/timelapse/printer-video", "/api/assistant/watch/picture",
                 # Progress of a copy of a real printer's video; demo printers record no videos, so there is never one to report.

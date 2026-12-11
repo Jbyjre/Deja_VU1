@@ -1,12 +1,22 @@
 # The colour checker
 
-A small sensor reads the colour of the filament in a spool's tube and Deja Vu1 compares it with the colour your print file expects. A Raspberry Pi Pico W sends the readings to Deja Vu1 over your home Wi-Fi, or down a USB cable.
+A small sensor reads the colour of the filament in a spool's tube. Deja Vu1 compares it with the colour your print file expects and with what the printer reports for that head. A Raspberry Pi Pico W sends the readings to Deja Vu1 over your home Wi-Fi, or down a USB cable.
 
-**Where it stands.** The firmware, the setup window, the holder and the bench report are built and tested against stand-ins (see [What has been tested](#what-has-been-tested)). The two boards passed an arrival test on 25 November 2026. On 27 November 2026 the firmware file also ran under MicroPython (the interpreter CircuitPython is built on) against the real server. A test compared its calls into CircuitPython and into Adafruit's sensor library with their source, and a stand-in Pico reached the server at a network address with the device lock on. The firmware has not run on a real Pico W yet, the holder has not been printed, and no spool has been measured. No accuracy figure exists and Deja Vu1 quotes none.
+**Where it stands.** The firmware, the setup window, the holder and the bench report are built and tested against stand-ins (see [What has been tested](#what-has-been-tested)). The two boards passed an arrival test on 25 November 2026. The firmware has not run on a real Pico W yet, the holder has not been printed, and no spool has been measured. No accuracy figure exists and Deja Vu1 quotes none.
 
-**Where to find the setup.** Open Maintenance, then Filament, and press the blue **Set up the colour checker** button in the toolbar. The same button is on the Right colour loaded? card, on the **Set up** button of the Right colour loaded? row in Settings, Optional extras, and in the search bar: press Ctrl+K and type colour checker. The button is there with the module off and with demo data on. The window then tells you what is missing and offers to turn the module on.
+## What you get once it is on
 
-The checker gives advice. Confirm Print shows the file's colour, the printer's report and the sensor's reading side by side, asks you to look at the spool when they disagree, and never blocks a start.
+The checker gives advice. It never blocks a print and it never says which material is loaded.
+
+| Where | What it shows |
+|---|---|
+| **Maintenance, Filament, Right colour loaded?** | For each head with a reading: the colour the sensor sees (a swatch, its name in words, its hex code and how old the reading is) and whether the printer reports the same colour for that head. A mismatch asks you to look at the spool and to check the sensor is assigned to the right head. |
+| **Use this colour for a new spool** | One press on that card fills the colour and a starting name in the spool form on the same screen. You add the material and press **Add spool**. Nothing goes to the printer. |
+| **Confirm Print** | The file's colour, the printer's report and the sensor's reading side by side. When they disagree it asks you to look at the spool. |
+| **Printer screen** | Press a spool in the 3D view. Its card gets a **Colour checker** line with the colour and how it compares with the printer's report. |
+| **Colours to heads** | Where a head has a fresh reading, the fit of a colour to that head uses the measured colour and says so. |
+
+With the module off, or with demo data on, the setup is still easy to find: the blue **Set up the colour checker** button is in the toolbar of the Filament screen, on the Right colour loaded? card, under **Set up** in Settings, Optional extras, and in the search bar (Ctrl+K, then type colour checker).
 
 ## What you need
 
@@ -18,7 +28,19 @@ The checker gives advice. Confirm Print shows the file's colour, the printer's r
 | A USB wall charger (5 V) | Any phone charger. It powers the Pico, and the Pico powers the sensor. |
 | Black PLA or PETG | For the holder. Light filament lets room light in and changes every reading. |
 
-## Before you start
+## The seven steps
+
+Press **Set up the colour checker** (Maintenance, Filament). The window has the same seven steps, ticks each one when it works, and offers to turn on the module if it is off. This page gives the detail behind each step.
+
+1. **Print the holder, load the program, wire the sensor.** [Step 1](#step-1-build-it).
+2. **Connect the Pico to Deja Vu1** by Wi-Fi or USB. [Step 2](#step-2-connect-the-pico).
+3. **Find the sensor and give it a head** (T0 to T3). [Step 3](#step-3-find-it-and-give-it-a-head).
+4. **Test the channels.** [Step 4](#step-4-test-the-channels).
+5. **Set the brightness.** [Step 5](#step-5-set-the-brightness).
+6. **Record the white and dark references.** [Step 6](#step-6-record-the-references).
+7. **Check a colour.** Put in a strand. The colour appears in the window and on the card.
+
+Before you start:
 
 1. Deja Vu1 has to be running on this computer whenever the Pico sends readings. With the app closed, the Pico blinks twice and waits.
 2. Add your printer in Deja Vu1 (Printers). The Pico's settings carry that printer's id, and a demo printer does not work.
@@ -26,18 +48,44 @@ The checker gives advice. Confirm Print shows the file's colour, the printer's r
 4. Your Wi-Fi needs a 2.4 GHz name. A Pico W cannot join a 5 GHz-only network.
 5. Let the Pico reach this computer through its firewall: [the section below](#let-the-pico-reach-this-computer) has the steps and a way to test it with a phone.
 
-## How it is laid out
+### How it is laid out
 
 The sensor sits inside a black block, with the filament strand 1 to 2 mm below it. The Pico sits outside the block, beside it, within the sensor's 20 cm cable. One USB wall charger plugs into the Pico and powers both boards.
 
 Never power the Pico from the printer, and connect nothing to the printer's electronics. The block stands beside the filament path on a table or on a mount you add.
 
-## Step 1: CircuitPython and the firmware
+## Step 1: build it
+
+Three jobs, in any order.
+
+**Print the holder.** `python3 tools/colour-holder.py --out holder` writes four STL files, and the setup window offers the same files to download:
+
+| File | What it is |
+|---|---|
+| `test-coupon.stl` | A short piece with the board's pocket, the chimney and a piece of the channel. Print this first. |
+| `sensor-block.stl` | The black block: the strand channel, a chimney that shuts the chip off from the board's own LEDs, a slit that limits what the chip sees, and sockets for PTFE tube at both ends. |
+| `sensor-lid.stl` | The lid, with four ribs that press the board down. |
+| `pico-cradle.stl` | A base for the Pico. Its pin rows drop into two grooves, a cable tie holds it, and the antenna end hangs free. |
+
+Suggested starting settings, not yet tried: print the block with the pocket facing up, in black PLA or PETG, 0.2 mm layers and 3 walls. Look at the preview for the cable slot, the longest bridge at 10 mm, and add support there if it sags. Close the seam around the lid with black tape.
+
+**Measure your board before you print the block.** The makers' documents give the board's size (30.5 × 23 mm), the Pico's size and its antenna keep-out. They do not give where the chip sits on the sensor board, how thick the board is or how tall its socket is. The defaults come from a product picture and are estimates. Measure with a ruler or calipers and pass the numbers in:
+
+```bash
+python3 tools/colour-holder.py --out holder --chip-x 15.6 --board-t 1.5 --tube-od 4.1
+```
+
+`--chip-x` is the distance from the board's left edge to the middle of the black chip, with the white socket on the right. `--tube-od` defaults to 4.0 mm and is a guess: measure the PTFE tube you use. Run the tool with `--help` for every setting. Print the test piece, lay the board in it and check that the chip sits over the slit before you print the block.
+
+The Pico's antenna needs a free 14 × 9 mm area (Raspberry Pi's datasheet), which is why the cradle leaves the board's last 14 mm free. Keep the cradle away from metal. The cradle's pin grooves sit 17.78 mm (0.7 inch) apart. That number is on Raspberry Pi's mechanical drawing but no text labels it, so lay your Pico against the printed cradle and check before you rely on it.
+
+**Load the program.**
 
 1. Download CircuitPython 10.3.2 for the Raspberry Pi Pico W from circuitpython.org/board/raspberry_pi_pico_w. Hold the white BOOTSEL button, plug the Pico into your computer, let go, and drag the `.uf2` file onto the `RPI-RP2` drive. A drive called `CIRCUITPY` appears.
 2. Download the library bundle for CircuitPython 10.x from circuitpython.org/libraries. Copy `adafruit_as7341.mpy` and the `adafruit_bus_device` and `adafruit_register` folders from its `lib` folder into `CIRCUITPY/lib`. (Developers can use `circup install adafruit_as7341` instead.)
 3. Copy `code.py` onto `CIRCUITPY`. Two ways to get it: the **Download code.py** button in the setup window, or `hardware/colour-checker/code.py` in the repository. Both are the same file.
-4. Wire the sensor with the Pico unplugged. Hold the Pico with the pins up and the USB socket at the top.
+
+**Wire the sensor** with the Pico unplugged. Hold the Pico with the pins up and the USB socket at the top.
 
 | Cable | Pico pin |
 |---|---|
@@ -49,9 +97,13 @@ Never power the Pico from the printer, and connect nothing to the printer's elec
 
 Never put red on pin 39 or 40 (5 V). The sensor board takes 5 V, but its level shifter could then pull the data wires above the 3.3 V the Pico accepts. That is reasoned from the board's "3.3 V/5 V" label and has not been tested.
 
-## Step 2: give the Pico its Wi-Fi details
+## Step 2: connect the Pico
 
-Open **Right colour loaded?**, press **Set up the colour checker** and type your Wi-Fi name and password. The password stays in that window. It goes into a file you copy, or down the USB cable, and Deja Vu1's server never receives it. The window also lists this computer's home-network addresses and fills in the printer.
+Wi-Fi is the main route and USB is the second. You can set up both.
+
+### Wi-Fi
+
+Open the setup window and type your Wi-Fi name and password. The password stays in that window. It goes into a file you copy, or down the USB cable, and Deja Vu1's server never receives it. The window also lists this computer's home-network addresses and fills in the printer.
 
 There are four ways to hand the details to the Pico. Use whichever suits you.
 
@@ -73,9 +125,11 @@ DV1_PRINTER = "<printer id from the window>"
 
 `DV1_SERVER` takes more than one address, separated by commas. The Pico tries them in turn and keeps the one that works. The window also offers this computer's `name.local` as a spare. CircuitPython documents `.local` lookups through `getaddrinfo`, but nobody has tried it on a Pico W with a Windows computer here, so treat the numeric address as the reliable one. Settings the app sent over USB win over `settings.toml`, key by key. Press **Forget the Wi-Fi saved on the Pico** in the USB cable panel to erase them and fall back to `settings.toml`. `settings.toml` is plain text on the `CIRCUITPY` drive, so anyone who holds the Pico can read the password.
 
+The Pico reads `settings.toml` when it starts. Unplug it and plug it in again after every change.
+
 Your router can give this computer a new address after a restart. When readings stop one day, make the file again, or tell your router to always give this computer the same address.
 
-## Let the Pico reach this computer
+### Let the Pico reach this computer
 
 The Pico calls Deja Vu1 at this computer's address on your home network, so this computer's firewall must let that call in. Deja Vu1 checks the Host name, the Origin and the optional device lock on every request, as it does for the dashboard. It does not check which network a caller is on, so a firewall rule that names your own network (the `netsh` line below does) keeps it off the rest of the internet.
 
@@ -99,46 +153,31 @@ To remove the rule later: `netsh advfirewall firewall delete rule name="Deja Vu1
 
 Microsoft's documentation covers the `netsh` line and the Windows setting (read on 27 November 2026): the `add rule` reference lists `localport`, `profile` and `remoteip=localsubnet`, and the support page on public and private networks gives the Settings path. Nobody has checked the macOS and Linux lines, which describe how those systems usually behave, and nobody has tried any of the steps on its own system.
 
-## Step 3: or use the USB cable
+### USB cable
 
 Open Deja Vu1 in Chrome or Edge at `http://localhost:8000` on the computer the Pico is plugged into, open the USB cable panel and press **Connect with USB**. Chrome only allows USB on that address. The page reads the Pico's lines and posts the readings, so the page must stay open. When the Pico already sends over Wi-Fi, the cable carries setup and commands only, so every reading arrives once.
 
 This is the better way to find out what is wrong when the Wi-Fi misbehaves: the Pico explains each problem in words.
 
-## Step 4: find the sensor and set it up
+## Step 3: find it and give it a head
 
-1. **Find it.** Power the Pico. Within a minute the window lists a colour checker with its signal strength. Pick a head (T0 to T3) and press **Assign**.
-2. **Test the channels.** The window draws the eight bands. Point the sensor into open space, then hold white paper 5 mm from it. Every band should jump, and the window names any that did not.
-3. **Set the brightness.** Put the white target where the filament goes and press **Find the right brightness**. The Pico picks the strongest gain that keeps its brightest channel under half of the chip's range, and keeps it across a USB unplug. Over Wi-Fi the answer arrives with the next reading, a few seconds later.
-4. **Record the references.** Record white with the white target in place, then dark with the holder empty.
-5. **Check a colour.** Put in a strand. The measured colour appears in the window and on the card.
+Power the Pico. Within a minute the window lists a colour checker with its signal strength. Pick a head (T0 to T3) and press **Assign**.
 
-A reference belongs to the sensor settings it was recorded at. When the gain or the light changes, the card says so, shows no colour and asks for the white reference again.
+## Step 4: test the channels
 
-## Step 5: print the holder
+The window draws the eight bands. Point the sensor into open space, then hold white paper 5 mm from it. Every band should jump, and the window names any that did not.
 
-`python3 tools/colour-holder.py --out holder` writes four STL files, and the setup window offers the same files to download:
+## Step 5: set the brightness
 
-| File | What it is |
-|---|---|
-| `test-coupon.stl` | A short piece with the board's pocket, the chimney and a piece of the channel. Print this first. |
-| `sensor-block.stl` | The black block: the strand channel, a chimney that shuts the chip off from the board's own LEDs, a slit that limits what the chip sees, and sockets for PTFE tube at both ends. |
-| `sensor-lid.stl` | The lid, with four ribs that press the board down. |
-| `pico-cradle.stl` | A base for the Pico. Its pin rows drop into two grooves, a cable tie holds it, and the antenna end hangs free. |
+Put the white target (white paper or white filament) where the filament goes and press **Find the right brightness**. The Pico picks the strongest gain that keeps its brightest channel under half of the chip's range, and keeps it across a USB unplug. Over Wi-Fi the answer arrives with the next reading, a few seconds later. You can also set the gain and the light by hand.
 
-Suggested starting settings, not yet tried: print the block with the pocket facing up, in black PLA or PETG, 0.2 mm layers and 3 walls. Look at the preview for the cable slot, the longest bridge at 10 mm, and add support there if it sags. Close the seam around the lid with black tape.
+## Step 6: record the references
 
-**Measure your board before you print the block.** The makers' documents give the board's size (30.5 × 23 mm), the Pico's size and its antenna keep-out. They do not give where the chip sits on the sensor board, how thick the board is or how tall its socket is. The defaults come from a product picture and are estimates. Measure with a ruler or calipers and pass the numbers in:
+Record white with the white target in place, then dark with the holder empty. Record white first, at the brightness from the last step.
 
-```bash
-python3 tools/colour-holder.py --out holder --chip-x 15.6 --board-t 1.5 --tube-od 4.1
-```
+A reference belongs to the sensor settings it was recorded at. When the gain or the light changes, the card says so, shows no colour and asks for the white reference again. If you swap the sensor board, open the last step and press **This is a new sensor**: a new chip needs new references.
 
-`--chip-x` is the distance from the board's left edge to the middle of the black chip, with the white socket on the right. `--tube-od` defaults to 4.0 mm and is a guess: measure the PTFE tube you use. Run the tool with `--help` for every setting. Print the test piece, lay the board in it and check that the chip sits over the slit before you print the block.
-
-The Pico's antenna needs a free 14 × 9 mm area (Raspberry Pi's datasheet), which is why the cradle leaves the board's last 14 mm free. Keep the cradle away from metal. The cradle's pin grooves sit 17.78 mm (0.7 inch) apart. That number is on Raspberry Pi's mechanical drawing but no text labels it, so lay your Pico against the printed cradle and check before you rely on it.
-
-## Step 6: bench test
+## Bench test (optional)
 
 Open **Bench test** in the setup window. For each spool, say what it is, pick the colour on its label or listing, put the strand in and take three readings. Take the strand out and put it back for each new insertion. Hold a few spools back as **blind** and adjust nothing because of them. Press **Download all readings** and run:
 
@@ -175,10 +214,11 @@ The Pico W's own LED repeats this pattern after each reading.
 | "No AS7341 answered at 0x39" | Unplug the USB and check red on pin 36, black on pin 38, blue on pin 6 and yellow on pin 7. Blue and yellow swapped is the usual mistake. |
 | The USB panel says the port is busy | Close other pages and programs that show the Pico: a serial console, code.circuitpython.org, Mu. |
 | The colour disappears after you change something | The white reference belongs to the gain and light it was recorded at. Record it again. |
+| The card shows no colour for a head | The reading is older than 30 seconds, the sensor flagged it as unreadable, it has no white reference yet, or Deja Vu1 is not confident enough in the colour. The card says which. |
 
-## If nothing works: send a report
+### If nothing works: send a report
 
-Open the setup window, step 2, **If nothing works: copy a report to send**, and press **Copy the report**. The text names the sensor and how it connects, its signal, its settings and flags, which window steps are done, the firmware on the Pico against the firmware this build offers, and the sentences the Pico and the app say. It holds no Wi-Fi name, no password and no pairing code. Add what the Pico's light does and, if you can read it, the Pico's console text (the USB panel shows the same lines, or use a serial console such as code.circuitpython.org). The console lines mean:
+Open the setup window, step 3 (Find the sensor), **If nothing works: copy a report to send**, and press **Copy the report**. The text names the sensor and how it connects, its signal, its settings and flags, which window steps are done, the firmware on the Pico against the firmware this build offers, and the sentences the Pico and the app say. It holds no Wi-Fi name, no password and no pairing code. Add what the Pico's light does and, if you can read it, the Pico's console text (the USB panel shows the same lines, or use a serial console such as code.circuitpython.org). The console lines mean:
 
 | Line | Meaning |
 |---|---|
@@ -205,6 +245,7 @@ Open the setup window, step 2, **If nothing works: copy a report to send**, and 
 | Calls into CircuitPython and the sensor library (27 November 2026) | `wifi.radio.connect(timeout=)`, `socketpool` (`getaddrinfo`, `connect`, `sendall`, `recv_into`, `settimeout`), `supervisor.serial_bytes_available` and `supervisor.reload`, `ConnectionError`, `gc.collect` exist in CircuitPython 10.3.2's source with the signatures the firmware uses. The firmware's gain names, status read (`<BHHHHHH`), bank helpers and LED calls match `adafruit_as7341` 1.2.27's source. | The compiled `.mpy` in the library bundle, the register traffic on a real chip. |
 | Network address and device lock (27 November 2026) | A stand-in Pico reaches the real server at this computer's network address (not loopback), with the lock off and on: a Pico pairs with a code in its settings, keeps its key across an unplug, is refused in words with no code or a wrong one, and pairs again after being unpaired. | A real router and a real firewall. |
 | Setup window | Chromium on Linux at 1366 and 390 px: both routes, the settings file, the channel test, brightness, references, a colour, Confirm Print, the override record, the bench. | Chrome on Windows 11. A fake USB port stood in for Web Serial. |
+| Reading in the app | A stand-in Pico's reading shown in words on the Filament card beside a stand-in printer's report, the "Use this colour" button filling the spool form without adding a spool, and the Printer screen's spool card building its Colour checker line from that reading (the card's text was checked; a spool was not pressed with a real pointer). | A real sensor on a real spool, and pressing a spool on the Printer screen. |
 | Holder | Closed meshes, a strand channel that runs straight through, a chimney between chip and LEDs, walls over 0.8 mm. | Printing it, fitting a real board, light leaks. |
 | Bench report | Hand-made data and the tool's own synthetic data. | Any real spool. |
 

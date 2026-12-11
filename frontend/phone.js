@@ -10,13 +10,13 @@
 window.Phone = (() => {
   let dialog = null, poll = 0, tick = 0, known = null, until = 0, link = null;
 
-  function qrSvg(rows) {
+  function qrSvg(rows, label = 'QR code that opens this dashboard on your phone') {
     const n = rows.length, q = 4;
     let d = '';
     rows.forEach((row, y) => {
       for (let x = 0; x < n; x++) if (row[x] === '1') d += `M${x + q} ${y + q}h1v1h-1z`;
     });
-    return `<svg viewBox="0 0 ${n + 2 * q} ${n + 2 * q}" role="img" aria-label="QR code that opens this dashboard on your phone" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#0b1020"/></svg>`;
+    return `<svg viewBox="0 0 ${n + 2 * q} ${n + 2 * q}" role="img" aria-label="${esc(label)}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#0b1020"/></svg>`;
   }
 
   function build() {
@@ -366,5 +366,5 @@ window.Phone = (() => {
   window.addEventListener('dv-tab', e => { if (e.detail === 'modules') loadRemote(); else clearTimeout(remoteTimer); });
 
   document.addEventListener('DOMContentLoaded', () => { redeemFromLink(); refreshInstall(); if (document.querySelector('#tab-modules:not([hidden])')) loadRemote(); });
-  return { open, close, install, refreshInstall, loadRemote };
+  return { open, close, install, refreshInstall, loadRemote, qrSvg };
 })();

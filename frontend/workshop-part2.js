@@ -461,6 +461,7 @@ const touchContext = {
     get model() { return twin.model; },
     state: () => twin.state,
     get job() { return twin.job; },
+    get colour() { return twin.colour; },
     get unit() { return typeof tempUnit === 'string' ? tempUnit : 'C'; },
     open: (sheet, from) => { if (window.Cockpit) Cockpit.open(sheet, from); },
     pick: (id, how) => choose(id, how),
@@ -474,6 +475,11 @@ function choose(id, how) {
     if (id && (id.startsWith('head:') || id.startsWith('spool:')) && Date.now() - twin.jobAt > 10000) {
       twin.jobAt = Date.now();
       getJSON(api('/api/printer/job')).then(j => { twin.job = j && !j.error ? j : null; renderPick(); }).catch(() => {});
+    }
+    // The colour checker's readings, for the spool's card: only a real printer's sensors, read again at most every 10 s while a head or spool is open.
+    if (id && id.startsWith('spool:') && !modGate.off.has('color_check') && Date.now() - twin.colourAt > 10000) {
+      twin.colourAt = Date.now();
+      getJSON(api('/api/colorcheck')).then(c => { twin.colour = c && c.overall === 'sensor_readings' ? c : null; renderPick(); }).catch(() => { twin.colour = null; });
     }
     queueTwin();
   }
@@ -497,7 +503,7 @@ function renderTwin(state) {
     if (views && views.hidden) views.hidden = false;
     if ($('twin-modes') && $('twin-modes').hidden) $('twin-modes').hidden = false;
     if (!twin.built) buildTwin();
-    if (twin.state && twin.state.printer_id !== state.printer_id) { twin.pick = null; twin.job = null; twin.jobAt = 0; twin.held = null; twin.homing = null; if (typeof TwinTouch !== 'undefined') TwinTouch.hide(); }
+    if (twin.state && twin.state.printer_id !== state.printer_id) { twin.pick = null; twin.job = null; twin.jobAt = 0; twin.colour = null; twin.colourAt = 0; twin.held = null; twin.homing = null; if (typeof TwinTouch !== 'undefined') TwinTouch.hide(); }
     if (twin.state && twin.state.current_file !== state.current_file) { twin.job = null; twin.jobAt = 0; }
     twin.state = state;
     if (!state.link_lost) twin.lastLiveAt = performance.now();
