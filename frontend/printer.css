@@ -677,3 +677,21 @@ details.oi-app[open] > summary { border-bottom: 1px solid rgba(0, 0, 0, .06); ma
   .ccal-row { grid-template-columns: minmax(0, 1fr); }
   .ccal-row-actions { justify-content: flex-start; }
 }
+
+/* Safe controls (safe-controls.js): why a control is locked, and a bed temperature to start from. Tokens only. */
+.pp-safe-lock { margin: 10px 0 0; font-size: 12.5px; color: var(--text-dim); overflow-wrap: anywhere; }
+.pp-safe-lock[hidden], .pp-safe-bed[hidden] { display: none; }
+.pp-safe-bed { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 16px; align-items: start; margin-top: 12px; padding-top: 12px;
+  border-top: 1px solid color-mix(in oklch, var(--text) 9%, transparent); min-width: 0; }
+.psb-text { display: grid; gap: 2px; min-width: 0; }
+.psb-text p { margin: 0; overflow-wrap: anywhere; }
+.psb-title { font-size: 13.5px; }
+.psb-why { font-size: 12.5px; color: var(--text-dim); }
+.psb-source a { color: var(--accent-text, var(--accent)); }
+.psb-actions { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: flex-start; }
+.psb-plate { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; font-size: 12.5px; color: var(--text-dim); }
+.psb-plate > span { flex: none; }
+.psb-plate select { min-height: 32px; min-width: 0; max-width: 100%; flex: 1 1 auto; text-overflow: ellipsis; }
+@media (max-width: 720px) {
+  .psb-plate { flex: 1 1 100%; }
+}

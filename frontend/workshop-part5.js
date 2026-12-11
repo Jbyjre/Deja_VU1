@@ -135,6 +135,9 @@ function onEvent(event) {
       const effect = { paused: ' The print is paused.', stopped: ' The print was stopped.' }[p.effect] || '';
       toast(`${event.printer_name}: ${what}.${effect}`, p.level >= 3 ? 'bad' : 'warn', 20000,
         window.ErrorHelp ? { action: { label: 'What does this mean?', run: () => ErrorHelp.open(p.code, event.printer) } } : undefined);
+    } else if (event.type === 'printer_notice') {
+      // backend/live_feed.py: the printer announced an update waiting or a throttled processor (the same words sit in "What the printer said lately").
+      toast(`${event.printer_name}: ${event.text}`, 'warn', 20000);
     } else if (event.type === 'automation') {
       toast(`Rule "${event.rule_name}": ${event.ok ? event.detail : event.error}`, event.ok ? 'ok' : 'warn', 6500);
       loadRuleLog();

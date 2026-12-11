@@ -352,7 +352,6 @@ window.PrinterExtras = (() => {
       const params = {};
       form.querySelectorAll('input').forEach(i => { if (i.value.trim()) params[i.name] = i.value.trim(); });
       if (!askFirst(name)) return;
-      if (busy(state) && !confirm(`Run ${name} while the printer is printing?`)) return;
       runCommand(form.querySelector('[type=submit]'), '/api/printer/control/macro', { name, params },
         { sending: 'Running…', done: `${name} ran`, failed: `${name} refused` });
     });

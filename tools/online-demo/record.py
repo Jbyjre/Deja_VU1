@@ -233,6 +233,13 @@ def record():
             else:
                 srv.post("/api/printer/control/shaper-read" + where, {})
 
+        # Safe controls: the idle practice printer holds a PLA and a PETG spool, so the bed advice has two materials to read. Without a
+        # material on any head the card says it has nothing to suggest, which is true and shows nothing of the feature.
+        if "u1-garage" in printers:
+            for head, colour, material in (("T0", "#e03a3e", "PLA"), ("T1", "#2c6fd6", "PETG")):
+                srv.post("/api/printer/control/filament?demo=1&printer=u1-garage",
+                         {"toolhead": head, "color_hex": colour, "material": material})
+
         bodies, index, get = [], {}, {}
         VARIANTS.update(error_variants())
 

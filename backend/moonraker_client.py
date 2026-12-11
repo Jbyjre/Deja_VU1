@@ -89,6 +89,11 @@ from moonraker_client_part1 import (  # noqa: F401  (split out 19 November 2026;
     translate_history_job, tuning_from,
 )
 from moonraker_client_part2 import _count, _toolheads, job_from_metadata, translate_state  # noqa: F401  (split out)
+
+# Notifications moonraker_announce.py keeps (see printer_announcements.py for what each carries).
+ANNOUNCED = ("notify_update_refreshed", "notify_update_response", "notify_cpu_throttled", "notify_announcement_update",
+             "notify_announcement_dismissed", "notify_power_changed")
+from moonraker_announce import PrinterAnnouncements
 from moonraker_calibrate import PrinterCalibrate
 from moonraker_files import PrinterFiles
 
@@ -114,7 +119,7 @@ from moonraker_files import PrinterFiles
 # ---------------------------------------------------------------------------
 
 
-class MoonrakerPrinter(PrinterFiles, PrinterCalibrate):
+class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
     """
     Everything the dashboard knows about one real printer, kept current by
     a background connection, with the same methods mock_moonraker.py calls
@@ -158,6 +163,8 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate):
         self._standing = []            # the U1's list of problems that stay until cleared (as its Moonraker sends it)
         self._notified = deque(maxlen=40)   # problems the U1 raised lately, each as the printer sent it
         self.messages = deque(maxlen=80)    # what the printer said that matters: problems, errors, shutdown reasons
+        self._notice_seen = {}              # what was already announced to the browser, by kind (moonraker_announce.py)
+        self._notices_out = []              # announcements the browser has not been told about yet
         self._job = None
         self._finished_job = None
         self._finished_n = 0
@@ -543,6 +550,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate):
             self._last_error = None
         self._note("subscribed", {"objects": sorted(subscription), "klippy_state": state})
         self._read_standing(objects)
+        self._read_updates()
         self._history_dirty.set()
         self.on_change(self.id)
         return True
@@ -664,6 +672,8 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate):
             self._history_dirty.set()
         elif method in ("notify_exception_notification", "notify_exception_status"):
             self._exception_report(method, params)
+        elif method in ANNOUNCED:
+            self._announce(method, params)
         elif method == "notify_gcode_response":
             line = params[0] if isinstance(params, list) and params else params
             with self.lock:
