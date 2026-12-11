@@ -67,7 +67,7 @@ NOT_RECORDED = {"/api/files/raw", "/api/files/thumb", "/api/projects/thumb", "/a
                 "/api/colorcheck/bench"}
 # Routes that need a file name, and the parameter it goes in.
 PER_FILE = {"/api/files/analysis": "name", "/api/files/plates": "name", "/api/print/confirm": "file",
-            "/api/colours/plan": "name", "/api/print/preview": "file", "/api/prints/recall": "file",
+            "/api/colours/plan": "name", "/api/print/preview": "file", "/api/print/colours": "file", "/api/prints/recall": "file",
             "/api/prints/repeat": "file"}
 EVERY_FILE = ("/api/files/plates", "/api/colours/plan", "/api/prints/recall", "/api/prints/repeat")   # models and G-code alike
 # Routes that need a print from the record: one answer for each ended G-code print in the demo history.

@@ -32,6 +32,7 @@ in a moment.
 import math
 import threading
 
+import colour_runs
 import gcode_tools
 import print_eta
 
@@ -196,6 +197,11 @@ def build(text):
     tool_marks = []               # [byte, seconds, tool] at each tool change
     first_extrusion = None
     runs = []                     # [start s, end s] of each stretch of extruding moves, any feature
+    used = {}                     # layer index -> {tool: mm of filament}, the prime tower left out (colour_runs)
+    pauses = []                   # [command, last layer index printed before it, line number]
+    tool_changes = 0
+    last_layer = -1
+    line_no = 0
     offset = 0                    # bytes of the file before this line
 
     def layer_index(z):
@@ -207,6 +213,7 @@ def build(text):
         return idx
 
     for raw in _iter_lines(text):
+        line_no += 1
         offset += (len(raw) if raw.isascii() else len(raw.encode("utf-8", "surrogateescape"))) + 1
         stripped = raw.strip()
         if not stripped:
@@ -270,13 +277,17 @@ def build(text):
                     runs.append([t0, t])
                 kind = _feature_kind(feature)
                 keep = kind if any_tags else "wall"
+                last_layer = layer_index(end["Z"])
+                if kind != "tower":
+                    tally = used.setdefault(last_layer, {})
+                    tally[tool] = tally.get(tool, 0.0) + de
                 if keep:
                     if arc:
                         n = len(arc)
                         pts = [(p[0], p[1], t0 + (t - t0) * (k + 1) / n) for k, p in enumerate(arc)]
                     else:
                         pts = [(end["X"], end["Y"], t)]
-                    li = layer_index(end["Z"])
+                    li = last_layer
                     if (current is None or current[0] != tool or current[1] != keep or current[2] != li
                             or current[3] != obj or current[4][-1][:2] != (pos["X"], pos["Y"])):
                         current = [tool, keep, li, obj, [(pos["X"], pos["Y"], t0)]]
@@ -305,9 +316,14 @@ def build(text):
             v = gcode_tools._num(params.get("E"))
             if v is not None:
                 pos["E"] = v
+        elif cmd in colour_runs.PAUSE_COMMANDS:
+            if len(pauses) < 100:
+                pauses.append([cmd, last_layer, line_no])
         elif len(cmd) >= 2 and cmd[0] == "T" and cmd[1:].isdigit():
             n = int(cmd[1:])
             if n in gcode_tools.VALID_TOOLS:
+                if n != tool:
+                    tool_changes += 1
                 tool = n
                 current = None
                 tool_marks.append([offset, round(t * 1000), n])
@@ -321,6 +337,9 @@ def build(text):
     layers = [{"z": z, "h": round(z - (zs[k - 1] if k else 0.0), 3) or 0.2} for k, z in enumerate(zs)]
 
     result = {"layers": layers, "tools": {}, "objects": objects, "tagged": any_tags, "simplified": False}
+    result["colour"] = colour_runs.summarise(
+        zs, {remap[i]: tally for i, tally in used.items()},
+        [{"command": c, "after_layer": remap[i] + 1 if i >= 0 else 0, "line": n} for c, i, n in pauses], tool_changes)
     budgets = {"wall": MAX_WALL_POINTS, "fill": MAX_FILL_POINTS, "support": MAX_SUPPORT_POINTS, "tower": MAX_TOWER_POINTS}
     # A wall keeps its fine tolerance, every other kind is allowed twice as much. Over its budget a wall, a support and a tower are
     # thinned further (up to four times); top surfaces are all or nothing.
@@ -446,6 +465,17 @@ def for_library(name, allow_sample=False):
         text = sample_files.build(name).decode("utf-8")
         return {**for_file(name, text, "sample", len(text)), "file": name}
     return {"file": name, "reason": f"{name} isn't in Files any more, so its layers can't be drawn"}
+
+
+def colours(name):
+    """The colours a library file (or a built-in sample) prints, by layer, and what to say about them (colour_runs).
+
+    A separate, lighter answer for Confirm Print: it shares the preview's cache, so a file read once for the twin is not read again.
+    """
+    got = for_library(str(name or ""), allow_sample=True)
+    if got.get("reason") or not got.get("colour"):
+        return {"file": got.get("file", name), "reason": got.get("reason") or "No colours could be read from this file"}
+    return {"file": got["file"], "colour": got["colour"], "words": colour_runs.words(got["colour"])}
 
 
 def for_current(file=None):
