@@ -434,7 +434,7 @@ const WF = {
   };
 const twin = {
     built: false, yaw: WF.VIEWS.iso[0], pitch: WF.VIEWS.iso[1], view: 'iso',
-    pos: [135, 135, 0], state: null, trail: [], trailZ: null, job: null, jobAt: 0,
+    pos: [135, 135, 0], state: null, trail: [], trailZ: null, job: null, jobAt: 0, colour: null, colourAt: 0,
     w: 0, h: 0, queued: false, label: '', paths: {}, pick: null,
     // Shaded model or engineering drawing (kept in this browser), the
     // drawing's zoom and pan, and whether it shows the outer size.

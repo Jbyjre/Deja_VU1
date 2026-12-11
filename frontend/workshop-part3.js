@@ -450,6 +450,7 @@ function tlPrinterHTML(data) {
       ${(data.saved || []).length ? `<h3>Kept on this computer</h3>${data.saved.map(v => `<div class="reg-row"><span class="reg-name">${esc(v.name)}</span><span class="log-empty">${esc(tlSize(v.size))}</span>
         <span class="tl-acts"><button class="btn small" type="button" data-play-video="${esc(api('/api/timelapse/video?name=' + enc(v.name)))}" data-play-download="${esc(api('/api/timelapse/video?download=1&name=' + enc(v.name)))}" data-play-name="${esc(v.name)}">Play</button>
         <a class="btn small" href="${esc(api('/api/timelapse/video?download=1&name=' + enc(v.name)))}">Download</a>
+        <button class="btn small" type="button" data-share-kind="timelapse" data-share-name="${esc(v.name)}">Send to phone</button>
         <button class="btn small" type="button" data-forget-video="${esc(v.name)}">Remove</button></span></div>`).join('')}` : ''}
       <p class="field-hint">The printer keeps only its latest recordings, so keep the ones you want. A video from a print that stopped early may not play if the printer never finished writing it; the flipbook of that print above still has its frames.</p>`;
   }

@@ -14,6 +14,12 @@ const ColourSetup = (() => {
     ['2 blinks', 'On the Wi-Fi but cannot reach Deja Vu1: is it running, is the address right, is the firewall open.'],
     ['3 blinks', 'Deja Vu1 answered but refused: the sensor is not assigned to a head yet, the module is off or the lock is on.'],
     ['4 blinks', 'The sensor is not answering: check its four wires.']];
+  const WIRES = [
+    ['Red wire (VCC)', 'Pico pin 36, 3V3(OUT)'],
+    ['Black wire (GND)', 'Pico pin 38, GND'],
+    ['Blue wire (SDA)', 'Pico pin 6, GP4'],
+    ['Yellow wire (SCL)', 'Pico pin 7, GP5'],
+    ['Orange (INT) and green (GPIO)', 'Nothing: leave them hanging']];
   const st = { timer: null, sensors: [], unassigned: [], connection: null, head: 'T0', moduleOff: false, demo: false,
     simulated: false, test: { phase: 'idle' }, busy: {}, notes: {}, showPass: false, seenAt: 0, pick: {}, bench: { insertion: 1, busy: false, list: null } };
   const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -296,7 +302,8 @@ const ColourSetup = (() => {
     paint($('cs-gain-live'), gainHtml(sensor));
     paint($('cs-cal-live'), calHtml(sensor));
     paint($('cs-done-live'), doneHtml(sensor));
-    const marks = { connect: ColourBridge.state.hello || (st.sensors.length || waiting().length), find: st.sensors.length > 0,
+    const reached = !!(ColourBridge.state.hello || st.sensors.length || waiting().length);
+    const marks = { build: reached, connect: reached, find: st.sensors.length > 0,
       test: st.test.result && st.test.result.ok, gain: sensor && sensor.reading && sensor.reading.settings && st.notes.gain && st.notes.gain.ok,
       cal: sensor && sensor.calibration && sensor.calibration.state === 'ready', done: sensor && sensor.status === 'reading' };
     for (const [key, ok] of Object.entries(marks)) { const el = $(`cs-mark-${key}`); if (el) el.dataset.state = ok ? 'ok' : 'todo'; }
@@ -494,9 +501,34 @@ const ColourSetup = (() => {
   function bodyHtml() {
     return `
     <div id="cs-module-live" class="cs-live" role="status"></div>
+    <div class="cs-intro">
+      <p class="cs-lead">The checker reads the colour of the filament in a spool's tube. Confirm Print then shows it next to the colour your file needs and the printer's own report, and asks you to look at the spool when they disagree. It advises only: it never blocks a print.</p>
+      <ul class="cs-need" aria-label="What you need">
+        <li>A Waveshare AS7341 colour sensor</li>
+        <li>A Raspberry Pi Pico W with its pins soldered on</li>
+        <li>A micro-USB cable that carries data, and a USB wall charger</li>
+        <li>Black PLA or PETG for the holder</li>
+      </ul>
+    </div>
     <ol class="cs-steps">
-      <li class="cs-step"><h3><span class="cs-mark" id="cs-mark-connect" data-state="todo"></span>Give the Pico your Wi-Fi details, or plug it in</h3>
-        <p class="field-hint">Put the Pico W beside the black block, within the sensor's 20 cm cable, and power it from a USB wall charger. Never from the printer. Choose any of these ways; they can be mixed.</p>
+      <li class="cs-step"><h3><span class="cs-mark" id="cs-mark-build" data-state="todo"></span>Print the holder, load the program, wire the sensor</h3>
+        <p class="field-hint">Three jobs, in any order. The sensor sits in the black block; the Pico sits beside it, within the sensor's 20 cm cable, on its own USB wall charger. Never power the Pico from the printer, and connect nothing to the printer.</p>
+        <details class="cs-way" open><summary>Print the black holder and the Pico's cradle</summary>
+          <p class="field-hint">Use black PLA or PETG: a light colour lets room light in and changes every reading. Print the short test piece first and check that the board fits and the chip sits over the slit, then print the block.</p>
+          <p class="cs-files"><a class="btn small" href="colour-checker/holder/test-coupon.stl" download>test-coupon.stl</a> <a class="btn small" href="colour-checker/holder/sensor-block.stl" download>sensor-block.stl</a> <a class="btn small" href="colour-checker/holder/sensor-lid.stl" download>sensor-lid.stl</a> <a class="btn small" href="colour-checker/holder/pico-cradle.stl" download>pico-cradle.stl</a></p>
+        </details>
+        <details class="cs-way"><summary>Put the program on the Pico</summary>
+          <p class="field-hint">Install CircuitPython 10 on the Pico. Copy <code>adafruit_as7341.mpy</code> and the <code>adafruit_bus_device</code> and <code>adafruit_register</code> folders from Adafruit's library bundle into <code>CIRCUITPY/lib</code>. Then copy this file onto the <code>CIRCUITPY</code> drive as <code>code.py</code>:</p>
+          <p><a class="btn small" href="colour-checker/code.py" download="code.py">Download code.py</a></p>
+        </details>
+        <details class="cs-way"><summary>Wire the sensor to the Pico</summary>
+          <p class="field-hint">Unplug the Pico first. Hold it with the pins up and the USB socket at the top.</p>
+          <table class="cs-led cs-wires"><tbody>${WIRES.map(([a, b]) => `<tr><th scope="row">${esc(a)}</th><td>${esc(b)}</td></tr>`).join('')}</tbody></table>
+          <p class="field-hint">Never put the red wire on pin 39 or 40 (5 V): that could put too much voltage on the Pico's data pins.</p>
+        </details>
+      </li>
+      <li class="cs-step"><h3><span class="cs-mark" id="cs-mark-connect" data-state="todo"></span>Connect the Pico to Deja Vu1</h3>
+        <p class="field-hint">Choose Wi-Fi or the USB cable. You can set up both.</p>
         <details class="cs-way" open><summary>Wi-Fi: the Pico sends readings to this computer</summary>
           <div class="field-row"><label class="field"><span>Wi-Fi name</span><input id="cs-ssid" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="64"></label>
             <label class="field"><span>Wi-Fi password</span><input id="cs-pass" type="password" autocomplete="off" spellcheck="false" maxlength="80"></label></div>
@@ -521,14 +553,6 @@ const ColourSetup = (() => {
           <div id="cs-usb-live" class="cs-usb"></div>
           <div class="field-row"><button type="button" class="btn small primary" id="cs-usb-connect">Connect with USB</button><button type="button" class="btn small" id="cs-usb-disconnect" hidden>Disconnect</button>
             <button type="button" class="btn small" id="cs-usb-forget" hidden>Forget the Wi-Fi saved on the Pico</button></div>
-        </details>
-        <details class="cs-way"><summary>Printable parts: the black holder and the Pico's cradle</summary>
-          <p class="field-hint">Print in black PLA or PETG: a light colour lets room light in. Print the short test piece first and check that the board fits and the chip sits over the slit before printing the whole block. The Pico stays outside the block, beside it, within the sensor's 20 cm cable, powered by its own USB wall charger. Never from the printer.</p>
-          <p class="cs-files"><a class="btn small" href="colour-checker/holder/test-coupon.stl" download>test-coupon.stl</a> <a class="btn small" href="colour-checker/holder/sensor-block.stl" download>sensor-block.stl</a> <a class="btn small" href="colour-checker/holder/sensor-lid.stl" download>sensor-lid.stl</a> <a class="btn small" href="colour-checker/holder/pico-cradle.stl" download>pico-cradle.stl</a></p>
-        </details>
-        <details class="cs-way"><summary>Firmware: the program on the Pico</summary>
-          <p class="field-hint">The Pico needs CircuitPython 10 and three library pieces from Adafruit's bundle (<code>adafruit_as7341.mpy</code> and the <code>adafruit_bus_device</code> and <code>adafruit_register</code> folders, into CIRCUITPY/lib). Then copy this file onto the CIRCUITPY drive as <code>code.py</code>:</p>
-          <p><a class="btn small" href="colour-checker/code.py" download="code.py">Download code.py</a></p>
         </details>
       </li>
       <li class="cs-step"><h3><span class="cs-mark" id="cs-mark-find" data-state="todo"></span>Find the sensor and give it a head</h3>

@@ -57,7 +57,9 @@ import orca_import
 import project_index
 import readiness
 import selfcheck
+import qr
 import sandbox
+import share_links
 import engine_installer
 import calibration
 import slicer_bridge
@@ -983,6 +985,33 @@ class PostRoutes:
             if self._read_json_body().get("confirm") is not True:
                 raise ValueError("Press Forget all keys again to confirm")
             return self._send_json(forget_keys.forget_all())
+
+        if route in ("/api/share", "/api/share/stop"):
+            if not self._this_computer():
+                return self._send_json({"error": "Share files from the computer running Deja Vu1, at http://localhost:%d" % PORT},
+                                       status=403)
+            body = self._read_json_body()
+            if route == "/api/share/stop":
+                if body.get("all") is True:
+                    return self._send_json({"stopped": share_links.stop_all()})
+                return self._send_json({"stopped": 1 if share_links.stop(body.get("id")) else 0})
+            kind = str(body.get("kind") or "")
+            if kind not in share_links.KINDS:
+                raise ValueError("Only a library file or a kept time-lapse can be shared")
+            if self._module_blocked(share_links.MODULE_OF[kind]):
+                return None
+            if pairing.mode() == "this_computer":
+                raise ValueError("Deja Vu1 is set to answer only this computer, so a phone could not open the link. "
+                                 "Change that under Settings, Security.")
+            addresses = discovery.home_addresses()
+            if not addresses:
+                raise ValueError("This computer is not on a home network right now. Connect it to the same Wi-Fi as the "
+                                 "phone, then share again.")
+            made = share_links.create(kind, body.get("name"), printer_id)
+            url = "http://%s:%d/s/%s" % (addresses[0], PORT, made["key"])
+            return self._send_json({"id": made["id"], "kind": kind, "name": made["name"], "url": url, "qr": qr.rows(url),
+                                    "address": "%s:%d" % (addresses[0], PORT), "seconds": made["seconds"],
+                                    "expires_at": made["expires"], "size": made["size"]})
 
         if route == "/api/security/log/clear":
             if not self._this_computer():
