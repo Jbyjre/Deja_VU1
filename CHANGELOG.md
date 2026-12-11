@@ -188,6 +188,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.20.69 (11 December 2026): Set up the colour checker in seven short steps, see its reading across the...
+
+- Set up the colour checker in seven short steps, see its reading across the app, and send a file to your phone with a QR code (#159)
+
 ## 0.20.68 (11 December 2026): The 3D twin draws prints of any size, and the AI screen gets an AI settings...
 
 - The 3D twin draws prints of any size, and the AI screen gets an AI settings card (#158)

@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.69",
+      "date": "2026-12-11",
+      "name": "Set up the colour checker in seven short steps, see its reading across the...",
+      "published": true,
+      "summary": "Set up the colour checker in seven short steps, see its reading across the app, and send a file to your phone with a QR code (#159).",
+      "changes": [
+        "Set up the colour checker in seven short steps, see its reading across the app, and send a file to your phone with a QR code (#159)"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.68",
       "date": "2026-12-11",
       "name": "The 3D twin draws prints of any size, and the AI screen gets an AI settings...",
