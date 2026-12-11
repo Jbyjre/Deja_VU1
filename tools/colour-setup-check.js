@@ -262,7 +262,10 @@ async function main() {
       if (process.env.CHECK_DEBUG) console.log(await page.evaluate(() => JSON.stringify({ hash: location.hash, bar: document.getElementById('colour-setup-bar').hidden, state: document.getElementById('colour-sensor-state').textContent, colors: document.getElementById('colors').innerText.slice(0, 160), vis: !!document.getElementById('colour-setup-open').offsetParent, tab: document.querySelector('.tab-panel.active, .tab-panel:not([hidden])') && document.querySelector('.tab-panel.active, .tab-panel:not([hidden])').id })));
       await page.locator('#colour-setup-open').click();
       await page.locator('#colour-setup[open]').waitFor();
-      check(await page.locator('#cs-ssid').isVisible(), 'the setup window opens with the Wi-Fi details first');
+      check(await page.locator('#cs-ssid').isVisible(), 'the setup window opens with the Wi-Fi details ready to fill in');
+      check((await page.locator('.cs-step h3').allInnerTexts()).length === 7 && /^Print the holder/.test((await page.locator('.cs-step h3').first().innerText()).trim()), 'the window has seven steps and starts with building it');
+      check(await page.locator('.cs-need li').count() === 4 && await page.locator('.cs-wires tr').count() === 5, 'it lists what you need and the five wires');
+      if (shots) await page.locator('#colour-setup .dialog-panel').screenshot({ path: path.join(shots, 'colour-setup-top.png') });
 
       /* Step 1: the details and the four ways. */
       await page.fill('#cs-ssid', 'HomeNet');
@@ -427,6 +430,26 @@ async function main() {
       await openCard();
       await page.waitForFunction(() => /Head T0/i.test(document.getElementById('colors').innerText), null, { timeout: 30000 }).catch(() => {});
       check(/Head T0/i.test(await page.locator('#colors').innerText()), 'the card shows the head with the sensor');
+      /* What the checker sees, in words, beside the printer's report, and the button that fills the spool form. */
+      await page.waitForFunction(() => !!document.querySelector('#colors .seen-text strong'), null, { timeout: 30000 }).catch(() => {});
+      const looks = await page.locator('#colors .seen-text strong').first().innerText().catch(() => '');
+      const shownHex = (await page.locator('#colors .seen-text span').first().innerText().catch(() => '')).split(',')[0].trim();
+      check(/^Looks [a-z ]+$/.test(looks) && /^#[0-9a-f]{6}$/.test(shownHex), `the card says in words what the sensor sees, with its hex (${looks}, ${shownHex})`);
+      check(/The printer reports/.test(await page.locator('#colors .crow').first().innerText()), 'the card says what the printer reports for that head');
+      if (await page.locator('#spool-form').evaluate(el => !!el.offsetParent).catch(() => false)) {
+        await page.locator('#colors [data-use-colour]').first().click();
+        const filled = await page.evaluate(() => ({ hex: document.getElementById('spool-color-hex').value, name: document.getElementById('spool-color-name').value }));
+        check(filled.hex === shownHex && filled.name.toLowerCase() === looks.replace(/^Looks /, ''), `Use this colour for a new spool fills the spool form (${filled.hex}, ${filled.name})`);
+        check(((await getJson('/api/filament' + q).catch(() => ({}))).spools || []).length === 0, 'that press added no spool: the person still presses Add spool');
+      }
+      /* The Printer screen's spool card gets a Colour checker line from the same server answer. */
+      const cardFacts = await page.evaluate(async () => {
+        const colour = await getJSON(api('/api/colorcheck'));
+        const v = TwinTouch.view('spool:T0', lastPrinterState, { job: null, unit: 'C', colour });
+        return v ? Object.fromEntries(v.facts) : null;
+      });
+      check(!!cardFacts && /^Looks [a-z ]+ \(#[0-9a-f]{6}\)/.test(cardFacts['Colour checker'] || ''), `the spool card has a Colour checker line (${cardFacts && cardFacts['Colour checker']})`);
+      if (shots) { await page.evaluate(() => Sections.reveal(document.getElementById('colors'))); await page.waitForTimeout(400); await page.locator('#colors').screenshot({ path: path.join(shots, 'colour-card-reading.png') }); }
       if (shots) {
         await page.setViewportSize({ width: 390, height: 844 });
         await page.locator('#colour-setup-open').click();

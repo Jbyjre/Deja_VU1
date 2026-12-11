@@ -269,6 +269,7 @@ function renderGcodeSide(entry, a) {
         <button class="btn primary" id="fd-print" type="button">Print…</button>
         <button class="btn" id="fd-queue" type="button">Add to queue</button>
         <a class="btn" href="/api/files/raw?name=${enc(entry.name)}&download=1">Download</a>
+        <button class="btn" type="button" data-share-kind="library" data-share-name="${esc(entry.name)}">Send to phone</button>
         ${entry.has_original ? '<button class="btn" id="fd-restore" type="button">Restore original</button>' : ''}
         <button class="btn danger" id="fd-delete" type="button">Delete</button>
       </div>
@@ -360,6 +361,7 @@ async function openModel(entry, viewer) {
           <span id="fd-slice-slot" class="fd-slice-slot"></span>
           <span id="fd-ar-slot" class="fd-ar-slot"></span>
           <a class="btn" href="/api/files/raw?name=${enc(entry.name)}&download=1">Download</a>
+          <button class="btn" type="button" data-share-kind="library" data-share-name="${esc(entry.name)}">Send to phone</button>
           <button class="btn danger" id="fd-delete" type="button">Delete</button>
         </div>
         <p class="log-empty fd-ar-note" id="fd-ar-note" hidden></p>

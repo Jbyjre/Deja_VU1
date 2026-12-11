@@ -35,6 +35,10 @@ uncalibrated and low-quality readings never become a matching colour.
 Calibration (sensor_calibration.py) turns raw counts into a colour from a white
 reference recorded in the housing. Confirm Print shows what the sensor reads next
 to the file's colour and the printer's report, as advice that never blocks a start.
+The Filament screen's card says in words what the sensor sees on each head and whether
+the printer reports the same (`_beside_printer_report`, by the same tolerances as every
+other comparison), the Printer screen's spool card carries the same line, and one press
+fills the spool form with the measured colour. Nothing there writes to the printer.
 
 Why no driver code yet
 ----------------------
@@ -338,6 +342,28 @@ def overrides(limit=50):
 # Public API - what the dashboard calls
 # ---------------------------------------------------------------------------
 
+_HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
+def _beside_printer_report(sensors, heads):
+    """
+    Put what the printer itself reports for each head (its colour and its name for it) beside the sensor's reading, so
+    the Filament screen can say whether the two agree. `versus_printer` is "match", "close" or "mismatch" by the same
+    tolerances as every other colour comparison, and None when the sensor has no colour now or the printer reports none.
+    Advice only: neither side is known to be right.
+    """
+    out = []
+    for sensor in sensors:
+        head = heads.get(sensor.get("toolhead")) or {}
+        reported = head.get("filament_color_hex")
+        reported = reported if isinstance(reported, str) and _HEX.match(reported) else None
+        seen = sensor.get("detected_hex")
+        out.append({**sensor, "printer_hex": reported,
+                    "printer_name": head.get("filament_color_name") if reported else None,
+                    "versus_printer": compare(reported, seen)["verdict"] if reported and seen else None})
+    return out
+
+
 def check_current_job():
     """
     Check every toolhead the current print file needs.
@@ -348,7 +374,7 @@ def check_current_job():
     job = get_current_job_requirements()
     if mock_moonraker.is_real(mock_moonraker.selected_printer_id()):
         listing = companion_sensor.status()
-        sensors = listing["sensors"]
+        sensors = _beside_printer_report(listing["sensors"], (get_printer_state() or {}).get("toolheads") or {})
         return {
             "simulated": False,
             "hardware_connected": any(s["age_s"] is not None and s["age_s"] < companion_sensor.MAX_AGE_S

@@ -73,6 +73,14 @@
 .cs-led th { text-align: left; white-space: nowrap; padding: 6px 12px 6px 0; vertical-align: top; font-weight: 600; }
 .cs-led td { padding: 6px 0; color: var(--text-dim); }
 .cs-led tr + tr > * { border-top: 1px solid var(--hair); }
+.cs-wires th { white-space: normal; }
+
+.cs-intro { margin: 12px 0 4px; }
+.cs-lead { margin: 0 0 8px; font-size: 13px; line-height: 1.5; color: var(--text); }
+.cs-need { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; font-size: 12.5px; color: var(--text-dim); }
+.cs-need li { position: relative; padding-left: 14px; min-width: 0; overflow-wrap: anywhere; }
+.cs-need li::before { content: ''; position: absolute; left: 0; top: .6em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent, var(--text-faint)); }
+@media (max-width: 560px) { .cs-need { grid-template-columns: minmax(0, 1fr); } }
 
 .colour-setup-bar { display: flex; margin: 0 0 10px; }
 
@@ -84,3 +92,14 @@
 @media (prefers-reduced-motion: reduce) { .cs-fill { transition: none; } }
 @media (prefers-contrast: more) { .cs-way, .cs-ways > div, .cs-fieldset, .cs-toml { border-color: var(--text-dim); } }
 .modrow .mod-setup { flex: none; }
+
+/* The Right colour loaded? card, a head with a reading: what the checker sees, then what the printer reports. */
+.seen { display: flex; align-items: center; gap: 12px; margin: 2px 0 4px; min-width: 0; }
+.seen-chip { flex: none; width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--hair-strong, var(--hair)); }
+.seen-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.seen-text strong { font-size: 15px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.seen-text span { font: 500 12px var(--font-mono); color: var(--text-dim); }
+.seen-vs { display: flex; align-items: flex-start; gap: 8px; margin-top: 6px; color: var(--text-dim); }
+.seen-vs .chip { flex: none; margin-top: 1px; }
+.seen-vs[data-versus="mismatch"], .seen-vs[data-versus="close"] { color: var(--text); }
+.seen-vs[data-versus="mismatch"] { font-weight: 600; }

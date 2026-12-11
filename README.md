@@ -72,6 +72,9 @@ Projects from Bambu Studio, PrusaSlicer, OrcaSlicer and its forks, MakerWorld an
   one that was sliced. Open puts it on the Slicer's plate. One made for another printer is set up for the U1 as it
   opens, with a short list in words of anything that did not carry over, and one you saved again in its slicer shows as
   changed. Deja Vu1 only reads your slicers' folders.
+- **Send a file to your phone.** Send to phone on a library file or a kept time-lapse shows a QR code that lasts ten
+  minutes. Your phone's camera opens it and the phone saves that one file. Only the computer running Deja Vu1 can make
+  a link, and Stop sharing ends it at once.
 - **Run the printer from your desk.** Move, heat, extrude and tune; fans, lights, the bed mesh (kept with its date,
   read in words, compared with the last one and measured for you), macros and the console, on one page per printer. While a print runs, the controls that could harm it are held, each with its reason beside it, and the nozzle is kept off the bed. The bed suggestion comes from Snapmaker's published temperature ranges for the textured PEI plate. Skip one failed object and let the rest finish.
 - **Keep up with care.** Seven maintenance tasks counted by print hours, print counts and the
@@ -273,7 +276,7 @@ does not name.
   the Printer page controls and the AI assistant. The assistant has also run through a paid API key.
   Not yet run there: a link that drops mid-move, two browser tabs at once, a real notification send,
   Backup restore and an update install.
-- **Automated:** 3265 tests passed on Python 3.13 (11 December 2026: one serial run of 3,265 tests took 3,060 seconds, with 7 skipped and three failed: the quoted test count (updated) and two tests of the 3D twin touch browser check (`tools/twin-touch-check.js`), which press a head's tag and type a target on demo data and fail now and then: on the code before this release it failed in 3 of 8 alternating runs and on this release's code in 0 of 8 (4 of 20 runs in all on this release's code, 3 of 18 before it), so the cause is the check's timing and not this release. The run before it, on 3,214 tests, took 2,969 seconds, with 7 skipped and two failed. Both failures were the Console's browser check, on one step: after a page reload its input box is enabled before the printer's first reading arrives, and the command suggestions come with that reading, so keys typed in that gap showed no list. The check waits for the box and types again until the list shows (it passed 4 runs on its own and its test passed); the whole suite was not run a second time. The run before it, on 3,116 tests, took 2,856 seconds, with 7 skipped and four failed, all dealt with: the quoted test count, the Console's macro buttons held during a print, and one Safe controls step that read its lock line too early. The run before that, on 3,021 tests, took 2,872 seconds, with 7 skipped and one failed. The failure was the 3D twin touch browser check, which read where a head's tag was and what covered it in two separate steps while heads move; it reads both in one step now, and it passed in 16 later runs, 4 of them on the code before this release. The run before it, on the same count, found a tool palette that covered a button on the Printer screen (fixed) and two Slicer browser checks that fail on one step, saving a named set, when the computer is busy and pass on their own, see docs/testing.md). GitHub Actions
+- **Automated:** 3313 tests passed on Python 3.13 (11 December 2026: one serial run of 3,265 tests took 3,060 seconds, with 7 skipped and three failed: the quoted test count (updated) and two tests of the 3D twin touch browser check (`tools/twin-touch-check.js`), which press a head's tag and type a target on demo data and fail now and then: on the code before this release it failed in 3 of 8 alternating runs and on this release's code in 0 of 8 (4 of 20 runs in all on this release's code, 3 of 18 before it), so the cause is the check's timing and not this release. The run before it, on 3,214 tests, took 2,969 seconds, with 7 skipped and two failed. Both failures were the Console's browser check, on one step: after a page reload its input box is enabled before the printer's first reading arrives, and the command suggestions come with that reading, so keys typed in that gap showed no list. The check waits for the box and types again until the list shows (it passed 4 runs on its own and its test passed); the whole suite was not run a second time. The run before it, on 3,116 tests, took 2,856 seconds, with 7 skipped and four failed, all dealt with: the quoted test count, the Console's macro buttons held during a print, and one Safe controls step that read its lock line too early. The run before that, on 3,021 tests, took 2,872 seconds, with 7 skipped and one failed. The failure was the 3D twin touch browser check, which read where a head's tag was and what covered it in two separate steps while heads move; it reads both in one step now, and it passed in 16 later runs, 4 of them on the code before this release. The run before it, on the same count, found a tool palette that covered a button on the Printer screen (fixed) and two Slicer browser checks that fail on one step, saving a named set, when the computer is busy and pass on their own, see docs/testing.md). GitHub Actions
   runs them on Python 3.8, 3.10, 3.12 and 3.13, and again before every release.
 - **Projects from other slicers:** the list, Open and the conversion of a sample project from each source run in the
   suite and in a browser against stand-in slicer folders. Not yet run: a real install of each slicer, the Windows and
@@ -292,20 +295,18 @@ The dated record, with the hardware still in progress: [docs/testing.md](docs/te
 
 ## Coming next: Deja Vu1 Sense
 
-Four heads mean four chances to load the wrong spool. Confirm Print already compares the colour
-each head was sliced for with the colour the printer reports, and refuses a known mismatch. The
-next step is a colour sensor for spools the printer can't identify: a sensor in a dark housing
-reads the filament, and a Raspberry Pi Pico W sends the reading to Deja Vu1. Two candidate sensors,
-the AS7341 and the TCS34725, get a bench test on real spools before anything goes near the printer.
-A sensor mismatch starts as a warning you can accept. Spool scales come after it.
-The [companion API](docs/colour-sensor-api.md) receives identified sensor readings and expires old samples. Deja Vu1 turns a
-sensor's raw counts into a colour from a white reference you record in the housing, ties that reference to the sensor's settings, and
-Confirm Print shows the sensor beside the file's colour and the printer's report as advice that never blocks a start. A Pico W
-firmware sends the readings over your home Wi-Fi or a USB cable, a setup window walks through the Wi-Fi details, the sensor's head, the
-brightness and the references, a generator makes the black holder, and a bench report measures known spools without quoting a rate from
-fewer than 10. All of it is tested with stand-ins. The firmware has not run on a real Pico W, the holder has not been printed and no
-spool has been measured. [The guide](docs/colour-checker.md)
-[The design](docs/hardware-modules.md)
+Four heads mean four chances to load the wrong spool. Confirm Print already compares the colour each head was sliced for with the colour the printer reports, and refuses a known mismatch. A spool the printer can't identify reports no colour, so the next step is a small sensor that reads the filament itself.
+
+**With it on, the app shows:**
+
+- On the Filament screen, what the sensor sees on each head in words ("Looks dark orange") and whether the printer reports the same colour.
+- In Confirm Print, the sensor's reading beside the file's colour and the printer's report. It asks you to look at the spool when they disagree and never blocks a start.
+- On the Printer screen, the same line on a spool's card.
+- One press, **Use this colour for a new spool**, fills the new spool form with the measured colour. Nothing goes to the printer.
+
+**What you build:** a Waveshare AS7341 sensor in a printed black block, and a Raspberry Pi Pico W on a USB charger beside it. The Pico sends readings over your home Wi-Fi or a USB cable. A setup window walks you through seven steps and ticks each one. The design also covers the TCS34725 sensor and a four-sensor board for later.
+
+**Where it stands:** everything is tested with stand-ins. The firmware has not run on a real Pico W, the holder has not been printed and no spool has been measured, so there is no accuracy figure. Spool scales come after it. [The guide](docs/colour-checker.md), [the companion API](docs/colour-sensor-api.md), [the design](docs/hardware-modules.md).
 
 ## How it's built
 
@@ -320,7 +321,7 @@ spool has been measured. [The guide](docs/colour-checker.md)
 - Deja Vu1 is written with the help of an AI coding assistant,
   [Claude Code](https://claude.com/claude-code), and every change is in the public history.
 
-![By the numbers: 3265 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
+![By the numbers: 3313 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
 
 ## Documentation
 

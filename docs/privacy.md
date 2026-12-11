@@ -102,4 +102,12 @@ Deja Vu1 never sends:
 - **How to stop it:** Add the printer by its address and do not press Find printers.
 - **Code:** `backend/discovery.py`
 
+### Sending a file to your phone
+
+- **Where:** a phone on your own network
+- **When:** Only when you press Send to phone on a library file or a kept time-lapse, and only for ten minutes or until you press Stop sharing.
+- **What is sent:** That one file, to any device on your network that opens the link or scans its QR code. Nothing else on this computer opens. Deja Vu1 does not contact the phone: the phone asks for the file.
+- **How to stop it:** Press Stop sharing, or wait ten minutes. Restarting Deja Vu1 also ends every link.
+- **Code:** `backend/share_links.py`
+
 List last updated 2026-11-29.

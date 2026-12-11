@@ -34,7 +34,8 @@ import app as dv  # noqa: E402
 # Direct routes in app_get.py that are not in the two tables.
 DIRECT = ["/api/connection", "/api/modules", "/api/pairing/devices", "/api/pairing/status", "/api/security",
           "/api/files/thumb?name=none.stl", "/api/camera/snapshot", "/api/models/inbox", "/api/sandbox", "/api/demo/status",
-          "/api/app/alive", "/api/backup", "/api/health", "/api/files/raw?name=none.gcode"]
+          "/api/app/alive", "/api/backup", "/api/health", "/api/files/raw?name=none.gcode", "/api/share",
+          "/s/" + "a" * 32]
 
 
 def snapshot():

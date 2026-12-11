@@ -124,7 +124,7 @@ runs them.
   it was checked against: for a release, the digest GitHub published; for a newest build, GitHub's own record of
   each file. A copy that was not installed by the updater says so. None of it is signed.
 - **Reading changes nothing.** A web page can make your browser ask for an address, and the Origin check covers
-  only `POST`. So no `GET` route changes what you set. `python3 tools/security-audit.py` asks all 116 of them twice
+  only `POST`. So no `GET` route changes what you set. `python3 tools/security-audit.py` asks all 128 of them twice
   in an empty data folder and fails if the second round changes a file. The first round only creates files with
   their defaults.
 - **Every command passes the same checks**, whichever device sent it: watch-only mode, Confirm Print, the
@@ -133,6 +133,16 @@ runs them.
   A path from the browser is checked before it reaches the printer: no leading slash, no `..`, no control characters, G-code files only,
   and a picture only from inside the file's own folder. The file the printer is running is never renamed or deleted, a rename never
   replaces a file the printer already holds, and a copy into your Files never replaces a file you added yourself.
+- **Send to phone is one file, for ten minutes, from this computer only.** On a library file or a kept time-lapse, Send to phone makes a link
+  (`/s/` and a random 192-bit key) and shows it as a QR code. Only a browser on the computer running Deja Vu1 can make, list or stop a link, never a
+  paired phone or another device. The link opens that one file as a download for any device on your network that has it, paired or not, even
+  when "paired devices only" is on, because the key is the permission and you made the link on purpose. It ends after ten minutes or when you press
+  Stop sharing, at most twelve links are open at once, and a restart of Deja Vu1 ends them all (they live in memory only). The phone never names
+  a file: the link holds the name you pressed and the file is found again by the same name check as everywhere else. An unknown, ended or stopped
+  key gets the same answer. The key is not written to disk, to the console or to a log, and the list the page reads holds no key. With "only this
+  computer" on, no link is made and an old one is refused. `backend/share_links.py`; `tests/test_share_links.py` (30 tests) and
+  `node tools/share-check.js` check it. Anyone on your network who has the link can save that one file until it ends: do not post a QR code in a
+  place others can see it.
 
 ## What it does not protect against
 
@@ -163,7 +173,7 @@ runs them.
 | Folders, markup and device names in a file name; zip bombs; oversize and garbled bodies; a flood of connections | `tests/test_security.py` | Passed |
 | A print file that changes the printer's settings, the Console from another device, the command limit, Forget all keys | `tests/test_security_printer.py` against the real server and a stand-in printer | Passed. A deliberate break (leaving earlier copies alone) made the key test fail, so it checks what it says. |
 | Where an update came from | `tests/test_app_updates.py` with stand-in releases | Passed |
-| `GET` never changes anything | `tools/security-audit.py` | 116 routes, second round changed no file |
+| `GET` never changes anything | `tools/security-audit.py` | 128 routes, second round changed no file |
 | Static scan of `backend/` | Bandit 1.9.4, `bandit -r backend -ll` | 14 findings at medium or high. 2 were real and are fixed (below), 12 are explained in the code with a `nosec` note. None remains. 91 low findings were not reviewed. |
 
 ### What the audit found
