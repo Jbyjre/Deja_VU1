@@ -12,6 +12,7 @@ selection_only, simulated_printer_ids.
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 import copy
+import head_map
 import math
 import moonraker_client
 import printer_problems
@@ -364,6 +365,7 @@ def is_sandbox_printer(printer_id):
 def _record_failed_job(printer, message, status="error"):
     """A print that stops with an error lands in history, as Moonraker's does."""
     live = printer.live
+    head_map.reset_in(live)              # a print that stops also clears the head map, as the printer does
     hours = round(live["print_duration_hours"], 2)
     total = printer.job["total_hours"] or 1.0
     printer.session_jobs.append({

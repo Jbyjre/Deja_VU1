@@ -63,6 +63,7 @@ import threading
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 
+import head_map
 import machines
 import mock_calibrate
 import moonraker_client
@@ -189,6 +190,7 @@ class SimulatedPrinter:
             "chamber_temperature": 34.0 if printing else 25.5,
             "toolhead_position": [135.0, 135.0, round(layer * 0.2, 2)],
             "homed_axes": "xyz",
+            "head_map_table": head_map.identity(),
             "tuning": _demo_tuning(),
             "layer": {"current": layer, "total": s["layers"]},
             "printer_id": self.id,
@@ -351,6 +353,7 @@ class SimulatedPrinter:
     def _finish(self):
         live = self.live
         live.pop("objects", None)
+        head_map.reset_in(live)              # the printer clears the head map itself when a print ends
         live["state"] = "complete"
         live["progress"] = 1.0
         live["state_message"] = f"Finished {live['current_file']}"
@@ -636,7 +639,10 @@ def start_print(filename, job=None):
             raise ValueError(f"{filename} has not been uploaded to the printer")
         printer.check_failure("start")
 
-        required = job.get("required_filament") or []
+        # The print runs on the heads the head map names: the colours are the file's, the heads are the map's.
+        mapping = live.get("extruder_map") or {}
+        required = [{**r, "toolhead": mapping.get(r["toolhead"], r["toolhead"])}
+                    for r in (job.get("required_filament") or [])]
         printer.job = {
             "filename": filename,
             "total_hours": max(0.01, float(job.get("estimated_hours") or 1.0)),
@@ -1345,6 +1351,33 @@ def printer_video_download(printer_id, root, path, out, max_bytes, on_progress=N
     if not is_connected(printer_id):
         raise ValueError("The printer is not connected. Check its address and power")
     return real_printer(printer_id).download_video(root, path, out, max_bytes, on_progress)
+
+
+def set_head_map(body):
+    """
+    Which head prints which of the file's colours for the next print. A real printer takes it as
+    SET_PRINT_EXTRUDER_MAP, one slot at a time and only while idle, and clears it when a print ends;
+    a practice printer holds it the same way.
+    """
+    printer = _current()
+    if printer.real:
+        return printer.set_head_map(body)
+    printer = _sim()
+    with printer.lock:
+        printer.check_link("head map")
+        state = printer.snapshot()
+        why = head_map.refusal(state)
+        if why:
+            raise ValueError(why)
+        was = head_map.current(state)
+        wanted = head_map.target(body, was)
+        printer.live["head_map_table"] = list(wanted)
+        if head_map.is_identity(wanted):
+            printer.live.pop("extruder_map", None)
+        else:
+            printer.live["extruder_map"] = head_map.state_fields(wanted)["extruder_map"]
+        printer.log("head map", head_map.words(wanted))
+    return head_map.result(wanted, was)
 
 
 def set_filament(body):
