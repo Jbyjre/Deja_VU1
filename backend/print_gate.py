@@ -45,6 +45,7 @@ import gcode_tools
 import head_map
 import layer_planner
 import maintenance
+import material_bond
 import mock_moonraker
 import modules
 import plugins
@@ -116,6 +117,23 @@ def _filament_match(required, state):
                         warnings.append(note[1])
         rows.append(row)
     return rows, blocking, warnings
+
+
+def _bond_notes(rows, state):
+    """Which materials share this print, and a sentence for each weak pair (material_bond.py). Advice only.
+
+    A file that names its materials is judged by them; one that does not, by what the heads that will print it hold.
+    """
+    mapping = state.get("extruder_map") or {}
+    materials = []
+    for row in rows:
+        material = row.get("expected_material")
+        if not material:
+            head = row.get("prints_on") or mapping.get(row["toolhead"], row["toolhead"])
+            material = (state["toolheads"].get(head) or {}).get("filament_material")
+        if material:
+            materials.append(material)
+    return {"notes": material_bond.notes(materials), "bonding": material_bond.check(materials)}
 
 
 def _head_panel(state):
@@ -267,6 +285,8 @@ def summary(filename, printer_state=None):
     warnings += fil_warn
     info += [row["measured"]["advice"]["text"] for row in rows
              if row.get("measured", {}).get("advice", {}).get("level") == "info"]
+    bond = _bond_notes(rows, state)
+    info += bond["notes"]
     spools = None
     if modules.is_enabled("filament_inventory"):
         spools = filament_inventory.estimate_for_job(required,state)
@@ -342,6 +362,8 @@ def summary(filename, printer_state=None):
         "filament": rows,
         # Which head prints which colour, and whether it may change now (None: the printer does not report its head map).
         "head_map": _head_panel(state),
+        # Which of the plate's materials bond, from Snapmaker's table: advice only, the source named (material_bond.py).
+        "bonding": bond["bonding"],
         "nozzles": nozzles,
         "spools": spools,
         "maintenance": {"overdue": overdue, "due_soon": [t["name"] for t in maint["tasks"]
