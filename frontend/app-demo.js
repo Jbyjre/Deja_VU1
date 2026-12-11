@@ -198,7 +198,7 @@ async function tourControl(action, pid, body) {
     if (action === 'fan-generic') tune.fan[name] = Math.max(0, Math.min(1, (Number(body.percent) || 0) / 100));
     if (action === 'fan') tune.part = Math.max(0, Math.min(1, (Number(body.percent) || 0) / 100));
     if (action === 'runout') tune.runout[name] = !!body.enabled;
-    const moves = ['jog', 'move', 'motors-off', 'bed-mesh', 'tool', 'mesh-profile', 'feed'];
+    const moves = ['jog', 'move', 'motors-off', 'bed-mesh', 'tool', 'mesh-profile', 'feed', 'macro'];
     if (moves.includes(action) && ['printing', 'paused'].includes(live.state)) return tourReply({ error: 'Not while a print is running or paused - it would move the head through the print' }, 400);
     tourLog(pid, HANDS_ON[action](body || {}));
     tourLog(pid, 'ok (online demo: nothing was sent to a printer)');
@@ -345,6 +345,9 @@ async function tourPost(url, body) {
   }
   if (/^\/api\/printer\/(calibrate\/(keep-offsets|forget)|control\/(pid-tune|shaper-tune|shaper-read))$/.test(url.pathname)) {
     return tourReply({ error: 'The online demo runs in your browser, so it cannot tune a heater, calibrate the vibration compensation or keep a copy of head offsets: those use the printer\'s own commands and are kept as records on your computer. The figures shown here were recorded from a practice printer. In Deja Vu1 on your computer, each run uses the printer\'s own command and keeps what it found with its date.', online_demo: true }, 400);
+  }
+  if (url.pathname === '/api/printer/safety/plate') {
+    return tourReply({ error: 'The online demo runs in your browser, so it cannot keep which plate you use: that is a setting on your computer. The suggestion shown here was recorded for the textured PEI plate.', online_demo: true }, 400);
   }
   if (/^\/api\/printer\/heads\/(done|limit)$/.test(url.pathname)) {
     return tourReply({ error: 'The online demo runs in your browser, so it cannot keep a record of care: what you press Done on is saved on your computer. The counts and dates shown here were recorded from a practice printer. In Deja Vu1 on your computer, Done keeps the day and the head\'s counters, and your own tool change limit is kept there too.', online_demo: true }, 400);
