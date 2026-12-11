@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.66",
+      "date": "2026-12-11",
+      "name": "Calibrate from the Printer screen: tune a heater, run the vibration...",
+      "published": true,
+      "summary": "Calibrate from the Printer screen: tune a heater, run the vibration compensation and keep a copy of your head offsets (#155).",
+      "changes": [
+        "Calibrate from the Printer screen: tune a heater, run the vibration compensation and keep a copy of your head offsets (#155)"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.65",
       "date": "2026-12-10",
       "name": "Head care: see each head's tool changes and hours and keep track of cleaning...",
