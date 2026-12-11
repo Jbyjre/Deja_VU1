@@ -343,6 +343,9 @@ async function tourPost(url, body) {
   if (/^\/api\/printer\/(mesh\/(keep|forget)|control\/mesh-measure(-stop)?)$/.test(url.pathname)) {
     return tourReply({ error: 'The online demo runs in your browser, so it cannot measure a bed or keep a mesh: the kept meshes are records on your computer. The meshes shown here were recorded from a practice printer. In Deja Vu1 on your computer, Measure the bed probes with the printer\'s own command and keeps the result with its date.', online_demo: true }, 400);
   }
+  if (/^\/api\/printer\/(calibrate\/(keep-offsets|forget)|control\/(pid-tune|shaper-tune|shaper-read))$/.test(url.pathname)) {
+    return tourReply({ error: 'The online demo runs in your browser, so it cannot tune a heater, calibrate the vibration compensation or keep a copy of head offsets: those use the printer\'s own commands and are kept as records on your computer. The figures shown here were recorded from a practice printer. In Deja Vu1 on your computer, each run uses the printer\'s own command and keeps what it found with its date.', online_demo: true }, 400);
+  }
   if (/^\/api\/printer\/heads\/(done|limit)$/.test(url.pathname)) {
     return tourReply({ error: 'The online demo runs in your browser, so it cannot keep a record of care: what you press Done on is saved on your computer. The counts and dates shown here were recorded from a practice printer. In Deja Vu1 on your computer, Done keeps the day and the head\'s counters, and your own tool change limit is kept there too.', online_demo: true }, 400);
   }

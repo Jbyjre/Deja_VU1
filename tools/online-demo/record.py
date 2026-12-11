@@ -211,6 +211,28 @@ def record():
                 day = (today - datetime.timedelta(days=days)).isoformat()
                 srv.post(f"/api/printer/heads/done?demo=1&printer={pid}", {"head": head, "task": task, "on": day})
 
+        # Calibrate: every idle practice printer keeps a copy of its head offsets and reads its vibration compensation; the first one also runs a
+        # heater tuning and a vibration calibration (the practice printer answers in a second or two with made-up numbers), so the card has records
+        # and a finished run to show.
+        first = True
+        for pid in printers:
+            _, now = srv.get("/api/printer", demo=1, printer=pid)
+            if (now or {}).get("state") in ("printing", "paused"):
+                continue
+            where = f"?demo=1&printer={pid}"
+            srv.post("/api/printer/calibrate/keep-offsets" + where, {})
+            if first:
+                for path, body in (("/api/printer/control/pid-tune", {"heater": "extruder", "target": 200}),
+                                   ("/api/printer/control/shaper-tune", {"clear": True})):
+                    status, _ = srv.post(path + where, body)
+                    for _ in range(120):
+                        if status != 200 or ((srv.get("/api/printer/calibrate/job", demo=1, printer=pid)[1] or {}).get("job") or {}).get("state") != "running":
+                            break
+                        time.sleep(0.5)
+                first = False
+            else:
+                srv.post("/api/printer/control/shaper-read" + where, {})
+
         bodies, index, get = [], {}, {}
         VARIANTS.update(error_variants())
 

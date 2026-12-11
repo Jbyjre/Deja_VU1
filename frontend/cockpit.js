@@ -23,6 +23,7 @@
     fans: 'M12 12m-1.5 0a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M12 10.5C12 6 14 4 16.5 5c2 .9 1 4.5-4.5 5.5M13.5 12c4.5 0 6.5 2 5.5 4.5-.9 2-4.5 1-5.5-4.5M12 13.5c0 4.5-2 6.5-4.5 5.5-2-.9-1-4.5 4.5-5.5M10.5 12c-4.5 0-6.5-2-5.5-4.5.9-2 4.5-1 5.5 4.5',
     mesh: 'M4 8l8-4 8 4-8 4zM4 12l8 4 8-4M4 16l8 4 8-4',
     heads: 'M8 4h8v5l-2.5 3h-3L8 9zM12 12v5M10.5 20l1.5-3 1.5 3',
+    calibrate: 'M12 3v3M12 18v3M3 12h3M18 12h3M12 9a3 3 0 100 6 3 3 0 000-6z',
     macros: 'M5 5h6v6H5zM13 5h6v6h-6zM5 13h6v6H5zM16 13v6M13 16h6',
     console: 'M4 5h16v14H4zM7.5 10l3 2.5-3 2.5M12.5 15h4',
     print: 'M7 4h10v5H7zM5 9h14v8h-3v3H8v-3H5zM8 14h8',
@@ -42,12 +43,13 @@
     outputs: { title: 'Fans, lights and sensors', main: ['pp-outputs'], side: ['pp-camera-card'], icon: ICON.fans },
     mesh: { title: 'Bed mesh', main: ['pp-mesh'], side: ['twin-card'], icon: ICON.mesh },
     heads: { title: 'Head care', main: ['pp-heads'], side: ['twin-card'], icon: ICON.heads },
+    calibrate: { title: 'Calibrate', main: ['pp-calibrate'], side: ['twin-card'], icon: ICON.calibrate },
     macros: { title: "Printer's own buttons", main: ['pp-macros'], side: ['twin-card', 'pp-camera-card'], icon: ICON.macros },
     console: { title: 'G-code console', main: ['pp-console'], side: ['pp-camera-card'], icon: ICON.console },
     print: { title: 'Print a file', main: ['pp-print'], side: [], icon: ICON.print },
     camera: { title: 'Camera', main: ['pp-camera-card'], side: [], icon: ICON.camera },
   };
-  const DOCK = [['temps', 'Temperatures'], ['move', 'Move'], ['extrude', 'Extrude'], ['outputs', 'Fans & lights'], ['mesh', 'Bed mesh'], ['heads', 'Head care', 'maintenance'], ['macros', 'Buttons'], ['console', 'Console'], ['print', 'Print']];
+  const DOCK = [['temps', 'Temperatures'], ['move', 'Move'], ['extrude', 'Extrude'], ['outputs', 'Fans & lights'], ['mesh', 'Bed mesh'], ['heads', 'Head care', 'maintenance'], ['calibrate', 'Calibrate'], ['macros', 'Buttons'], ['console', 'Console'], ['print', 'Print']];
   const svg = d => `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="${d}"/></svg>`;
 
   let grid = null, deck = null, state = null;
@@ -88,6 +90,16 @@
         `<button type="button" class="dk-btn" data-open="${n}" data-module-body="${module || 'printer_control'}" aria-haspopup="dialog" aria-label="${label}" title="${label}">${svg(SHEETS[n].icon)}<span>${label}</span></button>`).join('')}</nav>`;
     const head = $('pp-head');
     if (head) head.after(grid); else panel.prepend(grid);
+    // The tool palette keeps below the cards above it: say where they end (the palette's height is capped by it, cockpit.css).
+    const left = $('cp-left');
+    const clearBelowCards = () => {
+      const top = grid.getBoundingClientRect().top;
+      let end = 0;
+      [...left.children].forEach(c => { if (!c.hidden) end = Math.max(end, c.getBoundingClientRect().bottom - top); });
+      grid.style.setProperty('--cp-left-bottom', Math.ceil(end) + 'px');
+    };
+    if (window.ResizeObserver) new ResizeObserver(clearBelowCards).observe(left);
+    window.addEventListener('resize', clearBelowCards);
     const hold = $('cp-hold'), stage = $('p-stage');
 
     // The state line (dot, name, state) moves out of the old head card; its buttons move into the "This print" sheet.
@@ -104,7 +116,7 @@
     const actions = head && head.querySelector('.pp-actions');
     if (actions) $('cp-job-actions').append(actions);
 
-    ['pp-heaters', 'pp-move', 'pp-extrude', 'pp-tune', 'pp-outputs', 'pp-mesh', 'pp-heads', 'pp-macros', 'pp-console', 'pp-print', 'ctrl-plate'].forEach(id => put(id, hold));
+    ['pp-heaters', 'pp-move', 'pp-extrude', 'pp-tune', 'pp-outputs', 'pp-mesh', 'pp-heads', 'pp-calibrate', 'pp-macros', 'pp-console', 'pp-print', 'ctrl-plate'].forEach(id => put(id, hold));
     put('pp-camera-card', $('cp-cam-slot'));
     panel.querySelectorAll('.pp-stage, .pp-side, .grid-2').forEach(el => { if (!el.querySelector('.card')) el.remove(); });
     panel.querySelectorAll(':scope > div[data-module-body]').forEach(el => { if (!el.children.length) el.remove(); });

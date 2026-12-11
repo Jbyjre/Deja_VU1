@@ -89,13 +89,19 @@ async function main() {
       const closeSheet = async () => { if (await sheetOpen()) { await page.keyboard.press('Escape'); await sleep(250); } };
       const tagBox = async id => page.evaluate(i => { const t = document.querySelector(`.t3-tag[data-id="${i}"]`); if (!t) return null; const r = t.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, id);
       // The tags move as the heads do: press where a tag is now, and say so when something else is over it.
+      // Where the tag is and what is over it are read in one go: two reads apart let a moving head's tag slip away from the point between them.
       const pressTag = async id => {
-        const at = await tagBox(id);
+        const at = await page.evaluate(i => {
+          const t = document.querySelector(`.t3-tag[data-id="${i}"]`);
+          if (!t) return null;
+          const r = t.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+          const e = document.elementFromPoint(x, y), over = e && e.closest('.t3-tag');
+          return { x, y, topmost: over ? over.dataset.id : (e ? e.className || e.tagName : null) };
+        }, id);
         if (!at) return false;
-        const topmost = await page.evaluate(p => { const e = document.elementFromPoint(p.x, p.y); const t = e && e.closest('.t3-tag'); return t ? t.dataset.id : (e ? e.className || e.tagName : null); }, at);
         await page.mouse.click(at.x, at.y);
         await sleep(400);
-        return topmost === id ? true : `covered by ${topmost}`;
+        return at.topmost === id ? true : `covered by ${at.topmost}`;
       };
       // The page's own pick of a point near a part's anchor, then a real press there.
       const pressPart = async id => {
