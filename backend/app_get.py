@@ -10,6 +10,7 @@ import sys
 import threading
 import time
 import traceback
+from urllib.parse import urlparse
 import access_log
 import rate_limit
 import backup
@@ -29,6 +30,7 @@ import print_record
 import printer_control
 import printer_extras
 import sandbox
+import share_links
 import timelapse
 import update_hold
 import ai_assistant
@@ -43,6 +45,38 @@ from app_part1 import (  # noqa: F401
 
 class GetRoutes:
     """Methods of DejaVuHandler (app.py), kept here by area."""
+
+    def _words_page(self, status, heading, text):
+        """A small page in words, for a phone that opened a link that no longer works (same policy as the refusal page)."""
+        body = ("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
+                "<title>Deja Vu1</title><body style='font:16px system-ui;margin:12vh auto;max-width:30em;padding:0 1em'>"
+                "<h1 style='font-size:1.2em'>%s</h1><p>%s</p>" % (heading, text)).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def _send_share(self):
+        """
+        GET /s/<key>: one file a person chose to share from this computer, for a few minutes (share_links.py). The key is the only
+        credential; an unknown, ended or stopped key all get the same answer, so nothing says which keys ever existed. The file is
+        sent as a download and is never rendered by the phone's browser.
+        """
+        key = urlparse(self.path).path[len("/s/"):]
+        found = share_links.open_for_download(key)
+        gone = ("This link has ended", "A link to a file lasts ten minutes, or until it is stopped. Ask for a new QR code on the "
+                                       "computer that runs Deja Vu1.")
+        if found is None:
+            return self._words_page(404, *gone)
+        path, ctype, filename, kind = found
+        if not modules.is_enabled(share_links.MODULE_OF[kind]):
+            return self._words_page(403, "Sharing is switched off", "The module that holds this file is switched off on the "
+                                                                   "computer that runs Deja Vu1.")
+        return self._send_file_ranged(path, ctype, filename=filename)
 
     def _security_status(self):
         """Settings > Security: who can reach the dashboard now, the paired devices and what other devices did lately."""
@@ -172,6 +206,12 @@ class GetRoutes:
                                     "paired": bool(device), "device": device["name"] if device else None})
         if route == "/api/security":
             return self._send_json(self._security_status())
+
+        if route == "/api/share":
+            if not self._this_computer():
+                return self._send_json({"error": "Share files from the computer running Deja Vu1, at http://localhost:%d" % PORT},
+                                       status=403)
+            return self._send_json({"shares": share_links.listing(), "seconds": share_links.TTL_SECONDS})
 
         if route == "/api/backup":
             if self._module_blocked("backup"):

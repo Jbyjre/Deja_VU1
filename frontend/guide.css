@@ -615,6 +615,7 @@ body > .live-pill { right: calc(var(--orb-gap) + var(--orb) + 14px); }
 .phone-empty { display: grid; gap: 10px; justify-items: start; }
 .phone-empty .btn { min-height: 44px; }
 .phone-loading { color: var(--text-faint); }
+.phone-address code.share-link { font: 600 13px/1.45 var(--font-mono); overflow-wrap: anywhere; word-break: break-all; min-width: 0; flex: 1 1 14em; }
 @media (max-width: 620px) {
   .phone-grid { grid-template-columns: 1fr; }
   .phone-qr { max-width: 230px; margin: 0 auto; }

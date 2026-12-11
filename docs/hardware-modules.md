@@ -95,8 +95,10 @@ microcontroller and power supply.
 The first build is one Waveshare AS7341 on a Pico W, powered from a USB wall charger beside the printer and never from the
 printer. The Pico sends its readings over home Wi-Fi to Deja Vu1, or down a USB cable to a page in Chrome or Edge. The firmware, the
 setup window on the Right colour loaded? card, a printable holder and a bench report exist and run against stand-ins. They have not
-run on the real parts, and no spool has been measured. [The guide](colour-checker.md) has the steps, and the
-[API](colour-sensor-api.md) has the messages. The four-sensor multiplexer below is a later step.
+run on the real parts, and no spool has been measured. With the checker on, the Filament screen says in words what the sensor sees on
+each head and whether the printer reports the same colour, the Printer screen's spool card carries the same line, Confirm Print shows it
+beside the file's colour, and one press fills the new spool form with the measured colour (nothing is sent to the printer).
+[The guide](colour-checker.md) has the steps, and the [API](colour-sensor-api.md) has the messages. The four-sensor multiplexer below is a later step.
 
 ### Wiring concept
 

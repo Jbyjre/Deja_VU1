@@ -240,6 +240,10 @@ API endpoints
   POST /api/pairing/devices/revoke-all   unpair every device (this computer only)
   GET  /api/security                 who can reach the dashboard now, devices, recent commands from other devices
   POST /api/security/log/clear       empty the record of commands from other devices (this computer only)
+  POST /api/share                    {"kind": "library"|"timelapse", "name"} a ten-minute link and QR code to one file (this computer only)
+  GET  /api/share                    the open links (no keys) (this computer only)
+  POST /api/share/stop               {"id"} or {"all": true} end a link (this computer only)
+  GET  /s/<key>                      the shared file as a download; the key is the only credential (share_links.py)
   GET  /api/handoff?device=          "continue where another device was"
   POST /api/handoff                  {"device_id", "device_name", "view"}
 
@@ -721,6 +725,8 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
         # A garbled request line (https:// sent to this plain-HTTP port, a
         # port scanner) is logged before self.path exists.
         path = getattr(self, "path", "").split("?")[0]
+        if path.startswith("/s/"):
+            path = "/s/(a shared file's link)"      # the key is the permission: it is never written to the window or a log
         command = getattr(self, "command", None) or "?"
         if fmt != '"%s" %s %s' or len(args) < 2:
             console.write(f"  {command} {path}: {fmt % args}\n")
@@ -936,6 +942,8 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
                 return None
         elif pairing.mode() == "this_computer" and not self._this_computer():
             return self._refuse_page()
+        if self.path.startswith("/s/"):
+            return self._send_share()
         if self.path.split("?")[0] == "/api/app/alive":
             # The cheapest possible "is it here?": the launcher, every open page and the offline page ask
             # this all the time, so it does no work that could be slow (no disk scan, no Task Scheduler,

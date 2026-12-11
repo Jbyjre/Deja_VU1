@@ -73,6 +73,13 @@ const TwinTouch = (() => {
       links: [{ label: 'Its spool', go: `spool:${name}` }, { label: 'All temperatures', go: 'temps' }] };
   }
 
+  /* What the colour checker sees on a head, in one line, beside what the printer reports. Advice: neither side is known to be right. */
+  function checkerWords(s) {
+    const looks = typeof colourWords === 'function' ? colourWords(s.detected_hex) : '';
+    const vs = { match: 'the same colour as the printer reports', close: 'close to what the printer reports, but not the same', mismatch: 'not what the printer reports: look at the spool' }[s.versus_printer];
+    return `Looks ${looks || s.detected_hex} (${s.detected_hex})${vs ? `, ${vs}` : ''}`;
+  }
+
   function spoolView(name, st, ctx) {
     const d = (st.toolheads || {})[name];
     if (!d) return null;
@@ -84,6 +91,8 @@ const TwinTouch = (() => {
       ['In the feeder', detected === null ? 'not reported' : detected ? 'Yes' : 'No'],
       ['Runout check', sensor && typeof sensor.enabled === 'boolean' ? (sensor.enabled ? 'On' : 'Off') : 'not reported']];
     if (st.current_file && ctx && ctx.job) facts.push(['This print', needs.length ? needs.map(r => `${r.expected_color_name || 'a colour'} ${r.expected_material || ''}`.trim()).join(', ') : 'Not used by this print']);
+    const seen = ctx && ctx.colour && (ctx.colour.sensors || []).find(s => s.toolhead === name && s.status === 'reading' && s.detected_hex);
+    if (seen) facts.push(['Colour checker', checkerWords(seen)]);
     const controls = [btn('load', 'Load filament', { disabled: !!hold || run, why: hold || (run ? waitsForPrint('Loading filament') : ''),
       ask: `Feed filament into ${name}? The printer heats that head and pulls filament from its feeder.` })];
     controls.push({ kind: 'switch', id: 'runout', label: 'Stop when it runs out', on: !!(sensor && sensor.enabled), disabled: !!hold || !sensor, why: hold || (!sensor ? 'This printer does not list a runout sensor for it' : '') });

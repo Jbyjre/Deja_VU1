@@ -237,6 +237,14 @@ non-admin token; Discord's webhook drops a message silently without
 back by quiet hours are sent by the live feed once they end, and kept if
 they still can't be delivered.
 
+### Send to phone (`backend/share_links.py`, `frontend/share.js`)
+A library file or a kept time-lapse can be handed to a phone on the same network by a link that works for ten minutes. `share_links.py` keeps the
+links in memory only (nothing on disk, nothing in the log): a 32-character random key for the address, a separate short id for the list, at most 12 open
+at once, and the file is looked up again at every request so a file deleted since gives the "link has ended" page. The page asks `POST /api/share`
+(this computer only) for a link, draws its QR code, and the phone opens `GET /s/<key>`, which has no `/api/` prefix so the device lock does not stand in its way;
+the key is the permission, and `docs/security.md` says what that means. Module switches apply (`file_library`, `timelapse`), and a computer with no home
+network address answers in words and makes no link.
+
 ### Files, G-code and 3D
 `file_library.py` keeps G-code / 3MF / STL files under `backend/data/files/`
 with cached summaries and thumbnails. `gcode_tools.py` walks a G-code file
