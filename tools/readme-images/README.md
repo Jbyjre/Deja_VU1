@@ -120,7 +120,7 @@ named in text.
 - `setup-phone.png`, `launch-overview.png`, `launch-phone.png` and `native-*`:
   earlier setup/studio captures, retained as historical comparisons.
 
-The current boards use the **3265-test** suite count (By the numbers re-rendered 11 December 2026, version 0.20.67 plus the twin's big print files and the AI settings card).
+The current boards use the **3293-test** suite count (the number on the board was changed in `boards.html` on 11 December 2026 for the French and Simplified Chinese branch, and the picture was not re-rendered there for want of a browser; before that, By the numbers re-rendered 11 December 2026, version 0.20.67 plus the twin's big print files and the AI settings card).
 Historical engine screenshots keep their original provenance.
 
 [Workspace validation](../../docs/slicer-workspace-validation.md) records engine,

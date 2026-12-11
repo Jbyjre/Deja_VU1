@@ -272,6 +272,7 @@ async function runtime(browser, base) {
     lang[keyOf('{0} object{1} would not fit on this plate. Move {2} to another plate.')] =
       '{0} {1|=Objekt passt|s=Objekte passen} nicht auf diese Platte. Verschiebe {2|it=es|them=sie} auf eine andere Platte.';
     lang[keyOf('{0} gate{1}{2}')] = '{0} {1|=Tor|s=Tore}{2}';
+    lang[keyOf('{0} {1} paired: {2}{3}.')] = '{0} {1|device is=Gerät ist|devices are=Geräte sind} gekoppelt: {2}{3|and more= und weitere|=}.';
     const meta = { strings: Object.keys(english).length, languages: { de: { translated: 2, updated: '2026-01-01', app_version: '0' } } };
     const { page, context } = await open('/?lang=de', async p => {
       await p.route('**/strings/de.json', r => r.fulfill({ json: lang }));
@@ -282,11 +283,12 @@ async function runtime(browser, base) {
       host.innerHTML = '<p id="p1">1 setting changed</p><p id="p3">3 settings changed</p>'
         + '<p id="o1">1 object would not fit on this plate. Move it to another plate.</p>'
         + '<p id="o2">2 objects would not fit on this plate. Move them to another plate.</p>'
-        + '<p id="g3">3 gates · best run of 5</p><p id="g1">1 gate</p>';
+        + '<p id="g3">3 gates · best run of 5</p><p id="g1">1 gate</p>'
+        + '<p id="d5">5 devices are paired: Pixel 8, Desk PC and more.</p>';
       document.body.append(host);
       await new Promise(r => setTimeout(r, 100));
       const g = id => document.getElementById(id).textContent;
-      return { p1: g('p1'), p3: g('p3'), o1: g('o1'), o2: g('o2'), g3: g('g3'), g1: g('g1'), t: I18n.t('{0} setting{1} changed', { 0: 2, 1: 's' }),
+      return { p1: g('p1'), p3: g('p3'), o1: g('o1'), o2: g('o2'), g3: g('g3'), g1: g('g1'), d5: g('d5'), t: I18n.t('{0} setting{1} changed', { 0: 2, 1: 's' }),
         back1: I18n.source(g('p1')), back3: I18n.source(g('p3')), back2: I18n.source(g('o2')) };
     });
     check('plural-one', out.p1 === '1 Einstellung geändert', out.p1);
@@ -295,6 +297,8 @@ async function runtime(browser, base) {
       && out.o2 === '2 Objekte passen nicht auf diese Platte. Verschiebe sie auf eine andere Platte.', `${out.o1} / ${out.o2}`);
     // A slot right after the ending must not take the "s" away from it ("3 Tors · best run of 5" before 9 December 2026).
     check('plural-ending-then-piece', out.g3 === '3 Tore · best run of 5' && out.g1 === '1 Tor', `${out.g3} / ${out.g1}`);
+    // Two slots side by side: the one the translation chose words for is read as one of its English pieces (11 December 2026).
+    check('side-by-side-choice', out.d5 === '5 Geräte sind gekoppelt: Pixel 8, Desk PC und weitere.', out.d5);
     check('plural-back-to-english', out.back1 === '1 setting changed' && out.back3 === '3 settings changed'
       && out.back2 === '2 objects would not fit on this plate. Move them to another plate.', `${out.back1} / ${out.back3} / ${out.back2}`);
     check('plural-errors', page.errors.length === 0, `${page.errors.length} script error(s)`);

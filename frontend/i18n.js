@@ -92,6 +92,11 @@
   // read backwards) matches one of its words and gives back the English piece that chose it.
   function compile(english, translation) {
     const names = [], parts = [], groups = [];
+    const theirs = new Map();
+    translation.replace(TOKEN, (m, name, spec) => {
+      if (spec !== undefined && !theirs.has(name)) theirs.set(name, choices(spec));
+      return m;
+    });
     let last = 0;
     english.replace(TOKEN, (m, name, spec, at) => {
       const before = english.slice(last, at);
@@ -110,8 +115,14 @@
         // ("{0} gate{1}{2}", where {2} is " · best run of 5") cannot take the ending away from it.
         const ending = before && /[^\W\d_]$/.test(before);
         const afterSlot = !before && names.length > 0;
+        // Two slots side by side ("Move {3} {4}{5}", "paired: {2}{3}.") have no word between them to tell where one
+        // ends. When the translation chooses words for one of them ({4|plus=plus|minus=moins}) and has no default, that
+        // slot is read as one of its English pieces, so the other slot keeps the rest.
+        const choice = theirs.get(name);
+        const listed = choice && choice.other === undefined && choice.map.size && (afterSlot || /^\{/.test(english.slice(at + m.length)));
         names.push({ name });
-        groups.push(ending ? '([^\\W\\d_]*|[\\s\\S]+?)' : afterSlot ? '([\\s\\S]*?)' : '([\\s\\S]+?)');
+        groups.push(listed ? '(\\s*(?:' + [...choice.map.keys()].sort((a, b) => b.length - a.length).map(escapeRe).join('|') + ')\\s*)'
+          : ending ? '([^\\W\\d_]*|[\\s\\S]+?)' : afterSlot ? '([\\s\\S]*?)' : '([\\s\\S]+?)');
       }
       last = at + m.length;
       return m;
