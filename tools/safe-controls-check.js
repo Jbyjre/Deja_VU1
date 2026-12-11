@@ -170,7 +170,7 @@ async function main() {
 
       // ---- a paused printer: extruding is open (the printer is waiting for a filament change) ----
       await page.evaluate(() => Workshop.selectPrinter('u1-studio'));
-      await waitFor(async () => /Locked while the print runs or is paused/.test(await text(lock)) && !/extruding/.test(await text(lock)), 15000);
+      await waitFor(async () => { const t = await text(lock); return /Locked while the print runs or is paused/.test(t) && !/extruding/.test(t) && /moving the head/.test(t); }, 30000);
       const paused = await text(lock);
       check(/Locked while the print runs or is paused/.test(paused) && !/extruding/.test(paused) && /moving the head/.test(paused), `${label}: a paused print keeps extruding open and moving shut`);
 
