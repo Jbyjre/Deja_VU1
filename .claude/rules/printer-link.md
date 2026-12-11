@@ -99,6 +99,19 @@ its behaviour, never paste it.
   `logbook.record_problem` (one entry with an `incident`, adopted again after a restart for 12 h), `tester.note_problem`, and `logbook.clear_problem` when
   it goes. `automations` "error" fires for state error or a problem at level 2 or more. Demo printers raise real table codes (`_attach_problem`).
 
+## What the printer announces (CARE.6, 11 December 2026)
+
+- `printer_announcements.py` (pure: notification to words, hostile input to nothing) and `moonraker_announce.py` (the `PrinterAnnouncements` mixin of `MoonrakerPrinter`) keep six notifications in the printer's list of messages (`messages`, 80 lines shared with the problems), read from Moonraker's JSON-RPC notifications, update manager and devices pages on 11 December 2026
+  and, for the one those pages do not list, from its source (`components/power.py` sends `power:power_changed`; the web socket names a notification `notify_` plus the part after the colon): `notify_update_refreshed` (kind `update_available`), `notify_update_response` (`update`),
+  `notify_cpu_throttled` (`throttled`), `notify_announcement_update` and `_dismissed` (`announcement`, with `priority` and an https-only `link`) and `notify_power_changed` (`power`). Each row has `time`, `kind`, `key`, `detail`; a state row replaces its earlier row (one per kind and key) and is dropped when the printer says the state is over.
+  **Not kept, on purpose:** a changed file list (On the printer reads the list live every 10 s), process statistics, the job queue, webcams and the sudo alert.
+- **When an update is waiting** (`updates_available`): the system entry with `package_count` above 0; an entry with `commits_behind` only when that list is not empty; any other entry when `version` and `remote_version` are both known (not `?`) and differ; invalid or corrupt entries never. The status is read once per connection (`GET /machine/update/status`, `_read_updates`, 404 means no update manager and says nothing),
+  because Moonraker pushes it only after its own check, which can be hours away; a read, so watch-only allows it. Deja Vu1 never installs an update.
+- **Two get a notice in the browser** (`take_notices` per printer, `mock_moonraker.take_printer_notices`, `live_feed._note_notices` in every tick, event `printer_notice`, only while module `error_help` is on): an update list that changed, and the processor throttled **now** (flags that do not begin "Previously"; an earlier throttling since start-up is kept in the list but never pops up).
+  The same list or flags a second time, or after a reconnect, is not announced again while the program runs (`_notice_seen`; it is in memory, so a restart announces a still-waiting update once more). The page shows the toast (`workshop-part5.js`) and the Care card's "What the printer said lately" gains the kinds and a "Read more" link (`errorhelp.js`).
+- **Not verified on a real U1:** that its Moonraker has an update manager (the U1's firmware updates come from Snapmaker itself), announcement feeds or power devices, and that `notify_cpu_throttled` can ever arrive: Moonraker's page says it needs `vcgencmd`, a Raspberry Pi tool. A printer that sends none of them shows nothing new.
+- Tests: `tests/test_printer_announcements.py` (the words for the documented examples and for hostile input, a real client against `tests/fake_moonraker.py` for each notification, the status read on connect, nonsense not dropping the link, a long feed not pushing problems out, watch-only, the route over HTTP, the live feed event once).
+
 ## Commands
 
 - `printer_control` builds standard Klipper G-code after checking every value; motion is refused

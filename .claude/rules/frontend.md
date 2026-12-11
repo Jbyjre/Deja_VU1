@@ -268,6 +268,8 @@ code can sit in more than one part: search the family (`grep -n "function render
   plain blocks from `/api/errors/guide` and go through `esc()`. YouTube loads only after the play button (`youtube-nocookie.com`, `referrerpolicy` set because the
   app sends no referrer and the player refuses with Error 153 without one); the page's own address goes to YouTube, which the line under the button says. The
   online demo's `tourGet` answers `/api/errors/guide` with a note and the wiki's link, and records a few codes (`error_variants` in record.py).
+- **"What the printer said lately" (`loadSaid` in `errorhelp.js`)** draws the printer's `messages` (newest first, 8): the kinds Problem, Error reply, Shutdown and, from CARE.6, Update waiting, Update, Processor, Announcement and Power, an announcement's "Read more" link only when it is https (`rel="noopener noreferrer"`). It reloads on a `printer_problem` or `printer_notice` live event while the card is on screen; the `printer_notice`
+  event is also a toast (`workshop-part5.js`). `tests/test_printer_announcements.py` checks both as source.
 - `explain.js`: an ⓘ after each known card title (HELP, keyed by the title's letters and digits) and
   `[[word]]` glossary links. Write notes in plain words. `tests/test_explain.py` fails when a note's
   card is renamed. `finder.js` (Ctrl/Cmd+K) ignores the ⓘ button; `tests/test_finder.py`. Its search box lives at the right of the top bar (`.feature-finder`) and moves into the phone's More sheet.
