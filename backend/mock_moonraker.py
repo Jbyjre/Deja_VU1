@@ -505,6 +505,12 @@ def printer_messages(limit=40):
     return printer.recent_messages(limit) if printer.real else []
 
 
+def take_printer_notices(printer_id):
+    """What a real printer announced since the last call and an owner should be told about (an update waiting, the processor throttled)."""
+    printer = _get(printer_id)
+    return printer.take_notices() if printer.real else []
+
+
 def advance(seconds, printer_id=None, scaled=True):
     """Move one simulated printer forward (a real one moves by itself). Returns a finish event, if any."""
     printer = _get(printer_id) if printer_id else _current()

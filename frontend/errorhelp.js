@@ -314,10 +314,12 @@ window.ErrorHelp = (() => {
     const rows = d && Array.isArray(d.messages) ? d.messages.slice(0, 8) : [];
     host.hidden = !rows.length;
     if (!rows.length) { host.innerHTML = ''; return; }
-    const kinds = { problem: 'Problem', response: 'Error reply', shutdown: 'Shutdown' };
+    const kinds = { problem: 'Problem', response: 'Error reply', shutdown: 'Shutdown', update_available: 'Update waiting', update: 'Update', throttled: 'Processor',
+      announcement: 'Announcement', power: 'Power' };
+    const link = m => (typeof m.link === 'string' && /^https:\/\//.test(m.link) ? ` <a href="${esc(m.link)}" target="_blank" rel="noopener noreferrer">Read more</a>` : '');
     host.innerHTML = `<h3 class="eh-said-h">What the printer said lately</h3><ul class="eh-msgs">${rows.map(m => `<li><time>${esc(String(m.time || '').slice(11, 16))}</time>
       <span class="eh-msg-kind">${esc(kinds[m.kind] || 'Message')}</span>${m.code ? `<button type="button" class="eh-link" data-errhelp="${esc(m.code)}">${esc(m.code)}</button>` : ''}
-      <span class="eh-msg-text">${esc(m.detail || '')}</span></li>`).join('')}</ul>`;
+      <span class="eh-msg-text">${esc(m.detail || '')}${link(m)}</span></li>`).join('')}</ul>`;
   }
 
   function paintNow() {
@@ -368,7 +370,7 @@ window.ErrorHelp = (() => {
     if ((p && p.code) !== (nowProblem && nowProblem.code)) { nowProblem = p; paintNow(); }
   });
   window.addEventListener('dv-tab', e => { if (e.detail === 'maintenance') { lookupCard(); loadSaid(); } });
-  window.addEventListener('dv-live-event', e => { if (e.detail && e.detail.type === 'printer_problem' && $('eh-card-said') && $('eh-card-said').offsetParent) loadSaid(); });
+  window.addEventListener('dv-live-event', e => { if (e.detail && (e.detail.type === 'printer_problem' || e.detail.type === 'printer_notice') && $('eh-card-said') && $('eh-card-said').offsetParent) loadSaid(); });
   window.addEventListener('dv-refresh', () => { if ($('eh-card-said') && $('eh-card-said').closest('.tab-panel:not([hidden])')) loadSaid(); });
   lookupCard();
   document.addEventListener('DOMContentLoaded', lookupCard);
