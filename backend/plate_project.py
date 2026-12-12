@@ -12,6 +12,7 @@ import xml.etree.ElementTree as ET
 from xml.parsers import expat
 from xml.sax.saxutils import escape, quoteattr
 
+import colour_split
 import file_library
 import mesh_tools
 import safe_zip
@@ -435,6 +436,10 @@ def build(body):
                                 raise ValueError('This image project has damaged layer settings')
                             if not isinstance(contract, dict):
                                 raise ValueError('This image project has damaged layer settings')
+                        if colour_split.PLAN_PART in archive.namelist():
+                            # A plate rebuilds the project's settings, which would leave its colours on the wrong heads at the pauses.
+                            raise ValueError(f"{name} prints with pauses to swap spools by hand. Slice it as it is with "
+                                             "Slice with the pauses in Files")
                         if len(archive.infolist()) > 2000:
                             raise ValueError("This project has too many parts to combine")
                         for info in archive.infolist():

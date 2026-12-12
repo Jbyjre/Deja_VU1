@@ -59,6 +59,7 @@ import uuid
 from datetime import datetime
 
 import calibration
+import colour_split
 import engine_installer
 import engine_support
 import file_library
@@ -523,6 +524,8 @@ def slice_model(name, profile_id=None, on_step=None, trace=None, calibration_spe
     model_maker.check_slice_contract(data,process_data,materials,preferred_heights=preferred_heights)
     trace["stage"] = "prepare"
     input_notes=[]
+    # COLOUR.6: a copy made for hand swaps carries its plan; read it from the library copy before the engine's input is made.
+    swap_plan = colour_split.stored_plan(data) if kind == '3mf' else None
     if kind == '3mf':
         data, input_notes = project_plates.engine_input(data, materials)
 
@@ -629,6 +632,16 @@ def slice_model(name, profile_id=None, on_step=None, trace=None, calibration_spe
                         "calibration", str(exc), "", ["Slice again. If it stays this way, copy the report to ask for help."]))
                 gcode = text.encode("utf-8")
                 report["calibration"] = {"test": calibration_spec["test"], "lines": applied["inserted"], "left_out": applied["skipped"]}
+            if swap_plan:
+                # Without its pauses the file would print the later colours in the earlier spools, so it is not saved without them.
+                try:
+                    text, added = colour_split.add_pauses(gcode.decode("utf-8", errors="replace"), swap_plan)
+                except colour_split.SplitError as exc:
+                    trace["output"]["status"] = "hand_swaps_failed"
+                    raise SliceFailed(str(exc), report, slice_diagnosis.make(
+                        "hand_swaps", str(exc), "", ["Make the hand-swap copy again in Files, then slice it."]))
+                gcode = text.encode("utf-8")
+                report["hand_swaps"] = added
             trace["stage"] = "save"
             plate_no = int(re.findall(r"\d+", plate_file)[0])
             out_name = _free_name(stem, plate_no, len(plates))
@@ -636,7 +649,9 @@ def slice_model(name, profile_id=None, on_step=None, trace=None, calibration_spe
                                       note=f"Sliced from {name} with \"{profile['name']}\""
                                            + (f" by OrcaSlicer {report['orca_version']}" if report["orca_version"] else "")
                                            + (f"; {calibration.test(calibration_spec['test'])['title']} calibration lines added"
-                                              if calibration_spec else ""))
+                                              if calibration_spec else "")
+                                           + (("; one hand-swap pause added" if len(report["hand_swaps"]) == 1 else
+                                               f"; {len(report['hand_swaps'])} hand-swap pauses added") if swap_plan else ""))
             saved.append({"name": entry["name"], "layers": analysis["layers"],
                           "deposition": slicing_contract.deposition_evidence(gcode.decode('utf-8', 'replace')) if preferred_heights else None,
                           "estimated_hours": analysis["meta"].get("estimated_hours"),
