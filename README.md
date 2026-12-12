@@ -68,6 +68,8 @@ and overdue maintenance at the top.</sub>
   to compare, its time corrected by how that printer's own prints ran against their estimates. A bed temperature
   outside the range Snapmaker's guide gives for that material on the textured PEI plate is flagged before you slice.
   With more than one printer, Print on another U1 sends the sliced plate to that printer's Confirm Print.
+  Give a model the colour it should come out in and Match colours picks the head with the closest filament, from
+  what the colour checker or the printer reports, and says in words when no head is close.
 Projects from Bambu Studio, PrusaSlicer, OrcaSlicer and its forks, MakerWorld and Printables
   convert to the U1, with any number of colours fitted to its four heads.
 - **Open a project from any slicer.** Files opens on Projects: your files and, after you say yes once, the recent
@@ -78,7 +80,8 @@ Projects from Bambu Studio, PrusaSlicer, OrcaSlicer and its forks, MakerWorld an
   changed. Deja Vu1 only reads your slicers' folders.
 - **Sort the library into folders.** Files, Library has a folder bar: All files, each folder you make and No folder.
   A file goes into a folder from its own panel, a folder can be renamed or deleted (its files stay in the library),
-  and search covers every folder. The files on disk keep their names and places.
+  and search covers every folder. The files on disk keep their names and places. A sliced 3MF shows the print time and
+  filament its slicer worked out.
 - **Send a file to your phone.** Send to phone on a library file or a kept time-lapse shows a QR code that lasts ten
   minutes. Your phone's camera opens it and the phone saves that one file. Only the computer running Deja Vu1 can make
   a link, and Stop sharing ends it at once.
@@ -94,6 +97,10 @@ Projects from Bambu Studio, PrusaSlicer, OrcaSlicer and its forks, MakerWorld an
   one with what was printing. [Error codes](docs/error-codes.md)
 - **Check from your phone.** Scan the code on the Overview to open Deja Vu1 on your phone. Away
   from home, Settings → Away from home shares it on your private Tailscale network.
+- **Your language and your look.** English, Spanish, German, French or Simplified Chinese; Glass, Workbench or
+  Control; light or dark. Status colours can switch to blue, orange and vermilion with a shape for each state, for
+  people who tell red and green apart with difficulty. Glass's room can be blue, graphite or sand, and the accent can
+  follow the filament in the working head.
 - **Automate the rest.** Rules send ntfy, Discord or Telegram notifications, set a WLED strip or
   Home Assistant (28 sensors), or pause a print.
 
@@ -283,7 +290,7 @@ does not name.
   the Printer page controls and the AI assistant. The assistant has also run through a paid API key.
   Not yet run there: a link that drops mid-move, two browser tabs at once, a real notification send,
   Backup restore and an update install.
-- **Automated:** 3378 tests passed on Python 3.13 (12 December 2026: one run of 3,378 tests, split into three parts that ran at the same time, took 1,319 seconds for the slowest part, with 8 skipped and four failures, all dealt with: the quoted test count (updated); two browser checks (`tools/linkorb-check.js` and `tools/colour-setup-check.js`) that read a card while a sensor or printer reading was redrawing it on a busy computer (each now reads and acts in one step, and both passed on their own); and the French spacing test, which found twelve French sentences with a plain space inside « » (now no-break spaces) and one with a colon where the English has a comma (rewritten); the French, German, Spanish and Chinese files were checked again afterwards. The four failed modules were run again after the fixes and passed; the whole suite was not run a second time. The run before it, on 3,349 tests, was one serial run of 3,090 seconds, with 7 skipped and four failures, all dealt with: the quoted test count (updated); one sensor calibration test that still expected the old wording of a refused white reference (the message now names the cause in plain words, so the test follows it; the 222 tests that touch the colour checker passed afterwards); and two tests of the Slicer's browser check, which stopped on one step, saving a named set, while other browsers were running on the same computer (the step now waits for each thing it needs, and the check then passed on its own, 104 of 104, with the same other work running). The whole suite was not run a second time. The run before it, on 3,313 tests, took 3,041 seconds, with 7 skipped and none failed. The run before it, on 3,265 tests, took 3,060 seconds, with 7 skipped and three failed: the quoted test count (updated) and two tests of the 3D twin touch browser check (`tools/twin-touch-check.js`), which press a head's tag and type a target on demo data and fail now and then: on the code before this release it failed in 3 of 8 alternating runs and on this release's code in 0 of 8 (4 of 20 runs in all on this release's code, 3 of 18 before it), so the cause is the check's timing and not this release. The run before it, on 3,214 tests, took 2,969 seconds, with 7 skipped and two failed. Both failures were the Console's browser check, on one step: after a page reload its input box is enabled before the printer's first reading arrives, and the command suggestions come with that reading, so keys typed in that gap showed no list. The check waits for the box and types again until the list shows (it passed 4 runs on its own and its test passed); the whole suite was not run a second time. The run before it, on 3,116 tests, took 2,856 seconds, with 7 skipped and four failed, all dealt with: the quoted test count, the Console's macro buttons held during a print, and one Safe controls step that read its lock line too early. The run before that, on 3,021 tests, took 2,872 seconds, with 7 skipped and one failed. The failure was the 3D twin touch browser check, which read where a head's tag was and what covered it in two separate steps while heads move; it reads both in one step now, and it passed in 16 later runs, 4 of them on the code before this release. The run before it, on the same count, found a tool palette that covered a button on the Printer screen (fixed) and two Slicer browser checks that fail on one step, saving a named set, when the computer is busy and pass on their own, see docs/testing.md). GitHub Actions
+- **Automated:** 3394 tests passed on Python 3.13 (12 December 2026: one run split into three parts at the same time, the slowest part 1,404 seconds, 8 skipped; its one failure, a timing check on a loaded computer, passed when run again on its own. Every run, each failure and what was done about it: [What has been tested](docs/testing.md).) GitHub Actions
   runs them on Python 3.8, 3.10, 3.12 and 3.13, and again before every release.
 - **Projects from other slicers:** the list, Open and the conversion of a sample project from each source run in the
   suite and in a browser against stand-in slicer folders. Not yet run: a real install of each slicer, the Windows and
@@ -328,7 +335,7 @@ Four heads mean four chances to load the wrong spool. Confirm Print already comp
 - Deja Vu1 is written with the help of an AI coding assistant,
   [Claude Code](https://claude.com/claude-code), and every change is in the public history.
 
-![By the numbers: 3378 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
+![By the numbers: 3394 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
 
 ## Documentation
 
@@ -343,6 +350,7 @@ Four heads mean four chances to load the wrong spool. Confirm Print already comp
 | Trying Deja Vu1 on your own U1 | [Try it on your U1](docs/first-connection.md), [test it and send a report](docs/beta-testing.md) |
 | What ran where, with dates | [What has been tested](docs/testing.md) |
 | Reviewing it: ten minutes without a printer, what is new since Phase 1, what is not done | [Check Deja Vu1 yourself](docs/for-reviewers.md) |
+| How it works, where each figure comes from and how it fails safely, in four pages | [Technical overview](docs/technical-overview.md) |
 | Slicing, plates and engines | [Slicing and models](docs/slicing-and-models.md), [engine support](docs/engine-support.md) |
 | Reaching it away from home | [Remote access](docs/remote-access.md), [low-latency camera](docs/low-latency-camera.md), [AR preview](docs/ar-preview.md) |
 | The AI assistant: connecting, limits, what was tested | [AI assistant](docs/ai-assistant.md) |

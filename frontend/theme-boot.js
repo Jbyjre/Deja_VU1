@@ -12,6 +12,8 @@
  * (denser and squarer, grey, colour only for status). looks.css holds the
  * last two; "dv-ui" tells scripts it changed. A look chosen before the
  * default changed stays as it was chosen.
+ *
+ * Status colours (data-states) and the Glass room's colour (data-room) are set here too, for the same reason.
  */
 (function () {
   var KEY = 'dejavu1.pref.theme';
@@ -48,6 +50,39 @@
     try { window.dispatchEvent(new CustomEvent('dv-density', { detail: { density: choice } })); } catch (e) { /* old browser */ }
   }
   applyDensity(density());
+  // Status colours (Settings › Appearance › Status colours): "standard" (the default) or "safe", which swaps green and red
+  // for blue, orange and vermilion (the Okabe-Ito set, told apart with the common kinds of colour blindness) and gives
+  // the status dots a shape as well, so no state is told by colour alone. looks.css holds both.
+  // Room colour (Settings › Appearance › Room colour): the Glass look's room in "blue" (the default), "graphite" or "sand".
+  // Workbench and Control room keep their own grey ground.
+  var CHOICES = {
+    states: { key: 'dejavu1.pref.states', values: ['standard', 'safe'], attr: 'data-states', event: 'dv-states' },
+    room: { key: 'dejavu1.pref.room', values: ['blue', 'graphite', 'sand'], attr: 'data-room', event: 'dv-room' }
+  };
+  function chosen(name) {
+    var c = CHOICES[name];
+    try {
+      var v = localStorage.getItem(c.key);
+      return c.values.indexOf(v) >= 0 ? v : c.values[0];
+    } catch (e) {
+      return c.values[0];
+    }
+  }
+  function applyChoice(name, value) {
+    var c = CHOICES[name];
+    document.documentElement.setAttribute(c.attr, value);
+    var detail = {};
+    detail[name] = value;
+    try { window.dispatchEvent(new CustomEvent(c.event, { detail: detail })); } catch (e) { /* old browser */ }
+  }
+  applyChoice('states', chosen('states'));
+  applyChoice('room', chosen('room'));
+  function setChoice(name, value) {
+    var c = CHOICES[name];
+    value = c.values.indexOf(value) >= 0 ? value : c.values[0];
+    try { localStorage.setItem(c.key, value); } catch (e) { /* private window: this visit only */ }
+    applyChoice(name, value);
+  }
   // Which top of the page the first paint gets: the Deja Vu1 banner on Overview, the slim page bar on
   // every other screen. A link such as #/printer wins over the remembered screen, as in rail.js.
   // pagebar.js keeps data-page right after this.
@@ -129,6 +164,12 @@
       try { localStorage.setItem(DENSITY_KEY, choice); } catch (e) { /* private window: this visit only */ }
       applyDensity(choice);
     },
+    statesList: CHOICES.states.values.slice(),
+    states: function () { return chosen('states'); },
+    setStates: function (choice) { setChoice('states', choice); },
+    rooms: CHOICES.room.values.slice(),
+    room: function () { return chosen('room'); },
+    setRoom: function (choice) { setChoice('room', choice); },
     get: pref,
     current: function () { return document.documentElement.getAttribute('data-theme') || 'light'; },
     set: function (choice) {

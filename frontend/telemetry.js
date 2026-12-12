@@ -5,7 +5,14 @@
  * the only derived figure is the remaining time from progress when the
  * printer reports none, and it says so. Traces are kept in memory only.
  */
+
+/* A head's state as the printer sends it ("docked", "active"), as a word a translated page can show in its language. Anything else the
+   printer sends is shown as it came. */
 'use strict';
+function headStatusWord(status) {
+  const words = { docked: () => I18n.t('docked'), active: () => I18n.t('active'), parked: () => I18n.t('parked'), empty: () => I18n.t('empty') };
+  return status ? (words[status] ? words[status]() : status) : '—';
+}
 window.Telemetry = (() => {
   const slot = document.getElementById('telemetry-slot');
   if (!slot) return null;
@@ -93,7 +100,7 @@ window.Telemetry = (() => {
     ].forEach(([k, v]) => { if (v != null) kv.push([k, v]); });
     const rows = Object.entries(heads).map(([th, h]) => `<tr class="${th === st.active_toolhead ? 'is-active' : ''}">
         <th scope="row"><span class="tm-th">${esc(th)}</span></th>
-        <td><span class="tm-status is-${esc(h.status || 'unknown')}">${esc(h.status || '—')}</span></td>
+        <td><span class="tm-status is-${esc(h.status || 'unknown')}">${esc(headStatusWord(h.status))}</span></td>
         <td class="tm-temp"><b>${num(h.temperature)}</b><small>/ ${h.target_temperature ? num(h.target_temperature, 0) : 'off'} °C</small>${bar(h.temperature, h.target_temperature, 320)}</td>
         <td>${spark(traces[th] || [], h.target_temperature)}</td>
         <td><span class="tm-fil"><i style="background:${esc(h.filament_color_hex || 'transparent')}"></i>${esc(h.filament_material || '')} ${esc(h.filament_color_name || (h.filament_loaded === false ? 'empty' : ''))}</span></td>

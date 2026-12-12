@@ -457,7 +457,12 @@ repository) holds the reasons.
 
 - `theme-boot.js` sets `data-theme` (light|dark), `data-theme-pref` (light|dark|system, default
   light), `data-ui` (glass by default | workbench | control) and `data-density`
-  (comfortable | compact) before paint, and fires `dv-theme`, `dv-ui`, `dv-density`.
+  (comfortable | compact) before paint, and fires `dv-theme`, `dv-ui`, `dv-density`. It also sets `data-states`
+  (standard | safe: blue, orange and vermilion status tokens and a shape per state, all in `looks.css`) and `data-room`
+  (blue | graphite | sand, Glass only: the room tokens, never the text tokens), firing `dv-states` and `dv-room`.
+  Scripts read a state colour with `stateColour('--ok', fallback)` (app-shell.js), never a fixed hex. The accent
+  `spool` follows the active head's filament (`accentFromSpool` keeps text at 4.5:1 or falls back to Sky Blue);
+  `tests/test_world_looks.py` checks all three.
 - `dark.css` tokens sit on `html[data-theme="dark"]:not(#dv)`. A new card, chip or pop-up with a
   white background needs a dark rule. Never invert pictures, swatches or the print; drawings stay
   white paper.

@@ -298,6 +298,15 @@ def _summarize(name):
                     plates = 0
                 if plates > 1:
                     summary["plates"] = plates
+                # A project sliced in its slicer carries the slicer's own time and weight (Metadata/slice_info.config); the
+                # queue, the desk and the cost read them like a G-code file's. None when it was never sliced.
+                import project_index           # imported here: it imports this module
+                sliced = project_index._slice_info(z)
+                summary["sliced"] = sliced
+                if sliced:
+                    summary["estimated_hours"] = sliced["hours"]
+                    summary["filament_grams"] = sliced["grams"]
+                    summary["estimate_from"] = "project"
             if thumb is None:
                 thumb = mesh_tools.png_thumbnail(model["sample"])
     except (ValueError, KeyError, OSError) as exc:
@@ -317,7 +326,9 @@ def describe(name):
         entry = index.get(name)
         if entry is None:
             raise ValueError(f"No file called {name} in the library")
-        if not entry.get("summary"):
+        summary = entry.get("summary")
+        # a 3MF summarised before the project's own sliced time was read is read again once
+        if not summary or (kind_of(name) == "3mf" and "sliced" not in summary and not summary.get("error")):
             entry["summary"] = _summarize(name)
             index[name] = entry
             _save_index(index)

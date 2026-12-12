@@ -130,3 +130,7 @@ paths:
 - The printers wall: `tests/test_farm_cams.py` (`FarmCams.every`, `pick`, `say`, `failure` and `layoutFor` in Node, the markup's name and escaping, the load order, the demo's drawing) and `tests/test_farm_cams_browser.py`
   (`node tools/farm-cams-check.js`: pictures, the heads' spools, the pace, none while hidden, a press opens the printer, Cards, Wall and Live pictures remembered, a failing picture dimmed with its reason; 1366 light, 1366 dark and
   390 px; skipped without Node, Playwright and Chromium). `tests/test_fleet.py` also checks the heads' spool fields in the fleet row.
+- Every button: `node tools/button-sweep.js` (by hand, about 20 minutes; `--width 390`, `--place <id>`) presses each visible button,
+  role=button and in-page link on every sidebar place with demo data and lists those that changed nothing (parts that redraw on their
+  own are measured first and left out). Not in the suite because of its length; run it after adding or rewiring buttons. A listed
+  button is a lead to read, not a verdict. Buttons whose words end, delete or restart something are not pressed.
