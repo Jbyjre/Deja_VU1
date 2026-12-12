@@ -334,6 +334,19 @@ preview and heavy-model checks ran in Chromium.
   Printers card picture opens the printer every time when pressed alone (9 of 9, in both layouts), Calibration prints
   opens its sheet and asks the server for a plan, and Add to logbook with an empty "What happened" gets the browser's own
   "fill out this field" note. Not run at 390 px or on a real printer.
+- **Settings that stick and typing kept (12 December 2026):** `node tools/settings-check.js` opens every view with demo data
+  (31: each part of Settings, the Printer, Files, the farm, the Slicer and Upkeep counts as one), changes every switch,
+  choice, slider and field once, keeps those that write to the browser's storage or send a change to the server, reloads and
+  reads them back, then types into every field and leaves the screen refreshing for 6 seconds. Demo data, the language and
+  who may use the app are left alone, and every change is put back. At 1366 px: 65 settings, all back after a reload. It
+  found two problems, both fixed: the demo speed buttons showed Real time after a reload while the practice printer still
+  ran at 60x, and a head's layer height being typed in the Slicer was drawn over when the engine answered or the next head
+  was picked (words and focus lost; a half-typed "0." read as empty). The Slicer view was run again after the fix: typing
+  kept in all 4 head fields. Two more leads were the check's own: the dashboard's report of where you are (for Continue on
+  another device) was taken for a save, so the check now leaves it out. At 390 px with the final code: 62 settings stuck,
+  typing kept in 47 fields, 0 findings, 0 script errors. Fields that save only with a button (the Photo studio, alerts,
+  the temperature presets) are counted, not judged. Not checked: fields inside sheets and windows that a button opens
+  (the twin's cards have their own check of a typed target), a real printer.
 - **Files on the printer:** a stand-in printer (`tests/fake_moonraker.py`, built from Moonraker's file manager: a move replaces its destination, the file being printed is refused with 403 "File currently in use",
   a thumbnail's path is relative to the G-code file's folder) holds G-code files, some with the pictures a slicer leaves inside. Over HTTP (`tests/test_printer_files.py`): the list and its limit, the file being printed marked,
   a rename that a taken name cannot spoil (nothing is replaced), the running file refused with no request reaching the printer, a delete of several files that keeps going past a refusal, the printer's 403 worded without
