@@ -18,7 +18,7 @@ mode at least as good as light. Cards stay only where a small, self-contained ta
 ## Load order and shared names
 
 - Scripts: `theme-boot.js` and `i18n.js` in `<head>`, then `app.js` and its six parts (below) → `tester.js` → `tester-study.js` → `layout.js` → `orb.js` → `backdrop.js` → `viewer3d.js` →
-  `ar.js` → `twin3d-scene.js` → `twin3d-part1.js` → `twin3d.js` → `twin-sure.js` → `twin-touch.js` → `twin-layers.js` → `workshop-part1.js` … `workshop-part3.js` → `file-folders.js` → `workshop-part4.js` → `workshop-part5.js` →
+  `ar.js` → `twin3d-scene.js` → `twin3d-part1.js` → `twin3d-part2.js` → `twin3d-part3.js` → `twin3d.js` → `twin-sure.js` → `twin-touch.js` → `twin-layers.js` → `workshop-part1.js` … `workshop-part3.js` → `file-folders.js` → `workshop-part4.js` → `workshop-part5.js` →
   `workshop.js` → `player.js` → `studio.js` → `layer-stack.js` →
   `farm-part1.js` → `farm-part2.js` → `farm.js` → `farm-cams.js` → `guide.js` → `launchpad.js` → `phone.js` → `share.js` → `explain.js` → `versions.js` → `finder.js`
   → `desk.js` → `telemetry.js` → `printer-page.js` → `printer-extras.js` → `mesh-care.js` → `head-care.js` → `calibrate-care.js` → `safe-controls.js` → `head-swap.js` → `colour-runs.js` → `colour-bridge.js` → `colour-guide.js` → `colour-report.js` → `colour-setup.js` → `logbook.js` → `errorhelp.js` →
@@ -42,7 +42,7 @@ says what it holds; `tests/frontend_parts.py` lists the families, and tests read
 | `workshop.css` | `workshop.css`, `workshop-files.css`, `workshop-panels.css` |
 | `backend/tester_report.py` | `tester_report.py` (numbers, findings, zip) and `tester_report_render.py` (report.html, findings.md, README) |
 | `workshop.js` (closure `Workshop`) | `workshop-part1.js` … `workshop-part5.js` (definitions, each handing its names on as `WorkshopPart1` … `WorkshopPart5`; each header lists what it holds), then `workshop.js` (takes the names back, wires the page's listeners and timers, returns the `Workshop` API) |
-| `twin3d.js` (closure `Twin3D`) | `twin3d-part1.js` (shapes, materials, maths, drawing helpers; `Twin3DPart1`), then `twin3d.js` (`create()`, one 75 KB function that builds each twin with its own state, kept whole for the TWIN cluster) |
+| `twin3d.js` (closure `Twin3D`) | `twin3d-part1.js` (shapes, materials, maths, drawing helpers; `Twin3DPart1`), `twin3d-part2.js` (the print on the plate and the live scene: `setPrint`, `follow`, `stepFx`, `placeOf`, `liveScene`, `screenUpdate`; `Twin3DPart2`), `twin3d-part3.js` (tags, the engineering drawing and picking: `renderTags`, `renderDrawing`, `drawSheet`, `pickAt`; `Twin3DPart3`), then `twin3d.js` (`create()`: setup, drawing on screen, pointer and keyboard input, the public calls) |
 | `assistant.js` (closure `Assistant`) | `assistant-part1.js`, `assistant-part2.js` (`AssistantPart1`, `AssistantPart2`), then `assistant.js` |
 | `farm.js` (closure `Farm`) | `farm-part1.js`, `farm-part2.js` (`FarmPart1`, `FarmPart2`), then `farm.js` (also `planLayers` and `LayerPlanner`) |
 | `style.css` | `style.css` (the base), `style-games.css`, `style-layout.css` (footer, responsive, accessibility, preview) |
@@ -58,7 +58,10 @@ A closure file (`const X = (() => { ... })()`) splits differently (19 November):
 that each run their own small closure and return their names; the main file takes them back with
 `const { a, b } = XPart1;` at the top of its closure and keeps the code that wires the page. Variables the code changes
 while it runs live on one shared object (`wsState` in workshop, `aiState` in the assistant), so every part sees the
-same value: read and write `wsState.printerState`, never a copy. Order follows what depends on what, so one screen's
+same value: read and write `wsState.printerState`, never a copy. Code that runs once per instance (the twin's `create()`, 12 December)
+moves into an `install(shared)` that `create()` calls where the code used to sit: `shared` holds what was set up before, handed over once,
+and the function's own `let` values as getters and setters, so a part writes `shared.print = ...` and both files see it. A new
+changing value a part needs gets an accessor in `shared`; a getter alone makes a stray write fail loudly. Order follows what depends on what, so one screen's
 code can sit in more than one part: search the family (`grep -n "function renderFiles" frontend/workshop*.js`).
 - `app.js` defines the shared globals: `$`, `esc`, `api()`, `getJSON`, `postJSON`, `paint()`,
   `doneAt()`, `hoursLeft()`, `toast`, `showTab`, `currentPrinter`, `demoOn`. A top-level `const` in

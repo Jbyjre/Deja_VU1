@@ -1,4 +1,4 @@
-/* twin3d-part1.js: part 1 of 1 of twin3d.js, the twin's shapes, materials, maths and drawing helpers. Split out
+/* twin3d-part1.js: part 1 of 3 of twin3d.js, the twin's shapes, materials, maths and drawing helpers. Split out
  * of the one closure twin3d.js was (18 November 2026) so a session reads only the part it needs. Loaded before
  * twin3d.js, after the scripts before it; it hands its names on through Twin3DPart1. Holds: BED, BG_FS, BODY, DOCK,
  * ENVELOPE, FEED_LOAD_S, FEED_MM_S, FEED_UNLOAD_S, FONT, FS, GANTRY_DY, GB_FS, HEAD, HUB, ID_FS, INK_FS, LEAD_S,

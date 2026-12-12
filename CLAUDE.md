@@ -30,7 +30,7 @@ disagree, trust the code and fix the note.
    `context/README.md` says what to read for each task; `STATUS.md` is where the project stands; `context/dependency-map.md`
    (generated) shows what depends on what. Owner preferences, plans and marketing live there, never here.
 3. **Never read these whole:** `CHANGELOG.md`, `docs/architecture.md`, `frontend/index.html` (the page's markup,
-   128 KB), `frontend/twin3d.js` (one 75 KB function) and the generated `frontend/tester-report-sample.html`. Search,
+   128 KB) and the generated `frontend/tester-report-sample.html`. Search,
    then read a part with offset and limit. Every other source file is under about 60 KB: the big ones are split into
    parts of one area each (`.claude/rules/frontend.md` and `backend.md`, "Split files"); open only the part you need.
 
