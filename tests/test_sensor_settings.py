@@ -147,6 +147,72 @@ class Settings(unittest.TestCase):
         sensor.time.time.return_value = 1234.9
         self.assertEqual(sensor.status()["server_time"], 1234)  # whole seconds, so a CircuitPython float is not needed
 
+    # -- what the setup window tells a person after a reference is kept -------------------------------------------
+
+    @staticmethod
+    def share(percent):
+        """The per-band ratio that makes counts() read `percent` of the chip's 65,535-count range."""
+        return percent / 100.0 * 65535 / 1000.0
+
+    def test_a_white_reference_says_how_bright_it_was(self):
+        recorded = self.record("white", self.share(50))["recorded"]
+        self.assertEqual(recorded["step"], "white")
+        self.assertEqual(recorded["level_percent"], 50.0)
+        self.assertEqual(recorded["notes"], [])
+
+    def test_a_dim_white_reference_is_kept_and_the_note_names_the_fix(self):
+        state = self.record("white", self.share(4))
+        self.assertEqual(state["state"], "ready")
+        note = " ".join(state["recorded"]["notes"])
+        self.assertIn("4.0 % of the chip's range", note)
+        self.assertIn("Find the right brightness", note)
+
+    def test_a_white_reference_near_the_top_of_the_range_says_a_bright_strand_could_clip(self):
+        note = " ".join(self.record("white", self.share(92))["recorded"]["notes"])
+        self.assertIn("close to the top", note)
+
+    def test_a_dark_reference_that_lets_light_in_is_kept_with_a_note(self):
+        self.record("white", self.share(50))
+        leaky = self.record("dark", self.share(10))
+        self.assertTrue(leaky["has_dark"])
+        self.assertIn("light is reaching the sensor", " ".join(leaky["recorded"]["notes"]))
+        self.assertIn("20.0 % as bright as the white one", " ".join(leaky["recorded"]["notes"]))
+        tight = self.record("dark", self.share(1))
+        self.assertEqual(tight["recorded"]["notes"], [])
+
+    def test_a_white_reference_after_a_brightness_change_says_the_dark_one_was_cleared(self):
+        self.record("dark", 0.5)
+        state = self.record("white", self.share(50), settings=dict(SETTINGS, gain=4))
+        self.assertFalse(state["has_dark"])
+        self.assertIn("that one was cleared", " ".join(state["recorded"]["notes"]))
+        again = self.record("white", self.share(50), settings=dict(SETTINGS, gain=4))
+        self.assertEqual(again["recorded"]["notes"], [])
+
+    def test_a_refused_reading_says_what_was_flagged_and_what_to_do(self):
+        for step, flag, ratio, words in (
+                ("white", "saturated", 1, "Find the right brightness"),
+                ("white", "low_light", 0.01, "flat in front of the sensor"),
+                ("white", "unstable", 1, "Hold the target and the sensor still"),
+                ("dark", "saturated", 0.5, "Close the holder's lid"),
+                ("dark", "unstable", 0.01, "Hold the target and the sensor still")):
+            with self.subTest(step=step, flag=flag):
+                self.send(counts(ratio), flags=[flag])
+                with self.assertRaises(ValueError) as caught:
+                    color_check.calibrate("T0", step)
+                message = str(caught.exception)
+                self.assertIn(f"cannot be the {step} reference", message)
+                self.assertIn({"saturated": "more light reached the sensor", "low_light": "almost no light reached the sensor",
+                               "unstable": "still moving"}[flag], message)
+                self.assertIn(words, message)
+
+    def test_an_old_reading_is_refused_with_the_reason_and_the_number(self):
+        self.send(counts(1))
+        self.clock(self.now + 20)
+        with self.assertRaises(ValueError) as caught:
+            color_check.calibrate("T0", "white")
+        self.assertIn("more than 5 seconds old", str(caught.exception))
+        self.assertIn("Wait for a new reading", str(caught.exception))
+
 
 if __name__ == "__main__":
     unittest.main()
