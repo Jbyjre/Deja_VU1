@@ -582,6 +582,14 @@ class PostRoutes:
             if route == "/api/files/opened":
                 file_library.touch(body.get("name"), "last_opened")
                 return self._send_json({"ok": True})
+            if route == "/api/files/folder/create":
+                return self._send_json(file_library.create_folder(body.get("name")))
+            if route == "/api/files/folder/rename":
+                return self._send_json(file_library.rename_folder(body.get("name"), body.get("to")))
+            if route == "/api/files/folder/delete":
+                return self._send_json(file_library.delete_folder(body.get("name")))
+            if route == "/api/files/folder/move":
+                return self._send_json(file_library.move_files(body.get("names"), body.get("folder")))
             return self._send_json({"error": "Unknown endpoint"}, status=404)
 
         if route == "/api/studio/save":

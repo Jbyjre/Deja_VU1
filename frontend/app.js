@@ -179,7 +179,7 @@ async function checkServer() {
  * shows its figures as real. */
 const realFetch = window.fetch.bind(window);
 const tour = { on: false, rec: null, started: 0, misses: new Set(),
-  sim: { printers: {}, added: [], deleted: new Set(), console: {}, queued: {}, logbook: {}, maint: {}, bedClear: {} } };
+  sim: { printers: {}, added: [], deleted: new Set(), folders: [], folderOf: {}, console: {}, queued: {}, logbook: {}, maint: {}, bedClear: {} } };
 const TOUR_SPEED = 12;          // simulated prints run at 12x so a demo visitor sees them move
 const TOUR_REFUSED = "This is the online demo: a recording of the demo printers, so nothing here reaches a printer. "
   + "Run Deja Vu1 on your own computer to use this.";
@@ -300,6 +300,8 @@ async function tourGet(url) {
       const body = JSON.parse(JSON.stringify(tour.rec.bodies[base].body));
       if (Array.isArray(body.files)) {
         body.files = body.files.filter(f => !tour.sim.deleted.has(f.name)).concat(tour.sim.added.filter(f => !body.files.some(b => b.name === f.name)));
+        body.files.forEach(f => { if (tour.sim.folderOf[f.name]) f.folder = tour.sim.folderOf[f.name]; else delete f.folder; });
+        body.folders = [...new Set([...tour.sim.folders, ...Object.values(tour.sim.folderOf)])].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
       }
       return tourReply(body, tour.rec.bodies[base].status);
     }

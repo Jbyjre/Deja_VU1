@@ -366,12 +366,52 @@ async function tourPost(url, body) {
       words: ['In the online demo a project opens as it is. On your computer, one made for another printer is set up for the U1 as it opens.'] });
   }
   if (url.pathname === '/api/projects/reveal') return tourReply({ error: 'The online demo runs in your browser, so there is no slicer on this computer to open.' }, 400);
+  if (/^\/api\/files\/folder\/(create|rename|delete|move)$/.test(url.pathname)) return tourFolders(url.pathname.split('/').pop(), parsed);
   if (url.pathname === '/api/files/delete') {
     const name = String(parsed.name || '');
     tour.sim.deleted.add(name); tour.sim.added = tour.sim.added.filter(f => f.name !== name);
     return tourReply({ ok: true, online_demo: true, deleted: name });
   }
   return tourReply({ error: TOUR_REFUSED, online_demo: true }, 409);
+}
+
+/* Library folders in the demo: kept in memory like the other simulated changes, with the same refusals the server gives. */
+function tourFolders(verb, parsed) {
+  const sim = tour.sim, names = () => [...new Set([...sim.folders, ...Object.values(sim.folderOf)])];
+  const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+  const find = n => names().find(x => same(x, n));
+  const clean = n => String(n == null ? '' : n).replace(/\s+/g, ' ').trim();
+  const bad = text => tourReply({ error: text, online_demo: true }, 400);
+  const answer = () => tourReply({ ok: true, online_demo: true, folders: names().sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' })) });
+  const name = clean(parsed.name);
+  if (verb === 'move') {
+    const list = Array.isArray(parsed.names) ? parsed.names : [];
+    if (!list.length) return bad('Choose the files to move');
+    const target = clean(parsed.folder);
+    if (target.length > 40) return bad('A folder name can be at most 40 characters');
+    const known = target ? (find(target) || target) : '';
+    list.forEach(n => { if (known) sim.folderOf[n] = known; else delete sim.folderOf[n]; });
+    if (known && !find(known)) sim.folders.push(known);
+    return answer();
+  }
+  if (!name) return bad('Give the folder a name');
+  if (name.length > 40) return bad('A folder name can be at most 40 characters');
+  if (verb === 'create') { if (!find(name)) sim.folders.push(name); return answer(); }
+  const current = find(name);
+  if (!current) return bad(`There is no folder called ${name}`);
+  if (verb === 'delete') {
+    sim.folders = sim.folders.filter(x => !same(x, current));
+    Object.keys(sim.folderOf).forEach(n => { if (same(sim.folderOf[n], current)) delete sim.folderOf[n]; });
+    return answer();
+  }
+  const to = clean(parsed.to);
+  if (!to) return bad('Give the folder a name');
+  if (to.length > 40) return bad('A folder name can be at most 40 characters');
+  const clash = find(to);
+  if (clash && !same(clash, current)) return bad(`There is already a folder called ${clash}`);
+  sim.folders = sim.folders.filter(x => !same(x, current)).concat(to);
+  Object.keys(sim.folderOf).forEach(n => { if (same(sim.folderOf[n], current)) sim.folderOf[n] = to; });
+  return answer();
 }
 
 function tourFetch(input, init) {

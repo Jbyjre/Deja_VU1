@@ -37,9 +37,12 @@ _DATA_DIR = storage.DATA_DIR
 FILES_DIR = os.path.join(_DATA_DIR, "files")
 _INDEX_PATH = os.path.join(_DATA_DIR, "file_index.json")
 _THUMB_DIR = os.path.join(_DATA_DIR, "thumbs")
+_FOLDERS_PATH = os.path.join(_DATA_DIR, "file_folders.json")
 
 ALLOWED_EXTENSIONS = (".gcode", ".gco", ".g", ".3mf", ".stl", ".obj")
 MAX_BYTES = 64 * 1024 * 1024
+MAX_FOLDER_NAME = 40
+MAX_FOLDERS = 100
 _lock = threading.RLock()
 
 
@@ -339,6 +342,139 @@ def origins():
             if os.path.isfile(os.path.join(FILES_DIR, n))}
 
 
+# ---------------------------------------------------------------------------
+# Folders: labels on files, one level. The files stay where they are, so no name that the queue, the print record or a project
+# remembers ever changes; a folder is a note in the index and an empty one is kept in its own small file.
+# ---------------------------------------------------------------------------
+def clean_folder(name):
+    """A folder name as it is kept: spaces tidied, never empty, never long, no control characters."""
+    text = re.sub(r"\s+", " ", str(name if name is not None else "")).strip()
+    if not text:
+        raise ValueError("Give the folder a name")
+    if len(text) > MAX_FOLDER_NAME:
+        raise ValueError(f"A folder name can be at most {MAX_FOLDER_NAME} characters")
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in text):
+        raise ValueError("A folder name can't contain control characters")
+    return text
+
+
+def _stored_folders():
+    data = storage.load_json(_FOLDERS_PATH, {})
+    listed = data.get("folders") if isinstance(data, dict) else None
+    out = []
+    for item in listed if isinstance(listed, list) else []:
+        if isinstance(item, str) and item.strip() and not any(item.lower() == o.lower() for o in out):
+            out.append(item.strip()[:MAX_FOLDER_NAME])
+    return out[:MAX_FOLDERS]
+
+
+def _same(a, b):
+    return a.casefold() == b.casefold()
+
+
+def _find(names, wanted):
+    return next((n for n in names if _same(n, wanted)), None)
+
+
+def folders():
+    """Every folder, the empty ones too, in alphabetical order."""
+    with _lock:
+        names = _stored_folders()
+        for entry in _load_index().values():
+            label = entry.get("folder")
+            if isinstance(label, str) and label and _find(names, label) is None:
+                names.append(label)
+    return sorted(names, key=str.casefold)
+
+
+def _remember(names):
+    storage.save_json(_FOLDERS_PATH, {"folders": sorted(names, key=str.casefold)})
+
+
+def create_folder(name):
+    name = clean_folder(name)
+    with _lock:
+        names = folders()
+        if _find(names, name) is None:
+            if len(names) >= MAX_FOLDERS:
+                raise ValueError(f"There can be at most {MAX_FOLDERS} folders")
+            _remember(_stored_folders() + [name])
+    return list_files()
+
+
+def rename_folder(old, new):
+    old, new = clean_folder(old), clean_folder(new)
+    with _lock:
+        names = folders()
+        current = _find(names, old)
+        if current is None:
+            raise ValueError(f"There is no folder called {old}")
+        clash = _find(names, new)
+        if clash is not None and not _same(clash, current):
+            raise ValueError(f"There is already a folder called {clash}")
+        index = _load_index()
+        for entry in index.values():
+            if entry.get("folder") == current:
+                entry["folder"] = new
+        _save_index(index)
+        kept = [n for n in _stored_folders() if not _same(n, current) and not _same(n, new)]
+        _remember(kept + [new])
+    return list_files()
+
+
+def delete_folder(name):
+    """Remove a folder. Its files stay in the library, in no folder."""
+    name = clean_folder(name)
+    with _lock:
+        current = _find(folders(), name)
+        if current is None:
+            raise ValueError(f"There is no folder called {name}")
+        index = _load_index()
+        for entry in index.values():
+            if entry.get("folder") == current:
+                entry.pop("folder", None)
+        _save_index(index)
+        _remember([n for n in _stored_folders() if not _same(n, current)])
+    return list_files()
+
+
+def set_folder(name, folder):
+    """Put a file in a folder, made if it is new, or take it out of its folder when `folder` is empty."""
+    name = clean_name(name)
+    with _lock:
+        index = _load_index()
+        if name not in index or not os.path.isfile(os.path.join(FILES_DIR, name)):
+            raise ValueError(f"No file called {name} in the library")
+        if folder is None or not str(folder).strip():
+            index[name].pop("folder", None)
+        else:
+            label = clean_folder(folder)
+            names = folders()
+            known = _find(names, label)
+            if known is None:
+                if len(names) >= MAX_FOLDERS:
+                    raise ValueError(f"There can be at most {MAX_FOLDERS} folders")
+                _remember(_stored_folders() + [label])
+            index[name]["folder"] = known or label
+        _save_index(index)
+
+
+def move_files(names, folder):
+    """Put several files in one folder (or none). Refuses all of them if one name is wrong, so nothing moves halfway."""
+    if not isinstance(names, list) or not names:
+        raise ValueError("Choose the files to move")
+    if len(names) > 500:
+        raise ValueError("Move at most 500 files at a time")
+    clean = [clean_name(n) for n in names]
+    with _lock:
+        for n in clean:
+            if not exists(n):
+                raise ValueError(f"No file called {n} in the library")
+        for n in clean:
+            set_folder(n, folder)
+    return list_files()
+
+
 def list_files():
     with _lock:
         index = _load_index()
@@ -354,7 +490,7 @@ def list_files():
     recent = sorted((f for f in files if f.get("last_opened") or f.get("last_printed")),
                     key=lambda f: max(f.get("last_opened") or "", f.get("last_printed") or ""),
                     reverse=True)[:5]
-    return {"files": files, "recent": [f["name"] for f in recent]}
+    return {"files": files, "recent": [f["name"] for f in recent], "folders": folders()}
 
 
 # ---------------------------------------------------------------------------
@@ -408,3 +544,5 @@ def reset():
                 for n in os.listdir(folder):
                     os.remove(os.path.join(folder, n))
         _save_index({})
+        if os.path.exists(_FOLDERS_PATH):
+            os.remove(_FOLDERS_PATH)
