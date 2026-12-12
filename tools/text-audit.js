@@ -308,6 +308,9 @@ function inspectPage() {
     if (!inline && (b.width < 24 || b.height < 24) && !(box && c.closest('label') && c.closest('label').getBoundingClientRect().height >= 24)) add('target', c, `${Math.round(b.width)}×${Math.round(b.height)} px`, c.textContent || c.getAttribute('aria-label') || '');
     if (!nameOf(c)) add('unnamed', c, 'no accessible name', '');
   }
+  // the Printer screen's tool list scrolls sideways instead of cutting a label, so the checks above let a long name pass
+  const toolList = document.getElementById('cp-dock');
+  if (toolList && toolList.offsetParent && toolList.scrollWidth > toolList.clientWidth + 1) add('clipped', toolList, `tool list ${toolList.clientWidth}px wide, labels need ${toolList.scrollWidth}px`, '');
   if (document.documentElement.scrollWidth > vw + 1) add('sideways', document.documentElement, `page is ${document.documentElement.scrollWidth}px wide in a ${vw}px window`, '');
   return { issues, counts, texts: leaves.length };
 }

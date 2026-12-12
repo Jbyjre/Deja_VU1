@@ -296,10 +296,10 @@ printer. English that stays is the same as in German.
 **All four languages in a browser, 12 December 2026** (Chromium on Linux, demo data). The checks the three
 translation rounds above could not run were run together on the merged code.
 
-- **The translation:** 8,067 of 8,067 texts in each of Spanish, German, French and Simplified Chinese.
-  `python3 tools/i18n.py check`: 8,067 good, 0 refused, 0 stale, for all four. The 99 texts of the colour
-  checker's readings and the Send to phone window, and the 12 of the white and dark reference refusals,
-  were translated in this round.
+- **The translation:** 8,079 of 8,079 texts in each of Spanish, German, French and Simplified Chinese.
+  `python3 tools/i18n.py check`: 8,079 good, 0 refused, 0 stale, for all four. The 99 texts of the colour
+  checker's readings and the Send to phone window, the 12 of the white and dark reference refusals and the
+  12 short time and heating texts below were translated in this round.
 - **Every screen:** `node tools/i18n-check.js` opens all 19 screens and every part of them in English and in
   the pseudo language: 0 script errors and 0 screens built differently. 3,668 visible texts were seen; 2,614
   came from the catalogue and 586 stayed English (names, figures, units, release notes). The loader's own
@@ -324,6 +324,17 @@ translation rounds above could not run were run together on the merged code.
 - **Sentences, not pieces:** the colour names ("dark red", "light grey") and the three sentences that say
   whether the printer's report matches the checker's reading were built from English pieces in the page.
   Each is now a whole text, so every language translates them.
+
+- **Found by looking at the Printer screen in French and Spanish (demo data, 1366 and 1100 px):** the tool list on
+  the left (`#cp-dock`) was a fixed 172 px, so "Ventilateurs et lumière" (203 px needed) and "Mantenimiento de
+  cabezales" (234 px) ran past the edge; it is now `width: max-content` with a 172 px minimum and a limit of
+  260 px or 38 % of the window, and stays 48 px icons-only below 1080 px. The text audit did not flag it because it
+  only reports a control less than half visible. "{0} h ago", "{0} d ago", "{0} s ago", "{0} ago", "{0} fed" and
+  "{0} ran" had fewer than four letters outside their slots, so the scanner took them for code and left them
+  English; `tools/i18n_scan.py` now keeps a slot string with "ago", "fed" or "ran" in it (words such as "of" and
+  "on" stay out on purpose: a pattern that starts with a slot and holds only "of" would also catch a model called
+  "Lord of the Rings"). The heating line built "Heating: T0 177 of 220°" as one sentence with English inside its
+  slot; each figure now sits in its own element and is its own text ("head {0} {1} of {2}°").
 
 Still English in a translated page, on purpose or not yet fixed: the jog buttons' spoken labels
 ("Move Y plus, away from the bed") in German, Spanish and Chinese, and the two short pieces the code adds to a
