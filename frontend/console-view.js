@@ -207,7 +207,9 @@
     input.setAttribute('role', 'combobox'); input.setAttribute('aria-autocomplete', 'list'); input.setAttribute('aria-controls', 'gcode-suggest'); input.setAttribute('aria-expanded', 'false');
     input.setAttribute('autocomplete', 'off'); input.setAttribute('autocapitalize', 'off'); input.setAttribute('spellcheck', 'false');
     input.addEventListener('input', () => { update(); const save = $('gcode-save'); if (save) save.disabled = !input.value.trim(); });
-    input.addEventListener('blur', () => setTimeout(close, 150));
+    // The delay lets a press on a suggestion land first; if the box has the keyboard again by then (clicked away and straight back),
+    // the list belongs to what is being typed now and stays.
+    input.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== input) close(); }, 150));
     input.addEventListener('focus', update);
     $('gcode-suggest').addEventListener('mousedown', e => { const li = e.target.closest('li[data-i]'); if (li) { e.preventDefault(); pick(parseInt(li.dataset.i, 10)); } });
     document.querySelectorAll('[data-con-filter]').forEach(b => b.addEventListener('click', () => setFilter(b.dataset.conFilter)));

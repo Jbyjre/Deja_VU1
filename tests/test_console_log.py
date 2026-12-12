@@ -127,5 +127,18 @@ class TheRouteGivesALongerLog(Served):
         self.assertEqual(body["log"][0]["detail"], "M117 line 44")           # newest first
 
 
+class TheSuggestionListStaysWhileYouType(unittest.TestCase):
+    """The list closes 150 ms after the box loses the keyboard so a press on a suggestion can land first. Clicking away and straight
+    back must not close it under what is being typed (found by tools/console-check.js on 12 December 2026)."""
+
+    def test_the_delayed_close_asks_whether_the_box_has_the_keyboard_again(self):
+        with open(os.path.join(os.path.dirname(HERE), "frontend", "console-view.js"), encoding="utf-8") as f:
+            source = f.read()
+        blur = [line for line in source.splitlines() if "addEventListener('blur'" in line]
+        self.assertEqual(len(blur), 1)
+        self.assertIn("document.activeElement !== input", blur[0])
+        self.assertNotIn("setTimeout(close, 150)", source)
+
+
 if __name__ == "__main__":
     unittest.main()
