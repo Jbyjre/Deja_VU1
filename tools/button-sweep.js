@@ -17,13 +17,8 @@
  * wait, or change something only a later screen shows. Exit code 1 when any dead button is found.
  * Needs Playwright for Node and a Chromium (DEJAVU_BROWSER names the file if it is somewhere unusual). */
 const fs = require('fs');
-const os = require('os');
-const path = require('path');
-const net = require('net');
-const http = require('http');
-const { spawn } = require('child_process');
+const { readPlaces, startServer, loadPlaywright, openBrowser, openDashboard } = require('./sweep-kit');
 
-const ROOT = path.resolve(__dirname, '..');
 const args = process.argv.slice(2);
 const option = name => {
   const i = args.indexOf(name);
@@ -34,57 +29,6 @@ const ONLY = option('--place');
 const JSON_OUT = option('--json');
 /* Words of a button that ends, deletes or restarts something: not pressed, so later presses meet the same screen. */
 const RISKY = /\b(delete|remove|forget|reset|erase|halt|emergency|stop|cancel print|abort|sign out|log out|restart|shut ?down|update now|install|uninstall|clear (all|everything|history)|wipe|unpair|revoke)\b/i;
-
-function findChromium(playwright) {
-  const candidates = [process.env.DEJAVU_BROWSER, '/usr/bin/chromium', '/opt/pw-browsers/chromium', '/usr/bin/chromium-browser'];
-  try {
-    candidates.push(playwright.chromium.executablePath());
-  } catch (e) {
-    /* no bundled browser */
-  }
-  return candidates.find(p => p && fs.existsSync(p)) || null;
-}
-
-function readPlaces() {
-  const src = fs.readFileSync(path.join(ROOT, 'frontend', 'rail.js'), 'utf8');
-  const block = src.slice(src.indexOf('const DEST = ['), src.indexOf('].map(([id, label, place, tab, part, sep, hide])'));
-  const rows = [...block.matchAll(/\['([a-z]+)',\s*'([^']+)',\s*'([a-z]+)',\s*'([a-z]+)'/g)];
-  return rows.map(m => ({ id: m[1], label: m[2], tab: m[4] }));
-}
-
-function freePort() {
-  return new Promise((resolve, reject) => {
-    const s = net.createServer();
-    s.once('error', reject);
-    s.listen(0, '127.0.0.1', () => {
-      const { port } = s.address();
-      s.close(() => resolve(port));
-    });
-  });
-}
-
-function healthy(url) {
-  return new Promise(resolve => {
-    http.get(url, res => {
-      res.resume();
-      resolve(res.statusCode === 200);
-    }).on('error', () => resolve(false));
-  });
-}
-
-async function startServer() {
-  const port = await freePort();
-  const data = fs.mkdtempSync(path.join(os.tmpdir(), 'dejavu-sweep-'));
-  const env = { ...process.env, PORT: String(port), DEJAVU_DATA_DIR: data, DEJAVU_NO_BROWSER: '1', DEJAVU_TESTER: '0' };
-  const child = spawn('python3', [path.join(ROOT, 'backend', 'app.py')], { cwd: ROOT, env, stdio: 'ignore' });
-  const base = 'http://127.0.0.1:' + port;
-  for (let i = 0; i < 100; i++) {
-    if (await healthy(base + '/api/health')) return { base, child };
-    await new Promise(r => setTimeout(r, 200));
-  }
-  child.kill();
-  throw new Error('The server did not answer /api/health within 20 seconds');
-}
 
 /* In the page: mark every pressable thing outside the sidebar with a number, and describe it. */
 function markButtons(risky) {
@@ -143,29 +87,9 @@ function startWatching() {
 }
 
 async function main() {
-  let playwright;
-  try {
-    playwright = require('playwright');
-  } catch (e) {
-    console.log('Playwright for Node is not installed: nothing was checked.');
-    process.exit(2);
-  }
-  const exe = findChromium(playwright);
+  const playwright = loadPlaywright();
   const server = await startServer();
-  const browser = await playwright.chromium.launch({ executablePath: exe || undefined, args: ['--no-sandbox'] });
-  const context = await browser.newContext({
-    viewport: { width: WIDTH, height: WIDTH <= 720 ? 844 : 900 },
-    reducedMotion: 'reduce',
-    serviceWorkers: 'block',
-    acceptDownloads: true
-  });
-  await context.addInitScript(() => {
-    try {
-      localStorage.setItem('dejavu1.setup-seen', '1');
-    } catch (e) {
-      /* storage refused */
-    }
-  });
+  const { browser, context } = await openBrowser(playwright, WIDTH, { acceptDownloads: true });
   const page = await context.newPage();
   const errors = [];
   let events = [];
@@ -183,14 +107,7 @@ async function main() {
   let requests = [];
   page.on('request', r => requests.push(r.method() + ' ' + r.url().replace(server.base, '').replace(/[?&]_=\d+/, '')));
 
-  await page.goto(server.base + '/?dashboard', { waitUntil: 'load' });
-  await page.waitForSelector('body[data-tab]', { timeout: 15000 });
-  await page.keyboard.press('Escape');
-  await page.evaluate(() => {
-    const t = document.getElementById('demo-toggle');
-    if (t && !t.checked) t.click();
-  });
-  await page.waitForTimeout(800);
+  await openDashboard(page, server.base);
 
   const places = readPlaces().filter(p => !ONLY || p.id.includes(ONLY));
   const report = { width: WIDTH, places: [] };

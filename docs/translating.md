@@ -394,6 +394,22 @@ Still English on a translated page, not fixed: "mid-print", "T0 on", "All 5", fi
 35 catalogue texts with two slots side by side (none opened). Not checked: a native speaker's reading, a phone, a real
 printer, Chinese on Windows.
 
+**The head on the toolhead, the Needs you count and the cost line, 12 December 2026 (fourth round).** The texts that
+`node tools/i18n-check.js` still listed as English on the Overview, the Printer screen, Prints and Practice printers were
+built from pieces:
+
+- The Printer screen's picked-up head ("T1 on") and its temperature row ("T1 · on the toolhead") are
+  `I18n.t('{head} on the toolhead', ...)` and `I18n.t('{head} · on the toolhead', ...)`. The button now reads "T1 on the
+  toolhead" in English too: "on" alone gave a translator nothing to go on.
+- The Overview's Needs you button ("All 5") is `I18n.t('All {count}', ...)`.
+- The running print's cost line is one text, "{spent} (est. total once done: {total}), {percent}% complete".
+- Practice printers' "with half mid-print" wrapped a choice in the middle of a sentence. It is "Already printing" followed
+  by a choice of 0%, 25%, 50%, 75% or 100%, so no sentence is split around it.
+
+Five new texts, translated in the four languages (`python3 tools/i18n.py check`: 8,356 good in each, 0 refused, 0 stale;
+"none", "half", "most", "all" and "· on the toolhead" left the catalogue with their last use). "light on" on the Printer
+screen is the name of the printer's own macro and stays as the printer reports it. Not checked: a native speaker's reading.
+
 **The twin sheet at 390 px.** With demo data the audit reported the twin's pick buttons (T0 to T3, Bed, Chamber)
 cut off by the sheet in French, Spanish and German (`printer / sheet twin@390`). The cause was not the words: on a
 phone every sheet kept an empty side panel of 240 px (`.cp-side`) even with nothing in it, so the Digital twin

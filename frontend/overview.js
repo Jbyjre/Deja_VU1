@@ -101,7 +101,7 @@
     const count = () => {
       const n = list ? list.children.length : 0;
       more.hidden = n <= 3;
-      more.textContent = n > 3 ? `All ${n}` : '';
+      more.textContent = n > 3 ? I18n.t('All {count}', { count: n }) : '';
     };
     if (list) new MutationObserver(count).observe(list, { childList: true });
     count();

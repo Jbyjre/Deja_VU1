@@ -135,3 +135,10 @@ paths:
   role=button and in-page link on every sidebar place with demo data and lists those that changed nothing (parts that redraw on their
   own are measured first and left out). Not in the suite because of its length; run it after adding or rewiring buttons. A listed
   button is a lead to read, not a verdict. Buttons whose words end, delete or restart something are not pressed.
+- Settings and typing: `node tools/settings-check.js` (by hand, about 15 minutes; `--width 390`, `--view a,b`, `--only stick|edits`, `--list`)
+  changes every switch, choice, slider and field on every view (each part of Settings, the Printer and Files is a view) with demo
+  data, keeps the ones that write to the browser's storage or send a change to the server, reloads and reads them back; then types
+  into every field, leaves the screen refreshing and checks the words and the focus stayed. It leaves demo data, the language and
+  who may use the app alone, and puts every change back. It shares `tools/sweep-kit.js` with the button sweep.
+  `tests/test_flow_settings.py` runs it on three views (skipped without Node, Playwright and Chromium) and checks the catalogue
+  texts and fixes it led to as source.
