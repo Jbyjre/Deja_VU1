@@ -275,6 +275,7 @@ html.setup-full-open body > *:not(.bg):not(dialog):not(script) { visibility: hid
 .setup-steps li.now { color: var(--text); font-weight: 600; }
 .setup-steps li.now::before { background: var(--text); border-color: var(--text); color: var(--paper-solid); }
 @media (max-width: 1100px) { .setup-steps li:not(.now) span { display: none; } }
+.setup-steps.is-compact li:not(.now) span { display: none; }       /* set by launchpad.js when the names do not fit (long words in another language) */
 @media (max-width: 560px) {
   .setup-dialog.is-full .setup-top { grid-template-columns: 1fr auto; }
   .setup-dialog.is-full .setup-steps { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; }
