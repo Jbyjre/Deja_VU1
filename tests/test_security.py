@@ -153,10 +153,24 @@ class AccessChoices(Served):
         self.assertEqual(self.call("/api/pairing/lock", {"on": False})[0], 200)
         self.assertEqual(pairing.mode(), "anyone")
 
-    def test_an_unpaired_device_cannot_change_the_choice(self):
+    def test_an_unpaired_device_cannot_change_the_choice_or_the_program_that_slices(self):
         self.assertEqual(self.call("/api/pairing/mode", {"mode": "paired"}, host=OTHER)[0], 400)
         self.assertEqual(self.call("/api/pairing/mode", {"mode": "this_computer"}, host=OTHER)[0], 403)
         self.assertEqual(pairing.mode(), "anyone")
+        # A different slicer program is a program this computer will run, so only this computer picks it.
+        import modules
+        import slicer_bridge
+        modules.set_enabled("auto_print", True)
+        self.addCleanup(modules.reset_state)
+        before = slicer_bridge.get_settings()["slicer_path"]
+        status, body, _ = self.call("/api/slicer/settings", {"slicer_path": "/opt/orca-slicer/bin/orca-slicer"}, host=OTHER)
+        self.assertEqual(status, 403)
+        self.assertIn("computer that runs Deja Vu1", body["error"])
+        self.assertEqual(slicer_bridge.get_settings()["slicer_path"], before)
+        # This computer is held back by nothing but the path's own checks (a name without "orca" is refused, so nothing is saved).
+        self.assertEqual(self.call("/api/slicer/settings", {"slicer_path": "/bin/sh"})[0], 400)
+        # The same path sent again changes nothing, so a form saved from a phone still works.
+        self.assertEqual(self.call("/api/slicer/settings", {"slicer_path": before}, host=OTHER)[0], 200)
 
     def test_a_choice_that_does_not_exist_is_refused_in_words(self):
         status, body, _ = self.call("/api/pairing/mode", {"mode": "nobody"})

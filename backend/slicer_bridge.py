@@ -93,6 +93,13 @@ MIN_TIMEOUT, MAX_TIMEOUT = 30, 3600
 # ---------------------------------------------------------------------------
 
 
+def changes_path(body):
+    """True when `body` would pick a different slicer program than the one now set (the same path sent again changes nothing)."""
+    if "slicer_path" not in body:
+        return False
+    return str(body.get("slicer_path") or "").strip().strip('"') != get_settings()["slicer_path"]
+
+
 def save_settings(body):
     s = get_settings()
     if "slicer_path" in body:

@@ -10,6 +10,13 @@ the app's version history (Settings → Version & updates, from
 From 0.9.0 on, every merge to `main` publishes a release: a merge that does not
 raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`).
 
+**12 December 2026, only this computer picks the program that slices, and the security scan's 97 low findings are read.** Two changes.
+
+- **A phone can no longer point the slicer at a different program.** With "any device on my network", any device that could open the dashboard could set the slicer program's path to a file on the computer whose name contained "orca", and the next slice ran it. Choosing a different program now works on the computer that runs Deja Vu1 only, and another device is told so in words. Sending the path that is already set still works, so a settings form saved from a phone is not refused.
+- **Every low finding of the static scan was read in its file.** `docs/security.md` lists the seven kinds (45 swallowed errors, 32 program launches and their imports, 8 random generators, 7 false password alarms, 5 XML imports) and what each is for. One was a real gap and is fixed (above). One is written down, not fixed: Forget all keys does not say when the macOS Keychain or the Linux keyring refused to remove a key, because the exit codes of those two programs for "nothing to delete" were not checked on a real Mac or a Linux desktop.
+
+Checked with `tests/test_security.py` (an unpaired device is refused, this computer is not, the same path sent again is accepted) and the Bandit scan itself; nothing ran on Windows, macOS or a second real device.
+
 **12 December 2026, the Head care, Calibrate and Bed mesh sheets in all four languages, and the Digital twin sheet on a phone.** Three changes.
 
 - **Care, Calibrate and Bed mesh read in Spanish, German, French and Simplified Chinese.** The care steps and their schedules, the calibration buttons and what the printer answered, and every note about a bed mesh (its tilt, curve and twist, how it differs from the mesh before it, the one next step and where each guide comes from) were English in every language. 137 more texts are translated, 8,308 in each language, and the check that every text is translated, refused or stale finds none in any of the four.
