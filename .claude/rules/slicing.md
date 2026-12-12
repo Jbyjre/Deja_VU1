@@ -135,6 +135,11 @@ Preview parts, `frontend/slicer*.js`; "The Slicer" below). The first Files › S
   (`tool_setup.MATERIALS`; `slicer_profiles.prepare` refuses a preset whose `filament_type` differs from the head's saved material), one row per short name, Snapmaker's first, with `stock: true` on the one
   `stock_rank` would choose for each material. `POST /api/slicer/working` takes `filament_presets` (four names, short or full, or null) and the browser keeps them in `state.preset.filaments`
   (names, not ids: ids follow the engine's folder). A head change bumps `w.headsVersion`, and a `refresh()` that started before it leaves the heads alone (an older read must not undo it).
+- Colour per object (`SL.colours` at the end of `slicer-filament.js`): an object's `colour` (hex or null, from its painted
+  colours or the inspector's picker) is matched to a head by OKLab distance with the server's bands (`colour_map.py`, close 0.08,
+  far 0.18). A head's colour comes from the colour checker's reading, then the printer's loaded filament, then the Slicer's own
+  head when it was set (the grey placeholder `#9aa3ae` counts as unknown). `PlateModel.setTools` moves many objects in one undo
+  step. `tests/test_slicer_colours.py` runs `tests/slicer_colours_check.js` in Node.
   `printerDiff()` words where a head differs from the printer's own toolhead reading. Nothing here writes to the printer.
   Per-head numbers: `slicer_profiles.FILAMENT_NUMBERS` (13 keys, with pressure advance and retraction length, ranges served as `filament_limits`; the U1's bed temperature is `textured_plate_temp`, because its machine preset's `default_bed_type` is the
   textured plate) go in `material_options`, one dict per head, and each filament row carries the engine's own values as `own`. The browser keeps them in `state.preset.tune` and clears a head's numbers when its material or
