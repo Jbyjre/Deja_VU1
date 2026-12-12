@@ -159,4 +159,116 @@
   const repaint = () => { if (shown >= 0) paint(); };
 
   SL.filament = { open, close, COLOURS, MATERIALS, current, repaint };
+
+  /* ---- a head per object, by colour (COLOUR.1) ------------------------------------------------------------------------------------
+   * An object can carry the colour it should be: set in its panel, or read from the model's own painted colours (the colour covering the most
+   * of it). Each head's colour comes from the best source there is: the colour checker's fresh reading, then what the printer reports is
+   * loaded, then the filament set for that head here. The closest head wins by OKLab distance, the same measure and the same bands the
+   * server's colour plan uses (0.08 and under looks the same, over 0.18 clearly different). Nothing is sent to the printer. */
+  const CLOSE = 0.08, FAR = 0.18;
+  const measured = { at: 0, heads: {}, asking: null };
+  function oklab(hex) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''));
+    if (!m) return null;
+    const lin = c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    const [r, g, b] = [0, 2, 4].map(i => lin(parseInt(m[1].slice(i, i + 2), 16) / 255));
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const mm = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const ss = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    return [0.2104542553 * l + 0.793617785 * mm - 0.0040720468 * ss, 1.9779984951 * l - 2.428592205 * mm + 0.4505937099 * ss,
+      0.0259040371 * l + 0.7827717662 * mm - 0.808675766 * ss];
+  }
+  function distance(a, b) {
+    const x = oklab(a), y = oklab(b);
+    return x && y ? Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) : Infinity;
+  }
+  /* the colour covering the most of a model with painted colours (per-corner colours from a 3MF), or null */
+  function paintedColour(mesh) {
+    if (!mesh || !mesh.colours) return null;
+    if (mesh._dominant !== undefined) return mesh._dominant;
+    const col = mesh.colours, bins = new Map();
+    for (let t = 0; t + 8 < col.length; t += 9) {
+      const r = (col[t] + col[t + 3] + col[t + 6]) / 3, g = (col[t + 1] + col[t + 4] + col[t + 7]) / 3, b = (col[t + 2] + col[t + 5] + col[t + 8]) / 3;
+      const key = (Math.round(r * 15) << 8) | (Math.round(g * 15) << 4) | Math.round(b * 15);
+      const bin = bins.get(key) || bins.set(key, [0, 0, 0, 0]).get(key);
+      bin[0] += r; bin[1] += g; bin[2] += b; bin[3]++;
+    }
+    let best = null;
+    for (const bin of bins.values()) if (!best || bin[3] > best[3]) best = bin;
+    const hex = best ? '#' + [0, 1, 2].map(k => Math.round(Math.min(1, Math.max(0, best[k] / best[3])) * 255).toString(16).padStart(2, '0')).join('') : null;
+    Object.defineProperty(mesh, '_dominant', { value: hex, enumerable: false, configurable: true });
+    return hex;
+  }
+  /* the colour an object should be, and where that came from: 'set' (its panel) or 'painted' (the model's own colours) */
+  function wantedColour(o) {
+    if (o && HEX.test(o.colour || '')) return { hex: o.colour.toLowerCase(), from: 'set' };
+    const painted = o && o.keepColour !== false ? paintedColour(o.mesh) : null;
+    return painted ? { hex: painted, from: 'painted' } : null;
+  }
+  /* The colour checker's fresh readings, asked for at most every 20 seconds (a module that is off answers 403 and is simply not used). */
+  function askMeasured(then) {
+    if (demoOn || Date.now() - measured.at < 20000) return;
+    if (measured.asking) return;
+    measured.asking = getJSON(api('/api/colorcheck')).then(data => {
+      const heads = {};
+      for (const s of (data && data.sensors) || []) {
+        if (s && s.status === 'reading' && HEX.test(s.detected_hex || '') && /^T[0-3]$/.test(s.toolhead || '')) heads[s.toolhead] = s.detected_hex.toLowerCase();
+      }
+      measured.heads = heads;
+    }).catch(() => { measured.heads = {}; }).finally(() => { measured.at = Date.now(); measured.asking = null; if (then) then(); });
+  }
+  /* what each head holds, from the best source there is */
+  function headColours() {
+    const live = (state.printer && state.printer.toolheads) || {};
+    return [0, 1, 2, 3].map(i => {
+      const t = 'T' + i, head = live[t] || {}, set = state.heads[i] || {};
+      if (measured.heads[t]) return { head: i, hex: measured.heads[t], source: 'sensor', material: set.material || '' };
+      if (head.filament_loaded !== false && HEX.test(head.filament_color_hex || '')) {
+        return { head: i, hex: head.filament_color_hex.toLowerCase(), source: 'printer', material: head.filament_material || set.material || '' };
+      }
+      // '#9aa3ae' is the Heads block's grey for "no colour known" (slicer-settings.js), never a spool's colour
+      const known = HEX.test(set.hex || '') && (set.saved || set.hex.toLowerCase() !== '#9aa3ae');
+      return known ? { head: i, hex: set.hex.toLowerCase(), source: 'slicer', material: set.material || '' } : { head: i, hex: null, source: null, material: '' };
+    });
+  }
+  /* the closest head for a colour: { head, hex, source, distance, level } or null when no head has a known colour */
+  function bestHead(hex, heads = headColours()) {
+    let best = null;
+    for (const h of heads) {
+      if (!h.hex) continue;
+      const d = distance(hex, h.hex);
+      if (!best || d < best.distance) best = { ...h, distance: d };
+    }
+    if (!best || !Number.isFinite(best.distance)) return null;
+    best.level = best.distance <= CLOSE ? 'close' : best.distance <= FAR ? 'near' : 'far';
+    return best;
+  }
+  const SOURCE_WORDS = { sensor: () => I18n.t('measured by the colour checker'), printer: () => I18n.t('as the printer reports it'),
+    slicer: () => I18n.t('the filament set for this head here') };
+  const nameOf = hex => (typeof colourWords === 'function' ? colourWords(hex) : hex);
+  /* one whole sentence for a match */
+  function matchWords(match) {
+    if (!match) return I18n.t('No head has a known colour yet. Load spools on the printer, or choose each head\'s filament in the Heads block.');
+    const v = { head: match.head, colour: nameOf(match.hex), source: SOURCE_WORDS[match.source]() };
+    if (match.level === 'close') return I18n.t('T{head} is the closest match ({colour}, {source}). It will look the same.', v);
+    if (match.level === 'near') return I18n.t('T{head} is the closest match ({colour}, {source}). It is a different shade of the same colour.', v);
+    return I18n.t('No loaded spool is near this colour. The closest is T{head} ({colour}, {source}), and it will look clearly different.', v);
+  }
+  /* Gives every object on the plate that has a colour the closest head, in one step that Undo takes back. Returns what it did. */
+  function matchAll(model) {
+    const heads = headColours(), rows = model.onPlate(), moves = [], far = [];
+    let withColour = 0;
+    for (const o of rows) {
+      const want = wantedColour(o);
+      if (!want) continue;
+      withColour++;
+      const best = bestHead(want.hex, heads);
+      if (!best) continue;
+      if (best.level === 'far') far.push(o.name);
+      if (best.head !== o.tool) moves.push([o.id, best.head]);
+    }
+    if (moves.length) model.setTools(moves);
+    return { objects: rows.length, withColour, moved: moves.length, far, known: heads.some(h => h.hex) };
+  }
+  SL.colours = { CLOSE, FAR, distance, paintedColour, wantedColour, headColours, bestHead, matchWords, matchAll, askMeasured };
 })();

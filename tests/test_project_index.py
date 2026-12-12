@@ -107,6 +107,25 @@ class TestWhatAFileSaysAboutItself(Fixture):
         self.assertEqual(d["sliced"], {"hours": 2.0, "grams": 20.0})
         self.assertIsNone(project_index.read_details(sample_files.bambu_style_project())["sliced"])
 
+    def test_the_library_reads_a_sliced_projects_time_and_weight_too(self):
+        # the queue, the desk and the cost read estimated_hours and filament_grams from the library summary (MODELS.3)
+        sliced = with_part(sample_files.bambu_style_project(), "Metadata/slice_info.config", SLICE_INFO)
+        file_library.save("sliced-project.3mf", sliced)
+        summary = file_library.describe("sliced-project.3mf")["summary"]
+        self.assertEqual(summary["sliced"], {"hours": 2.0, "grams": 20.0})
+        self.assertEqual((summary["estimated_hours"], summary["filament_grams"], summary["estimate_from"]), (2.0, 20.0, "project"))
+        file_library.save("plain-project.3mf", sample_files.bambu_style_project())
+        plain = file_library.describe("plain-project.3mf")["summary"]
+        self.assertIsNone(plain["sliced"])
+        self.assertNotIn("estimated_hours", plain)
+        # a summary written before this was read once more, then kept
+        index = file_library._load_index()
+        index["sliced-project.3mf"]["summary"].pop("sliced")
+        file_library._save_index(index)
+        self.assertEqual(file_library.describe("sliced-project.3mf")["summary"]["sliced"], {"hours": 2.0, "grams": 20.0})
+        file_library.delete("sliced-project.3mf")
+        file_library.delete("plain-project.3mf")
+
     def test_a_slice_info_with_a_doctype_or_rubbish_numbers_gives_no_figures(self):
         bomb = b'<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a "aaaa">]><config><plate>' \
                b'<metadata key="prediction" value="9"/></plate></config>'

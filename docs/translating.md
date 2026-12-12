@@ -375,6 +375,25 @@ Still English on a translated page, not fixed: state words that the printer or t
 times such as "4:34 AM" (the browser's own 12-hour form, also the dates in the kept list), file names, and the version history's release notes (English by design). Not checked: a native
 speaker's reading in any of the four, a phone, a real printer, Chinese on Windows.
 
+**State words, clock times and the new screens, 12 December 2026 (third round).**
+
+- **State words.** A head's state as the printer sends it (docked, active, parked, empty) and the calibration and queue
+  states (done, failed, skipped, waiting) go through the catalogue (`headStatusWord` in `telemetry.js`, the state
+  table in `calibrate-care.js`). The Kept meshes count is one text, "{kept} of {max} kept", and the maintenance
+  run's progress is "{percent}% · about {minutes} min".
+- **Clock times.** `I18n.dateLanguage()` took an empty list of locales as a choice and handed the browser's own
+  English form back; an empty list now means the page's language, so "4:34 AM" reads "16:34" in French and German.
+- **New texts:** 50 in each of Spanish, German, French and Simplified Chinese (the status colours and room colour
+  choices, the spool accent's notes, the Slicer's colour matching sentences, the state words), 8,356 in all.
+  Two Slicer labels that the scanner read as numbered pieces ("Remove {15}", "Printed by head T{0}") are whole
+  texts with named slots now. `python3 tools/i18n.py check`: 8,356 good, 0 refused, 0 stale, for all four.
+- **Checked:** `node tools/i18n-check.js --show 300`: 0 script errors and 0 screens built differently; 3,692 visible
+  texts, 2,687 from the catalogue (72.8 per cent) and 569 different texts still English (was 578).
+
+Still English on a translated page, not fixed: "mid-print", "T0 on", "All 5", file names and the release notes, and the
+35 catalogue texts with two slots side by side (none opened). Not checked: a native speaker's reading, a phone, a real
+printer, Chinese on Windows.
+
 **The twin sheet at 390 px.** With demo data the audit reported the twin's pick buttons (T0 to T3, Bed, Chamber)
 cut off by the sheet in French, Spanish and German (`printer / sheet twin@390`). The cause was not the words: on a
 phone every sheet kept an empty side panel of 240 px (`.cp-side`) even with nothing in it, so the Digital twin

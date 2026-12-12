@@ -46,7 +46,7 @@
         <div class="sl-blk" id="sl-blk-heads"></div>
         <div class="sl-blk" id="sl-blk-process"></div>
         <div class="sl-blk sl-blk-objects" id="sl-blk-objects">
-          <div class="sl-bh"><span class="sl-bt">Objects</span><span class="sl-bs" id="sl-obj-count"></span></div>
+          <div class="sl-bh"><span class="sl-bt">Objects</span><span class="sl-bs" id="sl-obj-count"></span><button type="button" class="sl-mbtn" id="sl-match" hidden data-tip="Give each object with a colour the head whose spool is closest to it">${ic('heads')}Match colours</button></div>
           <ul class="sl-objs" id="sl-objs" aria-label="Objects on this plate"></ul>
         </div>
       </aside>
@@ -284,18 +284,21 @@
   function renderObjects() {
     const m = P(), list = q('#sl-objs'), rows = m.objects.filter(o => o.plate === m.current);
     q('#sl-obj-count').textContent = rows.length ? `Plate ${m.current + 1} · ${rows.length}` : '';
+    const match = q('#sl-match');
+    if (match) match.hidden = !(SL.colours && rows.some(o => SL.colours.wantedColour(o)));
     if (!rows.length) { list.innerHTML = '<li class="sl-obj-empty">Nothing on this plate yet.</li>'; return; }
     list.innerHTML = rows.map(o => {
-      const b = M.boundsOf(o), sel = m.selected.has(o.id), c = state.heads[o.tool] ? state.heads[o.tool].hex : '#888888';
+      const b = M.boundsOf(o), sel = m.selected.has(o.id), c = state.heads[o.tool] ? state.heads[o.tool].hex : '#888888', want = SL.colours ? SL.colours.wantedColour(o) : null;
       return `<li class="sl-obj${sel ? ' is-sel' : ''}${o.aside ? ' is-aside' : ''}${o.hidden ? ' is-hidden' : ''}" data-id="${o.id}">
         <button type="button" class="sl-ov" data-act="hide" aria-label="${o.hidden ? 'Show' : 'Hide'} ${esc(o.name)}">${ic(o.hidden ? 'eyeoff' : 'eye')}</button>
         <button type="button" class="sl-on" data-act="select" aria-label="Select ${esc(o.name)}" aria-pressed="${sel}"><span class="sl-name">${esc(o.name)}</span><span class="sl-dim">${b.size.map(v => fmt(v, 0)).join(' × ')} mm</span></button>
-        <span class="sl-head" style="--c:${esc(c)}" title="Printed by head T${o.tool}">T${o.tool}</span>
-        <button type="button" class="sl-ox" data-act="remove" aria-label="Remove ${esc(o.name)}">${ic('x')}</button></li>`;
+        <span class="sl-head" style="--c:${esc(c)}" title="${want ? esc(I18n.t('Printed by head T{head}. It should be {colour}.', { head: o.tool, colour: colourName(want.hex) })) : esc(I18n.t('Printed by head T{head}', { head: o.tool }))}">${want ? `<i class="sl-want" style="--w:${esc(want.hex)}" aria-hidden="true"></i>` : ''}T${o.tool}</span>
+        <button type="button" class="sl-ox" data-act="remove" aria-label="${esc(I18n.t('Remove {name}', { name: o.name }))}">${ic('x')}</button></li>`;
     }).join('');
   }
 
   function bindObjects() {
+    on(q('#sl-match'), 'click', () => { if (SL.colours) { SL.colours.askMeasured(); matchColours(); } });
     on(q('#sl-objs'), 'click', e => {
       const li = e.target.closest('.sl-obj'), b = e.target.closest('[data-act]');
       if (!li || !b) return;
@@ -335,8 +338,10 @@
       if (ids.length > 1) {
         box.innerHTML = `<div class="sl-ih"><b>${ids.length} objects selected</b></div>
           <div class="sl-ia"><button type="button" class="sl-btn" id="sl-i-arr">${ic('arrange')}Arrange them</button><button type="button" class="sl-btn" id="sl-i-dup">${ic('copy')}Duplicate</button><button type="button" class="sl-btn" id="sl-i-del">${ic('trash')}Remove</button></div>
-          <div class="sl-heads" role="group" aria-label="Head for all of them">${headChips(null)}</div>`;
+          <div class="sl-heads" role="group" aria-label="Head for all of them">${headChips(null)}</div>
+          ${ids.some(i => SL.colours && SL.colours.wantedColour(m.get(i))) ? '<div class="sl-ia"><button type="button" class="sl-btn" id="sl-i-matchsel">Match these to their colours</button></div>' : ''}`;
         on(q('#sl-i-arr'), 'click', () => SL.arrange());
+        if (q('#sl-i-matchsel')) on(q('#sl-i-matchsel'), 'click', () => matchColours(ids));
         on(q('#sl-i-dup'), 'click', () => m.duplicate(ids, 1));
         on(q('#sl-i-del'), 'click', () => m.remove(ids));
         bindHeadChips(ids);
@@ -356,6 +361,7 @@
         <div class="sl-irow"><b>Scale <i>%</i></b>${FIELD('pct', '')}<button type="button" class="sl-lock" id="sl-i-lock" aria-pressed="${state.lock !== false}" aria-label="Keep the proportions" data-tip="Keep the proportions">${ic(state.lock === false ? 'unlock' : 'lock')}</button><span class="sl-irest"></span></div>
       </div>
       <div class="sl-heads" role="group" aria-label="Head that prints it">${headChips(o.tool)}</div>
+      ${colourRow(o)}
       <div class="sl-iset"><b>This object only</b><div class="sl-iset3">
         <label class="sl-lf"><span>Walls</span><input type="number" min="1" max="20" id="sl-i-walls" placeholder="preset" aria-label="Walls" value="${set.wall_loops ?? ''}"></label>
         <label class="sl-lf"><span>Infill %</span><input type="number" min="0" max="100" id="sl-i-infill" placeholder="preset" aria-label="Infill" value="${set.sparse_infill_density !== undefined ? parseFloat(set.sparse_infill_density) : ''}"></label>
@@ -372,6 +378,45 @@
     bindInspector(o);
     fillInspectorNumbers();
     setInsets();
+  }
+
+  /* ---- the colour an object should be, and the head that fits it (COLOUR.1) ---- */
+  const colourName = hex => (typeof colourWords === 'function' ? colourWords(hex) : hex);
+  function colourRow(o) {
+    if (!SL.colours) return '';
+    const want = SL.colours.wantedColour(o);
+    const best = want ? SL.colours.bestHead(want.hex) : null;
+    const from = want && want.from === 'painted' ? '<small>From the model\'s own painted colours.</small>' : '';
+    const say = want ? esc(SL.colours.matchWords(best)) : 'Set the colour this object should be, and Deja Vu1 finds the head whose spool fits it best.';
+    const use = best && best.head !== o.tool ? `<button type="button" class="sl-btn" id="sl-i-colour-use" data-head="${best.head}">${esc(I18n.t('Print it with T{head}', { head: best.head }))}</button>` : '';
+    return `<div class="sl-icol" data-level="${best ? best.level : ''}">
+        <label class="sl-lf sl-icol-pick"><span>Colour it should be</span><input type="color" id="sl-i-colour" value="${esc(want ? want.hex : '#888888')}" aria-label="Colour it should be"></label>
+        ${o.colour ? '<button type="button" class="sl-btn sl-mini" id="sl-i-colour-clear">Clear</button>' : ''}
+        <p class="sl-icol-say" id="sl-i-colour-say" role="status">${say} ${from}</p>${use}</div>`;
+  }
+  function bindColourRow(o) {
+    const pick = q('#sl-i-colour');
+    if (!pick) return;
+    on(pick, 'change', () => P().setColour([o.id], pick.value));
+    const clear = q('#sl-i-colour-clear');
+    if (clear) on(clear, 'click', () => P().setColour([o.id], null));
+    const use = q('#sl-i-colour-use');
+    if (use) on(use, 'click', () => P().setTool([o.id], Number(use.dataset.head)));
+    // a fresh colour checker reading may change the answer: ask once, then draw the panel again if it is still this object's
+    SL.colours.askMeasured(() => { if (q('#sl-insp').dataset.obj === String(o.id)) renderInspector(); });
+  }
+  /* Match colours: every object with a colour (or the chosen ones) to its closest head, one Undo for all of it, and a sentence on what happened. */
+  function matchColours(ids) {
+    const m = P();
+    const scope = ids ? { onPlate: () => ids.map(i => m.get(i)).filter(Boolean), setTools: pairs => m.setTools(pairs) } : m;
+    const r = SL.colours.matchAll(scope);
+    if (!r.known) return say(SL.colours.matchWords(null), 'warn');
+    let text = r.moved === 0 ? I18n.t('Every object with a colour already prints on its closest head.')
+      : r.moved === 1 ? I18n.t('1 object moved to the head whose spool is closest to its colour. Undo takes it back.')
+        : I18n.t('{n} objects moved to the heads whose spools are closest to their colours. Undo takes it back.', { n: r.moved });
+    if (r.far.length === 1) text += ' ' + I18n.t('{name} has no loaded spool near its colour, so it will look clearly different.', { name: r.far[0] });
+    else if (r.far.length > 1) text += ' ' + I18n.t('{n} objects have no loaded spool near their colour, so they will look clearly different.', { n: r.far.length });
+    say(text, r.far.length ? 'warn' : 'ok');
   }
 
   function headChips(current) {
@@ -425,6 +470,7 @@
     });
     for (const n of ['rx', 'ry', 'rz']) q('#sl-i-' + n).value = '0';
     bindHeadChips([id]);
+    bindColourRow(o);
     on(q('#sl-i-walls'), 'change', e => m.setSetting(id, 'wall_loops', e.target.value === '' ? '' : clamp(parseInt(e.target.value, 10) || 1, 1, 20)));
     on(q('#sl-i-infill'), 'change', e => m.setSetting(id, 'sparse_infill_density', e.target.value === '' ? '' : clamp(parseFloat(e.target.value) || 0, 0, 100)));
     on(q('#sl-i-support'), 'change', e => m.setSetting(id, 'enable_support', e.target.value === '' ? '' : e.target.value === '1'));
@@ -750,7 +796,7 @@
   function writeNow() {
     const m = P();
     if (!m) return;
-    const rows = m.objects.filter(o => o.sourceName && !o.local && (!o.edited || o.srcKey)).map(o => ({ source: o.sourceName, name: o.name, file: o.file, transform: o.transform, tool: o.tool, settings: o.settings, plate: o.plate, hidden: o.hidden, aside: o.aside }));
+    const rows = m.objects.filter(o => o.sourceName && !o.local && (!o.edited || o.srcKey)).map(o => ({ source: o.sourceName, name: o.name, file: o.file, transform: o.transform, tool: o.tool, settings: o.settings, plate: o.plate, hidden: o.hidden, aside: o.aside, colour: o.colour || null }));
     try { store.set(PKEY, JSON.stringify({ v: 1, plates: m.plates, current: m.current, rows })); } catch (_) { /* no storage */ }
   }
   function saveProject() {
@@ -775,7 +821,7 @@
         const mesh = await DV3D.parseModel(await res.arrayBuffer(), r.file || r.source);
         if (!Array.isArray(r.transform) || r.transform.length !== 12) { lost++; continue; }
         m.current = Math.max(0, Math.min(m.plates - 1, r.plate | 0));
-        const o = m.add({ name: r.file || r.source, label: r.name, mesh, sourceName: r.source, transform: r.transform, tool: r.tool, settings: r.settings || {} }, { checkpoint: false });
+        const o = m.add({ name: r.file || r.source, label: r.name, mesh, sourceName: r.source, transform: r.transform, tool: r.tool, settings: r.settings || {}, colour: r.colour }, { checkpoint: false });
         o.hidden = !!r.hidden; o.aside = !!r.aside; back++;
       } catch (_) { lost++; }
     }
