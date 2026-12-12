@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.80",
+      "date": "2026-12-12",
+      "name": "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>",
+      "published": true,
+      "summary": "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>.",
+      "changes": [
+        "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.79",
       "date": "2026-12-12",
       "name": "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>",
