@@ -196,7 +196,7 @@ class CalibrationFlow(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "new reading"):
             color_check.calibrate("T0", "white")
         self.send(counts(1), flags=["saturated"])
-        with self.assertRaisesRegex(ValueError, "saturated"):
+        with self.assertRaisesRegex(ValueError, "more light reached the sensor than it can count"):
             color_check.calibrate("T0", "white")
         self.assertEqual(self.head()["calibration"]["state"], "none")
 

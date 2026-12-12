@@ -241,7 +241,7 @@ the page could not run).
 - **Tests:** `python3 -m unittest tests.test_i18n` adds German: every text present, the picker name,
   the screen names, every piece once, well-formed choice slots, and the "du" form throughout.
 
-Not checked yet, and the first things to run on a computer with a browser:
+Not checked then, and run on 12 December (see below):
 `node tools/i18n-check.js` (it now has a plural scenario), `node tools/text-audit.js --lang de --widths
 1366,390`, `node tools/setup-walk.js`, and a walk through the screens in German. Not checked either: a
 native speaker's reading, a phone, a real printer with the app in German. English that stays in German
@@ -287,11 +287,48 @@ page did not run).
   你, French spacing, Chinese punctuation, the font stack with nothing downloaded), one check on glued
   pieces in every language and three that run the page's lookup in Node.
 
-Not checked yet, and the first things to run on a computer with a browser: `node tools/i18n-check.js`
+Not checked then, and run for the French and Chinese texts on 12 December (see below): `node tools/i18n-check.js`
 (it has a new side-by-side scenario), `node tools/text-audit.js --lang fr --widths 1366,390` and the
 same with `--lang zh-CN`, `node tools/setup-walk.js`, and a walk through the screens in each language
 (on Windows for the Chinese font, too). Not checked either: a native speaker's reading, a phone, a real
 printer. English that stays is the same as in German.
+
+**All four languages in a browser, 12 December 2026** (Chromium on Linux, demo data). The checks the three
+translation rounds above could not run were run together on the merged code.
+
+- **The translation:** 8,067 of 8,067 texts in each of Spanish, German, French and Simplified Chinese.
+  `python3 tools/i18n.py check`: 8,067 good, 0 refused, 0 stale, for all four. The 99 texts of the colour
+  checker's readings and the Send to phone window, and the 12 of the white and dark reference refusals,
+  were translated in this round.
+- **Every screen:** `node tools/i18n-check.js` opens all 19 screens and every part of them in English and in
+  the pseudo language: 0 script errors and 0 screens built differently. 3,668 visible texts were seen; 2,614
+  came from the catalogue and 586 stayed English (names, figures, units, release notes). The loader's own
+  scenarios (`--runtime`): 32 ok, 0 failed.
+- **Fit:** `node tools/text-audit.js --lang <code> --widths 1366,390` for French, Simplified Chinese,
+  German and Spanish: 100 screens each, 0 findings. The first Spanish run found the Farm desk's "Cabezal"
+  heading broken into three lines at 390 px; the heading no longer breaks.
+- **Setup:** `node tools/setup-walk.js` has 54 checks. It never opened the setup header in another language, and
+  the audit above skips setup, so neither saw that the strip of nine step names ran over the title and the
+  Skip button in French, German, Spanish and the pseudo language at 1366 px (and in English at 1280 px). The
+  strip now measures itself and shows only the numbers and the current step's name when the names do not fit
+  (`fitSteps` in `launchpad.js`). The walk measures the header in six languages at 1366, 1280, 1024 and 390 px,
+  on step 1 and step 8, and fails on the old code in 9 cases.
+- **A fix found by that run:** a plural chosen by count ("{1|=Tor|s=Tore}") swallowed the space after it, so
+  German showed "3 Tore· best run of 5". The loader now leaves a space next to the following piece alone
+  (`test_the_space_before_the_next_piece_stays_after_a_chosen_word`, German, French and Chinese).
+- **Words that were stuck in English or had the wrong sense:** the five sentences of the print check ("Filament
+  colour mismatch detected before this print starts", "2 maintenance tasks overdue: ...", "Dock error on T1") came
+  from a server file the scan did not read. The "Match" and "Mismatch" chips of the Right colour loaded? card
+  showed the raw English word. In the Files colours panel a colour that was near the file's showed "Close", which
+  every language translated as the verb ("Fermer", "Schließen", "Cerrar", "关闭"); it now says "Close call".
+- **Sentences, not pieces:** the colour names ("dark red", "light grey") and the three sentences that say
+  whether the printer's report matches the checker's reading were built from English pieces in the page.
+  Each is now a whole text, so every language translates them.
+
+Still English in a translated page, on purpose or not yet fixed: the jog buttons' spoken labels
+("Move Y plus, away from the bed") in German, Spanish and Chinese, and the two short pieces the code adds to a
+finished sentence ("since 10:32", " · best run of 5"). Not checked: a native speaker's reading in any of the
+four, a phone, a real printer, Chinese on Windows.
 
 **22 November 2026**, before a real language existed: the pseudo language and a two-text German
 stand-in. 25 loader scenarios (English fetches nothing, text added later and changed in place is
