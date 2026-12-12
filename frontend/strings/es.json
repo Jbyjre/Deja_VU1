@@ -1101,6 +1101,9 @@
  "4319424a27": "Pulsa «Configurar el comprobador de color» para asignarle un cabezal.",
  "3ac3049270": "No hay ningún sensor de color configurado",
  "27ed1c24ac": "Pulsa «Configurar el comprobador de color». Te guía por las piezas, el Wi-Fi y la primera lectura.",
+ "0335207f5e": "Coincide",
+ "db03c32580": "Casi igual",
+ "831b3fbf3a": "Color equivocado",
  "8f9ba64eeb": "Cabezal {0}",
  "e841c82d49": "Cabezal",
  "17da483148": "esperado {4}",
@@ -6432,8 +6435,6 @@
  "8ce39daf27": "La salud se mantiene por debajo de «regular» mientras esta impresión no pueda empezar",
  "2ffad924a3": "· {0} cargado, el archivo necesita {1}",
  "f91314d01b": "Material equivocado",
- "0335207f5e": "Coincide",
- "831b3fbf3a": "Color equivocado",
  "4509661945": "No cargado",
  "bd29e60cbd": "Ese cabezal no existe",
  "40ff9ee77e": "Sin color en el archivo",
@@ -8059,5 +8060,10 @@
  "3e55bdb496": "{0}: el archivo se laminó para una boquilla de {1} mm y {2} tiene montada una de {3} mm",
  "36729a943c": "Tamaños de boquilla sin comprobar para",
  "eb7b9db4a1": "La cuadrícula compartida (",
- "e7160da816": "{0} mm) es inferior al mínimo de"
+ "e7160da816": "{0} mm) es inferior al mínimo de",
+ "0099374463": "Error del dock en {0}",
+ "0be4036ebe": "Se detectó un color de filamento incorrecto antes de empezar esta impresión",
+ "cf1b38582c": "{0} tarea de mantenimiento atrasada: {1}",
+ "a43ef780ae": "{0} tareas de mantenimiento atrasadas: {1}",
+ "e6cc5f7df8": "El color del filamento está al límite: merece una mirada"
 }

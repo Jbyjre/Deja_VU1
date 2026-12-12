@@ -407,7 +407,7 @@ async function loadColorCheck() {
     <div class="crow">
       <div class="crow-top">
         <span class="crow-head">Toolhead ${esc(check.toolhead)}</span>
-        <span class="verdict ${check.verdict}">${esc(check.verdict)}</span>
+        <span class="verdict ${check.verdict}">${esc({ match: 'Match', close: 'Close call', mismatch: 'Wrong colour' }[check.verdict] || check.verdict)}</span>
       </div>
       <div class="swatches">
         <div class="sw"><span class="chip" style="background:${esc(check.expected_hex)}"></span> expected ${esc(check.expected_color_name)}</div>

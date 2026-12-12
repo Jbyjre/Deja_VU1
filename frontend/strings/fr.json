@@ -1101,6 +1101,9 @@
  "4319424a27": "Appuie sur « Configurer le vérificateur de couleur » pour lui attribuer une tête.",
  "3ac3049270": "Aucun capteur de couleur configuré",
  "27ed1c24ac": "Appuie sur « Configurer le vérificateur de couleur ». Il te guide à travers les pièces, le Wi-Fi et la première mesure.",
+ "0335207f5e": "Correspond",
+ "db03c32580": "Proche",
+ "831b3fbf3a": "Mauvaise couleur",
  "8f9ba64eeb": "Tête {0}",
  "e841c82d49": "Tête",
  "17da483148": "attendu {4}",
@@ -6432,8 +6435,6 @@
  "8ce39daf27": "L'état reste sous « moyen » tant que cette impression ne peut pas démarrer",
  "2ffad924a3": "· {0} chargé, le fichier demande {1}",
  "f91314d01b": "Mauvais matériau",
- "0335207f5e": "Correspond",
- "831b3fbf3a": "Mauvaise couleur",
  "4509661945": "Non chargé",
  "bd29e60cbd": "Cette tête n'existe pas",
  "40ff9ee77e": "Pas de couleur dans le fichier",
@@ -8059,5 +8060,10 @@
  "3e55bdb496": "{0} : le fichier a été découpé pour une buse de {1} mm, et {2} porte une buse de {3} mm",
  "36729a943c": "Tailles de buse non vérifiées pour",
  "eb7b9db4a1": "La grille commune (",
- "e7160da816": "{0} mm) est inférieure au minimum de"
+ "e7160da816": "{0} mm) est inférieure au minimum de",
+ "0099374463": "Erreur du dock sur {0}",
+ "0be4036ebe": "Couleur du filament incorrecte détectée avant le début de cette impression",
+ "cf1b38582c": "{0} tâche d'entretien en retard : {1}",
+ "a43ef780ae": "{0} tâches d'entretien en retard : {1}",
+ "e6cc5f7df8": "La couleur du filament est incertaine : jette un coup d'œil"
 }

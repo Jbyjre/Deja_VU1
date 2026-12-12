@@ -38,7 +38,7 @@ BACKEND_FILES = (
     "insights.py", "sandbox.py", "slice_diagnosis.py", "slicer_bridge.py", "slicer_bridge_part1.py", "project_plates.py",
     "engine_installer.py", "engine_support.py", "filament_inventory.py", "tool_setup.py", "notifications.py", "automations.py",
     "app_updates.py", "printer_extras.py", "timelapse.py", "pairing.py", "remote.py", "backup.py", "cost_calculator.py", "logbook.py",
-    "spoolman_bridge.py", "print_queue.py", "fleet.py", "discovery.py", "layer_planner.py",
+    "spoolman_bridge.py", "print_queue.py", "fleet.py", "discovery.py", "layer_planner.py", "sanity_check.py",
 )
 BACKEND = os.path.join(ROOT, "backend")
 

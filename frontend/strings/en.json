@@ -1101,6 +1101,9 @@
  "4319424a27": "Press Set up the colour checker to give it a head.",
  "3ac3049270": "No colour sensor set up",
  "27ed1c24ac": "Press Set up the colour checker. It walks you through the parts, the Wi-Fi and the first reading.",
+ "0335207f5e": "Match",
+ "db03c32580": "Close call",
+ "831b3fbf3a": "Wrong colour",
  "8f9ba64eeb": "Toolhead {0}",
  "e841c82d49": "Toolhead",
  "17da483148": "expected {4}",
@@ -6432,8 +6435,6 @@
  "8ce39daf27": "Health is held below fair while this print can't start",
  "2ffad924a3": "· {0} loaded, the file needs {1}",
  "f91314d01b": "Wrong material",
- "0335207f5e": "Match",
- "831b3fbf3a": "Wrong colour",
  "4509661945": "Not loaded",
  "bd29e60cbd": "No such toolhead",
  "40ff9ee77e": "No colour in file",
@@ -8059,5 +8060,10 @@
  "3e55bdb496": "{0}: the file was sliced for a {1} mm nozzle, and {2} has a {3} mm nozzle fitted",
  "36729a943c": "Nozzle sizes not checked for",
  "eb7b9db4a1": "The shared grid (",
- "e7160da816": "{0} mm) is below the minimum of"
+ "e7160da816": "{0} mm) is below the minimum of",
+ "0099374463": "Dock error on {0}",
+ "0be4036ebe": "Filament colour mismatch detected before this print starts",
+ "cf1b38582c": "{0} maintenance task overdue: {1}",
+ "a43ef780ae": "{0} maintenance tasks overdue: {1}",
+ "e6cc5f7df8": "Filament colour is a close call - worth a glance"
 }
