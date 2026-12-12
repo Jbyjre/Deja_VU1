@@ -264,6 +264,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.20.79 (12 December 2026): Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+- Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
 ## 0.20.78 (12 December 2026): Paint colours and supports onto models in the Slicer, and keep several...
 
 - Paint colours and supports onto models in the Slicer, and keep several plates in one project
