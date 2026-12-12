@@ -586,11 +586,15 @@ def over_heads(filaments, heads=HEADS):
     return {"used": used, "heads": heads, "over": used - heads} if used > heads else None
 
 
-def describe(filaments, plan):
+def describe(filaments, plan, leads=None, handled=()):
     """
     What each head gets: [{"head", "colour", "name", "type", "from": [n...], "merged": [...]}], plus warnings.
     "merged" lists the used filaments that print in the head's colour instead of their own, each with how far
     apart the two colours look ("distance", and "level": close, near or far).
+
+    leads: {head: filament number} whose settings the head takes (COLOUR.6: the colour loaded at the start when a
+    spool is swapped by hand later), else the one painted most. handled: filament numbers that share a head without
+    printing in its colour (swapped in by hand, or on an object a job leaves out), so no merge is reported for them.
     """
     heads, warnings = {}, []
     for f, h in zip(filaments, plan):
@@ -601,9 +605,11 @@ def describe(filaments, plan):
     for h in sorted(heads):
         group = heads[h]
         lead = max(group, key=lambda f: (f.get("used"), f.get("painted", 0), -f["n"]))
+        wanted = (leads or {}).get(h)
+        lead = next((f for f in group if f["n"] == wanted), lead)
         merged = []
         for f in group:
-            if f is lead or not f.get("used"):
+            if f is lead or not f.get("used") or f["n"] in handled:
                 continue
             gap = distance(f.get("colour"), lead.get("colour"))
             merged.append({"n": f["n"], "name": f.get("name"), "colour": f.get("colour"), "distance": round(gap, 3),
@@ -614,7 +620,7 @@ def describe(filaments, plan):
         if len(mats) > 1:
             warnings.append(f"Head {h + 1} gets different materials ({', '.join(mats)}). They need different "
                             "temperatures, so choose another head for one of them")
-        if len(group) > 1:
+        if sum(1 for f in group if f["n"] not in handled) > 1:
             names = ", ".join(f"{f['n']} ({f['name']})" for f in group)
             warnings.append(f"Head {h + 1} prints filaments {names} in one colour: {lead.get('name')}, "
                             "the one painted most")
@@ -627,16 +633,16 @@ def describe(filaments, plan):
 # Writing the mapped project
 # ---------------------------------------------------------------------------
 
-def apply(data, plan=None, loaded=None):
+def apply(data, plan=None, loaded=None, leads=None, handled=()):
     """
     A copy of the project with its filaments on heads 1..K (K at most 4).
     Returns (new_bytes, report). plan: head per filament (0-based, None for
-    unused), or None for the suggestion.
+    unused), or None for the suggestion. leads and handled: see describe.
     """
     info = read(data)
     filaments = info["filaments"]
     plan = suggest(filaments, loaded) if plan is None else check_plan(filaments, plan)
-    heads, warnings = describe(filaments, plan)
+    heads, warnings = describe(filaments, plan, leads, handled)
     # Filament slot k is head k (the U1's heads are fixed places), so a plan
     # using heads 1, 2 and 4 keeps four slots; slot 3 gets a stand-in.
     count = max(h["head"] for h in heads) + 1

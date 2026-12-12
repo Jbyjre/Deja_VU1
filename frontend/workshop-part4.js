@@ -374,6 +374,7 @@ async function openModel(entry, viewer) {
         </div>
         <p class="log-empty fd-ar-note" id="fd-ar-note" hidden></p>
         <div id="fd-colours-host"></div>
+        <div id="fd-split-host"></div>
         <div id="fd-compare-host"></div>
         <div id="fd-convert-report"></div>`}`;
       await modelTools(entry, mesh, viewer, side);
@@ -398,6 +399,7 @@ async function renderColours(entry) {
     files.colourPlan = null;
     const data = await getJSON(api(`/api/colours/plan?name=${enc(entry.name)}`)).catch(() => null);
     if (files.open !== entry || !data || !Array.isArray(data.filaments)) return;
+    if (window.ColourSplit) ColourSplit.show(entry, data, () => files.open === entry);         // more colours than heads, or a copy made for hand swaps (COLOUR.6)
     const fil = data.filaments, used = fil.filter(f => f.used);
     // A single-colour project with nothing to decide gets no panel.
     if (fil.length <= 1 && used.length <= 1) return;
