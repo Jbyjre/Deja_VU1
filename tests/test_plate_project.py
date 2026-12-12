@@ -1,4 +1,5 @@
 import io
+import json
 import os
 import re
 import sys
@@ -307,3 +308,89 @@ class WhatTheEngineIsGiven(unittest.TestCase):
         self.sources['model.3mf'] = flat_project()
         self.assertEqual(project_plates.volume_check(self.plate('model.3mf'), None), [])
         self.assertEqual(project_plates.volume_check(self.plate('model.3mf'), {'printable_area': 'nonsense'}), [])
+
+
+class SeveralPlates(unittest.TestCase):
+    """A project with several plates opens in Snapmaker Orca with the same plates: every plate is listed, empty ones too, and each object
+    stands on its plate's place in Orca's grid (one bed and a fifth apart). Deja Vu1 reads each plate back onto the bed."""
+
+    def setUp(self):
+        self.sources = {'bracket.stl': sample_files.dock_bracket_stl(), 'original.3mf': sample_files.bambu_style_project()}
+        p = patch('file_library.read_bytes', side_effect=lambda n: self.sources[n])
+        p.start()
+        self.addCleanup(p.stop)
+
+    def build(self, plates, count=None, names=None):
+        rows = [{'name': 'bracket.stl', 'tool': 0, 'plate': n, 'transform': [1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 120, 0]} for n in plates]
+        body = {'objects': rows}
+        if count is not None:
+            body['plates'] = {'count': count, 'names': names or []}
+        return plate.build(body)
+
+    def test_columns_match_snapmaker_orca_for_every_count(self):
+        # compute_colum_count: the square root rounded half up, one more when the root is above the rounded value.
+        expected = {1: 1, 2: 2, 3: 2, 4: 2, 5: 3, 6: 3, 7: 3, 8: 3, 9: 3, 10: 4, 12: 4, 13: 4, 16: 4, 17: 5, 36: 6}
+        for count, columns in expected.items():
+            self.assertEqual(plate.plate_columns(count), columns, count)
+        self.assertEqual(plate.plate_offset(0, 4), (0, 0))
+        self.assertEqual(plate.plate_offset(1, 4), (324.0, 0))
+        self.assertEqual(plate.plate_offset(2, 4), (0, -324.0))
+        self.assertEqual(plate.plate_offset(4, 5), (324.0, -324.0))
+
+    def test_every_plate_is_listed_with_its_objects_names_and_place(self):
+        data = self.build([0, 2, 2], count=4, names=['Body', '', 'Wheels\x07'])
+        z = zipfile.ZipFile(io.BytesIO(data))
+        settings = z.read('Metadata/model_settings.config').decode()
+        ids = re.findall(r'key="plater_id" value="(\d+)"', settings)
+        self.assertEqual(ids, ['1', '2', '3', '4'])
+        self.assertEqual(re.findall(r'key="plater_name" value="([^"]*)"', settings), ['Body', '', 'Wheels', ''])
+        plates = settings.split('<plate>')[1:]
+        self.assertEqual([p.count('<model_instance>') for p in plates], [1, 0, 2, 0])
+        model = z.read('3D/3dmodel.model').decode()
+        moves = [tuple(float(v) for v in t.split()[9:11]) for t in re.findall(r'<item objectid="\d+" transform="([^"]+)"', model)]
+        self.assertEqual(moves, [(100, 120), (100, -204), (100, -204)])
+        project = json.loads(z.read('Metadata/project_settings.config'))
+        self.assertEqual(project['printable_area'], ['0.5x1', '270.5x1', '270.5x271', '0.5x271'])
+        state = json.loads(z.read('DejaVu/plate.json'))
+        self.assertEqual(state['version'], 2)
+        self.assertEqual([r['plate'] for r in state['objects']], [0, 2, 2])
+        self.assertEqual(state['plates'], {'count': 4, 'names': ['Body', '', 'Wheels', '']})
+        self.assertEqual(state['sources'], ['bracket.stl'])
+        # One file used by three objects is stored once.
+        self.assertEqual([n for n in z.namelist() if n.startswith('DejaVu/Sources/')], ['DejaVu/Sources/0/bracket.stl'])
+
+    def test_one_plate_keeps_its_old_name_and_place(self):
+        z = zipfile.ZipFile(io.BytesIO(self.build([0, 0])))
+        settings = z.read('Metadata/model_settings.config').decode()
+        self.assertEqual(re.findall(r'key="plater_name" value="([^"]*)"', settings), ['Deja Vu1 plate'])
+        self.assertIn('transform="1 0 0 0 1 0 0 0 1 100 120 0"', z.read('3D/3dmodel.model').decode())
+
+    def test_each_plate_reads_back_onto_the_bed_even_with_empty_plates_after_it(self):
+        # Five plates make three columns; plates 1 and 3 hold objects. Counting columns from the plates in use (two) put plate 3 off the bed.
+        data = self.build([0, 2], count=5)
+        self.assertEqual(project_plates.describe_data(data)['count'], 2)      # only plates that hold something are offered for slicing
+        for index in ('1', '3'):
+            selected = project_plates.extract(data, index)
+            triangles, _ = mesh_tools.iter_model(selected, 'selected.3mf')
+            corners = [v for t in triangles for v in t]
+            xs = [v[0] for v in corners]
+            ys = [v[1] for v in corners]
+            self.assertTrue(xs and 0 <= min(xs) and max(xs) <= 270 and 0 <= min(ys) and max(ys) <= 271, (index, min(xs), max(xs), min(ys), max(ys)))
+
+    def test_one_part_of_a_file_can_be_its_own_object(self):
+        whole = plate.build({'objects': [{'name': 'original.3mf'}]})
+        part = plate.build({'objects': [{'name': 'original.3mf', 'item': 0}]})
+        self.assertGreater(mesh_tools.summarize(part, 'p.3mf')['count'], 0)
+        self.assertLessEqual(mesh_tools.summarize(part, 'p.3mf')['count'], mesh_tools.summarize(whole, 'w.3mf')['count'])
+        state = json.loads(zipfile.ZipFile(io.BytesIO(part)).read('DejaVu/plate.json'))
+        self.assertEqual(state['objects'][0]['item'], 0)
+        for row in [{'name': 'original.3mf', 'item': 99}, {'name': 'original.3mf', 'item': -1}, {'name': 'original.3mf', 'item': True},
+                    {'name': 'bracket.stl', 'item': 0}]:
+            with self.assertRaisesRegex(ValueError, 'part of its file'):
+                plate.build({'objects': [row]})
+
+    def test_too_many_plates_or_objects_on_one_plate_refused(self):
+        for plates, count in [([16], None), ([0], 17), ([-1], None), ([2], 2), ([0] * 33, 2), ([True], None)]:
+            with self.assertRaises(ValueError, msg=(plates, count)):
+                self.build(plates, count)
+        self.build([0] * 32 + [1] * 32, count=2)

@@ -11,26 +11,55 @@
   let poll = 0, ticker = 0, startedAt = 0;
 
   /* ---- saving the plate as a project ------------------------------------------------------------------------------------------------- */
+  /* Every object about to be saved has a library file: one read from this computer is uploaded first (once per file, however many objects come
+     from it), and a cut, split or painted one is saved as a file of its own, so the engine gets what is on the plate, not the model it came from. */
+  async function prepareObjects(objects) {
+    const uploaded = new Map();
+    for (const o of objects) {
+      if (!o.local) continue;
+      let name = uploaded.get(o.local);
+      if (!name) {
+        const ext = (o.file.split('.').pop() || 'stl').toLowerCase();
+        const wanted = 'source-' + Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('') + '.' + ext;
+        const res = await fetch('/api/files/upload?name=' + encodeURIComponent(wanted), { method: 'POST', body: o.local });
+        const body = await res.json();
+        if (!res.ok) throw new Error(body.error || `${o.file} could not be saved`);
+        name = body.name;
+        uploaded.set(o.local, name);
+      }
+      o.sourceName = name; o.local = null;
+    }
+    if (SL.sources) await SL.sources.ensure(objects.filter(o => o.edited));
+  }
+
   async function savePlate(plate) {
     if (SL.demo()) throw new Error('Slicing needs the local Deja Vu1 app. The public demo is a recording.');
     const m = state.model, rows = m.onPlate(plate).filter(o => !o.hidden);
     if (!rows.length) throw new Error('Put a model on the plate first.');
-    for (const o of rows) {
-      if (!o.local) continue;
-      const ext = (o.file.split('.').pop() || 'stl').toLowerCase();
-      const name = 'source-' + Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('') + '.' + ext;
-      const res = await fetch('/api/files/upload?name=' + encodeURIComponent(name), { method: 'POST', body: o.local });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error || `${o.file} could not be saved`);
-      o.sourceName = body.name; o.local = null;
-    }
-    // A cut or split piece is saved as a file of its own first, so the engine gets the shape that is on the plate, not the model it came from.
-    if (SL.sources) await SL.sources.ensure(rows.filter(o => o.edited));
+    await prepareObjects(rows);
     let planRows = m.rows(plate, { visibleOnly: true });               // a hidden object is not printed, even when a shown one is the same file
     if (SL.order) planRows = SL.order.arrange(m.onPlate(plate).filter(o => !o.hidden), planRows);   // printing one at a time: the file lists the objects in the order set
-    if (planRows.some(row => !row.name)) throw new Error('A cut or split piece could not be saved as a file, so the plate was not sliced.');
+    if (planRows.some(row => !row.name)) throw new Error('A cut, split or painted model could not be saved as a file, so the plate was not sliced.');
     const r = await postJSON('/api/files/plate', { objects: planRows });
     if (!r.ok) throw new Error(r.body.error || 'The plate could not be saved');
+    return r.body.name;
+  }
+
+  /* Every plate in one project, laid out the way Snapmaker Orca lays plates out, so it opens there with the same plates and names. */
+  async function saveAllPlates() {
+    if (SL.demo()) throw new Error('Saving a project needs the local Deja Vu1 app. The public demo is a recording.');
+    const m = state.model, shown = m.objects.filter(o => !o.hidden && !o.aside && o.plate < m.plates);
+    if (!shown.length) throw new Error('Put a model on the plate first.');
+    await prepareObjects(shown);
+    const objects = [];
+    for (let plate = 0; plate < m.plates; plate++) {
+      let rows = m.rows(plate, { visibleOnly: true });
+      if (SL.order) rows = SL.order.arrange(m.onPlate(plate).filter(o => !o.hidden), rows);
+      for (const row of rows) objects.push({ ...row, plate });
+    }
+    if (objects.some(row => !row.name)) throw new Error('A cut, split or painted model could not be saved as a file, so the project was not saved.');
+    const r = await postJSON('/api/files/plate', { objects, plates: { count: m.plates, names: m.names.slice(0, m.plates) } });
+    if (!r.ok) throw new Error(r.body.error || 'The project could not be saved');
     return r.body.name;
   }
 
@@ -126,7 +155,7 @@
       const why = blocked ? ((m.problems({ overhangs: false }).find(p => p.level === 'error') || {}).text || 'A model is outside the printable area.') : '';
       info = blocked ? `<span class="sl-go-info"><b class="sl-bad">Can't slice yet</b><span id="sl-go-why">${esc(why)}</span></span>`
         : count ? `<span class="sl-go-info"><b>${count} object${count > 1 ? 's' : ''}</b><span>${sl.state === 'done' && !sl.stale && sl.result ? 'Sliced: ' + esc(timeWords(sl.result.hours)) : 'Plate ' + (m.current + 1) + (haveEngine ? '' : ' · no engine yet')}</span></span>` : '';
-      buttons = count && !blocked ? `<button type="button" class="sl-btn sl-quiet" id="sl-saveproj" aria-label="Save the plate as a project" data-tip="Save the plate as a 3MF project · Ctrl S">${ic('download')}</button>` : '';
+      buttons = count && !blocked ? `<button type="button" class="sl-btn sl-quiet" id="sl-saveproj" aria-label="Save the project" data-tip="Save the project as a 3MF, every plate in it · Ctrl S">${ic('download')}</button>` : '';
       buttons += sl.state === 'done' && sl.result ? `<button type="button" class="sl-btn" id="sl-view">Preview</button>` : '';
       buttons += `<button type="button" class="sl-btn sl-primary" id="sl-slice"${count && !blocked ? '' : ' disabled'}${blocked ? ` title="${esc(why)}" aria-describedby="sl-go-why"` : ''}>${ic('layers')}Slice plate</button>`;
     }
@@ -256,19 +285,21 @@
     document.body.append(a); a.click(); a.remove();
   }
 
-  /* The plate as a 3MF project (Ctrl S): the models where they stand with their heads and settings, a cut or split piece as its own file. Adding that
-     file to the Slicer again puts the plate back (viewer3d.js reads DejaVu/plate.json). */
+  /* The project as a 3MF (Ctrl S): every plate, the models where they stand with their heads, settings and painting, a cut or split piece as its own
+     file. Adding that file to the Slicer again puts the plates back (viewer3d.js reads DejaVu/plate.json); Snapmaker Orca opens it with the same plates. */
   async function saveProject3mf() {
     if (sl.state === 'saving' || sl.state === 'slicing') { say('The plate is being sliced.', 'info'); return null; }
     try {
-      const name = await savePlate();
+      const m = state.model, many = m.plates > 1 && m.objects.some(o => o.plate !== m.current && !o.aside);
+      const name = many ? await saveAllPlates() : await savePlate();
       const a = document.createElement('a');
-      a.href = `/api/files/raw?name=${encodeURIComponent(name)}&download=1`; a.download = 'deja-vu1-plate.3mf';
+      a.href = `/api/files/raw?name=${encodeURIComponent(name)}&download=1`; a.download = many ? 'deja-vu1-project.3mf' : 'deja-vu1-plate.3mf';
       document.body.append(a); a.click(); a.remove();
-      say('The plate is saved as a 3MF project. Add that file to the Slicer to get the plate back.', 'ok');
+      say(many ? I18n.t('All {n} plates are saved in one 3MF project. Add that file to the Slicer, or open it in Snapmaker Orca, to get them back.', { n: m.plates })
+        : 'The plate is saved as a 3MF project. Add that file to the Slicer to get the plate back.', 'ok');
       return name;
     } catch (e) { say(e.message, 'warn'); return null; }
   }
 
-  SL.preview = { build, renderGo, markStale, onPage, slicePlate, savePlate, sliceKey, printKey, saveKey, saveProject: saveProject3mf };
+  SL.preview = { build, renderGo, markStale, onPage, slicePlate, savePlate, saveAllPlates, sliceKey, printKey, saveKey, saveProject: saveProject3mf };
 })();

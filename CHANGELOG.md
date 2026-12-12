@@ -10,6 +10,15 @@ the app's version history (Settings → Version & updates, from
 From 0.9.0 on, every merge to `main` publishes a release: a merge that does not
 raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`).
 
+**12 December 2026, paint colours and supports in the Slicer, and projects with several plates.** Four changes.
+
+- **Paint colours onto a model.** Select a model and press N: choose a head, then paint with a brush or a fill that stops at sharp edges. Shift erases, each stroke is one undo step, and Finer triangles splits every triangle into four so the brush paints smaller patches. The plate counts a painted head as used. A 3MF painted in another slicer shows its colours and can be painted further.
+- **Paint where supports go.** L paints "supports here" in green and "no supports here" in red. When supports are off for the object, the panel says so and turns them on with one button; "Only where painted" stops the engine adding supports of its own.
+- **Painted models print as painted.** Before slicing or saving, a painted model is saved to Files as a 3MF whose triangles carry the paint in the format Snapmaker Orca reads.
+- **Several plates in one project.** A 3MF with several models or plates opens with each model on the plate it stood on. Plates can be named (double-click the tab), the object panel moves a model to another plate, and Arrange with nothing selected moves what does not fit onto the next plates. Ctrl+S saves every plate in one 3MF, laid out the way Snapmaker Orca lays out plates, and that file opens again with the same plates. Reading a plate back from a project whose last plates were empty could place it off the bed; that is fixed.
+
+Checked with 21 painting checks in Node (`tests/slicer_paint_check.js`), 6 new plate-project tests, and 42 browser checks (`tools/slicer-paint-check.js`, a stand-in engine, at 1366 and 390 px in light and dark). Not checked: a painted model or a project with several plates in the real engine, or on a real U1.
+
 **12 December 2026, only this computer picks the program that slices, and the security scan's 97 low findings are read.** Two changes.
 
 - **A phone can no longer point the slicer at a different program.** With "any device on my network", any device that could open the dashboard could set the slicer program's path to a file on the computer whose name contained "orca", and the next slice ran it. Choosing a different program now works on the computer that runs Deja Vu1 only, and another device is told so in words. Sending the path that is already set still works, so a settings form saved from a phone is not refused.

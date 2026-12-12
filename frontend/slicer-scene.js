@@ -244,7 +244,7 @@ window.SliceScene = (() => {
         id: item.id, color: item.color || [0.78, 0.8, 0.84], keepColour: !!item.keepColour && !!m.colours, hidden: false, ghost: !!item.ghost,
         pos: this.buffer(m.positions), nrm: this.buffer(m.normals), col: m.colours ? this.buffer(m.colours) : null, count: m.positions.length / 3,
         local: { min: m.bounds.min.slice(), max: m.bounds.max.slice() }, transform: item.transform.slice(), outside: false, fixedSize: !!item.fixedSize,
-        label: item.label || '', bounds: null
+        label: item.label || '', bounds: null, mesh: m, ownCol: false, colSrc: null, fileColour: !!item.keepColour && !!m.colours
       };
       this.items.set(item.id, entry);
       this.setItemTransform(item.id, item.transform);
@@ -285,6 +285,17 @@ window.SliceScene = (() => {
       return { min: lo, max: hi };
     }
 
+    /* Colours of the object's own, one per corner (painted heads, support marks), in place of the file's; null puts the file's back.
+       The same array again does nothing, so this can be called on every redraw of the plate. */
+    setItemColours(id, colours) {
+      const it = this.items.get(id);
+      if (!it || it.colSrc === colours) return;
+      if (it.col) this.gl.deleteBuffer(it.col);
+      if (colours) { it.col = this.buffer(colours); it.ownCol = true; it.keepColour = true; }
+      else { it.col = it.mesh.colours ? this.buffer(it.mesh.colours) : null; it.ownCol = false; it.keepColour = it.fileColour; }
+      it.colSrc = colours;
+      this.draw();
+    }
     setItemColor(id, rgb) { const it = this.items.get(id); if (it) { it.color = rgb; this.draw(); } }
     setItemOutside(id, flag) { const it = this.items.get(id); if (it && it.outside !== !!flag) { it.outside = !!flag; this.draw(); } }
     setItemHidden(id, flag) { const it = this.items.get(id); if (it) { it.hidden = !!flag; this.draw(); } }

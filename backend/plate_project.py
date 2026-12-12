@@ -317,10 +317,73 @@ def _flatten(archive, root):
     return result
 
 
+MAX_PLATES = 16
+MAX_PER_PLATE = 32
+PLATE_GAP = 1.0 / 5.0           # Snapmaker Orca lays plates out one bed and a fifth apart (PartPlate.cpp, LOGICAL_PART_PLATE_GAP)
+U1_BED = (270, 270)             # whole millimetres of the U1's printable area, 0.5 to 270.5 by 1 to 271 (converter_3mf.U1_PRINTABLE_AREA)
+
+
+def plate_columns(count):
+    """How many plates Snapmaker Orca puts side by side for `count` plates (PartPlate.hpp compute_colum_count)."""
+    value = math.sqrt(count)
+    rounded = math.floor(value + 0.5)
+    return int(rounded + 1 if value > rounded else rounded)
+
+
+def plate_offset(index, count, bed=U1_BED):
+    """Where plate `index` (from 0) of `count` sits in a project file: its column times a bed and a fifth, its row the same way down."""
+    columns = plate_columns(count)
+    return ((index % columns) * bed[0] * (1 + PLATE_GAP), -(index // columns) * bed[1] * (1 + PLATE_GAP))
+
+
+def _plates(body, rows):
+    """The number of plates and their names. A row's `plate` says which plate it is on (from 0); without it, everything is on plate 1."""
+    info = body.get('plates') or {}
+    if not isinstance(info, dict):
+        raise ValueError('The plate list must be an object')
+    used = []
+    for row in rows:
+        plate = row.get('plate', 0) if isinstance(row, dict) else 0
+        if not isinstance(plate, int) or isinstance(plate, bool) or not 0 <= plate < MAX_PLATES:
+            raise ValueError(f'A project holds at most {MAX_PLATES} plates')
+        used.append(plate)
+    count = info.get('count', max(used) + 1)
+    if not isinstance(count, int) or isinstance(count, bool) or not max(used) < count <= MAX_PLATES:
+        raise ValueError(f'A project holds at most {MAX_PLATES} plates')
+    for plate in range(count):
+        if used.count(plate) > MAX_PER_PLATE:
+            raise ValueError(f'A plate holds at most {MAX_PER_PLATE} objects. Put the rest on another plate')
+    names = info.get('names') or []
+    if not isinstance(names, list):
+        raise ValueError('The plate names must be a list')
+    clean = []
+    for i in range(count):
+        name = names[i] if i < len(names) else ''
+        clean.append(re.sub(r'[\x00-\x1f\x7f]', '', name)[:60].strip() if isinstance(name, str) else '')
+    return count, used, clean
+
+
+def _label(row, name):
+    label = row.get('label')
+    if not isinstance(label, str):
+        return name
+    label = re.sub(r'[\x00-\x1f\x7f]', '', label)[:120].strip()
+    return label or name
+
+
 def build(body):
+    """
+    A plate project: every row is one object from a library file (all of a 3MF's printable build items, or only build item `item`),
+    where the Slicer put it, with its head and its own settings. Rows may name a plate (`plate`, from 0) and `plates` may give the
+    count and the names: then the project holds several plates laid out the way Snapmaker Orca lays them out, so it opens there with
+    the same plates. A file used by several rows is stored once.
+    """
     rows = body.get('objects')
-    if not isinstance(rows, list) or not 1 <= len(rows) <= 32:
+    if not isinstance(rows, list) or not 1 <= len(rows) <= MAX_PLATES * MAX_PER_PLATE:
         raise ValueError("A plate needs between 1 and 32 model objects")
+    if not all(isinstance(row, dict) for row in rows):
+        raise ValueError("Each plate object needs its own settings")
+    count, plate_of, plate_names = _plates(body, rows)
     output = io.BytesIO()
     objects = []
     settings = []
@@ -328,19 +391,15 @@ def build(body):
     model_parts = []
     unpacked_total = 0
     generation = None
+    sources = {}                # name -> {'index', 'root', 'flat', 'main'}
+    state_rows = []
     setup = tool_setup.get()['heads']
     palette = [next((h['color_hex'] for h in setup if h['toolhead'] == 'T' + str(i)), '#808080') for i in range(4)]
     with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as target:
         for index, row in enumerate(rows):
-            if not isinstance(row, dict):
-                raise ValueError("Each plate object needs its own settings")
             name = file_library.clean_name(row.get('name'))
             if file_library.kind_of(name) not in ('stl', 'obj', '3mf'):
                 raise ValueError("Add STL, OBJ or 3MF models to a plate")
-            data = file_library.read_bytes(name)
-            source_bytes += len(data)
-            if source_bytes > MAX_SOURCE_BYTES:
-                raise ValueError("This plate's source files are too large; use fewer objects")
             transform = row.get('transform', IDENTITY)
             if (
                 not isinstance(transform, list)
@@ -351,100 +410,123 @@ def build(body):
             tool = row.get('tool', 0)
             if not isinstance(tool, int) or tool not in range(4):
                 raise ValueError("Assign objects to physical tools T0 to T3")
+            pick = row.get('item')
+            if pick is not None and (not isinstance(pick, int) or isinstance(pick, bool) or pick < 0):
+                raise ValueError("The object names a part of its file that does not exist")
             options = slicer_profiles.validate_options(row.get('settings') or {})
-            prefix = f'3D/sources/{index}/'
-            main = prefix + '3D/3dmodel.model'
-            root = flat = None
-            if name.lower().endswith('.3mf'):
-                archive = safe_zip.open_archive(data)
-                try:
-                    if 'DejaVu/generation.json' in archive.namelist():
-                        try:
-                            contract = json.loads(safe_zip.read(archive, 'DejaVu/generation.json', limit=4096))
-                        except (ValueError, UnicodeError):
-                            raise ValueError('This image project has damaged layer settings')
-                        if not isinstance(contract, dict):
-                            raise ValueError('This image project has damaged layer settings')
-                        if generation is not None and generation != contract:
-                            raise ValueError(
-                                'Use image projects made for the same printer, tools and layer thickness on one plate'
-                            )
-                        if any(abs(transform[i] - v) > 1e-7 for i, v in [(2, 0), (5, 0), (8, 1), (11, 0)]):
-                            raise ValueError(
-                                'Keep generated colour layers upright, at their original thickness and on the plate. Move or rotate around Z; regenerate for a different thickness'
-                            )
-                        generation = contract
-                    if len(archive.infolist()) > 2000:
-                        raise ValueError("This project has too many parts to combine")
-                    total = 0
-                    for info in archive.infolist():
-                        if info.is_dir():
-                            continue
-                        part = _name(info.filename)
-                        total += info.file_size
-                        unpacked_total += info.file_size
-                        if unpacked_total > MAX_SOURCE_BYTES:
-                            raise ValueError("This project expands beyond the plate editor's memory limit")
-                        content = safe_zip.read(archive, part, limit=MAX_SOURCE_BYTES)
-                        if part.lower().endswith(('.model', '.rels')):
-                            content = _relocate_xml(content, prefix)
-                        target.writestr(prefix + part, content)
-                        if part.lower().endswith('.model'):
-                            model_parts.append(prefix + part)
-                    original = safe_zip.read(archive, '3D/3dmodel.model', limit=MAX_SOURCE_BYTES)
+            source = sources.get(name)
+            if source is None:
+                data = file_library.read_bytes(name)
+                source_bytes += len(data)
+                if source_bytes > MAX_SOURCE_BYTES:
+                    raise ValueError("This plate's source files are too large; use fewer objects")
+                k = len(sources)
+                prefix = f'3D/sources/{k}/'
+                main = prefix + '3D/3dmodel.model'
+                root = flat = None
+                contract = None
+                if name.lower().endswith('.3mf'):
+                    archive = safe_zip.open_archive(data)
+                    try:
+                        if 'DejaVu/generation.json' in archive.namelist():
+                            try:
+                                contract = json.loads(safe_zip.read(archive, 'DejaVu/generation.json', limit=4096))
+                            except (ValueError, UnicodeError):
+                                raise ValueError('This image project has damaged layer settings')
+                            if not isinstance(contract, dict):
+                                raise ValueError('This image project has damaged layer settings')
+                        if len(archive.infolist()) > 2000:
+                            raise ValueError("This project has too many parts to combine")
+                        for info in archive.infolist():
+                            if info.is_dir():
+                                continue
+                            part = _name(info.filename)
+                            unpacked_total += info.file_size
+                            if unpacked_total > MAX_SOURCE_BYTES:
+                                raise ValueError("This project expands beyond the plate editor's memory limit")
+                            content = safe_zip.read(archive, part, limit=MAX_SOURCE_BYTES)
+                            if part.lower().endswith(('.model', '.rels')):
+                                content = _relocate_xml(content, prefix)
+                            target.writestr(prefix + part, content)
+                            if part.lower().endswith('.model'):
+                                model_parts.append(prefix + part)
+                        original = safe_zip.read(archive, '3D/3dmodel.model', limit=MAX_SOURCE_BYTES)
+                        root = _xml(original)
+                        flat = dict((id(item), leaves) for item, leaves in _flatten(archive, root))
+                    finally:
+                        archive.close()
+                else:
+                    original = _write_mesh(target, main, data, name)
+                    model_parts.append(main)
+                if root is None:
                     root = _xml(original)
-                    flat = dict((id(item), leaves) for item, leaves in _flatten(archive, root))
-                finally:
-                    archive.close()
-            else:
-                original = _write_mesh(target, main, data, name)
-                model_parts.append(main)
-            if root is None:
-                root = _xml(original)
-            if root.get('unit', 'millimeter') != 'millimeter':
-                raise ValueError("Convert this model to millimetres before combining it")
-            items = root.findall('{' + CORE + '}build/{' + CORE + '}item')
+                if root.get('unit', 'millimeter') != 'millimeter':
+                    raise ValueError("Convert this model to millimetres before combining it")
+                # Recovery copies are never modified or interpreted as executable code.
+                target.writestr(f'DejaVu/Sources/{k}/{name}', data)
+                source = sources[name] = {'index': k, 'root': root, 'flat': flat, 'main': main, 'contract': contract}
+            if source['contract'] is not None:
+                if generation is not None and generation != source['contract']:
+                    raise ValueError('Use image projects made for the same printer, tools and layer thickness on one plate')
+                if any(abs(transform[i] - v) > 1e-7 for i, v in [(2, 0), (5, 0), (8, 1), (11, 0)]):
+                    raise ValueError(
+                        'Keep generated colour layers upright, at their original thickness and on the plate. Move or rotate around Z; regenerate for a different thickness'
+                    )
+                generation = source['contract']
+            items = source['root'].findall('{' + CORE + '}build/{' + CORE + '}item')
             if not items:
                 raise ValueError("The source project has no printable build items")
+            if pick is not None:
+                if not name.lower().endswith('.3mf') or pick >= len(items) or items[pick].get('printable', '1') == '0':
+                    raise ValueError("The object names a part of its file that does not exist")
+                items = [items[pick]]
             oid = index + 1
             comps = []
             for item in items:
                 if item.get('printable', '1') == '0':
                     continue
-                leaves = (flat or {}).get(id(item))
+                leaves = (source['flat'] or {}).get(id(item))
                 if leaves:
-                    for member, leaf, transform in leaves:
-                        attrs = ' objectid=' + quoteattr(leaf) + ' p:path=' + quoteattr('/' + prefix + member)
-                        if transform:
-                            attrs += ' transform=' + quoteattr(' '.join(format(v, '.9g') for v in transform))
+                    for member, leaf, matrix in leaves:
+                        attrs = ' objectid=' + quoteattr(leaf) + ' p:path=' + quoteattr('/' + f"3D/sources/{source['index']}/" + member)
+                        if matrix:
+                            attrs += ' transform=' + quoteattr(' '.join(format(v, '.9g') for v in matrix))
                         comps.append('<component' + attrs + '/>')
                     continue
-                attrs = ' objectid=' + quoteattr(item.get('objectid', '')) + ' p:path=' + quoteattr('/' + main)
+                attrs = ' objectid=' + quoteattr(item.get('objectid', '')) + ' p:path=' + quoteattr('/' + source['main'])
                 if item.get('transform'):
                     attrs += ' transform=' + quoteattr(item.get('transform'))
                 comps.append('<component' + attrs + '/>')
+            if not comps:
+                raise ValueError("The source project has no printable build items")
+            label = _label(row, name)
             objects.append(
-                f'<object id="{oid}" type="model" name={quoteattr(name)}><components>'
+                f'<object id="{oid}" type="model" name={quoteattr(label)}><components>'
                 + ''.join(comps)
                 + '</components></object>'
             )
             settings.append(
-                f'<object id="{oid}"><metadata key="name" value={quoteattr(name)}/><metadata key="extruder" value="{tool + 1}"/>'
+                f'<object id="{oid}"><metadata key="name" value={quoteattr(label)}/><metadata key="extruder" value="{tool + 1}"/>'
                 + ''.join(f'<metadata key={quoteattr(k)} value={quoteattr(v)}/>' for k, v in options.items())
                 + '</object>'
             )
-            # Recovery copies are never modified or interpreted as executable code.
-            target.writestr(f'DejaVu/Sources/{index}/{name}', data)
+            kept = {k: v for k, v in row.items() if k in ('name', 'label', 'transform', 'tool', 'settings', 'colour')}
+            kept.update({'src': source['index'], 'plate': plate_of[index]})
+            if pick is not None:
+                kept['item'] = pick
+            state_rows.append(kept)
+        placed = []
+        for i, row in enumerate(rows):
+            matrix = list(row.get('transform', IDENTITY))
+            dx, dy = plate_offset(plate_of[i], count)
+            matrix[9] += dx
+            matrix[10] += dy
+            placed.append(f'<item objectid="{i + 1}" transform="' + ' '.join(format(v, '.9g') for v in matrix) + '"/>')
         model = (
             f'<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xml:lang="en-US" xmlns="{CORE}" xmlns:p="{PROD}" requiredextensions="p"><metadata name="Application">Deja Vu1</metadata><resources>'
             + ''.join(objects)
             + '</resources><build>'
-            + ''.join(
-                f'<item objectid="{i + 1}" transform="'
-                + ' '.join(format(v, '.9g') for v in row.get('transform', IDENTITY))
-                + '"/>'
-                for i, row in enumerate(rows)
-            )
+            + ''.join(placed)
             + '</build></model>'
         )
         target.writestr('3D/3dmodel.model', model)
@@ -465,18 +547,21 @@ def build(body):
             '[Content_Types].xml',
             '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/></Types>',
         )
-        instances = ''.join(
-            f'<model_instance><metadata key="object_id" value="{i + 1}"/><metadata key="instance_id" value="0"/><metadata key="identify_id" value="{i + 1}"/></model_instance>'
-            for i in range(len(rows))
-        )
-        target.writestr(
-            'Metadata/model_settings.config',
-            '<config>'
-            + ''.join(settings)
-            + '<plate><metadata key="plater_id" value="1"/><metadata key="plater_name" value="Deja Vu1 plate"/>'
-            + instances
-            + '</plate></config>',
-        )
+        # Snapmaker Orca reads every plate, empty ones too, numbered from 1 in order; it then puts each object on the plate it stands on.
+        plates_xml = []
+        for plate in range(count):
+            members = ''
+            for i in range(len(rows)):
+                if plate_of[i] != plate:
+                    continue
+                members += f'<model_instance><metadata key="object_id" value="{i + 1}"/><metadata key="instance_id" value="0"/><metadata key="identify_id" value="{i + 1}"/></model_instance>'
+            default = 'Deja Vu1 plate' if count == 1 else ''
+            plates_xml.append(
+                f'<plate><metadata key="plater_id" value="{plate + 1}"/><metadata key="plater_name" value={quoteattr(plate_names[plate] or default)}/>'
+                + members
+                + '</plate>'
+            )
+        target.writestr('Metadata/model_settings.config', '<config>' + ''.join(settings) + ''.join(plates_xml) + '</config>')
         target.writestr(
             'Metadata/project_settings.config',
             json.dumps(
@@ -487,10 +572,21 @@ def build(body):
                     ],
                     'printer_model': 'Snapmaker U1',
                     'printer_settings_id': 'Snapmaker U1 (0.4 nozzle)',
+                    'printable_area': ['0.5x1', '270.5x1', '270.5x271', '0.5x271'],
                 }
             ),
         )
-        target.writestr('DejaVu/plate.json', json.dumps({'version': 1, 'objects': rows}))
+        target.writestr(
+            'DejaVu/plate.json',
+            json.dumps(
+                {
+                    'version': 2,
+                    'objects': state_rows,
+                    'sources': [n for n, _ in sorted(sources.items(), key=lambda kv: kv[1]['index'])],
+                    'plates': {'count': count, 'names': plate_names},
+                }
+            ),
+        )
         if generation is not None:
             target.writestr('DejaVu/generation.json', json.dumps(generation))
     result = output.getvalue()
