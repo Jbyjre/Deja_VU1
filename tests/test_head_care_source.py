@@ -5,10 +5,13 @@ handed its model and given a setter, every button the card draws being one the s
 
 import os
 import re
+import sys
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FRONTEND = os.path.join(HERE, "..", "frontend")
+sys.path.insert(0, HERE)
+from frontend_parts import read_frontend  # noqa: E402  (a split file comes back whole)
 
 
 def read(name):
@@ -44,7 +47,7 @@ class TestTheTwin(unittest.TestCase):
         self.assertIn("HeadCare.twin(null)", text)
 
     def test_the_twin_can_mark_and_unmark_a_head_and_counts_the_note_in_the_tag_width(self):
-        text = read("twin3d.js")
+        text = read_frontend("twin3d.js")
         self.assertIn("setHeadCare(m)", text)
         self.assertIn("(l.care ? 3 + l.care.length : 0)", text)
         self.assertIn("'care overdue'", text)

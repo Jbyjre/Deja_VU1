@@ -19,7 +19,7 @@ PARTS = {
     "workshop.css": ["workshop.css", "workshop-files.css", "workshop-panels.css"],
     "workshop.js": ["workshop-part1.js", "workshop-part2.js", "workshop-part3.js", "workshop-part4.js",
                     "workshop-part5.js", "workshop.js"],
-    "twin3d.js": ["twin3d-part1.js", "twin3d.js"],
+    "twin3d.js": ["twin3d-part1.js", "twin3d-part2.js", "twin3d-part3.js", "twin3d.js"],
     "assistant.js": ["assistant-part1.js", "assistant-part2.js", "assistant.js"],
     "farm.js": ["farm-part1.js", "farm-part2.js", "farm.js"],
     "style.css": ["style.css", "style-games.css", "style-layout.css"],

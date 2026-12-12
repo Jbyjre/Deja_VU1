@@ -19,6 +19,10 @@ raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`)
 
 Checked with 21 painting checks in Node (`tests/slicer_paint_check.js`), 6 new plate-project tests, and 42 browser checks (`tools/slicer-paint-check.js`, a stand-in engine, at 1366 and 390 px in light and dark). Not checked: a painted model or a project with several plates in the real engine, or on a real U1.
 
+**12 December 2026, the 3D twin's code is split into smaller files; the twin looks and works as before.** The function that builds the twin was one file of 96 KB. Its print and live scene now sit in `frontend/twin3d-part2.js`, its tags, engineering drawing and picking in `frontend/twin3d-part3.js`, and `frontend/twin3d.js` keeps the setup, the drawing on screen, pointer and keyboard input and the twin's controls (54 KB).
+
+Checked: the three files put back together equal the old file byte for byte, apart from one shared object through which the parts read and write the twin's own values. A test page drew the twin in Chromium through 23 views (case modes, the layer slider, the drawing, the bed mesh, a drag, a head change) with the old code and the new: every picture, tag, drawing, pick and reading matched exactly, and the twin's own measure of a frame's cost stayed the same within noise in software graphics (74 to 81 ms before, 79 to 80 ms after). Nothing ran on a real printer for this change, since it changes no behaviour.
+
 **12 December 2026, only this computer picks the program that slices, and the security scan's 97 low findings are read.** Two changes.
 
 - **A phone can no longer point the slicer at a different program.** With "any device on my network", any device that could open the dashboard could set the slicer program's path to a file on the computer whose name contained "orca", and the next slice ran it. Choosing a different program now works on the computer that runs Deja Vu1 only, and another device is told so in words. Sending the path that is already set still works, so a settings form saved from a phone is not refused.
@@ -233,6 +237,10 @@ on Linux against a stand-in printer, with the switch off (the browser sends noth
 recording cost on the Printer page with the 3D twin, measured over 24 alternating pairs: press to next paint +2.5 %,
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
+
+## 0.20.75 (12 December 2026): The twin's print and live scene move to twin3d-part2.js and its tags...
+
+- The twin's print and live scene move to twin3d-part2.js and its tags, drawing and picking to twin3d-part3.js; put back together the files equal the old twin3d.js byte for byte, and the twin drew the s
 
 ## 0.20.74 (12 December 2026): Status colours without red and green, colour matching in the Slicer, and...
 

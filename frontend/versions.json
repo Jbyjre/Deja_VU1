@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.75",
+      "date": "2026-12-12",
+      "name": "The twin's print and live scene move to twin3d-part2.js and its tags...",
+      "published": true,
+      "summary": "The twin's print and live scene move to twin3d-part2.js and its tags, drawing and picking to twin3d-part3.js; put back together the files equal the old twin3d.js byte for byte, and the twin drew the s.",
+      "changes": [
+        "The twin's print and live scene move to twin3d-part2.js and its tags, drawing and picking to twin3d-part3.js; put back together the files equal the old twin3d.js byte for byte, and the twin drew the s"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.74",
       "date": "2026-12-12",
       "name": "Status colours without red and green, colour matching in the Slicer, and...",
