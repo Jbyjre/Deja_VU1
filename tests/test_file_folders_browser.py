@@ -36,7 +36,7 @@ class TestLibraryFolders(unittest.TestCase):
 
     def test_every_check_passed(self):
         self.assertEqual(self.code, 0, self.out[-3000:])
-        self.assertGreaterEqual(self.out.count("PASS"), 40, self.out[-3000:])
+        self.assertGreaterEqual(self.out.count("PASS"), 41, self.out[-3000:])
 
 
 if __name__ == "__main__":

@@ -63,7 +63,11 @@ and overdue maintenance at the top.</sub>
   heads' layer heights, change any of 118 print settings with a plain-words note beside each, see problems
   (over the edge, a missing prime tower, overhangs) with a fix for each, slice, then check every layer in a
   Preview coloured by line type, head or speed before you press Print. Deja Vu1 can install Snapmaker Orca for
-  you, kept apart from any copy you have, and does the slicing with it.
+  you, kept apart from any copy you have, and does the slicing with it. A sliced plate shows its estimated cost
+  (filament and electricity from the prices you keep in Print cost) and, once the printer has three finished prints
+  to compare, its time corrected by how that printer's own prints ran against their estimates. A bed temperature
+  outside the range Snapmaker's guide gives for that material on the textured PEI plate is flagged before you slice.
+  With more than one printer, Print on another U1 sends the sliced plate to that printer's Confirm Print.
 Projects from Bambu Studio, PrusaSlicer, OrcaSlicer and its forks, MakerWorld and Printables
   convert to the U1, with any number of colours fitted to its four heads.
 - **Open a project from any slicer.** Files opens on Projects: your files and, after you say yes once, the recent
@@ -72,6 +76,9 @@ Projects from Bambu Studio, PrusaSlicer, OrcaSlicer and its forks, MakerWorld an
   one that was sliced. Open puts it on the Slicer's plate. One made for another printer is set up for the U1 as it
   opens, with a short list in words of anything that did not carry over, and one you saved again in its slicer shows as
   changed. Deja Vu1 only reads your slicers' folders.
+- **Sort the library into folders.** Files, Library has a folder bar: All files, each folder you make and No folder.
+  A file goes into a folder from its own panel, a folder can be renamed or deleted (its files stay in the library),
+  and search covers every folder. The files on disk keep their names and places.
 - **Send a file to your phone.** Send to phone on a library file or a kept time-lapse shows a QR code that lasts ten
   minutes. Your phone's camera opens it and the phone saves that one file. Only the computer running Deja Vu1 can make
   a link, and Stop sharing ends it at once.

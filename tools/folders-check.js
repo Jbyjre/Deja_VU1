@@ -80,6 +80,8 @@ async function main() {
       await cards.first().waitFor({ state: 'visible', timeout: 30000 });
       const bar = page.locator('#file-folders');
       const chips = () => bar.locator('.fo-chip').evaluateAll(els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
+      // the page draws again a moment after the server has answered, so a count is read until it settles
+      const chipsAre = async want => { const t = Date.now(); let got; do { got = (await chips()).join('|'); if (got === want) return true; await sleep(100); } while (Date.now() - t < 5000); return false; };
       const names = async () => (await page.locator('#file-grid .fcd-name').allInnerTexts()).map(t => t.replace(/​/g, '')).sort();
 
       if (first) {
@@ -97,11 +99,13 @@ async function main() {
         await bar.locator('[data-fo-new]').click();
         await page.fill('#fo-name', '   ');
         await page.keyboard.press('Enter');
+        // the answer comes from the server, and a form whose button is still busy does not take a second Enter
+        await page.waitForFunction(() => { const m = document.getElementById('fo-msg'); return m && m.textContent.trim(); }, null, { timeout: 10000 });
         check(/name/i.test(await page.locator('#fo-msg').innerText()), `${label}: an empty name is refused in words (${await page.locator('#fo-msg').innerText()})`);
         await page.fill('#fo-name', '  Test   prints ');
         await page.keyboard.press('Enter');
         await bar.locator('[data-fo-name="Test prints"]').waitFor({ state: 'visible', timeout: 10000 });
-        check((await chips()).join('|') === 'All files 3|Test prints 0', `${label}: the new folder shows with its name tidied and no files (${JSON.stringify(await chips())})`);
+        check(await chipsAre('All files 3|Test prints 0|No folder 3'), `${label}: the new folder shows with its name tidied and no files (${JSON.stringify(await chips())})`);
         check(await bar.locator('[data-fo-name="Test prints"][aria-pressed="true"]').count() === 1, `${label}: the new folder is the one open`);
         check(/This folder is empty/.test(await page.locator('#file-grid').innerText()), `${label}: an empty folder says so in words`);
         check(await bar.locator('[data-fo-rename]').count() === 1 && await bar.locator('[data-fo-delete]').count() === 1, `${label}: with a folder open Rename and Delete folder show`);
@@ -117,7 +121,7 @@ async function main() {
         await pick.selectOption({ label: 'Test prints' });
         await waitFor(async () => (await library()).files.find(f => f.name === 'benchy.gcode').folder === 'Test prints');
         check((await library()).files.find(f => f.name === 'benchy.gcode').folder === 'Test prints', `${label}: choosing a folder in the file's panel moves the file there`);
-        check((await chips()).join('|') === 'All files 3|Test prints 1|No folder 2', `${label}: the counts follow (${JSON.stringify(await chips())})`);
+        check(await chipsAre('All files 3|Test prints 1|No folder 2'), `${label}: the counts follow (${JSON.stringify(await chips())})`);
         await page.locator('#fd-folder-pick').waitFor({ state: 'visible' });
         check(await page.locator('#fd-folder-pick').inputValue() === 'Test prints', `${label}: the file's panel shows the folder it is in`);
         await cards.filter({ hasText: 'gear' }).first().click();
@@ -126,8 +130,9 @@ async function main() {
         await page.keyboard.press('Enter');
         await waitFor(async () => (await library()).files.find(f => f.name === 'gear.gcode').folder === 'Spare parts');
         check((await library()).files.find(f => f.name === 'gear.gcode').folder === 'Spare parts' && (await library()).folders.join('|') === 'Spare parts|Test prints', `${label}: New folder in a file's panel makes the folder and puts the file in it`);
-        check((await chips()).join('|') === 'All files 3|Spare parts 1|Test prints 1|No folder 1', `${label}: both folders show with their counts, in order (${JSON.stringify(await chips())})`);
-        check((await page.locator('#file-grid .fo-tag').allInnerTexts()).sort().join('|') === 'In Spare parts|In Test prints', `${label}: in All files each filed card says which folder it is in`);
+        check(await chipsAre('All files 3|Spare parts 1|Test prints 1|No folder 1'), `${label}: both folders show with their counts, in order (${JSON.stringify(await chips())})`);
+        await waitFor(async () => (await page.locator('#file-grid .fo-tag').allInnerTexts()).length === 2);
+        check((await page.locator('#file-grid .fo-tag').evaluateAll(els => els.map(e => e.textContent.trim()))).sort().join('|') === 'In Spare parts|In Test prints', `${label}: in All files each filed card says which folder it is in`);
 
         // A folder's files.
         await bar.locator('[data-fo-name="Test prints"]').click();
@@ -170,10 +175,10 @@ async function main() {
         await waitFor(async () => !(await library()).folders.includes('Spares'));
         const after = await library();
         check(!after.folders.includes('Spares') && after.files.length === 3 && after.files.every(f => f.folder !== 'Spares'), `${label}: deleting a folder keeps all three files and shows them in no folder`);
-        check((await chips()).join('|') === 'All files 3|Test prints 1|No folder 2' && await bar.locator('[data-fo-all][aria-pressed="true"]').count() === 1, `${label}: the page goes back to All files (${JSON.stringify(await chips())})`);
+        check(await chipsAre('All files 3|Test prints 1|No folder 2') && await bar.locator('[data-fo-all][aria-pressed="true"]').count() === 1, `${label}: the page goes back to All files (${JSON.stringify(await chips())})`);
       } else {
         // The folder from the first pass is still there: the server kept it.
-        check((await chips()).join('|') === 'All files 3|Test prints 1|No folder 2', `${label}: the folders are still there on a new page (${JSON.stringify(await chips())})`);
+        check(await chipsAre('All files 3|Test prints 1|No folder 2'), `${label}: the folders are still there on a new page (${JSON.stringify(await chips())})`);
       }
 
       // The shelf is untouched, and the bar fits.
