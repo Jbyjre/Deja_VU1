@@ -252,6 +252,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.20.78 (12 December 2026): Paint colours and supports onto models in the Slicer, and keep several...
+
+- Paint colours and supports onto models in the Slicer, and keep several plates in one project
+
 ## 0.20.77 (12 December 2026): Typing in the Slicer's head heights survives a refresh, the demo speed shows...
 
 - Typing in the Slicer's head heights survives a refresh, the demo speed shows on screen, and five more translated texts
