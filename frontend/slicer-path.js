@@ -142,6 +142,7 @@
         <div class="sl-row"><span>Print time</span><b class="sl-fig">${esc(hours ? timeWords(hours) : slicerTime || '–')}</b></div>
         <div class="sl-row"><span>Filament</span><b class="sl-fig">${Number.isFinite(parseFloat(m['total filament used [g]'])) ? fmt(parseFloat(m['total filament used [g]']), 1) + ' g' : '–'}</b></div>
         ${toolsUsed.map(t => `<div class="sl-row sl-sub"><span><i class="sl-dot" style="background:${esc(state.heads[t.i] ? state.heads[t.i].hex : '#888')}"></i>T${t.i}</span><span class="sl-dim">${Number.isFinite(grams[t.i]) ? fmt(grams[t.i], 1) + ' g · ' : ''}${fmt((Number.isFinite(mmUsed[t.i]) ? mmUsed[t.i] : t.mm) / 1000, 2)} m</span></div>`).join('')}
+        <div id="sl-est"></div>
         <div class="sl-row"><span>Tool changes</span><b class="sl-fig">${d.totals.toolChanges}</b></div>
         <div class="sl-row"><span>Retractions</span><b class="sl-fig">${d.totals.retractions}</b></div>
         <p class="sl-hint">Time and filament are the slicer’s own figures. The shares by line type are nominal (length over requested speed).${d.capped ? ' This file has more moves than can be drawn; the drawing stops early.' : ''}</p></div>
@@ -153,6 +154,36 @@
     on(q('#sl-pv-travel'), 'change', e => { P.travel = e.target.checked; applyView(false); });
     on(q('#sl-pv-under'), 'change', e => { P.under = e.target.checked; state.view.hidePlate = P.under; state.view.setView(P.under ? 'bottom' : 'iso'); applyView(false); });
     renderWarnings();
+    fillEstimates({ hours, slicerTime, heads: toolsUsed.map(t => ({ head: t.i, material: state.heads[t.i] && state.heads[t.i].material, grams: grams[t.i] })) });
+  }
+
+  /* What the slice costs at the prices in the Print cost card, and the time by this printer's own history. Each needs figures from the server
+   * (the prices, three or more finished prints with their estimates) and shows nothing without them. */
+  async function fillEstimates({ hours, slicerTime, heads }) {
+    const box = q('#sl-est');
+    if (!box || !window.SlicerEstimates) return;
+    const E = SlicerEstimates;
+    const { prices, history } = await E.load(path => getJSON(api(path)));
+    if (q('#sl-est') !== box) return;                             // the dock was drawn again for another slice meanwhile
+    let slicerHours = hours;
+    if (!(slicerHours > 0)) {
+      const hm = /(?:(\d+)d\s*)?(?:(\d+)h\s*)?(?:(\d+)m)/.exec(slicerTime || '');
+      slicerHours = hm ? (Number(hm[1] || 0) * 24 + Number(hm[2] || 0) + Number(hm[3] || 0) / 60) : 0;
+    }
+    let html = '';
+    const fact = E.timeFact(history, typeof currentPrinter === 'string' ? currentPrinter : '');
+    const byHistory = E.corrected(slicerHours, fact);
+    if (byHistory) html += `<div class="sl-row"><span>Time by your history</span><b class="sl-fig">${esc(timeWords(byHistory))}</b></div><p class="sl-hint">${esc(E.factWords(fact))}</p>`;
+    const c = E.cost(prices, heads, slicerHours);
+    if (c) {
+      const list = [...new Set(c.lines.map(l => `${l.material || '?'} ${E.money(l.perKg)}/kg`))].join(', ');
+      const unpriced = [...new Set(c.lines.filter(l => l.assumed).map(l => l.material || '?'))].join(', ');
+      html += `<div class="sl-row"><span>Estimated cost</span><b class="sl-fig">${esc(E.money(c.total))}</b></div>
+        <div class="sl-row sl-sub"><span>Filament</span><span class="sl-dim">${esc(E.money(c.filament))}</span></div>
+        <div class="sl-row sl-sub"><span>Electricity</span><span class="sl-dim">${esc(E.money(c.energy))}</span></div>
+        <p class="sl-hint">At your prices (${esc(list)}) and ${esc(String(c.watts))} W at ${esc(E.money(c.rate))} per kWh over the slicer’s time. Change them in the Print cost card.${unpriced ? ` No price is set for ${esc(unpriced)}: ${esc(E.money(E.FALLBACK_PRICE_PER_KG))}/kg is used.` : ''}</p>`;
+    }
+    box.innerHTML = html;
   }
 
   /* ---- the layer slider ---------------------------------------------------------------------------------------------------------------------- */
@@ -315,6 +346,26 @@
     }
     return false;
   }
+
+  /* A head whose bed temperature falls outside Snapmaker's range for its material on the textured PEI plate (SLICER.7). It is a warning
+   * for the plate's problem list, never a block: the range is a guide, and the person may have a reason. */
+  function bedProblems() {
+    const m = state.model, out = [];
+    if (!m || !window.SlicerEstimates || !SL.filament) return out;
+    for (const t of m.heads()) {
+      const h = state.heads[t];
+      if (!h) continue;
+      const own = SL.filament.current(t), num = k => { const v = parseFloat(own[k]); return Number.isFinite(v) ? v : null; };
+      const mat = String(h.material || '').toUpperCase();
+      const ids = m.onPlate().filter(o => o.tool === t && !o.hidden).map(o => o.id);
+      for (const text of SlicerEstimates.bedWords(`T${t} (${mat})`, mat, num('textured_plate_temp'), num('textured_plate_temp_initial_layer'))) {
+        out.push({ kind: 'bedrange', level: 'warn', ids, text });
+      }
+    }
+    return out;
+  }
+  const earlierProblems = SL.towerProblems;
+  SL.towerProblems = () => (earlierProblems ? earlierProblems() : []).concat(bedProblems());
 
   SL.path = { build, load, onPage, state: P, key };
 })();
