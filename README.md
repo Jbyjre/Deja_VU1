@@ -290,7 +290,7 @@ does not name.
   the Printer page controls and the AI assistant. The assistant has also run through a paid API key.
   Not yet run there: a link that drops mid-move, two browser tabs at once, a real notification send,
   Backup restore and an update install.
-- **Automated:** 3394 tests passed on Python 3.13 (12 December 2026: one run split into three parts at the same time, the slowest part 1,319 seconds, 8 skipped; its four failures were fixed or explained before the release. Every run, each failure and what was done about it: [What has been tested](docs/testing.md).) GitHub Actions
+- **Automated:** 3394 tests passed on Python 3.13 (12 December 2026: one run split into three parts at the same time, the slowest part 1,404 seconds, 8 skipped; its one failure, a timing check on a loaded computer, passed when run again on its own. Every run, each failure and what was done about it: [What has been tested](docs/testing.md).) GitHub Actions
   runs them on Python 3.8, 3.10, 3.12 and 3.13, and again before every release.
 - **Projects from other slicers:** the list, Open and the conversion of a sample project from each source run in the
   suite and in a browser against stand-in slicer folders. Not yet run: a real install of each slicer, the Windows and
