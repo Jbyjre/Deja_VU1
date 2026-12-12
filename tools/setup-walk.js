@@ -104,10 +104,10 @@ const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
 async function visit(browser, server, options, init) {
   // A visit has chosen English already, so the steps below are the same ones as before translations existed; the language visits
   // at the end of the walk start with nothing chosen.
-  const { freshLanguage, ...contextOptions } = options;
+  const { freshLanguage, initArg, ...contextOptions } = options;
   const context = await browser.newContext(contextOptions);
   if (!freshLanguage) await context.addInitScript(() => { try { localStorage.setItem('dejavu1.lang', 'en'); } catch (e) { /* blocked */ } });
-  if (init) await context.addInitScript(init);
+  if (init) await context.addInitScript(init, initArg);
   const page = await context.newPage();
   page.errors = [];
   page.on('pageerror', e => page.errors.push(String(e).slice(0, 200)));
@@ -240,6 +240,38 @@ async function walk(browser, server, address, shots) {
   await page.waitForSelector('#setup-dialog[open]', { timeout: 15000 });
   check(/Step 1 of 9/.test(await stepText(page)), 'After a language was chosen the Language step does not come back');
   await page.context().close();
+
+  // The header in every language: the title, the strip of steps and the Skip button never overlap, and the page never scrolls sideways.
+  // Longer words (French, German, Spanish, and the pseudo language's longer ones) are what push the strip out of its column. The strip
+  // sits on its own row on a phone, so there it only has to stay inside the window. Step 1 and step 8 (the longest name) are measured.
+  const setLanguage = code => localStorage.setItem('dejavu1.lang', code);
+  const headerProblem = () => {
+    const box = e => e.getBoundingClientRect();
+    const brand = box(document.querySelector('.setup-brand')), skip = box(document.getElementById('setup-skip'));
+    const items = [...document.querySelectorAll('#setup-steps li')].map(box);
+    const left = Math.min(...items.map(b => b.left)), right = Math.max(...items.map(b => b.right));
+    const own = items[0].top >= brand.bottom - 1;
+    if (document.documentElement.scrollWidth > innerWidth + 1) return 'the page scrolls sideways';
+    if (left < -1 || right > innerWidth + 1) return `the steps run ${Math.round(left)} to ${Math.round(right)} px in a ${innerWidth} px window`;
+    if (!own && left < brand.right - 1) return `the steps start at ${Math.round(left)} px, over the title that ends at ${Math.round(brand.right)} px`;
+    if (!own && right > skip.left + 1) return `the steps end at ${Math.round(right)} px, over the Skip button that starts at ${Math.round(skip.left)} px`;
+    return '';
+  };
+  for (const code of ['en', 'fr', 'de', 'es', 'zh-CN', 'pseudo']) {
+    for (const width of [1366, 1280, 1024, 390]) {
+      const phone = width < 700;
+      page = await visit(browser, server, { viewport: { width, height: phone ? 844 : 800 }, isMobile: phone, hasTouch: phone, initArg: code }, setLanguage);
+      const problems = [];
+      const first = await page.evaluate(headerProblem);
+      if (first) problems.push('step 1: ' + first);
+      const last = phone ? 4 : 8;
+      for (let i = 1; i < last; i++) await page.click('#setup-next');
+      const later = await page.evaluate(headerProblem);
+      if (later) problems.push(`step ${last}: ` + later);
+      check(problems.length === 0, `The setup header in ${code} at ${width} px keeps the title, the steps and Skip apart` + (problems.length ? ': ' + problems.join('; ') : ''));
+      await page.context().close();
+    }
+  }
 }
 
 (async () => {
