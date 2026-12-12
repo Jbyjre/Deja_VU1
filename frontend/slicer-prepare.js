@@ -292,8 +292,8 @@
       return `<li class="sl-obj${sel ? ' is-sel' : ''}${o.aside ? ' is-aside' : ''}${o.hidden ? ' is-hidden' : ''}" data-id="${o.id}">
         <button type="button" class="sl-ov" data-act="hide" aria-label="${o.hidden ? 'Show' : 'Hide'} ${esc(o.name)}">${ic(o.hidden ? 'eyeoff' : 'eye')}</button>
         <button type="button" class="sl-on" data-act="select" aria-label="Select ${esc(o.name)}" aria-pressed="${sel}"><span class="sl-name">${esc(o.name)}</span><span class="sl-dim">${b.size.map(v => fmt(v, 0)).join(' × ')} mm</span></button>
-        <span class="sl-head" style="--c:${esc(c)}" title="${want ? esc(I18n.t('Printed by head T{head}. It should be {colour}.', { head: o.tool, colour: colourName(want.hex) })) : `Printed by head T${o.tool}`}">${want ? `<i class="sl-want" style="--w:${esc(want.hex)}" aria-hidden="true"></i>` : ''}T${o.tool}</span>
-        <button type="button" class="sl-ox" data-act="remove" aria-label="Remove ${esc(o.name)}">${ic('x')}</button></li>`;
+        <span class="sl-head" style="--c:${esc(c)}" title="${want ? esc(I18n.t('Printed by head T{head}. It should be {colour}.', { head: o.tool, colour: colourName(want.hex) })) : esc(I18n.t('Printed by head T{head}', { head: o.tool }))}">${want ? `<i class="sl-want" style="--w:${esc(want.hex)}" aria-hidden="true"></i>` : ''}T${o.tool}</span>
+        <button type="button" class="sl-ox" data-act="remove" aria-label="${esc(I18n.t('Remove {name}', { name: o.name }))}">${ic('x')}</button></li>`;
     }).join('');
   }
 

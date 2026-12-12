@@ -8,11 +8,11 @@
 
 /* A head's state as the printer sends it ("docked", "active"), as a word a translated page can show in its language. Anything else the
    printer sends is shown as it came. */
+'use strict';
 function headStatusWord(status) {
   const words = { docked: () => I18n.t('docked'), active: () => I18n.t('active'), parked: () => I18n.t('parked'), empty: () => I18n.t('empty') };
   return status ? (words[status] ? words[status]() : status) : '—';
 }
-'use strict';
 window.Telemetry = (() => {
   const slot = document.getElementById('telemetry-slot');
   if (!slot) return null;
