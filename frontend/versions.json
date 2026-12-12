@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.70",
+      "date": "2026-12-12",
+      "name": "Deja Vu1 in Spanish, German, French and Simplified Chinese, and a Printer...",
+      "published": true,
+      "summary": "Deja Vu1 in Spanish, German, French and Simplified Chinese, and a Printer tool list that fits every language.",
+      "changes": [
+        "Deja Vu1 in Spanish, German, French and Simplified Chinese, and a Printer tool list that fits every language"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.69",
       "date": "2026-12-11",
       "name": "Set up the colour checker in seven short steps, see its reading across the...",
