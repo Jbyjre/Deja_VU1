@@ -229,6 +229,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.20.75 (12 December 2026): The twin's print and live scene move to twin3d-part2.js and its tags...
+
+- The twin's print and live scene move to twin3d-part2.js and its tags, drawing and picking to twin3d-part3.js; put back together the files equal the old twin3d.js byte for byte, and the twin drew the s
+
 ## 0.20.74 (12 December 2026): Status colours without red and green, colour matching in the Slicer, and...
 
 - Status colours without red and green, colour matching in the Slicer, and sliced project figures in the library
