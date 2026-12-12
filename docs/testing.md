@@ -316,6 +316,24 @@ Each of these runs against a stand-in that answers the way the real program, ser
 does. The test files named below passed on 13 November 2026 (Linux, Python 3.13.18); the AR
 preview and heavy-model checks ran in Chromium.
 
+- **Colours per object in the Slicer (12 December 2026):** `tests/slicer_colours_check.js` runs the matching in Node
+  through `tests/test_slicer_colours.py` (the distance bands are the server's, a head's colour from the colour checker
+  outranks the printer's report and the Slicer's own head, the grey placeholder counts as unknown, Match colours moves far
+  matches too and names them, the panel posts nothing). In Chromium with demo data and a printer reporting four spools: a
+  blue Benchy was matched to the blue head with the sentence in words, Match colours moved two objects and one Undo put both
+  back, 0 page errors. Not run with a real colour checker or the real engine.
+- **Status colours, room colours and the spool accent (12 December 2026):** `tests/test_world_looks.py` (11 tests: the
+  saved choices, the buttons, the safe colours' contrast in light and dark, a shape for every state dot, no fixed status
+  colour in the scripts, and the spool accent's contrast run in Node, including grey, white and black spools that keep
+  Sky Blue). Looked at in Chromium on the Overview, Printer and Settings screens in light and dark.
+- **Every button pressed (12 December 2026):** `node tools/button-sweep.js` presses every visible button, role=button and
+  in-page link on all 24 places in the sidebar with demo data at 1366 px (531 presses; buttons that end, delete or
+  restart something are left alone, 13 of them) and lists the ones after which nothing changed. 0 script errors. It
+  listed six; each was pressed again by hand in Chromium and none is dead: the Farm and Printers cards' Open printer
+  buttons sat under a hidden layer when the sweep pressed them (the sweep now skips what a person cannot see), the
+  Printers card picture opens the printer every time when pressed alone (9 of 9, in both layouts), Calibration prints
+  opens its sheet and asks the server for a plan, and Add to logbook with an empty "What happened" gets the browser's own
+  "fill out this field" note. Not run at 390 px or on a real printer.
 - **Files on the printer:** a stand-in printer (`tests/fake_moonraker.py`, built from Moonraker's file manager: a move replaces its destination, the file being printed is refused with 403 "File currently in use",
   a thumbnail's path is relative to the G-code file's folder) holds G-code files, some with the pictures a slicer leaves inside. Over HTTP (`tests/test_printer_files.py`): the list and its limit, the file being printed marked,
   a rename that a taken name cannot spoil (nothing is replaced), the running file refused with no request reaching the printer, a delete of several files that keeps going past a refusal, the printer's 403 worded without
