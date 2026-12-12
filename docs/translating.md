@@ -372,11 +372,18 @@ were English in every language.
 
 Still English on a translated page, not fixed: state words that the printer or the demo sends ("docked", "active",
 "empty", "mid-print", "T0 on"), "Paused · 72%", "All 5" and clock times such as "4:34 AM" (the browser's own
-12-hour form), file names, and the version history's release notes (English by design). At 390 px the twin
-sheet's rows overlap each other with demo data, in English as well; in the four languages the audit also reports
-the twin's pick buttons (T0 to T3, Bed, Chamber) cut by the sheet (`printer / sheet twin@390`,
-`node tools/text-audit.js --lang es --widths 390 --only printer --plain`). Whether a phone with real graphics shows
-the overlap is not known. Not checked: a native speaker's reading in any of the four, a phone, a real printer, Chinese on Windows.
+12-hour form), file names, and the version history's release notes (English by design). Not checked: a native
+speaker's reading in any of the four, a phone, a real printer, Chinese on Windows.
+
+**The twin sheet at 390 px.** With demo data the audit reported the twin's pick buttons (T0 to T3, Bed, Chamber)
+cut off by the sheet in French, Spanish and German (`printer / sheet twin@390`). The cause was not the words: on a
+phone every sheet kept an empty side panel of 240 px (`.cp-side`) even with nothing in it, so the Digital twin
+sheet's main part got 394 px, its 3D picture shrank to no height and the rows laid over each other, in English
+too. `frontend/cockpit.css` hides the panel when a sheet has nothing for it (the `has-side` class that `deck.js`
+sets), lets the twin sheet scroll and keeps the 3D picture at 220 px or more. `node tools/text-audit.js --lang
+<code> --widths 1366,390 --dark --only printer,maintenance`: 0 findings in English, Spanish, German, French and
+Chinese (64 screens each); the 3D picture measures 220 px in English, French and Chinese at 390 px. A phone with
+real graphics was not tried.
 
 **22 November 2026**, before a real language existed: the pseudo language and a two-text German
 stand-in. 25 loader scenarios (English fetches nothing, text added later and changed in place is

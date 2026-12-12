@@ -10,12 +10,13 @@ the app's version history (Settings → Version & updates, from
 From 0.9.0 on, every merge to `main` publishes a release: a merge that does not
 raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`).
 
-**12 December 2026, the Head care, Calibrate and Bed mesh sheets in all four languages.** Two changes.
+**12 December 2026, the Head care, Calibrate and Bed mesh sheets in all four languages, and the Digital twin sheet on a phone.** Three changes.
 
 - **Care, Calibrate and Bed mesh read in Spanish, German, French and Simplified Chinese.** The care steps and their schedules, the calibration buttons and what the printer answered, and every note about a bed mesh (its tilt, curve and twist, how it differs from the mesh before it, the one next step and where each guide comes from) were English in every language. 137 more texts are translated, 8,308 in each language, and the check that every text is translated, refused or stale finds none in any of the four.
 - **Bed mesh notes are whole sentences.** The notes were joined from English pieces, which no translation can replace as one text. A tilt now gives one line for front to back and one for left to right, a bump's place and its X and Y are two short lines, and a curve names its shape before the colon (Bowl, Dome, Saddle or Curve). The wording is the same, except that the front and back edges line now reads "sit ... above the middle" like the left and right one.
+- **The Digital twin sheet fits a phone.** On a screen as narrow as a phone, a sheet with nothing to show beside its main part still kept an empty 240 px panel under it. On the Digital twin sheet that left the 3D picture with no height and, with the longer words of French, Spanish and German, cut the head buttons (T0 to T3, Bed, Chamber) off the bottom. The empty panel is gone, the 3D picture keeps at least 220 px and the sheet scrolls to the buttons. The text audit now reports 0 findings for the Printer and Maintenance screens at 1366 and 390 px, light and dark, in English and in all four languages.
 
-Not done: nobody who speaks these languages has read them; the 12-hour clock times, a few state words that the printer sends ("docked", "active") and file names stay in English.
+Not done: nobody who speaks these languages has read them; the 12-hour clock times, a few state words that the printer sends ("docked", "active") and file names stay in English. The Digital twin sheet was checked in a desktop browser at phone width, not on a real phone.
 
 **12 December 2026, Library folders, a sliced plate's cost and corrected time, Print on another U1, and a calmer colour checker setup.** Five changes.
 
