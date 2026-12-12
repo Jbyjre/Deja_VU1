@@ -321,6 +321,9 @@ async function walk(browser, server, shots) {
   await page.waitForTimeout(300);
   let bar = await page.evaluate(() => ({ open: !document.getElementById('feature-results').hidden, rows: [...document.querySelectorAll('#feature-results .fx-item')].map(li => li.textContent.replace(/\s+/g, ' ').trim()) }));
   check(bar.open && bar.rows.some(r => /Halt the selected printer.*H\s*H/.test(r)), 'Ctrl K opens the command bar and Halt shows its shortcut: ' + JSON.stringify(bar.rows.slice(0, 3)));
+  await page.evaluate(() => { const i = document.querySelector('.feature-finder input'); i.blur(); i.focus(); });
+  await page.waitForTimeout(400);
+  check(await page.evaluate(() => !document.getElementById('feature-results').hidden), 'Clicking away from the command bar and straight back keeps its list');
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await page.keyboard.press('Control+k');

@@ -310,7 +310,8 @@ window.Finder = (() => {
   input.after(hint);
   input.addEventListener('focus', open);
   input.addEventListener('input', () => { if (panel.hidden) open(); else render(); });
-  input.addEventListener('blur', () => setTimeout(close, 120));
+  // The delay lets a press on a result land first; a box that has the keyboard again by then keeps its list.
+  input.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== input) close(); }, 120));
   input.addEventListener('keydown', e => {
     if (e.key === 'ArrowDown') { e.preventDefault(); if (panel.hidden) open(); else setActive(active + 1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
