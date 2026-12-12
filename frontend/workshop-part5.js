@@ -272,7 +272,7 @@ function renderFleet(printers) {
         ? `${fmtHours(p.remaining_hours)} left · done ${doneAt(p.remaining_hours)}` : (p.state_message || ''));
       // Each head with the spool it holds: the colour, its name and material when the printer reports them, "empty" when no filament is loaded.
       setHTML(f('docks'), Object.entries(p.docks || {}).map(([th, d]) => {
-        const empty = d.loaded === false, what = empty ? 'empty' : [d.name, d.material].filter(Boolean).join(' ');
+        const empty = d.loaded === false, what = empty ? I18n.t('empty') : [d.name, d.material].filter(Boolean).join(' ');
         return `
         <span class="fc-dock ${esc(d.status)}${empty ? ' is-empty' : ''}" title="${esc(th)}: ${esc(what || d.status)}${what ? ', ' + esc(d.status) : ''}">
           <span class="fc-dock-chip" style="background:${empty ? 'transparent' : esc(d.color)}"></span>${esc(th)}${what ? ` <small class="fc-dock-what">${esc(what)}</small>` : ''}

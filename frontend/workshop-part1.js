@@ -51,7 +51,20 @@ const since = (iso) => {
   };
   // A ready printer is "on and waiting", drawn in the page's own ink, never a dim grey.
 const STATE_COLOR = { printing: 'var(--ok)', paused: 'var(--warn)', error: 'var(--bad)', complete: 'var(--accent)', ready: 'var(--ink-ready)' };
-const STATE_HEX = { printing: '#34c759', paused: '#ffcc00', error: '#ff3b30', complete: '#4a8df8', ready: '#1d1d1f' };
+// The fleet's state colours come from the stylesheet's --ok, --warn and --bad, so Settings › Appearance › Status colours
+// reaches the rings and dots drawn here too ("Easier to tell apart" turns printing blue and finished sky blue).
+const STATE_FALLBACK = { printing: '#34c759', paused: '#ffcc00', error: '#ff3b30', complete: '#4a8df8', ready: '#1d1d1f' };
+const STATE_TOKEN = { printing: '--ok', paused: '--warn', error: '--bad' };
+const STATE_HEX = new Proxy(STATE_FALLBACK, {
+  get(base, key) {
+    if (typeof key !== 'string' || !(key in base)) return undefined;
+    const safe = document.documentElement.dataset.states === 'safe';
+    if (key === 'complete' && safe) return '#56b4e9';
+    const token = STATE_TOKEN[key];
+    if (!token) return base[key];
+    return getComputedStyle(document.documentElement).getPropertyValue(token).trim() || base[key];
+  }
+});
 const STATE_WORD = { printing: 'Printing', paused: 'Paused', error: 'Error', complete: 'Finished', ready: 'Ready' };
 
   /* Continuous visuals ease toward each new reading instead of jumping.

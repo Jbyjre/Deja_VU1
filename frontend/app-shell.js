@@ -319,11 +319,11 @@ function mirrorInTab(data) {
   if (title !== tabMirror.title) { document.title = title; tabMirror.title = title; }
 
   // Redrawn per whole percent, not per live update.
-  const key = `${s}|${pct}|${document.documentElement.style.getPropertyValue('--accent')}`;
+  const key = `${s}|${pct}|${document.documentElement.style.getPropertyValue('--accent')}|${document.documentElement.dataset.states || ''}`;
   if (key === tabMirror.icon) return;
   tabMirror.icon = key;
   const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#4a8df8';
-  const color = { paused: '#d9a400', error: '#e5483e', complete: '#2fa84f' }[s] || accent;
+  const color = { paused: stateColour('warn', '#d9a400'), error: stateColour('bad', '#e5483e'), complete: stateColour('ok', '#2fa84f') }[s] || accent;
   const frac = s === 'printing' || s === 'paused' ? Math.max(0.02, pct / 100) : s === 'complete' ? 1 : 0;
   const c = 2 * Math.PI * 12;
   const ring = frac
@@ -333,6 +333,13 @@ function mirrorInTab(data) {
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'>${ring}<circle cx='16' cy='16' r='5' fill='${color}'/></svg>`;
   const link = document.querySelector('link[rel="icon"]');
   if (link) link.href = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+/* A status colour from the stylesheet (--ok, --warn, --bad), so the tab icon, the fleet rings and the print check follow
+ * Settings › Appearance › Status colours. fallback is used before the stylesheet has loaded. */
+function stateColour(name, fallback) {
+  const v = getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim();
+  return v || fallback;
 }
 
 /* ---- accent colour -------------------------------------------------------
@@ -354,30 +361,137 @@ const ACCENTS = [
 const ACCENT_KEY = 'dejavu1.accent-choice';
 const OLD_ACCENT_KEY = 'dejavu1.accent';
 
+/* ---- the spool accent ------------------------------------------------------
+ * "Spool" takes the accent from the filament on the selected printer's toolhead. The spool's colour is moved into OKLCH and its
+ * lightness and strength are clamped, so buttons stay readable whatever is loaded: the fill sits between 56 and 70 per cent
+ * lightness, the text on it is white or near black (whichever reads better), and the accent as text is darkened for light
+ * panels and lightened for dark ones until it meets 4.5:1 and 7:1. A white, black or grey spool (too little colour to tint
+ * with) keeps Sky Blue, and so does a printer with no head on the toolhead and no spool seen yet in this browser. */
+const SPOOL_KEY = 'dejavu1.accent-spool-last';
+const spoolAccent = { hex: null, head: null };
+
+function srgbToLinear(c) { return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }
+function linearToSrgb(c) { return c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055; }
+function hexToOklch(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+  if (!m) return null;
+  const [r, g, b] = [0, 2, 4].map(i => srgbToLinear(parseInt(m[1].slice(i, i + 2), 16) / 255));
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const mm = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const L = 0.2104542553 * l + 0.793617785 * mm - 0.0040720468 * s;
+  const A = 1.9779984951 * l - 2.428592205 * mm + 0.4505937099 * s;
+  const B = 0.0259040371 * l + 0.7827717662 * mm - 0.808675766 * s;
+  return { l: L, c: Math.hypot(A, B), h: Math.atan2(B, A) };
+}
+/* OKLCH back to #rrggbb; out-of-range colours lose strength (chroma) until they fit, so the hue stays the spool's. */
+function oklchToHex(L, C, h) {
+  for (let c = C; c >= 0; c -= 0.005) {
+    const A = c * Math.cos(h), B = c * Math.sin(h);
+    const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
+    const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
+    const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
+    const rgb = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+      -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+      -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];
+    if (rgb.every(v => v >= -0.0005 && v <= 1.0005)) {
+      return '#' + rgb.map(v => Math.round(Math.min(1, Math.max(0, linearToSrgb(Math.min(1, Math.max(0, v))))) * 255)
+        .toString(16).padStart(2, '0')).join('');
+    }
+  }
+  return null;
+}
+function luminance(hex) {
+  const [r, g, b] = [1, 3, 5].map(i => srgbToLinear(parseInt(hex.slice(i, i + 2), 16) / 255));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function contrast(a, b) {
+  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+}
+/* The accent set for a spool colour, or null when the spool has too little colour to tint with. */
+function accentFromSpool(hex) {
+  const o = hexToOklch(hex);
+  if (!o || o.c < 0.04) return null;
+  let fillL = Math.min(0.7, Math.max(0.56, o.l));
+  let fill = oklchToHex(fillL, Math.min(o.c, 0.17), o.h);
+  const light = oklchToHex(Math.min(0.82, fillL + 0.1), Math.min(o.c, 0.14), o.h);
+  let text = null, darkText = null;
+  for (let L = 0.5; L >= 0.2 && !text; L -= 0.02) {
+    const t = oklchToHex(L, Math.min(o.c, 0.14), o.h);
+    if (t && contrast(t, '#fbfbfc') >= 4.5 && contrast(t, '#eceef1') >= 4.5) text = t;
+  }
+  for (let L = 0.8; L <= 0.97 && !darkText; L += 0.02) {
+    const t = oklchToHex(L, Math.min(o.c, 0.12), o.h);
+    if (t && contrast(t, '#18212d') >= 7) darkText = t;
+  }
+  if (!fill || !light || !text || !darkText) return null;
+  const on = contrast(fill, '#ffffff') >= contrast(fill, '#0b0f14') ? '#ffffff' : '#0b0f14';
+  // The words on a button need 4.5:1: move the fill away from the text colour until they have it.
+  for (let i = 0; i < 20 && contrast(fill, on) < 4.5; i++) {
+    fillL += on === '#ffffff' ? -0.01 : 0.01;
+    fill = oklchToHex(fillL, Math.min(o.c, 0.17), o.h) || fill;
+  }
+  if (contrast(fill, on) < 4.5) return null;
+  return { id: 'spool', label: 'The spool on the toolhead', hex: fill, light, on, text, darkText };
+}
+
+/* Called with every live state: remembers the colour on the toolhead and re-tints when it changed. */
+function followSpool(state) {
+  const head = state && state.active_toolhead && state.toolheads ? state.toolheads[state.active_toolhead] : null;
+  const hex = head && /^#[0-9a-f]{6}$/i.test(head.filament_color_hex || '') ? head.filament_color_hex.toLowerCase() : null;
+  if (!hex || (hex === spoolAccent.hex && state.active_toolhead === spoolAccent.head)) return;
+  spoolAccent.hex = hex;
+  spoolAccent.head = state.active_toolhead;
+  if (!demoOn && !state.demo) store.set(SPOOL_KEY, hex);       // demo colours are not kept for a real printer's visit
+  if (document.documentElement.dataset.accent === 'spool' || document.documentElement.dataset.accentChoice === 'spool') applyAccent('spool');
+}
+
 function applyAccent(id) {
-  const accent = ACCENTS.find(a => a.id === id) || ACCENTS[0];
+  let accent = ACCENTS.find(a => a.id === id) || ACCENTS[0];
+  const note = $('accent-spool-note');
+  if (id === 'spool') {
+    const hex = spoolAccent.hex || store.get(SPOOL_KEY);
+    const fromSpool = accentFromSpool(hex);
+    accent = fromSpool || ACCENTS[0];
+    document.documentElement.dataset.accentChoice = 'spool';
+    if (note) {
+      note.hidden = false;
+      note.textContent = fromSpool
+        ? (spoolAccent.head ? I18n.t('Following the spool on {head}.', { head: spoolAccent.head }) : 'Following the last spool seen on the toolhead.')
+        : (hex ? 'This spool has too little colour to tint with, so Sky Blue stays until a coloured spool is on the toolhead.'
+          : 'Sky Blue stays until a printer has a head on the toolhead.');
+    }
+  } else {
+    delete document.documentElement.dataset.accentChoice;
+    if (note) note.hidden = true;
+  }
   document.documentElement.style.setProperty('--accent', accent.hex);
   document.documentElement.style.setProperty('--accent-light', accent.light);
   document.documentElement.style.setProperty('--on-accent', accent.on);
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
   document.documentElement.style.setProperty('--accent-text', dark ? accent.darkText : accent.text);
   document.documentElement.dataset.accent = accent.id;
+  const picked = document.documentElement.dataset.accentChoice || accent.id;
   document.querySelectorAll('.accent-swatch').forEach(el => {
-    el.classList.toggle('is-active', el.dataset.accent === accent.id);
+    el.classList.toggle('is-active', el.dataset.accent === picked);
+    el.setAttribute('aria-pressed', String(el.dataset.accent === picked));
   });
 }
 
 function initPreferences() {
   const host = $('accent-swatches');
   host.innerHTML = ACCENTS.map(a => `
-    <button class="accent-swatch" data-accent="${a.id}" aria-label="${esc(a.label)}"
+    <button class="accent-swatch" type="button" data-accent="${a.id}" aria-label="${esc(a.label)}"
             style="background:${a.hex};"></button>
-  `).join('');
+  `).join('') + `<button class="accent-swatch accent-swatch-spool" type="button" data-accent="spool"
+            aria-label="The spool on the toolhead" title="The spool on the toolhead"></button>`;
   host.querySelectorAll('.accent-swatch').forEach(btn => {
     btn.addEventListener('click', () => { applyAccent(btn.dataset.accent); store.set(ACCENT_KEY, btn.dataset.accent); });
   });
   const old = store.get(OLD_ACCENT_KEY);
   applyAccent(store.get(ACCENT_KEY) || (old === 'red' || old === 'green' ? old : 'blue'));
+  window.addEventListener('dv-state', e => followSpool(e.detail));
 
   // Light / Dark / System (theme-boot.js applies it before the page is drawn).
   const showTheme = () => {
@@ -391,7 +505,7 @@ function initPreferences() {
   document.querySelectorAll('[data-theme-choice]').forEach(b => b.addEventListener('click', () => {
     if (window.DVTheme) DVTheme.set(b.dataset.themeChoice);
   }));
-  window.addEventListener('dv-theme', () => { showTheme(); applyAccent(document.documentElement.dataset.accent); });
+  window.addEventListener('dv-theme', () => { showTheme(); applyAccent(document.documentElement.dataset.accentChoice || document.documentElement.dataset.accent); });
   showTheme();
 
   // Glass (the default) / Workbench / Control room (theme-boot.js applies it before the page is drawn).
@@ -415,6 +529,21 @@ function initPreferences() {
   }));
   window.addEventListener('dv-density', showDensity);
   showDensity();
+
+  // Status colours and the Glass room's colour (theme-boot.js applies both before the page is drawn).
+  [['states', 'statesChoice', 'dv-states', 'setStates'], ['room', 'roomChoice', 'dv-room', 'setRoom']].forEach(([name, data, event, setter]) => {
+    const attr = `data-${name}-choice`;
+    const show = () => {
+      const now = window.DVTheme ? DVTheme[name]() : '';
+      document.querySelectorAll(`[${attr}]`).forEach(b => b.setAttribute('aria-checked', String(b.dataset[data] === now)));
+    };
+    document.querySelectorAll(`[${attr}]`).forEach(b => b.addEventListener('click', () => {
+      if (window.DVTheme) DVTheme[setter](b.dataset[data]);
+    }));
+    window.addEventListener(event, show);
+    show();
+  });
+  window.addEventListener('dv-states', () => { tabMirror.icon = null; });
 
   const setUnits = (unit) => {
     tempUnit = unit;

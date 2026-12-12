@@ -91,7 +91,7 @@ function renderPlate(state) {
         data-plate-pick="${esc(o.name)}" ${skipped ? 'disabled' : ''} aria-pressed="${o.name === plateUI.selected}">
       <span class="plate-dot ${skipped ? 'is-skipped' : current ? 'is-current' : ''}" aria-hidden="true">${plate.list.indexOf(o) + 1}</span>
       <span class="plate-name">${esc(label(o.name))}</span>
-      <span class="plate-state">${skipped ? 'skipped' : current ? 'printing now' : 'waiting'}</span></button></li>`;
+      <span class="plate-state">${skipped ? I18n.t('skipped') : current ? I18n.t('printing now') : I18n.t('waiting')}</span></button></li>`;
   }).join('');
 
   const action = $('plate-action');

@@ -1348,10 +1348,22 @@
           <button type="button" role="radio" data-theme-choice="dark">Dark</button>
           <button type="button" role="radio" data-theme-choice="system">System</button>
         </div></fieldset>
+      <fieldset class="bp-group" id="states-choice-group"><legend>Status colours</legend><p class="field-hint">How printing, paused and stopped are told apart.</p>
+        <div class="look-choice" id="states-choice" role="radiogroup" aria-label="Status colours">
+          <button type="button" role="radio" data-states-choice="standard"><span class="states-sample" aria-hidden="true"><i data-s="ok"></i><i data-s="warn"></i><i data-s="bad"></i></span><b>Standard</b><small>Green, yellow and red. The default</small></button>
+          <button type="button" role="radio" data-states-choice="safe"><span class="states-sample is-safe" aria-hidden="true"><i data-s="ok"></i><i data-s="warn"></i><i data-s="bad"></i></span><b>Easier to tell apart</b><small>Blue, orange and vermilion, and each dot gets a shape: a circle, a triangle, a diamond</small></button>
+        </div></fieldset>
+      <fieldset class="bp-group" id="room-choice-group"><legend>Room colour</legend><p class="field-hint">The colour behind the glass panels.</p>
+        <div class="look-choice room-choice" id="room-choice" role="radiogroup" aria-label="Room colour">
+          <button type="button" role="radio" data-room-choice="blue"><span class="room-sample" data-room-sample="blue" aria-hidden="true"></span><b>Blue</b><small>Cool and calm. The default</small></button>
+          <button type="button" role="radio" data-room-choice="graphite"><span class="room-sample" data-room-sample="graphite" aria-hidden="true"></span><b>Graphite</b><small>Neutral grey, so the filament colours stand out</small></button>
+          <button type="button" role="radio" data-room-choice="sand"><span class="room-sample" data-room-sample="sand" aria-hidden="true"></span><b>Sand</b><small>Warm, like a workshop bench</small></button>
+        </div>
+        <p class="field-hint look-not-glass">The room colour comes with the Glass look. Workbench and Control room keep their grey ground.</p></fieldset>
       <fieldset class="bp-group" id="language-choice-group"><legend>Language</legend><p class="field-hint">The words in the dashboard. English is the original; the other languages are translated by an AI and checked by the app for broken placeholders, so some wording may read oddly.</p>
         <select id="language-choice" aria-label="Language"><option value="en">English</option></select>
         <p class="field-hint" id="language-note" hidden></p></fieldset>
-      <fieldset class="bp-group"><legend>Accent colour</legend><p class="field-hint">Used for buttons, the selected tab and highlights.</p><div id="accent-swatches" style="display:flex; gap:9px; flex-wrap:wrap;"></div></fieldset>
+      <fieldset class="bp-group"><legend>Accent colour</legend><p class="field-hint">Used for buttons, the selected tab and highlights. The spool choice follows the filament on the selected printer's toolhead.</p><div id="accent-swatches" style="display:flex; gap:9px; flex-wrap:wrap;"></div><p class="field-hint" id="accent-spool-note" role="status" hidden></p></fieldset>
       <p class="field-hint">Saved only in this browser. Nothing here is sent to the printer or the server.</p>
     </section>
   </section>
