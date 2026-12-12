@@ -118,6 +118,14 @@
   // Continue with an address typed but not connected yet connects it first, so the address is not thrown away.
   const wantsConnect = () => !tourOn() && mode === 'real' && !added && !!$('setup-url') && !!$('setup-url').value.trim();
   let skipFor = '';
+  // The strip names every step while that fits beside the title and the Skip button, and only the numbers and the current step's name
+  // when it does not. How wide the names are depends on the language, so the page measures instead of guessing from the window.
+  function fitSteps() {
+    const strip = $('setup-steps');
+    strip.classList.remove('is-compact');
+    if (strip.scrollWidth > strip.clientWidth + 1) strip.classList.add('is-compact');
+  }
+  addEventListener('resize', () => { if (dialog.open && dialog.classList.contains('is-full')) fitSteps(); });
   function render() {
     const view = ++generation;
     clearHighlight();
@@ -127,6 +135,7 @@
     $('setup-back').hidden = step === 0;
     $('setup-next').textContent = step === names.length - 1 ? 'Finish setup' : 'Continue';
     dialog.classList.add('is-full');
+    fitSteps();
     document.documentElement.classList.add('setup-full-open');
     if (names[step] === 'Language') {
       const suggested = suggestedLanguage(), now = I18n.lang();
