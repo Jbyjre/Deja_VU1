@@ -121,7 +121,7 @@ html.has-shell .cockpit.twin-hinted .cp-twin-open:not(:focus-visible) { opacity:
 html.has-shell .cockpit.has-sheet .cp-twin-open { display: none; }
 
 /* ---- the tool palette: one glass column of labelled buttons at the left (a CAD toolbox), clear of the corner where messages appear ---------------------- */
-html.has-shell .cp-dock { position: absolute; z-index: 5; left: 0; bottom: 6px; display: flex; flex-direction: column; align-items: stretch; gap: 2px; width: 172px; padding: 6px;
+html.has-shell .cp-dock { position: absolute; z-index: 5; left: 0; bottom: 6px; display: flex; flex-direction: column; align-items: stretch; gap: 2px; width: max-content; min-width: 172px; max-width: min(260px, 38vw); padding: 6px;
   border-radius: 14px; background: color-mix(in oklch, var(--m-tint-solid) 55%, transparent); box-shadow: var(--g-sh-3); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); }
 /* the palette stays below the cards above it (cockpit.js measures where they end) and scrolls when the window is too short for both, so a card's buttons are never covered */
 html.has-shell .cp-dock { box-sizing: border-box; max-height: calc(100% - var(--cp-left-bottom, 0px) - 16px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
@@ -282,7 +282,7 @@ html.has-shell .cp-sheet #attention { border: 0; background: none; }
 @media (max-width: 1080px) {
   html.has-shell .cp-left { width: 250px; }
   html.has-shell .cp-right { width: 270px; }
-  html.has-shell .cp-dock { width: 48px; }
+  html.has-shell .cp-dock { width: 48px; min-width: 0; }
   html.has-shell .dk-btn span { display: none; }                           /* icons only; the name is the title and the accessible name */
   html.has-shell .dk-btn { justify-content: center; padding: 0; }
   html.has-shell .ovd { grid-template-columns: minmax(0, 1fr) 280px; }
@@ -300,7 +300,7 @@ html.has-shell .cp-sheet #attention { border: 0; background: none; }
   html.has-shell .cp > .cp-stage { position: relative; inset: auto; z-index: auto; order: 1; flex: none; height: min(96vw, 60vh); min-height: 300px; border-radius: 16px; box-shadow: var(--g-sh-2);
     --twin-fit: 0.92; --twin-dx: 0px; --twin-dy: 0px; }
   html.has-shell .cp > .cp-top { inset: 10px 10px auto 10px; }
-  html.has-shell .cp > .cp-dock { position: relative; left: auto; bottom: auto; order: 2; width: 100%; max-width: none; max-height: none; flex-direction: row; overflow-x: auto; scrollbar-width: none; border-radius: 14px; }
+  html.has-shell .cp > .cp-dock { position: relative; left: auto; bottom: auto; order: 2; width: 100%; min-width: 0; max-width: none; max-height: none; flex-direction: row; overflow-x: auto; scrollbar-width: none; border-radius: 14px; }
   html.has-shell .dk-btn { flex: none; width: auto; justify-content: flex-start; padding: 0 12px 0 10px; }
   html.has-shell .dk-btn span { display: inline; }
   html.has-shell .cp > .cp-left, html.has-shell .cp > .cp-right { position: relative; inset: auto; width: 100%; }

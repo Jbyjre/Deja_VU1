@@ -218,13 +218,18 @@
   }
   /* Resume took 13 to 26 s on a real U1 with nothing on screen (22 November 2026): the printer heats back up and cleans the nozzle first. The tile says what the
      printer reports while that happens, in its own figures: a head or the bed more than 8 degrees under its target. */
-  function heatingWords(s) {
+  function heatingParts(s) {
     const parts = [];
     Object.entries(s.toolheads || {}).forEach(([name, h]) => {
-      if (h && h.target_temperature > 0 && h.temperature != null && h.target_temperature - h.temperature > 8) parts.push(`${name} ${Math.round(h.temperature)} of ${Math.round(h.target_temperature)}°`);
+      if (h && h.target_temperature > 0 && h.temperature != null && h.target_temperature - h.temperature > 8) parts.push(`head ${name} ${Math.round(h.temperature)} of ${Math.round(h.target_temperature)}°`);
     });
     if (s.bed_target > 0 && s.bed_temperature != null && s.bed_target - s.bed_temperature > 8) parts.push(`bed ${Math.round(s.bed_temperature)} of ${Math.round(s.bed_target)}°`);
-    return parts.length ? `Heating: ${parts.join(', ')}` : '';
+    return parts;
+  }
+  // Each figure sits in its own element so the page can put it in the reader's language as a text of its own.
+  function heatingHtml(s) {
+    const parts = heatingParts(s);
+    return parts.length ? `<span class="jb-line jb-heat">Heating: ${parts.map(p => `<span>${esc(p)}</span>`).join(', ')}</span>` : '';
   }
   function jobHtml(s, full) {
     if (!s || !s.state) return '<span class="tile-empty">No printer connected</span>';
@@ -240,7 +245,7 @@
         <span class="jb-pct"><b>${pct}</b><small>%</small><em>${s.state === 'paused' ? 'Paused' : 'Printing'}</em></span>
         <span class="jb-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Print progress"><i style="width:${pct}%"></i></span>
         <span class="jb-line">${left != null ? `${esc(words(left))} left${done ? ` · done ${esc(done)}` : ''}` : 'Time left: not known yet'}</span>
-        ${layer ? `<span class="jb-line jb-dim">${esc(layer)}</span>` : ''}${heatingWords(s) ? `<span class="jb-line jb-heat">${esc(heatingWords(s))}</span>` : ''}${why ? `<span class="jb-why">${esc(why)}</span>` : ''}${problemStrip(s)}`;
+        ${layer ? `<span class="jb-line jb-dim">${esc(layer)}</span>` : ''}${heatingHtml(s)}${why ? `<span class="jb-why">${esc(why)}</span>` : ''}${problemStrip(s)}`;
     }
     if (s.state === 'complete') return `<span class="jb-state is-ok">Finished</span><span class="jb-line jb-file">${esc(s.current_file || '')}</span>`;
     if (s.state === 'error') return `<span class="jb-state is-bad">Needs attention</span><span class="jb-line">${esc(s.state_message || '')}</span>${problemStrip(s)}`;
