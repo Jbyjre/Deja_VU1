@@ -59,7 +59,8 @@ and overdue maintenance at the top.</sub>
   A line under the picture says where it comes from and how old the reading is. One click turns it into an
   engineering drawing with dimensions.
 - **Slicer.** A screen laid out like Snapmaker Orca, on the U1's own plate: put STL, 3MF and OBJ models on it,
-  drag, turn, scale, lay on a face, arrange and orient them, give each model a head T0 to T3, set the four
+  drag, turn, scale, lay on a face, arrange and orient them, give each model a head T0 to T3 or paint colours and
+  supports onto it, spread a project over several named plates and save them all in one 3MF, set the four
   heads' layer heights, change any of 118 print settings with a plain-words note beside each, see problems
   (over the edge, a missing prime tower, overhangs) with a fix for each, slice, then check every layer in a
   Preview coloured by line type, head or speed before you press Print. Deja Vu1 can install Snapmaker Orca for
