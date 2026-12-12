@@ -213,7 +213,7 @@
     const colours = state.tool === 'paint', n = triangles(o);
     const heads = [0, 1, 2, 3].map(h => {
       const rgb = headColour(h).map(c => Math.round(c * 255)).join(',');
-      return `<button type="button" class="sl-hc${prefs.head === h + 1 ? ' is-on' : ''}" data-phead="${h + 1}" aria-pressed="${prefs.head === h + 1}" aria-label="Paint with head T${h}" style="--c: rgb(${rgb})"><i></i><span>T${h}</span></button>`;
+      return `<button type="button" class="sl-hc${prefs.head === h + 1 ? ' is-on' : ''}" data-phead="${h + 1}" aria-pressed="${prefs.head === h + 1}" aria-label="${esc(I18n.t('Paint with head T{head}', { head: h }))}" style="--c: rgb(${rgb})"><i></i><span>T${h}</span></button>`;
     }).join('');
     const manual = /manual/.test(String(o.settings.support_type || ''));
     box.innerHTML = `

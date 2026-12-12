@@ -32,10 +32,11 @@ DARK = read_frontend("dark.css")
 
 
 class TestStrip(unittest.TestCase):
-    def test_the_dock_holds_the_orb_the_link_words_and_the_offer_and_nothing_runs_along_the_bottom(self):
+    def test_the_dock_holds_the_orb_and_the_link_words_and_nothing_runs_along_the_bottom(self):
         dock = INDEX[INDEX.index('<footer class="strip float-dock" id="strip"'):INDEX.index("</footer>", INDEX.index('id="strip"'))]
-        for needle in ('id="conn"', 'id="conn-label"', 'id="orb-dock"', 'id="orb"', 'id="toasts"', 'id="watch-only-pill"', 'id="handoff"'):
+        for needle in ('id="conn"', 'id="conn-label"', 'id="orb-dock"', 'id="orb"', 'id="toasts"', 'id="watch-only-pill"'):
             self.assertIn(needle, dock)
+        self.assertNotIn('id="handoff"', dock)                    # the "continue here" offer is a message in the orb, not a row of its own
         for gone in ('id="strip-insts"', 'id="strip-cmd"', 'id="strip-halt"', 'id="strip-halted"'):
             self.assertNotIn(gone, dock)                          # no printers, no Find, no Halt: the printers are in the sidebar
         self.assertNotIn("liquid-glass", dock[:dock.index(">")])    # and the dock itself is no glass bar (its notification panel still is glass)
@@ -79,10 +80,17 @@ class TestStrip(unittest.TestCase):
         self.assertIn("background: var(--halt); color: var(--halt-ink)", SHELL)
         self.assertNotIn("--halt", LOOKS)                           # no look recolours it
 
-    def test_the_ask_button_and_the_handoff_offer_join_the_dock(self):
+    def test_the_ask_button_joins_the_dock_and_the_handoff_offer_is_one_message_in_the_orb(self):
         self.assertIn("ai-launch", STRIP)
-        self.assertIn("floating.prepend(offer)", read_frontend("workshop-part3.js"))
-        self.assertIn("html.has-shell .strip #handoff", SHELL)
+        part5 = read_frontend("workshop-part5.js")
+        offer = part5[part5.index("async function checkHandoff"):part5.index("function initPhone")]
+        self.assertIn("toast(text, 'info', 12000, { action: { label: 'Open here'", offer)   # one look: an orb message with the button in it
+        self.assertNotIn("getElementById", offer)                  # no element of its own to show, hide or fold away
+        self.assertNotIn("$('handoff", offer)
+        self.assertNotIn("offer = $('handoff')", read_frontend("workshop-part3.js"))        # nothing for the phone's dock stack to carry
+        for sheet in ("shell.css", "glass.css", "workshop.css", "workshop-files.css"):
+            self.assertNotIn("#handoff", read_frontend(sheet))
+            self.assertNotIn(".handoff", read_frontend(sheet))
 
     def test_the_link_is_named_only_when_something_is_off(self):
         self.assertIn('html.has-shell .strip .conn:is(.is-live, :not([class*="is-"])) { display: none; }', SHELL)

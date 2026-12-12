@@ -803,10 +803,12 @@ next). Hold-to-cancel uses `touch-action: none` and releases on
 the button can never leave a hold running. While the quick actions show,
 their top line carries the print's progress, so the floating print pill
 isn't stacked on top as a second pane of glass. The pill (when it does
-show) and the "continue here" offer move into the dock's own column
-(`initDockStack`), so they sit above it by its real height, and the page's
-bottom padding follows that height. The floating dock (`strip.js`, `#strip`) sits above the
-dock at the right: the notification orb, Ask and the "continue here" offer. Halt is not in it:
+show) moves into the dock's own column (`initDockStack`), so it sits
+above it by its real height, and the page's bottom padding follows that
+height. The "continue here" offer is no longer a row of its own: it is one
+message in the notification orb with an Open here button (`checkHandoff`).
+The floating dock (`strip.js`, `#strip`) sits above the
+dock at the right: the notification orb and Ask. Halt is not in it:
 it sits on the Printer screen (`cockpit.js`).
 
 Since 21 November the frame is glass over one room: controls and navigation are clear glass, panels are a frosted material, and everything sits over a neutral field
