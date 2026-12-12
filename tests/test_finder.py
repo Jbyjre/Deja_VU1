@@ -41,5 +41,15 @@ class SearchPlaces(unittest.TestCase):
         self.assertIn(".xp-btn", go)
 
 
+class TheListStaysWhileYouType(unittest.TestCase):
+    def test_the_delayed_close_asks_whether_the_box_has_the_keyboard_again(self):
+        """Clicking away and straight back must not close the results under what is being typed (the same flaw the console's
+        command list had; found in a browser on 12 December 2026)."""
+        blur = [line for line in SOURCE.splitlines() if "addEventListener('blur'" in line]
+        self.assertEqual(len(blur), 1)
+        self.assertIn("document.activeElement !== input", blur[0])
+        self.assertNotIn("setTimeout(close, 120)", SOURCE)
+
+
 if __name__ == "__main__":
     unittest.main()
