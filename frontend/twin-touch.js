@@ -75,9 +75,13 @@ const TwinTouch = (() => {
 
   /* What the colour checker sees on a head, in one line, beside what the printer reports. Advice: neither side is known to be right. */
   function checkerWords(s) {
-    const looks = typeof colourWords === 'function' ? colourWords(s.detected_hex) : '';
-    const vs = { match: 'the same colour as the printer reports', close: 'close to what the printer reports, but not the same', mismatch: 'not what the printer reports: look at the spool' }[s.versus_printer];
-    return `Looks ${looks || s.detected_hex} (${s.detected_hex})${vs ? `, ${vs}` : ''}`;
+    const looks = (typeof colourWords === 'function' ? colourWords(s.detected_hex) : '') || s.detected_hex, hex = s.detected_hex;
+    // One whole sentence for each answer, so a language can order the words its own way.
+    return {
+      match: `Looks ${looks} (${hex}), the same colour as the printer reports`,
+      close: `Looks ${looks} (${hex}), close to what the printer reports, but not the same`,
+      mismatch: `Looks ${looks} (${hex}), not what the printer reports: look at the spool`
+    }[s.versus_printer] || `Looks ${looks} (${hex})`;
   }
 
   function spoolView(name, st, ctx) {

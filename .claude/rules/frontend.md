@@ -71,7 +71,8 @@ code can sit in more than one part: search the family (`grep -n "function render
 - Translations (`i18n.js`, `strings/`, `docs/translating.md`): with English chosen the file does nothing and fetches nothing. With another
   language it loads `strings/en.json` and `strings/<code>.json`, translates every text node and the attributes `title`, `placeholder`,
   `aria-label`, `alt`, `data-tip`, `data-title` and `label` as they appear and change (a MutationObserver), matches a sentence with pieces
-  (`{0}`) as a pattern, translates `alert`, `confirm` and `prompt`, and writes dates in the language. It skips `pre`, `code`, `kbd`, `samp`,
+  (`{0}`) as a pattern (a translation may answer a glued ending or a count word with a choice slot, `{1|=Spule|s=Spulen}`;
+  `docs/translating.md`), translates `alert`, `confirm` and `prompt`, and writes dates in the language. It skips `pre`, `code`, `kbd`, `samp`,
   `textarea`, `[translate="no"]` and `[data-no-i18n]`. So: write English as before, a whole sentence in one string; **never compare what is
   on screen with an English word** (`I18n.same(text, 'English')`, `I18n.source(text)`, `I18n.englishText(el)`; `Sections.titleOf`, explain.js and
   finder.js do); **never compare the DOM with a string you computed to skip a redraw** (keep what you drew, as `tags._drawn` in twin3d.js does).
@@ -79,6 +80,9 @@ code can sit in more than one part: search the family (`grep -n "function render
   catalogued text (nothing is saved), `?i18n=debug` makes `I18n.misses()` list what was seen and not found. The picker is in Settings,
   Appearance (`#language-choice`); on a first start setup opens with a Language step (`launchpad.js`, only while a language besides English is installed, none was chosen and
   `I18n.canSave()`; a browser language that is installed is highlighted, never applied by itself). `I18n.setLanguage` reloads with `location.reload()` when the address would not change (every address ends in `#/place`).
+  Installed: es, de, fr, zh-CN (11 Dec 2026). Two pieces side by side in English (`{0}{1}`) stay side by side in a translation unless one is a choice
+  slot with no default (the loader then reads it as one of its English pieces); `tests/test_i18n.py` checks it. Chinese gets system CJK fonts from
+  `html:lang(zh-CN)` in `style.css` (nothing downloaded); German and French break long words at a syllable (`:lang(de)`, `:lang(fr)`).
   A server or page sentence with a changing word is written as one whole sentence per case, never `${n === 1 ? 'task' : 'tasks'}` (`TestSentencesStayWhole`). Check a screen with `node tools/i18n-check.js` and its fit with `node tools/text-audit.js --lang pseudo`.
 
 - Escape everything that reaches `innerHTML` with `esc()`, including file metadata.

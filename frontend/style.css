@@ -923,3 +923,38 @@ html.has-shell #models-inbox { padding: 18px 20px 22px; }
 .fd-source { margin: 4px 0 0; }
 @media (max-width: 720px) { .models-arrivals { right: 16px; bottom: calc(var(--dock-h, 88px) + 28px); } }
 .model-offer-name { font-weight: 650; }
+
+/* German joins words into long compounds ("Druckbetttemperatur"). Let them break at a syllable with a
+   hyphen instead of running out of a card or a phone screen. Names, code and fields keep their letters. */
+:lang(de) { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 10 4 4; }
+:lang(de) :is(code, pre, kbd, samp, input, textarea, select, [translate="no"], [data-no-i18n]) {
+  -webkit-hyphens: manual;
+  hyphens: manual;
+}
+/* French labels run about a fifth longer than English; a syllable break keeps a narrow button on two lines. */
+:lang(fr) { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 8 3 3; }
+:lang(fr) :is(code, pre, kbd, samp, input, textarea, select, [translate="no"], [data-no-i18n]) {
+  -webkit-hyphens: manual;
+  hyphens: manual;
+}
+
+/* Simplified Chinese. The app's own fonts carry Latin letters only, so each stack names the Chinese font
+   the computer already has (Mac, Windows, Linux) right after them: nothing is downloaded. html:lang() is one
+   step more specific than theme.css's :root, which loads later. Chinese breaks between characters by itself;
+   "strict" keeps a comma or full stop from starting a line, and long Latin words or paths may still wrap. */
+html:lang(zh-CN), html:lang(zh) {
+  --cjk-sc: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC",
+    "Noto Sans SC", "Source Han Sans SC", "WenQuanYi Micro Hei";
+  --font-display: "Bricolage Grotesque", "Instrument Sans", var(--cjk-sc), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Instrument Sans", -apple-system, "Segoe UI Variable Text", "Segoe UI", var(--cjk-sc), ui-sans-serif,
+    system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, var(--cjk-sc), monospace;
+  line-break: strict;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+/* Tight letter spacing suits Latin headings and crowds Chinese characters together. */
+html:lang(zh-CN) :is(h1, h2, h3, h4, .plate-heading h3),
+html:lang(zh) :is(h1, h2, h3, h4, .plate-heading h3) {
+  letter-spacing: 0;
+}

@@ -153,8 +153,9 @@ def colour_from(model, white, dark, raw):
         floor = dark.get(name, 0.0)
         span = white[name] - floor
         if span <= 0:
-            raise ValueError(f"The white reference is not brighter than the dark one on {name}. "
-                             "Check the sensor's light and put the white target in the housing")
+            raise ValueError(f"The white reference is not brighter than the dark one at {_nm(name)}. Record the white "
+                             "reference with the white target in place and the dark one with it taken away, and check "
+                             "that the sensor's light is on")
         ratio.append(max(0.0, (raw[name] - floor) / span))
     flags = []
     if max(ratio) > ABOVE_WHITE:
@@ -163,6 +164,48 @@ def colour_from(model, white, dark, raw):
     ratio = [min(1.0, value) for value in ratio]
     linear = ratio if kind == "rgb" else _spectrum_to_linear_rgb(ratio)
     return _hex(linear), flags
+
+
+def _nm(name):
+    """A band's wavelength for a sentence ("f1" is 415 nm); any other channel keeps its own name."""
+    return next((f"{nm} nm" for band, nm in AS7341_BANDS if band == name), name)
+
+
+BRIGHT_ENOUGH = 10.0   # a white reference under this share of the chip's range gives noisy colours
+NEAR_THE_TOP = 85.0    # a white reference over this leaves little room before a bright strand clips
+LIGHT_LEAK = 15.0      # a dark reference this share of the white one's brightest band means light gets in
+
+
+def reference_notes(model, step, raw, settings, white=None, dark_dropped=False):
+    """
+    What a person should know about a reference that was just recorded and kept: how bright it read and whether
+    that is likely to give steady colours. Advice only; the reference stands. `white` is the white reference's
+    counts when one exists (a dark reference is judged against it).
+    """
+    names = _names(_kind(model))
+    full = float((settings or {}).get("full_scale") or 65535)
+    top = max(_norm(raw).get(name, 0.0) for name in names)
+    level = round(100.0 * top / full, 1)
+    notes = []
+    if step == "white":
+        if level < BRIGHT_ENOUGH:
+            notes.append("The white reading is at %s %% of the chip's range. That works, but colours come out steadier "
+                         "with the white near 50 %%. Put the white target closer, press Find the right brightness and "
+                         "record the white reference again." % level)
+        elif level > NEAR_THE_TOP:
+            notes.append("The white reading is at %s %% of the chip's range, close to the top, so a bright strand "
+                         "could clip. Press Find the right brightness and record the white reference again." % level)
+        if dark_dropped:
+            notes.append("The brightness changed since the dark reference, so that one was cleared. Record the dark "
+                         "reference again.")
+    elif step == "dark" and white:
+        white_top = max(_norm(white).get(name, 0.0) for name in names)
+        share = round(100.0 * top / white_top, 1) if white_top > 0 else 0.0
+        if share > LIGHT_LEAK:
+            notes.append("The dark reading is %s %% as bright as the white one, so light is reaching the sensor. In the "
+                         "holder, close the lid. On the bench, point the sensor into open space away from lamps and "
+                         "surfaces. It still works, and dark colours read better with a darker reference." % share)
+    return {"step": step, "level_percent": level, "notes": notes}
 
 
 def _signature(settings):

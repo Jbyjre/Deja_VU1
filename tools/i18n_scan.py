@@ -38,7 +38,7 @@ BACKEND_FILES = (
     "insights.py", "sandbox.py", "slice_diagnosis.py", "slicer_bridge.py", "slicer_bridge_part1.py", "project_plates.py",
     "engine_installer.py", "engine_support.py", "filament_inventory.py", "tool_setup.py", "notifications.py", "automations.py",
     "app_updates.py", "printer_extras.py", "timelapse.py", "pairing.py", "remote.py", "backup.py", "cost_calculator.py", "logbook.py",
-    "spoolman_bridge.py", "print_queue.py", "fleet.py", "discovery.py", "layer_planner.py",
+    "spoolman_bridge.py", "print_queue.py", "fleet.py", "discovery.py", "layer_planner.py", "sanity_check.py",
 )
 BACKEND = os.path.join(ROOT, "backend")
 
@@ -83,6 +83,17 @@ _DOMAIN = re.compile(r"^(?:https?://)?(?:www\.)?[\w-]+(?:\.[\w-]+)+(?:/\S*)?$")
 _BARE = "()[]“”\"'‘’.,:;!?…·•–—"
 
 
+# Short English words that make a slot string a sentence of its own even with fewer than four letters outside the slots:
+# "{0} h ago", "T0 fed". Only words that end a text and cannot be part of a name. A joining word such as "of" or "on" is left
+# out: a pattern that starts with a slot and holds only "of" would also catch a model called "Lord of the Rings".
+JOINERS = {"ago", "fed", "ran"}
+
+
+def _joins_words(text):
+    """True when a string with slots has a word such as "ago" standing between spaces."""
+    return any(w in JOINERS for w in re.findall(r"(?<![\w-])([A-Za-z]{2,3})(?![\w-])", _SLOT.sub(" ", text)) if " " in text)
+
+
 def looks_like_words(text, relaxed=False):
     """True when a string reads as something written for a person. `relaxed` is for the text between tags in HTML,
     where a lowercase word such as "or" or "paused" is a real piece of a sentence and a leading dot is just punctuation."""
@@ -103,7 +114,7 @@ def looks_like_words(text, relaxed=False):
         return False
     if _CODEISH.search(text) or (_SELECTOR.search(text) and not re.search(r"[A-Z]", text)) or _BRACES.search(_SLOT.sub("", text)) or text.count("{") > MAX_SLOTS:
         return False
-    if _SLOT.search(text) and letters_outside_slots(text) < 4:
+    if _SLOT.search(text) and letters_outside_slots(text) < 4 and not _joins_words(text):
         return False
     if _IDENT.match(text) or _CAMEL.match(text) or _UPPER_ID.match(text) or _FUNC.match(text) or _FONT.match(text):
         return False

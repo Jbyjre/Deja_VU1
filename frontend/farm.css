@@ -524,6 +524,7 @@ ul > li.log-empty, ol > li.log-empty { display: block; border-top: 0; }
 .dk-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .dk-table th, .dk-table td { padding: 8px 6px; border-bottom: 1px solid rgba(0, 0, 0, .06); text-align: left; vertical-align: middle; }
 .dk-table thead th { font: 600 10px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-faint); }
+.dk-table thead th:first-child { white-space: nowrap; }      /* a long word for "Head" (Cabezal) is never broken into pieces */
 .dk-table tbody th { font-weight: 600; }
 .dk-table tbody th small { display: block; margin-top: 2px; font: 500 11px/1.2 var(--font-mono); color: var(--text-faint); font-weight: 500; }
 .dk-table tr.is-best { background: color-mix(in oklch, var(--ok) 9%, transparent); }
