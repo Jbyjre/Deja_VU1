@@ -11,6 +11,8 @@ import io
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -229,8 +231,232 @@ class TestSpanishIsInstalled(unittest.TestCase):
 
     def test_a_sentence_keeps_each_of_its_pieces_exactly_once(self):
         # Spanish plurals and word order cannot repeat or drop a piece ({1} twice was refused when the answers were merged).
+        # A choice ({1|device is=dispositivo|devices are=dispositivos}) counts as its piece.
         for key, text in self.en.items():
-            self.assertEqual(sorted(re.findall(r"\{\d+\}", text)), sorted(re.findall(r"\{\d+\}", self.es[key])), text)
+            spanish = TestGermanIsInstalled.CHOICE.sub(r"{\1}", self.es[key])
+            self.assertEqual(sorted(re.findall(r"\{\d+\}", text)), sorted(re.findall(r"\{\d+\}", spanish)), text)
+
+
+
+class TestGermanIsInstalled(unittest.TestCase):
+    """German is the second language (9 December 2026), in the informal "du". Made by an AI in one session, not yet read by a
+    native speaker. Where English glues a letter onto a word ("{0} setting{1} changed"), German chooses whole words with a choice
+    slot, {1|=Einstellung|s=Einstellungen}, which frontend/i18n.js fills from the piece the English had."""
+
+    CHOICE = re.compile(r"\{(\d+)\|[^{}\n]*\}")
+
+    @classmethod
+    def setUpClass(cls):
+        with open(os.path.join(STRINGS, "en.json"), encoding="utf-8") as f:
+            cls.en = json.load(f)
+        with open(os.path.join(STRINGS, "de.json"), encoding="utf-8") as f:
+            cls.de = json.load(f)
+
+    def test_every_english_text_has_a_german_one_and_none_is_left_over(self):
+        self.assertEqual(sorted(self.de), sorted(self.en))
+        self.assertEqual([k for k, v in self.de.items() if not v.strip()], [])
+
+    def test_the_picker_offers_it_by_its_own_name(self):
+        with open(os.path.join(STRINGS, "languages.json"), encoding="utf-8") as f:
+            data = json.load(f)
+        german = [item for item in data["languages"] if item["code"] == "de"]
+        self.assertEqual(len(german), 1)
+        self.assertEqual((german[0]["name"], german[0]["native"]), ("German", "Deutsch"))
+
+    def test_the_screen_names_read_the_same_everywhere(self):
+        glossary = tool.translate.load_glossary(tool.translate.GLOSSARY)
+        chosen = glossary["chosen"]["de"]
+        self.assertEqual(sorted(chosen), sorted(glossary["fixed"]))
+        by_text = {text: key for key, text in self.en.items()}
+        for name in [name for name in chosen if name in by_text]:
+            self.assertEqual(self.de[by_text[name]], chosen[name], name)
+
+    def test_a_sentence_keeps_each_of_its_pieces_exactly_once_counting_a_choice_as_its_piece(self):
+        for key, text in self.en.items():
+            german = self.CHOICE.sub(r"{\1}", self.de[key])
+            self.assertEqual(sorted(re.findall(r"\{\d+\}", text)), sorted(re.findall(r"\{\d+\}", german)), text)
+
+    def test_every_choice_is_well_formed(self):
+        # Each option is "English piece=German words"; one option may stand alone as the default.
+        for key, value in self.de.items():
+            for m in re.finditer(r"\{\d+\|([^{}\n]*)\}", value):
+                options = m.group(1).split("|")
+                self.assertTrue(options and all(o.count("=") <= 1 for o in options), value)
+                self.assertLessEqual(sum(1 for o in options if "=" not in o), 1, value)   # one default at most
+                self.assertTrue(any("=" in o for o in options), value)                   # and at least one English piece
+
+    def test_it_speaks_to_the_owner_as_du_not_sie(self):
+        formal = re.compile(r"\b(Sie|Ihnen|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihres)\b")
+        sentences = [v for v in self.de.values() if re.match(r"(Klicken|Drücken|Wählen|Öffnen) Sie\b", v)]
+        self.assertEqual(sentences, [])
+        self.assertLess(sum(1 for v in self.de.values() if formal.search(v)), 40)
+
+
+class _InstalledLanguage:
+    """What every finished language must hold. A subclass names its code and its names in the picker."""
+
+    CODE = NAME = NATIVE = ""
+    CHOICE = TestGermanIsInstalled.CHOICE
+
+    @classmethod
+    def setUpClass(cls):
+        with open(os.path.join(STRINGS, "en.json"), encoding="utf-8") as f:
+            cls.en = json.load(f)
+        with open(os.path.join(STRINGS, cls.CODE + ".json"), encoding="utf-8") as f:
+            cls.tr = json.load(f)
+
+    def test_every_english_text_has_a_translation_and_none_is_left_over(self):
+        self.assertEqual(sorted(self.tr), sorted(self.en))
+        self.assertEqual([k for k, v in self.tr.items() if not v.strip()], [])
+
+    def test_every_stored_translation_still_passes_the_checks(self):
+        keep = tool.translate.load_glossary(tool.translate.GLOSSARY)["keep"]
+        refused = [(k, self.en[k]) for k, v in self.tr.items() if tool.why_not(self.en[k], v, keep)]
+        self.assertEqual(refused, [])
+
+    def test_the_picker_offers_it_by_its_own_name(self):
+        with open(os.path.join(STRINGS, "languages.json"), encoding="utf-8") as f:
+            data = json.load(f)
+        found = [item for item in data["languages"] if item["code"] == self.CODE]
+        self.assertEqual([(item["name"], item["native"], item["dir"]) for item in found], [(self.NAME, self.NATIVE, "ltr")])
+        with open(os.path.join(STRINGS, "meta.json"), encoding="utf-8") as f:
+            self.assertEqual(json.load(f)["languages"][self.CODE]["translated"], len(self.en))
+
+    def test_the_screen_names_read_the_same_everywhere(self):
+        glossary = tool.translate.load_glossary(tool.translate.GLOSSARY)
+        chosen = glossary["chosen"][self.CODE]
+        self.assertEqual(sorted(chosen), sorted(glossary["fixed"]))
+        by_text = {text: key for key, text in self.en.items()}
+        for name in [name for name in chosen if name in by_text]:
+            self.assertEqual(self.tr[by_text[name]], chosen[name], name)
+
+    def test_a_sentence_keeps_each_of_its_pieces_exactly_once_counting_a_choice_as_its_piece(self):
+        for key, text in self.en.items():
+            words = self.CHOICE.sub(r"{\1}", self.tr[key])
+            self.assertEqual(sorted(re.findall(r"\{\d+\}", text)), sorted(re.findall(r"\{\d+\}", words)), text)
+
+    def test_every_choice_is_well_formed(self):
+        # "English piece=words" options, one bare default at most and at least one English piece. Chinese has no plural
+        # ending, so its options may be empty ({1|=|s=}): the slot only keeps the piece from showing an English "s".
+        for value in self.tr.values():
+            for m in re.finditer(r"\{\d+\|([^{}\n]*)\}", value):
+                options = m.group(1).split("|")
+                self.assertTrue(all(o.count("=") <= 1 for o in options), value)
+                self.assertLessEqual(sum(1 for o in options if "=" not in o), 1, value)
+                self.assertTrue(any("=" in o for o in options), value)
+
+class TestFrenchIsInstalled(_InstalledLanguage, unittest.TestCase):
+    """French (11 December 2026), in the informal "tu", with French spacing: a no-break space before : ; ! ? and inside « ».
+    Made by an AI in one session, not yet read by a native speaker."""
+
+    CODE, NAME, NATIVE = "fr", "French", "Français"
+
+    def test_it_speaks_to_the_owner_as_tu_not_vous(self):
+        formal = re.compile(r"\b(vous|votre|vos)\b", re.IGNORECASE)
+        self.assertEqual([v for v in self.tr.values() if formal.search(v)], [])
+
+    def test_french_spacing_keeps_a_mark_on_the_line_of_its_word(self):
+        # A plain space lets ";" or "?" start a line on a narrow card, and a mark glued to a word is English spacing.
+        # Code, file-name rules and shortcuts that the English writes the same way are left as they are.
+        wrong = re.compile(r" [;:!?»]|« |[A-Za-zÀ-ÿ»)][!?;:](?=\s|$)")
+        for key, value in self.tr.items():
+            for m in wrong.finditer(value):
+                self.assertIn(m.group(0).strip(), self.en[key], value)
+
+
+class TestChineseIsInstalled(_InstalledLanguage, unittest.TestCase):
+    """Simplified Chinese (11 December 2026), speaking as 你, with Chinese punctuation and a space between Chinese and Latin
+    words. Made by an AI in one session, not yet read by a native speaker."""
+
+    CODE, NAME, NATIVE = "zh-CN", "Simplified Chinese", "简体中文"
+
+    def test_it_speaks_to_the_owner_as_ni_not_nin(self):
+        self.assertEqual([v for v in self.tr.values() if "您" in v], [])
+
+    def test_chinese_punctuation_next_to_chinese_words(self):
+        # A Latin comma or question mark beside a Chinese character reads as a typing slip; 、，。？！ belong there.
+        latin = re.compile(r"[一-鿿][,;!?]|[,;!?][一-鿿]")
+        self.assertEqual([v for v in self.tr.values() if latin.search(v)], [])
+
+    def test_the_page_names_a_chinese_font_the_computer_already_has_and_downloads_none(self):
+        with open(os.path.join(ROOT, "frontend", "style.css"), encoding="utf-8") as f:
+            css = f.read()
+        block = re.search(r"html:lang\(zh-CN\), html:lang\(zh\) \{(.*?)\n\}", css, re.S)
+        self.assertIsNotNone(block)
+        for font in ('"PingFang SC"', '"Microsoft YaHei"', '"Noto Sans CJK SC"'):
+            self.assertIn(font, block.group(1))
+        for name in ("--font-sans", "--font-display", "--font-mono"):
+            self.assertRegex(block.group(1), name + r":[^;]*var\(--cjk-sc\)")
+        self.assertNotIn("url(", block.group(1))
+        self.assertNotRegex(css, r"@font-face[^}]*(SC|CJK|Han|YaHei|PingFang)")
+        self.assertIn("line-break: strict", block.group(1))
+
+
+class TestGluedPiecesInEveryLanguage(unittest.TestCase):
+    def test_pieces_glued_together_in_english_stay_together(self):
+        # "No live link to {0}{1}." has no word between the name and " since 10:32", so the page cannot tell where one
+        # piece ends. Words put between them would cut the name in two ("P ... rinter A"); kept together they read whole.
+        with open(os.path.join(STRINGS, "en.json"), encoding="utf-8") as f:
+            en = json.load(f)
+        glued = re.compile(r"\{(\d+)\}\{(\d+)\}")
+        codes = [n[:-5] for n in sorted(os.listdir(STRINGS)) if n.endswith(".json") and n not in ("en.json", "languages.json", "meta.json")]
+        self.assertGreaterEqual(len(codes), 4)
+        for code in codes:
+            with open(os.path.join(STRINGS, code + ".json"), encoding="utf-8") as f:
+                tr = json.load(f)
+            for key, text in en.items():
+                if key not in tr:
+                    continue
+                for a, b in glued.findall(text):
+                    listed = [re.search(r"\{%s\|([^{}\n]*)\}" % n, tr[key]) for n in (a, b)]
+                    if any(c and all("=" in o for o in c.group(1).split("|")) for c in listed):
+                        continue   # a choice with no default is read as one of its listed English pieces, so it can stand anywhere
+                    self.assertRegex(tr[key], r"\{%s(\|[^{}\n]*)?\}\{%s(\|[^{}\n]*)?\}" % (a, b), code + ": " + text)
+
+
+# frontend/i18n.js run in Node with a stand-in page: enough to load a language and look sentences up, no browser.
+NODE_LOOKUP = r"""
+const fs = require('fs'), vm = require('vm'), path = require('path');
+const [root, lang, cases] = process.argv.slice(1);
+let src = fs.readFileSync(path.join(root, 'frontend/i18n.js'), 'utf8');
+src = src.replace(/\}\)\(\);\s*$/, 'window.__lookup = lookup;\n})();');
+const el = () => ({ classList: { add() {}, remove() {} }, append() {}, setAttribute() {}, style: {} });
+const store = {}, window = {};
+const ctx = { window, document: { head: el(), documentElement: el(), readyState: 'loading', addEventListener() {}, createElement: el },
+  location: { search: '?lang=' + lang }, URLSearchParams, navigator: { languages: ['en'] }, console, Intl, Promise, Map, Set, RegExp, JSON,
+  localStorage: { getItem: k => store[k] || null, setItem: (k, v) => { store[k] = v; } }, setTimeout: () => 0, clearTimeout() {},
+  fetch: name => Promise.resolve({ ok: true, json: () => JSON.parse(fs.readFileSync(path.join(root, 'frontend', name), 'utf8')) }) };
+vm.createContext(ctx);
+vm.runInContext(src, ctx);
+window.I18n.ready.then(() => console.log(JSON.stringify(JSON.parse(cases).map(t => window.__lookup(t)))));
+"""
+
+
+@unittest.skipUnless(shutil.which("node"), "Node is not installed")
+class TestTheLoaderFillsSentences(unittest.TestCase):
+    """Sentences the code builds from pieces, looked up the way the page does it."""
+
+    def lookup(self, lang, texts):
+        done = subprocess.run(["node", "-e", NODE_LOOKUP, ROOT, lang, json.dumps(texts)], capture_output=True, text=True, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stderr[-2000:])
+        return json.loads(done.stdout.strip().splitlines()[-1])
+
+    def test_two_pieces_side_by_side_split_where_the_translation_chose_words(self):
+        self.assertEqual(self.lookup("de", ["5 devices are paired: Phone, Laptop, Tablet, Desk and more.", "1 device is paired: Pixel 8."]),
+                         ["5 Geräte sind gekoppelt: Phone, Laptop, Tablet, Desk und weitere.", "1 Gerät ist gekoppelt: Pixel 8."])
+        self.assertEqual(self.lookup("fr", ["Move Z minus, away from the nozzle"]), ["Déplacer Z moins, away from the nozzle"])
+
+    def test_a_name_with_spaces_is_kept_whole_in_french_and_chinese(self):
+        self.assertEqual(self.lookup("fr", ["Your 12 finished Galaxy Black PLA prints averaged 14 g."]),
+                         ["Tes 12 impressions terminées en Galaxy Black PLA ont utilisé 14 g en moyenne."])
+        self.assertEqual(self.lookup("zh-CN", ["No live link to Printer A since 10:32. Its last reading is shown.", "Layer 5 of 120, 12.4 mm."]),
+                         ["没有与 Printer A since 10:32的实时连接。显示的是最后一次读数。", "层 5 / 120, 12.4 mm。"])
+
+    def test_plural_choices_fill_in_every_new_language(self):
+        out = {lang: self.lookup(lang, ["1 setting changed", "3 settings changed"]) for lang in ("fr", "zh-CN")}
+        self.assertEqual(out["zh-CN"][0].replace("1", "3"), out["zh-CN"][1])   # Chinese has one form for any count
+        self.assertNotEqual(out["fr"][0], out["fr"][1])
+        self.assertTrue(all(v and "{" not in v and "setting" not in v for vs in out.values() for v in vs), out)
 
 
 class TestSentencesStayWhole(unittest.TestCase):
@@ -289,6 +515,11 @@ class TestChecksOnATranslation(unittest.TestCase):
         self.assertTrue(tool.why_not("Print the G-code", "Drucke den G-Code", self.keep))
         self.assertEqual(tool.why_not("Print", "Drucken", self.keep), [])
 
+    def test_a_choice_slot_counts_as_its_piece_and_a_wrong_number_is_refused(self):
+        self.assertEqual(tool.why_not("{0} setting{1} changed", "{0} {1|=Einstellung|s=Einstellungen} geändert", self.keep), [])
+        self.assertTrue(tool.why_not("{0} setting{1} changed", "{0} {2|=Einstellung|s=Einstellungen} geändert", self.keep))
+        self.assertTrue(tool.why_not("{0} setting{1} changed", "{0} Einstellungen geändert", self.keep))
+
     def test_empty_runaway_leftover_marks_and_changed_line_breaks_are_refused(self):
         for result in ("", "   ", None, 5, "x" * 500, "⟦0⟧ Drucken"):
             self.assertTrue(tool.why_not("Print", result, self.keep), repr(result))
@@ -311,8 +542,11 @@ class TestTheCommands(unittest.TestCase):
                                                      {"code": "fr", "name": "French", "native": "Français", "dir": "ltr"}]})
         tool.i18n_scan.scan = lambda: {text: ["x.js"] for text in self.en.values()}
         self.glossary_path = os.path.join(d, "glossary.json")
-        with open(tool.translate.GLOSSARY, encoding="utf-8") as src, open(self.glossary_path, "w", encoding="utf-8") as dst:
-            dst.write(src.read())
+        with open(tool.translate.GLOSSARY, encoding="utf-8") as src:
+            glossary = json.load(src)
+        glossary.get("chosen", {}).pop("de", None)              # these tests start German from nothing
+        with open(self.glossary_path, "w", encoding="utf-8") as dst:
+            json.dump(glossary, dst, ensure_ascii=False, indent=2)
         self.real_glossary = tool.translate.GLOSSARY
         tool.translate.GLOSSARY = self.glossary_path           # a merge that saves screen names must never touch the real glossary
         self.addCleanup(self.restore)

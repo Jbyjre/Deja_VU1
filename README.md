@@ -332,7 +332,7 @@ Four heads mean four chances to load the wrong spool. Confirm Print already comp
 | What can leave your computer, and how to stop each one | [What leaves this computer](docs/privacy.md) |
 | Who can reach Deja Vu1, what protects it, what does not, and what was checked | [Security](docs/security.md), [reporting a problem](SECURITY.md) |
 | What an error code means, and where the words come from | [Error codes](docs/error-codes.md) |
-| Deja Vu1 in Spanish (a first, AI-made translation), and how a round of translation runs | [Translating Deja Vu1](docs/translating.md) |
+| Deja Vu1 in Spanish, German, French and Simplified Chinese (first, AI-made translations), and how a round of translation runs | [Translating Deja Vu1](docs/translating.md) |
 | Trying Deja Vu1 on your own U1 | [Try it on your U1](docs/first-connection.md), [test it and send a report](docs/beta-testing.md) |
 | What ran where, with dates | [What has been tested](docs/testing.md) |
 | Reviewing it: ten minutes without a printer, what is new since Phase 1, what is not done | [Check Deja Vu1 yourself](docs/for-reviewers.md) |

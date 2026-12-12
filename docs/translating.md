@@ -6,9 +6,10 @@ the English text would appear. A text without a translation shows in English, so
 a round at a time.
 
 This page says how it works, how a round of translation runs, and what to check in the result.
-Spanish is the first language installed (23 November 2026). An AI wrote it in one session and no
-native speaker has read it yet, so treat it as a first draft: [What was checked](#what-was-checked)
-says what is known.
+Spanish is the first language installed (23 November 2026), German the second (9 December 2026), and
+French and Simplified Chinese the third and fourth (11 December 2026). An AI wrote each in one session
+and no native speaker has read any of them yet, so treat them as first drafts:
+[What was checked](#what-was-checked) says what is known.
 
 ## What an owner sees
 
@@ -26,7 +27,7 @@ language. Continue keeps English and remembers that choice, and the step does no
 browser that blocks saved settings is not offered the step, because the choice would be lost at the
 reload.
 
-`?lang=de` opens one visit in German and saves it. `?lang=pseudo` shows every catalogued text accented
+`?lang=de` opens one visit in German and saves it (`?lang=fr` French, `?lang=zh-CN` Simplified Chinese). `?lang=pseudo` shows every catalogued text accented
 and about a third longer. It saves nothing, and it is how text that is missing from the list and
 text that does not fit are found.
 
@@ -53,6 +54,20 @@ A sentence the code builds from pieces (`Couldn't change ${name}: ${why}`) is li
 `Couldn't change {0}: {1}`. The page matches the finished sentence against that pattern, translates
 the sentence, and puts the pieces back where the translation wants them, so a language may reorder
 them. A piece that is a whole text of its own ("on", "Sign in") is translated too.
+
+Some pieces are English word endings or small English words that change with a count:
+`{0} setting{1} changed` gets "" or "s" in `{1}`, and a sentence may get "it" or "them". A slot glued
+to a word may be empty, and it is read as that word's ending first, so a slot that follows it
+(`{0} gate{1}{2}`) cannot take the "s" away. A translation chooses its own words for such a piece
+with a **choice slot**: the English piece, an equals sign, and the words to show for it.
+
+```text
+{0} {1|=Einstellung|s=Einstellungen} geändert       1 Einstellung geändert / 3 Einstellungen geändert
+Verschiebe {2|it=es|them=sie} auf eine andere Platte.
+```
+
+An option without an equals sign is the default. English never uses choice slots. The checks count a
+choice slot as its piece, so `{1|...}` still has to appear exactly once.
 
 ## What is translated
 
@@ -203,6 +218,80 @@ Not checked: a native speaker's reading (the first thing to do: `python3 tools/i
 the steps under "Reviewing a round"), a phone, searching the command bar in Spanish, a real printer
 with the app in Spanish, and how the Snapmaker error-code guides read next to Spanish screens (they
 stay in Snapmaker's English).
+
+**German, 9 December 2026** (no browser: this cloud sandbox has no Chromium, so the checks that open
+the page could not run).
+
+- **The translation:** 7,323 of 7,323 texts, in the informal "du" that matches the friendly English and
+  the Spanish "tú". `python3 tools/i18n.py check`: 7,323 good, 0 refused, 0 stale, for German and for
+  Spanish. The six screen names are recorded in `tools/translation-glossary.json` (Confirm Print is
+  "Druck bestätigen", written in „quotes“ inside a sentence so it reads as a name). Printer words follow
+  common German 3D-printing use: Druckbett, Düse, Druckkopf, Referenzfahrt for homing, Filament, Slicer.
+- **Plurals:** 45 sentences glue an English ending or pick an English word by count. Each now uses a
+  choice slot. Before this, a sentence with one of something ("1 setting changed") never matched,
+  because a slot had to hold at least one letter: in Spanish too. Running `frontend/i18n.js` in Node
+  with the real German and Spanish files: every choice slot gives the right words for each of its
+  English pieces (90 German and 2 Spanish cases). Across 1,358 Spanish and 1,314 German sentences with
+  pieces, the change alters one result in each: "{0} left" has two translations that differ only in a
+  capital letter, and the other one is now chosen.
+- **Fit:** German texts are on average 20% longer than the English and 1.4% longer than the Spanish,
+  which passed the fit audit. German labels that ran far past the Spanish were shortened ("Home all" is
+  "Alle referenzieren", "Mark done" is "Erledigt"). German breaks a long compound word at a syllable
+  with a hyphen (`:lang(de)` in `style.css`); code, fields and names keep their letters.
+- **Tests:** `python3 -m unittest tests.test_i18n` adds German: every text present, the picker name,
+  the screen names, every piece once, well-formed choice slots, and the "du" form throughout.
+
+Not checked yet, and the first things to run on a computer with a browser:
+`node tools/i18n-check.js` (it now has a plural scenario), `node tools/text-audit.js --lang de --widths
+1366,390`, `node tools/setup-walk.js`, and a walk through the screens in German. Not checked either: a
+native speaker's reading, a phone, a real printer with the app in German. English that stays in German
+is the same as in Spanish (release notes, the product page, printer-reported words, names), plus a few
+English pieces the code adds to a finished sentence (", about $12", " · best run of 5").
+
+**French and Simplified Chinese, 11 December 2026** (no browser here either, so the checks that open the
+page did not run).
+
+- **The translation:** 7,965 of 7,965 texts in each, after the 653 texts added up to release 0.20.68 were
+  also translated into German and Spanish. `python3 tools/i18n.py check`: 7,965 good, 0 refused, 0 stale,
+  for all four languages. French speaks to the owner as "tu" (never "vous"), writes buttons as an
+  infinitive ("Enregistrer") and uses French spacing: a no-break space before `: ; ! ?` and inside
+  « guillemets », so a mark never starts a line on its own. Chinese speaks as 你 (never 您), uses Chinese
+  punctuation (，。：？！“”) and puts a space between Chinese and Latin words or figures ("打印 3 个零件").
+  Printer words: plateau, buse, tête, bobine, découper and mise à l'origine in French; 热床, 喷嘴, 工具头,
+  料盘, 耗材, 切片 and 归零 in Chinese. The six screen names are in `tools/translation-glossary.json`
+  ("Confirmer l'impression", 确认打印).
+- **Names that read the same everywhere:** a label quoted in a sentence ("press « Lire les valeurs
+  actuelles »") was checked against the label itself across all 7,965 texts; 13 French and 27 Chinese
+  texts were changed so a label and its mentions match.
+- **Plurals:** Chinese has no plural form, so a glued English "s" becomes an empty choice
+  (`{1|=|s=}`); French chooses its own words like German does (`{1|=paramètre modifié|s=paramètres
+  modifiés}`). Running `frontend/i18n.js` in Node with the real files: 116 French and 112 Chinese choice
+  cases give the right words.
+- **A loader fix for every language:** two pieces side by side in English ("No live link to {0}{1}.",
+  where {1} is " since 10:32") have no word between them, so the page cannot tell where the first ends.
+  A translation that put words between them cut a name in two ("与 P 没有实时连接rinter A"). The Chinese
+  sentences now keep such pieces together, a test checks every language for it, and when a translation
+  chooses words for one of the two pieces ("Move {3} {4}{5}" with {4|plus=plus|minus=moins}) the page
+  now reads that piece as one of its English words. That also finishes "5 devices are paired: …, and
+  more" in German and Spanish, where "and more" stayed English before.
+- **Fit:** French texts are on average 25% longer than the English (Spanish 19%, German 21%); ten French
+  labels that ran far past the Spanish and German were shortened ("Échelle" for Scale). French breaks a
+  long word at a syllable like German (`:lang(fr)` in `style.css`). Chinese text is 41% of the English
+  in characters and about 72% of its width, so it is the shortest. The app's own fonts carry Latin
+  letters only, so `style.css` gives Chinese pages the Chinese font every computer already has (PingFang
+  SC on a Mac, Microsoft YaHei on Windows, Noto Sans CJK SC on Linux): nothing is downloaded. Chinese
+  breaks between characters by itself; `line-break: strict` keeps a comma or full stop from starting a
+  line, and headings lose their tight letter spacing.
+- **Tests:** `python3 -m unittest tests.test_i18n` adds French and Chinese (every text present and still
+  passing the checks, the picker name, the screen names, every piece once, well-formed choices, tu and
+  你, French spacing, Chinese punctuation, the font stack with nothing downloaded), one check on glued
+  pieces in every language and three that run the page's lookup in Node.
+
+Not checked yet, and the first things to run on a computer with a browser: `node tools/i18n-check.js`
+(it has a new side-by-side scenario), `node tools/text-audit.js --lang fr --widths 1366,390` and the
+same with `--lang zh-CN`, `node tools/setup-walk.js`, and a walk through the screens in each language
+(on Windows for the Chinese font, too). Not checked either: a native speaker's reading, a phone, a real
+printer. English that stays is the same as in German.
 
 **22 November 2026**, before a real language existed: the pseudo language and a two-text German
 stand-in. 25 loader scenarios (English fetches nothing, text added later and changed in place is
