@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.74",
+      "date": "2026-12-12",
+      "name": "Status colours without red and green, colour matching in the Slicer, and...",
+      "published": true,
+      "summary": "Status colours without red and green, colour matching in the Slicer, and sliced project figures in the library.",
+      "changes": [
+        "Status colours without red and green, colour matching in the Slicer, and sliced project figures in the library"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.73",
       "date": "2026-12-12",
       "name": "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>",
