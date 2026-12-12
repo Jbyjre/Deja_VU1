@@ -1,6 +1,9 @@
 ---
 paths:
   - "frontend/twin3d.js"
+  - "frontend/twin3d-part1.js"
+  - "frontend/twin3d-part2.js"
+  - "frontend/twin3d-part3.js"
   - "frontend/twin3d-scene.js"
   - "frontend/workshop.js"
   - "backend/print_preview.py"
@@ -13,6 +16,12 @@ paths:
   made from the same geometry. The print is drawn in (`setPrint`, clipped per layer); case modes
   closed / glass / open (`setCaseMode`); options (`setOptions`: print, rest, tags, spin). Driven by
   workshop.js (`setTwinMode`, `queueTwin`); the SVG `drawTwin` is the fallback without WebGL 2.
+- **Where the code is (12 December 2026):** `twin3d-part1.js` shapes, materials, maths and the textures; `twin3d-part2.js` the print
+  (`setPrint`), the G-code playhead (`follow`), moving filament and heads (`stepFx`, `placeOf`) and everything drawn each frame
+  (`liveScene`, `screenUpdate`); `twin3d-part3.js` the tags (`renderTags`), the engineering drawing (`renderDrawing`, `drawSheet`)
+  and `pickAt`; `twin3d.js` the setup, `render` and `adaptQuality`, pointer and keyboard input, views and the public calls. Parts 2
+  and 3 run inside each twin through `install(shared)`; a part reads `shared.state` and writes `shared.print`, which are
+  `create()`'s own variables (see frontend.md, "Split files"). Search the family before editing: `grep -n "function liveScene" frontend/twin3d*.js`.
 - Shape from Snapmaker's product photos of the production U1 and the plate size from Snapmaker's
   Orca profile (276 × 293 mm); facts only, no files (that repository is AGPL). Body about
   456 × 499 × 458 mm (`BODY`), side pockets (`HUB`) hold the spools so 584 mm overall fits. Dock
@@ -113,7 +122,7 @@ paths:
   Heat values are typed in the person's unit and sent in °C within 300 (head) and 120 (bed). The chamber light writes the LED that matches cavity or chamber with all four channels. **The card sits
   where nothing else is**: `place()` tries eight spots around the part, then scans the whole picture nearest-first, and a spot is free only if nine probes land on the picture itself (`elementFromPoint`;
   a message toast never counts) and no other reading's tag lies under it; under 560 px wide it is a bottom sheet (`.tt-sheet`).
-- **Parts that can be picked** (`twin3d.js`): bed 2, chamber light bars 3 (new, `pick: 'chamber'`), heads 10 to 13, spools 20 to 23 (now `spool:T0`), objects 40 and up. The light bars sit behind the closed case, so the
+- **Parts that can be picked** (`pickAt` in `twin3d-part3.js`): bed 2, chamber light bars 3 (new, `pick: 'chamber'`), heads 10 to 13, spools 20 to 23 (now `spool:T0`), objects 40 and up. The light bars sit behind the closed case, so the
   chamber is usually reached by its tag. **The tags are buttons** (`role="button"`, Tab, Enter or Space, `aria-pressed`, a 24 px minimum height); a tag wholly outside the picture (the twin in a small sheet) is
   `aria-hidden` with `tabindex="-1"`. `anchorOf(id)` and `onDraw(fn)` hand the card the part's place in pixels. `cockpit.js` still opens the twin sheet for a bare press on the picture; a press that only closes a card
   does nothing more; the turntable stops while a card is open, hovered or focused.
