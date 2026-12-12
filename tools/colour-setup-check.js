@@ -613,9 +613,15 @@ async function main() {
       check(/^Looks [a-z ]+$/.test(looks) && /^#[0-9a-f]{6}$/.test(shownHex), `the card says in words what the sensor sees, with its hex (${looks}, ${shownHex})`);
       check(/The printer reports/.test(await page.locator('#colors .crow').first().innerText()), 'the card says what the printer reports for that head');
       if (await page.locator('#spool-form').evaluate(el => !!el.offsetParent).catch(() => false)) {
-        await page.locator('#colors [data-use-colour]').first().click();
-        const filled = await page.evaluate(() => ({ hex: document.getElementById('spool-color-hex').value, name: document.getElementById('spool-color-name').value }));
-        check(filled.hex === shownHex && filled.name.toLowerCase() === looks.replace(/^Looks /, ''), `Use this colour for a new spool fills the spool form (${filled.hex}, ${filled.name})`);
+        // The card redraws with every sensor reading, so read what it shows and press its button in one step.
+        const pressed = await page.evaluate(() => {
+          const button = document.querySelector('#colors [data-use-colour]');
+          const card = button.closest('.crow') || button.parentElement.parentElement;
+          const words = (card.querySelector('.seen-text strong') || {}).textContent || '';
+          button.click();
+          return { asked: button.dataset.useColour, words, hex: document.getElementById('spool-color-hex').value, name: document.getElementById('spool-color-name').value };
+        });
+        check(pressed.hex === pressed.asked && pressed.name.toLowerCase() === pressed.words.replace(/^Looks /, ''), `Use this colour for a new spool fills the spool form (${pressed.hex}, ${pressed.name})`);
         check(((await getJson('/api/filament' + q).catch(() => ({}))).spools || []).length === 0, 'that press added no spool: the person still presses Add spool');
       }
       /* The Printer screen's spool card gets a Colour checker line from the same server answer. */
