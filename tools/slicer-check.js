@@ -401,6 +401,29 @@ async function main() {
     check(/Time by your history/.test(est) && /Workshop U1 takes 12 % longer than its estimates \(5 prints\)\./.test(est), 'and the time by the printer\'s own history, with the sentence that says why');
     if (shots) await page.screenshot({ path: path.join(shots, 'preview-1366-light.png') });
 
+    /* ---- print on another U1 (SLICER.5): the menu lists the other printers, choosing one makes it the printer on screen and opens Confirm Print ---- */
+    check(await page.locator('#sl-m-other').count() === 0 && (await page.evaluate(() => (document.getElementById('sl-go') || {}).innerText || '')).includes('Print plate'), 'with one printer there is no Print on another U1 item');
+    await page.evaluate(() => {
+      window.__confirmed = []; window.__switched = [];
+      Workshop.openConfirm = name => { window.__confirmed.push([name, currentPrinter]); };
+      Workshop.selectPrinter = (id, from, stay) => { window.__switched.push([id, from, stay]); currentPrinter = id; };
+      currentPrinter = 'wk';
+      window.dispatchEvent(new CustomEvent('dv-fleet', { detail: [{ id: 'wk', name: 'Workshop U1', state: 'ready' }, { id: 'gr', name: 'Garage U1', state: 'printing' }, { id: 'lo', name: 'Loft U1', state: 'ready', link_lost: true }] }));
+    });
+    await page.click('#sl-more');
+    await page.locator('#sl-m-other').waitFor({ state: 'visible', timeout: 5000 });
+    await page.click('#sl-m-other');
+    const others = await page.locator('#sl-menu [data-printer]').evaluateAll(els => els.map(e => e.innerText.replace(/\s+/g, ' ').trim()));
+    check(others.join('|') === 'Garage U1 Printing|Loft U1 Ready · no link', `the menu lists the printers besides the one on screen, each with its state (${JSON.stringify(others)})`);
+    await page.click('#sl-m-back');
+    check(await page.locator('#sl-m-other').count() === 1, 'Back returns to the first menu');
+    await page.click('#sl-m-other');
+    await page.locator('#sl-menu [data-printer="gr"]').click();
+    const sw = await page.evaluate(() => ({ switched: window.__switched, confirmed: window.__confirmed, menu: !!document.getElementById('sl-menu'), slice: SL.state.slice.state }));
+    check(sw.switched.length === 1 && sw.switched[0][0] === 'gr' && sw.switched[0][2] === true && sw.confirmed.length === 1 && sw.confirmed[0][1] === 'gr' && !sw.menu && sw.slice === 'done',
+      `choosing a printer switches to it without leaving the Slicer, then opens Confirm Print for it: ${JSON.stringify(sw)}`);
+    await page.evaluate(() => { currentPrinter = ''; window.dispatchEvent(new CustomEvent('dv-fleet', { detail: [] })); });
+
     /* ---- preview ---- */
     await page.selectOption('#sl-pv-mode', '2'); await page.waitForTimeout(300);
     check(await page.evaluate(() => !!document.querySelector('#sl-pdock .sl-grad') && SL.state.view.pathView.mode === 2), 'colouring by speed shows a gradient legend');
