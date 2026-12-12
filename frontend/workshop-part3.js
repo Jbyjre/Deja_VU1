@@ -98,7 +98,7 @@ function renderGate(gate) {
     const go = $('confirm-go');
     const panel = qs('#confirm-dialog .dialog-panel');
     if (gate.error) { $('confirm-body').innerHTML = `<p class="log-empty">${esc(gate.error)}</p>`; go.disabled = true; return; }
-    const tint = { blocked: '#ff3b30', confirm: '#ffcc00', clear: '#34c759' }[gate.verdict];
+    const tint = { blocked: stateColour('bad', '#ff3b30'), confirm: stateColour('warn', '#ffcc00'), clear: stateColour('ok', '#34c759') }[gate.verdict];
     panel.style.setProperty('--glass-tint', tint);
     const banner = { blocked: 'This print can\'t start', confirm: 'Read these before starting', clear: 'Everything checks out' }[gate.verdict];
     go.disabled = gate.verdict === 'blocked';

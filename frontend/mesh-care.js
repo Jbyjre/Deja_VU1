@@ -149,7 +149,7 @@ window.MeshCare = (() => {
     if (!host) return;
     if (!hist) { host.innerHTML = ''; return; }
     const [lo, hi] = scale();
-    host.innerHTML = `<h3 class="mcare-h" id="mcare-kept-h">Kept meshes <span class="mcare-count">${hist.kept} of ${hist.max}</span></h3>
+    host.innerHTML = `<h3 class="mcare-h" id="mcare-kept-h">Kept meshes <span class="mcare-count">${esc(I18n.t('{kept} of {max} kept', { kept: hist.kept, max: hist.max }))}</span></h3>
       ${hist.entries.length ? `<ul class="mcare-list">${hist.entries.map(rowHtml).join('')}</ul>
         <p class="field-hint">Every picture uses one colour scale, ${lo.toFixed(3)} to ${hi.toFixed(3)} mm, so the same colour is the same height. Front of the bed at the bottom. The oldest are dropped past ${hist.max}.</p>`
         : '<p class="field-hint">Nothing kept yet. A measure keeps its result by itself; a mesh the printer made on its own is kept when you press Keep it.</p>'}`;

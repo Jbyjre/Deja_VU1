@@ -8,7 +8,8 @@
  */
 'use strict';
 window.CalibrateCare = (() => {
-  const STATE_WORDS = { done: 'done', doing: 'now', waiting: 'waiting', skipped: 'skipped', failed: 'failed' };
+  // Each step's word, through I18n.t so a translated page shows it in its language (a bare lowercase word is not catalogued by itself).
+  const STATE_WORDS = { done: () => I18n.t('done'), doing: () => I18n.t('now'), waiting: () => I18n.t('waiting'), skipped: () => I18n.t('skipped'), failed: () => I18n.t('failed') };
   const EXAMPLE = { head: 170, bed: 60 };
   let state = null, printerId = null, data = null, job = null, poll = null, wasRunning = false, timer = null;
   let askForget = null;
@@ -35,7 +36,7 @@ window.CalibrateCare = (() => {
 
   /* ---------- the run in progress, or the last one ---------- */
   function stepsList(j) {
-    return `<ol class="ccal-steps">${j.steps.map(s => `<li class="ccal-step" data-state="${esc(s.state)}"><span class="ccal-state">${esc(STATE_WORDS[s.state] || s.state)}</span>
+    return `<ol class="ccal-steps">${j.steps.map(s => `<li class="ccal-step" data-state="${esc(s.state)}"><span class="ccal-state">${esc(STATE_WORDS[s.state] ? STATE_WORDS[s.state]() : s.state)}</span>
       <span class="ccal-label">${esc(s.label)}</span>${s.detail ? `<span class="ccal-detail">${esc(s.detail)}</span>` : ''}</li>`).join('')}</ol>`;
   }
   const jobName = j => (j.kind === 'pid' ? `Tuning ${j.label} at ${formatTemp(j.target_c)}` : 'Vibration compensation');

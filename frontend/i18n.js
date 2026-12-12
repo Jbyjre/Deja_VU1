@@ -323,7 +323,10 @@
       const original = Date.prototype[name];
       if (typeof original !== 'function') return;
       Date.prototype[name] = function (locales, ...rest) {
-        if (locales !== undefined) return original.call(this, locales, ...rest);
+        // [] means "the browser's own language" to the page's callers (most write toLocaleTimeString([], {...})), so it takes the page's
+        // language too; before this, every such time stayed in the browser's form ("4:34 PM") in a translated page.
+        const own = locales === undefined || (Array.isArray(locales) && locales.length === 0);
+        if (!own) return original.call(this, locales, ...rest);
         try { return original.call(this, tag, ...rest); } catch (_) { return original.call(this, locales, ...rest); }
       };
     });
