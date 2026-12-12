@@ -26,14 +26,15 @@ def check():
 
     overdue = [t for t in maintenance_status["tasks"] if t["status"] == "overdue"]
     if overdue:
-        warnings.append(
-            (f"{len(overdue)} maintenance task overdue: " if len(overdue) == 1 else f"{len(overdue)} maintenance tasks overdue: ") +
-            ", ".join(t["name"] for t in overdue))
+        names = ", ".join(t["name"] for t in overdue)
+        # One whole sentence per case, so a translation has the words for each.
+        warnings.append(f"{len(overdue)} maintenance task overdue: {names}" if len(overdue) == 1
+                        else f"{len(overdue)} maintenance tasks overdue: {names}")
 
     error_rings = [r for r in rings["rings"] if r["state"] == "error"]
     if error_rings:
-        blocking.append(
-            "Dock error on " + ", ".join(r["toolhead"] for r in error_rings))
+        heads = ", ".join(r["toolhead"] for r in error_rings)
+        blocking.append(f"Dock error on {heads}")
 
     if colors["overall"] == "mismatch":
         blocking.append("Filament colour mismatch detected before this print starts")

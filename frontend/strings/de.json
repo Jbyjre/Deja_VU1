@@ -1101,6 +1101,9 @@
  "4319424a27": "Drücke „Farbprüfer einrichten“, um ihm einen Druckkopf zuzuweisen.",
  "3ac3049270": "Kein Farbsensor eingerichtet",
  "27ed1c24ac": "Drücke „Farbprüfer einrichten“. Das führt dich durch die Teile, das Wi-Fi und die erste Messung.",
+ "0335207f5e": "Passt",
+ "db03c32580": "Knapp",
+ "831b3fbf3a": "Falsche Farbe",
  "8f9ba64eeb": "Druckkopf {0}",
  "e841c82d49": "Druckkopf",
  "17da483148": "erwartet {4}",
@@ -6432,8 +6435,6 @@
  "8ce39daf27": "Der Zustand bleibt unter „ausreichend“, solange dieser Druck nicht starten kann",
  "2ffad924a3": "· {0} geladen, die Datei braucht {1}",
  "f91314d01b": "Falsches Material",
- "0335207f5e": "Passt",
- "831b3fbf3a": "Falsche Farbe",
  "4509661945": "Nicht geladen",
  "bd29e60cbd": "Diesen Druckkopf gibt es nicht",
  "40ff9ee77e": "Keine Farbe in der Datei",
@@ -8059,5 +8060,10 @@
  "3e55bdb496": "{0}: Die Datei wurde für eine Düse mit {1} mm geslict, und in {2} ist eine Düse mit {3} mm eingesetzt",
  "36729a943c": "Düsengrößen nicht geprüft für",
  "eb7b9db4a1": "Das gemeinsame Raster (",
- "e7160da816": "{0} mm) liegt unter dem Minimum von"
+ "e7160da816": "{0} mm) liegt unter dem Minimum von",
+ "0099374463": "Dock-Fehler bei {0}",
+ "0be4036ebe": "Vor dem Start dieses Drucks wurde eine falsche Filamentfarbe erkannt",
+ "cf1b38582c": "{0} Wartungsaufgabe überfällig: {1}",
+ "a43ef780ae": "{0} Wartungsaufgaben überfällig: {1}",
+ "e6cc5f7df8": "Die Filamentfarbe ist nicht eindeutig – ein kurzer Blick lohnt sich"
 }
