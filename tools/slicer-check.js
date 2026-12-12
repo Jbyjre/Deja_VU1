@@ -540,7 +540,8 @@ async function main() {
       check(cutSlice.state === 'done' && cutSlice.cuts === 2 && !cutSlice.benchy, `slicing the cut plate sends the two cut files and not the model they came from: ${JSON.stringify(cutSlice)}`);
       // the pieces come back after a reload
       await p4.evaluate(() => Sections.choose('slicer', 'prepare'));
-      await p4.waitForFunction(() => { try { return (localStorage.getItem('dejavu1.slicer.project').match(/cut-[0-9a-f]{16}\.stl/g) || []).length === 2; } catch (e) { return false; } }, null, { timeout: 15000 });
+      // each piece names its cut file twice (the file it is read from and the library name), so count the different names
+      await p4.waitForFunction(() => { try { return new Set(localStorage.getItem('dejavu1.slicer.project').match(/cut-[0-9a-f]{16}\.stl/g) || []).size === 2; } catch (e) { return false; } }, null, { timeout: 15000 });
       await p4.reload({ waitUntil: 'domcontentloaded' });
       await p4.waitForFunction(() => window.SL && SL.state.model && SL.state.model.onPlate().length === 2, null, { timeout: 25000 });
       const back2 = await model(p4);
