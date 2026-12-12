@@ -68,6 +68,10 @@ runs them.
   and no inline script, so markup that slips past an escape cannot run. The two small inline scripts of
   `offline.html` and `welcome.html` are allowed by their exact hash. `node tools/csp-check.js` opens every
   screen in Chromium with the policy enforced and fails on any blocked script.
+- **Only this computer picks the program that slices.** A different path for the slicer program is refused from any
+  other device, because Deja Vu1 will run that program (`test_an_unpaired_device_cannot_change_the_choice_or_the_program_that_slices`).
+  Even from this computer, the program's file name must contain "orca". Sending the path that is already set changes
+  nothing, so a form saved from a phone still works.
 - **Browser powers the app never asks for are off.** Geolocation, microphone, payment, USB, HID and MIDI are
   switched off for the page and for anything inside it. The camera, Web Serial (the colour checker over USB),
   fullscreen, the clipboard and WebXR (the AR preview) work for the page's own address only.
@@ -174,7 +178,7 @@ runs them.
 | A print file that changes the printer's settings, the Console from another device, the command limit, Forget all keys | `tests/test_security_printer.py` against the real server and a stand-in printer | Passed. A deliberate break (leaving earlier copies alone) made the key test fail, so it checks what it says. |
 | Where an update came from | `tests/test_app_updates.py` with stand-in releases | Passed |
 | `GET` never changes anything | `tools/security-audit.py` | 128 routes, second round changed no file |
-| Static scan of `backend/` | Bandit 1.9.4, `bandit -r backend -ll` | 14 findings at medium or high. 2 were real and are fixed (below), 12 are explained in the code with a `nosec` note. None remains. 91 low findings were not reviewed. |
+| Static scan of `backend/` | Bandit 1.9.4, `bandit -r backend -ll` | 14 findings at medium or high. 2 were real and are fixed (below), 12 are explained in the code with a `nosec` note. None remains. The 97 low findings were reviewed one by one on 12 December 2026 (below). |
 
 ### What the audit found
 
@@ -199,6 +203,33 @@ Checked and found sound: the library's file names, plugin file names, the printe
 time-lapse names, backup file names and checksums, the model-link fetcher, and the camera and WebRTC addresses
 (checked when saved).
 
+### The 97 low findings of the scan, read one by one (12 December 2026)
+
+`bandit -r backend` reports 97 findings of low severity and none above (the count grew from 91 as the code grew). Each
+one was read in its file. They fall in seven kinds.
+
+| Kind | Count | What they are | Verdict |
+|---|---|---|---|
+| `try`, `except Exception`, then `pass` or `continue` | 45 | 30 are a listener, a note or a record that must never break what it watches (the Tester's records, the activity list, a live-link listener, the console writing to a closed window). 9 are an optional extra that is fine to miss and is tried again (a safety copy, a camera picture, a firmware version, an auto-update round). 2 skip a printer that was removed or does not answer. 1 skips an unknown name in an old key file (the sweep after it blanks the file). 3 are in the key-forgetting code | 42 are fine as they are. **3 are a gap**: see below |
+| `subprocess` without a shell, and its import | 18 calls, 2 by a short name, 11 imports | Every call passes a list, never a string for a shell. The program is a fixed name or one found by `shutil.which` on a fixed name (the AI programs, `git`, `tailscale`, a browser, `hdiutil`, `schtasks`, the system key-store programs), or it is the slicer program. A key goes to a key-store program on standard input, never in a command line. The short names (`explorer`, `open`, `xdg-open`) are the platform's own file manager, given a path from the slicer's own project list after a `.3mf` suffix check | Fine. The one program path a person can choose is the slicer's: its file name must contain "orca", and from this review only this computer may choose a different one (a finding, fixed) |
+| `os.startfile` | 1 | Opens a `.3mf` project from the slicer's own list | Fine |
+| `random` | 8 | Seeded generators for the demo, the sandbox and the Tester's sample data, and one question number in a DNS lookup. Pairing codes, device keys and every secret come from `secrets` | Fine |
+| "hard-coded password" | 7 | Web addresses of a sign-in service, empty defaults for a token that is filled in later, and the mask shown instead of a saved key | False alarms |
+| `xml.etree` import | 3 | Reads of a 3MF file's XML. Each reader refuses a `DOCTYPE` or `ENTITY` first (`plate_project._xml`, and the checks in `photo_studio.py`), so no entity can expand | Fine |
+| `xml.sax.saxutils` import | 2 | Only `escape` and `quoteattr`, which write text and read nothing | Fine |
+
+One finding was real and is fixed: **the slicer program's path could be changed from any device that was let in.** With
+"any device on my network", a phone could point the slicer at any file on the computer whose name contained "orca", and
+the next slice would run it. The file had to exist already and the name rule made it hard to use, but a program that the
+computer runs is for the computer's own browser to pick. It is refused from another device now.
+
+Found and not fixed: **Forget all keys does not say when the system key store refused.** `ai_vault.drop` ignores what
+`security delete-generic-password` (macOS) and `secret-tool clear` (Linux) answer, so a key that those could not remove
+stays in the person's own system key store while the screen says it was forgotten. The Deja Vu1 files are blank either
+way. Reporting it needs the exit codes of both programs for "nothing there to delete", which were not checked on a real
+Mac or a Linux desktop. Two nearby `except` blocks leave a failed ChatGPT sign-out and a failed printer re-link out of
+the answer without saying so.
+
 ## Not done yet
 
 - **A signature check for updates.** GitHub's digest shows that the file is the one GitHub published. It does not
@@ -209,8 +240,9 @@ time-lapse names, backup file names and checksums, the model-link fetcher, and t
   Windows or macOS.
 - **A slow, steady stream of commands.** The command limit is a fixed count in a short window, so it stops a flood
   and not a trickle.
-- **The 91 low findings of the scan.** 38 are `try`/`except` with `pass` and 18 are `subprocess` calls without a
-  shell. They were counted and not reviewed one by one.
+- **Forget all keys and the system key stores.** It does not say when the macOS Keychain or the Linux keyring refused
+  to remove a key (see the review above). The exit codes of `security delete-generic-password` and `secret-tool clear`
+  for "nothing to delete" need a real Mac and a Linux desktop to check.
 - **Windows and macOS.** Everything above ran on Linux. The file-name rule for Windows device names is tested as
   logic, not on Windows.
 - **A real printer and a real network.** The tests use a Host label to stand in for another device and a stand-in
