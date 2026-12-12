@@ -211,8 +211,10 @@ async function main() {
         await page.evaluate(() => Projects.load());
         const row = page.locator('.pj-item', { hasText: 'Elegoo bracket' });
         check(await row.locator('.pj-b.is-changed').count() === 0, `${label}: a project never opened is not marked changed`);
+        // the plate may already hold several objects (the three-plate project opens one object per model), so wait for one more
+        const held = await page.evaluate(() => Slicer.state.model.objects.length);
         await row.locator('.pj-open').click();
-        await page.waitForFunction(() => window.Slicer && Slicer.state.model.objects.length > 1, null, { timeout: 60000 }).catch(() => {});
+        await page.waitForFunction(n => window.Slicer && Slicer.state.model.objects.length > n, held, { timeout: 60000 }).catch(() => {});
         if (await page.locator('#pj-report[open]').count()) await page.locator('#pj-report [value=ok]').click();
         await page.evaluate(() => { location.hash = '#/files'; });
         await page.locator('#projects-card').waitFor({ state: 'visible' });
@@ -226,8 +228,9 @@ async function main() {
           `${label}: coming back to the window shows a project saved again in its slicer as changed, with "Open new version"`);
         if (shotsAt) await page.locator('#projects-card').screenshot({ path: path.join(shotsAt, `projects-${label}-changed.png`) });
         // Pressing Open new version brings the slicer's new version in and keeps the earlier copies in Files.
+        const held2 = await page.evaluate(() => Slicer.state.model.objects.length);
         await changedRow.locator('.pj-open').click();
-        await page.waitForFunction(() => window.Slicer && Slicer.state.model.objects.length > 0, null, { timeout: 60000 }).catch(() => {});
+        await page.waitForFunction(n => window.Slicer && Slicer.state.model.objects.length > n, held2, { timeout: 60000 }).catch(() => {});
         await page.waitForTimeout(500);
         if (await page.locator('#pj-report[open]').count()) await page.locator('#pj-report [value=ok]').click();
         const after = await (await fetch(base + '/api/projects')).json();

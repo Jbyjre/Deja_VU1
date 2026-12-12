@@ -172,6 +172,55 @@ const DV3D = (() => {
     return out;
   }
 
+  /* One painted triangle's code (Orca's TriangleSelector string): hex digits read from the end, 4 bits each. A digit whose low two bits are 0
+     is a whole triangle and its high two bits its state (3: the next digits hold the state less 3, F meaning 15 more); other digits split
+     the triangle into (low bits + 1) children that follow. Returns the state that covers most of the triangle and whether it was split. */
+  function paintState(code) {
+    const text = String(code || '').trim(), nib = [];
+    for (let i = text.length - 1; i >= 0; i--) { const v = parseInt(text[i], 16); if (Number.isNaN(v)) return { state: 0, split: false }; nib.push(v); }
+    const cover = new Map();
+    let at = 0, split = false;
+    const walk = (share, depth) => {
+      if (at >= nib.length || depth > 16) throw new Error('short');
+      const c = nib[at++], sides = c & 3;
+      if (sides) { split = true; for (let k = 0; k <= sides; k++) walk(share / (sides + 1), depth + 1); return; }
+      let state = c >> 2;
+      if (state === 3) { let more = 0; while (at < nib.length && nib[at] === 15) { more++; at++; } if (at >= nib.length) throw new Error('short'); state = nib[at++] + 15 * more + 3; }
+      cover.set(state, (cover.get(state) || 0) + share);
+    };
+    try { walk(1, 0); } catch (_) { return { state: 0, split: false }; }
+    let best = 0, most = -1;
+    for (const [state, share] of cover) if (share > most + 1e-9) { best = state; most = share; }
+    return { state: best, split };
+  }
+
+  /* The plates a project names (Metadata/model_settings.config): how many, their names, and which build item is on which. Snapmaker Orca
+     reads every plate, empty ones too, and numbers them by plater_id. */
+  function readPlates(doc) {
+    const nodes = [...doc.querySelectorAll('config > plate')];
+    if (!nodes.length) return null;
+    const meta = (node, key) => { const m = [...node.children].find(x => x.localName === 'metadata' && x.getAttribute('key') === key); return m ? m.getAttribute('value') : null; };
+    const names = Array(nodes.length).fill(''), member = {};
+    nodes.forEach((node, i) => {
+      const id = Number(meta(node, 'plater_id')), at = Number.isInteger(id) && id >= 1 && id <= nodes.length ? id - 1 : i;
+      names[at] = String(meta(node, 'plater_name') || '').slice(0, 60);
+      for (const inst of node.querySelectorAll('model_instance')) {
+        const oid = meta(inst, 'object_id'), occ = Number(meta(inst, 'instance_id'));
+        if (oid !== null && Number.isInteger(occ)) member[oid + ':' + occ] = at;
+      }
+    });
+    return { count: nodes.length, names, member };
+  }
+  /* The bed of the slicer that saved the project (printable_area), in whole millimetres as Snapmaker Orca counts it, and the plate grid's
+     step: a bed and a fifth (PartPlate.cpp). Without one, the U1's. */
+  function bedOf(area) {
+    const pts = (Array.isArray(area) ? area : String(area || '').split(',')).map(p => String(p).toLowerCase().split('x').map(Number)).filter(p => p.length === 2 && p.every(Number.isFinite));
+    if (pts.length < 3) return { x0: 0.5, y0: 1, width: 270, depth: 270, strideX: 324, strideY: 324 };
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    const width = Math.trunc(Math.max(...xs) - Math.min(...xs)), depth = Math.trunc(Math.max(...ys) - Math.min(...ys));
+    return { x0: Math.min(...xs), y0: Math.min(...ys), width, depth, strideX: width * 1.2, strideY: depth * 1.2 };
+  }
+
   async function parse3MF(buffer) {
     const zip = await unzip(buffer);
     const parts = {};
@@ -194,16 +243,19 @@ const DV3D = (() => {
     const meta = {};
     for (const m of root.getElementsByTagNameNS(NS, 'metadata')) meta[m.getAttribute('name')] = m.textContent;
     const chunks = [], colourChunks=[], warnings=new Set();
-    let palette=[],assigned={};
-    try {const config=await zip.read('Metadata/project_settings.config');if(config){const d=JSON.parse(new TextDecoder().decode(config));palette=Array.isArray(d.filament_colour)?d.filament_colour:[];}}catch(_){warnings.add('Project colour settings could not be read.');}
+    let palette=[],assigned={},objectNames={},bedArea=null;
+    try {const config=await zip.read('Metadata/project_settings.config');if(config){const d=JSON.parse(new TextDecoder().decode(config));palette=Array.isArray(d.filament_colour)?d.filament_colour:[];bedArea=d.printable_area||null;}}catch(_){warnings.add('Project colour settings could not be read.');}
     const settings=await zip.read('Metadata/model_settings.config');
-    if(settings){const doc=new DOMParser().parseFromString(new TextDecoder().decode(settings),'application/xml');for(const o of doc.querySelectorAll('config > object')){const m=[...o.children].find(x=>x.localName==='metadata'&&x.getAttribute('key')==='extruder');if(m)assigned[o.getAttribute('id')]=Number(m.getAttribute('value'))-1;}}
+    let plateList=null;
+    if(settings){const doc=new DOMParser().parseFromString(new TextDecoder().decode(settings),'application/xml');for(const o of doc.querySelectorAll('config > object')){const m=[...o.children].find(x=>x.localName==='metadata'&&x.getAttribute('key')==='extruder');if(m)assigned[o.getAttribute('id')]=Number(m.getAttribute('value'))-1;const nm=[...o.children].find(x=>x.localName==='metadata'&&x.getAttribute('key')==='name');if(nm)objectNames[o.getAttribute('id')]=String(nm.getAttribute('value')||'').slice(0,120);}
+      plateList=readPlates(doc);}
     let total = 0;
     const objectsIn = (doc) => {
       const map = {};
       for (const o of doc.getElementsByTagNameNS(NS, 'object')) map[o.getAttribute('id')] = o;
       return map;
     };
+    const paintChunks=[],supportChunks=[];let anyPaint=false,anySupports=false,finePaint=false;
     const emit = async (path, id, t, depth, assignedTool=0) => {
       if (depth > 8) throw new Error('3MF components nest too deeply');
       const partDoc=await load(path);if((partDoc.documentElement.getAttribute('unit')||'millimeter')!==unit)throw new Error('This project mixes measurement units. Re-save it in millimetres in its source program.');
@@ -226,7 +278,7 @@ const DV3D = (() => {
         const ts = mesh.getElementsByTagNameNS(NS, 'triangle');
         if (total / 9 + ts.length > MAX_TRIANGLES) throw new Error('The model has too many triangles to show');
         const pos = new Float32Array(ts.length * 9);
-        const colors=new Float32Array(pos.length), doc=await load(path), resources={};
+        const colors=new Float32Array(pos.length), doc=await load(path), resources={}, states=new Uint8Array(ts.length), supports=new Uint8Array(ts.length);
         for(const r of [...doc.documentElement.children].find(n=>n.localName==='resources')?.children||[]){
           if(r.localName==='basematerials'||r.localName==='colorgroup')resources[r.getAttribute('id')]=[...r.children].map(n=>n.getAttribute('displaycolor')||n.getAttribute('color'));
           if(r.localName==='texture2d'||r.localName==='texture2dgroup')warnings.add('Texture images are kept in saved 3MF projects; this preview shows material colours only.');
@@ -242,11 +294,14 @@ const DV3D = (() => {
           const tri=ts[i],pid=tri.getAttribute('pid')||obj.getAttribute('pid'),props=resources[pid];
           let tool=assignedTool;
           const paint=tri.getAttribute('paint_color')||tri.getAttribute('slic3rpe:mmu_segmentation');
-          if(paint){const slot=['4','8','0C','1C'].indexOf(paint);if(slot>=0)tool=slot;else warnings.add('Subdivided painted faces are preserved in the saved source, but this preview approximates their colour.');}
+          if(paint){const r=paintState(paint);if(r.state>0){tool=r.state-1;states[i]=Math.min(255,r.state);anyPaint=true;}if(r.split){finePaint=true;warnings.add('Subdivided painted faces are preserved in the saved source, but this preview approximates their colour.');}}
+          const held=tri.getAttribute('paint_supports')||tri.getAttribute('slic3rpe:custom_supports');
+          if(held){const r=paintState(held);if(r.state===1||r.state===2){supports[i]=r.state;anySupports=true;}if(r.split)finePaint=true;}
           for(let v=0;v<3;v++){const raw=tri.getAttribute('p'+(v+1))||tri.getAttribute('p1')||obj.getAttribute('pindex')||'0';const hex=props?.[Number(raw)]||palette[tool]||'#808080';colors.set(hexToRGB(hex),i*9+v*3);}
         }
         chunks.push(pos);
         colourChunks.push(colors);
+        paintChunks.push(states);supportChunks.push(supports);
         total += pos.length;
       }
       const comps = obj.getElementsByTagNameNS(NS, 'component');
@@ -257,15 +312,24 @@ const DV3D = (() => {
     };
     const build = root.getElementsByTagNameNS(NS, 'item');
     const items = build.length ? [...build] : Object.keys(objectsIn(root)).map(id => ({ getAttribute: k => (k === 'objectid' ? id : null) }));
-    for (const item of items) {if(item.getAttribute('printable')==='0')continue;await emit(main, item.getAttribute('objectid'), matrix(item.getAttribute('transform')), 0,assigned[item.getAttribute('objectid')]||0);}
+    // Each printable build item's triangles, so the Slicer can make an object of each and put it on the plate it stands on.
+    const itemRanges=[],occurrence={};
+    for (let index=0;index<items.length;index++) {const item=items[index],oid=item.getAttribute('objectid');const occ=occurrence[oid]||0;occurrence[oid]=occ+1;if(item.getAttribute('printable')==='0')continue;const first=total/9;await emit(main, oid, matrix(item.getAttribute('transform')), 0,assigned[oid]||0);if(total/9>first)itemRanges.push({index,objectid:oid,occurrence:occ,first,count:total/9-first,tool:Math.max(0,Math.min(3,assigned[oid]||0)),label:objectNames[oid]||''});}
     if(!total)throw new Error('The project has no printable triangles');
-    const all = new Float32Array(total), colors=new Float32Array(total);
+    const all = new Float32Array(total), colors=new Float32Array(total), paintStates=anyPaint?new Uint8Array(total/9):null, supportStates=anySupports?new Uint8Array(total/9):null;
     let off = 0;
-    for (let i=0;i<chunks.length;i++) { all.set(chunks[i], off);colors.set(colourChunks[i],off); off += chunks[i].length; }
+    for (let i=0;i<chunks.length;i++) { all.set(chunks[i], off);colors.set(colourChunks[i],off);if(paintStates)paintStates.set(paintChunks[i],off/9);if(supportStates)supportStates.set(supportChunks[i],off/9); off += chunks[i].length; }
     if(units[unit]!==1){for(let i=0;i<all.length;i++)all[i]*=units[unit];warnings.add('Converted '+unit+' coordinates to millimetres for this preview. Re-save the source in millimetres before plate export.');}
     let plateSource=null;
-    try{const stateBytes=await zip.read('DejaVu/plate.json',1024*1024);if(stateBytes){const state=JSON.parse(new TextDecoder().decode(stateBytes));if(state.version!==1||!Array.isArray(state.objects)||!state.objects.length||state.objects.length>32)throw new Error('Invalid plate state');plateSource={state,read:(index,name)=>zip.read('DejaVu/Sources/'+index+'/'+name,64*1024*1024)};}}catch(_){warnings.add('Saved plate-editing state could not be restored. The geometry remains available.');}
-    return finishMesh(all, { colours:colors,objects: items.length, application: meta.Application || '', title: meta.Title || '',warnings:[...warnings],plateSource });
+    try{const stateBytes=await zip.read('DejaVu/plate.json',1024*1024);if(stateBytes){const state=JSON.parse(new TextDecoder().decode(stateBytes));
+      // version 1: one plate, the source of row i in DejaVu/Sources/i/; version 2: rows name their plate and their source (`src`), each file is kept once
+      const v2=state.version===2;if((state.version!==1&&!v2)||!Array.isArray(state.objects)||!state.objects.length||state.objects.length>(v2?512:32))throw new Error('Invalid plate state');
+      if(v2&&state.objects.some(r=>!r||!Number.isInteger(r.src)||r.src<0||!Number.isInteger(r.plate||0)))throw new Error('Invalid plate state');
+      plateSource={state,read:(index,name)=>zip.read('DejaVu/Sources/'+(v2?state.objects[index].src:index)+'/'+name,64*1024*1024)};}}catch(_){warnings.add('Saved plate-editing state could not be restored. The geometry remains available.');}
+    const plates=plateList&&plateList.count>1?{...plateList,bed:bedOf(bedArea)}:null;
+    const generated=!!(await zip.read('DejaVu/generation.json',4096).catch(()=>null));
+    return finishMesh(all, { colours:colors,objects: items.length, application: meta.Application || '', title: meta.Title || '',warnings:[...warnings],plateSource,
+      items:itemRanges,plates,paint:paintStates,supports:supportStates,finePaint,generated });
   }
 
   function finishMesh(pos, info) {
@@ -871,5 +935,5 @@ const DV3D = (() => {
     };
   }
 
-  return { parseSTL, parse3MF, parseOBJ, transformMesh, exportSTL, parseModel, parseGcode, finishMesh, hexToRGB, Viewer, BED };
+  return { parseSTL, parse3MF, paintState, bedOf, parseOBJ, transformMesh, exportSTL, parseModel, parseGcode, finishMesh, hexToRGB, Viewer, BED };
 })();

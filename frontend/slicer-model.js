@@ -13,7 +13,7 @@
   const area = () => (root.U1Plate && root.U1Plate.AREA) || DEFAULT_AREA;
   const IDENTITY = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
   const MAX_PER_PLATE = 32;            // the server's limit for one plate (plate_project.py)
-  const MAX_PLATES = 8;
+  const MAX_PLATES = 16;             // the server's limit for one project (plate_project.py)
   const MAX_UNDO = 60;
 
   /* ---- maths on the 12 numbers ------------------------------------------------------------------------------------------------- */
@@ -159,6 +159,7 @@
       this.objects = [];
       this.selected = new Set();
       this.plates = 1;
+      this.names = [''];           // a name per plate ('' shows as "Plate n"); kept from a project's own plate names
       this.current = 0;
       this.nextId = 1;
       this.undoStack = [];
@@ -172,17 +173,27 @@
 
     get(id) { return this.objects.find(o => o.id === id) || null; }
     onPlate(n = this.current) { return this.objects.filter(o => o.plate === n && !o.aside); }
-    heads() { return [...new Set(this.onPlate().map(o => o.tool))].sort(); }
+    /* the heads the plate prints with: each object's own head and every head painted on it */
+    heads() {
+      const used = new Set();
+      for (const o of this.onPlate()) {
+        if (o.hidden) continue;
+        used.add(o.tool);
+        if (o.paint) for (let t = 0; t < o.paint.length; t++) if (o.paint[t]) used.add(o.paint[t] - 1);
+      }
+      return [...used].filter(h => h >= 0 && h < 4).sort();
+    }
     needsTower() { return this.heads().length > 1; }
 
     /* ---- undo ---------------------------------------------------------------------------------------------------------------- */
     snapshot() {
-      return { objects: this.objects.map(o => ({ ...o, transform: o.transform.slice(), settings: { ...o.settings }, _b: null, _o: null })), plates: this.plates, current: this.current,
+      return { objects: this.objects.map(o => ({ ...o, transform: o.transform.slice(), settings: { ...o.settings }, _b: null, _o: null })), plates: this.plates, names: this.names.slice(), current: this.current,
         selected: [...this.selected], nextId: this.nextId, tower: this.tower ? { ...this.tower } : null };
     }
     restoreFrom(s) {
       this.objects = s.objects.map(o => ({ ...o, transform: o.transform.slice(), settings: { ...o.settings } }));
-      this.plates = s.plates; this.current = Math.min(s.current, s.plates - 1); this.selected = new Set(s.selected.filter(id => this.get(id)));
+      this.plates = s.plates; this.names = (s.names || []).slice(0, s.plates); while (this.names.length < s.plates) this.names.push('');
+      this.current = Math.min(s.current, s.plates - 1); this.selected = new Set(s.selected.filter(id => this.get(id)));
       this.tower = s.tower ? { ...s.tower } : null;
     }
     checkpoint() {
@@ -206,8 +217,9 @@
     }
 
     /* ---- adding and removing ----------------------------------------------------------------------------------------------------- */
-    /* row: { name, label?, sourceName?, local?, mesh, tool?, transform?, settings?, keepColour?, colour? }. Returns the object. colour is the colour
-       the object should be (#rrggbb), used to pick its head by colour; null when none was set. */
+    /* row: { name, label?, sourceName?, local?, mesh, tool?, transform?, settings?, keepColour?, colour?, item?, paint?, supports? }. Returns the object.
+       colour is the colour the object should be (#rrggbb), used to pick its head by colour; null when none was set. item: which build item of a
+       3MF the object is (from 0), when the file holds several. paint and supports: one state per triangle (slicer-paintcore.js), or null. */
     add(row, opts = {}) {
       if (this.onPlate().length >= MAX_PER_PLATE) throw new Error(`A plate holds at most ${MAX_PER_PLATE} objects. Add another plate for the rest`);
       if (opts.checkpoint !== false) this.checkpoint();
@@ -215,7 +227,8 @@
         tool: Number.isInteger(row.tool) ? row.tool : 0, transform: (row.transform || IDENTITY).slice(), settings: { ...(row.settings || {}) },
         keepColour: row.keepColour !== false, colour: /^#[0-9a-f]{6}$/i.test(row.colour || '') ? row.colour.toLowerCase() : null,
         hidden: false, aside: false, plate: this.current, _b: null, _o: null,
-        edited: !!row.edited, srcKey: row.srcKey || null };
+        edited: !!row.edited, srcKey: row.srcKey || null, item: Number.isInteger(row.item) && row.item >= 0 ? row.item : null,
+        paint: row.paint || null, supports: row.supports || null };
       this.objects.push(o);
       if (!row.transform) {
         this.centre(o);
@@ -306,7 +319,7 @@
       const items = movers.map(o => { const b = boundsOf(o); return { id: o.id, w: b.size[0], d: b.size[1] }; });
       const { placed, failed } = pack(items, W - 2 * edge, D - 2 * edge, gap, blocked.map(r => ({ ...r, x: r.x - edge, y: r.y - edge })));
       if (!placed.length && !failed.length) return { placed: 0, failed: [] };
-      this.checkpoint();
+      if (opts.checkpoint !== false) this.checkpoint();
       // centre what was packed (when nothing else is fixed), so the arrangement sits in the middle of the plate
       let dx = 0, dy = 0;
       if (!fixed.length && !(this.tower && plate === this.current) && placed.length) {
@@ -319,7 +332,7 @@
         const b = boundsOf(o);
         this.centre(o, a.x0 + edge + dx + p.x + b.size[0] / 2, a.y0 + edge + dy + p.y + b.size[1] / 2);
       }
-      this.changed('arrange', placed.map(p => p.id));
+      if (!opts.quiet) this.changed('arrange', placed.map(p => p.id));
       return { placed: placed.length, failed };
     }
 
@@ -489,9 +502,12 @@
       const made = [];
       const index = this.objects.indexOf(o);
       // A piece has a shape of its own now, so it is no longer the file it came from: the engine gets it as a file of its own (slicer-cutui.js).
+      // Painting made in the Slicer (or read from the file) stays with each piece: a piece is saved with its paint (slicer-cutui.js).
+      const pick = (arr, tris) => (arr ? Uint8Array.from(tris, t => arr[t]) : null);
       const pieces = parts.map((mesh, i) => ({ ...o, id: this.nextId++, name: `${o.name} part ${i + 1}`, mesh, transform: o.transform.slice(), settings: { ...o.settings },
-        sourceName: null, local: null, edited: true, srcKey: null, keepColour: false, _b: null, _o: null }));
-      for (const p of pieces) p.mesh.colours = null;          // saved as plain STL files, which hold no painted colours
+        sourceName: null, local: null, edited: true, srcKey: null, keepColour: false, _b: null, _o: null, item: null,
+        paint: pick(o.paint, mesh.tris), supports: pick(o.supports, mesh.tris) }));
+      for (const p of pieces) { p.mesh.colours = null; if (p.paint && !p.paint.some(v => v)) p.paint = null; if (p.supports && !p.supports.some(v => v)) p.supports = null; }
       this.objects.splice(index, 1, ...pieces);
       this.selected = new Set(pieces.map(p => p.id));
       for (const p of pieces) made.push(p.id);
@@ -507,7 +523,7 @@
       const o = this.get(id), Cut = root.SlicerCut;
       if (!o || !Cut) return null;
       // A part is saved as a plain STL, which holds no painted colours, so the parts carry none either: what the view shows is what prints.
-      const world = worldShape(o), r = Cut.cut(world.positions, null, spec.plane), hadColour = !!o.mesh.colours;
+      const world = worldShape(o), r = Cut.cut(world.positions, null, spec.plane), hadColour = !!o.mesh.colours || !!(o.paint && o.paint.some(v => v));
       const solid = (pos, vol) => pos.length >= 36 && Math.abs(vol) > 0.001;
       if (!solid(r.upper, r.upperVolume) || !solid(r.lower, r.lowerVolume)) return null;
       const keep = { upper: spec.keep.upper !== false, lower: spec.keep.lower !== false };
@@ -519,7 +535,7 @@
       for (const side of kept) {
         const mesh = Cut.makeMesh(side === 'upper' ? r.upper : r.lower, null);
         const piece = { ...o, id: this.nextId++, name: `${o.name} (${side})`, mesh, transform: IDENTITY.slice(), settings: { ...o.settings }, sourceName: null, local: null,
-          edited: true, srcKey: null, keepColour: false, _b: null, _o: null };
+          edited: true, srcKey: null, keepColour: false, _b: null, _o: null, item: null, paint: null, supports: null };
         if (spec.place && spec.place[side]) {
           // the flat cut face looks along -n on the upper part and +n on the lower: turn that to face down, then stand it on the plate
           this.around(piece, between(side === 'upper' ? n.map(v => -v) : n, [0, 0, -1]));
@@ -540,24 +556,61 @@
     addPlate() {
       if (this.plates >= MAX_PLATES) throw new Error(`A project holds at most ${MAX_PLATES} plates`);
       this.checkpoint();
-      this.plates++; this.current = this.plates - 1;
+      this.plates++; this.names.push(''); this.current = this.plates - 1;
       this.changed('plates');
       return this.current;
     }
+    renamePlate(n, name) {
+      const clean = String(name || '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 60);
+      if (n < 0 || n >= this.plates || clean === (this.names[n] || '')) return;
+      this.checkpoint();
+      this.names[n] = clean;
+      this.changed('plates');
+    }
+    plateName(n) { return this.names[n] || ''; }
     removePlate(n) {
       if (this.plates <= 1) return;
       this.checkpoint();
       this.objects = this.objects.filter(o => o.plate !== n);
       for (const o of this.objects) if (o.plate > n) o.plate--;
+      this.names.splice(n, 1);
       this.plates--; this.current = Math.min(this.current, this.plates - 1);
       this.selected = new Set([...this.selected].filter(id => this.get(id)));
       this.changed('plates');
     }
     showPlate(n) { this.current = Math.max(0, Math.min(this.plates - 1, n)); this.selected = new Set([...this.selected].filter(id => this.get(id)?.plate === this.current)); this.changed('plate'); }
     moveToPlate(ids, n) {
+      if (n < 0 || n >= this.plates) return;
+      if (this.onPlate(n).length + ids.filter(id => this.get(id) && this.get(id).plate !== n).length > MAX_PER_PLATE) throw new Error(`A plate holds at most ${MAX_PER_PLATE} objects. Add another plate for the rest`);
       this.checkpoint();
       for (const id of ids) { const o = this.get(id); if (o) { o.plate = n; this.placeInFreeSpot(o); } }
       this.changed('plates', ids);
+    }
+
+    /* Arrange the plate, and put what does not fit on the next plates (new ones where needed, up to the limit), arranging each: one undo
+       step. Returns { placed, moved: [{ id, plate }], failed } where failed is what fitted nowhere (it stays where it was). */
+    arrangeSpill(opts = {}) {
+      const first = opts.plate === undefined ? this.current : opts.plate;
+      this.checkpoint();
+      const res = this.arrange({ ...opts, plate: first, checkpoint: false, quiet: true });
+      const moved = [];
+      let left = res.failed.map(f => f.id !== undefined ? f.id : f).filter(id => this.get(id));
+      for (let plate = first + 1; left.length && plate < MAX_PLATES; plate++) {
+        if (plate >= this.plates) { this.plates++; this.names.push(''); }
+        const room = MAX_PER_PLATE - this.onPlate(plate).length;
+        const going = left.slice(0, Math.max(0, room));
+        if (!going.length) continue;
+        for (const id of going) this.get(id).plate = plate;
+        const r = this.arrange({ plate, ids: going, checkpoint: false, quiet: true });
+        const stuck = new Set(r.failed.map(f => f.id !== undefined ? f.id : f));
+        for (const id of going) if (!stuck.has(id)) moved.push({ id, plate }); else this.get(id).plate = first;
+        // a plate made only for these that took none of them is not kept
+        if (plate === this.plates - 1 && !this.onPlate(plate).length && plate > first) { this.plates--; this.names.pop(); }
+        left = left.filter(id => !moved.some(m => m.id === id));
+        if (stuck.size === going.length && this.onPlate(plate).length === 0) break;   // too big for an empty plate: no plate will take it
+      }
+      this.changed('arrange', moved.map(m => m.id));
+      return { placed: res.placed, moved, failed: left };
     }
 
     /* ---- what is wrong with the plate ------------------------------------------------------------------------------------------------- */
@@ -608,7 +661,12 @@
     /* what the server needs to save this plate as a project: one row per object (see plate_project.py) */
     rows(plate = this.current, opts = {}) {
       // An edited shape (a cut or split piece) has no file until slicer-cutui.js has saved it: no name, never the file it came from.
-      return this.onPlate(plate).filter(o => !(opts.visibleOnly && o.hidden)).map(o => ({ name: o.edited ? (o.sourceName || '') : (o.sourceName || o.file), label: o.name, transform: o.transform, tool: o.tool, settings: o.settings }));
+      // item: which build item of a several-object 3MF the object is; an edited object is a file of its own, so it has none.
+      return this.onPlate(plate).filter(o => !(opts.visibleOnly && o.hidden)).map(o => {
+        const row = { name: o.edited ? (o.sourceName || '') : (o.sourceName || o.file), label: o.name, transform: o.transform, tool: o.tool, settings: o.settings };
+        if (!o.edited && Number.isInteger(o.item)) row.item = o.item;
+        return row;
+      });
     }
   }
 
@@ -649,10 +707,11 @@
       tris.forEach((t, j) => { pos.set(p.subarray(t * 9, t * 9 + 9), j * 9); nrm.set(mesh.normals.subarray(t * 9, t * 9 + 9), j * 9); if (col) col.set(mesh.colours.subarray(t * 9, t * 9 + 9), j * 9); });
       const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
       for (let i = 0; i < pos.length; i += 3) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], pos[i + k]); hi[k] = Math.max(hi[k], pos[i + k]); }
-      return { positions: pos, normals: nrm, colours: col, bounds: { min: lo, max: hi }, size: hi.map((v, i) => v - lo[i]), warnings: [] };
+      // tris: which of the original triangles the piece holds, in its order (its painting follows them)
+      return { positions: pos, normals: nrm, colours: col, bounds: { min: lo, max: hi }, size: hi.map((v, i) => v - lo[i]), warnings: [], tris: Int32Array.from(tris) };
     });
   }
 
-  root.SlicerModel = { orientationScore, flatFaces, PlateModel, compose, point, rotation, between, boundsOf, overhangShare, pack, connectedParts, worldShape, IDENTITY, MAX_PER_PLATE };
+  root.SlicerModel = { orientationScore, flatFaces, PlateModel, compose, point, rotation, between, boundsOf, overhangShare, pack, connectedParts, worldShape, IDENTITY, MAX_PER_PLATE, MAX_PLATES };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.SlicerModel;
 })(typeof window !== 'undefined' ? window : globalThis);

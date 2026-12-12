@@ -56,7 +56,9 @@ window.SL = (() => {
     queue: 'M4 6h16M4 12h16M4 18h10',
     ruler: 'M3 8h18v8H3zM7 8v3M11 8v4M15 8v3M19 8v4',
     keys: 'M3 6.5h18v11H3zM6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7.5 14h9',
-    camera: 'M3 8h4l1.8-2.5h6.4L17 8h4v11H3zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7'
+    camera: 'M3 8h4l1.8-2.5h6.4L17 8h4v11H3zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7',
+    paint: 'M14 4l6 6-8 8H6v-6zM11 7l6 6M6 18c-1 1.5-2 2-3 2 0-1 .5-2 2-3',
+    brace: 'M5 20h14M8 20V9l4-5 4 5v11M8 13h8M10 9h4'
   };
   const ic = (name, cls = '') => `<svg class="sl-ic ${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${ICONS[name] || ''}"/></svg>`;
 

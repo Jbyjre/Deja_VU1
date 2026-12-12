@@ -35,8 +35,16 @@ def _parts(archive):
         return [], None
     root = _tree(safe_zip.read(archive, SETTINGS, limit=16 * 1024 * 1024))
     plates = []
-    for index, node in enumerate(root.findall('plate')):
+    nodes = root.findall('plate')
+    for index, node in enumerate(nodes):
         meta = {m.get('key'): m.get('value') for m in node.findall('metadata')}
+        # Snapmaker Orca numbers plates by plater_id (1 to the number of plates) and places plate n by that number among all of
+        # them, empty plates included (PartPlate.cpp, compute_shape_position).
+        try:
+            number = int(meta.get('plater_id'))
+        except (TypeError, ValueError):
+            number = index + 1
+        place = number - 1 if 1 <= number <= len(nodes) else index
         instances = []
         for instance in node.findall('model_instance'):
             fields = {m.get('key'): m.get('value') for m in instance.findall('metadata')}
@@ -55,7 +63,8 @@ def _parts(archive):
                     'objects': len(instances),
                     'instances': instances,
                     'node': node,
-                    'index': index,
+                    'index': place,
+                    'total': len(nodes),
                 }
             )
     return plates, root
@@ -115,7 +124,7 @@ def extract(data, plate_id):
             raise ValueError(
                 'The project has no readable original bed size. Export a single plate in its source slicer'
             )
-        columns = math.ceil(math.sqrt(max(p['index'] for p in plates) + 1))
+        columns = plate_project.plate_columns(plate['total'])
         dx = (plate['index'] % columns) * bed['width'] * 1.2 if bed else 0
         dy = -(plate['index'] // columns) * bed['depth'] * 1.2 if bed else 0
         transforms = []
