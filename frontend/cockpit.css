@@ -312,6 +312,11 @@ html.has-shell .cp-sheet #attention { border: 0; background: none; }
   html.has-shell .cp-scrim { position: fixed; z-index: 89; }
   html.has-shell .cp-sheet.has-side .cp-sheet-body { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; overflow: auto; }
   html.has-shell .cp-side { border-left: 0; border-top: 1px solid var(--hair); min-height: 240px; }
+  html.has-shell .cp-sheet:not(.has-side) .cp-side { display: none; }      /* an empty side panel kept its 240 px and left the twin's sheet 394 px: the picture shrank to nothing and the head buttons were cut */
+  html.has-shell .cp-sheet[data-name="twin"] .cp-main { overflow-y: auto; }
+  html.has-shell .cp-sheet[data-name="twin"] .cp-main > #twin-card { flex: 0 0 auto; }
+  html.has-shell .cp-main > #twin-card #twin-host { flex: 0 0 auto; }
+  html.has-shell .cp-main > #twin-card :is(.twin-model, .wf) { flex: 0 0 auto; min-height: 220px; }
   html.has-shell .ovd { display: flex; flex-direction: column; align-items: stretch; padding: 0 0 8px; }      /* stretch: shrink-wrapping would make the column as wide as its longest unbroken line */
   html.has-shell .ovd-main, html.has-shell .ovd-side { width: 100%; }
   html.has-shell .ovd-main > #ov-camera { max-height: none; }
