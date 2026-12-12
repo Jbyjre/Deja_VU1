@@ -206,13 +206,15 @@
     }
 
     /* ---- adding and removing ----------------------------------------------------------------------------------------------------- */
-    /* row: { name, label?, sourceName?, local?, mesh, tool?, transform?, settings?, keepColour? }. Returns the object. */
+    /* row: { name, label?, sourceName?, local?, mesh, tool?, transform?, settings?, keepColour?, colour? }. Returns the object. colour is the colour
+       the object should be (#rrggbb), used to pick its head by colour; null when none was set. */
     add(row, opts = {}) {
       if (this.onPlate().length >= MAX_PER_PLATE) throw new Error(`A plate holds at most ${MAX_PER_PLATE} objects. Add another plate for the rest`);
       if (opts.checkpoint !== false) this.checkpoint();
       const o = { id: this.nextId++, name: row.label || row.name, file: row.name, sourceName: row.sourceName || null, local: row.local || null, mesh: row.mesh,
         tool: Number.isInteger(row.tool) ? row.tool : 0, transform: (row.transform || IDENTITY).slice(), settings: { ...(row.settings || {}) },
-        keepColour: row.keepColour !== false, hidden: false, aside: false, plate: this.current, _b: null, _o: null,
+        keepColour: row.keepColour !== false, colour: /^#[0-9a-f]{6}$/i.test(row.colour || '') ? row.colour.toLowerCase() : null,
+        hidden: false, aside: false, plate: this.current, _b: null, _o: null,
         edited: !!row.edited, srcKey: row.srcKey || null };
       this.objects.push(o);
       if (!row.transform) {
@@ -450,6 +452,21 @@
       this.checkpoint();
       for (const id of ids) { const o = this.get(id); if (o) o.tool = tool; }
       this.changed('tool', ids);
+    }
+    /* several objects to several heads in one step (one Undo): pairs of [id, head] */
+    setTools(pairs) {
+      const valid = pairs.filter(([id, tool]) => this.get(id) && Number.isInteger(tool) && tool >= 0 && tool <= 3);
+      if (!valid.length) return;
+      this.checkpoint();
+      for (const [id, tool] of valid) this.get(id).tool = tool;
+      this.changed('tool', valid.map(([id]) => id));
+    }
+    /* the colour an object should be (#rrggbb), or '' / null to clear it */
+    setColour(ids, hex) {
+      const value = /^#[0-9a-f]{6}$/i.test(hex || '') ? hex.toLowerCase() : null;
+      this.checkpoint();
+      for (const id of ids) { const o = this.get(id); if (o) o.colour = value; }
+      this.changed('colour', ids);
     }
     setSetting(id, key, value) {
       const o = this.get(id);
