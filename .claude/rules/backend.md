@@ -292,6 +292,14 @@ slicing and launcher files have their own notes in this folder.
   `print_gate._firmware_check`: a `checked` answer with missing commands is a **warning** (never a block); `cannot_tell` is an info line (not shown for an error state, which the gate already blocks); the gate carries `commands`. No list of commands is written from memory.
   **Not run on a real U1:** that its `gcode` object reports the table as read and which commands a U1 file calls that its firmware lacks.
 
+## More colours than heads (COLOUR.6, 12 December 2026)
+
+- `colour_split.py` (pure, no printer I/O; details in `slicing.md`). Routes: `GET /api/colours/split?name=` (`_colour_split` in `app_part1.py`, module `converter`; a project that
+  cannot be split answers `{"over": null, "jobs": null, "swaps": null, "reason"}`) and `POST /api/colours/split/jobs` and `/swaps` in `app_post.py` (modules `converter` and
+  `file_library`; the copies are saved through `file_library.save` as `<name> (job k of n).3mf` and `<name> (hand swaps).3mf`, origin `colours`; refusals are 400 in words).
+  `GET /api/colours/plan` adds `hand_swaps` (the stored plan, or `{"pauses": [], "problem"}` when it is damaged). `colour_runs.swap_fields` and `print_preview` carry the swap
+  comment into Confirm Print's colour words. The recorder asks the GET for every file.
+
 ## Send to phone: share links (FILES.4, 11 December 2026)
 
 - `share_links.py` keeps short-lived download links in memory only: a key from `secrets.token_urlsafe(24)` (32 characters, the one credential), a separate short id for the list, ten minutes (`TTL_SECONDS`), at most twelve (`MAX_LIVE`), a count of how often the phone asked. A link stores the kind (`library` or `timelapse`), the name and the printer id the person pressed; **the file is found again on every request by the library's own name check (`file_library.clean_name`) or `timelapse.saved_video_path`, never from the phone**.

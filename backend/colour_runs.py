@@ -16,10 +16,21 @@ MIN_FILAMENT_MM = 0.5      # a tool that pushed less than this through its nozzl
 MAX_BANDS = 400            # the list sent to a page; the count of changes stays exact
 SENTENCE_BANDS = 6         # how many bands one sentence names before saying "and N more"
 PAUSE_COMMANDS = ("M600", "M601", "PAUSE")
+SWAP_NOTE = "Deja Vu1 hand swap"   # the comment colour_split writes above each hand-swap pause (COLOUR.6), without its ";"
+MAX_NOTE = 240
 
 
 def _name(tool):
     return f"T{tool}"
+
+
+def swap_fields(note):
+    """{"swap": what to swap} from the comment above a hand-swap pause, or {} for any other pause. Kept as plain text."""
+    if not note or not str(note).startswith(SWAP_NOTE):
+        return {}
+    text = str(note).split("mm:", 1)[1] if "mm:" in str(note) else ""
+    text = "".join(ch for ch in text if ch.isprintable()).strip()[:MAX_NOTE]
+    return {"swap": text} if text else {}
 
 
 def summarise(tops, used, pauses, tool_changes=0):
@@ -87,7 +98,10 @@ def words(summary):
         out.append(text + ".")
     for pause in summary.get("pauses") or []:
         place = f"after layer {pause['after_layer']}" if pause.get("after_layer") else "before the first layer"
-        out.append(f"The file contains {pause['command']} {place}.")
+        if pause.get("swap"):
+            out.append(f"The file contains {pause['command']} {place}, put there by Deja Vu1 for a hand swap ({pause['swap']}).")
+        else:
+            out.append(f"The file contains {pause['command']} {place}.")
         if len(out) >= 8:
             break
     return out

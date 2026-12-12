@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.76",
+      "date": "2026-12-12",
+      "name": "Files offers jobs of up to four colours, or one print that pauses for a...",
+      "published": true,
+      "summary": "Files offers jobs of up to four colours, or one print that pauses for a spool to be swapped by hand.",
+      "changes": [
+        "Files offers jobs of up to four colours, or one print that pauses for a spool to be swapped by hand."
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.75",
       "date": "2026-12-12",
       "name": "The twin's print and live scene move to twin3d-part2.js and its tags...",

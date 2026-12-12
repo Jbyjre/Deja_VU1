@@ -384,6 +384,25 @@ rebuilds the purge matrix from the largest member values and renumbers
 keys (legacy keys whose "1" meant "default" keep it). The converter runs it
 first for a project with more than four filaments.
 
+### More colours than heads
+`colour_split.py` keeps every colour of a project with more than four instead of
+merging them, in one of two ways. **Jobs:** whole objects are grouped into the
+fewest sets of at most four colours (an exact search up to 14 objects, a greedy
+one above), and each job is a copy of the project with the other objects' build
+items marked `printable="0"` and its colours on the heads. **Hand swaps:** each
+colour gets the height range it prints in (from the triangles it is painted on,
+the parts and height ranges that use it, and the object's transform), widened by
+the solid layers above and below it (top and bottom shell layers or thickness,
+whichever is larger, plus one layer). Colours whose ranges do not overlap and
+that share a material are chained onto one head, and each swap takes the chain
+freed earliest, so swaps that can wait for each other share one pause. The copy
+carries the plan in `Metadata/dejavu_hand_swaps.json`; `slicer_bridge` reads it
+and, after the engine runs, puts `PAUSE` (the command Moonraker's pause button
+runs) with a comment naming each swap before the first layer whose middle is above
+the pause height. `print_preview` reads that comment so Confirm Print says what to
+swap. `plate_project.build` refuses such a copy, because rebuilding its plate
+would drop the plan.
+
 ### Conversion
 `converter_3mf.py` rewrites only `Metadata/project_settings.config` of a
 MakerWorld (Bambu Studio), NexPrint (Elegoo Slicer), OrcaSlicer or Orca-fork
