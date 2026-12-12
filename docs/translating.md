@@ -340,16 +340,43 @@ Still English in a translated page, on purpose or not yet fixed: the jog buttons
 ("Move Y plus, away from the bed") in German, Spanish and Chinese, and the two short pieces the code adds to a
 finished sentence ("since 10:32", " · best run of 5").
 
-Found on 12 December by listing the on-screen texts that stay English (`node tools/i18n-check.js --show 600`,
-demo data) and not yet fixed: the sentences of the Head care, Calibrate and Bed mesh sheets come from
-`backend/head_wear.py`, `calibrate_view.py`, `calibrate_jobs.py` and `mesh_history.py`, which the scan does not
-read yet, so they are English in every language (about 120 sentences); state words that the printer or the demo
-sends ("docked", "active", "empty", "mid-print", "T0 on"), the heating line's neighbours "Paused · 72%" and "All 5",
-and clock times such as "4:34 AM" keep the English 12-hour form; the version history's release notes are English
-by design. At 390 px the twin sheet's rows overlap each other with demo data in English as well; in the four
-languages the audit also reports the twin's pick buttons (T0 to T3, Bed, Chamber) cut by the sheet
-(`printer / sheet twin@390`, `node tools/text-audit.js --lang es --widths 390 --only printer --plain`). Not checked: a native speaker's reading in any of the
-four, a phone, a real printer, Chinese on Windows.
+**Head care, Calibrate and Bed mesh, 12 December 2026 (second round).** Listing the on-screen texts that stay
+English (`node tools/i18n-check.js --show 600`, demo data) found the sentences of the Head care, Calibrate and
+Bed mesh sheets, which come from `backend/head_wear.py`, `calibrate_view.py`, `calibrate_jobs.py`,
+`calibrate_read.py`, `calibrate_records.py` and `mesh_history.py`. The scan did not read those files, so they
+were English in every language.
+
+- **The scan reads them now.** `tools/i18n_scan.py` lists the six files and leaves out format templates
+  ("Kp %.3f, Ki %.3f, Kd %.3f") and the patterns the server matches printer output with (7 regular expressions
+  left the catalogue; nothing showed them on screen).
+- **The bed mesh notes are whole sentences.** `mesh_history.py` joined its tilt, curve and twist notes from English
+  pieces ("the back is {0} higher than the front" and "...", a place followed by its X and Y), and the loader
+  translates a piece only when it is a whole text of its own. Each fact is a sentence now: a tilt gives one line
+  for front to back and one for left to right, a bump's place and its X and Y are two lines, and a curve names
+  its shape before the colon. The place names ("at the back right") and the shape names (Bowl, Dome, Saddle,
+  Curve) are whole texts that fill a slot. The English is the same, except that the front and back edges line
+  says "sit ... above the middle" like the left and right one.
+- **A slot with a space in it splits at the space.** "The biggest change is {0} {1}" held "0.073 mm" in its first
+  slot, so the pattern took "0.073" and "mm at the front right" and the place stayed English. The unit is part
+  of the sentence now ("{0} mm {1}"). Other sentences with two slots side by side have the same weakness
+  (35 texts in the catalogue have two slots separated by a space); none of them was opened to see whether it shows.
+- **The translation:** 137 more texts in each of Spanish, German, French and Simplified Chinese, 8,308 in all.
+  `python3 tools/i18n.py check`: 8,308 good, 0 refused, 0 stale, for all four.
+- **Checked:** `node tools/i18n-check.js`: 0 script errors and 0 screens built differently; 3,683 visible texts,
+  2,671 from the catalogue (72.5 per cent, was 71.3) and 578 different texts still English (was 586); none of the
+  six files' sentences is among them. The notes of a bed mesh show only once a mesh is kept, which that check
+  does not do, so two made-up meshes were kept for the demo printer and the Printer screen's Bed mesh card was
+  read in French and Chinese with a kept mesh opened: the advice, its source label, the tilt, the small parts, the
+  biggest change with its place, its X and Y, and the spread all read in the language. The first run of this
+  showed the slot split above.
+
+Still English on a translated page, not fixed: state words that the printer or the demo sends ("docked", "active",
+"empty", "mid-print", "T0 on"), "Paused · 72%", "All 5" and clock times such as "4:34 AM" (the browser's own
+12-hour form), file names, and the version history's release notes (English by design). At 390 px the twin
+sheet's rows overlap each other with demo data, in English as well; in the four languages the audit also reports
+the twin's pick buttons (T0 to T3, Bed, Chamber) cut by the sheet (`printer / sheet twin@390`,
+`node tools/text-audit.js --lang es --widths 390 --only printer --plain`). Whether a phone with real graphics shows
+the overlap is not known. Not checked: a native speaker's reading in any of the four, a phone, a real printer, Chinese on Windows.
 
 **22 November 2026**, before a real language existed: the pseudo language and a two-text German
 stand-in. 25 loader scenarios (English fetches nothing, text added later and changed in place is
