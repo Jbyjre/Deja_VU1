@@ -39,6 +39,7 @@ BACKEND_FILES = (
     "engine_installer.py", "engine_support.py", "filament_inventory.py", "tool_setup.py", "notifications.py", "automations.py",
     "app_updates.py", "printer_extras.py", "timelapse.py", "pairing.py", "remote.py", "backup.py", "cost_calculator.py", "logbook.py",
     "spoolman_bridge.py", "print_queue.py", "fleet.py", "discovery.py", "layer_planner.py", "sanity_check.py",
+    "head_wear.py", "calibrate_view.py", "calibrate_jobs.py", "calibrate_read.py", "calibrate_records.py", "mesh_history.py",
 )
 BACKEND = os.path.join(ROOT, "backend")
 
@@ -48,6 +49,8 @@ KEY_LEN = 10
 MAX_SLOTS = 6
 
 _SLOT = re.compile(r"\{\d+\}")
+# A format template ("Kp %.3f") or a regular expression the server matches with: code that is never shown as written.
+_TEMPLATE = re.compile(r"%[-+0-9.]*[sdif]|\(\?[:i]|\\[.()dsw]")
 _LETTERS = re.compile(r"[^\W\d_]{2,}")
 _IDENT = re.compile(r"^[a-z][a-z0-9_.:\-/#\[\]=@*+~>,()]*$")             # a name, selector or event, all lowercase
 _CAMEL = re.compile(r"^[a-z]+(?:[A-Z][a-z0-9]*)+$")
@@ -113,6 +116,8 @@ def looks_like_words(text, relaxed=False):
     if _PATHISH.match(text) or (_SVGPATH.match(text) and re.search(r"\d", text)) or _NUMERIC.match(_SLOT.sub("", text)) or _MIME.match(text):
         return False
     if _CODEISH.search(text) or (_SELECTOR.search(text) and not re.search(r"[A-Z]", text)) or _BRACES.search(_SLOT.sub("", text)) or text.count("{") > MAX_SLOTS:
+        return False
+    if _TEMPLATE.search(text):
         return False
     if _SLOT.search(text) and letters_outside_slots(text) < 4 and not _joins_words(text):
         return False

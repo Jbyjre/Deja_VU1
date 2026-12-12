@@ -106,18 +106,20 @@ def _unit(i, count):
     return (2.0 * i / (count - 1) - 1.0) if count > 1 else 0.0
 
 
+_WHERE = {
+    ("front", "left"): "at the front left", ("front", "right"): "at the front right",
+    ("back", "left"): "at the back left", ("back", "right"): "at the back right",
+    ("front", ""): "at the front", ("back", ""): "at the back",
+    ("", "left"): "on the left", ("", "right"): "on the right", ("", ""): "in the middle",
+}
+
+
 def where(r, c, rows, cols):
-    """In words, where on the bed a grid point sits (front is row 0, left is column 0)."""
+    """In words, where on the bed a grid point sits (front is row 0, left is column 0). Each phrase is a whole text."""
     v, u = _unit(r, rows), _unit(c, cols)
     v_side = "front" if v < -1 / 3 else "back" if v > 1 / 3 else ""
     u_side = "left" if u < -1 / 3 else "right" if u > 1 / 3 else ""
-    if v_side and u_side:
-        return f"at the {v_side} {u_side}"
-    if v_side:
-        return f"at the {v_side}"
-    if u_side:
-        return f"on the {u_side}"
-    return "in the middle"
+    return _WHERE[(v_side, u_side)]
 
 
 def _spot(r, c, rows, cols, area, z):
@@ -129,11 +131,11 @@ def _spot(r, c, rows, cols, area, z):
     return out
 
 
-def _at(spot):
-    """A spot as a short phrase: 'at the back right (X 240, Y 250 mm)'."""
+def _coords(spot):
+    """The point's place on the bed as a sentence of its own, or nothing when the mesh has no area."""
     if "x" in spot:
-        return f"{spot['where']} (X {spot['x']:g}, Y {spot['y']:g} mm)"
-    return spot["where"]
+        return [f"That point is at X {spot['x']:g}, Y {spot['y']:g} mm."]
+    return []
 
 
 def _r(value, places=4):
@@ -236,57 +238,77 @@ def analyse(mesh):
     return out
 
 
+# Each sentence below is written out whole, so a translation can replace it as one text.
+_LEAD = {
+    ("most", "tilt"): "Most of the variation ({0} per cent) is a tilt.",
+    ("most", "curve"): "Most of the variation ({0} per cent) is a curve across the bed.",
+    ("most", "twist"): "Most of the variation ({0} per cent) is a twist between opposite corners.",
+    ("most", "rest"): "Most of the variation ({0} per cent) is small bumps and dips that no simple shape explains.",
+    ("largest", "tilt"): "The largest part of the variation ({0} per cent) is a tilt.",
+    ("largest", "curve"): "The largest part of the variation ({0} per cent) is a curve across the bed.",
+    ("largest", "twist"): "The largest part of the variation ({0} per cent) is a twist between opposite corners.",
+    ("largest", "rest"): "The largest part of the variation ({0} per cent) is small bumps and dips that no simple shape explains.",
+}
+_SMALL = {
+    "tilt": "Too small to name: tilt, {0} per cent.",
+    "curve": "Too small to name: curve, {0} per cent.",
+    "twist": "Too small to name: twist, {0} per cent.",
+    "rest": "Too small to name: bumps and dips, {0} per cent.",
+}
+_CURVE_NAMES = {"bowl": "Bowl", "dome": "Dome", "saddle": "Saddle", "flat": "Curve"}
+
+
 def _shape_words(a, flat):
     if flat:
         return ["Every point measured the same height."]
     shares, shape = a["shares"], a["shape"]
     order = [k for k in sorted(shares, key=lambda k: -shares[k]) if shares[k] >= PART_SHARE and k in shape]
-    names = {"tilt": "a tilt", "curve": "a curve across the bed", "twist": "a twist between opposite corners",
-             "rest": "small bumps and dips that no simple shape explains"}
-    short = {"tilt": "tilt", "curve": "curve", "twist": "twist", "rest": "bumps and dips"}
     words = []
     if order:
         first = order[0]
-        lead = "Most" if shares[first] >= 0.5 else "The largest part"
-        words.append(f"{lead} of the variation ({shares[first] * 100:.0f} per cent) is {names[first]}.")
+        lead = "most" if shares[first] >= 0.5 else "largest"
+        words.append(_LEAD[(lead, first)].format(f"{shares[first] * 100:.0f}"))
     for key in order:
-        words.append(_part_words(key, shape[key], a))
+        words.extend(_part_words(key, shape[key], a))
     left = [k for k in shares if shares[k] < PART_SHARE and shares[k] > 0 and k in shape]
     if left and order:
-        words.append("Too small to name: " + ", ".join(f"{short[k]} {shares[k] * 100:.0f} per cent" for k in left) + ".")
+        words.extend(_SMALL[k].format(f"{shares[k] * 100:.0f}") for k in left)
     return words
 
 
 def _part_words(key, part, a):
+    """The sentences for one part of the shape, one fact to a sentence."""
     if key == "tilt":
         rise_x, rise_y = part["x_rise"], part["y_rise"]
-        bits = []
+        out = []
         if a["rows"] > 1:
-            bits.append(f"the back is {_mm(rise_y)} higher than the front" if rise_y >= 0
-                        else f"the back is {_mm(rise_y)} lower than the front")
+            out.append("Tilt: the back is {0} higher than the front.".format(_mm(rise_y)) if rise_y >= 0
+                       else "Tilt: the back is {0} lower than the front.".format(_mm(rise_y)))
         if a["cols"] > 1:
-            bits.append(f"the right is {_mm(rise_x)} higher than the left" if rise_x >= 0
-                        else f"the right is {_mm(rise_x)} lower than the left")
-        return "Tilt: " + " and ".join(bits) + "."
+            out.append("Tilt: the right is {0} higher than the left.".format(_mm(rise_x)) if rise_x >= 0
+                       else "Tilt: the right is {0} lower than the left.".format(_mm(rise_x)))
+        return out
     if key == "curve":
         x_edges, y_edges, kind = part["x_edges"], part["y_edges"], part["kind"]
-        bits = []
+        label = _CURVE_NAMES[kind]
+        out = []
         if x_edges is not None:
-            bits.append(f"the left and right edges sit {_mm(x_edges)} above the middle" if x_edges >= 0
-                        else f"the left and right edges sit {_mm(x_edges)} below the middle")
+            out.append("{0}: the left and right edges sit {1} above the middle.".format(label, _mm(x_edges)) if x_edges >= 0
+                       else "{0}: the left and right edges sit {1} below the middle.".format(label, _mm(x_edges)))
         if y_edges is not None:
-            bits.append(f"the front and back edges {_mm(y_edges)} above" if y_edges >= 0
-                        else f"the front and back edges {_mm(y_edges)} below")
-        label = {"bowl": "Bowl", "dome": "Dome", "saddle": "Saddle", "flat": "Curve"}[kind]
-        return f"{label}: " + " and ".join(bits) + "."
+            out.append("{0}: the front and back edges sit {1} above the middle.".format(label, _mm(y_edges)) if y_edges >= 0
+                       else "{0}: the front and back edges sit {1} below the middle.".format(label, _mm(y_edges)))
+        return out
     if key == "twist":
         c = part["corners"]
         pair = "front left and back right" if c >= 0 else "front right and back left"
-        return f"Twist: the {pair} corners sit {_mm(c)} higher than the other two."
+        return ["Twist: the {0} corners sit {1} higher than the other two.".format(pair, _mm(c))]
     spot = part["biggest"]
     if spot["z"] >= 0:
-        return f"Bumps and dips: the biggest is {_at(spot)}, {_mm(spot['z'])} above the smooth shape."
-    return f"Bumps and dips: the biggest is {_at(spot)}, {_mm(spot['z'])} below the smooth shape."
+        line = "Bumps and dips: the biggest is {0}, {1} above the smooth shape.".format(spot["where"], _mm(spot["z"]))
+    else:
+        line = "Bumps and dips: the biggest is {0}, {1} below the smooth shape.".format(spot["where"], _mm(spot["z"]))
+    return [line] + _coords(spot)
 
 
 # ---------------------------------------------------------------------------
@@ -335,11 +357,12 @@ def _compare_words(c):
     if c["abs_max"] < SAME:
         return ["No point moved: these two meshes are the same."]
     spot = c["biggest"]
-    where = (f"The biggest change is {_mm(spot['z'])} {_at(spot)}, where the bed now reads higher." if spot["z"] >= 0
-             else f"The biggest change is {_mm(spot['z'])} {_at(spot)}, where the bed now reads lower.")
-    words = [where,
-             f"On average a point moved {c['mean']:+.3f} mm, and the points differ from that average by "
-             f"{c['std']:.3f} mm (standard deviation)."]
+    # The unit stays outside the slot: a slot that holds a space ("0.073 mm") is split at that space when a translation is matched.
+    where = ("The biggest change is {0} mm {1}, where the bed now reads higher." if spot["z"] >= 0
+             else "The biggest change is {0} mm {1}, where the bed now reads lower.").format(f"{abs(spot['z']):.3f}", spot["where"])
+    words = [where] + _coords(spot)
+    words.append(f"On average a point moved {c['mean']:+.3f} mm, and the points differ from that average by "
+                 f"{c['std']:.3f} mm (standard deviation).")
     if c["shift_share"] >= 0.5:
         share = f"{c['shift_share'] * 100:.0f}"
         if c["mean"] >= 0:
