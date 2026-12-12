@@ -23,6 +23,7 @@ import access_log
 import forget_keys
 import gcode_tools
 import colour_map
+import colour_split
 import storage
 import converter_3mf
 import cost_calculator
@@ -703,6 +704,32 @@ class PostRoutes:
             data, report = colour_map.apply(file_library.read_bytes(name), body.get("plan"))
             entry = file_library.save(colour_map.mapped_name(file_library.clean_name(name)), data, origin="colours",
                                       note=f"{name} with its colours on the U1's heads ({report['summary']})")
+            return self._send_json({"file": entry, "report": report})
+
+        if route in ("/api/colours/split/jobs", "/api/colours/split/swaps"):
+            if self._module_blocked("converter") or self._module_blocked("file_library"):
+                return None
+            body = self._read_json_body()
+            name = body.get("name")
+            source = file_library.clean_name(name)
+            try:
+                if route.endswith("/jobs"):
+                    made = colour_split.make_jobs(file_library.read_bytes(name))
+                    files = []
+                    for data, report in made:
+                        job = report["job"]
+                        entry = file_library.save(colour_split.split_name(source, f"job {job['number']} of {job['of']}"), data,
+                                                  origin="colours", note=f"{name}, {report['sentence']}")
+                        files.append({"file": entry, "report": report})
+                    return self._send_json({"files": files})
+                data, report = colour_split.make_swaps(file_library.read_bytes(name))
+            except (colour_split.SplitError, colour_map.ColourMapError) as exc:
+                return self._send_json({"error": str(exc)}, status=400)
+            count = len(report["swaps"]["pauses"])
+            note = (f"{name} as one print with one pause to swap spools by hand, added when it is sliced in Deja Vu1"
+                    if count == 1 else
+                    f"{name} as one print with {count} pauses to swap spools by hand, added when it is sliced in Deja Vu1")
+            entry = file_library.save(colour_split.split_name(source, "hand swaps"), data, origin="colours", note=note)
             return self._send_json({"file": entry, "report": report})
 
         if route in ("/api/prints/note", "/api/prints/settings", "/api/prints/forget"):
