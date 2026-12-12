@@ -1121,7 +1121,7 @@
       <div class="card-head"><div><h2>Rules</h2><p class="card-sub">Your rules, each in one sentence. Switch one off, test it, or delete it.</p></div></div>
       <div id="rule-list"></div>
     </section>
-    <div class="grid-2 automations-grid">
+    <div class="automations-grid">
       <section class="card liquid-glass">
         <div class="card-head">
           <div><h2>New rule</h2><p class="card-sub">Choose an event and an action. Rules run on this computer; notifications use your configured services.</p></div>
@@ -1809,15 +1809,10 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
 
 </main>
 
-<!-- The floating dock (strip.js): the notification orb with its toasts, the Ask button, the "continue here" offer, and a word about the link
+<!-- The floating dock (strip.js): the notification orb with its messages (the "continue here" offer is one of them), the Ask button, and a word about the link
      only when something is off (demo data, watch-only, no answer). There is no bar along the bottom: the printers are in the sidebar, Find is
      in the toolbar, and Halt sits on the Printer screen, where the printer is. -->
 <footer class="strip float-dock" id="strip" aria-label="Notifications and connection">
-  <div class="handoff" id="handoff" hidden role="status">
-  <span id="handoff-text"></span>
-  <button class="btn small primary" id="handoff-go" type="button">Open here</button>
-  <button class="btn small" id="handoff-dismiss" type="button" aria-label="Dismiss">✕</button>
-</div>
   <div class="strip-end">
     <button class="wo-pill" id="watch-only-pill" type="button" hidden
               title="Watch-only: Deja Vu1 shows everything and sends nothing to the printer">Watch-only</button>

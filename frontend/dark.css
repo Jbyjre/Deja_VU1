@@ -187,6 +187,11 @@ html[data-theme="dark"] .ls-dim { stroke: var(--text-faint); }
 html[data-theme="dark"] .ls-block { stroke: rgba(0, 0, 0, .6); }
 /* Drawings stay drawings: the plate sheet and the twin's drawing mode are white paper with dark ink. */
 html[data-theme="dark"] .plate-sheet { fill: #f4f6f8; }
+/* the plate drawing is paper with dark ink in every theme: its objects and balloons stay white (the numbers in them are ink), the outline that gaps the grid behind a label
+   matches the paper, and "FRONT" keeps enough contrast on it */
+html[data-theme="dark"] :is(.plate-obj, .plate-balloon) { fill: #f4f6f8; }
+html[data-theme="dark"] :is(.plate-dimtext, .plate-axis-t) { stroke: #f4f6f8; }
+html[data-theme="dark"] .plate-front { fill: oklch(44% 0.015 265); }
 /* Lists and tiles written with white. */
 html[data-theme="dark"] :is(.pf-list li, .dk-facts div) { background: var(--raised); border-color: var(--edge); color: var(--text); }
 html[data-theme="dark"] .bottom-nav .tab-blob, html[data-theme="dark"] .tab-blob { background: var(--raised); box-shadow: inset 0 0 0 1.5px var(--edge); }

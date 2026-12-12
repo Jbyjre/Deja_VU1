@@ -192,3 +192,39 @@ html.has-shell #tab-files > #convert-card .card-sub { display: block; max-width:
 html.has-shell #tab-files > #convert-card .cv-report:empty { display: none; }
 html.has-shell .models-pointer { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--hair); }
 html.has-shell .models-pointer .card-sub { margin: 0; max-width: 64ch; }
+
+/* ---- Automations: the whole builder in one glance (the examples in columns; When, Only if, Then and On in a row) ------------------ */
+html.has-shell #tab-automations .automations-grid { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 0; margin: 0; }
+html.has-shell #tab-automations .rule-form { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+html.has-shell #tab-automations .rule-form > .rf-presets { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px 18px; align-content: start; }
+html.has-shell #tab-automations .rf-presets-lead { grid-column: 1 / -1; margin: 0 0 4px; }
+html.has-shell #tab-automations .rf-group { margin: 0 0 6px; align-content: flex-start; }
+html.has-shell #tab-automations .rule-form > #rf-name { grid-column: 1 / span 2; grid-row: 3; }
+html.has-shell #tab-automations .rule-form > #rf-save { grid-column: 3 / -1; grid-row: 3; }
+html.has-shell #tab-automations .rule-form > #rf-demo-note { grid-column: 1 / -1; grid-row: 4; margin: 0; }
+html.has-shell #tab-automations .rule-form > #rf-demo-note:empty { display: none; }
+@media (max-width: 1100px) {
+  html.has-shell #tab-automations .rule-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html.has-shell #tab-automations .rule-form > .rf-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html.has-shell #tab-automations .rule-form > #rf-name, html.has-shell #tab-automations .rule-form > #rf-save, html.has-shell #tab-automations .rule-form > #rf-demo-note {
+    grid-column: 1 / -1; grid-row: auto; }
+}
+@media (max-width: 720px) {
+  html.has-shell #tab-automations .rule-form, html.has-shell #tab-automations .rule-form > .rf-presets { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---- Photo studio: the image-to-project tool (a status line with room, a file button in the app's own look, a preview that says what it waits for) ---- */
+html.has-shell #maker-workspace .fd-actions { margin-top: 14px; }
+html.has-shell #maker-workspace #mk-status { margin: 12px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--text-dim); max-width: 62ch; }
+html.has-shell #maker-workspace input[type="file"] { padding: 6px; }
+html.has-shell #maker-workspace input[type="file"]::file-selector-button { margin-right: 12px; padding: 7px 14px; border: 1px solid var(--hair-strong); border-radius: 10px;
+  background: var(--surface-2); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+html.has-shell #maker-workspace .mk-empty { display: none; margin: 0; }
+html.has-shell #maker-workspace figure.is-empty canvas { display: none; }
+html.has-shell #maker-workspace figure.is-empty .mk-empty { display: grid; place-items: center; min-height: 240px; padding: 18px; text-align: center; font-size: 13px; line-height: 1.5;
+  border: 1px dashed rgba(237, 240, 246, .35); border-radius: 12px; color: #c9d0dc; }
+html.has-shell #mk-calibration > summary { font-weight: 600; }
+html.has-shell #mk-calibration > summary::after { content: ""; flex: none; width: 7px; height: 7px; border-right: 1.5px solid var(--text-faint); border-bottom: 1.5px solid var(--text-faint);
+  transform: rotate(45deg); transition: transform .18s; }
+html.has-shell #mk-calibration[open] > summary::after { transform: rotate(-135deg); }
+@media (prefers-reduced-motion: reduce) { html.has-shell #mk-calibration > summary::after { transition: none; } }

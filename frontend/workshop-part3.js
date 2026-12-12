@@ -702,24 +702,21 @@ function initHoldToCancel() {
     });
   }
 
-  /* On a phone the print pill and the "continue here" offer join the thumb
-   * dock's own column, so they stack above the dock by its real height
-   * instead of by guessed pixel offsets (which broke as soon as the quick
-   * actions appeared or disappeared). Wider screens float them as before.
+  /* On a phone the print pill joins the thumb dock's own column, so it
+   * stacks above the dock by its real height instead of by guessed pixel
+   * offsets (which broke as soon as the quick actions appeared or
+   * disappeared). Wider screens float it as before. The "continue here"
+   * offer is a message in the notification orb, so it never takes a row
+   * here: a phone shows at most the pill and the dock along the bottom.
    * The page's bottom padding follows the dock's height the same way, so
    * the end of every tab can always be scrolled clear of it. */
 function initDockStack() {
-    const dock = $('thumb-dock'), pill = $('live-pill'), offer = $('handoff');
+    const dock = $('thumb-dock'), pill = $('live-pill');
     const finder = qs('.feature-finder'), finderHome = qs('.topbar-right');
     const phone = window.matchMedia('(max-width: 720px)');
     const place = () => {
-      if (phone.matches) dock.prepend(offer, pill);
-      else {
-        dock.before(pill);
-        // On a computer the "continue here" offer is a small sheet above the orb, in the floating dock.
-        const floating = $('strip');
-        if (floating) floating.prepend(offer); else dock.before(offer);
-      }
+      if (phone.matches) dock.prepend(pill);
+      else dock.before(pill);
       // On a phone the search lives at the top of the More sheet.
       if (finder && finderHome) {
         if (phone.matches) $('ms-search').append(finder);

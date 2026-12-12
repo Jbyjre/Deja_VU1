@@ -29,6 +29,9 @@
  *              exists but cannot be seen or reached (text cut away whole is not 'clipped' text, so this is its own check)
  *   target     a control smaller than 24 px either way (WCAG 2.5.8)
  *   unnamed    a control with no accessible name
+ *   contrast   text with less than 4.5:1 against the colour behind it (WCAG 1.4.3), measured in whichever theme is on: the translucent layers behind the text are
+ *              laid over the room's own colour and the browser converts every colour, so a light panel left behind in the dark theme is found too; text on a
+ *              gradient or a picture is not measured, nor is a disabled control's
  *   focus      (with --focus) a keyboard stop with no visible focus ring, or hidden behind something
  *
  * "Very long names" means the server's answers are rewritten on their way to the page: every printer name, file name, task name, state line
@@ -154,9 +157,42 @@ function inspectPage() {
   const clipOf = el => { for (let e = el; e && e !== document.documentElement; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.overflowX !== 'visible') return { e, cs }; } return null; };
   const scrollsSideways = el => { for (let e = el; e && e !== document.documentElement; e = e.parentElement) { const cs = getComputedStyle(e); if (['auto', 'scroll'].includes(cs.overflowX) && e.scrollWidth > e.clientWidth + 1) { const b = e.getBoundingClientRect(); return b.left >= -1 && b.right <= vw + 1; } } return false; };
   const titled = el => !!(el.getAttribute('title') || el.getAttribute('aria-label') || (el.closest('[title]') && el.closest('[title]').getAttribute('title')) || (el.closest('[aria-label]') && el.closest('[aria-label]').getAttribute('aria-label')));
+  // Contrast: the colour behind a piece of text is every translucent background above it laid over the room, converted by the browser (a 1x1 canvas).
+  const cvs = document.createElement('canvas'); cvs.width = cvs.height = 1;
+  const g2 = cvs.getContext('2d', { willReadFrequently: true });
+  const rgba = css => { g2.clearRect(0, 0, 1, 1); g2.fillStyle = '#000'; g2.fillStyle = css; g2.fillRect(0, 0, 1, 1); const d = g2.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+  const lin = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  const lumOf = c => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+  const laid = (top, under) => [0, 1, 2].map(i => top[i] * top[3] + under[i] * (1 - top[3])).concat(1);
+  const darkTheme = document.documentElement.getAttribute('data-theme') === 'dark';
+  const room = (() => { const v = rgba(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || 'transparent'); return v[3] > 0.9 ? v : (darkTheme ? [16, 22, 35, 1] : [236, 242, 252, 1]); })();
+  const MIN_CONTRAST = 4.5, seenContrast = new Set();
+  const contrastOf = (el, cs) => {
+    if (el.closest(':disabled, [aria-disabled="true"], fieldset:disabled')) return null;
+    const layers = [];
+    for (let e = el; e && e.nodeType === 1; e = e.parentElement) {
+      const ecs = e === el ? cs : getComputedStyle(e);
+      if (ecs.backgroundImage !== 'none') return null;
+      const bg = rgba(ecs.backgroundColor);
+      if (bg[3] > 0.02) { layers.push(bg); if (bg[3] >= 0.97) break; }
+    }
+    let under = room;
+    for (let i = layers.length - 1; i >= 0; i--) under = laid(layers[i], under);
+    const fg = rgba(cs.color);
+    if (fg[3] < 0.5) return null;
+    const on = laid(fg, under);
+    const a = lumOf(on), b = lumOf(under);
+    const hex = c => '#' + c.slice(0, 3).map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+    return { ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), fg: hex(on), bg: hex(under) };
+  };
   for (const L of leaves) {
     const { el, full: r } = L;
     const cs = getComputedStyle(el);
+    if (!L.covered && !seenContrast.has(el)) {
+      seenContrast.add(el);
+      const c = contrastOf(el, cs);
+      if (c && c.ratio < MIN_CONTRAST) add('contrast', el, `${c.ratio.toFixed(1)}:1 (text ${c.fg} on ${c.bg}, ${darkTheme ? 'dark' : 'light'} theme)`, L.text);
+    }
     // tiny
     if (parseFloat(cs.fontSize) < 11 && !el.closest('.t3-tag, kbd, .fx-hint')) add('tiny', el, `${cs.fontSize}`, L.text);
     const clip = clipOf(el);
@@ -449,7 +485,7 @@ async function main() {
   }
   const byKind = {};
   all.forEach(i => { (byKind[i.kind] = byKind[i.kind] || []).push(i); });
-  const order = ['script', 'sideways', 'clipped', 'outside', 'hidden', 'collide', 'stacked', 'flush', 'overlap', 'tight', 'uneven', 'wrap', 'mute', 'tiny', 'target', 'unnamed', 'focus'];
+  const order = ['script', 'sideways', 'clipped', 'outside', 'hidden', 'collide', 'stacked', 'flush', 'overlap', 'tight', 'uneven', 'wrap', 'mute', 'tiny', 'target', 'unnamed', 'contrast', 'focus'];
   console.log(`Text audit: ${screens} screens (${widths.join(', ')} px${themes.length > 1 ? ', light and dark' : ''}${stress ? ', very long names' : ', plain data'}); ${all.length} finding${all.length === 1 ? '' : 's'}.`);
   for (const k of order) {
     const list = byKind[k] || [];

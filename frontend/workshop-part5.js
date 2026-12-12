@@ -682,37 +682,23 @@ function playFlipbook(session, printer, title) {
   }
 
 async function checkHandoff() {
-    const el = $('handoff');
     const data = await getJSON(`/api/handoff?device=${enc(deviceId)}`).catch(() => null);
     const offer = data && data.offer;
     const same = offer && offer.tab === currentTab() && (offer.printer || '') === currentPrinter && !offer.file;
-    if (!offer || same || offer.at <= wsState.dismissedOffer || offer.seconds_ago > 600) { el.hidden = true; return; }
+    if (!offer || same || offer.at <= wsState.dismissedOffer || offer.seconds_ago > 600) return;
     // In words: "Your iPhone was on Files · U1 Workshop · benchy.gcode".
     const tabName = (typeof TAB_NAMES !== 'undefined' && TAB_NAMES[offer.tab]) || offer.tab;
     const where = [tabName, offer.printer ? printerName(offer.printer) : null, offer.file].filter(Boolean).join(' · ');
     const text = `Your ${offer.device_name} was on ${where}. Open the same here?`;
-    $('handoff-text').textContent = text;
+    // One look, one place: a message in the notification orb with the button in it. It is offered once (the orb keeps it in its list),
+    // waits while the pointer rests on it, and never joins the thumb dock on a phone.
+    wsState.dismissedOffer = offer.at;
     const go = async () => {
-      el.hidden = true;
-      wsState.dismissedOffer = offer.at;
       if (offer.printer && offer.printer !== currentPrinter) selectPrinter(offer.printer);
       if (offer.tab) showTab(offer.tab);
       if (offer.file) { await loadFiles(); openFile(offer.file); }
     };
-    $('handoff-go').onclick = go;
-    $('handoff-dismiss').onclick = () => { el.hidden = true; wsState.dismissedOffer = offer.at; };
-    if (!el.hidden) return;
-    el.hidden = false;
-    // The offer waits a few seconds, then moves into the notification orb (button and all), so it
-    // doesn't sit over the page; pointing at it or tabbing into it keeps it where it is.
-    clearTimeout(checkHandoff.fold);
-    const fold = () => {
-      if (el.hidden || el.matches(':hover') || el.contains(document.activeElement)) { if (!el.hidden) checkHandoff.fold = setTimeout(fold, 3000); return; }
-      el.hidden = true;
-      wsState.dismissedOffer = offer.at;
-      toast(text, 'info', 3000, { action: { label: 'Open here', run: go } });
-    };
-    checkHandoff.fold = setTimeout(fold, 9000);
+    toast(text, 'info', 12000, { action: { label: 'Open here', run: go } });
   }
 
 function initPhone() {
