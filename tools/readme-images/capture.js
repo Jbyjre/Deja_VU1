@@ -37,8 +37,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await page.evaluate(() => document.querySelector('label[for="demo-toggle"]').click());
     await page.locator('#attention').waitFor();
     await page.evaluate(() => document.fonts.ready);
-    if (await page.locator('#handoff-dismiss').isVisible()) await page.locator('#handoff-dismiss').click();
-    await page.addStyleTag({content:'.live-pill,#handoff{visibility:hidden!important}'});
+    await page.addStyleTag({content:'.live-pill,.orb-bubble-wrap{visibility:hidden!important}'});
     async function tab(name) {
       await page.evaluate(n => showTab(n), name); await wait(900);
       await page.evaluate(() => window.scrollTo(0,0));

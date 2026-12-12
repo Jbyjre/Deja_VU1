@@ -151,12 +151,11 @@ html.has-shell .rail-menu { border-radius: 14px; background: color-mix(in oklch,
   -webkit-backdrop-filter: blur(22px) saturate(1.7); backdrop-filter: blur(22px) saturate(1.7); }
 
 /* ---- the floating dock: the orb, Ask, the tester flag, the link words (tier 3) ------------------------------------------------ */
-html.has-shell .strip .conn, html.has-shell .strip .ai-launch, html.has-shell .strip #handoff, html.has-shell .strip .wo-pill, html.has-shell .tester-flag,
+html.has-shell .strip .conn, html.has-shell .strip .ai-launch, html.has-shell .strip .wo-pill, html.has-shell .tester-flag,
 html.has-shell #tester-felt {
   background: color-mix(in oklch, var(--m-tint-solid) 60%, transparent); border: 0; box-shadow: var(--g-sh-3);
   -webkit-backdrop-filter: blur(18px) saturate(1.7); backdrop-filter: blur(18px) saturate(1.7);
 }
-html.has-shell .strip #handoff { border-radius: 14px; }
 
 /* ---- sheets: solid enough to hold controls, glass at the edge ------------------------------------------------------------------ */
 html.has-shell .cp-sheet {
@@ -169,7 +168,7 @@ html.has-shell .cp-x { border: 0; background: color-mix(in oklch, var(--text) 8%
 /* ---- accessibility: the three settings every approximation has to honour ------------------------------------------------------- */
 @media (prefers-reduced-transparency: reduce) {
   html.has-shell .topbar, html.has-shell .rail-card, html.has-shell .rail-menu, html.has-shell .cp-sheet, html.has-shell .strip .conn, html.has-shell .strip .ai-launch,
-  html.has-shell .strip #handoff, html.has-shell #tester-felt, html.has-shell .wrap .tab-panel :is(.card, .stats, .fleet-card, .notice, .divider-row, .pane-block) {
+  html.has-shell #tester-felt, html.has-shell .wrap .tab-panel :is(.card, .stats, .fleet-card, .notice, .divider-row, .pane-block) {
     -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--m-tint-solid);
   }
 }
@@ -329,13 +328,7 @@ html.has-shell .wrap details > summary:focus-visible { outline: 2px solid var(--
 html.has-shell .wrap > .tab-panel { scroll-padding: 12px 0 84px; }                /* the floating dock keeps the last 76 px of the screen */
 @media (max-width: 720px) { html.has-shell { scroll-padding: 24px 0 calc(var(--dock-h, 150px) + 40px); } }
 
-/* the messages stack above the "continue here" offer, never over it */
-html.has-shell .strip:has(#handoff:not([hidden])) .orb-dock .orb-stack { bottom: calc(100% + 14px + 76px); }
 html.has-shell .wrap label:has(> input[type="checkbox"], > input[type="radio"]) { min-height: 28px; display: inline-flex; align-items: center; gap: 8px; }
-/* while the "continue on this computer" offer is up, the last 150 px of a screen are its and the dock's: scrolling a focused control clear needs more room */
-html.has-shell:has(#handoff:not([hidden])) .wrap > .tab-panel { scroll-padding-bottom: 150px; }
-html.has-shell:has(#handoff:not([hidden])) .wrap > .tab-panel:not(#tab-control):not(#tab-overview)::after { height: 140px; }
-html.has-shell:has(#handoff:not([hidden])) .ovd { padding-bottom: 150px; }
 
 /* A head whose care is due says so in the tag (CARE.1): the words carry the meaning, the dot is only a cue. */
 .t3-tag .t3-care { font: normal 600 11.5px var(--font-sans); opacity: 1; }

@@ -428,8 +428,8 @@
   .hold.is-holding .hold-fill { transform: scaleX(1); transition: transform 1.2s linear; }
   .hold .hold-label { position: relative; }
 
-  /* Inside the dock (initDockStack): they stack in its column. */
-  .thumb-dock > .live-pill, .thumb-dock > .handoff { position: static; max-width: none; }
+  /* Inside the dock (initDockStack): it stacks in its column. */
+  .thumb-dock > .live-pill { position: static; max-width: none; }
   .thumb-dock > .live-pill { align-self: center; }
   .thumb-dock > .live-pill:active { transform: scale(.98); }
   /* While the quick actions show, their status line is the pill. */

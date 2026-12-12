@@ -458,10 +458,3 @@ body:has(> .live-pill:not([hidden])) { padding-bottom: 104px; }
 .lp-text { display: flex; flex-direction: column; min-width: 0; }
 .lp-title { font: 700 13px/1.2 var(--font-mono); }
 .lp-sub { font-size: 11.5px; color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-.handoff {
-  position: fixed; left: 24px; bottom: 24px; z-index: 61; display: flex; align-items: center; gap: 10px;
-  padding: 10px 12px 10px 16px; border-radius: 18px; font-size: 13px; max-width: min(560px, calc(100vw - 32px));
-}
-.handoff #handoff-text { flex: 1; min-width: 0; }
-.handoff .btn { flex: 0 0 auto; white-space: nowrap; }

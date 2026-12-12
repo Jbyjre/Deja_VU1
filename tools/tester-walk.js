@@ -471,7 +471,8 @@ async function walk(browser, server, standIn, width) {
 async function walkTouch(browser, server) {
   const { context, page } = await openPage(browser, server.base, { width: 390, touch: true });
   await sleep(1500);
-  await page.locator('#thumb-dock [data-tab="printers"], #thumb-dock a, #thumb-dock button').first().tap().catch(() => {});
+  // A button of the phone's bottom bar: always on screen (the dock's other children, the print pill and the quick actions, show only while a print runs).
+  await page.locator('#thumb-dock .bottom-nav button[data-tab]:visible').first().tap({ timeout: 5000 }).catch(() => {});
   await sleep(600);
   await page.evaluate(() => window.Tester && window.Tester.flush());
   await sleep(1500);
