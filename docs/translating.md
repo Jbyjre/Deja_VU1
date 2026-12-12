@@ -371,8 +371,8 @@ were English in every language.
   showed the slot split above.
 
 Still English on a translated page, not fixed: state words that the printer or the demo sends ("docked", "active",
-"empty", "mid-print", "T0 on"), "Paused · 72%", "All 5" and clock times such as "4:34 AM" (the browser's own
-12-hour form), file names, and the version history's release notes (English by design). Not checked: a native
+"empty", "mid-print", "T0 on"), "Paused · 72%", "All 5", the count in the Kept meshes heading ("2 of 30") and clock
+times such as "4:34 AM" (the browser's own 12-hour form, also the dates in the kept list), file names, and the version history's release notes (English by design). Not checked: a native
 speaker's reading in any of the four, a phone, a real printer, Chinese on Windows.
 
 **The twin sheet at 390 px.** With demo data the audit reported the twin's pick buttons (T0 to T3, Bed, Chamber)
