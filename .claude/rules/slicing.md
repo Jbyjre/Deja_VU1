@@ -99,8 +99,8 @@ Preview parts, `frontend/slicer*.js`; "The Slicer" below). The first Files › S
 
 ## The Slicer (frontend)
 
-- Load order (`index.html`): `u1-plate.js` (before `viewer3d.js`), then `slicer-cut.js` (pure geometry), `slicer-sequence.js` (pure geometry for printing one object at a time), `slicer-model.js`, `slicer-scene.js`, `slicer-ui.js`, `slicer-prepare.js`,
-  `slicer-cutui.js`, `slicer-keys.js`, `slicer-settings.js`, `slicer-filament.js`, `slicer-sets.js`, `slicer-calibrate.js`, `slicer-help.js`, `slicer-sheet.js`, `slicer-estimates.js`, `slicer-path.js`, `slicer-preview.js`, `slicer-order.js` (after the preview: it wraps `SL.onPlateChanged`), `slicer.js` (boots, `window.Slicer.open/openLocal`);
+- Load order (`index.html`): `u1-plate.js` (before `viewer3d.js`), then `slicer-cut.js` (pure geometry), `slicer-sequence.js` (pure geometry for printing one object at a time), `slicer-model.js`, `slicer-paintcore.js` (painting maths, no screen), `slicer-scene.js`, `slicer-ui.js`, `slicer-prepare.js`,
+  `slicer-cutui.js`, `slicer-paint.js` (the painting tools), `slicer-keys.js`, `slicer-settings.js`, `slicer-filament.js`, `slicer-sets.js`, `slicer-calibrate.js`, `slicer-help.js`, `slicer-sheet.js`, `slicer-estimates.js`, `slicer-path.js`, `slicer-preview.js`, `slicer-order.js` (after the preview: it wraps `SL.onPlateChanged`), `slicer.js` (boots, `window.Slicer.open/openLocal`);
   `slicer-gcode-worker.js` is the Preview's Web Worker. Styles are all in `slicer.css` (11 px floor; the page's generic `.tab-sub > *` rule gives
   every direct child a 16 px side margin and its own `max-width`, so set widths outright).
 - `PlateModel` (slicer-model.js) owns the objects and the 12-number transform (3 rows of turn and scale, then the move; row-vector convention, shared with
@@ -121,16 +121,31 @@ Preview parts, `frontend/slicer*.js`; "The Slicer" below). The first Files › S
   Verified: 23 geometry checks (1,800 random cuts of a sphere, a donut and a star block, all closed with the volumes adding up; 0.19 s for 489,000 triangles), 35 plate-model checks, and the browser
   walk (the saved STL of each part has the cut shape's volume, the slice's plate 3MF names the two cut files and not the model, the parts come back after a reload). **Not verified: a cut plate on the real engine**
   (the sandbox could not download it).
-- Save project (Ctrl S, the download button beside Slice plate): `savePlate` then a download of the plate 3MF; `viewer3d.js` reads `DejaVu/plate.json` when that file is added again.
-- Unbuilt on purpose: colour and support painting, pins for cut parts, dragging the cut plane in the view, multi-plate project save, the engine's own
+- **Painting (12 December 2026).** N paints colours (heads T0 to T3), L paints supports (here, never here). `slicer-paintcore.js` is pure (Node: `tests/slicer_paint_check.js`): per-triangle
+  `Uint8Array`s `o.paint` (0 own head, 1 to 4 = T0 to T3) and `o.supports` (1 enforcer, 2 blocker), the engine's paint code (`encode`, and `viewer3d.paintState` reads a split triangle as the state
+  covering most of its area, `finePaint` set), CPU raycast, sphere brush, fill by neighbour angle (180 = the whole connected surface), `subdivide` (each triangle into four, closed, at most 1,500,000),
+  `painted3mf` (a 3MF whose triangles carry `paint_color` / `paint_supports`). `slicer-paint.js` adds capture-phase listeners itself (`SL.on` takes no options): a press on the selected object
+  paints, on another selects it, on the plate turns the view; Shift erases; Alt and the wheel size the brush. Each stroke is one undo step and copies the array first (snapshots are shallow).
+  A painted object is `edited`: `SL.sources.ensure` saves `paint-<16 hex>.3mf` instead of `cut-*.stl`; `writeProject` waits while a painting tool is on (saved on leaving it or on pagehide), so
+  pauses between strokes do not fill Files. Support marks show only while L is on; supports painted with supports off get a sentence and "Turn supports on for this object" (`enable_support`), and
+  "Only where painted" sets `support_type` to `normal(manual)` or `tree(manual)`. `PlateModel.heads()` counts painted heads (prime tower). A split keeps each piece's paint; a cut drops it.
+- **Several plates (12 December 2026).** Up to 16 plates (`MAX_PLATES`), 32 objects each. Opening a 3MF with several build items or plates makes one object per build item (`addItems`,
+  `SL.itemMesh`; `row.item` is the index into the file's build list), plate by position on the engine's grid (`viewer3d.bedOf`: plate stride = bed width x 1.2, columns as `plate_project.plate_columns`)
+  then by `model_settings.config` membership. Plate names: double-click a tab (`renamePlate`, 60 characters, undo step). A (no selection) arranges every plate and moves what does not fit to the next
+  plates (`arrangeSpill`, one undo step). The object panel has "On plate". Ctrl S saves every plate in one 3MF when other plates hold objects (`saveAllPlates`, rows with `plate`, `plates: {count,
+  names}`): `plate_project.build` offsets each plate on the grid, lists every plate (empty ones too) in `model_settings.config` and writes `printable_area` and `DejaVu/plate.json` version 2 (`src`
+  per row, sources stored once). `project_plates.extract` finds a plate's column count from all plates (it used to count only up to the last plate in use and put plate 3 of 5 off the bed). Slicing
+  stays one plate at a time. Browser walk: `tools/slicer-paint-check.js` (`tests/test_slicer_paint_browser.py`). **Not verified: a painted 3MF or a several-plate project in the real engine.**
+- Save project (Ctrl S, the download button beside Slice plate): `savePlate` (or `saveAllPlates`) then a download of the 3MF; `viewer3d.js` reads `DejaVu/plate.json` (version 1 or 2) when that file is added again.
+- Unbuilt on purpose: seam and fuzzy-skin painting, pins for cut parts, dragging the cut plane in the view, the engine's own
   arrange and orient export (`tools/engine-selftest.py` prints what settles its 3MF convention), a movable prime tower. The tower is drawn with its left-front corner at the engine's default (15, 220); the Preview draws what the engine printed.
 - Camera and keys (`slicer-scene.js`, `slicer-prepare.js` `onKey`, `slicer-keys.js`) follow Snapmaker Orca's, read from its v2.4.1 source on 22 November 2026: a left drag turns 0.8 degrees a pixel round the
   selection (else every object, else the plate) and keeps that point still on the screen; Ctrl and a left drag turn round the screen's middle; the right and middle buttons pan so what was under the pointer
   follows it; the wheel zooms a tenth a notch towards the pointer (trackpad steps add up); Ctrl 0 to 6 are the views and the six flat ones use an orthographic lens until the next turn; 1 to 4 give the
   selection a head; A, Q, M, R, S, F, U, I, O, Z; arrows move 10 mm (Shift 1, Alt 0.1, Ctrl by the camera); Ctrl C, X, V, K, D, A, Z, Y, I, R, G and Ctrl Shift G; `?` lists them all. Ctrl K clones only
   with a selection, otherwise it stays the app's Find (`onKeyFirst`, bound in the capture phase because `finder.js` runs first). Tab flips Prepare and Preview only while a mouse press gave the 3D view the focus
-  (`pointerFocused`), because the canvas is also a keyboard stop. The camera options (zoom to the pointer, swap the buttons, reverse the wheel, turning speed) are Orca's four. Orca's Cut, Boolean, seam and
-  fuzzy-skin painting, Text, Brim ears and Assemble keys say "not in the Slicer yet" (C is Cut, built: `slicer-cutui.js`). The view is only re-framed for a first model, a new plate and an emptied one.
+  (`pointerFocused`), because the canvas is also a keyboard stop. The camera options (zoom to the pointer, swap the buttons, reverse the wheel, turning speed) are Orca's four. Orca's Boolean, seam and
+  fuzzy-skin painting, Text, Brim ears and Assemble keys say "not in the Slicer yet" (C is Cut, `slicer-cutui.js`; N and L paint, `slicer-paint.js`). The view is only re-framed for a first model, a new plate and an emptied one.
 - Filament per head (`slicer-filament.js`, `slicer-settings.js`, `slicer_working.py`): `state()["filaments"]` lists the engine's filament presets that fit the machine and whose material a head can hold
   (`tool_setup.MATERIALS`; `slicer_profiles.prepare` refuses a preset whose `filament_type` differs from the head's saved material), one row per short name, Snapmaker's first, with `stock: true` on the one
   `stock_rank` would choose for each material. `POST /api/slicer/working` takes `filament_presets` (four names, short or full, or null) and the browser keeps them in `state.preset.filaments`
@@ -189,6 +204,7 @@ Preview parts, `frontend/slicer*.js`; "The Slicer" below). The first Files › S
   List every model part in `3D/_rels/3dmodel.model.rels` or Orca imports empty geometry. Sources live
   inside `DejaVu/Sources/`. A build item whose object only lists components (Bambu Studio and Orca projects) is flattened to the mesh objects with the
   transforms combined (`_flatten`; anything it does not understand keeps the old one-level reference), because the engine reads two levels as empty.
+  Rows may carry `plate` and `item` (one build item of a 3MF); `plates: {count, names}` makes a project of several plates on the engine's grid (`plate_offset`).
   `compact_vertices` (regex on the XML, never a re-serialise) drops vertices no triangle uses; `project_plates.engine_input` applies it to the
   temporary engine copy of every 3MF, plate or direct, and leaves the library file and untouched meshes byte for byte as they were.
 - `colour_map.py`: which filaments a 3MF uses (objects, parts, paint, height ranges) and a head for each; writes a copy using at most
@@ -213,6 +229,6 @@ Preview parts, `frontend/slicer*.js`; "The Slicer" below). The first Files › S
 - **Cost, history time, bed range and Print on another U1 (12 December 2026).** `slicer-estimates.js` (`window.SlicerEstimates`, loaded before `slicer-path.js`) holds the pure sums: `cost` repeats `backend/cost_calculator.compute_job_cost` (a head with no price uses `FALLBACK_PRICE_PER_KG`, 20, and the dock says so; `tests/test_slicer_estimates.py` runs both on 4,000 cases through `tests/slicer_estimates_check.js`), `timeFact`/`corrected`/`factWords` read `GET /api/prints/facts` (a time fact needs `MIN_HISTORY` = 3 finished prints, `recall.MIN_PRINTS_FOR_A_FACT`), and `bedRow`/`bedWords` hold a copy of `control_safety.BED_TABLE` and `ALIASES` that a test keeps equal. The dock's `#sl-est` block (`fillEstimates` in `slicer-path.js`) shows "Time by your history" and "Estimated cost" and is drawn again only for the slice that asked (it checks `#sl-est` is still its own box). `bedProblems()` in `slicer-path.js` chains onto `SL.towerProblems` (kind `bedrange`, level `warn`) for the bed and first-layer temperature of every head in use. A nozzle that differs from the machine preset cannot arise here: `slicer_profiles.stock_choice` follows the heads' nozzles and mixed nozzles are already a problem. Print on another U1 (`slicer-preview.js`, More menu item `#sl-m-other`, only with two or more printers) listens for the `dv-fleet` window event, lists the other printers with their state and "no link", and on a pick calls `Workshop.selectPrinter(id, null, true)` then `printPlate()`; `openMenu`, `selectPrinter` and `live` are not globals, only `Workshop` and `currentPrinter` are. The demo's own fleet event replaces the list now and then, so `tools/slicer-check.js` gives a fleet and presses the item in one step.
 - `sample_slicer.py` is deliberately simple and says so in every file; the 3DBenchy is CC0.
 - `layer-stack.js` (mixed heights: base × N per head) mirrors `slicing_contract.tool_layers`.
-- Still incomplete: complex paint and texture rendering, editing several plates at once, and AR
+- Still incomplete: texture rendering, slicing several plates at once, and AR
   using edited geometry (it uses the source). Contact checks are bounded at 250,000 triangles per
   object; the viewer takes two million per plate.

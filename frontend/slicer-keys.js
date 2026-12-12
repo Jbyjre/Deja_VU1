@@ -3,8 +3,8 @@
  * The keys follow Snapmaker Orca's own shortcut list, so what a person knows from there works here: the mouse turns, pans and zooms the view
  * the same way, Ctrl 0 to 6 pick the views, 1 to 4 choose a head, A arranges, Q orients, and so on. slicer-prepare.js `onKey` and the scene act
  * on them; this file only says what they are, and keeps the four camera options (zoom to the pointer, swap the buttons, reverse the wheel,
- * orbit speed) that Orca's preferences have. A key Orca has and the Slicer does not (Cut, Boolean, the painting tools) is listed as not built
- * yet, and pressing it says so. */
+ * orbit speed) that Orca's preferences have. A key Orca has and the Slicer does not (Boolean, seam and fuzzy-skin painting, Text) is listed as
+ * not built yet, and pressing it says so. */
 'use strict';
 (() => {
   const { state, ic, q, on, esc, say } = SL;
@@ -35,6 +35,7 @@
       [['A'], 'Arrange the plate'],
       [['Q'], 'Auto-orient the selection, or every model'],
       [['M'], 'Move'], [['R'], 'Rotate'], [['S'], 'Scale'], [['F'], 'Lay a face on the plate'], [['C'], 'Cut the selection with a plane'], [['U'], 'Measure'],
+      [['N'], 'Paint colours on the selected model'], [['L'], 'Paint where supports go or never go'],
       [['Arrows'], 'Move the selection 10 mm (Shift 1 mm, Alt 0.1 mm)'],
       [[CTRL, 'Arrows'], 'Move it the way the camera sees it'],
       [['Page up', 'Page down'], 'Raise or lower the selection'],
@@ -50,7 +51,7 @@
     { title: 'Slice and print', rows: [
       [[CTRL, 'R'], 'Slice the plate'],
       [[CTRL, 'G'], 'Save the G-code'],
-      [[CTRL, 'S'], 'Save the plate as a 3MF project'],
+      [[CTRL, 'S'], 'Save the project as a 3MF, every plate in it'],
       [[CTRL, 'Shift', 'G'], 'Print the plate']] },
     { title: 'Preview', rows: [
       [['Up', 'Down'], 'Move the layer slider'],

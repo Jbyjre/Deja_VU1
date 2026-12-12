@@ -120,7 +120,7 @@ named in text.
 - `setup-phone.png`, `launch-overview.png`, `launch-phone.png` and `native-*`:
   earlier setup/studio captures, retained as historical comparisons.
 
-The current boards use the **3433-test** suite count (By the numbers re-rendered 12 December 2026, release 0.20.76 plus settings that stick, typing kept during a refresh and five catalogue texts).
+The current boards use the **3441-test** suite count (By the numbers re-rendered 12 December 2026, release 0.20.77 plus painting and projects with several plates in the Slicer).
 Historical engine screenshots keep their original provenance.
 
 [Workspace validation](../../docs/slicer-workspace-validation.md) records engine,

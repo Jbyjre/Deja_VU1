@@ -4,8 +4,9 @@
  * model, and Cut makes the parts as objects of their own (slicer-model.js cutObject, the geometry is slicer-cut.js). The panel takes the place
  * of the object's numbers while the tool is on.
  *
- * Edited shapes: a cut or split piece holds a shape that is in no file. Before the plate is sliced, and before the project is remembered, each
- * is saved to Files as an STL (cut-<code>.stl, the code follows the shape's bytes, so the same shape is one file) and the object points at it.
+ * Edited shapes: a cut or split piece holds a shape that is in no file, and a painted model holds paint its file does not have. Before the plate
+ * is sliced, and before the project is remembered, each is saved to Files (cut-<code>.stl, or paint-<code>.3mf with its painting; the code
+ * follows the bytes, so the same shape is one file) and the object points at it.
  * The engine then slices what is on the plate, not the model the piece came from. */
 'use strict';
 (() => {
@@ -14,27 +15,41 @@
   const P = () => state.model, S = () => state.view;
 
   /* ---- edited shapes become files ----------------------------------------------------------------------------------------------- */
-  const files = new WeakMap();                       // mesh -> { bytes, key }: the STL is made once for a shape
+  /* A shape with no painting is an STL; a painted one is a 3MF whose triangles carry the paint (slicer-paintcore.js), named by a code that
+     follows the shape and its paint, so the same thing is one file. */
+  const files = new WeakMap();                       // mesh -> the STL made for it, once
+  const painted = new WeakMap();                     // object -> { paint, supports, file }: the 3MF made for this painting, once
   const saved = new Map();                           // key -> the name the library gave it, for this visit
-  function shapeFile(o) {
+  const P3 = () => window.SlicerPaint;
+  const isPainted = o => !!P3() && (P3().has(o.paint) || P3().has(o.supports));
+  async function shapeFile(o) {
+    if (isPainted(o)) {
+      const was = painted.get(o);
+      if (was && was.paint === o.paint && was.supports === o.supports && was.mesh === o.mesh) return was.file;
+      const bytes = await P3().painted3mf(o.mesh.positions, o.paint, o.supports, o.name);
+      const file = { bytes, key: C.fingerprint(bytes), ext: '3mf', prefix: 'paint' };
+      painted.set(o, { paint: o.paint, supports: o.supports, mesh: o.mesh, file });
+      return file;
+    }
     let f = files.get(o.mesh);
-    if (!f) { const bytes = C.stlBytes(o.mesh.positions); f = { bytes, key: C.fingerprint(bytes) }; files.set(o.mesh, f); }
+    if (!f) { const bytes = C.stlBytes(o.mesh.positions); f = { bytes, key: C.fingerprint(bytes), ext: 'stl', prefix: 'cut' }; files.set(o.mesh, f); }
     return f;
   }
   async function ensure(objects) {
     for (const o of objects) {
       if (!o.edited) continue;
-      const f = shapeFile(o);
+      const f = await shapeFile(o);
       if (o.sourceName && o.srcKey === f.key) continue;
+      const wanted = `${f.prefix}-${f.key}.${f.ext}`;
       let name = saved.get(f.key);
       if (!name) {
-        const res = await fetch('/api/files/upload?name=' + encodeURIComponent(`cut-${f.key}.stl`), { method: 'POST', body: f.bytes });
+        const res = await fetch('/api/files/upload?name=' + encodeURIComponent(wanted), { method: 'POST', body: f.bytes });
         const body = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(body.error || `The shape of ${o.name} could not be saved`);
-        name = body.name || `cut-${f.key}.stl`;
+        name = body.name || wanted;
         saved.set(f.key, name);
       }
-      o.sourceName = name; o.srcKey = f.key; o.local = null;
+      o.sourceName = name; o.srcKey = f.key; o.local = null; o.file = name; o.item = null;
     }
   }
   SL.sources = { ensure, shapeFile };

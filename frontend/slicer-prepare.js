@@ -20,6 +20,9 @@
       { id: 'face', icon: 'face', label: 'Lay on face', key: 'F', tool: true, needs: 'sel' },
       { id: 'cut', icon: 'cut', label: 'Cut', key: 'C', tool: true, needs: 'sel' },
       { id: 'split', icon: 'split', label: 'Split into parts', key: '', run: () => splitSelected(), needs: 'sel' }] },
+    { group: 'Paint', items: [
+      { id: 'paint', icon: 'paint', label: 'Paint colours', key: 'N', tool: true, needs: 'sel' },
+      { id: 'supports', icon: 'brace', label: 'Paint supports', key: 'L', tool: true, needs: 'sel' }] },
     { group: 'Check', items: [
       { id: 'measure', icon: 'measure', label: 'Measure', key: 'U', tool: true, needs: 'objects' },
       { id: 'overhang', icon: 'overhang', label: 'Show overhangs', key: '', toggle: true, run: () => toggleOverhang(), needs: 'objects' }] },
@@ -83,6 +86,8 @@
     if (v) { v.setTool(['move', 'rotate', 'scale'].includes(state.tool) ? state.tool : 'none'); v.pickMode = ['face', 'measure'].includes(state.tool); }
     state.measure = null;
     note(state.tool === 'face' ? 'Click the face that should lie flat on the plate.' : state.tool === 'measure' ? 'Click two points on a model to measure between them.' : '');
+    if (SL.paint) SL.paint.toolChanged();       // the painting tools show their own colours and take the pointer over a model
+    if (paintWaits && !painting()) saveProject();
     refreshTools();
     renderInspector('tool');                   // the Cut tool puts its own panel where the object's numbers are
     if (S()) S().draw();
@@ -145,9 +150,17 @@
       const done = await SL.engineArrange('arrange', ids);
       if (done) return;
     }
-    const res = m.arrange({ ids });
-    if (res.failed.length) say(`${res.failed.length} object${res.failed.length > 1 ? 's' : ''} would not fit on this plate. Move ${res.failed.length > 1 ? 'them' : 'it'} to another plate.`, 'warn');
-    else note(SL.engineReady && SL.engineReady() ? '' : 'Arranged with the quick arrangement. With the slicing engine installed, the engine arranges.', 5000);
+    // What does not fit goes on the next plates (new ones where needed), as Snapmaker Orca's arranging does; Ctrl Z takes all of it back.
+    const res = ids ? m.arrange({ ids }) : m.arrangeSpill();
+    const moved = res.moved || [];
+    if (moved.length) {
+      const plates = [...new Set(moved.map(x => x.plate + 1))];
+      say(moved.length === 1 ? I18n.t('One object did not fit on this plate, so it went on plate {plate}. Ctrl Z takes it back.', { plate: plates[0] })
+        : plates.length === 1 ? I18n.t('{n} objects did not fit on this plate, so they went on plate {plate}. Ctrl Z takes it back.', { n: moved.length, plate: plates[0] })
+          : I18n.t('{n} objects did not fit on this plate, so they went on plates {plates}. Ctrl Z takes it back.', { n: moved.length, plates: plates.join(', ') }), 'info');
+    }
+    if (res.failed.length) say(res.failed.length === 1 ? 'One object fits on no plate. Make it smaller or turn it.' : I18n.t('{n} objects fit on no plate. Make them smaller or turn them.', { n: res.failed.length }), 'warn');
+    else if (!moved.length) note(SL.engineReady && SL.engineReady() ? '' : 'Arranged with the quick arrangement. With the slicing engine installed, the engine arranges.', 5000);
   };
   /* Q turns the selected models; with none selected (or with Shift) it turns every model on the plate, as in Snapmaker Orca. */
   SL.orient = async function (everyModel) {
@@ -169,12 +182,15 @@
     for (const id of [...v.items.keys()]) if (id !== TOWER_ID && !live.has(id)) v.removeItem(id);
     for (const o of m.objects) {
       const mine = o.plate === m.current;
-      if (!v.items.has(o.id)) v.addItem({ id: o.id, mesh: o.mesh, transform: o.transform, color: headColour(o.tool), keepColour: o.keepColour });
+      // a new shape (finer triangles for painting, an undo of that) needs new buffers; nothing else rebuilds them
+      if (!v.items.has(o.id) || v.items.get(o.id).mesh !== o.mesh) v.addItem({ id: o.id, mesh: o.mesh, transform: o.transform, color: headColour(o.tool), keepColour: o.keepColour });
       const b = M.boundsOf(o);
       v.setItemTransform(o.id, o.transform, { min: b.min, max: b.max });
       v.setItemColor(o.id, headColour(o.tool));
       const it = v.items.get(o.id);
-      it.keepColour = o.keepColour && !!o.mesh.colours && !m.objects.some(x => x.plate === m.current && x.tool !== 0 && false);
+      const painted = mine && SL.paint ? SL.paint.coloursFor(o) : null;     // painted heads, or the support marks while that tool is on
+      if (painted) v.setItemColours(o.id, painted);
+      else { if (it.ownCol) v.setItemColours(o.id, null); it.keepColour = o.keepColour && !!o.mesh.colours; }
       v.setItemHidden(o.id, !mine || o.hidden || o.aside);
       v.setItemOutside(o.id, mine && !o.aside && m.isOutside(o));
     }
@@ -330,6 +346,8 @@
     const ids = [...m.selected].filter(id => m.get(id) && m.get(id).plate === m.current);
     if (state.tool === 'cut' && ids.length === 1 && SL.cut) { box.hidden = false; box.dataset.obj = ''; SL.cut.panel(box, m.get(ids[0]), kind); setInsets(); return; }
     if (SL.cut) SL.cut.leave();
+    if ((state.tool === 'paint' || state.tool === 'supports') && ids.length === 1 && SL.paint) { box.hidden = false; box.dataset.obj = ''; SL.paint.panel(box, m.get(ids[0]), kind); setInsets(); return; }
+    if (SL.paint) SL.paint.leave();
     // Only the numbers changed (a move, a turn, a size): update them where they stand, so a field being typed in keeps its focus and its text.
     if (kind === 'transform' && ids.length === 1 && !box.hidden && box.dataset.obj === String(ids[0]) && q('#sl-i-x')) { fillInspectorNumbers(); return; }
     box.dataset.obj = ids.length === 1 ? String(ids[0]) : '';
@@ -345,6 +363,7 @@
         on(q('#sl-i-dup'), 'click', () => m.duplicate(ids, 1));
         on(q('#sl-i-del'), 'click', () => m.remove(ids));
         bindHeadChips(ids);
+        if (m.plates > 1) { box.insertAdjacentHTML('beforeend', plateRow(ids)); bindPlateRow(ids); }
       }
       setInsets();
       return;
@@ -362,6 +381,7 @@
       </div>
       <div class="sl-heads" role="group" aria-label="Head that prints it">${headChips(o.tool)}</div>
       ${colourRow(o)}
+      ${plateRow([o.id])}
       <div class="sl-iset"><b>This object only</b><div class="sl-iset3">
         <label class="sl-lf"><span>Walls</span><input type="number" min="1" max="20" id="sl-i-walls" placeholder="preset" aria-label="Walls" value="${set.wall_loops ?? ''}"></label>
         <label class="sl-lf"><span>Infill %</span><input type="number" min="0" max="100" id="sl-i-infill" placeholder="preset" aria-label="Infill" value="${set.sparse_infill_density !== undefined ? parseFloat(set.sparse_infill_density) : ''}"></label>
@@ -378,6 +398,23 @@
     bindInspector(o);
     fillInspectorNumbers();
     setInsets();
+  }
+
+  /* ---- which plate: with more than one plate, a selection can be moved to another ---- */
+  function plateRow(ids) {
+    const m = P();
+    if (m.plates < 2) return '';
+    const opts = Array.from({ length: m.plates }, (_, i) => `<option value="${i}"${i === m.current ? ' selected' : ''}>${esc(plateLabel(m, i))}</option>`).join('');
+    return `<div class="sl-iplate"><label class="sl-lf"><span>${ids.length > 1 ? 'Move them to' : 'On plate'}</span><select id="sl-i-plate" aria-label="${ids.length > 1 ? 'Move them to a plate' : 'Plate'}">${opts}</select></label></div>`;
+  }
+  function bindPlateRow(ids) {
+    const pick = q('#sl-i-plate');
+    if (!pick) return;
+    on(pick, 'change', () => {
+      const n = Number(pick.value), m = P();
+      if (n === m.current) return;
+      try { m.moveToPlate(ids, n); note(I18n.t('Moved to {plate}.', { plate: plateLabel(m, n) }), 4000); } catch (e) { say(e.message, 'warn'); renderInspector(); }
+    });
   }
 
   /* ---- the colour an object should be, and the head that fits it (COLOUR.1) ---- */
@@ -442,6 +479,7 @@
   }
 
   function bindInspector(o) {
+    bindPlateRow([o.id]);
     const m = P(), id = o.id, num = n => parseFloat(q('#sl-i-' + n).value);
     on(q('#sl-i-close'), 'click', () => { q('#sl-insp').classList.toggle('is-min'); setInsets(); });
     on(q('#sl-i-name'), 'change', e => m.rename(id, e.target.value));
@@ -538,20 +576,41 @@
   }
 
   /* ---- plates ---------------------------------------------------------------------------------------------------------------------- */
+  function plateLabel(m, i) { return m.plateName(i) || I18n.t('Plate {n}', { n: i + 1 }); }
   function renderPlates() {
     const m = P(), box = q('#sl-plates');
+    if (box.querySelector('.sl-pt-name')) return;          // a name being typed keeps its field
     const tabs = Array.from({ length: m.plates }, (_, i) => {
-      const n = m.onPlate(i).length, on_ = i === m.current;
-      return `<button type="button" role="tab" class="sl-pt-tab${on_ ? ' is-on' : ''}" data-plate="${i}" aria-selected="${on_}">Plate ${i + 1}<i>${n}</i></button>`;
+      const n = m.onPlate(i).length, on_ = i === m.current, named = m.plateName(i);
+      return `<button type="button" role="tab" class="sl-pt-tab${on_ ? ' is-on' : ''}" data-plate="${i}" aria-selected="${on_}"${named ? ` title="${esc(named)}"` : ''}${on_ ? ' data-tip="Double-click to name this plate"' : ''}><span>${esc(plateLabel(m, i))}</span><i>${n}</i></button>`;
     }).join('');
     box.innerHTML = tabs + `<button type="button" class="sl-pt-add" id="sl-pt-add" aria-label="Add a plate" data-tip="Add a plate">${ic('plus')}</button>`
       + (m.plates > 1 ? `<button type="button" class="sl-pt-add" id="sl-pt-del" aria-label="Remove plate ${m.current + 1}" data-tip="Remove this plate">${ic('trash')}</button>` : '');
-    for (const b of qa('[data-plate]', box)) on(b, 'click', () => m.showPlate(Number(b.dataset.plate)));
+    for (const b of qa('[data-plate]', box)) {
+      on(b, 'click', () => m.showPlate(Number(b.dataset.plate)));
+      on(b, 'dblclick', () => namePlate(Number(b.dataset.plate)));
+    }
     on(q('#sl-pt-add'), 'click', () => { try { m.addPlate(); } catch (e) { say(e.message, 'warn'); } });
     on(q('#sl-pt-del'), 'click', () => {
-      if (m.onPlate().length && !confirm(`Remove plate ${m.current + 1} and the ${m.onPlate().length} object${m.onPlate().length > 1 ? 's' : ''} on it?`)) return;
+      const n = m.onPlate().length, plate = plateLabel(m, m.current);
+      if (n && !confirm(n === 1 ? I18n.t('Remove {plate} and the object on it?', { plate }) : I18n.t('Remove {plate} and the {n} objects on it?', { plate, n }))) return;
       m.removePlate(m.current);
     });
+  }
+
+  /* A plate's name, typed in place of its tab: Enter or leaving the field keeps it, Escape keeps the old one, an empty name goes back to "Plate n". */
+  function namePlate(i) {
+    const m = P(), tab = q(`#sl-plates [data-plate="${i}"]`);
+    if (!tab) return;
+    const field = document.createElement('input');
+    field.className = 'sl-pt-name'; field.value = m.plateName(i); field.maxLength = 60;
+    field.setAttribute('aria-label', I18n.t('Name of plate {n}', { n: i + 1 })); field.placeholder = I18n.t('Plate {n}', { n: i + 1 });
+    tab.replaceWith(field);
+    field.focus(); field.select();
+    let done = false;
+    const finish = keep => { if (done) return; done = true; field.remove(); if (keep) m.renamePlate(i, field.value); renderPlates(); };
+    on(field, 'keydown', e => { e.stopPropagation(); if (e.key === 'Enter') finish(true); else if (e.key === 'Escape') finish(false); });
+    on(field, 'blur', () => finish(true));
   }
 
   /* ---- the empty plate ------------------------------------------------------------------------------------------------------------- */
@@ -580,22 +639,118 @@
   }
 
   /* ---- getting models in ------------------------------------------------------------------------------------------------------------ */
+  /* One build item of a parsed 3MF as a mesh of its own (its triangles where the file puts them), with its painting; null when the file has
+     no such item. */
+  function itemMesh(mesh, index) {
+    const r = (mesh.items || []).find(x => x.index === index);
+    if (!r) return null;
+    const a = r.first * 9, b = (r.first + r.count) * 9, pos = mesh.positions.slice(a, b);
+    const part = DV3D.finishMesh(pos, { normals: mesh.normals.slice(a, b), colours: mesh.colours ? mesh.colours.slice(a, b) : null, warnings: [] });
+    part.paint = mesh.paint ? mesh.paint.slice(r.first, r.first + r.count) : null;
+    part.supports = mesh.supports ? mesh.supports.slice(r.first, r.first + r.count) : null;
+    if (part.paint && !part.paint.some(v => v)) part.paint = null;
+    if (part.supports && !part.supports.some(v => v)) part.supports = null;
+    part.finePaint = mesh.finePaint;
+    return { mesh: part, item: r };
+  }
+  SL.itemMesh = itemMesh;
+
+  /* A project with several objects or plates (Snapmaker Orca, Bambu Studio, OrcaSlicer): an object for each build item, on the plate it stands
+     on. Those slicers lay plates out in a grid a bed and a fifth apart and decide an object's plate by where it stands, so the plate is worked
+     out the same way (the plate list in the file decides only when the position says nothing), and each plate's objects are moved by the
+     same amount onto the U1's plate, centred as on the source bed. Returns false to add the file as one object instead. */
+  function addItems(name, mesh, extra) {
+    const m = P(), items = mesh.items || [], plates = mesh.plates;
+    if (mesh.generated || items.length < 2 && !plates) return false;
+    const count = plates ? plates.count : 1, bed = plates ? plates.bed : null;
+    const cols = (() => { const v = Math.sqrt(count), r = Math.round(v); return v > r ? r + 1 : r; })();
+    const a = window.U1Plate.AREA, shift = bed ? [(a.x0 + a.x1) / 2 - (bed.x0 + bed.width / 2), (a.y0 + a.y1) / 2 - (bed.y0 + bed.depth / 2)] : [0, 0];
+    const pieces = [];
+    for (const r of items) {
+      const got = itemMesh(mesh, r.index);
+      if (!got) continue;
+      let plate = 0, dx = 0, dy = 0;
+      if (bed) {
+        const b = got.mesh.bounds, cx = (b.min[0] + b.max[0]) / 2, cy = (b.min[1] + b.max[1]) / 2;
+        const col = Math.round((cx - (bed.x0 + bed.width / 2)) / bed.strideX), row = Math.round(((bed.y0 + bed.depth / 2) - cy) / bed.strideY);
+        const at = row * cols + col;
+        plate = col >= 0 && col < cols && row >= 0 && at < count ? at : (plates.member[r.objectid + ':' + r.occurrence] ?? 0);
+        dx = (plate % cols) * bed.strideX; dy = -Math.floor(plate / cols) * bed.strideY;
+      }
+      pieces.push({ got, plate, transform: [1, 0, 0, 0, 1, 0, 0, 0, 1, shift[0] - dx, shift[1] - dy, 0] });
+    }
+    if (pieces.length < 2 && !(pieces.length === 1 && pieces[0].plate > 0)) return false;
+    const first = m.objects.length ? m.plates : 0;           // a project added to a plate that has models goes on plates after them
+    const beyond = pieces.filter(p => first + p.plate >= M.MAX_PLATES);
+    const kept = pieces.filter(p => first + p.plate < M.MAX_PLATES);
+    const perPlate = new Map();
+    for (const p of kept) perPlate.set(p.plate, (perPlate.get(p.plate) || 0) + 1);
+    if ([...perPlate.values()].some(n => n > M.MAX_PER_PLATE)) {
+      say(I18n.t('A plate in {name} holds more than {max} objects, so the file came in as one object.', { name, max: M.MAX_PER_PLATE }), 'info');
+      return false;
+    }
+    if (!kept.length) { say(I18n.t('The Slicer holds {max} plates and they are full.', { max: M.MAX_PLATES }), 'warn'); return true; }
+    m.checkpoint();                                           // one Ctrl Z takes the whole project away again
+    const used = Math.max(...kept.map(p => p.plate)) + 1;
+    const start = m.objects.length ? first : 0;
+    while (m.plates < start + used) { m.plates++; m.names.push(''); }
+    if (plates) plates.names.forEach((n, i) => { if (n && start + i < m.plates && !m.names[start + i]) m.names[start + i] = n; });
+    for (const p of kept) {
+      m.current = start + p.plate;
+      const label = p.got.item.label || `${name.replace(/\.3mf$/i, '')} ${p.got.item.index + 1}`;
+      m.add({ name, label, mesh: p.got.mesh, sourceName: extra.sourceName || null, local: extra.local || null, transform: p.transform, tool: p.got.item.tool,
+        item: p.got.item.index, paint: p.got.mesh.paint, supports: p.got.mesh.supports }, { checkpoint: false });
+    }
+    m.current = m.objects.length === kept.length ? 0 : start;
+    m.selected = new Set();
+    m.changed('plates');
+    const onPlates = new Set(kept.map(p => p.plate)).size;
+    note(onPlates > 1 ? I18n.t('{name}: {n} objects on {plates} plates, where the project had them.', { name, n: kept.length, plates: onPlates })
+      : kept.length > 1 ? I18n.t('{name}: {n} objects, each one its own.', { name, n: kept.length })
+        : I18n.t('{name}: the object is on plate {plate}, where the project had it.', { name, plate: start + kept[0].plate + 1 }), 6000);
+    if (beyond.length) say(beyond.length === 1 ? I18n.t('One object on a plate past the {max}th was left out.', { max: M.MAX_PLATES })
+      : I18n.t('{n} objects on plates past the {max}th were left out.', { n: beyond.length, max: M.MAX_PLATES }), 'warn');
+    return true;
+  }
+
   async function addMesh(name, buffer, extra = {}) {
     const mesh = await DV3D.parseModel(buffer, name);
     const m = P();
     if (mesh.plateSource) {
-      // A plate saved by this app: its objects come back where they were, from the source files it kept.
-      const rows = mesh.plateSource.state.objects;
+      // A plate saved by this app: its objects come back where they were, from the source files it kept, on the plates they were on.
+      const st = mesh.plateSource.state, rows = st.objects, v2 = st.version === 2, start = m.objects.length ? m.plates : 0;
+      const count = v2 && st.plates && Number.isInteger(st.plates.count) ? Math.min(M.MAX_PLATES - start, st.plates.count) : 1;
+      if (count < 1) throw new Error(I18n.t('The Slicer holds {max} plates and they are full.', { max: M.MAX_PLATES }));
+      const parsed = new Map();
+      m.checkpoint();
+      while (m.plates < start + count) { m.plates++; m.names.push(''); }
+      if (v2 && st.plates && Array.isArray(st.plates.names)) st.plates.names.slice(0, count).forEach((n, i) => { if (typeof n === 'string' && n) m.names[start + i] = n.slice(0, 60); });
+      let skipped = 0;
       for (let i = 0; i < rows.length; i++) {
-        const r = rows[i], bytes = await mesh.plateSource.read(i, r.name);
-        if (!bytes) throw new Error('An original source is missing from this plate.');
-        const original = await DV3D.parseModel(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), r.name);
-        const o = m.add({ name: String(r.label || r.name), mesh: original, transform: r.transform, tool: r.tool, settings: r.settings || {}, local: new File([bytes], r.name) }, { checkpoint: i === 0 });
+        const r = rows[i], plate = v2 ? (r.plate | 0) : 0;
+        if (plate >= count) { skipped++; continue; }
+        const key = v2 ? r.src : i;
+        let got = parsed.get(key);
+        if (!got) {
+          const bytes = await mesh.plateSource.read(i, r.name);
+          if (!bytes) throw new Error('An original source is missing from this plate.');
+          got = { bytes, mesh: await DV3D.parseModel(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), r.name) };
+          parsed.set(key, got);
+        }
+        let shape = got.mesh, item = null;
+        if (Number.isInteger(r.item)) { const one = itemMesh(got.mesh, r.item); if (!one) { skipped++; continue; } shape = one.mesh; item = r.item; }
+        m.current = start + plate;
+        const o = m.add({ name: String(r.label || r.name), mesh: shape, transform: r.transform, tool: r.tool, settings: r.settings || {}, local: new File([got.bytes], r.name),
+          colour: r.colour, item, paint: shape.paint || null, supports: shape.supports || null }, { checkpoint: false });
         o.file = r.name;
       }
+      m.current = start; m.selected = new Set();
+      m.changed('plates');
+      if (skipped) say(skipped === 1 ? 'One object from this project could not be put back.' : I18n.t('{n} objects from this project could not be put back.', { n: skipped }), 'warn');
       return;
     }
-    m.add({ name, mesh, sourceName: extra.sourceName || null, local: extra.local || null });
+    if (addItems(name, mesh, extra)) return;
+    m.add({ name, mesh, sourceName: extra.sourceName || null, local: extra.local || null, paint: mesh.paint || null, supports: mesh.supports || null });
   }
 
   async function openFromLibrary(name) {
@@ -743,6 +898,8 @@
     else if (k === 'f') setTool('face');
     else if (k === 'c') { if (ids.length) setTool('cut'); else note('Select a model first, then C cuts it with a plane.', 3500); }
     else if (k === 'u') setTool('measure');
+    else if (k === 'n') { if (ids.length) setTool('paint'); else note('Select a model first, then N paints colours on it.', 3500); }
+    else if (k === 'l') { if (ids.length) setTool('supports'); else note('Select a model first, then L paints where supports go.', 3500); }
     else if (k === 'escape') { if (state.tool !== 'move') setTool('move'); else { m.selected = new Set(); v.select([]); renderObjects(); renderInspector(); refreshTools(); } }
     else if (k === 'home') v.fitSelection();
     else if (digit !== null && !e.altKey) {
@@ -786,25 +943,32 @@
      opens again. An object that was only read from a file on this computer has no copy to come back to, so it is left out. */
   const PKEY = 'dejavu1.slicer.project';
   let saveTimer = 0;
-  /* A cut or split piece has no file until it is saved to the library (slicer-cutui.js); the project is written once that is done. */
-  function writeProject() {
+  /* A cut or split piece has no file until it is saved to the library (slicer-cutui.js); the project is written once that is done. While a
+     painting tool is on, a painted model is saved when the tool is left (or the page is closed), not after every stroke, so a pause between
+     strokes does not leave a new file in the library each time. */
+  const painting = () => state.tool === 'paint' || state.tool === 'supports';
+  let paintWaits = false;
+  function writeProject(leaving) {
     const m = P();
     const waiting = m && SL.sources && !SL.demo() ? m.objects.filter(o => o.edited && !o.srcKey) : [];
     if (!waiting.length) { writeNow(); return; }
+    if (leaving !== true && painting()) { paintWaits = true; return; }
+    paintWaits = false;
     SL.sources.ensure(waiting).catch(() => { /* a piece that cannot be saved stays out of the project */ }).then(writeNow);
   }
   function writeNow() {
     const m = P();
     if (!m) return;
-    const rows = m.objects.filter(o => o.sourceName && !o.local && (!o.edited || o.srcKey)).map(o => ({ source: o.sourceName, name: o.name, file: o.file, transform: o.transform, tool: o.tool, settings: o.settings, plate: o.plate, hidden: o.hidden, aside: o.aside, colour: o.colour || null }));
-    try { store.set(PKEY, JSON.stringify({ v: 1, plates: m.plates, current: m.current, rows })); } catch (_) { /* no storage */ }
+    const rows = m.objects.filter(o => o.sourceName && !o.local && (!o.edited || o.srcKey)).map(o => ({ source: o.sourceName, name: o.name, file: o.file, transform: o.transform, tool: o.tool, settings: o.settings, plate: o.plate, hidden: o.hidden, aside: o.aside, colour: o.colour || null,
+      item: !o.edited && Number.isInteger(o.item) ? o.item : null }));
+    try { store.set(PKEY, JSON.stringify({ v: 1, plates: m.plates, names: m.names, current: m.current, rows })); } catch (_) { /* no storage */ }
   }
   function saveProject() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(writeProject, 400);
   }
   // A reload or a closed tab right after a change must not lose it, so a waiting save is written the moment the page is left.
-  const flushProject = () => { if (saveTimer) { clearTimeout(saveTimer); saveTimer = 0; writeProject(); } };
+  const flushProject = () => { if (saveTimer || paintWaits) { clearTimeout(saveTimer); saveTimer = 0; writeProject(true); } };
   window.addEventListener('pagehide', flushProject);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushProject(); });
   async function restoreProject() {
@@ -813,15 +977,24 @@
     if (!saved || saved.v !== 1 || !Array.isArray(saved.rows) || !saved.rows.length || P().objects.length) return 0;
     const m = P();
     let back = 0, lost = 0;
-    m.plates = Math.max(1, Math.min(8, saved.plates | 0));
+    m.plates = Math.max(1, Math.min(M.MAX_PLATES, saved.plates | 0));
+    m.names = Array.from({ length: m.plates }, (_, i) => (Array.isArray(saved.names) && typeof saved.names[i] === 'string' ? saved.names[i].slice(0, 60) : ''));
+    const parsed = new Map();                   // a project with many objects from one file reads that file once
     for (const r of saved.rows) {
       try {
-        const res = await fetch(`/api/files/raw?name=${encodeURIComponent(r.source)}`);
-        if (!res.ok) { lost++; continue; }
-        const mesh = await DV3D.parseModel(await res.arrayBuffer(), r.file || r.source);
         if (!Array.isArray(r.transform) || r.transform.length !== 12) { lost++; continue; }
+        let whole = parsed.get(r.source);
+        if (!whole) {
+          const res = await fetch(`/api/files/raw?name=${encodeURIComponent(r.source)}`);
+          if (!res.ok) { lost++; continue; }
+          whole = DV3D.parseModel(await res.arrayBuffer(), r.file || r.source);
+          parsed.set(r.source, whole);
+        }
+        let mesh = await whole, item = null;
+        if (Number.isInteger(r.item)) { const one = itemMesh(mesh, r.item); if (!one) { lost++; continue; } mesh = one.mesh; item = r.item; }
         m.current = Math.max(0, Math.min(m.plates - 1, r.plate | 0));
-        const o = m.add({ name: r.file || r.source, label: r.name, mesh, sourceName: r.source, transform: r.transform, tool: r.tool, settings: r.settings || {}, colour: r.colour }, { checkpoint: false });
+        const o = m.add({ name: r.file || r.source, label: r.name, mesh, sourceName: r.source, transform: r.transform, tool: r.tool, settings: r.settings || {}, colour: r.colour,
+          item, paint: mesh.paint || null, supports: mesh.supports || null }, { checkpoint: false });
         o.hidden = !!r.hidden; o.aside = !!r.aside; back++;
       } catch (_) { lost++; }
     }

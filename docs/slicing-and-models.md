@@ -14,12 +14,14 @@ slicing, and the whole screen is Deja Vu1's own.
 profile (version 2.4.1), in the app's light or dark room. Put a model on it by
 dropping an STL, 3MF or OBJ, pressing **Add models**, choosing a file in the
 empty plate's list, or pressing **Open in Slicer** on a model in Files. A 3MF
-saved by the Slicer comes back with its objects where they were.
+saved by the Slicer comes back with its objects where they were. A 3MF with
+several models or several plates opens with each model as an object of its own,
+on the plate it stood on.
 
 - **Tool strip.** Add, Delete, Arrange, Auto-orient; Move, Rotate, Scale, Lay on
-  face, Cut, Split into parts; Measure and Show overhangs; Undo and Redo. Press **?**
-  for every key. They are Snapmaker Orca's: A arranges, Q orients, M, R, S, F, C and
-  U pick the tool, 1 to 4 give the selection a head, Ctrl+C, X, V and K copy,
+  face, Cut, Split into parts; Paint colours and Paint supports; Measure and Show
+  overhangs; Undo and Redo. Press **?** for every key. They are Snapmaker Orca's: A
+  arranges, Q orients, M, R, S, F, C, N, L and U pick the tool, 1 to 4 give the selection a head, Ctrl+C, X, V and K copy,
   cut, paste and clone, Ctrl+A selects all, Ctrl+D deletes all (Ctrl+Z brings it
   back), Ctrl+R slices, Ctrl+G saves the G-code, Ctrl+Shift+G prints, Ctrl+S saves
   the plate as a 3MF project, Tab switches between Prepare and Preview.
@@ -41,9 +43,31 @@ saved by the Slicer comes back with its objects where they were.
   holds none); each part prints with one head. Split into parts works the same
   way. Not built yet: pins and sockets to join the parts again, and dragging the
   plane in the 3D view.
+- **Paint colours.** Select a model and press **N**. Choose a head (T0 to T3), then
+  drag on the model with the **Brush** (its size is a slider, or Alt and the wheel)
+  or click with **Fill**, which spreads the paint until it meets an edge sharper
+  than the angle you set (at 180° it covers the whole surface). Shift erases. The
+  panel says how much of the model each head prints. Each stroke is one undo step.
+  A large flat triangle is painted whole: **Finer triangles** splits every triangle
+  into four, so the brush paints smaller patches; the shape stays the same. The
+  plate counts a painted head as used, so the prime tower comes on. A 3MF painted
+  in another slicer shows its colours and can be painted further.
+- **Paint supports.** Press **L**. Paint **Supports here** (green) where supports
+  must go and **No supports here** (red) where they must not. If supports are off
+  for the object, the panel says the green spots print nothing and offers **Turn
+  supports on for this object**. **Only where painted** stops the engine adding
+  supports of its own.
+- **Painted models are saved with their paint.** Before the plate is sliced or
+  saved, Deja Vu1 saves a painted model to Files as `paint-<code>.3mf`, whose
+  triangles carry the colours and the support marks in the format Snapmaker Orca
+  reads, so the engine prints what you painted. While you paint, this happens when
+  you leave the painting tool. A cut drops the paint (each part prints with one
+  head); Split into parts keeps it.
 - **Save project.** The download button beside Slice plate (or Ctrl+S) saves the
   plate as a 3MF: every model where it stands, with its head and its own settings.
-  Adding that file to the Slicer puts the plate back.
+  When other plates hold models, it saves every plate in one 3MF, with their names,
+  laid out the way Snapmaker Orca lays out plates. Adding that file to the Slicer
+  puts the plates back.
 - **The view.** The left button turns the view round the selected model (or all of
   them), 0.8° a pixel, and the model stays where it is on the screen. Ctrl and the
   left button turn it round the middle of the screen. The right or middle button
@@ -60,9 +84,12 @@ saved by the Slicer comes back with its objects where they were.
   to scale. The arrow keys move the selection 10 mm (Shift 1 mm, Alt 0.1 mm, Ctrl
   the way the camera sees it).
 - **Object panel.** Exact position, size, turn and scale, the head that prints
-  it, walls, infill and supports for that object only, Drop to plate, Lay flat,
-  Reset, Mirror, Duplicate and Set aside.
-- **Plates.** Tabs along the bottom. Each plate is sliced on its own.
+  it, the plate it is on, walls, infill and supports for that object only, Drop to
+  plate, Lay flat, Reset, Mirror, Duplicate and Set aside.
+- **Plates.** Tabs along the bottom, up to 16 plates of up to 32 models each.
+  Double-click a tab to name the plate. Arrange with nothing selected arranges
+  every plate and moves what does not fit onto the next plates, adding plates as
+  needed (one Ctrl+Z takes it all back). Each plate is sliced on its own.
 - **Problems.** Shown on the plate as they happen, each with its fix one press
   away: over the edge, bigger than the U1 can print, floating or below the plate,
   overlapping, a model that looks drawn in inches or metres, surfaces that hang
