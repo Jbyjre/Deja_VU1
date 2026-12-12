@@ -11,10 +11,13 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tests"))
+from frontend_parts import read_frontend  # noqa: E402  (a split file comes back whole)
 
 RUNNER = r"""
 const fs = require('fs'), vm = require('vm');
@@ -345,14 +348,14 @@ class TwinTouchCards(unittest.TestCase):
         self.assertLess(html.index('href="twin-touch.css"'), html.index('href="glass.css"'))
 
     def test_the_twin_names_a_spool_and_the_chamber_light_when_they_are_pointed_at(self):
-        src = (ROOT / "frontend/twin3d.js").read_text(encoding="utf-8")
+        src = read_frontend("twin3d.js")
         self.assertIn("`spool:${names[id - 20]}`", src)
         self.assertIn("if (id === 3) return 'chamber'", src)
         self.assertIn("anchorOf(id)", src)
         self.assertIn("pick: 'chamber'", (ROOT / "frontend/twin3d-scene.js").read_text(encoding="utf-8"))
 
     def test_the_tags_on_the_printer_can_be_reached_and_pressed_with_the_keyboard(self):
-        src = (ROOT / "frontend/twin3d.js").read_text(encoding="utf-8")
+        src = read_frontend("twin3d.js")
         # a tag wholly outside the picture (a part scrolled out of a sheet) is taken out of the Tab order and hidden from screen readers
         self.assertRegex(src, r'class="t3-tag[^`]*role="button" \$\{off\(l\) \? \'tabindex="-1" aria-hidden="true"\' : \'tabindex="0"\'\}')
         self.assertIn("e.key !== 'Enter' && e.key !== ' '", src)

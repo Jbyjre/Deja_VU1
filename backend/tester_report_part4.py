@@ -66,7 +66,8 @@ AREA_CODE = {"Overview": ["frontend/telemetry.js", "frontend/app-shell.js"], "Pr
              "Insights": ["frontend/insights.js"], "Care log": ["frontend/logbook.js"], "Camera": ["frontend/workshop-part3.js"],
              "Time-lapses": ["frontend/workshop-part3.js", "frontend/workshop-part5.js"],
              "AI assistant": ["frontend/assistant.js", "frontend/assistant-part1.js"], "Photo Studio": ["frontend/studio.js"],
-             "The 3D twin": ["frontend/twin3d.js", "frontend/twin3d-part1.js"], "The G-code preview": ["frontend/gcode-view.js"]}
+             "The 3D twin": ["frontend/twin3d.js", "frontend/twin3d-part1.js", "frontend/twin3d-part2.js",
+                             "frontend/twin3d-part3.js"], "The G-code preview": ["frontend/gcode-view.js"]}
 
 
 def route_words(route):

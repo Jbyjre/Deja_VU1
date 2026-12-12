@@ -9,11 +9,14 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 FRONTEND = ROOT / "frontend"
+sys.path.insert(0, str(ROOT / "tests"))
+from frontend_parts import read_frontend  # noqa: E402  (a split file comes back whole)
 
 RUNNER = r"""
 const fs = require('fs'), vm = require('vm');
@@ -77,7 +80,7 @@ class WhatTheSliderSays(unittest.TestCase):
         self.assertEqual([round(m, 4) for m in marks[4]], [round(12 / 19, 4)])
 
     def test_the_twin_hands_the_files_colour_bands_to_the_slider(self):
-        twin = _read("twin3d.js")
+        twin = read_frontend("twin3d.js")
         self.assertIn("bands: data.colour || null", twin)
         self.assertIn("layerColours() { return print ? print.bands : null; }", twin)
         slider = _read("twin-layers.js")
@@ -166,7 +169,7 @@ class TheSliderIsWiredIn(unittest.TestCase):
         self.assertLess(html.index('id="twin-host"'), html.index('id="twin-layers"'))
 
     def test_the_twin_offers_the_three_calls_the_slider_uses(self):
-        source = _read("twin3d.js")
+        source = read_frontend("twin3d.js")
         for name in ("setLayerView", "layerInfo", "layerHeight"):
             self.assertRegex(source, r"\b" + name + r"\(", name)
             self.assertIn("model." + name, _read("twin-layers.js"))
