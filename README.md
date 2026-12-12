@@ -71,7 +71,10 @@ and overdue maintenance at the top.</sub>
   Give a model the colour it should come out in and Match colours picks the head with the closest filament, from
   what the colour checker or the printer reports, and says in words when no head is close.
 Projects from Bambu Studio, PrusaSlicer, OrcaSlicer and its forks, MakerWorld and Printables
-  convert to the U1, with any number of colours fitted to its four heads.
+  convert to the U1, with any number of colours fitted to its four heads. To keep every colour instead, Files can
+  split the plate into jobs of up to four colours, or save one print that pauses where a spool has to be swapped by
+  hand: it says at what height each pause comes and which spool goes on which head, and the pauses go into the G-code
+  when Deja Vu1 slices the copy.
 - **Open a project from any slicer.** Files opens on Projects: your files and, after you say yes once, the recent
   projects of Snapmaker Orca, OrcaSlicer, Bambu Studio, Creality Print, Elegoo Slicer, QIDI Studio, Flashforge Orca and
   PrusaSlicer on your computer, newest first, with each project's plates, colours and heads, and the time and weight of
@@ -295,6 +298,9 @@ does not name.
 - **Projects from other slicers:** the list, Open and the conversion of a sample project from each source run in the
   suite and in a browser against stand-in slicer folders. Not yet run: a real install of each slicer, the Windows and
   macOS ways of starting a program, and opening a converted project in Snapmaker Orca itself.
+- **More colours than heads:** the job and hand-swap plans, the saved copies and the pauses in the sliced G-code run in
+  the suite, and the Files section in a browser, with test projects. Not yet tried: changing a spool during one of these
+  pauses on a real U1.
 - **Slicing engines run for real:** Snapmaker_Orca 02.08.01.55 and OrcaSlicer 2.4.2 on Linux, and
   Snapmaker Orca v2.4.1 on Linux and Windows.
   Other builds slice too, and the Slicer's engine card lists the builds with recorded runs.

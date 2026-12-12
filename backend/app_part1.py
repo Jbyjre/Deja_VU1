@@ -16,6 +16,8 @@ import camera
 import color_check
 import colour_bench
 import colour_map
+import colour_split
+import mesh_tools
 import companion_sensor
 import comparison
 import cost_calculator
@@ -291,6 +293,7 @@ _APP_ROUTES = {
     "/api/files/analysis": ("file_library", lambda q: file_library.analysis(_q(q, "name"))),
     "/api/files/plates": ("file_library", lambda q: project_plates.describe(_q(q, 'name'))),
     "/api/colours/plan": ("converter", lambda q: _colour_plan(_q(q, "name"), _q(q, "demo", "") == "1")),
+    "/api/colours/split": ("converter", lambda q: _colour_split(_q(q, "name"))),
     "/api/profiles/diff": ("file_library", lambda q: comparison.diff_profiles(_q(q, "a"), _q(q, "b"))),
     "/api/fleet/registry": ("fleet", lambda q: fleet.registry()),
     "/api/printers/diagnostics": ("fleet", lambda q: fleet.diagnostics(_q(q, "printer"))),
@@ -419,7 +422,8 @@ def _measured_colour(toolhead):
 
 def _colour_plan(name, demo=False):
     """A project's filaments, which the model uses, and the suggested heads (GET /api/colours/plan)."""
-    info = colour_map.read(file_library.read_bytes(name))
+    data = file_library.read_bytes(name)
+    info = colour_map.read(data)
     loaded = _loaded_heads(demo)
     info["suggested"] = colour_map.suggest(info["filaments"])
     info["matched"] = colour_map.suggest(info["filaments"], loaded) if loaded else None
@@ -430,7 +434,20 @@ def _colour_plan(name, demo=False):
     info["distances"] = colour_map.colour_distances(info["filaments"])
     info["bands"] = {"close": colour_map.CLOSE, "far": colour_map.FAR}
     info["over"] = colour_map.over_heads(info["filaments"])
+    # A copy made for hand swaps (COLOUR.6) says so, with its pauses, so Files can offer to slice it with them.
+    try:
+        info["hand_swaps"] = colour_split.stored_plan(data)
+    except colour_split.SplitError as exc:
+        info["hand_swaps"] = {"pauses": [], "problem": str(exc)}
     return info
+
+
+def _colour_split(name):
+    """More colours than heads (COLOUR.6, GET /api/colours/split): the jobs and hand swaps a project allows, or why not."""
+    try:
+        return colour_split.options(file_library.read_bytes(name))
+    except (colour_split.SplitError, colour_map.ColourMapError, mesh_tools.MeshError) as exc:
+        return {"over": None, "jobs": None, "swaps": None, "reason": str(exc)}
 
 
 def module_routes():

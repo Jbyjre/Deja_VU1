@@ -316,6 +316,17 @@ Each of these runs against a stand-in that answers the way the real program, ser
 does. The test files named below passed on 13 November 2026 (Linux, Python 3.13.18); the AR
 preview and heavy-model checks ran in Chromium.
 
+- **More colours than heads (12 December 2026):** `tests/test_colour_split.py` (28 tests: where each colour sits in height
+  with the margin for the solid layers it reaches, floating and sunk objects, support and tower filaments counted at every
+  height, parts, modifiers and height ranges, switched-off objects left out; the hand-swap plan with one pause for two
+  swaps that can wait for each other, five colours at one height refused, a different material never following on the
+  same head; the fewest jobs of four colours and each job's copy switching off the other objects; the pauses placed before
+  the first layer cut above each height; Confirm Print reading what to swap; the routes; and a slice through a stand-in
+  engine whose saved G-code carries the pauses) and `tests/test_colour_split_browser.py` (`node tools/colour-split-check.js`:
+  a six-band tower and three animals in Files at 1366 px light, 390 px and 1366 px dark, each sentence matching the
+  server's plan, both copies saved, the copy showing its pauses, contrast at least 4.5, no sideways scroll, 0 page errors).
+  Not run: a hand swap during one of these pauses on a real U1, a slice of such a copy on the real engine, and whether
+  Snapmaker Orca's command line leaves out an object marked not printable in a job's copy.
 - **Colours per object in the Slicer (12 December 2026):** `tests/slicer_colours_check.js` runs the matching in Node
   through `tests/test_slicer_colours.py` (the distance bands are the server's, a head's colour from the colour checker
   outranks the printer's report and the Slicer's own head, the grey placeholder counts as unknown, Match colours moves far
