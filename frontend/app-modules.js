@@ -256,18 +256,31 @@ function useMeasuredColour(hex) {
 function colourWords(hex) {
   const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
   if (!m) return '';
+  // Each name is a whole text so a language can translate it ("dark " glued to a hue would stay English). Without the
+  // page's I18n (a script that runs this alone) the English words come back as they are.
+  const I18n = (typeof window !== 'undefined' && window.I18n) || { t: english => english };
+  const NAMES = {
+    red: [I18n.t('dark red'), I18n.t('red'), I18n.t('light red')],
+    orange: [I18n.t('dark orange'), I18n.t('orange'), I18n.t('light orange')],
+    yellow: [I18n.t('dark yellow'), I18n.t('yellow'), I18n.t('light yellow')],
+    green: [I18n.t('dark green'), I18n.t('green'), I18n.t('light green')],
+    teal: [I18n.t('dark teal'), I18n.t('teal'), I18n.t('light teal')],
+    blue: [I18n.t('dark blue'), I18n.t('blue'), I18n.t('light blue')],
+    purple: [I18n.t('dark purple'), I18n.t('purple'), I18n.t('light purple')],
+    pink: [I18n.t('dark pink'), I18n.t('pink'), I18n.t('light pink')]
+  };
   const [r, g, b] = [m[1], m[2], m[3]].map(x => parseInt(x, 16) / 255);
   const hi = Math.max(r, g, b), lo = Math.min(r, g, b), l = (hi + lo) / 2, d = hi - lo;
   const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
-  if (l < 0.1) return 'black';
-  if (l > 0.93 && s < 0.4) return 'white';
-  if (s < 0.14) return l < 0.3 ? 'dark grey' : l < 0.72 ? 'grey' : 'light grey';
+  if (l < 0.1) return I18n.t('black');
+  if (l > 0.93 && s < 0.4) return I18n.t('white');
+  if (s < 0.14) return l < 0.3 ? I18n.t('dark grey') : l < 0.72 ? I18n.t('grey') : I18n.t('light grey');
   let h = d === 0 ? 0 : hi === r ? ((g - b) / d) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4;
   h = (h * 60 + 360) % 360;
   const name = h < 15 || h >= 345 ? 'red' : h < 40 ? 'orange' : h < 68 ? 'yellow' : h < 165 ? 'green' : h < 200 ? 'teal'
     : h < 255 ? 'blue' : h < 290 ? 'purple' : 'pink';
-  if ((name === 'orange' || name === 'yellow') && l < 0.38) return 'brown';
-  return `${l < 0.28 ? 'dark ' : l > 0.74 ? 'light ' : ''}${name}`;
+  if ((name === 'orange' || name === 'yellow') && l < 0.38) return I18n.t('brown');
+  return NAMES[name][l < 0.28 ? 0 : l > 0.74 ? 2 : 1];
 }
 
 /* What the colour checker sees on one head, in plain words, next to what the printer itself reports for that head.
@@ -278,14 +291,15 @@ function measuredBlock(sensor) {
   const seen = sensor.detected_hex.toLowerCase();
   const printerSays = HEX.test(sensor.printer_hex || '') ? (sensor.printer_name || sensor.printer_hex) : '';
   const chip = hex => `<span class="chip" style="background:${esc(hex)}"></span>`;
-  const verdict = {
-    match: 'the same colour.',
-    close: 'close, but not the same. Look at the spool.',
-    mismatch: 'a different colour. Look at the spool, and check this sensor is assigned to the right head.'
-  }[sensor.versus_printer];
+  const says = esc(printerSays);
+  const sentence = {
+    match: `The printer reports ${says}: the same colour.`,
+    close: `The printer reports ${says}: close, but not the same. Look at the spool.`,
+    mismatch: `The printer reports ${says}: a different colour. Look at the spool, and check this sensor is assigned to the right head.`
+  }[sensor.versus_printer] || `The printer reports ${says}.`;
   const versus = !printerSays
     ? '<p class="crow-msg">The printer reports no colour for this head.</p>'
-    : `<p class="crow-msg seen-vs" data-versus="${esc(sensor.versus_printer || '')}">${chip(sensor.printer_hex)} The printer reports ${esc(printerSays)}${verdict ? `: ${verdict}` : '.'}</p>`;
+    : `<p class="crow-msg seen-vs" data-versus="${esc(sensor.versus_printer || '')}">${chip(sensor.printer_hex)} ${sentence}</p>`;
   const age = sensor.age_s == null ? '' : `, ${Math.floor(sensor.age_s)} s ago`;
   return `<div class="seen">${chip(seen).replace('class="chip"', 'class="chip seen-chip"')}
       <div class="seen-text"><strong>Looks ${esc(colourWords(seen))}</strong><span>${esc(seen)}${esc(age)}</span></div></div>

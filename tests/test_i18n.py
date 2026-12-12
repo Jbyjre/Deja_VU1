@@ -446,6 +446,13 @@ class TestTheLoaderFillsSentences(unittest.TestCase):
                          ["5 Geräte sind gekoppelt: Phone, Laptop, Tablet, Desk und weitere.", "1 Gerät ist gekoppelt: Pixel 8."])
         self.assertEqual(self.lookup("fr", ["Move Z minus, away from the nozzle"]), ["Déplacer Z moins, away from the nozzle"])
 
+    def test_the_space_before_the_next_piece_stays_after_a_chosen_word(self):
+        # "{0} gate{1}{2}": {2} is " · best run of 5". The word chosen for {1} must not take that space with it.
+        self.assertEqual(self.lookup("de", ["3 gates · best run of 5", "1 gate", "1 gate · best run of 5"]),
+                         ["3 Tore · best run of 5", "1 Tor", "1 Tor · best run of 5"])
+        self.assertEqual(self.lookup("fr", ["3 gates · best run of 5"]), ["3 portes · best run of 5"])
+        self.assertEqual(self.lookup("zh-CN", ["3 gates · best run of 5"]), ["3 道门 · best run of 5"])
+
     def test_a_name_with_spaces_is_kept_whole_in_french_and_chinese(self):
         self.assertEqual(self.lookup("fr", ["Your 12 finished Galaxy Black PLA prints averaged 14 g."]),
                          ["Tes 12 impressions terminées en Galaxy Black PLA ont utilisé 14 g en moyenne."])
