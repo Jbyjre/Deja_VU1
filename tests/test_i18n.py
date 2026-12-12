@@ -59,8 +59,13 @@ class TestFindingWords(unittest.TestCase):
         # "Save" and "Set" are built only from letters a path may use; a path needs a digit.
         self.assertEqual(texts("a = 'Save'; b = 'Set';"), ["Save", "Set"])
 
-    def test_plain_lowercase_phrases_are_words_but_one_lowercase_word_is_a_name(self):
+    def test_plain_lowercase_phrases_and_short_time_sentences_are_words_but_one_lowercase_word_is_a_name(self):
         self.assertEqual(texts("a = 'no spool reported'; b = 'heater off'; c = 'waiting'; d = 'attention';"), ["no spool reported", "heater off"])
+        # "{0} h ago" has one letter and "ago" outside its slot: fewer than the four a sentence with slots needs, but it is
+        # written for a person. "{0} of {1}" stays out on purpose: a pattern that starts with a slot and holds only "of"
+        # would also catch a model called "Lord of the Rings".
+        self.assertEqual(texts("a = `${n} h ago`; b = `${m} d ago`; c = `${t} fed`; d = `${t} ran`;"), ["{0} h ago", "{0} d ago", "{0} fed", "{0} ran"])
+        self.assertEqual(texts("a = `${n}px`; b = `tab-${id}`; c = `is-${k}`; d = `${a} of ${b}`; e = `${n} mm`;"), [])
 
     def test_object_keys_and_case_labels_are_not_words(self):
         self.assertEqual(texts("const m = { 'digital twin': 1, 'Needs you': 2 }; switch (x) { case 'Needs you': break; }"), [])
