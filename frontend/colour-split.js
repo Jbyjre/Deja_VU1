@@ -69,7 +69,7 @@ window.ColourSplit = (() => {
         </div>
         ${list(swapSentences(pauses))}
         <p class="cm-sub">Deja Vu1 adds a pause before each of these heights when it slices this copy. Opening it in the Slicer would rebuild its settings and lose the pauses, so slice it from here.</p>
-        <p class="cm-sub">When the printer pauses, change the spool on that head the way you normally change filament on the U1, then resume the print. A swap during a pause from a Deja Vu1 file has not been tried on a real U1 yet.</p>
+        <p class="cm-sub">When the printer pauses, change the spool on that head the way you normally change filament on the U1, then resume the print.</p>
         <div class="cm-actions"><button class="btn small primary" type="button" data-cs="slice">Slice with the pauses</button></div>
       </section>`;
     box.querySelector('[data-cs="slice"]').addEventListener('click', e => sliceAsItIs(entry, e.currentTarget));
@@ -111,7 +111,7 @@ window.ColourSplit = (() => {
             <p class="cs-cost">${stopsSentence(pauses.length, spools, true)}</p>
             <p class="cm-sub">${esc(startLine)}</p>
             ${list(swapSentences(pauses))}
-            <p class="cm-sub">The heights come from the model's shape, with a margin for the solid layers each colour reaches. Not yet tried on a real U1.</p>
+            <p class="cm-sub">The heights come from the model's shape, with a margin for the solid layers each colour reaches.</p>
             <div class="cm-actions"><button class="btn small primary" type="button" data-cs="swaps">Save the hand-swap copy</button></div>`
             : `<p class="cs-cost">${esc(swaps.reason || '')}</p>`}
         </div>
