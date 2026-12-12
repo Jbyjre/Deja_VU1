@@ -278,8 +278,8 @@ async function loadCost() {
   if (hasData(current) && current.total_cost !== undefined) {
     rows.push(`
       <div class="crow" style="border-left:3px solid var(--accent);">
-        <strong>This print, so far:</strong> $${current.cost_so_far.toFixed(2)}
-        (est. total once done: $${current.total_cost.toFixed(2)}), ${Math.round(current.progress * 100)}% complete
+        <strong>This print, so far:</strong> ${esc(I18n.t('{spent} (est. total once done: {total}), {percent}% complete', {
+          spent: '$' + current.cost_so_far.toFixed(2), total: '$' + current.total_cost.toFixed(2), percent: Math.round(current.progress * 100) }))}
       </div>`);
   }
 

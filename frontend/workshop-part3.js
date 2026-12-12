@@ -561,10 +561,21 @@ async function flipbookVideo(session, name, btn) {
 
 
 function initDemoTools() {
+    // The server keeps each simulated printer's speed, so the buttons show what it runs at after a reload or a change of printer.
+    const showSpeed = scale => qsa('#demo-speed button').forEach(x => x.classList.toggle('active', +x.dataset.speed === scale));
+    const readSpeed = async () => {
+      if (!demoOn) return;
+      const body = await getJSON(api('/api/demo/status')).catch(() => null);
+      if (body && typeof body.time_scale === 'number' && qs(`#demo-speed [data-speed="${body.time_scale}"]`)) showSpeed(body.time_scale);
+    };
+    window.addEventListener('dv-printer', readSpeed);
+    const demoSwitch = $('demo-toggle');
+    if (demoSwitch) demoSwitch.addEventListener('change', () => setTimeout(readSpeed, 300));
+    readSpeed();
     qsa('#demo-speed [data-speed]').forEach(b => b.addEventListener('click', async () => {
       const r = await postJSON(api('/api/demo/time-scale'), { scale: +b.dataset.speed });
       if (!r.ok) { toast(`Couldn't change speed: ${r.body.error}`, 'bad'); return; }
-      qsa('#demo-speed button').forEach(x => x.classList.toggle('active', x === b));
+      showSpeed(+b.dataset.speed);
       toast(`${printerName(currentPrinter)} now runs at ${b.textContent.toLowerCase()}`, 'ok');
     }));
     $('demo-fail-btn').addEventListener('click', async () => {
