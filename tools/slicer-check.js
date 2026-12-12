@@ -369,8 +369,23 @@ async function main() {
     check(/open source/.test(card) && /AGPL-3\.0/.test(card) && /Source/.test(card), 'the engine card says what the engine is and links its source and licence');
     await page.keyboard.press('Escape');
 
-    /* ---- slice ---- */
+    /* ---- the bed temperature against Snapmaker's table (SLICER.7) ---- */
     await page.evaluate(() => { const m = SL.state.model; m.remove(m.objects.slice(1).map(o => o.id)); m.setTool([m.objects[0].id], 0); });
+    await page.evaluate(() => { SL.state.heads[0].material = 'PETG'; SL.state.preset.tune[0] = { textured_plate_temp: 40, textured_plate_temp_initial_layer: 70 }; SL.settings.headsChanged(); });
+    await page.waitForTimeout(300);
+    const bedWords = await page.evaluate(() => SL.state.problems.filter(p => p.kind === 'bedrange').map(p => ({ text: p.text, level: p.level })));
+    check(bedWords.length === 1 && bedWords[0].level === 'warn' && /^T0 \(PETG\) bed is set to 40 °C, outside the 60 to 80 °C Snapmaker's guide gives for PETG on the textured PEI plate\.$/.test(bedWords[0].text),
+      `a PETG head with the bed at 40 °C is flagged against Snapmaker's range, once, as a warning (${JSON.stringify(bedWords)})`);
+    check(await page.evaluate(() => /outside the 60 to 80 °C/.test((document.getElementById('sl-problems') || {}).innerText || '')), 'the warning shows in the plate\'s problem list');
+    await page.evaluate(() => { SL.state.heads[0].material = 'PLA'; SL.state.preset.tune[0] = {}; SL.settings.headsChanged(); });
+    await page.waitForTimeout(300);
+    check(await page.evaluate(() => !SL.state.problems.some(p => p.kind === 'bedrange')), 'PLA at the filament\'s own bed temperature is not flagged');
+
+    /* ---- slice ---- */
+    // The history of this printer's prints (what the server would say after a few of them), so the time can be corrected by it
+    const printerId = await page.evaluate(() => (typeof currentPrinter === 'string' ? currentPrinter : ''));
+    await page.route('**/api/prints/facts*', route => route.fulfill({ status: 200, contentType: 'application/json',
+      body: JSON.stringify({ facts: [{ kind: 'time', printer: printerId, printer_name: 'Workshop U1', percent: 12, count: 5, prints: [] }] }) }));
     await page.waitForTimeout(300);
     if (shots) await page.screenshot({ path: path.join(shots, 'prepare-1366-light.png') });
     await page.click('#sl-slice');
@@ -380,11 +395,45 @@ async function main() {
     await page.waitForFunction(() => document.body.dataset.tab === 'slicer' && Sections.current('slicer') === 'preview', null, { timeout: 15000 }).catch(() => {});
     await page.waitForFunction(() => SL.pathState && SL.pathState.data, null, { timeout: 20000 }).catch(() => {});
     await page.waitForTimeout(800);
-    const pv = await page.evaluate(() => ({ part: Sections.current('slicer'), legend: [...document.querySelectorAll('#sl-pdock .sl-lg span')].map(x => x.textContent), time: document.querySelector('#sl-pdock .sl-fig')?.textContent, layers: document.getElementById('sl-ls') && !document.getElementById('sl-ls').hidden, heads: document.querySelectorAll('#sl-pdock .sl-sub').length }));
+    const pv = await page.evaluate(() => ({ part: Sections.current('slicer'), legend: [...document.querySelectorAll('#sl-pdock .sl-lg span')].map(x => x.textContent), time: document.querySelector('#sl-pdock .sl-fig')?.textContent, layers: document.getElementById('sl-ls') && !document.getElementById('sl-ls').hidden, heads: document.querySelectorAll('#sl-pdock .sl-sub .sl-dot').length }));
     check(pv.part === 'preview' && pv.legend.length >= 4 && /Outer wall/.test(pv.legend.join()) && /Prime tower/.test(pv.legend.join()), `the Preview opens with the line types: ${pv.legend.join(', ')}`);
     check(/min|h/.test(pv.time || '') && pv.layers && pv.heads === 2, `it shows the time, the layer slider and each head's filament: ${pv.time}`);
     check(await page.evaluate(() => { const v = SL.state.view; return !!v.pathBuf && v.pathBuf.n > 1000; }), 'the whole toolpath is on the graphics card');
+    await page.waitForFunction(() => /Estimated cost/.test((document.getElementById('sl-est') || {}).innerText || ''), null, { timeout: 15000 }).catch(() => {});
+    const est = await page.evaluate(() => (document.getElementById('sl-est') || {}).innerText || '');
+    check(/Estimated cost/.test(est) && /\$\d+\.\d\d/.test(est) && /Filament/.test(est) && /Electricity/.test(est) && /per kWh/.test(est), `the Preview shows the estimated cost with its filament and electricity and says which prices it used: ${est.replace(/\s+/g, ' ').slice(0, 160)}`);
+    check(/Time by your history/.test(est) && /Workshop U1 takes 12 % longer than its estimates \(5 prints\)\./.test(est), 'and the time by the printer\'s own history, with the sentence that says why');
     if (shots) await page.screenshot({ path: path.join(shots, 'preview-1366-light.png') });
+
+    /* ---- print on another U1 (SLICER.5): the menu lists the other printers, choosing one makes it the printer on screen and opens Confirm Print ---- */
+    check(await page.locator('#sl-m-other').count() === 0 && (await page.evaluate(() => (document.getElementById('sl-go') || {}).innerText || '')).includes('Print plate'), 'with one printer there is no Print on another U1 item');
+    await page.evaluate(() => {
+      window.__confirmed = []; window.__switched = [];
+      Workshop.openConfirm = name => { window.__confirmed.push([name, currentPrinter]); };
+      Workshop.selectPrinter = (id, from, stay) => { window.__switched.push([id, from, stay]); currentPrinter = id; };
+      currentPrinter = 'wk';
+    });
+    // the demo's own fleet event comes by now and then and would replace this one: give the fleet and open the menu in one step
+    const others = await page.evaluate(() => {
+      window.dispatchEvent(new CustomEvent('dv-fleet', { detail: [{ id: 'wk', name: 'Workshop U1', state: 'ready' }, { id: 'gr', name: 'Garage U1', state: 'printing' }, { id: 'lo', name: 'Loft U1', state: 'ready', link_lost: true }] }));
+      document.getElementById('sl-more').click();
+      const item = document.getElementById('sl-m-other');
+      if (!item) return [];
+      item.click();
+      return [...document.querySelectorAll('#sl-menu [data-printer]')].map(e => e.innerText.replace(/\s+/g, ' ').trim());
+    });
+    check(others.join('|') === 'Garage U1 Printing|Loft U1 Ready · no link', `the menu lists the printers besides the one on screen, each with its state (${JSON.stringify(others)})`);
+    await page.click('#sl-m-back');
+    check(await page.locator('#sl-m-other').count() === 1, 'Back returns to the first menu');
+    await page.evaluate(() => {
+      window.dispatchEvent(new CustomEvent('dv-fleet', { detail: [{ id: 'wk', name: 'Workshop U1', state: 'ready' }, { id: 'gr', name: 'Garage U1', state: 'printing' }, { id: 'lo', name: 'Loft U1', state: 'ready', link_lost: true }] }));
+      document.getElementById('sl-m-other').click();
+    });
+    await page.locator('#sl-menu [data-printer="gr"]').click();
+    const sw = await page.evaluate(() => ({ switched: window.__switched, confirmed: window.__confirmed, menu: !!document.getElementById('sl-menu'), slice: SL.state.slice.state }));
+    check(sw.switched.length === 1 && sw.switched[0][0] === 'gr' && sw.switched[0][2] === true && sw.confirmed.length === 1 && sw.confirmed[0][1] === 'gr' && !sw.menu && sw.slice === 'done',
+      `choosing a printer switches to it without leaving the Slicer, then opens Confirm Print for it: ${JSON.stringify(sw)}`);
+    await page.evaluate(() => { currentPrinter = ''; window.dispatchEvent(new CustomEvent('dv-fleet', { detail: [] })); });
 
     /* ---- preview ---- */
     await page.selectOption('#sl-pv-mode', '2'); await page.waitForTimeout(300);

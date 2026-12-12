@@ -169,13 +169,21 @@ The window draws the eight bands. Point the sensor into open space, then hold wh
 
 ## Step 5: set the brightness
 
-Put the white target (white paper or white filament) where the filament goes and press **Find the right brightness**. The Pico picks the strongest gain that keeps its brightest channel under half of the chip's range, and keeps it across a USB unplug. Over Wi-Fi the answer arrives with the next reading, a few seconds later. You can also set the gain and the light by hand.
+Put the white target (white paper or white filament) where the filament goes and press **Find the right brightness**. The Pico picks the strongest gain that keeps its brightest channel under half of the chip's range, and keeps it across a USB unplug. Over Wi-Fi the answer arrives with the next reading, a few seconds later. If the white target is still too bright at the lowest gain, the window turns the sensor's light down by itself, one step at a time (20 mA or more to 10, then 6, then 4), and tries again, saying what it did. You can also set the gain and the light by hand.
 
 ## Step 6: record the references
 
 Record white with the white target in place, then dark with the holder empty. Record white first, at the brightness from the last step.
 
+You do not need to time the press. The window waits for two steady readings in a row (26 seconds at most), says "Hold still" with the reason while the reading moves, and sets the brightness first when the white is clipping or far too dim. A reference is refused in words that say what the sensor saw and what to change: too bright, too dim, still moving, no reading yet, or a reading more than 5 seconds old. When a reference is kept, the window says how bright it read as a share of the chip's range, and adds a note when the white sits near the top or very low, when the dark one is more than 15 % as bright as the white (light is getting in: close the holder's lid), or when a change of brightness cleared the dark one.
+
 A reference belongs to the sensor settings it was recorded at. When the gain or the light changes, the card says so, shows no colour and asks for the white reference again. If you swap the sensor board, open the last step and press **This is a new sensor**: a new chip needs new references.
+
+## Step 7: check a colour
+
+Put in a strand. The measured colour appears in the window and on the card. When a reading wobbles, the last steady colour stays for 10 seconds, labelled as that, so the card does not flash between a colour and an error.
+
+The line at the top of the window always says what to do next ("Next, step 6") and has a button that scrolls to that step. Opening the window part way through setup lands on the step you are on. When the Pico has sent nothing for 12 seconds, the line says so and what to check first.
 
 ## Bench test (optional)
 
@@ -213,6 +221,8 @@ The Pico W's own LED repeats this pattern after each reading.
 | The Pico ignores `settings.toml` | The file may be called `settings.toml.txt`. Unplug the Pico and plug it in again after every change. |
 | "No AS7341 answered at 0x39" | Unplug the USB and check red on pin 36, black on pin 38, blue on pin 6 and yellow on pin 7. Blue and yellow swapped is the usual mistake. |
 | The USB panel says the port is busy | Close other pages and programs that show the Pico: a serial console, code.circuitpython.org, Mu. |
+| The window keeps saying "Hold still" | The reading keeps moving. Rest the white target flat on something steady, or put it in the holder, and keep your hand off it. |
+| The window says the Pico has gone quiet | No reading for 12 seconds. Check that the Pico has power and that Deja Vu1 is running on this computer, then read the blink table above. |
 | The colour disappears after you change something | The white reference belongs to the gain and light it was recorded at. Record it again. |
 | The card shows no colour for a head | The reading is older than 30 seconds, the sensor flagged it as unreadable, it has no white reference yet, or Deja Vu1 is not confident enough in the colour. The card says which. |
 
@@ -249,4 +259,4 @@ Open the setup window, step 3 (Find the sensor), **If nothing works: copy a repo
 | Holder | Closed meshes, a strand channel that runs straight through, a chimney between chip and LEDs, walls over 0.8 mm. | Printing it, fitting a real board, light leaks. |
 | Bench report | Hand-made data and the tool's own synthetic data. | Any real spool. |
 
-The tests are `tests/test_colour_firmware.py`, `tests/test_colour_wifi.py`, `tests/test_colour_lan.py` (skips on a computer with no network address besides loopback), `tests/test_colour_micropython.py` (skips without the `micropython` program, `sudo apt install micropython`), `tests/test_colour_library_contract.py` (skips without the Adafruit library's source, see its docstring), `tests/test_sensor_settings.py`, `tests/test_sensor_wifi.py`, `tests/test_colour_holder.py`, `tests/test_colour_bench.py`, `tests/test_colour_checker_files.py` and `tests/test_colour_setup_browser.py` (which runs `node tools/colour-setup-check.js`). [docs/testing.md](testing.md) holds the dated record and the [API](colour-sensor-api.md) describes the messages.
+The tests are `tests/test_colour_firmware.py`, `tests/test_colour_wifi.py`, `tests/test_colour_lan.py` (skips on a computer with no network address besides loopback), `tests/test_colour_micropython.py` (skips without the `micropython` program, `sudo apt install micropython`), `tests/test_colour_library_contract.py` (skips without the Adafruit library's source, see its docstring), `tests/test_sensor_settings.py`, `tests/test_sensor_wifi.py`, `tests/test_colour_holder.py`, `tests/test_colour_bench.py`, `tests/test_colour_guide.py`, `tests/test_colour_checker_files.py` and `tests/test_colour_setup_browser.py` (which runs `node tools/colour-setup-check.js`). [docs/testing.md](testing.md) holds the dated record and the [API](colour-sensor-api.md) describes the messages.

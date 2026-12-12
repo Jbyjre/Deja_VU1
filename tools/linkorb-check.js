@@ -152,7 +152,12 @@ async function main() {
       check(/delay/i.test(text) && /\bms\b/.test(text), `${label}: the details give the delay`);
       check(/reached at/i.test(text) && text.includes(new URL(printer.url).host), `${label}: the details say the address it reached`);
       check(await page.locator('#link-orb [data-lo=halt]').isVisible(), `${label}: Halt is in the details`);
-      const halt = await page.locator('#link-orb [data-lo=halt]').evaluate(e => { const c = getComputedStyle(e); return [c.backgroundColor, c.color]; });
+      // The card redraws with each reading; on a busy computer the button can be mid-redraw (no colours yet): ask again.
+      let halt = ['', ''];
+      for (let i = 0; i < 20 && !halt[0]; i++) {
+        halt = await page.locator('#link-orb [data-lo=halt]').evaluate(e => { const c = getComputedStyle(e); return [c.backgroundColor, c.color]; }).catch(() => ['', '']);
+        if (!halt[0]) await sleep(250);
+      }
       check(halt[0] === 'rgb(200, 16, 46)' && halt[1] === 'rgb(255, 255, 255)', `${label}: Halt is #c8102e with white text (${halt.join(' on ')})`);
       check(!(await page.locator('#link-orb [data-lo=retry]').count()), `${label}: no Try again while the link is up`);
       check(await page.locator('#link-orb [data-lo=settings]').isVisible(), `${label}: a way into Connection settings`);

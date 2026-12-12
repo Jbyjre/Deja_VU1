@@ -42,6 +42,8 @@ function refreshSoon() {
 function renderLocalFiles() {
     const grid = $('file-grid');
     files.list = files.local;
+    files.folders = [];
+    if (window.FileFolders) FileFolders.hide();
     $('file-recent').innerHTML = '';
     const label = qs('.file-upload');
     if (label && label.firstChild.nodeType === 3) label.firstChild.textContent = 'Open a file ';
@@ -64,9 +66,10 @@ function renderLocalFiles() {
 
 function shownFiles(list) {
     const q = fileView.q.trim().toLowerCase();
+    if (window.FileFolders) list = FileFolders.filter(list);
     const out = q ? list.filter(f => {
       const s = f.summary || {}, src = f.source || {};
-      return [f.name, f.note, src.designer, src.site, src.title, ...(s.materials || [])].filter(Boolean).join(' ').toLowerCase().includes(q);
+      return [f.name, f.note, f.folder, src.designer, src.site, src.title, ...(s.materials || [])].filter(Boolean).join(' ').toLowerCase().includes(q);
     }) : list.slice();
     const used = f => (f.last_opened || '') > (f.last_printed || '') ? f.last_opened || '' : f.last_printed || '';
     const hours = f => (f.summary && f.summary.estimated_hours != null) ? f.summary.estimated_hours : -1;
@@ -94,23 +97,27 @@ async function loadFiles() {
     const grid = $('file-grid');
     if (!grid) return;
     const data = await getJSON('/api/files').catch(() => null);
-    if (data && data.server_missing) { if ($('file-tools')) $('file-tools').hidden = true; renderLocalFiles(); return; }
-    if (isModuleDisabled(data)) { grid.innerHTML = moduleDisabledEmpty('Print file library'); $('file-recent').innerHTML = ''; if ($('file-tools')) $('file-tools').hidden = true; return; }
+    if (data && data.server_missing) { if ($('file-tools')) $('file-tools').hidden = true; if (window.FileFolders) FileFolders.hide(); renderLocalFiles(); return files.list; }
+    if (isModuleDisabled(data)) { grid.innerHTML = moduleDisabledEmpty('Print file library'); $('file-recent').innerHTML = ''; if ($('file-tools')) $('file-tools').hidden = true; if (window.FileFolders) FileFolders.hide(); return files.list; }
     files.list = (data && data.files) || [];
+    files.folders = (data && data.folders) || [];
     if ($('convert-card')) $('convert-card').hidden = modGate.off.has('converter');
     $('file-recent').innerHTML = data && data.recent && data.recent.length
       ? `<span class="fr-label">Recent</span>${data.recent.map(n => `<button class="chip-btn" data-open-file="${esc(n)}" type="button">${esc(n)}</button>`).join('')}` : '';
     wireFileTools();
     renderFileGrid();
+    return files.list;
   }
 
 function renderFileGrid() {
     const grid = $('file-grid');
     if (!grid) return;
     if ($('file-tools')) $('file-tools').hidden = files.list.length < 2;
+    if (window.FileFolders) FileFolders.renderBar(files.list, files.folders || []);
     const shown = shownFiles(files.list);
+    const aboutFolder = window.FileFolders ? FileFolders.emptyWords(fileView.q.trim()) : '';
     grid.innerHTML = files.list.length && !shown.length
-      ? `<p class="log-empty">No file matches "${esc(fileView.q.trim())}". Try part of its name, a material such as PETG, or a designer.</p>`
+      ? `<p class="log-empty">${aboutFolder ? esc(aboutFolder) : `No file matches "${esc(fileView.q.trim())}". Try part of its name, a material such as PETG, or a designer.`}</p>`
       : files.list.length ? shown.map(f => {
       const s = f.summary || {};
       const verdict = s.preflight ? `<span class="pf-badge ${s.preflight}">${{ clear: 'Pre-flight clear', check: 'Check warnings', blocked: 'Blocked' }[s.preflight]}</span>` : '';
@@ -122,7 +129,7 @@ function renderFileGrid() {
           <span class="fcd-thumb">${s.has_thumbnail ? `<img loading="lazy" alt="" data-tiny-check src="${tourOn() ? `demo/thumbs/${enc(f.name)}.png` : `/api/files/thumb?name=${enc(f.name)}&v=${enc(f.modified_at || '')}`}">` : `<span class="fcd-kind">${esc(f.kind.toUpperCase())}</span>`}</span>
           <span class="fcd-name">${escName(f.name)}</span>
           <span class="fcd-meta">${esc(meta)}</span>
-          <span class="fcd-tags"><span class="kind-tag">${esc(f.kind.toUpperCase())}</span>${verdict}${tiny}${f.origin && f.origin !== 'upload' ? `<span class="origin-tag">${esc({ converted: 'U1 copy', colours: 'U1 colours', prepared: 'prepared plate', download: 'from the web' }[f.origin] || f.origin)}</span>` : ''}</span>
+          <span class="fcd-tags"><span class="kind-tag">${esc(f.kind.toUpperCase())}</span>${verdict}${tiny}${f.origin && f.origin !== 'upload' ? `<span class="origin-tag">${esc({ converted: 'U1 copy', colours: 'U1 colours', prepared: 'prepared plate', download: 'from the web' }[f.origin] || f.origin)}</span>` : ''}${f.folder && window.FileFolders && FileFolders.view() === null ? `<span class="origin-tag fo-tag">${esc(`In ${f.folder}`)}</span>` : ''}</span>
         </button>`;
     }).join('') : `<button type="button" class="file-empty" id="file-empty">
         <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" focusable="false"><path d="M12 16V5m0 0-4 4m4-4 4 4M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -165,6 +172,7 @@ async function openFile(name, fromEl) {
     // Where a model came from (models.js), so its designer is always credited.
     const credit = $('fd-source');
     if (credit) { credit.innerHTML = entry.source && window.Models ? Models.sourceHtml(entry.source) : ''; credit.hidden = !credit.innerHTML; }
+    if (window.FileFolders) FileFolders.renderDetail(entry, files.folders || []);
     if (entry.kind !== 'gcode' && tinyModel(s)) {
       const across = Math.max(...s.size_mm).toFixed(1);
       const warn = `It's only ${across} mm across, so it may have been drawn in inches. Open it in the Slicer and press Scale × 25.4 on its warning.`;
@@ -800,6 +808,7 @@ function openDialog(dialog, fromEl) {
       })), { duration: 620, easing: 'linear' });
     }
   }
+  if (window.FileFolders) FileFolders.bind(renderFileGrid, loadFiles);
   return { applyState, convertFile, loadFiles, loadQueue, openConfirm, openDialog, openDiff, openFile,
     refreshPrinter, renderLocalFiles, startNext };
 })();

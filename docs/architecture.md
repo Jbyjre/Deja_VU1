@@ -247,7 +247,9 @@ network address answers in words and makes no link.
 
 ### Files, G-code and 3D
 `file_library.py` keeps G-code / 3MF / STL files under `backend/data/files/`
-with cached summaries and thumbnails. `gcode_tools.py` walks a G-code file
+with cached summaries and thumbnails. Library folders are a name on each file, never a directory: the files stay flat on disk,
+`file_folders.json` holds the folder names (so an empty folder survives), `file_library.list_files()` returns `folders` beside `files`, and
+`POST /api/files/folder/create|rename|delete|move` change them (a folder's files stay in the library when it is deleted). `gcode_tools.py` walks a G-code file
 move by move once and produces metadata, the pre-flight risk check, a
 toolpath for the viewer, and small validated edits. It reads every line
 **the way Klipper will**: split at `\n` only (`virtual_sdcard.py`),
