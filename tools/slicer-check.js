@@ -365,8 +365,23 @@ async function main() {
     check(/open source/.test(card) && /AGPL-3\.0/.test(card) && /Source/.test(card), 'the engine card says what the engine is and links its source and licence');
     await page.keyboard.press('Escape');
 
-    /* ---- slice ---- */
+    /* ---- the bed temperature against Snapmaker's table (SLICER.7) ---- */
     await page.evaluate(() => { const m = SL.state.model; m.remove(m.objects.slice(1).map(o => o.id)); m.setTool([m.objects[0].id], 0); });
+    await page.evaluate(() => { SL.state.heads[0].material = 'PETG'; SL.state.preset.tune[0] = { textured_plate_temp: 40, textured_plate_temp_initial_layer: 70 }; SL.settings.headsChanged(); });
+    await page.waitForTimeout(300);
+    const bedWords = await page.evaluate(() => SL.state.problems.filter(p => p.kind === 'bedrange').map(p => ({ text: p.text, level: p.level })));
+    check(bedWords.length === 1 && bedWords[0].level === 'warn' && /^T0 \(PETG\) bed is set to 40 °C, outside the 60 to 80 °C Snapmaker's guide gives for PETG on the textured PEI plate\.$/.test(bedWords[0].text),
+      `a PETG head with the bed at 40 °C is flagged against Snapmaker's range, once, as a warning (${JSON.stringify(bedWords)})`);
+    check(await page.evaluate(() => /outside the 60 to 80 °C/.test((document.getElementById('sl-problems') || {}).innerText || '')), 'the warning shows in the plate\'s problem list');
+    await page.evaluate(() => { SL.state.heads[0].material = 'PLA'; SL.state.preset.tune[0] = {}; SL.settings.headsChanged(); });
+    await page.waitForTimeout(300);
+    check(await page.evaluate(() => !SL.state.problems.some(p => p.kind === 'bedrange')), 'PLA at the filament\'s own bed temperature is not flagged');
+
+    /* ---- slice ---- */
+    // The history of this printer's prints (what the server would say after a few of them), so the time can be corrected by it
+    const printerId = await page.evaluate(() => (typeof currentPrinter === 'string' ? currentPrinter : ''));
+    await page.route('**/api/prints/facts*', route => route.fulfill({ status: 200, contentType: 'application/json',
+      body: JSON.stringify({ facts: [{ kind: 'time', printer: printerId, printer_name: 'Workshop U1', percent: 12, count: 5, prints: [] }] }) }));
     await page.waitForTimeout(300);
     if (shots) await page.screenshot({ path: path.join(shots, 'prepare-1366-light.png') });
     await page.click('#sl-slice');
@@ -380,6 +395,10 @@ async function main() {
     check(pv.part === 'preview' && pv.legend.length >= 4 && /Outer wall/.test(pv.legend.join()) && /Prime tower/.test(pv.legend.join()), `the Preview opens with the line types: ${pv.legend.join(', ')}`);
     check(/min|h/.test(pv.time || '') && pv.layers && pv.heads === 2, `it shows the time, the layer slider and each head's filament: ${pv.time}`);
     check(await page.evaluate(() => { const v = SL.state.view; return !!v.pathBuf && v.pathBuf.n > 1000; }), 'the whole toolpath is on the graphics card');
+    await page.waitForFunction(() => /Estimated cost/.test((document.getElementById('sl-est') || {}).innerText || ''), null, { timeout: 15000 }).catch(() => {});
+    const est = await page.evaluate(() => (document.getElementById('sl-est') || {}).innerText || '');
+    check(/Estimated cost/.test(est) && /\$\d+\.\d\d/.test(est) && /Filament/.test(est) && /Electricity/.test(est) && /per kWh/.test(est), `the Preview shows the estimated cost with its filament and electricity and says which prices it used: ${est.replace(/\s+/g, ' ').slice(0, 160)}`);
+    check(/Time by your history/.test(est) && /Workshop U1 takes 12 % longer than its estimates \(5 prints\)\./.test(est), 'and the time by the printer\'s own history, with the sentence that says why');
     if (shots) await page.screenshot({ path: path.join(shots, 'preview-1366-light.png') });
 
     /* ---- preview ---- */

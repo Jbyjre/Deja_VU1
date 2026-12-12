@@ -150,6 +150,10 @@ API endpoints
   POST /api/files/edit               {"name", "edits": [...]}
   POST /api/files/restore            {"name"}
   POST /api/files/opened             {"name"}
+  POST /api/files/folder/create      {"name"}: a new, empty folder (answers like GET /api/files)
+  POST /api/files/folder/rename      {"name", "to"}: a name that is taken (any capitals) is refused
+  POST /api/files/folder/delete      {"name"}: its files stay in the library, in no folder
+  POST /api/files/folder/move        {"names": [...], "folder"}: "" takes the files out of their folder; a new name makes the folder
   POST /api/convert                  {"name", "plan"?} MakerWorld/NexPrint/Orca forks/PrusaSlicer -> U1
   GET  /api/colours/plan?name=       a project's filaments and the suggested head for each
   POST /api/colours/apply            {"name", "plan"} a copy using at most the U1's four heads

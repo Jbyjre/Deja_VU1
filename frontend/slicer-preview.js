@@ -182,16 +182,36 @@
     else say('Open the file in Files to print it.', 'info');
   }
 
+  /* Print on another U1: the printers of the fleet besides the one on screen. Choosing one makes it the printer on screen (the same switch as the
+   * printer chip's list, with its own "Now showing" note) and then opens Confirm Print, so the check and the Start press are for the printer named. */
+  function otherPrinters() {
+    if (typeof live === 'undefined' || !Array.isArray(live.fleet) || live.fleet.length < 2) return [];
+    const now = (typeof currentPrinter === 'string' && currentPrinter) || live.fleet[0].id;
+    return live.fleet.filter(p => p.id !== now);
+  }
+  function printOnAnother(anchor) {
+    const others = otherPrinters();
+    if (!others.length || typeof openMenu !== 'function') return say('There is no other printer to choose.', 'info');
+    const items = others.map(p => ({
+      value: p.id,
+      html: `<span class="gm-dot" style="background:${esc((typeof STATE_HEX !== 'undefined' && STATE_HEX[p.state]) || '#8e8e93')}" aria-hidden="true"></span>
+             <span class="gm-label">${esc(p.name)}</span><span class="gm-note">${esc((typeof STATE_WORD !== 'undefined' && STATE_WORD[p.state]) || p.state || '')}${p.link_lost ? ' · no link' : ''}</span>`
+    }));
+    openMenu(anchor, items, id => { if (typeof selectPrinter === 'function') selectPrinter(id, null, true); printPlate(); }, 'Print on', false);
+  }
+
   function moreMenu(anchor) {
     const old = q('#sl-menu'); if (old) { old.remove(); return; }
     const r = sl.result, menu = document.createElement('div');
     menu.className = 'sl-menu'; menu.id = 'sl-menu'; menu.setAttribute('role', 'menu');
     menu.innerHTML = `<a role="menuitem" class="sl-mi" href="/api/files/raw?name=${encodeURIComponent(r.name)}&download=1" download>${ic('download')}Save the G-code</a>
       <button type="button" role="menuitem" class="sl-mi" id="sl-m-project">${ic('download')}Save the project (3MF)</button>
+      ${otherPrinters().length ? `<button type="button" role="menuitem" class="sl-mi" id="sl-m-other">${ic('printer')}Print on another U1…</button>` : ''}
       <button type="button" role="menuitem" class="sl-mi" id="sl-m-queue">${ic('queue')}Add to the queue</button>
       <button type="button" role="menuitem" class="sl-mi" id="sl-m-files">${ic('folder')}Show it in Files</button>`;
     q('#sl-go').append(menu);
     on(q('#sl-m-project'), 'click', () => { menu.remove(); saveProject3mf(); });
+    on(q('#sl-m-other'), 'click', () => { menu.remove(); printOnAnother(anchor); });
     on(q('#sl-m-queue'), 'click', async () => { menu.remove(); const res = await postJSON(api('/api/queue/add'), { filename: r.name }); say(res.ok ? 'Added to the queue.' : (res.body.error || 'It could not be queued'), res.ok ? 'ok' : 'warn'); });
     on(q('#sl-m-files'), 'click', () => { menu.remove(); if (window.Rail) Rail.goDest('files'); });
     const away = e => { if (!menu.contains(e.target) && e.target !== anchor) { menu.remove(); document.removeEventListener('pointerdown', away, true); } };
