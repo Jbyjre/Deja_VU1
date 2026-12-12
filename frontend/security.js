@@ -206,6 +206,8 @@
     const link = e.target.closest('[data-sec-open]');
     if (!link) return;
     e.preventDefault();
+    // The connection orb offers this link on every screen: go to Settings first, then pick the group.
+    if (document.body.dataset.tab !== 'modules' && window.Rail && Rail.goDest) Rail.goDest('settings');
     if (window.Sections) Sections.choose('modules', link.dataset.secOpen || 'security');
   });
 

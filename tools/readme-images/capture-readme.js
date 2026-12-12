@@ -33,9 +33,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await page.evaluate(() => document.querySelector('label[for="demo-toggle"]').click());
     await page.locator('#attention').waitFor({state: 'attached'});      // Overview is not the first screen any more
     await page.evaluate(() => document.fonts.ready);
-    if (await page.locator('#handoff-dismiss').isVisible()) await page.locator('#handoff-dismiss').click();
-    // Pop-up messages and the handoff offer come and go; keep them out of the pictures.
-    await page.addStyleTag({content: '#handoff,#toasts{visibility:hidden!important}'});
+    // Pop-up messages (the "continue here" offer is one of them) come and go; keep them out of the pictures.
+    await page.addStyleTag({content: '.orb-bubble-wrap,#toasts{visibility:hidden!important}'});
     const tab = async name => {
       await page.evaluate(n => showTab(n), name);
       await wait(1500);

@@ -42,7 +42,7 @@
 .plate-state { font: 600 11px var(--font-mono); color: var(--text-faint); letter-spacing: .02em; }
 /* The list's number matches the balloon on the drawing. */
 .plate-dot { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font: 700 9.5px/1 var(--font-mono);
-  background: var(--paper-solid); border: 1.2px solid oklch(24% 0.02 265); color: oklch(24% 0.02 265); }
+  background: var(--paper-solid); border: 1.2px solid var(--text); color: var(--text); }
 .plate-dot.is-current { border-color: var(--accent-text); color: var(--accent-text); border-width: 2px; }
 .plate-dot.is-skipped { border-style: dashed; border-color: var(--text-faint); color: var(--text-faint); }
 .plate-confirm-text { margin: 0 0 10px; font-size: 14px; color: var(--text); text-wrap: pretty; }

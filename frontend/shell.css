@@ -250,11 +250,6 @@ html.has-shell .strip .ai-launch { position: static; z-index: auto; height: 36px
 html.has-shell .strip .ai-launch.is-quiet { width: 36px; padding: 0; }
 html.has-shell .strip .ai-launch::before, html.has-shell .strip .ai-launch::after { display: none; }
 html.has-shell .live-pill { display: none; }
-/* the "continue on this computer" offer is a small sheet above the orb */
-html.has-shell .strip #handoff { position: static; display: flex; align-items: center; gap: 10px; max-width: min(420px, calc(100vw - 28px)); margin: 0; padding: 8px 8px 8px 14px; border: 1px solid var(--hair-strong); border-radius: 14px;
-  background: var(--surface-solid); box-shadow: var(--shadow-float); font-size: 12.5px; transform: none; }
-html.has-shell .strip #handoff[hidden] { display: none; }
-html.has-shell .strip #handoff::before, html.has-shell .strip #handoff::after { display: none; }
 html.has-shell .wrap #pp-estop { display: none; }
 /* what a screen that scrolls keeps clear at its foot, so nothing of it sits under the dock */
 html.has-shell .wrap > .tab-panel:not(#tab-control):not(#tab-overview)::after { content: ""; display: block; flex: none; height: 60px; }
@@ -295,8 +290,6 @@ html.has-shell .bottom-nav button { gap: 2px; }
   html.has-shell .strip .ai-launch span { display: none; }
   html.has-shell .strip .ai-launch { width: 36px; padding: 0; justify-content: center; }
   html.has-shell .halt { height: 40px; min-width: 44px; }
-  /* the "continue here" offer is a sheet in the dock: it had no ground, so the page's words showed through it */
-  html.has-shell .thumb-dock > .handoff { background: var(--surface-solid); border: 1px solid var(--hair-strong); border-radius: var(--sh-r); box-shadow: var(--shadow-anchored); padding: 8px 8px 8px 14px; }
   html.has-shell .strip .conn { font-size: 10px; letter-spacing: 0; }
   html.has-shell .strip .orb-dock .orb-stack, html.has-shell .strip .orb-dock .orb-panel { width: calc(100vw - 24px); right: -6px; }
 }

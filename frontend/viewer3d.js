@@ -197,7 +197,7 @@ const DV3D = (() => {
   /* The plates a project names (Metadata/model_settings.config): how many, their names, and which build item is on which. Snapmaker Orca
      reads every plate, empty ones too, and numbers them by plater_id. */
   function readPlates(doc) {
-    const nodes = [...doc.querySelectorAll('config > plate')];
+    const nodes = [...doc.querySelectorAll('config>plate')];
     if (!nodes.length) return null;
     const meta = (node, key) => { const m = [...node.children].find(x => x.localName === 'metadata' && x.getAttribute('key') === key); return m ? m.getAttribute('value') : null; };
     const names = Array(nodes.length).fill(''), member = {};

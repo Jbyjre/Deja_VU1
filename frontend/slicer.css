@@ -52,7 +52,7 @@ html.has-shell .wrap > .tab-panel:not(#tab-control):not(#tab-overview)#tab-slice
 .sl-btn:hover, .sl-chip:hover, .sl-pf:hover, .sl-pmore:hover { background: color-mix(in oklch, var(--accent) 14%, transparent); }
 .sl-btn:active { transform: translateY(1px); }
 .sl-btn[disabled], .sl-tb[disabled] { opacity: 0.42; cursor: default; pointer-events: none; }
-.sl-btn.sl-primary { background: var(--accent); color: oklch(99% 0 0); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.3) inset, 0 6px 16px color-mix(in oklch, var(--accent) 38%, transparent); }
+.sl-btn.sl-primary { background: var(--accent); color: var(--on-accent, #04122b); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.3) inset, 0 6px 16px color-mix(in oklch, var(--accent) 38%, transparent); }
 .sl-btn.sl-primary:hover { background: color-mix(in oklch, var(--accent) 88%, white); }
 .sl-btn.sl-quiet { background: transparent; }
 .sl-btn .sl-ic { width: 16px; height: 16px; }
