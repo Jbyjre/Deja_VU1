@@ -61,7 +61,8 @@ class Shapes(unittest.TestCase):
         self.assertEqual((a['high_at']['x'], a['high_at']['y']), (223.0, 47.0))      # 3 + 264 * 5/6 and 3 + 264 * 1/6
         self.assertEqual((spot['row'], spot['col']), (1, 5))
         self.assertGreater(a['shares']['rest'], 0.3)
-        self.assertIn('front right (X 223, Y 47 mm)', ' '.join(a['words']))
+        self.assertIn('the biggest is at the front right, 0.073 mm above the smooth shape.', ' '.join(a['words']))
+        self.assertIn('That point is at X 223, Y 47 mm.', a['words'])
 
     def test_a_flat_bed_says_so_and_does_not_divide_by_zero(self):
         a = mesh_history.analyse(build(lambda u, v: 0.0))
@@ -126,7 +127,8 @@ class Comparing(unittest.TestCase):
         c = mesh_history.compare(older, newer)
         self.assertEqual((c['smallest'], c['largest'], c['abs_max']), (-0.07, 0.0, 0.07))
         self.assertEqual(c['biggest']['where'], 'at the back right')
-        self.assertIn('0.070 mm at the back right (X 267, Y 267 mm), where the bed now reads lower', ' '.join(c['words']))
+        self.assertIn('The biggest change is 0.070 mm at the back right, where the bed now reads lower.', c['words'])
+        self.assertIn('That point is at X 267, Y 267 mm.', c['words'])
 
     def test_meshes_of_a_different_size_or_area_are_not_compared_point_by_point(self):
         small = build(lambda u, v: 0.01 * v, rows=5, cols=5)
