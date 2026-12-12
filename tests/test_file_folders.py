@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
 
 import app as dv_app       # noqa: E402
 import file_library        # noqa: E402
+import storage             # noqa: E402
 import modules             # noqa: E402
 
 GCODE = b"; test\nG28\nG1 X10 Y10 E1\n"
@@ -144,9 +145,20 @@ class TestFolders(unittest.TestCase):
         with open(file_library._FOLDERS_PATH, "w", encoding="utf-8") as fh:
             fh.write('{"folders": ["Good", 7, null, "good", "", {"x": 1}]}')
         self.assertEqual(file_library.folders(), ["Good"])
+        # damaged beyond reading and no earlier copy: it starts fresh
+        for stale in (storage.prev_path(file_library._FOLDERS_PATH),):
+            if os.path.exists(stale):
+                os.remove(stale)
         with open(file_library._FOLDERS_PATH, "w", encoding="utf-8") as fh:
             fh.write("not json")
         self.assertEqual(file_library.folders(), [])
+
+    def test_a_damaged_folder_file_is_repaired_from_its_last_good_copy(self):
+        file_library.create_folder("One")
+        file_library.create_folder("Two")                   # the copy kept beside the file now holds only One
+        with open(file_library._FOLDERS_PATH, "w", encoding="utf-8") as fh:
+            fh.write("not json")
+        self.assertEqual(file_library.folders(), ["One"])
 
     def test_a_folder_named_in_the_index_but_missing_from_the_small_file_still_shows(self):
         file_library.set_folder("a.gcode", "Orphan")

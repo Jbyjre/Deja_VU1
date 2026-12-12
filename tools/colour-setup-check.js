@@ -370,7 +370,7 @@ async function main() {
       const message = await page.locator('#cs-report-text').innerText();
       if (!/- T0: pico-deadbeef00000001 \/ inlet-0 \/ as7341-1; (unreadable, )?reading/.test(message)) console.log('--- the report as the window wrote it:\n' + message + '---');
       check(/Sensors with a head: 1/.test(message) && /- T0: pico-deadbeef00000001 \/ inlet-0 \/ as7341-1; (unreadable, )?reading/.test(message) && /via wifi -58 dBm, firmware 1\.0\.1/.test(message), 'the report names the sensor, how it connects, its signal and its firmware');
-      check(/Right colour loaded\? switched on/.test(message) && /Window steps: connect ok, find ok, test (ok|todo), gain ok, cal ok, done ok/.test(message) && /the colour checker firmware this build offers: 1\.0\.1/.test(message), 'the report says the module is on, which steps are done and which firmware this build offers');
+      check(/Right colour loaded\? switched on/.test(message) && /Window steps: build ok, connect ok, find ok, test (ok|todo), gain ok, cal ok, done ok/.test(message) && /the colour checker firmware this build offers: 1\.0\.1/.test(message), 'the report says the module is on, which steps are done and which firmware this build offers');
       check(!/correct-horse|HomeNet/.test(message), 'the report holds neither the Wi-Fi name nor the password');
       if (shots) await page.screenshot({ path: path.join(shots, 'colour-setup-report.png') });
       await page.fill('#cs-ssid', 'HomeNet');
@@ -487,16 +487,16 @@ async function main() {
 
       /* The pointer: after the references are forgotten it says to record them, and its button goes to that step. */
       await clearRefs();
-      await page.waitForFunction(() => /Next, step 5/.test(document.getElementById('cs-next').innerText), null, { timeout: 15000 });
-      check(await page.locator('.cs-step[data-next]').count() === 1 && await page.locator('#cs-next [data-cs-goto="cal"]').isVisible(), 'the pointer names step 5 once the references are gone, with a button to go there');
+      await page.waitForFunction(() => /Next, step 6/.test(document.getElementById('cs-next').innerText), null, { timeout: 15000 });
+      check(await page.locator('.cs-step[data-next]').count() === 1 && await page.locator('#cs-next [data-cs-goto="cal"]').isVisible(), 'the pointer names step 6 once the references are gone, with a button to go there');
       await page.locator('#cs-next [data-cs-goto="cal"]').click();
-      check(await page.locator('[data-cs-cal="white"]').isVisible(), 'its button brings step 5 into view');
+      check(await page.locator('[data-cs-cal="white"]').isVisible(), 'its button brings step 6 into view');
       wifiPico.spool('white');
       await page.waitForTimeout(1500);
       await page.locator('[data-cs-cal="white"]').click();
       await waitCal(page, /White reference recorded/, 150000);
-      await page.waitForFunction(() => /Next, step 6|Set up/.test(document.getElementById('cs-next').innerText), null, { timeout: 15000 });
-      check(true, 'after the white reference the pointer moves on to step 6');
+      await page.waitForFunction(() => /Next, step 7|Set up/.test(document.getElementById('cs-next').innerText), null, { timeout: 15000 });
+      check(true, 'after the white reference the pointer moves on to step 7');
 
       /* The window on a phone and in the dark: nothing wider than the window, every button big enough to press, and the pointer, meter
        * and held colour keep their words readable. */
@@ -620,11 +620,18 @@ async function main() {
       }
       /* The Printer screen's spool card gets a Colour checker line from the same server answer. */
       const cardFacts = await page.evaluate(async () => {
-        const colour = await getJSON(api('/api/colorcheck'));
+        // the stand-in's reading is flagged now and then on a busy computer: wait for one the checker can read
+        let colour = await getJSON(api('/api/colorcheck'));
+        for (let i = 0; i < 40 && !(colour.sensors || []).some(s => s.status === 'reading' && s.detected_hex); i++) {
+          await new Promise(r => setTimeout(r, 500));
+          colour = await getJSON(api('/api/colorcheck'));
+        }
         const v = TwinTouch.view('spool:T0', lastPrinterState, { job: null, unit: 'C', colour });
-        return v ? Object.fromEntries(v.facts) : null;
+        const out = v ? Object.fromEntries(v.facts) : null;
+        if (out && !out['Colour checker']) out['_why'] = JSON.stringify((colour.sensors || []).map(s => ({ t: s.toolhead, st: s.status, hex: s.detected_hex, age: s.age_s })));
+        return out;
       });
-      check(!!cardFacts && /^Looks [a-z ]+ \(#[0-9a-f]{6}\)/.test(cardFacts['Colour checker'] || ''), `the spool card has a Colour checker line (${cardFacts && cardFacts['Colour checker']})`);
+      check(!!cardFacts && /^Looks [a-z ]+ \(#[0-9a-f]{6}\)/.test(cardFacts['Colour checker'] || ''), `the spool card has a Colour checker line (${cardFacts && (cardFacts['Colour checker'] || cardFacts._why)})`);
       if (shots) { await page.evaluate(() => Sections.reveal(document.getElementById('colors'))); await page.waitForTimeout(400); await page.locator('#colors').screenshot({ path: path.join(shots, 'colour-card-reading.png') }); }
       if (shots) {
         await page.setViewportSize({ width: 390, height: 844 });

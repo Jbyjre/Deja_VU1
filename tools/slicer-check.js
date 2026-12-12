@@ -391,7 +391,7 @@ async function main() {
     await page.waitForFunction(() => document.body.dataset.tab === 'slicer' && Sections.current('slicer') === 'preview', null, { timeout: 15000 }).catch(() => {});
     await page.waitForFunction(() => SL.pathState && SL.pathState.data, null, { timeout: 20000 }).catch(() => {});
     await page.waitForTimeout(800);
-    const pv = await page.evaluate(() => ({ part: Sections.current('slicer'), legend: [...document.querySelectorAll('#sl-pdock .sl-lg span')].map(x => x.textContent), time: document.querySelector('#sl-pdock .sl-fig')?.textContent, layers: document.getElementById('sl-ls') && !document.getElementById('sl-ls').hidden, heads: document.querySelectorAll('#sl-pdock .sl-sub').length }));
+    const pv = await page.evaluate(() => ({ part: Sections.current('slicer'), legend: [...document.querySelectorAll('#sl-pdock .sl-lg span')].map(x => x.textContent), time: document.querySelector('#sl-pdock .sl-fig')?.textContent, layers: document.getElementById('sl-ls') && !document.getElementById('sl-ls').hidden, heads: document.querySelectorAll('#sl-pdock .sl-sub .sl-dot').length }));
     check(pv.part === 'preview' && pv.legend.length >= 4 && /Outer wall/.test(pv.legend.join()) && /Prime tower/.test(pv.legend.join()), `the Preview opens with the line types: ${pv.legend.join(', ')}`);
     check(/min|h/.test(pv.time || '') && pv.layers && pv.heads === 2, `it shows the time, the layer slider and each head's filament: ${pv.time}`);
     check(await page.evaluate(() => { const v = SL.state.view; return !!v.pathBuf && v.pathBuf.n > 1000; }), 'the whole toolpath is on the graphics card');
@@ -408,16 +408,23 @@ async function main() {
       Workshop.openConfirm = name => { window.__confirmed.push([name, currentPrinter]); };
       Workshop.selectPrinter = (id, from, stay) => { window.__switched.push([id, from, stay]); currentPrinter = id; };
       currentPrinter = 'wk';
-      window.dispatchEvent(new CustomEvent('dv-fleet', { detail: [{ id: 'wk', name: 'Workshop U1', state: 'ready' }, { id: 'gr', name: 'Garage U1', state: 'printing' }, { id: 'lo', name: 'Loft U1', state: 'ready', link_lost: true }] }));
     });
-    await page.click('#sl-more');
-    await page.locator('#sl-m-other').waitFor({ state: 'visible', timeout: 5000 });
-    await page.click('#sl-m-other');
-    const others = await page.locator('#sl-menu [data-printer]').evaluateAll(els => els.map(e => e.innerText.replace(/\s+/g, ' ').trim()));
+    // the demo's own fleet event comes by now and then and would replace this one: give the fleet and open the menu in one step
+    const others = await page.evaluate(() => {
+      window.dispatchEvent(new CustomEvent('dv-fleet', { detail: [{ id: 'wk', name: 'Workshop U1', state: 'ready' }, { id: 'gr', name: 'Garage U1', state: 'printing' }, { id: 'lo', name: 'Loft U1', state: 'ready', link_lost: true }] }));
+      document.getElementById('sl-more').click();
+      const item = document.getElementById('sl-m-other');
+      if (!item) return [];
+      item.click();
+      return [...document.querySelectorAll('#sl-menu [data-printer]')].map(e => e.innerText.replace(/\s+/g, ' ').trim());
+    });
     check(others.join('|') === 'Garage U1 Printing|Loft U1 Ready · no link', `the menu lists the printers besides the one on screen, each with its state (${JSON.stringify(others)})`);
     await page.click('#sl-m-back');
     check(await page.locator('#sl-m-other').count() === 1, 'Back returns to the first menu');
-    await page.click('#sl-m-other');
+    await page.evaluate(() => {
+      window.dispatchEvent(new CustomEvent('dv-fleet', { detail: [{ id: 'wk', name: 'Workshop U1', state: 'ready' }, { id: 'gr', name: 'Garage U1', state: 'printing' }, { id: 'lo', name: 'Loft U1', state: 'ready', link_lost: true }] }));
+      document.getElementById('sl-m-other').click();
+    });
     await page.locator('#sl-menu [data-printer="gr"]').click();
     const sw = await page.evaluate(() => ({ switched: window.__switched, confirmed: window.__confirmed, menu: !!document.getElementById('sl-menu'), slice: SL.state.slice.state }));
     check(sw.switched.length === 1 && sw.switched[0][0] === 'gr' && sw.switched[0][2] === true && sw.confirmed.length === 1 && sw.confirmed[0][1] === 'gr' && !sw.menu && sw.slice === 'done',
