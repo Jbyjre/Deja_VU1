@@ -163,6 +163,15 @@
 .cm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .cm-status { margin: 0; font-size: 13px; min-height: 1em; }
 .cm-status:empty { display: none; }
+/* More colours than heads (colour-split.js, COLOUR.6): the two ways that keep every colour, each a hairline block with its cost first. */
+#fd-split-host:empty { display: none; }
+#fd-split-host { margin-top: 12px; }
+.cs-way { display: grid; gap: 8px; padding: 12px 0 0; border-top: 1px solid var(--hair, rgba(0, 0, 0, .08)); }
+.cs-name { margin: 0; font-size: 13.5px; font-weight: 650; }
+.cs-cost { margin: 0; font-size: 13px; color: var(--text-dim); }
+.cs-way.is-off .cs-name { color: var(--text-dim); }
+.cs-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.cs-list .cm-fit { grid-column: auto; }
 @media (max-width: 520px) {
   .cm-heads { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cm-row { grid-template-columns: auto 1fr; }

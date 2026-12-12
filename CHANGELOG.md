@@ -17,6 +17,13 @@ raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`)
 - **Translated pages: the head on the toolhead, the Needs you count, the print's cost line and the practice farm.** The Printer page's picked-up head now reads "T1 on the toolhead" and is translated, as are its temperature row, the Overview's "All 5", and the running print's cost line. Practice printers' "with half mid-print" is "Already printing" with a choice of 0% to 100%.
 
 Checked with a new browser check of every screen at 1366 and 390 px (`tools/settings-check.js`: every saved setting read back after a reload, typing kept while the screen refreshes; 0 findings at 390 px after the fixes), the button sweep at 390 px and `tests/test_flow_settings.py`. Not checked: fields inside windows a button opens, a real printer, and a native speaker's reading of the new texts.
+**12 December 2026, print more colours than the U1 has heads.** Two ways, both in Files under the colours panel of a project with more than four colours.
+
+- **Split into jobs.** Whole objects are grouped into the fewest jobs of up to four colours each, and Files saves one copy per job with the other objects switched off and the job's colours on the heads. Each job says which objects it prints and in how many colours.
+- **One print with hand swaps.** Colours that follow each other in height share a head, and the print pauses where one ends so you can load the next. Files says how often the print stops, at what height, which spool comes out of which head and which goes in, and which spools to load before you start. The heights come from where each colour is in the model, with room for the solid layers above and below it. Swaps that can wait for each other share one pause. The saved copy shows its pauses and slices from Files; Deja Vu1 adds a pause before each height to the G-code, with a note that Confirm Print reads out. A plan that cannot work says why: more than four colours at one height, colours of different materials one after the other, or several plates in one project.
+
+Checked with `tests/test_colour_split.py` (28 tests, including a slice through a stand-in engine whose saved G-code carries the pauses) and a browser check of the Files section at 1366 px, 390 px and in dark (`tools/colour-split-check.js`). Not tried yet: changing a spool during one of these pauses on a real U1, slicing such a copy on the real engine, and whether the engine leaves out an object switched off in a job's copy. The 63 new texts are translated into all four languages by an AI.
+
 **12 December 2026, the 3D twin's code is split into smaller files; the twin looks and works as before.** The function that builds the twin was one file of 96 KB. Its print and live scene now sit in `frontend/twin3d-part2.js`, its tags, engineering drawing and picking in `frontend/twin3d-part3.js`, and `frontend/twin3d.js` keeps the setup, the drawing on screen, pointer and keyboard input and the twin's controls (54 KB).
 
 Checked: the three files put back together equal the old file byte for byte, apart from one shared object through which the parts read and write the twin's own values. A test page drew the twin in Chromium through 23 views (case modes, the layer slider, the drawing, the bed mesh, a drag, a head change) with the old code and the new: every picture, tag, drawing, pick and reading matched exactly, and the twin's own measure of a frame's cost stayed the same within noise in software graphics (74 to 81 ms before, 79 to 80 ms after). Nothing ran on a real printer for this change, since it changes no behaviour.
@@ -235,6 +242,10 @@ on Linux against a stand-in printer, with the switch off (the browser sends noth
 recording cost on the Printer page with the 3D twin, measured over 24 alternating pairs: press to next paint +2.5 %,
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
+
+## 0.20.76 (12 December 2026): Files offers jobs of up to four colours, or one print that pauses for a...
+
+- Files offers jobs of up to four colours, or one print that pauses for a spool to be swapped by hand.
 
 ## 0.20.75 (12 December 2026): The twin's print and live scene move to twin3d-part2.js and its tags...
 
