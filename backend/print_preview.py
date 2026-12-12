@@ -226,7 +226,8 @@ def build_lines(lines, bounded=False, progress=None):
     first_extrusion = None
     runs = []                     # [start s, end s] of each stretch of extruding moves, any feature
     used = {}                     # layer index -> {tool: mm of filament}, the prime tower left out (colour_runs)
-    pauses = []                   # [command, last layer index printed before it, line number]
+    pauses = []                   # [command, last layer index printed before it, line number, Deja Vu1's hand-swap note or None]
+    swap_note = None
     tool_changes = 0
     last_layer = -1
     line_no = 0
@@ -286,6 +287,8 @@ def build_lines(lines, bounded=False, progress=None):
                 feature = low.split(":", 1)[1].strip()
                 any_tags = True
                 current = None
+            elif low.startswith(colour_runs.SWAP_NOTE):
+                swap_note = low                    # COLOUR.6: the line Deja Vu1 writes above a hand-swap pause says what to swap
             continue
         cmd, params, _line = gcode_tools.klipper_command(raw)
         if not cmd:
@@ -383,7 +386,8 @@ def build_lines(lines, bounded=False, progress=None):
                 pos["E"] = v
         elif cmd in colour_runs.PAUSE_COMMANDS:
             if len(pauses) < 100:
-                pauses.append([cmd, last_layer, line_no])
+                pauses.append([cmd, last_layer, line_no, swap_note])
+            swap_note = None
         elif len(cmd) >= 2 and cmd[0] == "T" and cmd[1:].isdigit():
             n = int(cmd[1:])
             if n in gcode_tools.VALID_TOOLS:
@@ -407,7 +411,8 @@ def build_lines(lines, bounded=False, progress=None):
     result = {"layers": layers, "tools": {}, "objects": objects, "tagged": any_tags, "simplified": False}
     result["colour"] = colour_runs.summarise(
         zs, {remap[i]: tally for i, tally in used.items()},
-        [{"command": c, "after_layer": remap[i] + 1 if i >= 0 else 0, "line": n} for c, i, n in pauses], tool_changes)
+        [dict({"command": c, "after_layer": remap[i] + 1 if i >= 0 else 0, "line": n}, **colour_runs.swap_fields(note))
+         for c, i, n, note in pauses], tool_changes)
     budgets = {"wall": MAX_WALL_POINTS, "fill": MAX_FILL_POINTS, "support": MAX_SUPPORT_POINTS, "tower": MAX_TOWER_POINTS}
     # A wall keeps its fine tolerance, every other kind is allowed twice as much. Over its budget a wall, a support and a tower are
     # thinned further (up to four times); top surfaces are all or nothing.

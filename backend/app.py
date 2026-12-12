@@ -157,6 +157,9 @@ API endpoints
   POST /api/convert                  {"name", "plan"?} MakerWorld/NexPrint/Orca forks/PrusaSlicer -> U1
   GET  /api/colours/plan?name=       a project's filaments and the suggested head for each
   POST /api/colours/apply            {"name", "plan"} a copy using at most the U1's four heads
+  GET  /api/colours/split?name=      more colours than heads: the fewest jobs of four, or one print with hand swaps
+  POST /api/colours/split/jobs       {"name"} one copy per job, the other objects switched off
+  POST /api/colours/split/swaps      {"name"} one copy with the hand-swap pauses planned (added to the G-code when sliced)
   GET  /api/logbook?q=               this printer's logbook: problems, fixes, print hours (search with q)
   POST /api/logbook/add              {"problem", "fix", "tags"}
   POST /api/logbook/<id>/fix | delete
@@ -395,7 +398,7 @@ import wled_bridge
 from app_part1 import (  # noqa: F401  (split out 19 November 2026; names kept here for callers)
     DejaVuServer, DualStackServer, LIVE_FPS, LIVE_SECONDS, LISTENING, MAX_CONNECTIONS, MAX_UPLOAD, PORT, PORT_IN_USE, WRITE_GRACE, _APP_ROUTES,
     _CONTROL_ACTIONS, _DATA_ROUTES, _FARM_ROUTES, _Gone, _LOCAL_SUFFIXES, _QUEUE_ACTIONS, _chamber, _close_down,
-    _colour_plan, _confirm_print, _demo, _fleet_rows, _host_name, _live_snapshot, _loaded_heads, _print_phone_qr,
+    _colour_plan, _colour_split, _confirm_print, _demo, _fleet_rows, _host_name, _live_snapshot, _loaded_heads, _print_phone_qr,
     _q, _restart_soon, _tester_study, module_routes,
 )
 import app_post
