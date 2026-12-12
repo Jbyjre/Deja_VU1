@@ -624,6 +624,10 @@ class PostRoutes:
             body = self._read_json_body()
             verb = route[len("/api/slicer/"):]
             if verb == "settings":
+                # A different slicer path picks a program this computer will run, so only a browser on this computer may.
+                if slicer_bridge.changes_path(body) and not self._this_computer():
+                    return self._send_json({"error": "Choose the slicer program on the computer that runs Deja Vu1, at "
+                                                     "http://localhost:%d" % PORT}, status=403)
                 return self._send_json(slicer_bridge.save_settings(body))
             if verb == "check":
                 return self._send_json(slicer_bridge.check())
