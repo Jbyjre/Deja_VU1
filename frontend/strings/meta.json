@@ -4,23 +4,23 @@
   "es": {
    "translated": 8308,
    "updated": "2026-12-12",
-   "app_version": "0.20.69"
+   "app_version": "0.20.70"
   },
   "de": {
    "translated": 8308,
    "updated": "2026-12-12",
-   "app_version": "0.20.69"
+   "app_version": "0.20.70"
   },
   "fr": {
    "translated": 8308,
    "updated": "2026-12-12",
-   "app_version": "0.20.69"
+   "app_version": "0.20.70"
   },
   "zh-CN": {
    "translated": 8308,
    "updated": "2026-12-12",
-   "app_version": "0.20.69"
+   "app_version": "0.20.70"
   }
  },
- "baseline": "2e0ee84bdf9fd9ff2bd0eba55f7d78ac3a668773"
+ "baseline": "388521a6da5f92aa8eb850b599c3c4a7c6656f33"
 }

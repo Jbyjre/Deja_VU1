@@ -357,8 +357,9 @@ def _compare_words(c):
     if c["abs_max"] < SAME:
         return ["No point moved: these two meshes are the same."]
     spot = c["biggest"]
-    where = ("The biggest change is {0} {1}, where the bed now reads higher." if spot["z"] >= 0
-             else "The biggest change is {0} {1}, where the bed now reads lower.").format(_mm(spot["z"]), spot["where"])
+    # The unit stays outside the slot: a slot that holds a space ("0.073 mm") is split at that space when a translation is matched.
+    where = ("The biggest change is {0} mm {1}, where the bed now reads higher." if spot["z"] >= 0
+             else "The biggest change is {0} mm {1}, where the bed now reads lower.").format(f"{abs(spot['z']):.3f}", spot["where"])
     words = [where] + _coords(spot)
     words.append(f"On average a point moved {c['mean']:+.3f} mm, and the points differ from that average by "
                  f"{c['std']:.3f} mm (standard deviation).")
