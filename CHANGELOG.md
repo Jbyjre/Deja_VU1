@@ -243,6 +243,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.20.77 (12 December 2026): Typing in the Slicer's head heights survives a refresh, the demo speed shows...
+
+- Typing in the Slicer's head heights survives a refresh, the demo speed shows on screen, and five more translated texts
+
 ## 0.20.76 (12 December 2026): Files offers jobs of up to four colours, or one print that pauses for a...
 
 - Files offers jobs of up to four colours, or one print that pauses for a spool to be swapped by hand.
