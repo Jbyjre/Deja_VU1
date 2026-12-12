@@ -515,9 +515,11 @@ const ColourSetup = (() => {
         if (!got.reading) { r = { ok: false, body: { error: stuckWords(step, got) } }; break; }
       }
       if (!r.ok) { st.notes.cal = { ok: false, message: (r.body && r.body.error) || 'The sensor refused that.' }; return; }
-      const rec = r.body.recorded || {};
-      st.notes.cal = { ok: true, notes: rec.notes || [],
-        message: `${lead}${step === 'white' ? 'White' : 'Dark'} reference recorded${typeof rec.level_percent === 'number' ? `: the brightest band read ${rec.level_percent} % of the chip's range` : ''}.` };
+      const rec = r.body.recorded || {}, level = typeof rec.level_percent === 'number' ? rec.level_percent : null;
+      const done = step === 'white'
+        ? (level === null ? 'White reference recorded.' : `White reference recorded: the brightest band read ${level} % of the chip's range.`)
+        : (level === null ? 'Dark reference recorded.' : `Dark reference recorded: the brightest band read ${level} % of the chip's range.`);
+      st.notes.cal = { ok: true, notes: rec.notes || [], message: `${lead}${done}` };
     } finally {
       st.busy.cal = null;
       st.settle = null;

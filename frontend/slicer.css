@@ -282,6 +282,8 @@ input.sl-rename { min-height: 26px; }
 .sl-go { z-index: 6; }
 .sl-menu { position: absolute; right: 8px; bottom: calc(100% + 8px); min-width: 210px; padding: 6px; border-radius: 14px; background: var(--paper-solid); box-shadow: var(--g-sh-3); display: flex; flex-direction: column; gap: 2px; z-index: 12; }
 .sl-mi { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent; color: var(--text); font: 560 13px var(--font-sans); cursor: pointer; text-decoration: none; text-align: left; }
+.sl-mh { margin: 4px 12px 2px; font: 600 11px/1 var(--font-mono); text-transform: uppercase; letter-spacing: .5px; color: var(--text-faint); }
+.sl-mi .sl-dim { margin-left: auto; }
 .sl-mi:hover { background: color-mix(in oklch, var(--accent) 12%, transparent); }
 .sl-mi .sl-ic { width: 17px; height: 17px; color: var(--text-dim); }
 

@@ -183,21 +183,31 @@
   }
 
   /* Print on another U1: the printers of the fleet besides the one on screen. Choosing one makes it the printer on screen (the same switch as the
-   * printer chip's list, with its own "Now showing" note) and then opens Confirm Print, so the check and the Start press are for the printer named. */
+   * printer chip's list, which says "Now showing") and then opens Confirm Print, so the check and the Start press are for the printer named. */
+  let fleet = [];
+  window.addEventListener('dv-fleet', e => { fleet = Array.isArray(e.detail) ? e.detail : []; });
   function otherPrinters() {
-    if (typeof live === 'undefined' || !Array.isArray(live.fleet) || live.fleet.length < 2) return [];
-    const now = (typeof currentPrinter === 'string' && currentPrinter) || live.fleet[0].id;
-    return live.fleet.filter(p => p.id !== now);
+    if (fleet.length < 2) return [];
+    const now = (typeof currentPrinter === 'string' && currentPrinter) || fleet[0].id;
+    return fleet.filter(p => p.id !== now);
   }
-  function printOnAnother(anchor) {
+  const stateNote = p => {
+    const word = { printing: 'Printing', paused: 'Paused', standby: 'Idle', ready: 'Ready', complete: 'Finished', error: 'Error', cancelled: 'Cancelled' }[p.state] || p.state || '';
+    return p.link_lost ? (word ? `${word} · no link` : 'No link') : word;
+  };
+  function listOtherPrinters(menu) {
     const others = otherPrinters();
-    if (!others.length || typeof openMenu !== 'function') return say('There is no other printer to choose.', 'info');
-    const items = others.map(p => ({
-      value: p.id,
-      html: `<span class="gm-dot" style="background:${esc((typeof STATE_HEX !== 'undefined' && STATE_HEX[p.state]) || '#8e8e93')}" aria-hidden="true"></span>
-             <span class="gm-label">${esc(p.name)}</span><span class="gm-note">${esc((typeof STATE_WORD !== 'undefined' && STATE_WORD[p.state]) || p.state || '')}${p.link_lost ? ' · no link' : ''}</span>`
-    }));
-    openMenu(anchor, items, id => { if (typeof selectPrinter === 'function') selectPrinter(id, null, true); printPlate(); }, 'Print on', false);
+    if (!others.length) { menu.remove(); return say('There is no other printer to choose.', 'info'); }
+    menu.innerHTML = `<p class="sl-mh">Print on</p>${others.map(p => `<button type="button" role="menuitem" class="sl-mi" data-printer="${esc(p.id)}">${ic('printer')}${esc(p.name || p.id)}<span class="sl-dim">${esc(stateNote(p))}</span></button>`).join('')}
+      <button type="button" role="menuitem" class="sl-mi" id="sl-m-back">Back</button>`;
+    for (const b of qa('[data-printer]', menu)) on(b, 'click', () => {
+      menu.remove();
+      if (window.Workshop && Workshop.selectPrinter) Workshop.selectPrinter(b.dataset.printer, null, true);
+      printPlate();
+    });
+    on(q('#sl-m-back', menu), 'click', () => { menu.remove(); moreMenu(q('#sl-more')); });
+    const first = q('[data-printer]', menu);
+    if (first) first.focus();
   }
 
   function moreMenu(anchor) {
@@ -211,7 +221,7 @@
       <button type="button" role="menuitem" class="sl-mi" id="sl-m-files">${ic('folder')}Show it in Files</button>`;
     q('#sl-go').append(menu);
     on(q('#sl-m-project'), 'click', () => { menu.remove(); saveProject3mf(); });
-    on(q('#sl-m-other'), 'click', () => { menu.remove(); printOnAnother(anchor); });
+    on(q('#sl-m-other'), 'click', () => listOtherPrinters(menu));
     on(q('#sl-m-queue'), 'click', async () => { menu.remove(); const res = await postJSON(api('/api/queue/add'), { filename: r.name }); say(res.ok ? 'Added to the queue.' : (res.body.error || 'It could not be queued'), res.ok ? 'ok' : 'warn'); });
     on(q('#sl-m-files'), 'click', () => { menu.remove(); if (window.Rail) Rail.goDest('files'); });
     const away = e => { if (!menu.contains(e.target) && e.target !== anchor) { menu.remove(); document.removeEventListener('pointerdown', away, true); } };
