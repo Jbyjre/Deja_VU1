@@ -200,6 +200,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.20.70 (12 December 2026): Deja Vu1 in Spanish, German, French and Simplified Chinese, and a Printer...
+
+- Deja Vu1 in Spanish, German, French and Simplified Chinese, and a Printer tool list that fits every language
+
 ## 0.20.69 (11 December 2026): Set up the colour checker in seven short steps, see its reading across the...
 
 - Set up the colour checker in seven short steps, see its reading across the app, and send a file to your phone with a QR code (#159)
