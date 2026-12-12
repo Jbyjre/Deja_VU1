@@ -10,6 +10,13 @@ the app's version history (Settings → Version & updates, from
 From 0.9.0 on, every merge to `main` publishes a release: a merge that does not
 raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`).
 
+**12 December 2026, typing in the Slicer's head heights survives a refresh, the demo speed is remembered on screen, and five more texts in every language.** Three changes.
+
+- **A layer height you are typing for one head stays put.** In the Slicer's Heads block, the block was drawn again when the slicing engine answered or when you moved to the next head, so a height half typed (such as "0.") vanished and the cursor left the field. The block now waits until you leave the field, then updates and keeps the cursor where you moved it.
+- **The demo speed shows what the practice printer runs at.** After a reload or a change of printer, Settings showed Real time while the practice printer kept running at 60x or 300x. The buttons now ask the server.
+- **Translated pages: the head on the toolhead, the Needs you count, the print's cost line and the practice farm.** The Printer page's picked-up head now reads "T1 on the toolhead" and is translated, as are its temperature row, the Overview's "All 5", and the running print's cost line. Practice printers' "with half mid-print" is "Already printing" with a choice of 0% to 100%.
+
+Checked with a new browser check of every screen at 1366 and 390 px (`tools/settings-check.js`: every saved setting read back after a reload, typing kept while the screen refreshes; 0 findings at 390 px after the fixes), the button sweep at 390 px and `tests/test_flow_settings.py`. Not checked: fields inside windows a button opens, a real printer, and a native speaker's reading of the new texts.
 **12 December 2026, print more colours than the U1 has heads.** Two ways, both in Files under the colours panel of a project with more than four colours.
 
 - **Split into jobs.** Whole objects are grouped into the fewest jobs of up to four colours each, and Files saves one copy per job with the other objects switched off and the job's colours on the heads. Each job says which objects it prints and in how many colours.
