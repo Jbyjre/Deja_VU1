@@ -174,6 +174,16 @@
   }
 
   function renderHeads() {
+    // A head's height being typed is never drawn over: a half-typed "0." reads as empty and would be lost, so the block
+    // waits until the focus leaves that field, then draws and puts the focus back where it went.
+    const box0 = q('#sl-blk-heads'), typingIn = document.activeElement;
+    if (box0 && typingIn && box0.contains(typingIn) && typingIn.dataset.hh !== undefined) {
+      if (!box0.dataset.waiting) {
+        box0.dataset.waiting = '1';
+        typingIn.addEventListener('focusout', () => setTimeout(() => { delete box0.dataset.waiting; renderHeads(); }, 0), { once: true });
+      }
+      return;
+    }
     const uses = [0, 0, 0, 0];
     for (const o of state.model.onPlate()) uses[o.tool]++;
     const rows = state.heads.map(h => {
@@ -187,17 +197,27 @@
         <span class="sl-uses" title="Objects on this plate printed by T${h.i}">${uses[h.i] ? '×' + uses[h.i] : ''}</span></div>`;
     }).join('');
     const note = headNote(), differs = printerDiff();
-    q('#sl-blk-heads').innerHTML = `
+    // The block is drawn again when the engine answers or another head changes: a height still being typed, and the
+    // focus on it, survive that instead of jumping back to the stored value.
+    const box = q('#sl-blk-heads');
+    const typing = qa('[data-hh]', box).filter(i => i.value !== i.defaultValue).map(i => [i.dataset.hh, i.value]);
+    const a = box.contains(document.activeElement) ? document.activeElement : null;
+    const held = !a ? '' : a.dataset.hh !== undefined ? `[data-hh="${a.dataset.hh}"]` : a.dataset.pick !== undefined ? `[data-pick="${a.dataset.pick}"]` : a.id ? `#${a.id}` : '';
+    box.innerHTML = `
       <div class="sl-bh"><span class="sl-bt">Heads</span><span class="sl-bs">nozzle mm · layer mm</span><button type="button" class="sl-btn sl-quiet" id="sl-sync" aria-label="Read the spools from the printer again" data-tip="Read the spools again">${ic('refresh')}Sync</button></div>
       ${rows}
       ${note ? `<p class="sl-hint">${esc(note)}</p>` : ''}
       ${differs.length ? `<p class="sl-hint sl-warn">${esc(differs.slice(0, 2).join('. '))}${differs.length > 2 ? `. ${differs.length - 2} more differ` : ''}. Sync reads the printer.</p>` : ''}
       ${w.error ? `<p class="sl-hint sl-bad" role="alert">${esc(w.error)}</p>` : ''}`;
+    for (const [i, v] of typing) { const input = q(`[data-hh="${i}"]`, box); if (input) input.value = v; }
+    if (held) { const again = q(held, box); if (again) again.focus({ preventScroll: true }); }
     for (const input of qa('[data-hh]', q('#sl-blk-heads'))) on(input, 'change', () => {
       const i = Number(input.dataset.hh), v = parseFloat(input.value);
+      input.defaultValue = input.value;       // stored now: the redraw shows the stored height, not the words typed
       state.headHeights[i] = Number.isFinite(v) && v > 0 ? v : 0;
       state.layerMode = state.headHeights.some(x => x && Math.abs(x - baseHeight()) > 1e-6) ? 'per_tool' : 'shared';
-      renderHeads(); scheduleProfile();
+      // Drawn after Tab has moved the focus on, so the redraw puts it on the next head's field instead of losing it.
+      setTimeout(renderHeads, 0); scheduleProfile();
     });
     for (const b of qa('[data-pick]', q('#sl-blk-heads'))) on(b, 'click', e => { e.stopPropagation(); if (SL.filament) SL.filament.open(Number(b.dataset.pick), b); });
     for (const row of qa('.sl-hrow', q('#sl-blk-heads'))) on(row, 'click', e => {

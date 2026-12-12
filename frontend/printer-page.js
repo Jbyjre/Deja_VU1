@@ -383,7 +383,7 @@ window.PrinterPage = (() => {
     if (!body) return;
     if (!s || !s.toolheads) { paint(body, '<p class="log-empty">No readings yet.</p>'); return; }
     const rows = Object.entries(s.toolheads).map(([th, t]) =>
-      tempRow(`${th}${th === s.active_toolhead ? ' · on the toolhead' : ''}`, t.temperature, t.target_temperature, t.filament_color_hex));
+      tempRow(th === s.active_toolhead ? I18n.t('{head} · on the toolhead', { head: th }) : th, t.temperature, t.target_temperature, t.filament_color_hex));
     rows.push(tempRow('Bed', s.bed_temperature, s.bed_target));
     if (s.chamber_temperature != null) rows.push(tempRow('Chamber', s.chamber_temperature, null));
     paint(body, `<ul class="ot-list">${rows.join('')}</ul>`);
@@ -534,7 +534,7 @@ window.PrinterPage = (() => {
     const sig = heads.join() + active + (busy(s) ? 'b' : '');
     if (pick.dataset.sig !== sig) {
       pick.dataset.sig = sig;
-      pick.innerHTML = heads.map(th => `<button type="button" class="pchip${th === active ? ' is-on' : ''}" data-pick="${esc(th)}" ${th === active || busy(s) ? 'disabled' : ''}>${th === active ? `${esc(th)} on` : `Pick up ${esc(th)}`}</button>`).join('');
+      pick.innerHTML = heads.map(th => `<button type="button" class="pchip${th === active ? ' is-on' : ''}" data-pick="${esc(th)}" ${th === active || busy(s) ? 'disabled' : ''}>${th === active ? esc(I18n.t('{head} on the toolhead', { head: th })) : `Pick up ${esc(th)}`}</button>`).join('');
       pick.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => {
         if (!confirm(`Change to ${b.dataset.pick}? The printer parks the current head and picks up ${b.dataset.pick}.`)) return;
         runCommand(b, '/api/printer/control/tool', { toolhead: b.dataset.pick },
