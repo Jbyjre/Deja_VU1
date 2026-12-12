@@ -118,10 +118,13 @@
         // Two slots side by side ("Move {3} {4}{5}", "paired: {2}{3}.") have no word between them to tell where one
         // ends. When the translation chooses words for one of them ({4|plus=plus|minus=moins}) and has no default, that
         // slot is read as one of its English pieces, so the other slot keeps the rest.
+        // Space belongs to the piece it came with: a listed slot takes the space before it only when it follows another slot
+        // (" and more" after a name), and the space after it only when another slot does not follow ("{1}{2}" with {2} = " · best run").
         const choice = theirs.get(name);
-        const listed = choice && choice.other === undefined && choice.map.size && (afterSlot || /^\{/.test(english.slice(at + m.length)));
+        const nextIsSlot = /^\{/.test(english.slice(at + m.length));
+        const listed = choice && choice.other === undefined && choice.map.size && (afterSlot || nextIsSlot);
         names.push({ name });
-        groups.push(listed ? '(\\s*(?:' + [...choice.map.keys()].sort((a, b) => b.length - a.length).map(escapeRe).join('|') + ')\\s*)'
+        groups.push(listed ? '(' + (afterSlot ? '\\s*' : '') + '(?:' + [...choice.map.keys()].sort((a, b) => b.length - a.length).map(escapeRe).join('|') + ')' + (nextIsSlot ? '' : '\\s*') + ')'
           : ending ? '([^\\W\\d_]*|[\\s\\S]+?)' : afterSlot ? '([\\s\\S]*?)' : '([\\s\\S]+?)');
       }
       last = at + m.length;
