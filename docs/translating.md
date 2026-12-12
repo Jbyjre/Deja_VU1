@@ -338,7 +338,17 @@ translation rounds above could not run were run together on the merged code.
 
 Still English in a translated page, on purpose or not yet fixed: the jog buttons' spoken labels
 ("Move Y plus, away from the bed") in German, Spanish and Chinese, and the two short pieces the code adds to a
-finished sentence ("since 10:32", " · best run of 5"). Not checked: a native speaker's reading in any of the
+finished sentence ("since 10:32", " · best run of 5").
+
+Found on 12 December by listing the on-screen texts that stay English (`node tools/i18n-check.js --show 600`,
+demo data) and not yet fixed: the sentences of the Head care, Calibrate and Bed mesh sheets come from
+`backend/head_wear.py`, `calibrate_view.py`, `calibrate_jobs.py` and `mesh_history.py`, which the scan does not
+read yet, so they are English in every language (about 120 sentences); state words that the printer or the demo
+sends ("docked", "active", "empty", "mid-print", "T0 on"), the heating line's neighbours "Paused · 72%" and "All 5",
+and clock times such as "4:34 AM" keep the English 12-hour form; the version history's release notes are English
+by design. At 390 px the twin sheet's rows overlap each other with demo data in English as well; in the four
+languages the audit also reports the twin's pick buttons (T0 to T3, Bed, Chamber) cut by the sheet
+(`printer / sheet twin@390`, `node tools/text-audit.js --lang es --widths 390 --only printer --plain`). Not checked: a native speaker's reading in any of the
 four, a phone, a real printer, Chinese on Windows.
 
 **22 November 2026**, before a real language existed: the pseudo language and a two-text German

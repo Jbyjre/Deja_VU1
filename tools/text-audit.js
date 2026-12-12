@@ -310,7 +310,8 @@ function inspectPage() {
   }
   // the Printer screen's tool list scrolls sideways instead of cutting a label, so the checks above let a long name pass
   const toolList = document.getElementById('cp-dock');
-  if (toolList && toolList.offsetParent && toolList.scrollWidth > toolList.clientWidth + 1) add('clipped', toolList, `tool list ${toolList.clientWidth}px wide, labels need ${toolList.scrollWidth}px`, '');
+  // (on a phone it is a row that is meant to slide sideways)
+  if (toolList && toolList.offsetParent && getComputedStyle(toolList).flexDirection === 'column' && toolList.scrollWidth > toolList.clientWidth + 1) add('clipped', toolList, `tool list ${toolList.clientWidth}px wide, labels need ${toolList.scrollWidth}px`, '');
   if (document.documentElement.scrollWidth > vw + 1) add('sideways', document.documentElement, `page is ${document.documentElement.scrollWidth}px wide in a ${vw}px window`, '');
   return { issues, counts, texts: leaves.length };
 }
