@@ -21,7 +21,6 @@ Checked with `tests/test_colour_split.py` (28 tests, including a slice through a
 
 Checked: the three files put back together equal the old file byte for byte, apart from one shared object through which the parts read and write the twin's own values. A test page drew the twin in Chromium through 23 views (case modes, the layer slider, the drawing, the bed mesh, a drag, a head change) with the old code and the new: every picture, tag, drawing, pick and reading matched exactly, and the twin's own measure of a frame's cost stayed the same within noise in software graphics (74 to 81 ms before, 79 to 80 ms after). Nothing ran on a real printer for this change, since it changes no behaviour.
 
-
 **12 December 2026, only this computer picks the program that slices, and the security scan's 97 low findings are read.** Two changes.
 
 - **A phone can no longer point the slicer at a different program.** With "any device on my network", any device that could open the dashboard could set the slicer program's path to a file on the computer whose name contained "orca", and the next slice ran it. Choosing a different program now works on the computer that runs Deja Vu1 only, and another device is told so in words. Sending the path that is already set still works, so a settings form saved from a phone is not refused.
