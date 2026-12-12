@@ -50,12 +50,14 @@
 'use strict';
 
 const Twin3D = (() => {
-  /* The rest of this closure lives in twin3d-part1.js (loaded before this file). */
-  const { BED, BG_FS, BODY, DOCK, ENVELOPE, FS, GANTRY_DY, GB_FS, HEAD, HUB, ID_FS, INK_FS, MAT, NO_LAMP, PLATE,
+  /* The rest of this closure lives in twin3d-part1.js (shapes, materials, maths). create() builds each twin; two of its
+   * areas live in twin3d-part2.js (the print on the plate and the live scene) and twin3d-part3.js (the readings on
+   * the machine, the engineering drawing and picking), all three loaded before this file. */
+  const { BED, BG_FS, BODY, DOCK, ENVELOPE, FS, GB_FS, HEAD, HUB, ID_FS, INK_FS, MAT, NO_LAMP, PLATE,
     POST_VS, RAIL_Z, SHADOW_FS, SHADOW_VS, TIP, VIEWS, VS, activeSpeed, advance, annulus, beltRun, box, buildTrack,
     canvasOf, carriageArt, circle, extrudingAt, feedEvent, feedLength, feedSpeed, feederArt, flowAlpha, geo,
     headArt, labelArt, lampOf, lathe, lin, logoArt, lookAt, mul, nearest, newFollow, norm, ortho, panel,
-    perspective, plateArt, portsArt, posAt, prism, quadV, rrect, screenArt, sideArt, slab, spoolTurn, srgb,
+    perspective, plateArt, portsArt, posAt, quadV, rrect, sideArt, slab, spoolTurn,
     syncFrom, timeAtByte, tri, tube } = Twin3DPart1;
 
 function create(host, { onPick } = {}) {
@@ -179,7 +181,7 @@ function create(host, { onPick } = {}) {
     // print on the plate (and, faintly, what is still to come); name tags.
     let caseMode = 'closed', showPrint = true, showRest = true, showTags = true;
     let print = null, printMeshes = [], pickNames = [];
-    let partsMeshes = [], partsKey = '', loopMeshes = {}, loopKey = '', screenKey = '', shadowKey = '', labels = [], viewName = 'iso';
+    let partsMeshes = [], partsKey = '', loopMeshes = {}, screenKey = '', shadowKey = '', labels = [], viewName = 'iso';
     let viewChanged = () => {};
 
     // How many of the canvas's pixels are drawn, 1 at full size. A run of frames (the head moving, a drag, a turn) steps down only
@@ -260,331 +262,32 @@ function create(host, { onPick } = {}) {
       return [(o[0] / o[3] * 0.5 + 0.5) * W, (1 - (o[1] / o[3] * 0.5 + 0.5)) * H, o[3]];
     };
 
-    /* ---- the print: its own G-code's outside walls, supports and prime tower, per toolhead ----
-     * From /api/print/preview (backend/print_preview.py): each path is
-     * [layer, object, x0, y0, then steps] in hundredths of a millimetre.
-     * Walls become upright ribbons one layer tall; top surfaces lie flat.
-     * One mesh per toolhead and object, so each takes its head's colour
-     * and a skipped object can be greyed out. */
-    function setPrint(data) {
-      printMeshes.forEach(m => free(m.mesh)); printMeshes = []; print = null; follow.track = null; follow.on = false;
-      layerView = null; layerLive = 0;
-      if (!data || !data.tools || !Array.isArray(data.layers) || !data.layers.length) { queue(); return; }
-      const L = data.layers, k = data.unit_mm || 0.01, groups = new Map();
-      const group = (tool, obj) => { const key = `${tool}|${obj}`; if (!groups.has(key)) groups.set(key, { tool, obj, g: geo() }); return groups.get(key).g; };
-      let hMin = Infinity, x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-      const grow = (x, y) => { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; };
-      // The nozzle's way along the drawn paths, finer than the timeline's keyframes:
-      // [seconds, x, y, z] per point, merged with the track below.
-      const along = [];
-      const timesOf = (list, i) => (Array.isArray(list) && Array.isArray(list[i]) ? list[i] : null);
-      for (const [tool, sets] of Object.entries(data.tools)) {
-        // Walls, supports and the prime tower all stand up from the plate as ribbons one layer tall.
-        const ribbons = key => (sets[key] || []).forEach((path, pi) => {
-          const layer = L[path[0]]; if (!layer) return;
-          const z1 = layer.z, z0 = z1 - (layer.h || 0.2), g = group(tool, path[1]), tt = timesOf(sets[`${key}_t`], pi);
-          hMin = Math.min(hMin, layer.h || 0.2);
-          let x = path[2] * k, y = path[3] * k, t = tt ? tt[0] / 1000 : 0, on = tt ? 1 : 0;
-          grow(x, y);
-          if (tt) along.push(t, x, y, z1);
-          for (let i = 4, j = 1; i + 1 < path.length; i += 2, j++) {
-            const nx = x + path[i] * k, ny = y + path[i + 1] * k, dx = nx - x, dy = ny - y, l = Math.hypot(dx, dy);
-            const nt = tt ? t + (tt[j] || 0) / 1000 : 0;
-            grow(nx, ny);
-            if (l > 1e-4) { const n = [dy / l, -dx / l, 0], a = [t, on], b = [nt, on]; quadV(g, [[x, y, z0], n, a], [[nx, ny, z0], n, b], [[nx, ny, z1], n, b], [[x, y, z1], n, a]); }
-            if (tt) along.push(nt, nx, ny, z1);
-            x = nx; y = ny; t = nt;
-          }
-        });
-        ribbons('walls'); ribbons('support'); ribbons('tower');
-        (sets.fill || []).forEach((path, pi) => {
-          const layer = L[path[0]]; if (!layer) return;
-          const z = layer.z, g = group(tool, path[1]), up = [0, 0, 1], w = 0.24, tt = timesOf(sets.fill_t, pi);
-          let x = path[2] * k, y = path[3] * k, t = tt ? tt[0] / 1000 : 0, on = tt ? 1 : 0;
-          if (tt) along.push(t, x, y, z);
-          for (let i = 4, j = 1; i + 1 < path.length; i += 2, j++) {
-            const nx = x + path[i] * k, ny = y + path[i + 1] * k, dx = nx - x, dy = ny - y, l = Math.hypot(dx, dy);
-            const nt = tt ? t + (tt[j] || 0) / 1000 : 0;
-            if (l > 1e-4) { const ox = -dy / l * w, oy = dx / l * w, a = [t, on], b = [nt, on]; quadV(g, [[x - ox, y - oy, z], up, a], [[nx - ox, ny - oy, z], up, b], [[nx + ox, ny + oy, z], up, b], [[x + ox, y + oy, z], up, a]); }
-            if (tt) along.push(nt, nx, ny, z);
-            x = nx; y = ny; t = nt;
-          }
-        });
-      }
-      groups.forEach(({ tool, obj, g }) => { if (g.v.length) printMeshes.push({ tool, obj, mesh: upload(g) }); });
-      print = { file: data.file, layers: L, objects: data.objects || [], colours: data.file_colours || [], bands: data.colour || null, layerH: isFinite(hMin) ? hMin : 0.2, top: L[L.length - 1].z,
-        centre: isFinite(x0) ? [(x0 + x1) / 2, (y0 + y1) / 2] : [135, 135], size: isFinite(x0) ? Math.max(x1 - x0, y1 - y0, L[L.length - 1].z) : 60 };
-      follow.track = buildTrack(data.timeline, along, k);
-      follow.started = false;
-      queue();
-    }
+    const queue = () => { if (!queued) { queued = true; requestAnimationFrame(render); } };
+    // What the parts in twin3d-part2.js and twin3d-part3.js use of this function: what was set up above, handed over once,
+    // and this function's own changing values as accessors, so a part reads and writes the very same variable.
+    const shared = {
+      allItems, canvas, drawItem, dyn, free, fx, gbDepth, gbFb, gbTex, gl, inkSvg, matrices, P, project, queue,
+      reducedMotion, resize, screenCanvas, sizeTargets, tags, tex, texture, upload, withCase,
+      get anchors() { return anchors; }, set anchors(v) { anchors = v; },
+      get audio() { return audio; }, set audio(v) { audio = v; }, get H() { return H; },
+      get headCare() { return headCare; }, get labels() { return labels; }, set labels(v) { labels = v; },
+      get layerLive() { return layerLive; }, set layerLive(v) { layerLive = v; },
+      get layerView() { return layerView; }, set layerView(v) { layerView = v; },
+      get loopMeshes() { return loopMeshes; }, get partsKey() { return partsKey; }, set partsKey(v) { partsKey = v; },
+      get partsMeshes() { return partsMeshes; }, set partsMeshes(v) { partsMeshes = v; },
+      get pickNames() { return pickNames; }, set pickNames(v) { pickNames = v; }, get pos() { return pos; },
+      get posKind() { return posKind; }, get print() { return print; }, set print(v) { print = v; },
+      get printMeshes() { return printMeshes; }, set printMeshes(v) { printMeshes = v; },
+      get screenKey() { return screenKey; }, set screenKey(v) { screenKey = v; }, get selected() { return selected; },
+      get showCase() { return showCase; }, get showPrint() { return showPrint; }, get showRest() { return showRest; },
+      get showTags() { return showTags; }, get soundOn() { return soundOn; }, set soundOn(v) { soundOn = v; },
+      get state() { return state; }, get style() { return style; }, get viewName() { return viewName; },
+      get W() { return W; }
+    };
 
-    const follow = newFollow();
-    const following = () => follow.on && !!follow.track && !!print;
-
-    /* ---- what moves: everything that depends on the printer's state ---- */
-    // A short click for a head docking or leaving its dock (synthesised; off until switched on in Show).
-    function click(kind) {
-      if (!soundOn) return;
-      try {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        audio = audio || new AC();
-        if (audio.state === 'suspended') audio.resume();
-        const t0 = audio.currentTime, attach = kind === 'attach', len = Math.floor(audio.sampleRate * 0.012);
-        const tick = audio.createBufferSource(), buf = audio.createBuffer(1, len, audio.sampleRate), data = buf.getChannelData(0);
-        for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
-        tick.buffer = buf;
-        const hp = audio.createBiquadFilter(), gain = audio.createGain();
-        hp.type = 'highpass'; hp.frequency.value = attach ? 2200 : 1500; gain.gain.value = attach ? 0.5 : 0.3;
-        tick.connect(hp); hp.connect(gain); gain.connect(audio.destination); tick.start(t0);
-        const osc = audio.createOscillator(), og = audio.createGain();
-        osc.type = 'sine'; osc.frequency.setValueAtTime(attach ? 170 : 130, t0); osc.frequency.exponentialRampToValueAtTime(60, t0 + 0.09);
-        og.gain.setValueAtTime(attach ? 0.45 : 0.25, t0); og.gain.exponentialRampToValueAtTime(0.001, t0 + 0.11);
-        osc.connect(og); og.connect(audio.destination); osc.start(t0); osc.stop(t0 + 0.12);
-        if (attach) {   // the gate closing on the coupling: a second, lighter tick
-          const t2 = audio.createBufferSource(); t2.buffer = buf;
-          const g2 = audio.createGain(); g2.gain.value = 0.25; t2.connect(hp); hp.connect(g2); g2.connect(audio.destination); t2.start(t0 + 0.07);
-        }
-      } catch (e) { soundOn = false; }
-    }
-
-    /* Moves the filament, the spools and the docking heads on by the time since the last frame. */
-    function stepFx(st, active, extruding, now) {
-      const dt = fx.t ? Math.min(0.1, Math.max(0, (now - fx.t) / 1000)) : 0;
-      fx.t = now; fx.dt = dt;
-      const still = reducedMotion();
-      const names = Object.keys(st.toolheads || {});
-      let busy = false;
-      names.forEach((name, i) => {
-        const head = st.toolheads[name];
-        const sensor = ((st.tuning && st.tuning.runout) || []).find(r => r.id === `e${i}_filament`);
-        const det = sensor && typeof sensor.detected === 'boolean' ? sensor.detected : (typeof head.filament_loaded === 'boolean' ? head.filament_loaded : null);
-        const event = feedEvent(fx.det[name], det);
-        if (det !== null) fx.det[name] = det;
-        if (event) fx.feed[name] = { mode: event, t0: now };
-        let v = 0;
-        const feed = fx.feed[name];
-        if (feed) {
-          const age = (now - feed.t0) / 1000;
-          if (age > feedLength(feed.mode)) delete fx.feed[name]; else v = feedSpeed(feed.mode, age);
-        }
-        if (!v && name === active) v = activeSpeed(st, extruding);
-        fx.v[name] = v;
-        if (!still) {
-          fx.phase[name] = (fx.phase[name] || 0) + v * dt;
-          fx.spin[name] = (fx.spin[name] || 0) + spoolTurn(v, dt);
-        }
-        if (Math.abs(v) > 0.01 && !still) busy = true;
-      });
-      // A feed starts at speed zero and builds up, so it keeps the picture moving from its first moment.
-      // A head that reports a fault pulses its LED, so the picture keeps moving while one does.
-      fx.pulse = !still && names.some(n => st.toolheads[n].status === 'error') ? 0.5 + 0.5 * Math.sin(now / 230) : 1;
-      fx.busy = busy || (!still && (Object.keys(fx.feed).length > 0 || fx.pulse !== 1));
-    }
-    // Where a head is drawn: in its dock, on the carriage, or sliding between them while the carriage is at the dock.
-    function placeOf(name, i, on, x, y) {
-      const dock = [DOCK.xs[i % 4], DOCK.y];
-      let p = fx.place[name];
-      if (!p) p = fx.place[name] = { t: on ? 1 : 0, moving: false };
-      const target = on ? 1 : 0;
-      if (p.t !== target) {
-        // The carriage is at the dock when a head is picked up or put down: only then does it slide. Anywhere else
-        // (the reading came late, a page just opened) it changes place at once rather than fly across the bed.
-        const near = Math.hypot(x - dock[0], y - dock[1]) < 70;
-        if (!near || !fx.dt || reducedMotion()) { p.t = target; p.moving = false; }
-        else { p.t += Math.sign(target - p.t) * Math.min(Math.abs(target - p.t), fx.dt / 0.35); p.moving = true; fx.busy = true; }
-        if (p.t === target && p.moving) { p.moving = false; click(on ? 'attach' : 'detach'); }
-      }
-      const e = p.t * p.t * (3 - 2 * p.t);
-      return { x: dock[0] + (x - dock[0]) * e, y: dock[1] + (y - dock[1]) * e, z: DOCK.tip + (TIP - DOCK.tip) * e + Math.sin(Math.PI * p.t) * 10 };
-    }
-
-    function liveScene() {
-      const st = state || {}, synced = following(), [x, y, z] = synced ? follow.pos : pos, bedTop = TIP - Math.max(0, Math.min(BED, z));
-      const heads = Object.entries(st.toolheads || {});
-      const active = st.toolheads && st.toolheads[st.active_toolhead] ? st.active_toolhead : null;
-      const printing = ['printing', 'paused'].includes(st.state);
-      const items = [];
-      const add = (mesh, mat, o = {}) => items.push({ mesh, mat, t: o.t || [0, 0, 0], s: o.s || [1, 1, 1], id: o.id || 0, tex: o.tex, sel: o.sel || 0, glow: o.glow, colour: o.colour, kind: o.kind, shell: o.shell, lining: o.lining, loop: o.loop, alpha: o.alpha, clip: o.clip, play: o.play, layerH: o.layerH, printed: o.printed, rest: o.rest, body: o.body, tool: o.tool, rot: o.rot, flow: o.flow, lamp: o.lamp, axisY: o.axisY });
-      // Bed: plate, its label strip, heater, carrier.
-      const bedId = 2, bedSel = selected === 'bed' ? 1 : 0, heat = st.bed && st.bed.target > 0 ? Math.min(1, (st.bed.temp || 0) / 110) : 0;
-      add(dyn.carrier.mesh, MAT.rail, { t: [0, 0, bedTop], id: bedId, sel: bedSel });
-      add(dyn.heater.mesh, MAT.alu, { t: [0, 0, bedTop], id: bedId, sel: bedSel, colour: heat > 0.3 ? lin(.85, .6, .45) : null });
-      add(dyn.plate.mesh, MAT.pei, { t: [0, 0, bedTop], id: bedId, sel: bedSel });
-      add(dyn.label.mesh, MAT.decal, { t: [0, 0, bedTop], id: bedId, tex: tex.label, sel: bedSel });
-      add(dyn.plateArt.mesh, MAT.decal, { t: [0, 0, bedTop], id: bedId, tex: tex.plate, sel: bedSel });
-      // Gantry: the X rods, its two Y carriages, the carriage, all just in
-      // front of the head they carry (the nozzle itself is at x, y). In the
-      // Print view the rods and carriage turn to glass, like the head's body.
-      const gy = y + GANTRY_DY;
-      add(dyn.xbeam.mesh, MAT.carbon, { t: [0, gy, 0], body: true });
-      add(dyn.ycar.mesh, MAT.rail, { t: [0, gy, 0] });
-      // The belts run as the head moves: A is x + y and B is x - y (CoreXY). Stylised teeth, exact displacement.
-      const run = beltRun(x, y);
-      add(dyn.xbeltLo.mesh, MAT.belt, { t: [0, gy, 0], body: true, kind: 'belt', flow: run.a });
-      add(dyn.xbeltHi.mesh, MAT.belt, { t: [0, gy, 0], body: true, kind: 'belt', flow: run.b });
-      [[-56, run.a], [326, run.b]].forEach(([bx, r]) => [[-8.6, RAIL_Z + 3, r], [8.6, RAIL_Z + 9, -r]].forEach(([dx, bz, phase]) =>
-        add(dyn.sbelt.mesh, MAT.belt, { t: [bx + dx, 0, bz], kind: 'belt', flow: phase, axisY: true })));
-      add(dyn.carriage.mesh, MAT.body, { t: [x, gy, 0], body: true });
-      add(dyn.carriageFace.mesh, MAT.decal, { t: [x, gy, 0], tex: tex.carriage, body: true });
-      // The parts, grown to the current height.
-      const plate = st.objects && Array.isArray(st.objects.list) ? st.objects : null;
-      const finished = st.state === 'complete';
-      const real = print && print.file === st.current_file && (printing || finished);
-      const key = plate && printing && !real ? JSON.stringify(plate.list.map(o => o.polygon)) : '';
-      if (key !== partsKey) {
-        partsMeshes.forEach(p => free(p.mesh)); partsMeshes = []; partsKey = key;
-        if (key) plate.list.forEach(o => { if (Array.isArray(o.polygon) && o.polygon.length >= 3) partsMeshes.push({ name: o.name, mesh: upload(prism(geo(), o.polygon)) }); });
-      }
-      const activeColour = active ? (srgb(st.toolheads[active].filament_color_hex) || lin(.6, .6, .62)) : lin(.6, .6, .62);
-      pickNames = [];
-      anchors = {};
-      if (plate) plate.list.forEach(o => {
-        if (!Array.isArray(o.polygon) || o.polygon.length < 3) return;
-        const cx = o.polygon.reduce((s, p) => s + p[0], 0) / o.polygon.length, cy = o.polygon.reduce((s, p) => s + p[1], 0) / o.polygon.length;
-        anchors[`obj:${o.name}`] = [cx, cy, bedTop + Math.max(2, Math.min(z, 40))];
-      });
-      if (real) {
-        // The real print: each head's walls in the colour loaded in it (the
-        // file's own colour if the head reports none), up to the layer being
-        // printed; the rest of the print faintly above, if asked for.
-        const L = print.layers, cur = st.layer && st.layer.current ? Math.min(L.length, st.layer.current) : 0;
-        const liveClip = finished ? print.top + 1 : synced ? Math.max(0.2, z) + 0.001 : cur ? L[cur - 1].z + 0.001 : Math.max(0.2, z) + 0.001;
-        // Layers laid so far, for the layer slider; and a layer the person chose to look at instead of following the printer.
-        layerLive = 0;
-        while (layerLive < L.length && L[layerLive].z <= liveClip) layerLive++;
-        const viewing = layerView !== null && L.length > 0;
-        const clipZ = viewing ? L[Math.min(L.length, layerView) - 1].z + 0.001 : liveClip;
-        const play = !viewing && synced && !finished ? follow.play : null;
-        // A U1 can print a file's T1 on another head (extruder_map); colour by the head that prints it.
-        const physical = tool => (st.extruder_map && st.extruder_map[tool]) || tool;
-        const excluded = new Set((plate && plate.excluded) || []);
-        pickNames = print.objects.slice();
-        if (showPrint) printMeshes.forEach(m => {
-          const head = st.toolheads && st.toolheads[physical(m.tool)], name = print.objects[m.obj];
-          const colour = (head && srgb(head.filament_color_hex)) || srgb(print.colours[+String(m.tool).slice(1)]) || lin(.6, .6, .62);
-          const skip = name && excluded.has(name);
-          const id = m.obj >= 0 ? 40 + m.obj : 0, sel = name && selected === `obj:${name}` ? 1 : 0;
-          add(m.mesh, { c: skip ? lin(.55, .55, .57) : colour, r: .5, m: 0, kind: 'print' }, { t: [0, 0, bedTop], id, sel, clip: [1, bedTop + clipZ], play, layerH: print.layerH, printed: true, tool: +String(physical(m.tool)).slice(1) || 0 });
-          if (showRest && !finished && !skip) add(m.mesh, { ...MAT.ghost, c: colour, a: .1 }, { t: [0, 0, bedTop], clip: [2, bedTop + clipZ], play, rest: true });
-        });
-      } else if (partsMeshes.length) {
-        // The file's layers aren't known (yet): the objects' outlines stand in, see-through so nobody mistakes
-        // them for the print itself.
-        pickNames = partsMeshes.map(p => p.name);
-        const excluded = new Set((plate && plate.excluded) || []), h = Math.max(0.6, Math.min(BED, z));
-        partsMeshes.forEach((p, i) => {
-          const skip = excluded.has(p.name);
-          if (showPrint) add(p.mesh, { c: skip ? lin(.6, .6, .62) : activeColour, r: .55, m: 0, a: .42, kind: 'layers' }, { t: [0, 0, bedTop], s: [1, 1, skip ? Math.min(h, 2) : h], id: 40 + i, sel: selected === `obj:${p.name}` ? 1 : 0 });
-        });
-      } else if (printing && showPrint) {
-        add(dyn.blob.mesh, { c: activeColour, r: .55, m: 0, a: .42, kind: 'layers' }, { t: [0, 0, bedTop], s: [1, 1, Math.max(0.6, Math.min(BED, z))] });
-      }
-      // Is plastic coming out? The printer's own word when the file isn't being followed (or has left its path),
-      // otherwise the file's: that is the path being drawn. A running print with no word either way counts as laying.
-      let extruding = false;
-      if (st.state === 'printing' && active) {
-        const fileSays = synced && !follow.off ? extrudingAt(follow.track, follow.play) : null;
-        const printerSays = st.sync && typeof st.sync.extruding === 'boolean' ? st.sync.extruding : null;
-        extruding = fileSays !== null ? fileSays : printerSays !== null ? printerSays : true;
-      }
-      const note = st.state === 'printing' ? 'printing' : st.state === 'paused' ? 'paused' : 'on carriage';
-      // Filament, spools and docking heads move on; the chamber light is the printer's own LED.
-      stepFx(st, active, extruding, performance.now());
-      const lamp = lampOf(st);
-      const printerSpeed = typeof st.extruder_velocity === 'number' ? st.extruder_velocity : 0;
-      // Heads: parked in their docks, the active one on the carriage.
-      labels = [];
-      heads.forEach(([name, d], i) => {
-        const on = name === active, id = 10 + i, sel = selected === `head:${name}` ? 1 : 0;
-        const pl = placeOf(name, i, on, x, y), hx = pl.x, hy = pl.y, tipZ = pl.z;
-        const fault = d.status === 'error', colour = srgb(d.filament_color_hex) || lin(.6, .6, .62);
-        const hot = (d.temperature || 0) > 60;
-        const t = [hx, hy, tipZ], body = on;   // the working head's body turns to glass in the Print view
-        add(dyn.head.mesh, fault ? { ...MAT.head, c: lin(.42, .06, .05) } : MAT.head, { t, id, sel, body });
-        add(dyn.headFace.mesh, MAT.decal, { t, id, sel, tex: tex.head, body });
-        add(dyn.headYellow.mesh, MAT.yellow, { t, id, sel, body });
-        add(dyn.headLed.mesh, { c: fault ? lin(1, .2, .15) : on ? lin(.35, .7, 1) : lin(.4, .95, .5), r: .3, m: 0 }, { t, id, glow: fault ? 0.3 + 0.7 * fx.pulse : 0.9, body });
-        add(dyn.nozzle.mesh, MAT.steel, { t, id });
-        add(dyn.block.mesh, { c: hot ? lin(.95, .45, .18) : lin(.16, .16, .17), r: .5, m: 0 }, { t, id, glow: hot ? Math.min(0.55, ((d.temperature || 0) - 60) / 300) : 0 });
-        if (on && extruding && !fault) {
-          // Plastic coming out of the nozzle: a bright bead at the tip, warmed from the filament's own colour.
-          const warm = colour.map((v, k) => Math.min(1, v * 0.85 + [0.25, 0.12, 0.03][k]));
-          add(dyn.bead.mesh, { c: warm, r: .3, m: 0 }, { t, glow: 1, rest: true });   // rest: left out of the engineering drawing
-          add(dyn.halo.mesh, { c: warm, r: .5, m: 0, a: .26 }, { t, glow: 0.9, rest: true });
-        }
-        // Tube loop: from the top of the head up and back down into the shelf at the back.
-        const lk = `${name}|${Math.round(hx)}|${Math.round(hy)}|${tipZ}|${d.filament_color_hex}`;
-        if (!loopMeshes[name] || loopMeshes[name].key !== lk) {
-          if (loopMeshes[name]) ['ptfe', 'cable', 'fil', 'flow', 'clips', 'stems'].forEach(k => free(loopMeshes[name][k]));
-          // As in Snapmaker's photos: a black sleeve straight up from the head,
-          // then a beige filament tube and a black cable side by side, held by
-          // clips, in a tall loop (wider at the top) that turns back over the
-          // body and drops through a sleeve into the shelf above its dock.
-          const z0 = tipZ + HEAD.h + 2, top = 724, ex = DOCK.xs[i % 4], ey = (BODY.y1 + BODY.yb) / 2 + 4, ez = BODY.z1, h = top - z0;
-          const path = [[hx, hy, z0], [hx, hy, z0 + 72], [hx * 0.85 + ex * 0.15, hy - 24, z0 + h * 0.7], [(hx + ex) / 2, (hy + ey) / 2 - 8, top],
-            [hx * 0.15 + ex * 0.85, ey + 34, ez + (top - ez) * 0.62], [ex, ey, ez + 86], [ex, ey, ez - 6]];
-          const route = dx => path.map(p => [p[0] + dx, p[1], p[2]]);
-          const clips = geo();
-          for (const p of [path[1], path[2], path[4], path[5]]) box(clips, p[0] - 7.5, p[1] - 4.5, p[2] - 4, p[0] + 7.5, p[1] + 4.5, p[2] + 4, 1.5);
-          const stems = geo();
-          tube(stems, [path[0], [hx, hy, z0 + 36], path[1]], 4.8, 12, 4);
-          tube(stems, [[ex, ey, ez + 86], [ex, ey, ez + 40], [ex, ey, ez - 6]], 4.8, 12, 4);
-          loopMeshes[name] = { key: lk, ptfe: upload(tube(geo(), route(-3.6), 3.1, 12, 8)), fil: upload(tube(geo(), route(-3.6), 0.9, 6, 8)), flow: upload(tube(geo(), route(-3.6), 2.3, 8, 6, true)), cable: upload(tube(geo(), route(3.6), 2.7, 10, 8)), clips: upload(clips), stems: upload(stems) };
-        }
-        const lm = loopMeshes[name];
-        // The loops count as part of the case in the drawing: they would
-        // otherwise run off the top of a sheet sized for the mechanism.
-        add(lm.cable, MAT.cable, { id, lining: true, loop: true });
-        add(lm.fil, { c: colour, r: .4, m: 0 }, { id, lining: true, loop: true });
-        // Filament on the move: bright dashes in this head's colour that run toward the nozzle while it feeds or
-        // prints, and back while it retracts or unloads, at the speed the printer reports.
-        const fk = flowAlpha(fx.v[name] || 0);
-        if (fk > 0) {
-          const run = -(fx.phase[name] || 0), flowMat = { c: colour, r: .3, m: 0, a: .96, kind: 'flow' };
-          add(lm.flow, flowMat, { id, lining: true, loop: true, rest: true, flow: run, alpha: fk, glow: .7 });
-          if (dyn[`sflow${i}`]) add(dyn[`sflow${i}`].mesh, flowMat, { id: 20 + i, shell: true, rest: true, flow: run, alpha: fk, glow: .7 });
-        }
-        // Plastic coming out of a nozzle that isn't printing is a purge: the printer's own extruder speed says so.
-        if (on && !fault && printerSpeed > 0.3 && st.state !== 'printing' && st.state !== 'paused') {
-          add(dyn.purge.mesh, { c: colour, r: .35, m: 0 }, { t, glow: .25, rest: true });
-        }
-        add(lm.ptfe, MAT.tube, { id, lining: true, loop: true });
-        add(lm.clips, MAT.cable, { id, lining: true, loop: true });
-        add(lm.stems, MAT.cable, { id, lining: true, loop: true });
-        const at = style === 'drawing' ? [hx, hy, tipZ + HEAD.h + 14] : [hx, hy, tipZ + HEAD.h + 24];
-        // The working head's tag says what it is doing, or how sure the dashboard is of where it is.
-        const say = !on ? '' : posKind === 'unknown' ? 'position unknown' : posKind === 'last' ? 'last known position' : posKind === 'homing' ? 'homing' : note;
-        const care = headCare[name] === 'overdue' ? 'care overdue' : headCare[name] === 'due_soon' ? 'care due soon' : '';
-        labels.push({ id: `head:${name}`, text: name, colour: d.filament_color_hex || '#999999', at, centre: [hx, hy, tipZ + HEAD.h / 2], on, fault, hot, temp: d.temperature, say, care });
-      });
-      // The bed and the chamber read on the machine itself, like the heads (the Printer screen is one room: its readings sit in it).
-      if (typeof st.bed_temperature === 'number') labels.push({ id: 'bed', text: 'Bed', colour: '', at: [BED / 2, 14, bedTop + 8], on: st.bed_target > 0, fault: false, hot: st.bed_temperature > 60, temp: st.bed_temperature, say: '', env: true });
-      if (typeof st.chamber_temperature === 'number') labels.push({ id: 'chamber', text: 'Chamber', colour: '', at: [BED + 26, BED * 0.5, bedTop + 110], on: false, fault: false, hot: false, temp: st.chamber_temperature, say: '', env: true });
-      labels.forEach(l => { anchors[l.id] = l.centre || l.at; });
-      if (lamp) items.forEach(it => { if (!it.lining && !it.shell && !it.rest) it.lamp = lamp.rgb; });
-      // Spools on the side hubs, in the loaded colours: T0, T1 left (spools 1 and 2), T2, T3 right (3 and 4),
-      // the first of each pair on the upper hub, as Snapmaker numbers them. The filament runs to the feeder.
-      heads.slice(0, 4).forEach(([name, d], i) => {
-        const left = i < 2, hub = i % 2 ? HUB.lower : HUB.upper, sx = left ? BODY.x0 - HUB.out : BODY.x1 + HUB.out;
-        const colour = srgb(d.filament_color_hex) || lin(.6, .6, .62), sel = selected === `spool:${name}` ? 1 : 0;
-        anchors[`spool:${name}`] = [sx, hub[0], hub[1]];
-        const turn = fx.spin[name] || 0;   // the spool turns as filament leaves it (or goes back on)
-        add(dyn.spoolCore.mesh, { c: colour, r: .5, m: 0, kind: 'spool' }, { t: [sx, hub[0], hub[1]], id: 20 + i, sel, colour: null, footOverride: [hub[0], hub[1]], rot: turn });
-        add(dyn.spoolFlange.mesh, MAT.kraft, { t: [sx, hub[0], hub[1]], id: 20 + i, sel, rot: turn });
-        add(dyn.spoolMarks.mesh, MAT.rim, { t: [sx, hub[0], hub[1]], id: 20 + i, sel, rot: turn });
-        add(dyn[`strand${i}`].mesh, { c: colour, r: .4, m: 0 }, { id: 20 + i, shell: true });
-      });
-      return { items, bedTop, active };
-    }
-
-    function screenUpdate() {
-      const st = state || {};
-      const key = JSON.stringify([st.state, st.progress, st.active_toolhead, st.printer_name, st.current_file, Object.values(st.toolheads || {}).map(d => [d.filament_color_hex, Math.round(d.temperature || 0)]), new Date().getMinutes()]);
-      if (key === screenKey) return;
-      screenKey = key; screenArt(screenCanvas, st); texture(screenCanvas, tex.screen);
-    }
+    /* ---- the print on the plate, the live scene and the touchscreen: twin3d-part2.js ---- */
+    const { click, follow, following, liveScene, screenUpdate, setPrint } = Twin3DPart2.install(shared);
+    shared.liveScene = liveScene;   // part 3 draws the live scene into the ids and the drawing
 
     /* ---- drawing it ---- */
     function setMat(u, mat, it) {
@@ -730,244 +433,9 @@ function create(host, { onPick } = {}) {
       if (drawHook) drawHook();
     }
 
-    // A temperature in the unit the person chose (formatTemp is the app's own; a bare degree sign where the twin runs on its own).
-    const tagTemp = t => (typeof t === 'number' && isFinite(t) ? `<b class="t3-t">${esc(typeof formatTemp === 'function' ? formatTemp(t) : Math.round(t) + '°')}</b>` : '');
-    function renderTags(M) {
-      const placed = [];
-      const list = labels.map(l => ({ ...l, p: project(M.VP, ...l.at) })).sort((a, b) => b.p[1] - a.p[1]);
-      list.forEach(l => {
-        const w = 26 + 7.2 * (l.text.length + (typeof l.temp === 'number' ? 5 : 0) + (l.say ? 3 + l.say.length : 0)), h = 28;
-        let y = l.p[1];
-        for (let tries = 0; tries < 6; tries++) {
-          const hit = placed.find(p => Math.abs(p.x - l.p[0]) < (p.w + w) / 2 && Math.abs(p.y - y) < h);
-          if (!hit) break;
-          y = hit.y - h - 2;
-        }
-        l.p = [l.p[0], y]; placed.push({ x: l.p[0], y, w });
-      });
-      // A tag is a button: the keyboard reaches it (Tab), Enter or Space opens the part's card. A tag with less than half of it inside the
-      // picture (the twin in a small sheet) is neither read out nor tabbed to: the keyboard would land on something nobody can see.
-      const off = l => {
-        const w = 26 + 7.2 * (l.text.length + (typeof l.temp === 'number' ? 5 : 0) + (l.say ? 3 + l.say.length : 0) + (l.care ? 3 + l.care.length : 0));
-        const across = Math.max(0, Math.min(l.p[0] + w / 2, W) - Math.max(l.p[0] - w / 2, 0)) / w;
-        const down = Math.max(0, Math.min(l.p[1], H) - Math.max(l.p[1] - 28, 0)) / 28;
-        return across * down < 0.5;
-      };
-      const html = !showTags ? '' : list.map(l => `<span class="t3-tag${l.on ? ' on' : ''}${l.fault ? ' fault' : ''}${l.care ? ' care' : ''}${selected === l.id ? ' sel' : ''}" data-id="${esc(l.id)}" role="button" ${off(l) ? 'tabindex="-1" aria-hidden="true"' : 'tabindex="0"'} aria-pressed="${selected === l.id}" style="left:${l.p[0].toFixed(1)}px;top:${l.p[1].toFixed(1)}px">${l.env ? '' : `<i style="background:${/^#[0-9a-f]{6}$/i.test(l.colour) ? l.colour : '#999'}"></i>`}<span class="t3-n">${esc(l.text)}</span>${tagTemp(l.temp)}${l.say ? '<em>' + esc(l.say) + '</em>' : ''}${l.care ? '<em class="t3-care">' + esc(l.care) + '</em>' : ''}</span>`).join('');
-      if (tags._drawn !== html) {      // what was drawn, not what the page shows now: a translated page shows other words
-        // Tags are redrawn as the picture turns; a keyboard focus on one must survive that.
-        const held = tags.contains(document.activeElement) && document.activeElement.dataset ? document.activeElement.dataset.id : '';
-        tags._drawn = html; tags.innerHTML = html;
-        if (held) { const again = [...tags.children].find(c => c.dataset.id === held); if (again) again.focus({ preventScroll: true }); }
-      }
-    }
+    /* ---- the readings on the machine, the engineering drawing and picking: twin3d-part3.js ---- */
+    const { pickAt, renderDrawing, renderTags } = Twin3DPart3.install(shared);
 
-    /* ---- the engineering drawing ---- */
-    function renderDrawing(M, items, live) {
-      tags.innerHTML = '';
-      tags._drawn = null;
-      sizeTargets(canvas.width, canvas.height);
-      // Pass 1: surface direction, part id and depth for every visible solid.
-      // The case, door and spools are left out unless "Show the case" is on,
-      // so the mechanism inside reads clearly.
-      gl.bindFramebuffer(gl.FRAMEBUFFER, gbFb); gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.clearColor(0.5, 0.5, 1, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
-      gl.useProgram(P.gbuf.p); gl.uniformMatrix4fv(P.gbuf.u.uVP, false, M.VP);
-      const ids = new Map(); let next = 1;
-      const idOf = it => {
-        if (it.printed) return 200 + Math.max(0, Math.min(3, it.tool || 0));
-        const k = it.id || `m${items.indexOf(it)}`; if (!ids.has(k)) ids.set(k, 1 + (next++ % 190)); return ids.get(k);
-      };
-      items.forEach(it => {
-        if (it.mat.kind === 'glass' || it.rest) return;
-        if (!showCase && (it.shell || it.lining || it.id >= 20 && it.id < 30)) return;
-        gl.uniform1f(P.gbuf.u.uId, idOf(it));
-        drawItem(P.gbuf, it);
-      });
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      // Pass 2: ink.
-      gl.viewport(0, 0, canvas.width, canvas.height); gl.disable(gl.DEPTH_TEST);
-      gl.useProgram(P.ink.p);
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, gbTex); gl.uniform1i(P.ink.u.uG, 0);
-      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, gbDepth); gl.uniform1i(P.ink.u.uD, 1);
-      const px = Math.max(1, canvas.width / W * 0.6);
-      gl.uniform2f(P.ink.u.uPx, px / canvas.width, px / canvas.height);
-      gl.uniform1f(P.ink.u.uDepthK, 1.0);
-      const heads = state.toolheads || {}, toolCol = [];
-      for (let t = 0; t < 4; t++) { const hc = srgb((heads[`T${t}`] || {}).filament_color_hex) || [0.6, 0.6, 0.62]; toolCol.push(...hc.map(c => Math.pow(c, 1 / 2.2))); }
-      gl.uniform3fv(P.ink.u.uToolCol, toolCol);
-      const headNo = n => Object.keys(state.toolheads || {}).indexOf(n);
-      const selKey = selected === 'bed' ? 2 : selected === 'chamber' ? 3 : selected.startsWith('head:') ? 10 + headNo(selected.slice(5)) : selected.startsWith('spool:') ? 20 + headNo(selected.slice(6)) : selected.startsWith('obj:') ? 40 + pickNames.indexOf(selected.slice(4)) : -1;
-      gl.uniform1f(P.ink.u.uSelId, ids.has(selKey) ? ids.get(selKey) : -1);
-      gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
-      drawSheet(M, live);
-    }
-
-    /* The sheet over the ink, as SVG so its text stays sharp: a zoned
-     * border, the build volume as a phantom line, the plate's centre lines,
-     * live dimensions, the heads' balloons, numbered item balloons with
-     * leaders, a parts list, notes and a title block. Narrow screens drop the
-     * parts list and notes before anything else. */
-    function drawSheet(M, live) {
-      const P2 = (x, y, z) => project(M.VP, x, y, z);
-      const f1 = v => v.toFixed(1);
-      const line = (a, b, cls) => { const p = P2(...a), q = P2(...b); return `<line class="${cls}" x1="${f1(p[0])}" y1="${f1(p[1])}" x2="${f1(q[0])}" y2="${f1(q[1])}"/>`; };
-      const T = live.bedTop, out = [], st = state || {}, nb = '\u00a0', [x, y, z] = pos, v = viewName;
-      // The 270 mm cube the nozzle can reach, as a phantom (dash-dot) line.
-      const c = [[0, 0], [BED, 0], [BED, BED], [0, BED]];
-      for (let i = 0; i < 4; i++) {
-        const [a, b] = [c[i], c[(i + 1) % 4]];
-        out.push(line([...a, TIP - BED], [...b, TIP - BED], 'ph'), line([...a, TIP], [...b, TIP], 'ph'), line([...a, TIP - BED], [...a, TIP], 'ph'));
-      }
-      // The plate's centre lines (chain lines), and the nozzle's position on it.
-      out.push(line([135, -12, T], [135, 282, T], 'cl'), line([-12, 135, T], [282, 135, T], 'cl'));
-      const tip = P2(x, y, T);
-      out.push(`<circle class="mk" cx="${f1(tip[0])}" cy="${f1(tip[1])}" r="3.5"/><line class="mk" x1="${f1(tip[0] - 7)}" y1="${f1(tip[1])}" x2="${f1(tip[0] + 7)}" y2="${f1(tip[1])}"/><line class="mk" x1="${f1(tip[0])}" y1="${f1(tip[1] - 7)}" x2="${f1(tip[0])}" y2="${f1(tip[1] + 7)}"/>`);
-      const dim = (a, b, off, label) => {
-        const pa = P2(...a), pb = P2(...b), da = P2(a[0] + off[0], a[1] + off[1], a[2] + off[2]), db = P2(b[0] + off[0], b[1] + off[1], b[2] + off[2]);
-        const horiz = Math.abs(db[0] - da[0]) > Math.abs(db[1] - da[1]), mx = (da[0] + db[0]) / 2, my = (da[1] + db[1]) / 2;
-        out.push(`<line class="ext" x1="${f1(pa[0])}" y1="${f1(pa[1])}" x2="${f1(da[0])}" y2="${f1(da[1])}"/><line class="ext" x1="${f1(pb[0])}" y1="${f1(pb[1])}" x2="${f1(db[0])}" y2="${f1(db[1])}"/>`,
-          `<line class="dl" x1="${f1(da[0])}" y1="${f1(da[1])}" x2="${f1(db[0])}" y2="${f1(db[1])}" marker-start="url(#t3a)" marker-end="url(#t3a)"/>`,
-          `<text class="dt" x="${f1(mx + (horiz ? 0 : 7))}" y="${f1(my + (horiz ? -5 : 4))}" text-anchor="${horiz ? 'middle' : 'start'}">${label}</text>`);
-      };
-      if (v !== 'top') dim([BED + 8, 0, T], [BED + 8, 0, TIP], [40, 0, 0], `Z${nb}${z.toFixed(2)}`);
-      if (v === 'front') dim([0, 0, T], [x, 0, T], [0, 0, -34], `X${nb}${x.toFixed(1)}`);
-      if (v === 'top') { dim([0, -8, TIP], [x, -8, TIP], [0, -40, 0], `X${nb}${x.toFixed(1)}`); dim([0, 0, TIP], [0, y, TIP], [-46, 0, 0], `Y${nb}${y.toFixed(1)}`); }
-      // The print's height so far, against its full height (from its own file).
-      const pr = print && print.file === st.current_file ? print : null;
-      if (pr && v !== 'top' && ['printing', 'paused', 'complete'].includes(st.state)) {
-        const L = pr.layers, cur = st.layer && st.layer.current ? Math.min(L.length, st.layer.current) : 0;
-        const done = st.state === 'complete' ? pr.top : cur ? L[cur - 1].z : Math.min(z, pr.top);
-        const px0 = pr.centre[0] - pr.size / 2 - 6;
-        dim([px0, pr.centre[1], T], [px0, pr.centre[1], T + done], [-30, 0, 0], `${done.toFixed(1)}/${pr.top.toFixed(1)}`);
-      }
-      // The case's size: estimated from Snapmaker's picture, hence the ≈.
-      if (showCase && v === 'front') { dim([BODY.x0, BODY.y0, 0], [BODY.x1, BODY.y0, 0], [0, 0, -46], `≈${BODY.x1 - BODY.x0}${nb}mm`); dim([BODY.x0, BODY.y0, 0], [BODY.x0, BODY.y0, BODY.z1], [-150, 0, 0], `≈${BODY.z1}${nb}mm`); }
-      if (showCase && v === 'top') { dim([BODY.x0, BODY.y0, BODY.z1], [BODY.x1, BODY.y0, BODY.z1], [0, -40, 0], `≈${BODY.x1 - BODY.x0}${nb}mm`); dim([BODY.x1, BODY.y0, BODY.z1], [BODY.x1, BODY.yb, BODY.z1], [110, 0, 0], `≈${BODY.yb - BODY.y0}${nb}mm`); }
-      // The heads' balloons: the drafting way of naming parts.
-      labels.forEach(l => {
-        const p = P2(...l.at), sw = /^#[0-9a-f]{6}$/i.test(l.colour) ? l.colour : '#999';
-        const cls = l.fault ? ' fault' : selected === l.id ? ' sel' : '';
-        out.push(`<g class="bal${cls}" data-id="${esc(l.id)}"><circle cx="${f1(p[0])}" cy="${f1(p[1] - 14)}" r="11"/><text x="${f1(p[0])}" y="${f1(p[1] - 10.5)}" text-anchor="middle">${esc(l.text)}</text><rect x="${f1(p[0] + 13)}" y="${f1(p[1] - 18)}" width="7" height="7" style="fill:${sw}"/></g>`);
-        if (l.fault || (l.hot && !l.on)) out.push(`<text class="note${l.fault ? ' fault' : ''}" x="${f1(p[0])}" y="${f1(p[1] - 30)}" text-anchor="middle">${l.fault ? 'FAULT' : Math.round(l.temp) + '°'}</text>`);
-      });
-
-      // Item balloons with leaders, matching the parts list.
-      const heads = Object.entries(st.toolheads || {});
-      const loaded = heads.map(([n, d]) => `${n}${nb}${String(d.filament_color_name || d.filament_material || '').slice(0, 12)}`.trim()).join(', ');
-      const items = [
-        { n: 1, what: 'Toolhead', qty: heads.length || 4, note: loaded || 'Tool changer, four heads', at: [DOCK.xs[3], DOCK.y, DOCK.tip + HEAD.h], pick: null },
-        { n: 2, what: 'Build plate, PEI', qty: 1, note: `${PLATE.w}${nb}×${nb}${PLATE.d}`, at: [BED, 8, T], pick: 'bed' },
-        { n: 3, what: 'X beam, carbon', qty: 2, note: 'Moves in Y with the gantry', at: [BED - 20, y, RAIL_Z + 7] },
-        { n: 4, what: 'Frame extrusion ≈', qty: 10, note: '20×20, typical, not measured', at: [304, -68, 250], inside: true },
-        { n: 5, what: 'XY motors ≈', qty: 2, note: 'CoreXY, position estimated', at: [304, 303, 421], inside: true },
-        { n: 6, what: 'Z screw, motor ≈', qty: 1, note: 'Position estimated', at: [135, 305, 150], inside: true },
-      ];
-      if (pr) items.push({ n: 7, what: 'Print', qty: pr.objects.length || 1, note: `${String(pr.file).slice(0, 26)}, ${pr.layers.length} layers, ${pr.top.toFixed(1)}${nb}mm`, at: [pr.centre[0] + pr.size / 2, pr.centre[1], T + Math.min(pr.top, z) * 0.6] });
-      const placedB = [];
-      items.forEach(it => {
-        if (it.inside && showCase) return;
-        const a = P2(...it.at);
-        if (a[0] < 0 || a[0] > W || a[1] < 0 || a[1] > H) return;
-        const sx = a[0] > W / 2 ? 1 : -1;
-        let bx = a[0] + sx * 46, by = a[1] - 30;
-        for (let k = 0; k < 6 && placedB.some(p => Math.hypot(p[0] - bx, p[1] - by) < 24); k++) by -= 24;
-        placedB.push([bx, by]);
-        const d = Math.hypot(bx - a[0], by - a[1]) || 1, ex = bx - (bx - a[0]) / d * 9.5, ey = by - (by - a[1]) / d * 9.5;
-        out.push(`<g class="item${it.pick && selected === it.pick ? ' sel' : ''}"${it.pick ? ` data-id="${it.pick}"` : ''}><line class="ld" x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(ex)}" y2="${f1(ey)}"/><circle class="dot" cx="${f1(a[0])}" cy="${f1(a[1])}" r="1.8"/><circle cx="${f1(bx)}" cy="${f1(by)}" r="9.5"/><text x="${f1(bx)}" y="${f1(by + 3.6)}" text-anchor="middle">${it.n}</text></g>`);
-      });
-
-      // Zoned border: numbers along the top and bottom, letters down the sides.
-      const m = 14, cols = Math.max(4, Math.round(W / 130)), rows = Math.max(3, Math.round(H / 120));
-      let zone = `<rect class="border" x="3.5" y="3.5" width="${W - 7}" height="${H - 7}"/><rect class="frame" x="${m + 0.5}" y="${m + 0.5}" width="${W - 2 * m - 1}" height="${H - 2 * m - 1}"/>`;
-      for (let i = 0; i < cols; i++) {
-        const cx = m + (W - 2 * m) * (i + 0.5) / cols, xx = Math.round(m + (W - 2 * m) * i / cols) + 0.5;
-        if (i) zone += `<line class="zt" x1="${xx}" y1="3.5" x2="${xx}" y2="${m}"/><line class="zt" x1="${xx}" y1="${H - m}" x2="${xx}" y2="${H - 3.5}"/>`;
-        zone += `<text class="zn" x="${f1(cx)}" y="${m - 3.5}" text-anchor="middle">${i + 1}</text><text class="zn" x="${f1(cx)}" y="${H - 4.5}" text-anchor="middle">${i + 1}</text>`;
-      }
-      for (let j = 0; j < rows; j++) {
-        const cy = m + (H - 2 * m) * (j + 0.5) / rows, yy = Math.round(m + (H - 2 * m) * j / rows) + 0.5, ch = String.fromCharCode(65 + j);
-        if (j) zone += `<line class="zt" x1="3.5" y1="${yy}" x2="${m}" y2="${yy}"/><line class="zt" x1="${W - m}" y1="${yy}" x2="${W - 3.5}" y2="${yy}"/>`;
-        zone += `<text class="zn" x="${m / 2 + 1.5}" y="${f1(cy + 3)}" text-anchor="middle">${ch}</text><text class="zn" x="${W - m / 2 - 1.5}" y="${f1(cy + 3)}" text-anchor="middle">${ch}</text>`;
-      }
-
-      // Title block: two rows of cells, with the third-angle projection symbol.
-      const layer = st.layer || { current: 0, total: 0 }, scale = Math.max(1, Math.round((96 / 25.4) / M.pxPerMm));
-      const wide = W >= 560, bw = Math.min(W - 2 * m - 8, wide ? 430 : 300), rh = 24, bx0 = W - m - 4 - bw, by0 = H - m - 4 - rh * 2;
-      const today = new Date().toISOString().slice(0, 10);
-      const viewWord = { iso: 'Angled', front: 'Front', top: 'Top', print: 'Print' }[v] || 'Turned';
-      const row1 = wide ? [['Title', 'U1 general arrangement, live', .46], ['Dwg no.', 'DV1-U1-GA-01', .26], ['Sheet', '1 of 1', .12], ['Rev', 'Live', .16]]
-                        : [['Title', 'U1 arrangement, live', .62], ['Dwg no.', 'DV1-GA-01', .38]];
-      const row2 = wide ? [['Printer', st.printer_name || 'Printer', .3], ['View', viewWord, .14], ['Scale', `1:${scale}`, .12], ['Units', 'mm', .1], ['Layer', layer.total ? `${layer.current}/${layer.total}` : '-', .16], ['Date', today, .18]]
-                        : [['Printer', st.printer_name || 'Printer', .4], ['View', viewWord, .2], ['Scale', `1:${scale}`, .18], ['Layer', layer.total ? `${layer.current}/${layer.total}` : '-', .22]];
-      let tb = `<rect class="tb" x="${bx0 + 0.5}" y="${by0 + 0.5}" width="${bw}" height="${rh * 2}"/><line class="tl" x1="${bx0}" y1="${by0 + rh + 0.5}" x2="${bx0 + bw}" y2="${by0 + rh + 0.5}"/>`;
-      [[row1, by0], [row2, by0 + rh]].forEach(([cells, yy]) => {
-        let cx = bx0;
-        cells.forEach(([k, val, f], i) => {
-          const w = f * bw, max = Math.max(4, Math.floor((w - 8) / 6.4));
-          tb += `<text class="tk" x="${f1(cx + 4)}" y="${yy + 9}">${k}</text><text class="tv" x="${f1(cx + 4)}" y="${yy + 20}">${esc(String(val).slice(0, max))}</text>`;
-          cx += w; if (i < cells.length - 1) tb += `<line class="tl" x1="${Math.round(cx) + 0.5}" y1="${yy}" x2="${Math.round(cx) + 0.5}" y2="${yy + rh}"/>`;
-        });
-      });
-      // Third-angle projection symbol, left of the title block.
-      const sx0 = bx0 - 52, sy0 = by0 + 10;
-      if (wide) tb += `<g class="proj"><line x1="${sx0}" y1="${sy0 + 14}" x2="${sx0 + 46}" y2="${sy0 + 14}"/><line x1="${sx0 + 32}" y1="${sy0}" x2="${sx0 + 32}" y2="${sy0 + 28}"/><path d="M${sx0 + 2} ${sy0 + 8}L${sx0 + 20} ${sy0 + 5}L${sx0 + 20} ${sy0 + 23}L${sx0 + 2} ${sy0 + 20}Z"/><circle cx="${sx0 + 32}" cy="${sy0 + 14}" r="9"/><circle cx="${sx0 + 32}" cy="${sy0 + 14}" r="5"/></g>`;
-
-      // Parts list, top left, and notes, bottom left, when there's room.
-      let bom = '';
-      if (W >= 640) {
-        const full = W >= 1000, cw = full ? [24, 150, 34, 172] : [20, 132, 26], tw = cw.reduce((a, b) => a + b, 0), bx = m + 8, by = m + 8, lh = 15;
-        const rowsB = items.map(it => full ? [it.n, it.what, it.qty, it.note] : [it.n, it.what, it.qty]);
-        bom += `<g class="bom"><rect class="tb" x="${bx + 0.5}" y="${by + 0.5}" width="${tw}" height="${lh * (rowsB.length + 1)}"/>`;
-        [full ? ['Item', 'Description', 'Qty', 'Notes'] : ['Item', 'Description', 'Qty']].concat(rowsB).forEach((r, i) => {
-          let cx = bx;
-          r.forEach((val, j) => {
-            const max = Math.floor((cw[j] - 6) / 6.1);
-            bom += `<text class="${i ? 'bv' : 'tk'}" x="${cx + 4}" y="${by + lh * i + 11}">${esc(String(val)).slice(0, max)}</text>`;
-            cx += cw[j]; if (j < cw.length - 1) bom += `<line class="tl" x1="${cx + 0.5}" y1="${by}" x2="${cx + 0.5}" y2="${by + lh * (rowsB.length + 1)}"/>`;
-          });
-          if (i) bom += `<line class="tl" x1="${bx}" y1="${by + lh * i + 0.5}" x2="${bx + tw}" y2="${by + lh * i + 0.5}"/>`;
-        });
-        bom += '</g>';
-      }
-      if (W >= 860) {
-        const notes = ['Notes', '1. Dimensions in mm. Live: positions follow the printer.', '2. ≈ estimated from Snapmaker\'s product picture and specs.', '3. Frame, motors and lead screw: typical, not measured.', '4. Phantom line: the 270 mm build volume.'];
-        bom += `<g class="notes">${notes.map((t, i) => `<text class="${i ? 'nv' : 'tk'}" x="${m + 10}" y="${H - m - 8 - (notes.length - 1 - i) * 13}">${esc(t)}</text>`).join('')}</g>`;
-      }
-
-      inkSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-      inkSvg.innerHTML = `<defs><marker id="t3a" viewBox="0 0 10 4" refX="10" refY="2" markerWidth="10" markerHeight="4" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 2L0 4z"/></marker></defs>` +
-        out.join('') + zone + bom + tb;
-    }
-
-    /* ---- picking: draw ids into an offscreen buffer and read one pixel ---- */
-    function pickAt(px, py) {
-      if (!state) return null;
-      resize(); sizeTargets(canvas.width, canvas.height);
-      const live = liveScene(), all = allItems(live), M = matrices();
-      const items = style === 'drawing' ? all : withCase(all);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, gbFb); gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
-      gl.useProgram(P.id.p); gl.uniformMatrix4fv(P.id.u.uVP, false, M.VP);
-      items.forEach(it => {
-        if (style === 'drawing' && !showCase && (it.shell || it.lining || it.id >= 20 && it.id < 30)) return;
-        if (it.mat.kind === 'glass' || it.rest || (it.mat.a != null && it.mat.a < 0.5)) return;
-        gl.uniform1f(P.id.u.uId, it.id || 0); drawItem(P.id, it);
-      });
-      const out = new Uint8Array(4), k = canvas.width / W;
-      gl.readPixels(Math.round(px * k), Math.round(canvas.height - py * k), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, out);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      const id = out[0], names = Object.keys(state.toolheads || {});
-      if (id === 2) return 'bed';
-      if (id === 3) return 'chamber';      // the chamber's light bars
-      if (id >= 10 && id < 14) return names[id - 10] ? `head:${names[id - 10]}` : null;
-      if (id >= 20 && id < 24) return names[id - 20] ? `spool:${names[id - 20]}` : null;
-      if (id >= 40 && pickNames[id - 40]) return `obj:${pickNames[id - 40]}`;
-      return null;
-    }
-
-    const queue = () => { if (!queued) { queued = true; requestAnimationFrame(render); } };
     window.addEventListener('dv-theme', () => queue());
 
     /* ---- interaction: drag to turn (with a little glide after), right-drag
