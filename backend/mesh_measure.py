@@ -135,8 +135,9 @@ def start(clear, bed_c=None, settle_min=0, heat_off_after=True):
                "_stop": threading.Event(), "_heated": False}
         _jobs[printer_id] = job
     _step(job, "clear", "done", "You said the bed is clear")
+    view = _view(job)  # before the thread starts: a quick demo run could otherwise answer "done" to its own start
     threading.Thread(target=_run, args=(job,), name=f"mesh-measure-{printer_id}", daemon=True).start()
-    return {"job": _view(job)}
+    return {"job": view}
 
 
 def stop():

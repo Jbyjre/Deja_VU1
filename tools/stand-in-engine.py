@@ -5,8 +5,9 @@ A stand-in for Snapmaker Orca's command line, for checks that must not need the 
 It answers the way the engine's command line does (`--help` with "<App>-<version>:" first, `--export-settings`, `--slice <plate>
 --load-settings <machine;process> --load-filaments <list> --outputdir <folder> <model>`) and writes `plate_1.gcode` and `result.json`. The
 G-code is not a slice of the model: it is a small two-head tower with perimeters, infill, a top surface and a prime tower, written the way
-the engine writes it (`;TYPE:`, `;LAYER_CHANGE`, `;Z:`, `;HEIGHT:`, `;WIDTH:`, M83, header estimates), so the Preview, the checks and the
-queue can be driven end to end. It says so in the file.
+the engine writes it (`;TYPE:`, `;LAYER_CHANGE`, `;Z:`, `;HEIGHT:`, `;WIDTH:`, M83, header estimates, and each object between `; printing object
+<name> id:<n> copy 0` and `; stop printing object ...`: the tower with a brim on its first layer, and a small block for the first 20 layers), so the
+Preview, the checks and the queue can be driven end to end. It says so in the file.
 
     python3 tools/stand-in-engine.py --make-engine <folder>     writes <folder>/bin/snapmaker-orca and <folder>/resources/profiles/Snapmaker
                                                                 (a machine, three process presets and a material, shaped like Snapmaker's own)
@@ -57,6 +58,9 @@ def gcode(heads, layers=60, height=0.2):
         if want != tool:
             out += [";TYPE:Custom", f"T{want}"]
             tool = want
+        out.append("; printing object stand-in tower id:0 copy 0")
+        if layer == 0:
+            polygon(square(135.5, 136, 18), "Brim", 0.42, 40)
         out.append(f"G1 X135 Y135 F9000")
         polygon(square(135.5, 136, 15), "Outer wall", 0.42, 60)
         polygon(square(135.5, 136, 14.55), "Inner wall", 0.45, 100)
@@ -72,6 +76,12 @@ def gcode(heads, layers=60, height=0.2):
             line(a, y, b, y, "infill", 0.45, 120 if not top else 60)
             y += step
             flip = not flip
+        out.append("; stop printing object stand-in tower id:0 copy 0")
+        if layer < 20:
+            out.append("; printing object stand-in block id:1 copy 0")
+            polygon(square(190, 136, 8), "Outer wall", 0.42, 60)
+            polygon(square(190, 136, 7.55), "Inner wall", 0.45, 100)
+            out.append("; stop printing object stand-in block id:1 copy 0")
         if heads > 1:
             polygon(square(30, 235, 14), "Prime tower", 0.5, 90)
             polygon(square(30, 235, 12), "Prime tower", 0.5, 90)
