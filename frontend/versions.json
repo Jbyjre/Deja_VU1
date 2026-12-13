@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.81",
+      "date": "2026-12-13",
+      "name": "Push and pull back filament on the Printer screen, move its camera, add...",
+      "published": true,
+      "summary": "Push and pull back filament on the Printer screen, move its camera, add printers from Settings, and see the busiest screens without scrolling.",
+      "changes": [
+        "Push and pull back filament on the Printer screen, move its camera, add printers from Settings, and see the busiest screens without scrolling"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.80",
       "date": "2026-12-12",
       "name": "Keep the toolbar search results open when you click away and straight back",
