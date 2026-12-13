@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.83",
+      "date": "2026-12-13",
+      "name": "See each object's filament and cost in the Slicer Preview, check the first...",
+      "published": true,
+      "summary": "See each object's filament and cost in the Slicer Preview, check the first layer from underneath, and use the Preview on a phone.",
+      "changes": [
+        "See each object's filament and cost in the Slicer Preview, check the first layer from underneath, and use the Preview on a phone"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.82",
       "date": "2026-12-13",
       "name": "Dock side panels, float the console and object list, join cut parts with...",
