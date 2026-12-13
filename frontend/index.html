@@ -1057,12 +1057,9 @@
   <!-- MODELS: where to find a model, and the converter for projects from other slicers -->
   <!-- ============================================================ -->
   <section id="tab-models" class="tab-panel" hidden>
-    <section class="pane-block models-pointer" id="models-pointer" aria-label="Projects from other slicers">
-      <p class="card-sub keep">Found a project made in Bambu Studio or another slicer? Turn its profiles into Snapmaker U1 profiles.</p>
-      <button class="btn small" type="button" data-open-tab="files" id="models-to-profiles">Open the U1 profiles converter</button>
-    </section>
     <section class="pane-block models-sites" id="models-sites" aria-labelledby="models-sites-title">
-      <h2 id="models-sites-title">Find a model</h2>
+      <div class="models-sites-head"><h2 id="models-sites-title">Find a model</h2>
+        <button class="btn small" type="button" data-open-tab="files" id="models-to-profiles" title="Found a project made in Bambu Studio or another slicer? Turn its profiles into Snapmaker U1 profiles.">Open the U1 profiles converter</button></div>
       <p class="card-sub">A search opens in a new tab. Star the sites you use and the search looks on those.</p>
       <form class="models-search" id="models-search" role="search">
         <label class="sr-only" for="models-q">What are you looking for?</label>
@@ -1330,6 +1327,7 @@
     <section class="card liquid-glass appearance-card" id="appearance-card" data-browser-only>
       <div class="card-head"><div><h2>Appearance</h2><p class="card-sub">How the dashboard looks on this device. Move your mouse over the page to see the background react.</p></div></div>
       <div data-backdrop-picker></div>
+      <div class="ap-side">
       <fieldset class="bp-group" id="look-choice-group"><legend>Look</legend><p class="field-hint">How the whole dashboard is drawn. Your printers, files and settings stay the same.</p>
         <div class="look-choice" id="look-choice" role="radiogroup" aria-label="Look">
           <button type="button" role="radio" data-look-choice="glass"><b>Glass</b><small>Frosted glass and the moving background. The default</small></button>
@@ -1364,6 +1362,7 @@
         <select id="language-choice" aria-label="Language"><option value="en">English</option></select>
         <p class="field-hint" id="language-note" hidden></p></fieldset>
       <fieldset class="bp-group"><legend>Accent colour</legend><p class="field-hint">Used for buttons, the selected tab and highlights. The spool choice follows the filament on the selected printer's toolhead.</p><div id="accent-swatches" style="display:flex; gap:9px; flex-wrap:wrap;"></div><p class="field-hint" id="accent-spool-note" role="status" hidden></p></fieldset>
+      </div>
       <p class="field-hint">Saved only in this browser. Nothing here is sent to the printer or the server.</p>
     </section>
   </section>

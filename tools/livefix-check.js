@@ -293,7 +293,7 @@ async function looks(browser, base, printer) {
       palette: document.querySelectorAll('#cp-dock .dk-btn').length };
   });
   const first = await look();
-  // As a person does it: Settings, Look & layout, Workbench, Glass, and then the Printer screen.
+  // As a person does it: Settings, Look, Workbench, Glass, and then the Printer screen.
   await page.evaluate(() => showTab('prefs'));
   await sleep(600);
   await page.evaluate(() => DVTheme.setLook('workbench'));

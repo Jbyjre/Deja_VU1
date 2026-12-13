@@ -187,7 +187,7 @@ code can sit in more than one part: search the family (`grep -n "function render
   printer's picture is the server's labelled drawing, and the online demo draws the same one in `tourCameraFrame` (app-demo.js), so nothing needs a new recording. **Cards or Wall** (a `pill-toggle`,
   `dejavu1.fleet.layout`; without a choice, four printers or more start as a wall: `layoutFor`) and **Live pictures** (`dejavu1.fleet.pictures`) are remembered. The wall hides each card's temperatures,
   queue and Open button and keeps the picture, the state, the progress ring, the file and the heads. `tools/farm-cams-check.js` (`tests/test_farm_cams_browser.py`) drives it on demo data.
-- Overview (`overview.js`): no 3D printer. The camera is the hero (`#ov-camera`: a glass window with the picture at its own shape, whole, capped at 54 vh), the
+- Overview (`overview.js`): no 3D printer. The camera is the hero (`#ov-camera`: a glass window with the picture at its own shape, whole, capped at `min(51vh, 500px)` so Overview fits one screen at 1366 by 900; `#cp-hold` is `height: 0; overflow: hidden`, because its off-screen cards added 23 px of scroll), the
   selected printer's status is a compact card under it (`#ov-now`: state, file, progress with a tick at every tenth, the figures in a grid that wraps by width) and a row
   of chips (Temperatures, Quick control, Maintenance, Totals, Phone) opens sheets; the side is Needs you (the first three; "All N" opens the rest) and every printer
   (`#ov-printers`, the first five). It has its own deck (`Deck.create({ id: 'ov' })`).
@@ -228,8 +228,9 @@ code can sit in more than one part: search the family (`grep -n "function render
 - Privacy card (`privacy.js`, `privacy.css`, `#privacy-card`, in Settings' Help group): draws `privacy.json` the first time Settings opens (a static file, so the online demo needs no route); every text through `esc()`. `tools/privacy-check.js`
   (`tests/test_privacy_browser.py`) checks it at 1366 and 390 px in light and dark. Its texts come from the JSON and are not in the translation catalogue.
 - Settings (`settings.js`): Preferences' cards are moved into the Settings screen, `SECTIONS.modules` sorts every card into a group (Printers &
-  connection, Look & layout, Phone & away, Alerts & smart home, Tester mode, Updates, Advanced, Help), the left list shows one group at a time and the
-  search shows every card that mentions the words. **Find, test and add a printer** is one card, `#fleet-add-card`, whose home is Printer › All printers; `settings.js` `lend()` moves it into Printers &
+  connection, Look, Preferences, Phone & away, Security, Alerts & smart home, Tester mode, Updates, Plugins, Advanced, Help), the left list shows one group at a time and the
+  search shows every card that mentions the words. **Look** is the Appearance card alone (13 December 2026: at 1200 px and wider a two-column grid, pictures on the left, the `.ap-side` choices on the right; the
+  background buttons keep their hint in `title`); **Preferences** is `#prefs-card` beside `#layout-card` (glass.css, `.set-body` grid only while both show and no search miss is listed). `#/prefs` opens Preferences and `#/look` opens Look. **Find, test and add a printer** is one card, `#fleet-add-card`, whose home is Printer › All printers; `settings.js` `lend()` moves it into Printers &
   connection whenever Settings opens and back when All printers opens (moved, never rebuilt; both `SECTIONS` rules name it), so the orb's Connection settings lands on real controls. A printer that is not
   connected has **Try again now** (`/api/printers/retry`) and its reason as a sentence (`.reg-why`) under a short label. Demo data is in Advanced (`#demo-toggle` stays as a hidden input that `#demo-setting` mirrors).
 - Maintenance (`app-modules.js`, `shell-panes.css`): `#mt-band` is a readouts band whose Overdue, Due soon and OK cells are buttons that filter `#tasks` (press the
@@ -237,6 +238,7 @@ code can sit in more than one part: search the family (`grep -n "function render
   gauge, actions) with a hairline under it and a 3 px status stripe, flat in every look. Overview's small `.task` rows are untouched. Files: the whole
   `#tab-files` takes a dropped file (`html.is-dropping` outlines the surface, `#file-drop` is the label) and an empty library is one dashed button
   (`#file-empty`). AI with none connected: the headline and the three gains as rows beside it (`.ai-intro`).
+- **Screens that fit one window at 1366 by 900 (SHELL.8, 13 December 2026; measure with `document.scrollingElement.scrollHeight - innerHeight`):** the Farm desk's cards are three columns at 1240 px and wider (`farm.css`; layout.js places them, card order Best, Now, Heads, Worth, Filament) and Farm history is its own part (`farmhistory`); the Heads card shows 4 rows (`HEADS_SHOWN`) with Show all in its head; Upkeep at 1200 px and wider is a grid with the task list on the left and Error codes, the logbook and the swap card on the right (`shell-panes.css`, only while Filament is not the part shown); Models is two columns at 1200 px with the sites as 72 px rows and the profile converter as a button in the sites' head (`#models-to-profiles`; the old pointer card is gone); the empty Library is `min(30vh, 230px)` tall. All printers still grows with the number of printers. The demo camera picture writes its labels at y = 46 so the page's own camera labels do not cover them (`timelapse.simulated_frame`, `tourCameraFrame`).
 - Tabs: Overview (glance tiles, no twin); Printer (data-tab `control`, kept for saved tabs and
   tours: the cockpit above);
   Preferences (`prefs`). Photo studio has no tab button.

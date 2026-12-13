@@ -1,10 +1,10 @@
 /* settings.js: Settings as one place, with a left list of groups and a search that finds any setting.
  *
  * Settings and Preferences were two screens; Preferences' cards move into the Settings screen (their ids and listeners come
- * with them) and app.js SECTIONS.modules sorts every card into one of the groups: Printers & connection, Look & layout, Phone &
- * away, Alerts & smart home, Tester mode, Updates, Advanced and Help. The left list shows one group at a time; typing in the
+ * with them) and app.js SECTIONS.modules sorts every card into one of the groups: Printers & connection, Look, Preferences,
+ * Phone & away, Security, Alerts & smart home, Tester mode, Updates, Plugins, Advanced and Help. The left list shows one group at a time; typing in the
  * search shows every card that mentions the words, from every group, and clearing it goes back to the group you were in.
- * This file also adds the two small cards that belong to the SHELL frame: Look & layout (your experience, the sidebar, Reset
+ * This file also adds the two small cards that belong to the SHELL frame: Words and layout (your experience, the sidebar, Reset
  * layout) and Halt (Ask before Halt). Demo data lives in Advanced, still labelled in the strip whenever it is on. The
  * printer-finding card of All printers is lent to Printers & connection while Settings is open (`lend`).
  */

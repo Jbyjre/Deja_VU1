@@ -120,7 +120,7 @@ HIGH_STAKES = {"cancel_print", "skip_object"}
 
 
 PLACES = ("overview", "printers", "printer", "files", "slice", "queue", "filament", "maintenance", "ai", "settings",
-          "prefs", "automations", "desk", "layers", "studio", "sandbox", "games")
+          "prefs", "look", "automations", "desk", "layers", "studio", "sandbox", "games")
 
 
 OLD_PLACES = {"library": "files", "prepare": "slice", "jobs": "queue", "materials": "filament", "care": "maintenance",
@@ -161,7 +161,8 @@ JUMPS = {
     "away_from_home": ("settings", "#remote-card", "reaching Deja Vu1 away from home"),
     "updates": ("settings", "#version-card", "the version and updates"),
     "safety_copies": ("settings", "#memory-card", "safety copies of the app's data"),
-    "preferences": ("prefs", "", "units, warm-up temperatures and the look"),
+    "preferences": ("prefs", "", "units, warm-up temperatures, the sidebar and beginner tips"),
+    "appearance": ("look", "", "the look: theme, background, colours, room and language"),
     "farm_desk": ("desk", "", "the farm desk for several printers"),
     "practice_farm": ("sandbox", "", "a practice farm of simulated printers"),
     "photo_studio": ("studio", "", "turning a photo into a printable tile"),

@@ -656,7 +656,7 @@ const Backdrop = (() => {
     host.innerHTML = `
       <fieldset class="bp-group"><legend>Background</legend>
         <div class="bp-styles">${Object.entries(STYLES).map(([id, s]) => `
-          <button type="button" class="bp-style" data-style="${id}" aria-pressed="false">
+          <button type="button" class="bp-style" data-style="${id}" aria-pressed="false" title="${s.hint}">
             <span class="bp-thumb bp-thumb-${id}" aria-hidden="true"></span>
             <span class="bp-name">${s.label}</span><span class="bp-hint">${s.hint}</span>
           </button>`).join('')}</div>

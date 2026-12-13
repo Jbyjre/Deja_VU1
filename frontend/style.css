@@ -903,7 +903,12 @@ html.has-shell #models-inbox { padding: 18px 20px 22px; }
 .models-watch { display: grid; gap: 6px; margin-top: 12px; }
 .models-watch .field-hint { margin: 0; overflow-wrap: anywhere; }
 .models-folder { margin-top: 10px; }
-.models-folder summary { cursor: pointer; min-height: 24px; font-size: 14px; }
+.models-folder summary { cursor: pointer; min-height: 24px; font-size: 14px; display: flex; align-items: center; gap: 9px; list-style: none; color: var(--accent-text); }
+.models-folder summary::-webkit-details-marker { display: none; }
+/* A fold arrow, as on the other fold toggles: without one this read as a label, not something to press. */
+.models-folder summary::before { content: ""; flex: none; width: 6px; height: 6px; margin-left: 2px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform .18s ease; }
+.models-folder[open] summary::before { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { .models-folder summary::before { transition: none; } }
 .models-folder .inline-form { margin-top: 8px; }
 .models-link { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; margin-top: 16px; }
 .models-link label { flex: 1 0 100%; font-weight: 600; }
