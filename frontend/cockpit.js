@@ -144,7 +144,15 @@
     if (!window.FloatPane || !card) return;
     if (deck && deck.isOpen()) deck.close();
     FloatPane.float('console', card, { title: 'G-code console', pin: true, screen: 'control', home: () => $('cp-hold'),
-      width: 560, height: 440, minW: 340, minH: 240, focus });
+      width: 560, height: 440, minW: 340, minH: 240, at: clearOfHalt, focus });
+  }
+  /* A first float opens in the free space between the left cards and Halt with the camera, never over them (Halt is the emergency stop). */
+  function clearOfHalt(area, width) {
+    const edge = (id, side) => { const e = $(id); const r = e && e.getBoundingClientRect(); return r && r.width ? r[side] : null; };
+    const left = Math.max(edge('cp-left', 'right') || 0, 0) + 16;
+    const right = Math.min(edge('strip-halt', 'left') || area.width, edge('tile-cam', 'left') || area.width) - 16;
+    const w = Math.max(340, Math.min(width, right - left));
+    return { x: Math.round(left + Math.max(0, (right - left - w) / 2)), y: 84, w };
   }
   function floatConsoleWiring() {
     const b = $('gcode-float');

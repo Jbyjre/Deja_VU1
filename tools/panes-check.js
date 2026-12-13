@@ -143,6 +143,12 @@ async function computer(playwright, base) {
   });
   check('Console: Float takes the card into a window and closes the sheet', fw.win && fw.holds && fw.shown && !fw.sheet, JSON.stringify(fw));
   check('Console: the window takes the keyboard focus', fw.focus);
+  const clear = await page.evaluate(() => {
+    const w = document.querySelector('.fp-win[data-float="console"]').getBoundingClientRect();
+    const hit = s => { const e = document.querySelector(s); if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.left < w.right && r.right > w.left && r.top < w.bottom && r.bottom > w.top; };
+    return { halt: hit('#strip-halt'), job: hit('#tile-job'), cam: hit('#tile-cam') };
+  });
+  check('Console: a first float covers neither Halt, the print card nor the camera window', !clear.halt && !clear.job && !clear.cam, JSON.stringify(clear));
   const before = await box(page, '.fp-win[data-float="console"]');
   await page.focus('.fp-win[data-float="console"] .fp-bar');
   await page.keyboard.press('ArrowLeft');
