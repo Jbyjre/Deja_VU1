@@ -119,7 +119,7 @@
     ['([?&;](?:api[_-]?key|apikey|token|access[_-]?token|key|secret|password|pwd|auth|signature|sig)=)[^&\\s\'"<>]+', 'gi', '$1<hidden>'],
     ['\\b(bearer|basic|token)\\s+[A-Za-z0-9._~+/=-]{8,}', 'gi', '$1 <key>'],
     ['\\b(api[_-]?key|apikey|x-api-key|access[_-]?token|refresh[_-]?token|authorization|secret|password|passwd|pwd|token|webhook)(\\\\?["\']?\\s*[:=]\\s*\\\\?["\']?)[^\\s"\',;&}\\\\]{3,}', 'gi', '$1$2<hidden>'],
-    ['\\bsk-[A-Za-z0-9_-]{10,}|\\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}|\\bgithub_pat_[A-Za-z0-9_]{20,}|\\bxox[abprs]-[A-Za-z0-9-]{10,}|\\bAIza[0-9A-Za-z_-]{30,}|\\bAKIA[0-9A-Z]{16}|\\beyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]*', 'g', '<key>'],
+    ['\\bsk-[A-Za-z0-9_-]{10,}|\\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}|\\bgithub_pat_[A-Za-z0-9_]{20,}|\\bxox[abprs]-[A-Za-z0-9-]{10,}|\\bAIza[0-9A-Za-z_-]{30,}|\\bAKIA[0-9A-Z]{16}|\\b\\d{6,12}:[A-Za-z0-9_-]{30,}|\\beyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]*', 'g', '<key>'],
     ['\\b(ssid|network name)(\\\\?["\']?\\s*[:=]\\s*\\\\?["\']?)[^\\s"\',;]{1,40}', 'gi', '$1$2<network>'],
     ['\\b(serial(?:[_ -]?(?:number|no))?|s/n|device[_-]?id|machine[_-]?id|uuid)\\b(\\\\?["\']?\\s*[:=#]?\\s*\\\\?["\']?)[A-Za-z0-9-]{4,}', 'gi', '$1$2<id>'],
     ['[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+', 'g', '<email>'],

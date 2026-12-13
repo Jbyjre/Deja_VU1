@@ -481,4 +481,5 @@ slicing and launcher files have their own notes in this folder.
 - **The Console and a print (2 December 2026).** `printer_control.send_gcode` refuses `MOTION_COMMANDS` (G0 to G3, G28 to G30, G90 to G92, M82 to M84, M18, the levelling and probing commands, T0 to T3) while the printer is printing or paused,
   with the same reason the buttons give (`motion_refusal`; a comment is not a command; heating, fans, speed, flow, pressure advance, reading commands and M112 stay open). A plugin's `send_gcode` line meets the same rule.
   `GET /api/printer/control/console` returns up to 80 lines (it was 30). `tests/test_console_log.py`.
+- **Keys in what the page reads (13 December 2026).** `fleet._public` sends `moonraker_url` and `camera_url` through `storage.mask_address` (a login inside an address becomes `SECRET_MASK`); the page never used the camera address. `tester._KNOWN_KEYS` (and the same list in `frontend/tester.js`) masks a Telegram bot token (`\d{6,12}:` and 30 or more token characters). `ai_assistant_part1._gcode` refuses text with a second line instead of joining it.
 - Not built: an update signature check. Unverified on Windows and macOS.

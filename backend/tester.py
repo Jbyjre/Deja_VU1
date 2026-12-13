@@ -104,7 +104,7 @@ _SECRET_PAIR = re.compile(r"(?i)\b(api[_-]?key|apikey|x-api-key|access[_-]?token
                           r"([^\s\"',;&}\\]{3,})")
 _KNOWN_KEYS = re.compile(r"\bsk-[A-Za-z0-9_-]{10,}|\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}|"
                          r"\bgithub_pat_[A-Za-z0-9_]{20,}|\bxox[abprs]-[A-Za-z0-9-]{10,}|\bAIza[0-9A-Za-z_-]{30,}|"
-                         r"\bAKIA[0-9A-Z]{16}|\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*")
+                         r"\bAKIA[0-9A-Z]{16}|\b\d{6,12}:[A-Za-z0-9_-]{30,}|\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*")
 _LONG_HEX = re.compile(r"\b[0-9a-fA-F]{20,}\b")
 _LONG_TOKEN = re.compile(r"(?<![\w-])(?=[A-Za-z0-9_+-]*\d)(?=[A-Za-z0-9_+-]*[A-Za-z])[A-Za-z0-9_+-]{24,}(?![\w-])")
 _UUID = re.compile(r"(?i)\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b")

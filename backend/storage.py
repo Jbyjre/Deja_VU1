@@ -198,6 +198,18 @@ def mask_secret(value):
     return SECRET_MASK + (value[-4:] if len(value) >= 16 else "")
 
 
+def mask_address(value):
+    """An address for the page: a user name and password inside it (rtsp://user:pass@host) become dots, the rest stays."""
+    value = str(value or "")
+    head, sep, rest = value.partition("://")
+    if not sep:
+        return value
+    netloc, slash, tail = rest.partition("/")
+    if "@" not in netloc:
+        return value
+    return head + "://" + SECRET_MASK + "@" + netloc.rsplit("@", 1)[-1] + slash + tail
+
+
 def is_masked(value):
     """True for a stand-in produced by mask_secret (so: keep the saved value)."""
     return str(value or "").startswith(SECRET_MASK)
