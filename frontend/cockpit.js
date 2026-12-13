@@ -83,7 +83,7 @@
         <div class="cp-saved" id="cp-saved" hidden></div>
       </aside>
       <aside class="cp-right" id="cp-right" aria-label="The camera">
-        <div class="tile tile-cam" id="tile-cam"><button type="button" class="tile-cam-open" data-open="camera" aria-haspopup="dialog"><span class="tile-h">Camera</span><span class="tile-more">Open large</span></button><div class="tile-cam-slot" id="cp-cam-slot" data-open="camera" data-open-only="plain"></div></div>
+        <div class="tile tile-cam" id="tile-cam"><button type="button" class="tile-cam-grip" id="cp-cam-grip" aria-label="Move the camera window: drag it, or use the arrow keys. Home puts it back." title="Move the camera window (double-click puts it back)"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01"/></svg></button><button type="button" class="tile-cam-open" data-open="camera" aria-haspopup="dialog"><span class="tile-h">Camera</span><span class="tile-more">Open large</span></button><div class="tile-cam-slot" id="cp-cam-slot" data-open="camera" data-open-only="plain"></div></div>
       </aside>
       <button type="button" class="cp-twin-open" id="twin-open" data-open="twin">Press the printer to open it</button>
       <nav class="cp-dock" id="cp-dock" aria-label="Printer controls">${DOCK.map(([n, label, module]) =>
@@ -133,6 +133,63 @@
     deck.remember('twin-card', stage);
     if (window.Panes && Panes.dock) Panes.dock();
     stageGestures(stage);
+    camMover();
+  }
+
+  /* The camera window can be dragged anywhere over the room by its grip (computer widths only; on a phone it is a card in the page).
+   * Kept as fractions of the free room in this browser under the layout keys, so Settings › Reset layout puts it back too. */
+  const CAM_KEY = 'dejavu1.layout.cockpit-cam';
+  function camMover() {
+    const box = $('cp-right'), grip = $('cp-cam-grip');
+    if (!box || !grip) return;
+    let pos = null, drag = null;
+    try { pos = JSON.parse(localStorage.getItem(CAM_KEY) || 'null'); } catch (e) { pos = null; }
+    if (!pos || !isFinite(pos.x) || !isFinite(pos.y)) pos = null;
+    const phone = () => matchMedia('(max-width: 720px)').matches;
+    const room = () => { const g = grid.getBoundingClientRect(); return { W: g.width, H: Math.min(g.height, innerHeight - g.top), left: g.left, top: g.top }; };
+    const place = () => {
+      const moved = !!pos && !phone();
+      grid.classList.toggle('cam-moved', moved);
+      if (!moved) { box.style.left = box.style.top = box.style.right = ''; return; }
+      const r = room(), w = box.offsetWidth, h = box.offsetHeight;
+      box.style.left = `${Math.round(8 + pos.x * Math.max(0, r.W - w - 16))}px`;
+      box.style.top = `${Math.round(8 + pos.y * Math.max(0, r.H - h - 16))}px`;
+      box.style.right = 'auto';
+    };
+    const moveTo = (left, top) => {
+      const r = room(), w = box.offsetWidth, h = box.offsetHeight;
+      pos = { x: Math.min(1, Math.max(0, (left - 8) / Math.max(1, r.W - w - 16))), y: Math.min(1, Math.max(0, (top - 8) / Math.max(1, r.H - h - 16))) };
+      place();
+    };
+    const save = () => { try { if (pos) localStorage.setItem(CAM_KEY, JSON.stringify(pos)); else localStorage.removeItem(CAM_KEY); } catch (e) { /* private window */ } };
+    const putBack = () => { pos = null; save(); place(); };
+    grip.addEventListener('pointerdown', e => {
+      if (e.button || phone()) return;
+      const b = box.getBoundingClientRect(), r = room();
+      drag = { dx: e.clientX - (b.left - r.left), dy: e.clientY - (b.top - r.top), id: e.pointerId };
+      grid.classList.add('cam-dragging');
+      try { grip.setPointerCapture(e.pointerId); } catch (_) { /* a synthetic pointer */ }
+      e.preventDefault();
+    });
+    grip.addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) moveTo(e.clientX - drag.dx, e.clientY - drag.dy); });
+    const end = e => { if (!drag || e.pointerId !== drag.id) return; drag = null; grid.classList.remove('cam-dragging'); save(); };
+    grip.addEventListener('pointerup', end);
+    grip.addEventListener('pointercancel', end);
+    grip.addEventListener('dblclick', putBack);
+    grip.addEventListener('keydown', e => {
+      if (phone()) return;
+      if (e.key === 'Home') { e.preventDefault(); putBack(); return; }
+      const step = e.shiftKey ? 48 : 12;
+      const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+      if (!d) return;
+      e.preventDefault(); e.stopPropagation();
+      const b = box.getBoundingClientRect(), r = room();
+      moveTo(b.left - r.left + d[0], b.top - r.top + d[1]); save();
+    });
+    window.addEventListener('resize', place);
+    document.addEventListener('dv-layout-reset', () => { pos = null; place(); });
+    if (window.ResizeObserver) new ResizeObserver(place).observe(box);
+    place();
   }
 
   /* A computer that draws 3D in software (no graphics acceleration): the twin turning by itself would keep the page busy all the time, so there

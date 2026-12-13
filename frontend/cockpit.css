@@ -103,6 +103,14 @@ html.has-shell .tile-cam:hover .tile-cam-open, html.has-shell .tile-cam-open:foc
 html.has-shell .tile-cam-open .tile-h, html.has-shell .tile-cam-open .tile-more { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 html.has-shell .tile-cam-open .tile-h::after { display: none; }
 html.has-shell .tile-cam-slot { position: relative; cursor: zoom-in; }
+/* The camera window's grip (top left; the open button is top right). Dragging it moves the whole right column over the room. */
+html.has-shell .tile-cam-grip { position: absolute; z-index: 5; bottom: 8px; left: 8px; display: grid; place-items: center; width: 34px; height: 34px; margin: 0; padding: 0; border: 0; border-radius: 50%;
+  cursor: grab; touch-action: none; color: #fff; background: rgba(13, 17, 23, .62); opacity: 0; transition: opacity .18s ease; }
+html.has-shell .tile-cam-grip svg { fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; }
+html.has-shell .tile-cam:hover .tile-cam-grip, html.has-shell .tile-cam-grip:focus-visible, html.has-shell .cp.cam-moved .tile-cam-grip { opacity: 1; }
+html.has-shell .cp.cam-dragging .tile-cam-grip { cursor: grabbing; }
+html.has-shell .cp.cam-dragging .cp-right { transition: none; }
+html.has-shell .cp.cam-moved .cp-right { z-index: 6; }
 /* the card takes the picture's shape; the frame and the picture fill it exactly */
 html.has-shell .tile-cam-slot > .card { position: relative; width: 100%; height: auto; aspect-ratio: var(--cam-ar, 16 / 9); max-height: 42vh; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
 html.has-shell .tile-cam-slot > .card > .card-head { display: none; }
@@ -308,6 +316,7 @@ html.has-shell .cp-sheet #attention { border: 0; background: none; }
   html.has-shell .cp > .cp-right { order: 4; }
   html.has-shell .cp-twin-open { display: none; }
   html.has-shell .tile-cam-open { opacity: 1; }
+  html.has-shell .tile-cam-grip { display: none; }
   html.has-shell .cp-sheet { position: fixed; inset: 8px 8px calc(var(--dock-h, 150px) + 12px); z-index: 90; }
   html.has-shell .cp-scrim { position: fixed; z-index: 89; }
   html.has-shell .cp-sheet.has-side .cp-sheet-body { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; overflow: auto; }
@@ -325,7 +334,7 @@ html.has-shell .cp-sheet #attention { border: 0; background: none; }
 
 /* ---- the three accessibility settings ------------------------------------------------------------------------------------------ */
 @media (prefers-reduced-motion: reduce) {
-  html.has-shell .tile, html.has-shell .jb-bar i, html.has-shell .dk-btn, html.has-shell .cp-twin-open, html.has-shell .tile-cam-open, .t3-tag { transition: none; }
+  html.has-shell .tile, html.has-shell .jb-bar i, html.has-shell .dk-btn, html.has-shell .cp-twin-open, html.has-shell .tile-cam-open, html.has-shell .tile-cam-grip, .t3-tag { transition: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
   html.has-shell .tile, html.has-shell .cp-dock, html.has-shell .cp-twin-open, html.has-shell .cp-halted, .t3-tag, html.has-shell .ovd :is(#ov-now, #attention, #ov-printers), html.has-shell .ovd-chip { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--m-tint-solid); }

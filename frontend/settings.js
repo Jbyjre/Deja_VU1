@@ -5,7 +5,8 @@
  * away, Alerts & smart home, Tester mode, Updates, Advanced and Help. The left list shows one group at a time; typing in the
  * search shows every card that mentions the words, from every group, and clearing it goes back to the group you were in.
  * This file also adds the two small cards that belong to the SHELL frame: Look & layout (your experience, the sidebar, Reset
- * layout) and Halt (Ask before Halt). Demo data lives in Advanced, still labelled in the strip whenever it is on.
+ * layout) and Halt (Ask before Halt). Demo data lives in Advanced, still labelled in the strip whenever it is on. The
+ * printer-finding card of All printers is lent to Printers & connection while Settings is open (`lend`).
  */
 (() => {
   const $ = id => document.getElementById(id);
@@ -75,6 +76,7 @@
     // The cards just moved in are sorted now, not whenever the section engine next notices them.
     Sections.choose('modules', Sections.current('modules') || SECTIONS.modules[0][0], false);
     sync();
+    if (document.body.dataset.tab === 'modules') lend(true);
   }
 
   function sync() {
@@ -112,6 +114,33 @@
     practice.checked = !!window.Rail && Rail.practice();
     practice.addEventListener('change', () => { if (window.Rail) Rail.setPractice(practice.checked); });
   }
+
+  /* Finding, testing and adding a printer is one card (#fleet-add-card) whose home is Printer > All printers. While Settings
+   * is open it is lent to Printers & connection (moved, never rebuilt, so its ids and listeners stay) and it goes home when
+   * All printers opens again: both places offer the same controls, and the connection orb's "Connection settings" lands on them. */
+  const lent = { card: null, home: null };
+  function lend(toSettings) {
+    const card = lent.card || (lent.card = $('fleet-add-card'));
+    const body = $('set-body');
+    if (!card || !body) return;
+    if (!lent.home) { lent.home = document.createComment(' #fleet-add-card lives here when Settings is closed '); card.before(lent.home); }
+    if (toSettings) {
+      if (card.parentElement === body) return;
+      const before = $('watch-only-card');
+      if (before && before.parentElement === body) body.insertBefore(card, before); else body.prepend(card);
+      if (window.Workshop && Workshop.loadRegistry) Workshop.loadRegistry();
+      if (!searching) Sections.choose('modules', Sections.current('modules') || SECTIONS.modules[0][0], false);
+    } else {
+      if (lent.home.nextSibling === card) return;
+      lent.home.after(card);
+      if (Sections.current('fleet')) Sections.choose('fleet', Sections.current('fleet'), false);
+    }
+  }
+  window.addEventListener('dv-tab', e => {
+    const tab = e.detail && e.detail.tab;
+    if (tab === 'modules') lend(true);
+    else if (tab === 'fleet') lend(false);
+  });
 
   /* Reset layout asks in place, with the two choices written out. */
   function confirmReset() {
