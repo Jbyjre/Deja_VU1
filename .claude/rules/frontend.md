@@ -169,7 +169,7 @@ code can sit in more than one part: search the family (`grep -n "function render
   tune row `#tile-tune`), Halt top right and the camera window under it (`#tile-cam`, `#cp-cam-slot`), and a tool palette of labelled buttons at the left (`#cp-dock`: Temperatures,
   Move, Extrude, Fans & lights, Bed mesh, Buttons, Console, Print; icons only under 1100 px, each with a title). The messages stay clear because they stack in the bottom right
   corner. **Nothing scrolls, and nothing is a rail or a divider.** A press on a tile, a tag or a palette button opens a **sheet**
-  (`Deck.create`; `data-open="name"`): a dialog over the screen that holds the existing card(s) (moved, never rebuilt, so ids and listeners stay) and brings
+  (`Deck.create`; `data-open="name"`). **The camera window moves** (13 December 2026, `camMover` in cockpit.js): a grip at its bottom left (`#cp-cam-grip`, shown on hover and focus, hidden on a phone) drags it anywhere in the room, arrow keys move it 12 px (Shift 48), Home or a double press puts it back; the place is kept as fractions in `dejavu1.layout.cockpit-cam`, so Reset layout clears it (`Panes.reset` fires `dv-layout-reset`). A sheet is a dialog over the screen that holds the existing card(s) (moved, never rebuilt, so ids and listeners stay) and brings
   others beside them (`SHEETS` in cockpit.js: Move, Extrude, Tune, Printer's own buttons, Console, Fans & lights and This print bring the twin and/or the camera).
   Cards not on show wait in `#cp-hold` (laid out off screen at a real size). The twin and the camera are one shared instance each: a sheet takes them and hands
   them back on close; `Panes.dock()` skips the twin while it sits in a sheet. Escape, the close button and the dim area close a sheet; focus is kept inside and
@@ -229,7 +229,9 @@ code can sit in more than one part: search the family (`grep -n "function render
   (`tests/test_privacy_browser.py`) checks it at 1366 and 390 px in light and dark. Its texts come from the JSON and are not in the translation catalogue.
 - Settings (`settings.js`): Preferences' cards are moved into the Settings screen, `SECTIONS.modules` sorts every card into a group (Printers &
   connection, Look & layout, Phone & away, Alerts & smart home, Tester mode, Updates, Advanced, Help), the left list shows one group at a time and the
-  search shows every card that mentions the words. Demo data is in Advanced (`#demo-toggle` stays as a hidden input that `#demo-setting` mirrors).
+  search shows every card that mentions the words. **Find, test and add a printer** is one card, `#fleet-add-card`, whose home is Printer › All printers; `settings.js` `lend()` moves it into Printers &
+  connection whenever Settings opens and back when All printers opens (moved, never rebuilt; both `SECTIONS` rules name it), so the orb's Connection settings lands on real controls. A printer that is not
+  connected has **Try again now** (`/api/printers/retry`) and its reason as a sentence (`.reg-why`) under a short label. Demo data is in Advanced (`#demo-toggle` stays as a hidden input that `#demo-setting` mirrors).
 - Maintenance (`app-modules.js`, `shell-panes.css`): `#mt-band` is a readouts band whose Overdue, Due soon and OK cells are buttons that filter `#tasks` (press the
   same one again for all; `renderTasks()` redraws and keeps the focus) beside the printer's totals; each `.task` row has three cells (name and description,
   gauge, actions) with a hairline under it and a 3 px status stripe, flat in every look. Overview's small `.task` rows are untouched. Files: the whole

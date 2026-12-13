@@ -735,7 +735,7 @@ const SECTIONS = {
     ['camera', 'Camera & time-lapses', ['#camera-card', '#timelapse-card']],
   ],
   fleet: [
-    ['printers', 'All printers', ['your printers', 'add a printer']],
+    ['printers', 'All printers', ['your printers', '#fleet-add-card', 'add a printer']],
     ['desk', 'Farm', ['#tab-desk', 'farm history']],
     ['sandbox', 'Practice printers', ['#tab-sandbox']],
   ],
@@ -754,8 +754,9 @@ const SECTIONS = {
     ['filament', 'Filament', ['#tab-filament']],
   ],
   // Settings (Preferences is folded in): the groups of the SHELL plan. A card no rule names joins the first group.
+  // #fleet-add-card (find, test and add a printer) lives in All printers and settings.js lends it to this group while Settings is open.
   modules: [
-    ['connection', 'Printers & connection', ['#watch-only-card', '#practice-card', '#halt-card', 'printer firmware']],
+    ['connection', 'Printers & connection', ['#fleet-add-card', '#watch-only-card', '#practice-card', '#halt-card', 'printer firmware']],
     ['look', 'Look & layout', ['#layout-card', '#appearance-card', '#prefs-card']],
     ['phone', 'Phone & away', ['#phone-install-card', 'paired devices', '#remote-card']],
     ['security', 'Security', ['#security-card']],

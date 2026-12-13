@@ -133,6 +133,7 @@
     Object.keys(localStorage).filter(k => k.startsWith(KEY)).forEach(k => { try { localStorage.removeItem(k); } catch (e) { /* private window */ } });
     if (window.Deck) Deck.closeAll();
     splitters.forEach(s => s.set(s.def, false));
+    try { document.dispatchEvent(new CustomEvent('dv-layout-reset')); } catch (e) { /* no events here */ }
   }
 
   /* A region that scrolls must be reachable from the keyboard (WCAG 2.1.1): the screens and the panes take a tab stop. */

@@ -95,6 +95,12 @@ out.pickup = sent('head:T1', 'pickup', '');
 out.partFan = sent('head:T0', 'partfan', '35');
 out.partFanClamped = [sent('head:T0', 'partfan', '250').body, sent('head:T0', 'partfan', '-10').body, sent('head:T0', 'partfan', 'x').body];
 out.spoolLoad = sent('spool:T2', 'load', '');
+out.push = sent('head:T0', 'extrude', '25');
+out.pull = sent('head:T0', 'extrude-off', '7.5');
+out.pushBad = [sent('head:T0', 'extrude', '0'), sent('head:T0', 'extrude', '150'), sent('head:T0', 'extrude', ''), sent('head:T0', 'extrude-off', 'x')];
+out.headCold = brief(T.view('head:T0', base({ toolheads: { ...heads(), T0: { ...heads().T0, temperature: 120, target_temperature: 0 } } }), C));
+out.headHotPrinting = brief(T.view('head:T0', printing(), C));
+out.headPaused = brief(T.view('head:T0', base({ state: 'paused', current_file: 'cube.gcode' }), C));
 out.runoutOn = sent('spool:T1', 'runout', true);
 out.runoutOff = sent('spool:T0', 'runout', false);
 out.runoutNoSensor = sent('spool:T3', 'runout', true);
@@ -154,7 +160,7 @@ class TwinTouchCards(unittest.TestCase):
 
     def test_the_working_head_offers_the_part_fan_and_a_parked_head_offers_to_be_picked_up(self):
         ids = [c["id"] for c in self.out["headIdle"]["controls"]]
-        self.assertEqual(ids, ["heat", "load", "partfan"])
+        self.assertEqual(ids, ["heat", "load", "extrude", "partfan"])
         ids = [c["id"] for c in self.out["headParkedIdle"]["controls"]]
         self.assertEqual(ids, ["heat", "load", "pickup"])
 
@@ -200,8 +206,29 @@ class TwinTouchCards(unittest.TestCase):
         self.assertIsNone(self.out["headGone"])
         self.assertIsNone(self.out["spoolGone"])
 
+    def test_the_head_on_the_carriage_pushes_and_pulls_back_filament_from_the_stage(self):
+        self.assertEqual(self.out["push"]["path"], "/api/printer/control/extrude")
+        self.assertEqual(self.out["push"]["body"], {"length": 25, "speed": 5})
+        self.assertEqual(self.out["pull"]["body"], {"length": -7.5, "speed": 5})
+        for bad in self.out["pushBad"]:
+            self.assertIn("1 to 100 mm", bad["error"])
+        ex = control(self.out["headIdle"], "extrude")
+        self.assertFalse(ex["disabled"])
+        self.assertEqual((ex["min"], ex["max"], ex["unit"], ex["off"]["label"]), (1, 100, "mm", "Pull back"))
+
+    def test_extruding_waits_for_heat_and_for_a_paused_print(self):
+        cold = control(self.out["headCold"], "extrude")
+        self.assertTrue(cold["disabled"] and cold["off"]["disabled"])
+        self.assertIn("Heat T0 first", cold["why"])
+        self.assertIn("Pause the print", control(self.out["headHotPrinting"], "extrude")["why"])
+        self.assertFalse(control(self.out["headPaused"], "extrude")["disabled"])            # a paused print may extrude, as the server allows
+        self.assertNotIn("extrude", [c["id"] for c in self.out["headParkedIdle"]["controls"]])    # only the head on the carriage
+
+    def test_the_head_card_points_to_the_printers_own_buttons_to_unload(self):
+        self.assertIn("Unload", [l["label"] for l in self.out["headIdle"]["links"] if l["go"] == "macros"][0])
+
     def test_it_links_to_the_spool_and_the_temperatures_sheet(self):
-        self.assertEqual([l["go"] for l in self.out["headIdle"]["links"]], ["spool:T0", "temps"])
+        self.assertEqual([l["go"] for l in self.out["headIdle"]["links"]], ["spool:T0", "temps", "macros"])
         self.assertEqual([l["go"] for l in self.out["spool"]["links"]], ["head:T0"])
 
     # ---- a spool ----
