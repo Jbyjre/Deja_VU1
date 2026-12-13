@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.82",
+      "date": "2026-12-13",
+      "name": "Dock side panels, float the console and object list, join cut parts with...",
+      "published": true,
+      "summary": "Dock side panels, float the console and object list, join cut parts with pins, and keep a project's settings.",
+      "changes": [
+        "Dock side panels, float the console and object list, join cut parts with pins, and keep a project's settings"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.81",
       "date": "2026-12-13",
       "name": "Push and pull back filament on the Printer screen, move its camera, add...",

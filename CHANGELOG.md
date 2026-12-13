@@ -265,6 +265,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.20.82 (13 December 2026): Dock side panels, float the console and object list, join cut parts with...
+
+- Dock side panels, float the console and object list, join cut parts with pins, and keep a project's settings
+
 ## 0.20.81 (13 December 2026): Push and pull back filament on the Printer screen, move its camera, add...
 
 - Push and pull back filament on the Printer screen, move its camera, add printers from Settings, and see the busiest screens without scrolling
