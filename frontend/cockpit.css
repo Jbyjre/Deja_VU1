@@ -16,7 +16,9 @@ html.has-shell #tab-control.sec-one:not(.is-control) { overflow: auto; }
 html.has-shell .cp { position: relative; flex: 1; min-height: 0; }
 html.has-shell .cp-head-spent { display: none; }
 /* Cards that are not on show wait here: laid out at a real size, never seen. */
-html.has-shell .cp-hold { position: absolute; left: -10000px; top: 0; width: 640px; visibility: hidden; pointer-events: none; }
+/* Cards waiting for a sheet keep their real size inside, but the holder itself takes no height, so it never makes a screen scroll
+   (Overview scrolled 23 px for it). */
+html.has-shell .cp-hold { position: absolute; left: -10000px; top: 0; width: 640px; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
 /* The 3D scene is the whole window, behind the sidebar and the toolbar: the glass over it has something real to bend. */
 html.has-shell .cp-stage { position: fixed; z-index: 0; inset: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 0;
   background: linear-gradient(180deg, var(--room-top), var(--room-bot)); }
@@ -215,7 +217,7 @@ html.has-shell .ovd :is(#ov-now, #attention, #ov-printers)::after { content: "";
 
 /* the camera window */
 html.has-shell .ovd-main > #ov-camera { order: 1; position: relative; width: 100%; padding: 0; margin: 0; border: 0; border-radius: 16px; overflow: hidden; background: #0d1117; box-shadow: var(--g-sh-3);
-  aspect-ratio: var(--cam-ar, 16 / 9); max-height: min(54vh, 500px); min-height: 200px; cursor: zoom-in; }
+  aspect-ratio: var(--cam-ar, 16 / 9); max-height: min(51vh, 500px); min-height: 200px; cursor: zoom-in; }   /* 51vh: Overview fits one screen at 1366 by 900 */
 html.has-shell .ovd-main > #ov-camera::after { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 4;
   background: linear-gradient(165deg, oklch(100% 0 0 / 0.5), oklch(100% 0 0 / 0.06) 40%, oklch(100% 0 0 / 0.04) 62%, oklch(100% 0 0 / 0.3));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }

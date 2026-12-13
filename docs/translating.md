@@ -13,7 +13,7 @@ and no native speaker has read any of them yet, so treat them as first drafts:
 
 ## What an owner sees
 
-Settings, Look & layout, Appearance, **Language**. The list shows English and every language whose
+Settings, Look, Appearance, **Language**. The list shows English and every language whose
 file is installed. Choosing one saves the choice in this browser and reloads the page, so every
 screen starts again in that language. Dates and times follow the language too. Numbers keep the
 decimal point the page already writes.

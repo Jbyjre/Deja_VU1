@@ -866,7 +866,7 @@ sidebar opens a list of printers; choosing one there keeps you where you
 are. That list is a small glass menu that live updates never re-render, so
 a refresh can't close it under the pointer.
 
-**Accent colour.** Blue by default; Settings > Look & layout switches it.
+**Accent colour.** Blue by default; Settings > Look switches it.
 Each choice in `ACCENTS` (app.js) sets `--accent`, `--accent-light`,
 `--on-accent` (text on an accent fill) and `--accent-text` together, each
 pair measured for WCAG AA. Only a colour someone picks is remembered.

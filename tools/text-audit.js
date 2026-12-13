@@ -353,7 +353,7 @@ function inspectPage() {
 }
 
 /* ---- the screens ----------------------------------------------------------------------------------------------------------------- */
-const PLACES = ['overview', 'printer', 'readings', 'camera', 'history', 'printers', 'desk', 'slice', 'layers', 'files', 'library', 'queue', 'models', 'ai', 'maintenance', 'filament', 'settings', 'automations', 'studio'];
+const PLACES = ['overview', 'printer', 'readings', 'camera', 'history', 'printers', 'desk', 'farmhistory', 'slice', 'layers', 'files', 'library', 'queue', 'models', 'ai', 'maintenance', 'filament', 'settings', 'automations', 'studio'];
 
 async function prepare(browser, base, width, height, dark, stress, lang) {
   const context = await browser.newContext({ viewport: { width, height }, hasTouch: width < 700, isMobile: width < 700 });

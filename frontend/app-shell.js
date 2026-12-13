@@ -736,7 +736,8 @@ const SECTIONS = {
   ],
   fleet: [
     ['printers', 'All printers', ['your printers', '#fleet-add-card', 'add a printer']],
-    ['desk', 'Farm', ['#tab-desk', 'farm history']],
+    ['desk', 'Farm', ['#tab-desk']],
+    ['farmhistory', 'Farm history', ['farm history']],
     ['sandbox', 'Practice printers', ['#tab-sandbox']],
   ],
   files: [
@@ -757,7 +758,8 @@ const SECTIONS = {
   // #fleet-add-card (find, test and add a printer) lives in All printers and settings.js lends it to this group while Settings is open.
   modules: [
     ['connection', 'Printers & connection', ['#fleet-add-card', '#watch-only-card', '#practice-card', '#halt-card', 'printer firmware']],
-    ['look', 'Look & layout', ['#layout-card', '#appearance-card', '#prefs-card']],
+    ['look', 'Look', ['#appearance-card']],
+    ['prefs', 'Preferences', ['#prefs-card', '#layout-card']],
     ['phone', 'Phone & away', ['#phone-install-card', 'paired devices', '#remote-card']],
     ['security', 'Security', ['#security-card']],
     ['alerts', 'Alerts & smart home', ['notifications', 'wled bridge', 'home assistant bridge']],
