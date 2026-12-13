@@ -116,6 +116,8 @@ html.has-shell .set-reset { display: flex; align-items: center; gap: 8px; flex-w
 /* A static explainer has no id; a line with an id is live (a state, a count) and stays. Live regions and lines marked .keep stay too. */
 html:not([data-experience="new"]) .wrap :is(.card-sub:not([id]), .field-hint:not([id]):not(.keep):not([role="status"]):not([aria-live]), .xp-btn),
 html.familiar .wrap :is(.card-sub:not([id]), .field-hint:not([id]):not(.keep):not([role="status"]):not([aria-live]), .xp-btn) { display: none; }
+/* The background picker's two static lines (what the dot colour does, where the surprises hide) are explainers too. */
+html:not([data-experience="new"]) .wrap .backdrop-picker .bp-group > p.bp-hint:not([id]), html.familiar .wrap .backdrop-picker .bp-group > p.bp-hint:not([id]) { display: none; }
 html.has-shell .wrap .card-head:not(:has(*:not(h2):not(.xp-btn))) { min-height: 34px; }
 
 /* ---- a phone: Settings groups become a row of chips -------------------------------------------------------------------------- */
@@ -159,6 +161,22 @@ html.has-shell #tasks .bar { height: 4px; margin-top: 7px; }
 html.has-shell #tasks .task-actions { flex-direction: row; align-items: center; justify-content: flex-end; gap: 8px; }
 html.has-shell #tasks .task-actions .btn { min-height: 30px; padding: 0 14px; font-size: 12.5px; white-space: nowrap; }
 html.has-shell #tasks .task-snooze { min-height: 30px; width: auto; max-width: 150px; font-size: 12.5px; }
+/* Upkeep on a wide window: the task list on the left, the three small tools (error codes, logbook, a swapped nozzle) in a
+   column beside it, so the part fits one screen at 1366 by 900 (stacked, it scrolled 377 px). The last row is 1fr so the
+   list's extra height goes below the tools instead of opening gaps between them. Only while Upkeep is the part shown. */
+@media (min-width: 1200px) {
+  html.has-shell #tab-maintenance:not([hidden]):has(> #tab-filament.sec-off) {
+    display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(330px, 1fr); grid-template-rows: auto auto auto 1fr;
+    column-gap: 14px; align-items: start; }
+  html.has-shell #tab-maintenance:has(> #tab-filament.sec-off) > section.card:has(> #tasks) { grid-column: 1; grid-row: 1 / span 4; }
+  html.has-shell #tab-maintenance:has(> #tab-filament.sec-off) > :is(#error-codes, #logbook, section.card:has(> #swap-form)) { grid-column: 2; }
+  html.has-shell #tab-maintenance:has(> #tab-filament.sec-off)::after { grid-column: 1 / -1; }
+  html.has-shell #tab-maintenance:has(> #tab-filament.sec-off) #tasks .task { grid-template-columns: minmax(0, 1fr) minmax(200px, 1fr) 252px; gap: 4px 16px; }
+  html.has-shell #tab-maintenance:has(> #tab-filament.sec-off) #tasks .task-meta { white-space: normal; text-wrap: pretty; line-height: 1.35; }
+  /* In the narrow column the logbook asks one thing a line: what happened, then what fixed it beside the button. */
+  html.has-shell #tab-maintenance:has(> #tab-filament.sec-off) #logbook .lb-add { grid-template-columns: minmax(0, 1fr) auto; }
+  html.has-shell #tab-maintenance:has(> #tab-filament.sec-off) #logbook .lb-add > label:first-child { grid-column: 1 / -1; }
+}
 @media (max-width: 1100px) { html.has-shell .mt-band { grid-template-columns: repeat(3, minmax(0, 1fr)); } html.has-shell .mt-band .ro:nth-child(3) { border-right: 0; } html.has-shell .mt-band .ro:nth-child(n+4) { border-top: 1px solid var(--hair); } }
 @media (max-width: 720px) {
   html.has-shell #tasks .task { grid-template-columns: minmax(0, 1fr); gap: 8px; padding-right: 4px; }
@@ -190,8 +208,6 @@ html.has-shell #tab-files > #convert-card h2 { margin: 2px 0 6px; font: 640 19px
 html.has-shell #tab-files > #convert-card .eyebrow { font: 600 10.5px var(--font-mono); letter-spacing: 0.09em; color: var(--accent-text); }
 html.has-shell #tab-files > #convert-card .card-sub { display: block; max-width: 76ch; }
 html.has-shell #tab-files > #convert-card .cv-report:empty { display: none; }
-html.has-shell .models-pointer { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--hair); }
-html.has-shell .models-pointer .card-sub { margin: 0; max-width: 64ch; }
 
 /* ---- Automations: the whole builder in one glance (the examples in columns; When, Only if, Then and On in a row) ------------------ */
 html.has-shell #tab-automations .automations-grid { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 0; margin: 0; }

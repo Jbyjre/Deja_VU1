@@ -66,11 +66,18 @@ const TwinTouch = (() => {
     const controls = [heatControl('heat', 'Heat to', target, 300, u, hold)];
     controls.push(btn('load', 'Load filament', { disabled: !!hold || run, why: hold || (run ? waitsForPrint('Loading filament') : ''),
       ask: `Feed filament into ${name}? The printer heats that head and pulls filament from its feeder.` }));
-    if (on) controls.push(partFanControl(st, hold));
+    if (on) {
+      // Push or pull filament through the head on the carriage, from the stage itself (the Extrude sheet's own route and limits).
+      const hot = d.can_extrude === true || (d.can_extrude == null && (num(d.temperature) || 0) >= 170);
+      const why = hold || (st.state === 'printing' ? 'Pause the print to extrude' : !hot ? `Heat ${name} first: Klipper will not extrude below its minimum temperature` : '');
+      controls.push({ kind: 'number', id: 'extrude', label: 'Filament', unit: 'mm', value: 10, min: 1, max: 100, step: 1, button: 'Push',
+        off: { id: 'extrude-off', label: 'Pull back', disabled: !!why }, disabled: !!why, why });
+      controls.push(partFanControl(st, hold));
+    }
     else controls.push(btn('pickup', `Pick up ${name}`, { disabled: !!hold || run || fault, why: hold || (run ? waitsForPrint('Changing heads') : fault ? `${name} reports a fault` : ''),
       ask: `Change to ${name}? The printer parks the current head and picks up ${name}.` }));
     return { id: `head:${name}`, kind: 'head', title: name, sub: fault ? 'Fault at its dock' : on ? 'On the carriage' : 'Parked in its dock', swatch: d.filament_color_hex || '', facts, controls,
-      links: [{ label: 'Its spool', go: `spool:${name}` }, { label: 'All temperatures', go: 'temps' }] };
+      links: [{ label: 'Its spool', go: `spool:${name}` }, { label: 'All temperatures', go: 'temps' }, { label: "Unload: the printer's own buttons", go: 'macros' }] };
   }
 
   /* What the colour checker sees on a head, in one line, beside what the printer reports. Advice: neither side is known to be right. */
@@ -171,6 +178,13 @@ const TwinTouch = (() => {
       if (cid === 'heat') return heat(name, value, 300, name, false);
       if (cid === 'heat-off') return heat(name, 'off', 300, name, false);
       if (cid === 'load') return { path: `${P}feed`, body: { toolhead: name }, labels: { sending: 'Feeding…', done: `${name} fed`, failed: 'Feeding refused' } };
+      if (cid === 'extrude' || cid === 'extrude-off') {
+        const mm = parseFloat(value);
+        if (!isFinite(mm) || mm < 1 || mm > 100) return { error: 'Type a length from 1 to 100 mm first' };
+        const length = Math.round(mm * 10) / 10 * (cid === 'extrude' ? 1 : -1);
+        return { path: `${P}extrude`, body: { length, speed: 5 },
+          labels: { sending: length > 0 ? 'Pushing…' : 'Pulling back…', done: length > 0 ? `${name}: ${length} mm pushed` : `${name}: ${-length} mm pulled back`, failed: 'Refused' } };
+      }
       if (cid === 'pickup') return { path: `${P}tool`, body: { toolhead: name }, labels: { sending: 'Changing…', done: `${name} picked up`, failed: 'Head change refused', expect: s => s.active_toolhead === name } };
       if (cid === 'partfan') return fan(value);
     }
@@ -255,7 +269,7 @@ const TwinTouch = (() => {
     const go = t.closest('[data-go]');
     if (go) {
       const to = go.dataset.go;
-      if (to === 'temps' || to === 'outputs') { if (shownCtx && shownCtx.open) shownCtx.open(to, go); return; }
+      if (to === 'temps' || to === 'outputs' || to === 'macros') { if (shownCtx && shownCtx.open) shownCtx.open(to, go); return; }
       if (shownCtx && shownCtx.pick) shownCtx.pick(to, { keyboard: e.detail === 0 });
       return;
     }
@@ -267,7 +281,9 @@ const TwinTouch = (() => {
     if (act && !act.disabled) {
       const c = v.controls.find(x => x.id === act.dataset.act);
       if (c && c.ask && !ask(c.ask)) return;
-      send(act, plan(shownId, act.dataset.act, '', st, shownCtx), act.dataset.act);
+      // A second button beside a number field (Off, Pull back) reads the same field; a plain button reads nothing.
+      const field = card.querySelector(`input[data-c="${act.dataset.act.replace(/-off$/, '')}"]`);
+      send(act, plan(shownId, act.dataset.act, field && /-off$/.test(act.dataset.act) ? field.value : '', st, shownCtx), act.dataset.act);
       return;
     }
     const sw = t.closest('button[role=switch]');

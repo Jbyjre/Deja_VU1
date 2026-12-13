@@ -24,6 +24,10 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
+# Git trailers at the end of a commit message: they say who helped, never what changed.
+_TRAILER = re.compile(r'^(?:Co-Authored-By|Signed-off-by|Claude-Session|Reviewed-by|Acked-by|Helped-by):', re.I)
+
+
 def titles(since, root=ROOT):
     """One line per change on main since the tag, newest first: the pull request title where there is one."""
     out = subprocess.check_output(['git', 'log', '--first-parent', '--format=%s%x1f%b%x1e', f'{since}..HEAD'],
@@ -33,9 +37,16 @@ def titles(since, root=ROOT):
         if not record.strip():
             continue
         subject, _, body = record.strip().partition('\x1f')
-        if subject.startswith('Merge pull request') and body.strip():
-            subject = body.strip().splitlines()[0]
-        subject = re.sub(r'^Merge #\d+:\s*', '', subject).strip()
+        titled = re.match(r'^Merge (?:pull request )?#\d+:\s*(.+)$', subject)
+        if titled:
+            subject = titled.group(1)                     # "Merge pull request #170: <title>": the title is on the first line
+        elif subject.startswith('Merge pull request'):
+            # GitHub's own form, "Merge pull request #170 from <branch>", has the title on the first line of the body.
+            # Sign-off lines ("Co-Authored-By: ...", "Claude-Session: ...") are never a title.
+            lines = [line.strip() for line in body.splitlines() if line.strip() and not _TRAILER.match(line.strip())]
+            subject = lines[0] if lines else ''
+        if _TRAILER.match(subject):
+            continue
         if subject and not subject.startswith('Merge branch'):
             found.append((subject[:1].upper() + subject[1:])[:200])
     return found

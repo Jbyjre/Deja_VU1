@@ -103,8 +103,9 @@ function tourCameraFrame(pid) {
     + `<rect x="${x0}" y="${(262 - partH).toFixed(1)}" width="${partW}" height="${partH.toFixed(1)}" rx="3" fill="${colour}"/>`
     + `<rect x="20" y="${(headY - 18).toFixed(1)}" width="360" height="6" rx="3" fill="#56627a"/>`
     + `<rect x="${(headX - 16).toFixed(1)}" y="${(headY - 26).toFixed(1)}" width="32" height="30" rx="5" fill="#d9dee8"/>`
-    + '<text x="14" y="24" font-family="monospace" font-size="13" fill="#ffb37a">SIMULATED FRAME</text>'
-    + `<text x="386" y="24" font-family="monospace" font-size="13" fill="#9aa6bb" text-anchor="end">layer ${now}/${total}</text></svg>`;
+    // A line down from the top edge, as the server draws it: the page's own labels sit along the top corners.
+    + '<text x="14" y="46" font-family="monospace" font-size="13" fill="#ffb37a">SIMULATED FRAME</text>'
+    + `<text x="386" y="46" font-family="monospace" font-size="13" fill="#9aa6bb" text-anchor="end">layer ${now}/${total}</text></svg>`;
 }
 function tourSimFor(pid) {
   return tour.sim.printers[pid] || (tour.sim.printers[pid] = { tempFrom: {}, tempAt: Date.now() });

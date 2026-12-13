@@ -43,6 +43,9 @@ Installing and updating must work every time, including while a print runs.
   a real element.
 - `next-release.py` inserts the new heading above the first `## ` heading, so dated bold paragraphs
   at the top of the CHANGELOG stay above it. Put notes under the release they belong to.
+- `titles()` takes a release's words from the merge subject (`Merge #N: title`) or, for GitHub's `Merge pull request #N from ...`, the first body line
+  that is not a sign-off (`_TRAILER`: Co-Authored-By, Signed-off-by, Claude-Session and the like). Until 13 December 2026 five versions (0.20.71 to .73, .79, .80) were named after a
+  `Co-Authored-By` line and the in-app "Updated to" message said so; `tests/test_versions.py` checks the history and a made-up repository.
 - PR titles become release notes: write what a U1 owner can now do.
 
 ## Paste blocks

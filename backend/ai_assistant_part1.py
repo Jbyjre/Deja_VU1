@@ -120,7 +120,7 @@ HIGH_STAKES = {"cancel_print", "skip_object"}
 
 
 PLACES = ("overview", "printers", "printer", "files", "slice", "queue", "filament", "maintenance", "ai", "settings",
-          "prefs", "automations", "desk", "layers", "studio", "sandbox", "games")
+          "prefs", "look", "automations", "desk", "layers", "studio", "sandbox", "games")
 
 
 OLD_PLACES = {"library": "files", "prepare": "slice", "jobs": "queue", "materials": "filament", "care": "maintenance",
@@ -161,7 +161,8 @@ JUMPS = {
     "away_from_home": ("settings", "#remote-card", "reaching Deja Vu1 away from home"),
     "updates": ("settings", "#version-card", "the version and updates"),
     "safety_copies": ("settings", "#memory-card", "safety copies of the app's data"),
-    "preferences": ("prefs", "", "units, warm-up temperatures and the look"),
+    "preferences": ("prefs", "", "units, warm-up temperatures, the sidebar and beginner tips"),
+    "appearance": ("look", "", "the look: theme, background, colours, room and language"),
     "farm_desk": ("desk", "", "the farm desk for several printers"),
     "practice_farm": ("sandbox", "", "a practice farm of simulated printers"),
     "photo_studio": ("studio", "", "turning a photo into a printable tile"),
@@ -341,7 +342,11 @@ def _extrude(length, speed=5):
 
 
 def _gcode(command):
-    command = re.sub(r"\s+", " ", str(command or "")).strip()
+    raw = str(command or "")
+    if re.search(r"[\r\n\x0b\x0c\x85\u2028\u2029]", raw.strip()):
+        # Klipper runs a script line by line: a second line is a second command, so one is refused rather than joined up
+        raise Refused("Send one command at a time: that text holds more than one line")
+    command = re.sub(r"\s+", " ", raw).strip()
     if not _SAFE_GCODE.match(command):
         raise Refused("The assistant only sends read-only G-code (such as M114 or M105) as typed text. "
                       "Moves, heat and settings go through its named tools, which check every value")

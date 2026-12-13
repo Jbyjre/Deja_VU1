@@ -310,7 +310,8 @@ class TestRound3(Base):
     def test_the_twin_and_other_places_open_the_right_card(self):
         for words, place, spot in (("twin", "printer", "#twin-card"), ("digital twin", "printer", "#twin-card"),
                                    ("camera", "printer", "#pp-camera-card"), ("library", "files", ""),
-                                   ("prepare", "slice", "#tab-autoprint"), ("care", "maintenance", "")):
+                                   ("prepare", "slice", "#tab-autoprint"), ("care", "maintenance", ""),
+                                   ("preferences", "prefs", ""), ("appearance", "look", "")):
             out = ai_assistant._open_page(to=words)
             self.assertEqual((out["place"], out["spot"]), (place, spot), words)
         front = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend")

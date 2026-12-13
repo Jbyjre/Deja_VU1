@@ -1,5 +1,6 @@
 """The version history, the VERSION file, the changelog and the GitHub release agree."""
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -136,6 +137,40 @@ class EveryMergeIsARelease(unittest.TestCase):
         self.assertEqual(long[len(stem)], ' ')          # the cut fell between two words
         source = (ROOT / 'frontend/versions.js').read_text(encoding='utf-8')
         self.assertRegex(source, r'\[\.!\?…\]\$/\.test\(')   # the toast leaves out its own full stop after "..."
+
+    def test_release_notes_take_the_pull_requests_title_and_never_a_sign_off_line(self):
+        """0.20.71 to .73 and .79 to .80 were named "Co-Authored-By: ..." because the title sat on the merge's first line."""
+        import importlib.util
+        import shutil
+        import subprocess
+        import tempfile
+        if not shutil.which('git'):
+            self.skipTest('git is not installed')
+        spec = importlib.util.spec_from_file_location('next_release', ROOT / 'tools/next-release.py')
+        nr = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(nr)
+        with tempfile.TemporaryDirectory() as tmp:
+            env = dict(os.environ, GIT_AUTHOR_NAME='t', GIT_AUTHOR_EMAIL='t@example.invalid',
+                       GIT_COMMITTER_NAME='t', GIT_COMMITTER_EMAIL='t@example.invalid')
+            git = lambda *a: subprocess.run(['git', *a], cwd=tmp, env=env, check=True, capture_output=True)
+            git('init', '-q')
+            git('commit', '-q', '--allow-empty', '-m', 'Start')
+            git('tag', 'v0')
+            trailers = '\n\nCo-Authored-By: Someone <noreply@example.invalid>\nClaude-Session: https://example.invalid/s'
+            git('commit', '-q', '--allow-empty', '-m', 'Merge pull request #170: Keep the search results open' + trailers)
+            git('commit', '-q', '--allow-empty', '-m', 'Merge pull request #12 from me/branch\n\nPrint from the stage' + trailers)
+            git('commit', '-q', '--allow-empty', '-m', 'Merge pull request #13 from me/other' + trailers)
+            git('commit', '-q', '--allow-empty', '-m', 'Measure the bed mesh (#153)' + trailers)
+            found = nr.titles('v0', root=tmp)
+        self.assertEqual(found, ['Measure the bed mesh (#153)', 'Print from the stage', 'Keep the search results open'])
+        self.assertFalse([t for t in found if 'Co-Authored' in t or 'Claude-Session' in t])
+
+    def test_no_release_in_the_history_is_named_after_a_sign_off_line(self):
+        data = json.loads((ROOT / 'frontend/versions.json').read_text(encoding='utf-8'))
+        for entry in data['versions']:
+            text = json.dumps({k: entry.get(k) for k in ('name', 'summary', 'changes')})
+            self.assertNotRegex(text, r'Co-Authored-By|Claude-Session|Signed-off-by', entry['version'])
+        self.assertNotRegex((ROOT / 'CHANGELOG.md').read_text(encoding='utf-8'), r'(?m)^(## .*|- )(Co-Authored-By|Claude-Session)')
 
     def test_next_release_writes_an_entry_the_version_tests_accept(self):
         import datetime
