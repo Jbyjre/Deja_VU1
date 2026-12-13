@@ -265,13 +265,13 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
-## 0.20.80 (12 December 2026): Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+## 0.20.80 (12 December 2026): Keep the toolbar search results open when you click away and straight back
 
-- Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+- Keep the toolbar search results open when you click away and straight back
 
-## 0.20.79 (12 December 2026): Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+## 0.20.79 (12 December 2026): Continue on this computer is one message, the Automations builder fits one...
 
-- Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+- Continue on this computer is one message, the Automations builder fits one screen, and the Slicer buttons and plate drawing read well in light and dark
 
 ## 0.20.78 (12 December 2026): Paint colours and supports onto models in the Slicer, and keep several...
 
@@ -293,17 +293,17 @@ on macOS.
 
 - Status colours without red and green, colour matching in the Slicer, and sliced project figures in the library
 
-## 0.20.73 (12 December 2026): Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+## 0.20.73 (12 December 2026): Only this computer picks the program that slices, and the security scan's...
 
-- Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+- Only this computer picks the program that slices, and the security scan's low findings are read
 
-## 0.20.72 (12 December 2026): Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+## 0.20.72 (12 December 2026): Head care, Calibrate and Bed mesh in four languages, and the Digital twin...
 
-- Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+- Head care, Calibrate and Bed mesh in four languages, and the Digital twin sheet on a phone
 
-## 0.20.71 (12 December 2026): Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+## 0.20.71 (12 December 2026): Library folders, a sliced plate's cost and corrected time, Print on another...
 
-- Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+- Library folders, a sliced plate's cost and corrected time, Print on another U1, and a calmer colour checker setup
 
 ## 0.20.70 (12 December 2026): Deja Vu1 in Spanish, German, French and Simplified Chinese, and a Printer...
 
