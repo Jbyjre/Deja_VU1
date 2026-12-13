@@ -26,6 +26,16 @@ async function go(page, dest, wait = 1400) {
   await page.mouse.move(1300, 500);
 }
 const box = (page, sel) => page.evaluate(s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, shown: r.width > 0 && r.height > 0 }; }, sel);
+/* Nothing in a side pane may reach past its right edge (the pane hides what does): every fold inside it is opened first. */
+const spill = (page, sel) => page.evaluate(s => {
+  const side = document.querySelector(s);
+  if (!side) return { side: false, out: [] };
+  side.querySelectorAll('details:not([open])').forEach(d => { d.open = true; });
+  const edge = side.getBoundingClientRect().right;
+  const out = [...side.querySelectorAll('*')].filter(n => { const r = n.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.right > edge + 1; })
+    .slice(0, 5).map(n => n.tagName.toLowerCase() + (n.id ? '#' + n.id : '') + (n.className && typeof n.className === 'string' ? '.' + n.className.trim().split(/\s+/).join('.') : ''));
+  return { side: true, out };
+}, sel);
 const scrolls = page => page.evaluate(() => {
   const p = document.querySelector('.wrap > .tab-panel:not([hidden])');
   return { page: document.scrollingElement.scrollHeight - innerHeight, panel: p ? p.scrollHeight - p.clientHeight : 0 };
@@ -46,6 +56,8 @@ async function computer(playwright, base) {
   check('All printers: Add a printer is a side pane right of the printers', main && side && side.shown && side.x > main.x + main.w - 2, JSON.stringify({ main, side }));
   const cards = await page.evaluate(() => [...document.querySelectorAll('#fleet-grid .fleet-card')].map(c => Math.round(c.getBoundingClientRect().top)));
   check('All printers: three practice printers sit side by side', cards.length >= 3 && new Set(cards.slice(0, 3)).size === 1, JSON.stringify(cards));
+  const fsp = await spill(page, '#fleet-side');
+  check('All printers: nothing in the Add a printer pane reaches past its edge', fsp.side && !fsp.out.length, JSON.stringify(fsp));
   const split = '#fleet-dock > .dock-split';
   const sep = await page.evaluate(s => { const e = document.querySelector(s); return e && { role: e.getAttribute('role'), now: +e.getAttribute('aria-valuenow'), label: e.getAttribute('aria-label') }; }, split);
   check('All printers: the divider is a named window splitter', sep && sep.role === 'separator' && sep.label && sep.now > 200, JSON.stringify(sep));
@@ -103,6 +115,9 @@ async function computer(playwright, base) {
   });
   check('Projects: the project picture and name keep their size in the side pane', (squeeze.pic === null || Math.abs(squeeze.pic - 0.75) < 0.03) && squeeze.name >= 16 && squeeze.nameScroll <= 1, JSON.stringify(squeeze));
 
+  let sp = await spill(page, '#projects-card > .pj-body > .dock-side');
+  check('Projects: nothing in the side pane reaches past its edge', sp.side && !sp.out.length, JSON.stringify(sp));
+
   // ---- AI (a stand-in local AI is marked as connected) ----
   await go(page, 'ai', 2200);
   const ai = await page.evaluate(() => {
@@ -113,6 +128,8 @@ async function computer(playwright, base) {
   check('AI: the features and the set-up are two panes with a divider', ai.main && ai.side && ai.split && ai.beside && ai.setup, JSON.stringify(ai));
   s = await scrolls(page);
   check('AI: the screen itself does not scroll', s.page === 0 && s.panel === 0, JSON.stringify(s));
+  sp = await spill(page, '#ai-side');
+  check('AI: nothing in the side pane reaches past its edge, its folds open (the AI settings card included)', sp.side && !sp.out.length, JSON.stringify(sp));
 
   // ---- the console floats ----
   await go(page, 'control', 2000);
