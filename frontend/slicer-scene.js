@@ -152,15 +152,17 @@ window.SliceScene = (() => {
 
   /* The toolpath: one ribbon per move, drawn with instancing, coloured on the graphics card. Each move is an instance of a four-corner strip that
      runs from its start to its end and is as wide as the line the slicer wrote. Hiding a layer, a line type or the moves after the slider is
-     one test in the vertex shader, so a print of a million moves still turns smoothly. */
+     one test in the vertex shader, so a print of a million moves still turns smoothly. c.z holds the move's object (0 outside every object):
+     mode 6 colours by object, `focus` fades every other object, and `under` fades everything above the first layer (the underside view). */
   const PATH_VS = `attribute vec2 q; attribute vec3 p0; attribute vec3 p1; attribute vec4 a; attribute vec4 c;
     uniform mat4 vp; uniform float mode; uniform vec3 fcol[16]; uniform vec3 tcol[4]; uniform float fshow[16]; uniform vec2 rng; uniform float minL; uniform float maxL; uniform float limit; uniform float showTravel;
+    uniform vec3 ocol[8]; uniform float focus; uniform float under; uniform vec3 fade;
     varying vec3 vc; varying float vedge;
     vec3 ramp(float t){ t = clamp(t, 0.0, 1.0); vec3 c1 = vec3(0.16, 0.34, 0.86), c2 = vec3(0.12, 0.74, 0.58), c3 = vec3(0.96, 0.84, 0.2), c4 = vec3(0.93, 0.26, 0.22);
       return t < 0.33 ? mix(c1, c2, t / 0.33) : t < 0.66 ? mix(c2, c3, (t - 0.33) / 0.33) : mix(c3, c4, (t - 0.66) / 0.34); }
     void main(){
       float extr = floor(a.x / 256.0), rest = a.x - extr * 256.0, tl = floor(rest / 32.0), ft = rest - tl * 32.0;
-      float layer = a.y, speed = a.z, ord = a.w, w = c.x * 2.55, h = c.y * 2.55;
+      float layer = a.y, speed = a.z, ord = a.w, w = c.x * 2.55, h = c.y * 2.55, ob = floor(c.z * 255.0 + 0.5);
       float vis = 1.0;
       if (layer < minL || layer > maxL) vis = 0.0;
       if (layer >= maxL && ord > limit) vis = 0.0;
@@ -173,7 +175,10 @@ window.SliceScene = (() => {
       else if (mode < 2.5) col = ramp((speed - rng.x) / max(rng.y - rng.x, 0.001));
       else if (mode < 3.5) col = ramp((w * h * speed - rng.x) / max(rng.y - rng.x, 0.001));
       else if (mode < 4.5) col = ramp((h - rng.x) / max(rng.y - rng.x, 0.001));
-      else col = ramp((w - rng.x) / max(rng.y - rng.x, 0.001));
+      else if (mode < 5.5) col = ramp((w - rng.x) / max(rng.y - rng.x, 0.001));
+      else col = ob > 0.5 ? ocol[int(mod(ob - 1.0, 8.0))] : vec3(0.55, 0.57, 0.62);
+      if (focus > 0.5 && abs(ob - focus) > 0.5) col = mix(col, fade, 0.82);
+      if (under > 0.5 && layer > 0.5) col = mix(col, fade, 0.72);
       vec2 d = p1.xy - p0.xy; float l = length(d); vec2 dir = l > 1e-6 ? d / l : vec2(1.0, 0.0); vec2 nrm = vec2(-dir.y, dir.x);
       float width = extr > 0.5 ? max(w, 0.2) : 0.14;
       vec3 pos = mix(p0, p1, q.x);
@@ -184,6 +189,9 @@ window.SliceScene = (() => {
   const PATH_FS = `precision mediump float; varying vec3 vc; varying float vedge; void main(){ gl_FragColor = vec4(vc * (1.0 - 0.30 * vedge * vedge), 1.0); }`;
   const FEATURE_COLOURS = [[1.0, 0.55, 0.2], [0.93, 0.78, 0.2], [0.35, 0.45, 0.95], [0.85, 0.28, 0.25], [0.7, 0.2, 0.2], [0.78, 0.35, 0.85], [0.55, 0.55, 0.62], [0.2, 0.7, 0.9], [0.4, 0.75, 0.4],
     [0.6, 0.6, 0.35], [0.7, 0.5, 0.3], [0.2, 0.75, 0.6], [0.35, 0.55, 0.5], [0.75, 0.7, 0.8], [0.5, 0.5, 0.55], [0.6, 0.6, 0.6]];
+
+  // eight colours for "colour by object", far apart in hue; the ninth object takes the first again
+  const OBJECT_COLOURS = [[0.95, 0.55, 0.2], [0.25, 0.6, 0.95], [0.35, 0.78, 0.45], [0.88, 0.32, 0.5], [0.62, 0.45, 0.92], [0.95, 0.82, 0.25], [0.2, 0.78, 0.78], [0.72, 0.52, 0.35]];
 
   const BED = 270;
   const AXIS = [[0.93, 0.36, 0.36], [0.35, 0.78, 0.45], [0.33, 0.58, 0.98]];
@@ -210,7 +218,7 @@ window.SliceScene = (() => {
       this.pathProg = this.program(PATH_VS, PATH_FS);
       this.inst = gl.getExtension('ANGLE_instanced_arrays');
       this.pathBuf = null;
-      this.pathView = { mode: 0, minL: 0, maxL: 1e9, limit: 1e12, showTravel: false, fshow: new Array(16).fill(1), range: [0, 1], tools: [[0.95, 0.52, 0.2], [0.3, 0.6, 0.95], [0.35, 0.75, 0.45], [0.88, 0.32, 0.4]] };
+      this.pathView = { mode: 0, minL: 0, maxL: 1e9, limit: 1e12, showTravel: false, fshow: new Array(16).fill(1), range: [0, 1], focus: 0, under: 0, objects: OBJECT_COLOURS, tools: [[0.95, 0.52, 0.2], [0.3, 0.6, 0.95], [0.35, 0.75, 0.45], [0.88, 0.32, 0.4]] };
       this.quad = this.buffer(new Float32Array([0, -1, 0, 1, 1, -1, 1, 1]));
       this.handles = this.buildHandles();
       this.shadowOf = null;
@@ -327,15 +335,15 @@ window.SliceScene = (() => {
 
     /* The corner view is the one a slicer opens on; the others look straight down, up or along an axis, through the flat lens, like Snapmaker
        Orca's (its Top, Bottom, Front, Rear, Left and Right). The flat views look level, so a model's height reads true. */
-    setView(name) {
-      const c = [BED / 2, BED / 2, 40];
+    setView(name, at) {               // at: { target, size } frames that box instead of the whole plate
+      const c = at && at.target ? at.target : [BED / 2, BED / 2, 40];
       const views = {
         iso: { yaw: -Math.PI / 2, pitch: Math.PI / 4 }, top: { yaw: -Math.PI / 2, pitch: MAX_PITCH }, front: { yaw: -Math.PI / 2, pitch: 0 },
         back: { yaw: Math.PI / 2, pitch: 0 }, left: { yaw: Math.PI, pitch: 0 }, right: { yaw: 0, pitch: 0 }, bottom: { yaw: -Math.PI / 2, pitch: -MAX_PITCH }
       };
       const v = views[name] || views.iso;
       this.ortho = name !== 'iso' && !!views[name];
-      this.animateTo({ yaw: v.yaw, pitch: v.pitch, dist: this.fitDistance(), target: c });
+      this.animateTo({ yaw: v.yaw, pitch: v.pitch, dist: this.fitDistance(at && at.size ? at.size : undefined), target: c });
     }
 
     /* The window is the canvas, but panels float over its edges. The free area is what is left; the plate is centred in it and sized to it. */
@@ -979,6 +987,9 @@ window.SliceScene = (() => {
       gl.uniform1f(u('mode'), v.mode); gl.uniform2f(u('rng'), v.range[0], v.range[1]);
       gl.uniform1f(u('minL'), v.minL - 0.5); gl.uniform1f(u('maxL'), v.maxL + 0.5); gl.uniform1f(u('limit'), v.limit); gl.uniform1f(u('showTravel'), v.showTravel ? 1 : 0);
       gl.uniform3fv(u('fcol'), new Float32Array(FEATURE_COLOURS.flat())); gl.uniform3fv(u('tcol'), new Float32Array(v.tools.flat())); gl.uniform1fv(u('fshow'), new Float32Array(v.fshow));
+      gl.uniform3fv(u('ocol'), new Float32Array(v.objects.flat())); gl.uniform1f(u('focus'), v.focus || 0); gl.uniform1f(u('under'), v.under ? 1 : 0);
+      const room = U1Plate.roomColours();
+      gl.uniform3fv(u('fade'), room.top.map((x, i) => x * 0.45 + room.bottom[i] * 0.2 + 0.24));
       const at = n => gl.getAttribLocation(prog, n);
       const q = at('q'), p0 = at('p0'), p1 = at('p1'), a = at('a'), c = at('c');
       gl.bindBuffer(gl.ARRAY_BUFFER, this.quad); gl.enableVertexAttribArray(q); gl.vertexAttribPointer(q, 2, gl.FLOAT, false, 0, 0); ext.vertexAttribDivisorANGLE(q, 0);
@@ -1000,5 +1011,5 @@ window.SliceScene = (() => {
     }
   }
 
-  return { SliceScene, mat, v3, HANDLES, FEATURE_COLOURS };
+  return { SliceScene, mat, v3, HANDLES, FEATURE_COLOURS, OBJECT_COLOURS };
 })();

@@ -5,10 +5,17 @@
  * requested speed, with no acceleration, heating or pauses, and the Preview says so. The slicer's own estimates (its header comments) are
  * passed along as they are. It is not Confirm Print's check (backend/gcode_tools.py) and claims nothing about safety.
  *
- * Reply: { n, p: Float32Array(6n), a: Float32Array(4n), c: Uint8Array(4n), layers, features, tools, bounds, markers, meta, totals, capped } with a = [feature + 32 x head
- * + 256 x extruding, layer, speed mm/s, order] and c = [width x 100, height x 100, 0, 0]. */
+ * Objects: the engine labels each object's moves (";printing object <name> id:<n> copy <k>" up to ";stop printing object", or Klipper's
+ * EXCLUDE_OBJECT_START NAME= ... EXCLUDE_OBJECT_END when the file has no such comments). Each object gets the filament it uses per head, its
+ * nominal time, the box its lines fill (`lo`, `hi`) and its first layer (the area its lines cover, length times width, brim apart; `first` is the
+ * first layer's [x0, y0, x1, y1] without the brim). Moves outside every object (the prime tower,
+ * the purge line, a skirt) are summed as `outside`.
+ *
+ * Reply: { n, p: Float32Array(6n), a: Float32Array(4n), c: Uint8Array(4n), layers, features, tools, bounds, markers, meta, totals, objects, outside, capped } with
+ * a = [feature + 32 x head + 256 x extruding, layer, speed mm/s, order] and c = [width x 100, height x 100, object (0 none, 1 to 255), 0]. */
 'use strict';
 const MAX_SEGMENTS = 2500000;
+const MAX_OBJECTS = 255;
 const FEATURE_WORDS = ['outer wall', 'inner wall', 'overhang wall', 'sparse infill', 'internal solid infill', 'top surface', 'bottom surface', 'bridge', 'gap infill',
   'skirt', 'brim', 'support', 'support interface', 'prime tower', 'custom', 'other'];
 const KEEP = ['estimated printing time (normal mode)', 'total filament used [g]', 'filament used [g]', 'filament used [mm]', 'filament used [cm3]', 'total filament cost', 'filament cost', 'total layer number',
@@ -40,6 +47,16 @@ function parse(text) {
   const totals = { timeByFeature: new Float64Array(16), lengthByFeature: new Float64Array(16), extrudedByTool: [0, 0, 0, 0], travel: 0, toolChanges: 0, retractions: 0 };
   let x = 0, y = 0, z = 0, e = 0, absolute = true, absE = false, f = 1800, tool = 0, feature = 15, layer = -1, width = 0.42, height = 0.2, order = 0, capped = false;
   let layerStartZ = -1, firstExtrusion = false, lastLayerOrder = 0, layerTime = 0;
+  // objects by their label: [{ name, id, copy, mm: [4], time, firstArea, brimArea }], `obj` the one being printed (null outside every object)
+  const objects = [], objectByKey = new Map(), outside = { mm: [0, 0, 0, 0], time: 0, firstArea: 0 };
+  let obj = null, objIndex = 0;
+  const useComments = /^[ \t]*;[ \t]*printing object /m.test(text);
+  const objectFor = (key, name, id, copy) => {
+    let o = objectByKey.get(key);
+    if (!o && objects.length < MAX_OBJECTS) { o = { name: name.slice(0, 120), id, copy, mm: [0, 0, 0, 0], time: 0, firstArea: 0, brimArea: 0, lo: [Infinity, Infinity, Infinity], hi: [-Infinity, -Infinity, -Infinity], first: null }; objects.push(o); objectByKey.set(key, o); }
+    return o || null;
+  };
+  const enter = o => { obj = o; objIndex = o ? objects.indexOf(o) + 1 : 0; };
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
 
   const closeLayer = () => { if (layer >= 0 && layers[layer]) { layers[layer].last = order - 1; layers[layer].time = layerTime; } layerTime = 0; };
@@ -52,10 +69,19 @@ function parse(text) {
     const j = A.n * 4;
     A.buf[j] = feature + 32 * tool + 256 * (extruding ? 1 : 0); A.buf[j + 1] = Math.max(0, layer); A.buf[j + 2] = f / 60; A.buf[j + 3] = order;
     const k = C.n * 4;
-    C.buf[k] = Math.min(255, Math.round(w * 100)); C.buf[k + 1] = Math.min(255, Math.round(h * 100)); C.buf[k + 2] = 0; C.buf[k + 3] = 0;
+    C.buf[k] = Math.min(255, Math.round(w * 100)); C.buf[k + 1] = Math.min(255, Math.round(h * 100)); C.buf[k + 2] = objIndex; C.buf[k + 3] = 0;
     P.n++; A.n++; C.n++; order++;
     const len = Math.hypot(x1 - x0, y1 - y0, z1 - z0), t = f > 0 ? len / (f / 60) : 0;
     layerTime += t;
+    const into = obj || outside;
+    if (extruding) {
+      into.time += t;
+      if (layer === 0 && feature !== 9 && feature !== 14) { if (feature === 10 && obj) obj.brimArea += len * w; else into.firstArea += len * w; }
+      if (obj) {
+        for (let c = 0; c < 3; c++) { const p0 = c === 0 ? x0 : c === 1 ? y0 : z0, p1 = c === 0 ? x1 : c === 1 ? y1 : z1; obj.lo[c] = Math.min(obj.lo[c], p0, p1); obj.hi[c] = Math.max(obj.hi[c], p0, p1); }
+        if (layer === 0 && feature !== 10) { const f = obj.first || (obj.first = [Infinity, Infinity, -Infinity, -Infinity]); f[0] = Math.min(f[0], x0, x1); f[1] = Math.min(f[1], y0, y1); f[2] = Math.max(f[2], x0, x1); f[3] = Math.max(f[3], y0, y1); }
+      }
+    }
     if (extruding) { totals.timeByFeature[feature] += t; totals.lengthByFeature[feature] += len; for (let c = 0; c < 3; c++) { lo[c] = Math.min(lo[c], c === 0 ? Math.min(x0, x1) : c === 1 ? Math.min(y0, y1) : Math.min(z0, z1)); hi[c] = Math.max(hi[c], c === 0 ? Math.max(x0, x1) : c === 1 ? Math.max(y0, y1) : Math.max(z0, z1)); } }
     else totals.travel += len;
   };
@@ -79,6 +105,10 @@ function parse(text) {
       else if (c.startsWith('LAYER_CHANGE')) openLayer(z);
       else if (c.startsWith('WIDTH:')) width = parseFloat(c.slice(6)) || width;
       else if (c.startsWith('HEIGHT:')) height = parseFloat(c.slice(7)) || height;
+      else if (useComments && c.startsWith('printing object ')) {
+        const m = /^printing object (.*?)(?:\s+id:(-?\d+))?(?:\s+copy\s+(\d+))?\s*$/.exec(c.slice(0, 159));
+        if (m) enter(objectFor(c.slice(16).trim(), m[1].trim() || '?', m[2] === undefined ? null : Number(m[2]), m[3] === undefined ? null : Number(m[3])));
+      } else if (useComments && c.startsWith('stop printing object')) enter(null);
       else if (c.startsWith('Z:')) { const zz = parseFloat(c.slice(2)); if (Number.isFinite(zz) && layers[layer]) layers[layer].z = zz; }
       else {
         const eq = c.indexOf(' = ');
@@ -109,7 +139,7 @@ function parse(text) {
       if (extruding && !firstExtrusion) { firstExtrusion = true; if (layer < 0 && !hasMarkers) { openLayer(nz); layerStartZ = nz; } }
       if (extruding && !hasMarkers && nz > layerStartZ + 0.001 && layer >= 0) { layerStartZ = nz; openLayer(nz); }
       if (extruding && layerStartZ < 0) layerStartZ = nz;
-      if (extruding) totals.extrudedByTool[tool] += de;
+      if (extruding) { totals.extrudedByTool[tool] += de; (obj || outside).mm[tool] += de; }
       if (cmd === 'G2' || cmd === 'G3') {
         const cx = x + ci, cy = y + cj, r = Math.hypot(ci, cj);
         let a0 = Math.atan2(y - cy, x - cx), a1 = Math.atan2(ny - cy, nx - cx);
@@ -127,6 +157,10 @@ function parse(text) {
     else if (cmd === 'M82') absE = true;
     else if (cmd === 'M83') absE = false;
     else if (cmd === 'G92') { for (let k = 1; k < parts.length; k++) if (parts[k][0] === 'E' || parts[k][0] === 'e') e = parseFloat(parts[k].slice(1)) || 0; }
+    else if (!useComments && cmd === 'EXCLUDE_OBJECT_START') {
+      const m = /NAME=("?)([^"\s]+)\1/i.exec(body);
+      if (m) enter(objectFor(m[2].toUpperCase(), m[2], null, null));
+    } else if (!useComments && cmd === 'EXCLUDE_OBJECT_END') enter(null);
     else if (cmd.length >= 2 && cmd.charCodeAt(0) === 84 && /^T\d+$/.test(cmd)) {
       const t = parseInt(cmd.slice(1), 10);
       if (t >= 0 && t < 4) { if (t !== tool && firstExtrusion) { totals.toolChanges++; if (markers.length < 4000) markers.push({ at: [x, y, z], tool: t, layer: Math.max(0, layer) }); } tool = t; toolsSeen.add(t); }
@@ -136,7 +170,7 @@ function parse(text) {
   if (!layers.length && A.n) layers.push({ z, first: 0, last: A.n - 1, time: 0 });
   void lastLayerOrder;
   const features = [...names.entries()].map(([i, n]) => ({ index: i, name: n, time: totals.timeByFeature[i], length: totals.lengthByFeature[i] })).sort((p, q) => p.index - q.index);
-  return { n: A.n, p: P.done(), a: A.done(), c: C.done(), layers, features, tools: [...toolsSeen].sort(), bounds: { min: lo, max: hi }, markers, meta, capped,
+  return { n: A.n, p: P.done(), a: A.done(), c: C.done(), layers, features, tools: [...toolsSeen].sort(), bounds: { min: lo, max: hi }, markers, meta, capped, objects, outside,
     totals: { toolChanges: totals.toolChanges, retractions: totals.retractions, travel: totals.travel, extrudedByTool: totals.extrudedByTool, timeNominal: layers.reduce((s, l) => s + (l.time || 0), 0) } };
 }
 

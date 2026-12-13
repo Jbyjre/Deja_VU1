@@ -16,9 +16,10 @@
  *   problems   an object over the edge is named and its fix works; a head change brings up the prime tower
  *   settings   the dock's dials, the speed slider and the full sheet (search, Simple and Advanced) change the working profile
  *   slice      Slice plate runs the stand-in engine and opens the Preview with its legend, sliders and figures
- *   preview    colouring, hiding a line type, the layer slider and play work; changing the plate marks the slice out of date
+ *   preview    colouring, hiding a line type, the layer slider and play work; By object adds up to the slicer's total and picks an object out;
+ *              From underneath shows what touches the bed and puts the view back; changing the plate marks the slice out of date
  *   files      a model opened in Files opens in the Slicer
- *   phone      at 390 px nothing scrolls sideways and Slice plate is reachable
+ *   phone      at 390 px nothing scrolls sideways and Slice plate is reachable; after a slice the Preview panel and the Print plate bar are full width
  */
 const fs = require('fs');
 const os = require('os');
@@ -449,6 +450,46 @@ async function main() {
     await page.click('#sl-play'); await page.waitForTimeout(400);
     check(await page.evaluate(() => SL.pathState.playing === true || SL.pathState.max >= 1), 'play starts the print going layer by layer');
     await page.evaluate(() => { if (SL.pathState.playing) document.getElementById('sl-play').click(); });
+    await page.waitForTimeout(200);
+
+    {
+      /* ---- by object (SLICER.3): the filament each object uses, adding up to the slicer's own total, and a press picks an object out ---- */
+      const byObj = await page.evaluate(() => ({
+        rows: [...document.querySelectorAll('#sl-pv-objects .sl-obj')].map(r => ({ name: r.querySelector('.sl-obj-n').textContent, fig: r.querySelector('.sl-fig').textContent, share: r.querySelector('.sl-obj-s').textContent, sub: r.querySelector('.sl-obj-sub').textContent })),
+        total: parseFloat(SL.pathState.data.meta['total filament used [g]']), button: document.querySelectorAll('#sl-pv-objects button.sl-obj').length
+      }));
+      const gsum = byObj.rows.reduce((t, r) => t + parseFloat(r.fig), 0);
+      check(byObj.button === 2 && byObj.rows.map(r => r.name).join('|') === 'stand-in tower|stand-in block|Not part of an object', `By object lists each object the engine labelled and what no object owns: ${byObj.rows.map(r => r.name + ' ' + r.fig + ' ' + r.share).join(', ')}`);
+      check(Math.abs(gsum - byObj.total) <= 0.15 && byObj.rows.every(r => /^\d+\.\d g$/.test(r.fig)), `the objects' grams add up to the slicer's own total (${gsum.toFixed(2)} g against ${byObj.total} g)`);
+      check(/T0 .* g · T1 .* g/.test(byObj.rows[0].sub) && /T0/.test(byObj.rows[1].sub) && /Prime tower/.test(byObj.rows[2].sub), `an object printed with two heads shows each head's share: ${byObj.rows.map(r => r.sub).join(' / ')}`);
+      await page.waitForFunction(() => document.querySelector('[data-obj-cost="1"]') && /\$\d/.test(document.querySelector('[data-obj-cost="1"]').textContent), null, { timeout: 8000 }).catch(() => {});
+      check(await page.evaluate(() => /\$\d+\.\d\d/.test(document.querySelector('[data-obj-cost="1"]').textContent) && !document.getElementById('sl-obj-costs').hidden), 'each object shows its filament cost at the Print cost prices, with the sentence that says electricity is left out');
+      await page.click('#sl-pv-objects [data-obj="2"]'); await page.waitForTimeout(200);
+      const picked = await page.evaluate(() => ({ focus: SL.state.view.pathView.focus, pressed: document.querySelector('[data-obj="2"]').getAttribute('aria-pressed'), note: document.getElementById('sl-obj-note').textContent, focused: document.activeElement && document.activeElement.dataset.obj }));
+      check(picked.focus === 2 && picked.pressed === 'true' && /stand-in block is picked out/.test(picked.note) && picked.focused === '2', `pressing an object picks it out in the view and keeps the keyboard on it: ${JSON.stringify(picked)}`);
+      await page.click('#sl-pv-objects [data-obj="2"]'); await page.waitForTimeout(150);
+      check(await page.evaluate(() => SL.state.view.pathView.focus === 0 && /Press an object/.test(document.getElementById('sl-obj-note').textContent)), 'pressing it again shows every object');
+      await page.selectOption('#sl-pv-mode', '6'); await page.waitForTimeout(200);
+      check(await page.evaluate(() => SL.state.view.pathView.mode === 6 && [...document.querySelectorAll('#sl-pdock .sl-legend .sl-lg span')].map(x => x.textContent).join('|') === 'stand-in tower|stand-in block|Not part of an object'), 'colouring by object gives each object its colour in the legend');
+      if (shots) await page.screenshot({ path: path.join(shots, 'preview-objects-1366-light.png') });
+      await page.selectOption('#sl-pv-mode', '0'); await page.waitForTimeout(150);
+
+      /* ---- from underneath (SLICER.4): the first layer in colour, what touches the bed, and the view goes back where it was ---- */
+      const before = await page.evaluate(() => ({ pitch: SL.state.view.pitch, yaw: SL.state.view.yaw, max: SL.pathState.max }));
+      await page.click('label:has(#sl-pv-under)'); await page.waitForTimeout(600);
+      const bed = await page.evaluate(() => ({ under: SL.state.view.pathView.under, pitch: SL.state.view.pitch, plate: SL.state.view.hidePlate,
+        rows: [...document.querySelectorAll('#sl-pv-bed .sl-row')].map(r => r.innerText.replace(/\s+/g, ' ').trim()), head: (document.querySelector('#sl-pv-bed .sl-bs') || {}).textContent, first: !!document.getElementById('sl-pv-first') }));
+      check(bed.under === true && bed.pitch < -1 && bed.plate === true && bed.first, `From underneath turns the view to the bottom, hides the plate, fades all but the first layer and offers First layer only (pitch ${bed.pitch.toFixed(2)})`);
+      check(/stand-in tower \d+ mm²/.test(bed.rows.join('|')) && /stand-in block \d+ mm²/.test(bed.rows.join('|')) && /brim \d+ mm²/.test(bed.rows.join('|')) && /no brim/.test(bed.rows.join('|')) && /30 × 30 mm/.test(bed.rows.join('|')) && /All objects \d+ mm²/.test(bed.rows.join('|')) && /First layer time \d+ s/.test(bed.rows.join('|')) && /^0\.2 mm first layer$/.test(bed.head || ''),
+        `On the bed gives each object's first-layer area, its size and brim, the total and the first layer's time and height: ${bed.rows.join(' | ')}`);
+      await page.click('label:has(#sl-pv-first)'); await page.waitForTimeout(300);
+      check(await page.evaluate(() => SL.pathState.min === 1 && SL.pathState.max === 1 && SL.state.view.pathView.maxL === 0), 'First layer only shows the first layer alone');
+      if (shots) await page.screenshot({ path: path.join(shots, 'preview-underside-1366-light.png') });
+      await page.click('label:has(#sl-pv-under)'); await page.waitForTimeout(700);
+      const after = await page.evaluate(() => ({ under: SL.state.view.pathView.under, pitch: SL.state.view.pitch, yaw: SL.state.view.yaw, plate: SL.state.view.hidePlate, max: SL.pathState.max, bed: !!document.getElementById('sl-pv-bed') }));
+      check(!after.under && !after.plate && !after.bed && Math.abs(after.pitch - before.pitch) < 0.02 && Math.abs(after.yaw - before.yaw) < 0.02 && after.max === before.max,
+        `turning it off puts the plate, the layers and the view back where they were: ${JSON.stringify({ before, after })}`);
+    }
     await page.evaluate(() => Sections.choose('slicer', 'prepare')); await page.waitForTimeout(300);
     await page.evaluate(() => { const m = SL.state.model; m.moveBy(m.objects[0].id, [10, 0, 0]); });
     await page.waitForTimeout(300);
@@ -682,6 +723,17 @@ async function main() {
       check(m.slice && m.slice.inside && m.slice.w >= 24 && m.slice.h >= 24, `${label}: Slice plate is reachable and big enough: ${JSON.stringify(m.slice)}`);
       if (dark) check(m.dark === 'dark', `${label}: the dark look is on`);
       if (shots) await c.page.screenshot({ path: path.join(shots, `prepare-${label}.png`) });
+      if (label === '390-light') {
+        await c.page.evaluate(() => document.getElementById('sl-slice').click());
+        await c.page.waitForFunction(() => SL.state.slice.state === 'done' && SL.pathState && SL.pathState.data, null, { timeout: 90000 }).catch(() => {});
+        await c.page.waitForTimeout(1200);
+        const ph = await c.page.evaluate(() => { const w = s => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().width) : 0; };
+          const go = document.getElementById('sl-go'); return { panel: w('#sl-pdock'), summary: w('#sl-go .sl-go-info'), bar: go ? Math.round(go.getBoundingClientRect().height) : 0,
+            sideways: document.documentElement.scrollWidth > window.innerWidth + 2 }; });
+        check(ph.panel > 300 && !ph.sideways, `${label}: the Preview's figures stack under the view at full width: ${JSON.stringify(ph)}`);
+        check(ph.summary > 150 && ph.bar > 0 && ph.bar < 160, `${label}: the Print plate bar keeps its time and weight on one readable line: ${JSON.stringify(ph)}`);
+        if (shots) await c.page.screenshot({ path: path.join(shots, `preview-${label}.png`), fullPage: true });
+      }
       await c.context.close();
     }
   } finally {
