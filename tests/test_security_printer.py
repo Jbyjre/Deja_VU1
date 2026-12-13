@@ -219,7 +219,8 @@ class CommandRateLimit(Served):
         self.assertEqual(body["limits"]["commands_held"], 3)
 
 
-class ForgetAllKeys(Served):
+class PlantedKeys:
+    """One key of every kind the app keeps, planted for real (shared with test_security_keys)."""
     SECRET = "DVSECRET"
     HA = SECRET + "ha" + "a1b2c3d4e5f6a7b8c9d0" * 2
     TELEGRAM = "123456789:" + SECRET + "telegram_abcdefghijklmnopqrstuv"
@@ -256,6 +257,8 @@ class ForgetAllKeys(Served):
                     continue
         return hits
 
+
+class ForgetAllKeys(PlantedKeys, Served):
     def test_the_planted_secrets_are_really_on_disk_first(self):
         self.plant()
         self.assertTrue(self.everywhere())

@@ -178,6 +178,9 @@ runs them.
 | A print file that changes the printer's settings, the Console from another device, the command limit, Forget all keys | `tests/test_security_printer.py` against the real server and a stand-in printer | Passed. A deliberate break (leaving earlier copies alone) made the key test fail, so it checks what it says. |
 | Where an update came from | `tests/test_app_updates.py` with stand-in releases | Passed |
 | `GET` never changes anything | `tools/security-audit.py` | 128 routes, second round changed no file |
+| Every kind of key in every file the app writes (13 December 2026) | `tests/test_security_keys.py`: an AI key, a printer key, a camera address with a password, the Home Assistant, Telegram and Discord tokens and a paired device are planted; every GET route is asked with and without demo data, keys are typed into forms, another device is refused, a tester note pastes the keys; then every file in the data folder, the tester report zip, a backup, the launcher window's lines and every answer are searched | Two leaks found and fixed (below). Each key now sits only in its own file, and a paired device's key is never on disk (only its hash). |
+| A hostile print file (13 December 2026) | `tests/test_security_limits.py`: 15 files built to hurt a reader (an arc of radius 1e308, moves that overflow to infinity, a line of a million digits, 50,000 layers, 40,000 tools, a pause on every layer, a 3 MB picture, endless metadata) through the pre-flight scan, the twin's preview, the metadata and picture readers and the file view | Sound: no crash, every answer valid JSON with no NaN or Infinity, under a second each here, bounded in size. No change was needed. |
+| The assistant's tools with hostile arguments (13 December 2026) | `tests/test_security_limits.py`: paths outside the data folder in every tool that takes a file name, a kept time-lapse's folder, a model built from an outside file, a second command hidden in a name or a typed command, values far out of range or of the wrong kind | One gap fixed (below). Every outside path was refused or read nothing; every out-of-range value was refused in words. |
 | Static scan of `backend/` | Bandit 1.9.4, `bandit -r backend -ll` | 14 findings at medium or high. 2 were real and are fixed (below), 12 are explained in the code with a `nosec` note. None remains. The 97 low findings were reviewed one by one on 12 December 2026 (below). |
 
 ### What the audit found
@@ -198,6 +201,18 @@ Fixed in this round:
    not. It refuses anything but `http` and `https` now.
 7. **Windows device names as file names** (`CON.stl`, `NUL.gcode`). They get a trailing `_`.
 8. **Cross-site labels.** A request the browser labels `cross-site` is refused even when its `Origin` is missing.
+
+Fixed on 13 December 2026, found by the new key and limit checks:
+
+9. **A camera address with a password went to the page.** The list of printers you added (`/api/fleet/registry`)
+   showed a camera address such as `rtsp://user:password@...` as it was saved. The page never needs the login, so the
+   user name and password now show as dots there, in the printer address too. The server keeps the real address.
+10. **A Telegram bot token pasted into a tester note was kept.** Tester mode hides keys of known shapes before it
+    writes anything; a bot token (the bot's number, a colon, then the secret) was not one of them. It is now, in the
+    browser and on the server.
+11. **A typed command with a second line was joined into one.** The assistant may send only read-only G-code as text.
+    A model that wrote `M117 hi` and `SAVE_CONFIG` on two lines had them joined into one display message: harmless, but
+    not what it asked for. Text with more than one line is refused now, with the reason.
 
 Checked and found sound: the library's file names, plugin file names, the printer-video path and root, saved
 time-lapse names, backup file names and checksums, the model-link fetcher, and the camera and WebRTC addresses
@@ -253,6 +268,8 @@ the answer without saying so.
 ```bash
 python3 -m unittest tests.test_security              # the server, the files and the headers
 python3 -m unittest tests.test_security_printer      # G-code settings commands, the command limit, Forget all keys
+python3 -m unittest tests.test_security_keys         # every kind of key planted, then searched for everywhere
+python3 -m unittest tests.test_security_limits       # hostile print files and hostile arguments to the assistant's tools
 node tools/csp-check.js                              # the app under its own page policy, in Chromium
 node tools/security-check.js --shots out/            # the Security card, with pictures
 python3 tools/security-audit.py                      # every GET route asked twice
