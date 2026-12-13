@@ -1,26 +1,26 @@
 {
- "strings": 8495,
+ "strings": 8541,
  "languages": {
   "es": {
-   "translated": 8495,
+   "translated": 8541,
    "updated": "2026-12-13",
-   "app_version": "0.20.80"
+   "app_version": "0.20.81"
   },
   "de": {
-   "translated": 8495,
+   "translated": 8541,
    "updated": "2026-12-13",
-   "app_version": "0.20.80"
+   "app_version": "0.20.81"
   },
   "fr": {
-   "translated": 8495,
+   "translated": 8541,
    "updated": "2026-12-13",
-   "app_version": "0.20.80"
+   "app_version": "0.20.81"
   },
   "zh-CN": {
-   "translated": 8495,
+   "translated": 8541,
    "updated": "2026-12-13",
-   "app_version": "0.20.80"
+   "app_version": "0.20.81"
   }
  },
- "baseline": "347eaffcec141dd865c62129861afb18a7676dc8"
+ "baseline": "c1bd985417b28ab6948423bb43a056b1df7dbc6e"
 }

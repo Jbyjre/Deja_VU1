@@ -312,7 +312,7 @@ does not name.
   the Printer page controls and the AI assistant. The assistant has also run through a paid API key.
   Not yet run there: a link that drops mid-move, two browser tabs at once, a real notification send,
   Backup restore and an update install.
-- **Automated:** 3503 tests passed on Python 3.13 (13 December 2026: one run split into three parts at the same time, the slowest part 1,355 seconds, 8 skipped; the 3D twin's touch check failed while the other parts loaded the computer and passed on its own. Earlier runs of this work found real failures in the Printer's console list and in the tester's walk, and both were fixed. Every run, each failure and what was done about it: [What has been tested](docs/testing.md).) GitHub Actions
+- **Automated:** 3503 tests on Python 3.13 (13 December 2026: one run split into three parts at the same time, the slowest part 1,455 seconds, 8 skipped. It found two real problems, both fixed and their tests run again: 48 new texts not yet translated into the four installed languages, and the AI settings card cut off in the AI screen's new side pane. Every run, each failure and what was done about it: [What has been tested](docs/testing.md).) GitHub Actions
   runs them on Python 3.8, 3.10, 3.12 and 3.13, and again before every release.
 - **Projects from other slicers:** the list, Open and the conversion of a sample project from each source run in the
   suite and in a browser against stand-in slicer folders. Not yet run: a real install of each slicer, the Windows and
@@ -320,6 +320,9 @@ does not name.
 - **More colours than heads:** the job and hand-swap plans, the saved copies and the pauses in the sliced G-code run in
   the suite, and the Files section in a browser, with test projects. Not yet tried: changing a spool during one of these
   pauses on a real U1.
+- **Pins for cut parts:** the pin and socket shapes, both parts staying closed and their volumes run in the suite, and cutting
+  with pins, dragging the cut plane and a project's settings coming back run in a browser with a stand-in engine. Not yet
+  tried: a pinned cut sliced by the real engine, and how printed pins fit.
 - **Slicing engines run for real:** Snapmaker_Orca 02.08.01.55 and OrcaSlicer 2.4.2 on Linux, and
   Snapmaker Orca v2.4.1 on Linux and Windows.
   Other builds slice too, and the Slicer's engine card lists the builds with recorded runs.
