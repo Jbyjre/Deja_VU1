@@ -120,8 +120,12 @@ window.FloatPane = (() => {
     (w.container || document.body).append(win);
     win.querySelector('.fp-body').append(el);
     const a = areaOf(w);
-    const width = saved.w || opts.width || 420, height = saved.h || opts.height || 360;
-    const x = Number.isFinite(saved.x) ? saved.x : a.width - width - 96, y = Number.isFinite(saved.y) ? saved.y : 84;
+    let width = saved.w || opts.width || 420, height = saved.h || opts.height || 360;
+    // a first float opens near the right edge, or where opts.at(area, width, height) says ({x, y, w}: the console keeps clear of Halt)
+    const first = !Number.isFinite(saved.x) && typeof opts.at === 'function' ? opts.at(a, width, height) || {} : {};
+    if (!saved.w && first.w) width = first.w;
+    const x = Number.isFinite(saved.x) ? saved.x : Number.isFinite(first.x) ? first.x : a.width - width - 96;
+    const y = Number.isFinite(saved.y) ? saved.y : Number.isFinite(first.y) ? first.y : 84;
     place(w, x, y, width, height);
     const bar = win.querySelector('.fp-bar');
     bar.addEventListener('pointerdown', e => { if (!PHONE.matches) drag(w, e); });
