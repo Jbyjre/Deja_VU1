@@ -120,7 +120,7 @@ named in text.
 - `setup-phone.png`, `launch-overview.png`, `launch-phone.png` and `native-*`:
   earlier setup/studio captures, retained as historical comparisons.
 
-The current boards use the **3484-test** suite count (By the numbers re-rendered 13 December 2026, release 0.20.80 plus the key-masking, Printer-screen and screen-fit work).
+The current boards use the **3503-test** suite count (By the numbers re-rendered 13 December 2026, release 0.20.81 plus docked panes, floating windows, pins for cut parts and the README by feature).
 Historical engine screenshots keep their original provenance.
 
 [Workspace validation](../../docs/slicer-workspace-validation.md) records engine,
@@ -139,7 +139,7 @@ Playwright and Chromium; these are not app runtime dependencies.
 
 ## Recapturing the pictures
 
-**The README's five pictures** (`docs/img/readme-*.jpg`) and the product page's Overview and phone
+**The README's Overview, Printer and Confirm Print pictures** (`readme-overview.jpg`, `readme-printer.jpg`, `readme-confirm.jpg`) and the product page's Overview and phone
 pictures come from one script, in the default look (Glass, light) with demo data, at 1366 px and
 390 px and deviceScaleFactor 2:
 
@@ -150,8 +150,20 @@ cp /tmp/readme-shots/page-overview.jpg frontend/img/overview.jpg
 cp /tmp/readme-shots/page-phone.jpg frontend/img/phone.jpg
 ```
 
-Look at every picture before committing. It starts its own server in a temporary data folder and
-adds no printer, like `capture.js`.
+Look at every picture before committing. It also saves `readme-gcode.jpg` and `readme-phone.jpg`, which the README no
+longer shows. It starts its own server in a temporary data folder and adds no printer, like `capture.js`.
+
+**The README's feature pictures** (`readme-connect.jpg`, `readme-files.jpg`, `readme-slicer.jpg`, `readme-care.jpg`,
+`readme-printers.jpg`, `readme-colour.jpg`, one per section of "What you can do") come from `capture-features.js`, at 1366 px
+and deviceScaleFactor 2 with demo data and the stand-in engine (so the Slicer has a plate to show):
+
+```bash
+node tools/readme-images/capture-features.js /tmp/feature-shots
+cp /tmp/feature-shots/readme-*.jpg docs/img/
+```
+
+It also starts its own server (port 8798) in a temporary data folder. Set `DEJAVU_BROWSER` when Chromium is not at
+`/usr/bin/chromium`.
 
 **The older feature pictures** use `capture.js`. It still waits for `.now-row`, which a redesign
 removed, so it needs its selectors brought up to date (the sidebar arrived in 0.19.0) before those

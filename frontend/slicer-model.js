@@ -549,7 +549,7 @@
       if (pieces.length > 1) for (const p of turned) this.placeInFreeSpot(p);       // a turned part moves off its twin instead of landing on it
       this.selected = new Set(pieces.map(p => p.id));
       this.changed('cut', pieces.map(p => p.id));
-      return { made: pieces.map(p => p.id), capArea: r.capArea, issues: r.issues, shifted: r.shifted, volumes: { upper: r.upperVolume, lower: r.lowerVolume }, lostColours: hadColour };
+      return { made: pieces.map(p => p.id), capArea: r.capArea, issues: r.issues, shifted: r.shifted, volumes: { upper: r.upperVolume, lower: r.lowerVolume }, lostColours: hadColour, joints: r.joints || null };
     }
 
     /* ---- plates ------------------------------------------------------------------------------------------------------------------ */

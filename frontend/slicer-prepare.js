@@ -49,7 +49,7 @@
         <div class="sl-blk" id="sl-blk-heads"></div>
         <div class="sl-blk" id="sl-blk-process"></div>
         <div class="sl-blk sl-blk-objects" id="sl-blk-objects">
-          <div class="sl-bh"><span class="sl-bt">Objects</span><span class="sl-bs" id="sl-obj-count"></span><button type="button" class="sl-mbtn" id="sl-match" hidden data-tip="Give each object with a colour the head whose spool is closest to it">${ic('heads')}Match colours</button></div>
+          <div class="sl-bh"><span class="sl-bt">Objects</span><span class="sl-bs" id="sl-obj-count"></span><button type="button" class="sl-mbtn" id="sl-match" hidden data-tip="Give each object with a colour the head whose spool is closest to it">${ic('heads')}Match colours</button><button type="button" class="sl-mbtn sl-floatbtn float-open" id="sl-obj-float" data-float-open="objects" data-tip="Float the list as a window you can move and size over the plate">Float</button></div>
           <ul class="sl-objs" id="sl-objs" aria-label="Objects on this plate"></ul>
         </div>
       </aside>
@@ -77,6 +77,11 @@
     on(q('#sl-keys-btn'), 'click', () => SL.keys && SL.keys.toggle());
     on(q('#sl-file'), 'change', e => { addFiles([...e.target.files]); e.target.value = ''; });
     bindDrop();
+    // SHELL.7: the object list floats as a window over the plate (float-pane.js) and goes back to the dock; remembered across a reload
+    const floatObjects = focus => window.FloatPane && FloatPane.float('objects', q('#sl-blk-objects'), { title: 'Objects', screen: 'slicer',
+      container: host, home: () => q('#sl-dock'), width: 300, height: 380, minW: 240, minH: 160, focus });
+    on(q('#sl-obj-float'), 'click', () => floatObjects(true));
+    if (window.FloatPane && FloatPane.wasOpen('objects') && !window.matchMedia('(max-width: 720px)').matches) floatObjects(false);
   }
 
   /* ---- tools --------------------------------------------------------------------------------------------------------------------- */
@@ -713,6 +718,19 @@
     return true;
   }
 
+  /* A project keeps the settings it was saved or sliced with. Opening it offers them, and they are used only on a press, because they replace
+   * the settings on screen; every value is checked against the engine's own list first (SL.sets.clean). */
+  function offerSettings(name, raw) {
+    const use = async () => {
+      try {
+        const { set, dropped } = await SL.sets.clean({ ...raw, name });
+        SL.sets.apply(set);
+        if (dropped) say(dropped === 1 ? 'One setting from the project is not one this engine has, so it was left out.' : I18n.t('{n} settings from the project are not ones this engine has, so they were left out.', { n: dropped }), 'warn');
+      } catch (e) { say(e.message, 'warn'); }
+    };
+    toast(I18n.t('{name} keeps the settings it was saved with.', { name }), 'info', 15000, { action: { label: 'Use them', run: use } });
+  }
+
   async function addMesh(name, buffer, extra = {}) {
     const mesh = await DV3D.parseModel(buffer, name);
     const m = P();
@@ -746,6 +764,7 @@
       }
       m.current = start; m.selected = new Set();
       m.changed('plates');
+      if (mesh.settings && SL.sets) offerSettings(name, mesh.settings);
       if (skipped) say(skipped === 1 ? 'One object from this project could not be put back.' : I18n.t('{n} objects from this project could not be put back.', { n: skipped }), 'warn');
       return;
     }

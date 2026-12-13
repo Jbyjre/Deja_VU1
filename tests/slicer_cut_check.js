@@ -225,5 +225,48 @@ check('the STL bytes are a valid binary STL and the fingerprint follows the byte
   assert.strictEqual(a, C.fingerprint(C.stlBytes(p))); assert.notStrictEqual(a, b); assert.match(a, /^[0-9a-f]{16}$/);
 });
 
+/* ---- pins and sockets (13 December 2026) ---- */
+// a 32-sided circle's area, which is what the pin's foot and the socket's mouth are
+const ngon = r => 0.5 * 32 * r * r * Math.sin((2 * Math.PI) / 32);
+function pinned(name, positions, plane, joints, expect) {
+  check(name, () => {
+    const total = C.volume(f32(positions)), r = C.cut(f32(positions), null, { ...plane, joints });
+    assert.strictEqual(closed(r.upper), 0, 'the upper part has gaps');
+    assert.strictEqual(closed(r.lower), 0, 'the lower part has gaps');
+    assert.strictEqual(r.issues.earFallbacks, 0, 'the triangulation needed its fallback');
+    const j = r.joints, R = joints.d / 2, n = j.count;
+    const pin = ngon(R) * joints.h, socket = ngon(R + joints.gap) * (joints.h + joints.gap);
+    const plain = C.cut(f32(positions), null, plane);
+    const pinPart = j.on === 'upper' ? 'upperVolume' : 'lowerVolume', socketPart = j.on === 'upper' ? 'lowerVolume' : 'upperVolume';
+    near(r[pinPart], plain[pinPart] + n * pin, 0.05 + total * 1e-5, 'the pin part gains its pins');
+    near(r[socketPart], plain[socketPart] - n * socket, 0.05 + total * 1e-5, 'the socket part loses its sockets');
+    if (expect) expect(r, j);
+  });
+}
+pinned('two pins on the lower part of a box, two sockets in the upper part, both parts closed', box(0, 0, 0, 40, 20, 30), flat(12),
+  { on: 'lower', d: 5, h: 6, gap: 0.2 }, (r, j) => {
+    assert.strictEqual(j.count, 2, 'two pins, so the parts cannot turn');
+    const [a, b] = j.spots;
+    near(a[2], 12, 1e-6, 'a pin sits on the cut face'); near(b[2], 12, 1e-6);
+    assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > 12, 'the pins stand apart');
+    for (const s of j.spots) assert.ok(s[0] > 3.9 && s[0] < 36.1 && s[1] > 3.9 && s[1] < 16.1, 'a 1.2 mm wall is left round every socket');
+  });
+pinned('pins on the upper part point down into the lower one', box(0, 0, 0, 40, 20, 30), flat(12), { on: 'upper', d: 4, h: 5, gap: 0.3 },
+  (r, j) => assert.strictEqual(j.on, 'upper'));
+pinned('a pin through a tilted cut stays a closed solid', box(0, 0, 0, 40, 30, 30), { n: C.normalFor('z', 20, 10), d: 15 }, { on: 'lower', d: 5, h: 6, gap: 0.2 });
+pinned('an upright cut through a box puts its pins sideways', box(0, 0, 0, 30, 40, 30), { n: [1, 0, 0], d: 14 }, { on: 'lower', d: 5, h: 6, gap: 0.2 });
+pinned('a cut through two blocks puts pins in each part of the face', [...box(0, 0, 0, 20, 20, 10), ...box(40, 0, 0, 60, 20, 10)], flat(5),
+  { on: 'lower', d: 4, h: 4, gap: 0.2 }, (r, j) => assert.ok(j.count >= 2, 'each block gets a pin: ' + j.count));
+pinned('a donut gets its pins in the ring, never in the hole', torus(20, 8, 36, 18), flat(0), { on: 'lower', d: 4, h: 4, gap: 0.2 }, (r, j) => {
+  for (const s of j.spots) { const d = Math.hypot(s[0], s[1]); assert.ok(d > 12 + 3 && d < 28 - 3, 'a pin is inside the ring: ' + d.toFixed(2)); }
+});
+check('a face too small for a pin and its wall gets none, and says so', () => {
+  const r = C.cut(f32(box(0, 0, 0, 6, 6, 20)), null, { ...flat(10), joints: { on: 'lower', d: 5, h: 6, gap: 0.2 } });
+  assert.strictEqual(r.joints.count, 0); assert.strictEqual(r.joints.why, 'nofit');
+  assert.strictEqual(closed(r.upper), 0); assert.strictEqual(closed(r.lower), 0);
+  near(r.upperVolume + r.lowerVolume, 720, 0.01, 'the parts are the plain cut');
+});
+check('a cut without joints says nothing about pins', () => assert.strictEqual(C.cut(f32(box(0, 0, 0, 10, 10, 10)), null, flat(5)).joints, null));
+
 console.log(`\n${passed} passed, ${failures.length} failed`);
 if (failures.length) { console.log('Failed: ' + failures.join('; ')); process.exit(1); }

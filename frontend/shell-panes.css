@@ -244,3 +244,89 @@ html.has-shell #mk-calibration > summary::after { content: ""; flex: none; width
   transform: rotate(45deg); transition: transform .18s; }
 html.has-shell #mk-calibration[open] > summary::after { transform: rotate(-135deg); }
 @media (prefers-reduced-motion: reduce) { html.has-shell #mk-calibration > summary::after { transition: none; } }
+
+/* ---- docked side panes (SHELL.1, 13 December 2026: All printers, Files › Projects, AI) ---------------------------------------
+   A host marked .side-docked (Panes.side) is a main pane, a divider and a side pane --dock-side wide; each pane scrolls by itself.
+   A .dock-fill host also fills the screen below the toolbar, so the screen itself never scrolls and never grows with what it lists
+   (All printers with many printers). Under 1100 px wide or 560 px high the panes stack and the screen scrolls as before. The
+   panes keep the floating dock's corner clear at their foot (72 px) and give the glass panels room for their shadows (6 px). */
+@media (min-width: 1100px) and (min-height: 560px) {
+  html.has-shell .side-docked { display: grid; grid-template-columns: minmax(0, 1fr) 1px var(--dock-side, 340px); gap: 0; min-height: 0; }
+  html.has-shell .side-docked > .pane { overflow-x: hidden; overflow-y: auto; padding: 2px 6px 72px; scroll-padding: 8px 0 84px; }
+  html.has-shell .side-docked > .dock-main { padding-right: 14px; }
+  html.has-shell .side-docked > .dock-side { padding-left: 14px; }
+  html.has-shell .side-docked > .dock-split[data-collapsed="true"] + .dock-side { visibility: hidden; padding: 0; }
+  html.has-shell .side-docked > .dock-split { margin: 6px 0 72px; }
+  html.has-shell .wrap > .tab-panel:not([hidden]):has(> .dock-fill.side-docked:not(.sec-off)) { display: flex; flex-direction: column; overflow: hidden; }
+  html.has-shell .wrap > .tab-panel:not([hidden]):has(> .dock-fill.side-docked:not(.sec-off))::after { display: none; }
+  html.has-shell .wrap > .tab-panel > .dock-fill.side-docked:not(.sec-off) { flex: 1 1 auto; min-height: 0; }
+  html.has-shell .side-docked > .pane > .card:last-child { margin-bottom: 0; }
+}
+@media (max-width: 1099px), (max-height: 559px) {
+  html.has-shell .side-docked > .dock-split { display: none; }
+  html.has-shell .side-docked > .pane { overflow: visible; }
+}
+@media (min-width: 1100px) and (min-height: 560px) {
+  /* All printers: three printers still sit side by side at 1366 px beside the Add a printer pane */
+  html.has-shell #fleet-dock.side-docked .fleet-grid:not(.is-wall) { grid-template-columns: repeat(auto-fill, minmax(288px, 1fr)); }
+}
+@media (min-width: 1100px) and (min-height: 560px) {
+  /* Files › Projects: the card fills the screen; the list and the chosen project's details are panes with a divider between */
+  html.has-shell #tab-files:not([hidden]):has(> #projects-card:not(.sec-off)) { display: flex; flex-direction: column; overflow: hidden; }
+  html.has-shell #tab-files:not([hidden]):has(> #projects-card:not(.sec-off))::after { display: none; }
+  html.has-shell #tab-files > #projects-card:not(.sec-off) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; margin-bottom: 76px; }
+  html.has-shell #projects-card > .pj-body.side-docked { flex: 1 1 auto; min-height: 220px; gap: 0; align-items: stretch;
+    grid-template-columns: minmax(0, 1fr) 1px var(--dock-side, 340px); }
+  html.has-shell #projects-card > .pj-body.side-docked > .pane { padding-bottom: 12px; }
+  html.has-shell #projects-card > .pj-body.side-docked > .dock-split { margin: 0 0 12px; }
+  html.has-shell #projects-card > .pj-body.side-docked > .pj-preview { position: static; align-self: start; max-height: 100%; margin-left: 14px; padding: 12px; }
+  /* the pane scrolls when the details are taller than it: its picture and lines keep their own height instead of being squeezed */
+  html.has-shell #projects-card > .pj-body.side-docked > .pj-preview > * { flex-shrink: 0; }
+  html.has-shell #projects-card > .pj-body.side-docked:has(> .pj-preview[hidden]) { grid-template-columns: minmax(0, 1fr); }
+  html.has-shell #projects-card > .pj-body.side-docked:has(> .pj-preview[hidden]) > .dock-split { display: none; }
+}
+@media (min-width: 1100px) and (min-height: 560px) {
+  /* AI: the set-up cards stack in the side pane 14 px apart, like every panel (their own margin; no grid gap on top of it) */
+  html.has-shell #ai-page.side-docked > .dock-main, html.has-shell #ai-page.side-docked > .dock-side, html.has-shell #ai-page.side-docked .ai-setup { row-gap: 0; }
+}
+
+/* ---- a floating panel (SHELL.7, 13 December 2026; float-pane.js): the G-code console and the Slicer's object list ------------
+   Tier 3 glass (a small window floating over the screen: the strongest shadow for its size). The bar drags it, the corner sizes it,
+   the body scrolls. Over the whole window it is fixed; inside an area (the Slicer) it is placed in that area. */
+.fp-win { position: fixed; z-index: 60; display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: 16px;
+  background: color-mix(in oklch, var(--paper-solid, var(--surface)) 82%, transparent); -webkit-backdrop-filter: blur(24px) saturate(1.7); backdrop-filter: blur(24px) saturate(1.7);
+  box-shadow: 0 2px 4px rgb(0 0 0 / .16), 0 14px 34px rgb(0 0 0 / .28), inset 0 0 0 1px var(--hair-strong, var(--hair)); }
+.fp-win[hidden] { display: none; }
+#sl-root .fp-win { position: absolute; z-index: 8; }
+.sl-floatbtn { margin-left: 4px; }
+.sl-mbtn[hidden] + .sl-floatbtn { margin-left: auto; }
+.fp-win .sl-blk-objects { border: 0; box-shadow: none; background: none; }
+@media (max-width: 720px) { .sl-floatbtn { display: none; } }
+.fp-bar { flex: none; display: flex; align-items: center; gap: 6px; min-height: 38px; padding: 4px 6px 4px 14px; cursor: grab; user-select: none; touch-action: none;
+  border-bottom: 1px solid var(--hair); }
+.fp-moving .fp-bar { cursor: grabbing; }
+.fp-bar:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; }
+.fp-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 650 11px/1 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--text-dim); }
+.fp-btn { display: inline-flex; align-items: center; gap: 5px; min-width: 30px; min-height: 30px; padding: 0 8px; border-radius: 10px; border: 0; cursor: pointer;
+  background: transparent; color: var(--text-dim); font: 600 12px/1 var(--font-sans); }
+.fp-btn svg { width: 16px; height: 16px; flex: none; }
+.fp-btn:hover { background: var(--well); color: var(--text); }
+.fp-btn:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 1px; }
+.fp-btn[aria-pressed="true"] { background: var(--accent-soft, var(--well)); color: var(--accent-text); }
+.fp-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.fp-body > .card { margin: 0 !important; border: 0; box-shadow: none !important; background: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.fp-body > .card::before, .fp-body > .card::after { display: none; }
+.fp-win .fp-body button.float-open { display: none; }
+.fp-win .fp-body > .card > .card-head > div:first-child { display: none; }      /* the window's bar already names it */
+.fp-win .fp-body > .card > .card-head { justify-content: flex-start; }
+.fp-size { position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; cursor: nwse-resize; touch-action: none;
+  background: linear-gradient(135deg, transparent 0 55%, var(--text-faint) 55% 62%, transparent 62% 72%, var(--text-faint) 72% 79%, transparent 79%); opacity: .7; }
+@media (max-width: 720px) {
+  .fp-win { left: 8px !important; right: 8px; width: auto !important; top: auto !important; bottom: 150px; height: min(60vh, 420px) !important; }
+  .fp-bar { cursor: default; }
+  .fp-size { display: none; }
+}
+@media (prefers-reduced-transparency: reduce) { .fp-win { background: var(--paper-solid, var(--surface)); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@media (prefers-contrast: more) { .fp-win { box-shadow: inset 0 0 0 2px var(--text); } }
+/* a button that floats a panel (Float in the console's head and the Slicer's Objects block) */
+.float-open svg { width: 15px; height: 15px; }
