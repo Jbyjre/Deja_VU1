@@ -69,7 +69,8 @@ on a face, arrange and orient them; give each a head T0 to T3 or paint colours a
 plane you can drag in the view, with pins on one part and sockets in the other so the parts line up when you glue them;
 spread a project over several named plates. Change any of 118 print settings with a plain-words note beside each, see
 problems (over the edge, a missing prime tower, overhangs) with a fix for each, slice, then check every layer in a
-Preview coloured by line type, head or speed. Deja Vu1 can install Snapmaker Orca for you, kept apart from any copy you
+Preview coloured by line type, head, speed or object, with each object's filament and cost and a view from underneath
+that shows the first layer on the bed. Deja Vu1 can install Snapmaker Orca for you, kept apart from any copy you
 have. A sliced plate shows its estimated cost and, once the printer has three finished prints to compare, its time
 corrected by that printer's own history. The plate a G-code is sliced from keeps its settings, so opening that project
 again from Prints offers them back.

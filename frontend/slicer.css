@@ -33,6 +33,7 @@ html.has-shell .wrap > .tab-panel:not(#tab-control):not(#tab-overview)#tab-slice
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
 .sl-dock { top: 8px; left: 8px; bottom: 8px; width: var(--sl-dock); display: flex; flex-direction: column; overflow: hidden; border-radius: 18px; box-shadow: var(--g-sh-4); background: color-mix(in oklch, var(--m-tint-solid) 86%, transparent); }
 
+
 /* ---- the dock's blocks ------------------------------------------------------------------------------------------------------------ */
 .sl-dock { overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain; }
 .sl-blk { flex: none; padding: 12px 14px 12px; border-bottom: 1px solid var(--g-line); }
@@ -221,6 +222,7 @@ input.sl-rename { min-height: 26px; }
   .sl-dock { overflow: visible; }
   .sl-problems, .sl-views, .sl-plates { flex-direction: row; flex-wrap: wrap; }
   .sl-go { order: 1; position: static !important; inset: auto !important; margin-top: 10px; justify-content: space-between; box-shadow: var(--g-sh-2); }
+  .sl-go { flex-wrap: wrap; row-gap: 8px; } .sl-go-info { flex: 1 0 100%; max-width: none; } /* the summary gets its own line, not a 5 px column */
   .sl-page { order: 2; }
   .sl-empty { order: -1; }
   .sl-toolbar { order: 0; } .sl-plates { order: 1; } .sl-views { order: 2; } .sl-problems { order: 3; } .sl-insp { order: 4; max-height: none !important; } .sl-dock { order: 5; } .sl-note { order: 6; }
@@ -262,6 +264,16 @@ input.sl-rename { min-height: 26px; }
 
 /* ---- cards that float over the plate: the engine, and later the settings sheet ------------------------------------------------------- */
 .sl-card { z-index: 8; top: 76px; left: calc(var(--sl-dock) + 8px + (100% - var(--sl-dock) - 8px) / 2); translate: -50% 0; width: min(460px, calc(100% - var(--sl-dock) - 40px)); padding: 16px 18px 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: var(--g-sh-3); background: var(--paper-solid); }
+/* The dock, the inspector and these cards scroll, and a rim drawn by ::after (absolute, inset 0) scrolled away with the content, leaving its lower edge
+   across the middle of a long Preview. Their rim is a border painted by the background instead: a background stays with the box while the content scrolls. */
+.sl-dock { --sl-fill: color-mix(in oklch, var(--m-tint-solid) 86%, transparent); }
+.sl-insp { --sl-fill: color-mix(in oklch, var(--m-tint-solid) 74%, transparent); }
+.sl-card { --sl-fill: var(--paper-solid); }
+.sl-dock::after, .sl-insp::after, .sl-card::after { display: none; }
+.sl-dock, .sl-insp, .sl-card { border: 1px solid transparent;
+  background: linear-gradient(var(--sl-fill), var(--sl-fill)) padding-box, linear-gradient(165deg, var(--g-rim-a), var(--g-rim-b) 40%, var(--g-rim-b) 62%, color-mix(in oklch, var(--g-rim-a) 55%, transparent)) border-box; }
+@media (prefers-reduced-transparency: reduce) { .sl-dock, .sl-insp { --sl-fill: var(--paper-solid); } }
+@media (prefers-contrast: more) { .sl-dock, .sl-insp, .sl-card { background: var(--sl-fill); } }
 .sl-ch { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .sl-ch b { font: 650 15px var(--font-sans); }
 .sl-es { margin: 0; font: 500 13.5px/1.45 var(--font-sans); display: flex; align-items: flex-start; gap: 6px; }
@@ -290,6 +302,13 @@ input.sl-rename { min-height: 26px; }
 /* ---- Preview ---------------------------------------------------------------------------------------------------------------------- */
 .sl-pv-root { position: absolute; inset: 0; pointer-events: none; }
 .sl-pv-root > * { pointer-events: auto; }
+/* On a phone the Preview stacks under the view like Prepare does: its panel sits one level below the page, out of reach of the
+   page rules above, and kept its desktop width of var(--sl-dock), which is 0 there. */
+@media (max-width: 720px) {
+  .sl-pv-root { position: static; display: flex; flex-direction: column; gap: 10px; }
+  .sl-pv-root > * { position: static !important; translate: none !important; width: auto !important; max-width: none !important; inset: auto !important; }
+  .sl-pv-root > .sl-pdock { order: 3; overflow: visible; }
+}
 .sl-pdock { overflow-y: auto; }
 .sl-legend { display: flex; flex-direction: column; gap: 1px; margin-top: 6px; }
 .sl-lg { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: center; gap: 9px; min-height: 28px; padding: 0 8px 0 6px; margin: 0 -6px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font: 520 12.5px var(--font-sans); text-align: left; cursor: pointer; }
@@ -305,6 +324,19 @@ button.sl-lg:hover { background: color-mix(in oklch, var(--text) 6%, transparent
 .sl-fig { font: 620 13px var(--font-mono); font-variant-numeric: tabular-nums; }
 .sl-sub { min-height: 24px; padding-left: 10px; font-size: 12px; }
 .sl-dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; box-shadow: 0 0 0 1px color-mix(in oklch, var(--text) 28%, transparent) inset; }
+/* By object (slicer-path.js objectBlock): one row per object, a press picks it out in the view */
+.sl-objs { display: grid; gap: 2px; margin: 0 -6px; }
+.sl-obj { display: grid; grid-template-columns: 15px minmax(0, 1fr) auto 34px; grid-template-rows: auto auto; align-items: center; column-gap: 6px; min-height: 40px; padding: 4px 8px 4px 6px;
+  border: 0; border-radius: 8px; background: transparent; color: var(--text); font: 520 12.5px/1.25 var(--font-sans); text-align: left; cursor: pointer; }
+div.sl-obj { cursor: default; }
+button.sl-obj:hover { background: color-mix(in oklch, var(--text) 6%, transparent); }
+button.sl-obj[aria-pressed="true"] { background: color-mix(in oklch, var(--accent) 16%, transparent); box-shadow: 0 0 0 1px color-mix(in oklch, var(--accent) 45%, transparent) inset; }
+button.sl-obj:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sl-obj .sl-dot { margin: 0; }
+.sl-obj-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sl-obj-s { font: 500 11px var(--font-mono); color: var(--text-faint); font-variant-numeric: tabular-nums; text-align: right; }
+.sl-obj-sub { grid-column: 2 / -1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 11px var(--font-mono); color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.sl-obj-rest .sl-obj-sub { font-family: var(--font-sans); }
 .sl-pdock .sl-switch { margin: 0 6px 6px 0; }
 .sl-wn { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 8px 10px; margin-bottom: 6px; border-radius: 10px; background: color-mix(in oklch, var(--text) 5%, transparent); box-shadow: inset 3px 0 0 var(--accent-text); }
 .sl-wn.sl-warn { box-shadow: inset 3px 0 0 var(--warn-text); } .sl-wn.sl-error { box-shadow: inset 3px 0 0 var(--bad-text); }
