@@ -61,6 +61,7 @@
     ['history', 'Prints', 'printer', 'control', 'history'],
     ['printers', 'All printers', 'printer', 'fleet', 'printers', true],
     ['desk', 'Farm', 'printer', 'fleet', 'desk'],
+    ['farmhistory', 'Farm history', 'printer', 'fleet', 'farmhistory'],
     ['sandbox', 'Practice printers', 'printer', 'fleet', 'sandbox'],
     ['slice', 'Prepare', 'slicer', 'slicer', 'prepare'],
     ['preview', 'Preview', 'slicer', 'slicer', 'preview'],
@@ -74,7 +75,8 @@
     ['maintenance', 'Upkeep', 'maintenance', 'maintenance', 'upkeep'],
     ['filament', 'Filament', 'maintenance', 'maintenance', 'filament'],
     ['settings', 'Settings', 'settings', 'modules', null],
-    ['prefs', 'Look & layout', 'settings', 'modules', 'look', false, true],
+    ['look', 'Look', 'settings', 'modules', 'look', false, true],
+    ['prefs', 'Preferences', 'settings', 'modules', 'prefs', false, true],
     ['automations', 'Automations', 'automations', 'automations', null],
     ['studio', 'Photo studio', 'studio', 'studio', null],
     ['games', 'Games', 'games', 'games', null]

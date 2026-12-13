@@ -4,7 +4,7 @@ translated page used to show in English: the head on the toolhead, the Needs you
 the practice farm's busy choice.
 
 The browser part runs the check on the views where it found something (the Slicer's head heights, the demo speed) and on
-Look & layout, the screen with the most settings. It needs Node, Playwright for Node and a Chromium, so it is skipped where
+Look and Preferences, the screens with the most settings. It needs Node, Playwright for Node and a Chromium, so it is skipped where
 they are missing.
 """
 
@@ -115,7 +115,7 @@ def _browser_ready():
 class TestInTheBrowser(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        done = subprocess.run(["node", TOOL, "--view", "slicer/prepare,modules/advanced,modules/look", "--wait", "4000"],
+        done = subprocess.run(["node", TOOL, "--view", "slicer/prepare,modules/advanced,modules/look,modules/prefs", "--wait", "4000"],
                               capture_output=True, timeout=900, cwd=ROOT)
         cls.out = done.stdout.decode("utf-8", "replace") + done.stderr.decode("utf-8", "replace")
         cls.code = done.returncode
@@ -125,12 +125,14 @@ class TestInTheBrowser(unittest.TestCase):
         self.assertEqual(self.code, 0, self.out[-3000:])
 
     def test_it_checked_settings_and_typing_on_each_view(self):
-        for view in ("slicer/prepare", "modules/advanced", "modules/look"):
+        for view in ("slicer/prepare", "modules/advanced", "modules/look", "modules/prefs"):
             self.assertRegex(self.out, re.escape(view) + r"\s+settings \d+", self.out[-2000:])
-        look = re.search(r"modules/look\s+settings (\d+).*typed into (\d+)", self.out)
+        look = re.search(r"modules/look\s+settings (\d+)", self.out)
         self.assertTrue(look, self.out[-2000:])
         self.assertGreaterEqual(int(look.group(1)), 10)
-        self.assertGreaterEqual(int(look.group(2)), 5)
+        prefs = re.search(r"modules/prefs\s+settings (\d+).*typed into (\d+)", self.out)
+        self.assertTrue(prefs, self.out[-2000:])
+        self.assertGreaterEqual(int(prefs.group(2)), 5)
         heads = re.search(r"slicer/prepare\s+.*typed into (\d+)", self.out)
         self.assertGreaterEqual(int(heads.group(1)), 2, self.out[-2000:])
 

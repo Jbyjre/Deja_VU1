@@ -316,16 +316,25 @@ async function loadRegistry() {
     // The add form stays folded until asked for (Add a printer stays small and expandable).
     const form = $('add-printer-form');
     if (form) setText(qs('summary', form), wsState.registry.length ? 'Add another printer' : 'Add your printer');
-    host.innerHTML = wsState.registry.length ? wsState.registry.map(p => `
+    // The link's words are a state and, when it is down, the reason ("Not connected: 192.168.1.50:7125 refused..."): the state is
+    // the short label and the reason a sentence under it, because a label stays on one line and a reason ran off the card.
+    const linkWords = p => {
+      const text = p.link || (p.connected ? 'Connected' : 'Not connected');
+      const cut = p.connected ? -1 : text.indexOf(': ');
+      return cut > 0 ? [text.slice(0, cut), text.slice(cut + 2)] : [text, ''];
+    };
+    host.innerHTML = wsState.registry.length ? wsState.registry.map(p => { const [state, why] = linkWords(p); return `
       <div class="reg-row">
         <span class="reg-name">${esc(p.name)}</span>
         <code class="reg-url">${esc(p.moonraker_url)}</code>
-        <span class="pill reg-pill ${p.connected ? 'is-ok' : 'is-bad'}" role="status">${esc(p.link || (p.connected ? 'Connected' : 'Not connected'))}</span>
+        <span class="pill reg-pill ${p.connected ? 'is-ok' : 'is-bad'}" role="status">${esc(state)}</span>
+        ${why ? `<p class="reg-why">${esc(why.charAt(0).toUpperCase() + why.slice(1))}</p>` : ''}
+        ${p.connected ? '' : `<button class="btn small" data-reg-retry="${esc(p.id)}" type="button">Try again now</button>`}
         <button class="btn small" data-reg-details="${esc(p.id)}" type="button" aria-expanded="false">Details</button>
         <button class="btn small" data-reg-remove="${esc(p.id)}" type="button">Remove</button>
         ${!p.connected && p.network_hint ? `<p class="reg-hint" role="note">${esc(p.network_hint.words)}</p>` : ''}
         <div class="reg-details" id="reg-details-${esc(p.id)}" hidden></div>
-      </div>`).join('') : '<p class="field-hint">None added yet. Until you add one, the demo printers show what Deja Vu1 does.</p>';
+      </div>`; }).join('') : '<p class="field-hint">None added yet. Until you add one, the demo printers show what Deja Vu1 does.</p>';
     qsa('[data-reg-details]', host).forEach(b => b.addEventListener('click', async () => {
       const box = $(`reg-details-${b.dataset.regDetails}`);
       const open = box.hidden;
@@ -345,6 +354,13 @@ async function loadRegistry() {
       const log = (d.log || []).slice(0, 14).map(e => `<li><span class="reg-t">${esc((e.t || '').slice(11))}</span> ${esc(e.method || '')} ${esc(e.path || '')}${e.status ? ` → ${esc(e.status)}` : ''}${e.error ? ` <strong class="reg-err">${esc(e.error)}</strong>` : ''}</li>`).join('');
       box.innerHTML = `<dl class="reg-facts">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
         <p class="reg-log-head">Last exchanges with its Moonraker (newest first)</p><ol class="reg-log">${log || '<li>Nothing yet.</li>'}</ol>`;
+    }));
+    // The same "Try again now" as the connection orb: ends the wait before the next attempt and changes nothing saved.
+    qsa('[data-reg-retry]', host).forEach(b => b.addEventListener('click', async () => {
+      b.disabled = true;
+      const r = await postJSON('/api/printers/retry', { printer: b.dataset.regRetry });
+      toast(r.ok ? (r.body.connected ? 'The printer is connected' : 'Trying to reach the printer now') : (r.body.error || 'Could not try again'), r.ok ? 'ok' : 'bad', 4000);
+      setTimeout(loadRegistry, 1500);
     }));
     qsa('[data-reg-remove]', host).forEach(b => b.addEventListener('click', async () => {
       const r = await postJSON(`/api/fleet/registry/${enc(b.dataset.regRemove)}/remove`, {});

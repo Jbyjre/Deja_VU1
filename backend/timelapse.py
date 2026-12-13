@@ -294,8 +294,9 @@ def simulated_frame(state, job):
         f'<rect x="20" y="{head_y - 18:.1f}" width="360" height="6" rx="3" fill="#56627a"/>'
         f'<rect x="{head_x - 16:.1f}" y="{head_y - 26:.1f}" width="32" height="30" rx="5" fill="#d9dee8"/>'
         f'<polygon points="{head_x - 5:.1f},{head_y + 4:.1f} {head_x + 5:.1f},{head_y + 4:.1f} {head_x:.1f},{head_y + 12:.1f}" fill="#d9dee8"/>'
-        '<text x="14" y="24" font-family="monospace" font-size="13" fill="#ffb37a">SIMULATED FRAME</text>'
-        f'<text x="386" y="24" font-family="monospace" font-size="13" fill="#9aa6bb" text-anchor="end">layer {layer}/{total}</text>'
+        # A line down from the top edge: the page lays its own labels (the picture's kind, a button) along the top corners.
+        '<text x="14" y="46" font-family="monospace" font-size="13" fill="#ffb37a">SIMULATED FRAME</text>'
+        f'<text x="386" y="46" font-family="monospace" font-size="13" fill="#9aa6bb" text-anchor="end">layer {layer}/{total}</text>'
         '</svg>'
     ).encode("utf-8")
 

@@ -82,6 +82,24 @@ class TestTheOfferAndTheBuilder(unittest.TestCase):
         self.assertIn("Rail.goDest('settings')", body)
         self.assertLess(body.index("Rail.goDest('settings')"), body.index("Sections.choose('modules'"))
 
+    def test_settings_borrows_the_card_that_finds_tests_and_adds_a_printer(self):
+        # Printers & connection had no way to find or add a printer; the orb's Connection settings button landed on nothing of the kind.
+        page = _read("frontend", "index.html")
+        self.assertIn('id="fleet-add-card"', page)
+        shell = _read("frontend", "app-shell.js")
+        self.assertRegex(shell, r"\['printers', 'All printers', \[[^\]]*'#fleet-add-card'")
+        self.assertRegex(shell, r"\['connection', 'Printers & connection', \[[^\]]*'#fleet-add-card'")
+        settings = _read("frontend", "settings.js")
+        self.assertIn("function lend(toSettings)", settings)
+        self.assertIn("if (tab === 'modules') lend(true);", settings)
+        self.assertIn("else if (tab === 'fleet') lend(false);", settings)
+        self.assertIn("Workshop.loadRegistry()", settings)
+
+    def test_a_printer_that_is_not_connected_offers_try_again(self):
+        part1 = _read("frontend", "workshop-part1.js")
+        self.assertIn('data-reg-retry="${esc(p.id)}"', part1)
+        self.assertIn("postJSON('/api/printers/retry', { printer: b.dataset.regRetry })", part1)
+
     def test_the_photo_studio_has_an_empty_preview_that_goes_away(self):
         maker = _read("frontend", "maker.js")
         self.assertIn('<figure class="is-empty">', maker)

@@ -3,7 +3,7 @@
  *     and no row of its own in the dock (at 1366 and 390 px);
  *   - the Automations builder fits a screen without scrolling at 1366 px, an example fills it, Save adds a rule;
  *   - the Photo studio shows a dashed empty preview until an image is chosen;
- *   - the connection orb's Connection settings button opens Settings from any screen;
+ *   - the connection orb's Connection settings button opens Settings from any screen, on a group that finds, tests and adds a printer;
  *   - text on the Slicer's main buttons and the numbers on the plate drawing keep 4.5 to 1 in light and dark.
  * Run: node tools/shell8-check.js          all of it (about 2 minutes)
  *      node tools/shell8-check.js --probe  only says whether Playwright and a Chromium are available
@@ -206,6 +206,21 @@ async function main() {
       const at = await page.evaluate(() => ({ tab: document.body.dataset.tab, part: window.Sections && Sections.current('modules') }));
       check('Connection settings in the connection orb opens Settings', at.tab === 'modules', JSON.stringify(at));
       check('and shows the Connection group', at.part === 'connection', JSON.stringify(at));
+      // The group holds the real controls: find, test and add a printer (the card of All printers, lent while Settings is open).
+      const card = () => page.evaluate(() => {
+        const c = document.getElementById('fleet-add-card'), r = c && c.getBoundingClientRect();
+        return { inSettings: !!(c && c.closest('#set-body')), shown: !!(r && r.height > 0 && !c.closest('.sec-off')), tab: document.body.dataset.tab };
+      });
+      const lent = await card();
+      check('the Connection group shows Find, Test and Add a printer', lent.inSettings && lent.shown, JSON.stringify(lent));
+      await page.locator('#add-printer-form summary').click();
+      await page.waitForTimeout(300);
+      const parts = await page.evaluate(() => ['fleet-find', 'fleet-find-wider', 'fleet-add-test'].map(id => !!document.getElementById(id).offsetParent));
+      check('its find and test buttons can be pressed there', parts.every(Boolean), JSON.stringify(parts));
+      await page.evaluate(() => (location.hash = '#/printers'));
+      await page.waitForTimeout(900);
+      const home = await card();
+      check('and the card is back in All printers when that opens', home.tab === 'fleet' && !home.inSettings && home.shown, JSON.stringify(home));
       check('no script errors in the orb card', errors.length === 0, errors.join(' | '));
       await browser.close();
     }

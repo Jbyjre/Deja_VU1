@@ -6,7 +6,7 @@
  *
  * It is the same 3D printer the Printer screen shows, borrowed for those seconds (the card is docked into a full-screen layer and handed back),
  * so nothing is drawn twice. It plays only on a fresh start (not on a reload or Back), never with reduced motion, never in an automated browser
- * (add ?intro to see it there) and not on a computer that draws 3D in software (it would stall; ?intro=force plays it anyway) and not when Settings › Look & layout has it off (?nointro skips it once). Any click, key or the Skip button ends it
+ * (add ?intro to see it there) and not on a computer that draws 3D in software (it would stall; ?intro=force plays it anyway) and not when Settings › Preferences has it off (?nointro skips it once). Any click, key or the Skip button ends it
  * at once. If the printer is not ready to draw within about three seconds (no printer and no demo data, or no WebGL 2) it does not play, and the
  * plain cover that hides the page from the first paint (html.intro-pending, set in theme-boot.js) is lifted. It can be played again from the
  * command bar ("Play the opening scene").

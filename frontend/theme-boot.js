@@ -113,7 +113,7 @@
       setTimeout(function () { document.documentElement.classList.remove('intro-pending'); }, 5200);
     }
   } catch (e) { /* no cover: the app simply opens */ }
-  // Your experience (Settings › Look & layout, and the setup's "Make it yours"): "new" keeps short hints for the first visits,
+  // Your experience (Settings › Preferences, and the setup's "Make it yours"): "new" keeps short hints for the first visits,
   // "know" (the default) shows none. shell-panes.css reads data-experience.
   var EXP_KEY = 'dejavu1.pref.experience';
   function experience() {

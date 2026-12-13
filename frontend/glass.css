@@ -219,6 +219,13 @@ html.has-shell .set-groups button:hover { background: color-mix(in oklch, var(--
 html.has-shell .set-groups button[aria-current="true"] { background: var(--g-tint-hi); color: var(--text); box-shadow: 0 1px 3px rgba(20, 40, 80, 0.12), inset 0 0 0 1px var(--g-line); }
 html[data-theme="dark"].has-shell .set-groups button[aria-current="true"] { background: oklch(100% 0 0 / 0.14); }
 html.has-shell .set-body { padding: 0 6px 72px 2px; display: flex; flex-direction: column; gap: 14px; }
+/* Settings > Preferences on a wide window: the Preferences card and Words and layout side by side, so the group fits one screen
+   (stacked, it scrolled 179 px). Only while that group is the one shown and no search is running. */
+@media (min-width: 1200px) {
+  html.has-shell .set-body:has(> #prefs-card:not(.sec-off)):has(> #layout-card:not(.sec-off)):not(:has(> .set-miss)) {
+    display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); align-items: start; align-content: start; }
+  html.has-shell .set-body:has(> #prefs-card:not(.sec-off)):has(> #layout-card:not(.sec-off)) #layout-card .set-row { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+}
 html.has-shell .set-body > :is(.card, .flow-run, .pane-block, .stats, .notice) { width: 100%; max-width: 1020px; margin: 0; }
 html.has-shell .set-row { padding: 14px 18px; border-bottom: 1px solid var(--g-line); }
 html.has-shell .set-t b { font-size: 14px; }
@@ -232,13 +239,21 @@ html.has-shell .rail { z-index: 40; }
 
 /* ---- screens that were mostly empty: given a purpose, not filler -------------------------------------------------------------- */
 /* Models: the model sites are large glass tiles, the converter pointer a quiet pill */
-html.has-shell #models-pointer { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 18px; margin-bottom: 14px; }
-html.has-shell #models-pointer .card-sub { margin: 0; flex: 1 1 280px; }
+/* The converter's way in sits on the heading row of Find a model (it was a panel of its own, and Models scrolled 205 px). */
+.models-sites-head { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; }
+html.has-shell .wrap #models-sites .models-sites-head h2 { margin: 0; padding: 0; }
+/* The star sits at a tile's top right: the tile's own link icon stays clear of it. */
+html.has-shell #models-sites .site-tile .site-row { padding-right: 56px; }
+/* On a wide window Bring it in is a column beside Find a model, so Models fits one screen at 1366 by 900. */
+@media (min-width: 1200px) {
+  html.has-shell #tab-models:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(320px, 1fr); column-gap: 14px; align-items: start; }
+  html.has-shell #tab-models::after { grid-column: 1 / -1; }
+}
 html.has-shell #models-sites { padding: 18px 20px 22px; }
 html.has-shell #models-sites .site-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
-html.has-shell #models-sites .site-row { display: grid; grid-template-columns: 1fr auto; align-content: center; gap: 4px 10px; min-height: 96px; padding: 16px 18px; border-radius: 12px; text-decoration: none; color: var(--text);
+html.has-shell #models-sites .site-row { display: grid; grid-template-columns: 1fr auto; align-content: center; gap: 4px 10px; min-height: 72px; padding: 12px 18px; border-radius: 12px; text-decoration: none; color: var(--text);
   background: color-mix(in oklch, var(--m-tint-solid) 62%, transparent); box-shadow: var(--g-sh-1), inset 0 0 0 1px var(--g-line); transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease; }
-html.has-shell #models-sites .site-row b { font: 640 19px/1.2 var(--font-display); letter-spacing: -0.015em; }
+html.has-shell #models-sites .site-row b { font: 640 17px/1.2 var(--font-display); letter-spacing: -0.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 html.has-shell #models-sites .site-row span { grid-column: 1; font: 12.5px var(--font-mono); color: var(--text-faint); overflow: hidden; text-overflow: ellipsis; }
 html.has-shell #models-sites .site-row svg { grid-column: 2; grid-row: 1 / span 2; align-self: center; width: 20px; height: 20px; fill: none; stroke: var(--accent-text); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 html.has-shell #models-sites .site-row:hover { transform: translateY(-2px); background: var(--g-tint-hi); box-shadow: var(--g-sh-2), inset 0 0 0 1px var(--g-line); }
@@ -323,6 +338,7 @@ html.has-shell .wrap :is(.pref-check, .switch-label, label.check, label.pref-che
 html.has-shell .wrap :is(.pref-check, label.check) input[type="checkbox"] { width: 16px; height: 16px; }
 html.has-shell .wrap details > summary { min-height: 28px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
 html.has-shell #camera-host .empty { padding: 14px 12px 6px; }
+html.has-shell #spool-list > .empty { padding: 10px 20px 14px; } /* the add form sits right under it; 40 px pushed Filament 51 px past a 900 px window */
 html.has-shell .wrap details > summary:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; border-radius: 6px; }
 /* a focused control is never left under a fixed bar: the page scrolls it clear */
 html.has-shell .wrap > .tab-panel { scroll-padding: 12px 0 84px; }                /* the floating dock keeps the last 76 px of the screen */

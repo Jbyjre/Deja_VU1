@@ -179,11 +179,11 @@ async function walk(browser, server, shots) {
   /* Parts: Printer has seven, a part never opens another place, and All printers is a part of Printer. */
   await go(page, 'printer');
   const parts = await page.evaluate(() => [...document.querySelectorAll('#pb-parts [data-part]')].map(b => b.textContent.trim()));
-  check(JSON.stringify(parts) === JSON.stringify(['Control', 'Readings', 'Camera & time-lapses', 'Prints', 'All printers', 'Farm']), 'Printer has its parts in the toolbar edge, without Practice printers: ' + parts.join(' | '));
+  check(JSON.stringify(parts) === JSON.stringify(['Control', 'Readings', 'Camera & time-lapses', 'Prints', 'All printers', 'Farm', 'Farm history']), 'Printer has its parts in the toolbar edge, without Practice printers: ' + parts.join(' | '));
   await page.evaluate(() => Rail.setPractice(true));
   await page.waitForTimeout(250);
   const withPractice = await page.evaluate(() => [...document.querySelectorAll('#pb-parts [data-part]')].map(b => b.textContent.trim()));
-  check(withPractice.length === 7 && withPractice[6] === 'Practice printers', 'Settings turning Practice printers on adds the part: ' + withPractice.join(' | '));
+  check(withPractice.length === 8 && withPractice[7] === 'Practice printers', 'Settings turning Practice printers on adds the part: ' + withPractice.join(' | '));
   await page.evaluate(() => Rail.setPractice(false));
   await page.waitForTimeout(250);
   await page.evaluate(() => { location.hash = '#/sandbox'; });
@@ -201,7 +201,7 @@ async function walk(browser, server, shots) {
 
   /* Old links still land on the new home. */
   for (const [old, title, extra] of [['slice', 'Slicer', 'prepare'], ['layers', 'Slicer', 'prepare'], ['preview', 'Slicer', 'preview'], ['queue', 'Files', 'jobs'], ['library', 'Files', 'library'], ['filament', 'Maintenance', 'filament'],
-    ['care', 'Maintenance', 'upkeep'], ['prefs', 'Settings', 'look'], ['modules', 'Settings', null], ['desk', 'Printer', 'desk'], ['sandbox', 'Printer', 'printers'], ['fleet', 'Printer', 'printers'],
+    ['care', 'Maintenance', 'upkeep'], ['prefs', 'Settings', 'prefs'], ['modules', 'Settings', null], ['desk', 'Printer', 'desk'], ['sandbox', 'Printer', 'printers'], ['fleet', 'Printer', 'printers'],
     ['control', 'Printer', 'control'], ['prepare', 'Slicer', 'prepare'], ['jobs', 'Files', 'jobs']]) {
     await go(page, old);
     const r = await page.evaluate(() => ({ t: document.getElementById('pb-title').textContent.trim(), tab: document.body.dataset.tab, s: Sections.current(document.body.dataset.tab) }));
@@ -377,7 +377,7 @@ async function walk(browser, server, shots) {
   await go(page, 'settings');
   const set = await page.evaluate(() => ({ groups: [...document.querySelectorAll('.set-groups button')].map(b => b.textContent.trim()),
     demoSwitchShown: !!document.querySelector('label[for=demo-toggle]').offsetParent }));
-  check(set.groups.length === 10 && set.groups[0] === 'Printers & connection' && set.groups.includes('Security') && set.groups.includes('Plugins') && set.groups.includes('Advanced') && !set.demoSwitchShown, 'Settings lists its groups and no demo switch sits in the toolbar: ' + JSON.stringify(set));
+  check(set.groups.length === 11 && set.groups[0] === 'Printers & connection' && set.groups[1] === 'Look' && set.groups[2] === 'Preferences' && set.groups.includes('Security') && set.groups.includes('Plugins') && set.groups.includes('Advanced') && !set.demoSwitchShown, 'Settings lists its groups and no demo switch sits in the toolbar: ' + JSON.stringify(set));
   await page.fill('#set-search', 'demo');
   await page.waitForTimeout(400);
   const found = await page.evaluate(() => [...document.querySelectorAll('#set-body > :not(.sec-off):not(.set-miss)')].map(c => c.id || c.className.slice(0, 20)));

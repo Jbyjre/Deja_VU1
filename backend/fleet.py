@@ -234,6 +234,9 @@ def _public(entry):
     """A registry entry for the browser: the API key masked, the link described."""
     out = {k: v for k, v in entry.items() if k != "api_key"}
     out["api_key"] = storage.mask_secret(entry.get("api_key"))
+    for field in ("moonraker_url", "camera_url"):          # a login inside an address is a key too: the page never needs it
+        if out.get(field):
+            out[field] = storage.mask_address(out[field])
     diag = mock_moonraker.diagnostics(entry["id"])
     out["connected"] = bool(diag and diag["connected"])
     if diag is None:

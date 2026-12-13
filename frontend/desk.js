@@ -48,12 +48,8 @@ window.FarmDesk = (() => {
         <div class="card-head"><div><h2 id="dk-now-h">Print right now</h2><p class="card-sub">Files an idle printer can start with exactly what it has loaded.</p></div></div>
         <div id="dk-now" class="dk-out"></div>
       </section>
-      <section class="card liquid-glass desk-card" aria-labelledby="dk-fil-h">
-        <div class="card-head"><div><h2 id="dk-fil-h">Filament outlook</h2><p class="card-sub">What running and queued jobs still need, against the spools you track.</p></div></div>
-        <div id="dk-fil" class="dk-out"></div>
-      </section>
       <section class="card liquid-glass desk-card" aria-labelledby="dk-heads-h">
-        <div class="card-head"><div><h2 id="dk-heads-h">Heads across your printers</h2><p class="card-sub">Ranked by tool changes, the printer's own count. Care is what you recorded on each printer's Head care sheet.</p></div></div>
+        <div class="card-head"><div><h2 id="dk-heads-h">Heads across your printers</h2><p class="card-sub">Ranked by tool changes, the printer's own count. Care is what you recorded on each printer's Head care sheet.</p></div><span class="dk-head-more" id="dk-heads-more"></span></div>
         <div id="dk-heads" class="dk-out"></div>
       </section>
       <section class="card liquid-glass desk-card" aria-labelledby="dk-worth-h">
@@ -62,6 +58,10 @@ window.FarmDesk = (() => {
           <label>Pieces <input id="dk-pieces" type="number" min="1" max="999" step="1" inputmode="numeric"></label>
           <label>Sells for, each <input id="dk-price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></label></div>
         <div id="dk-worth" class="dk-out"></div>
+      </section>
+      <section class="card liquid-glass desk-card" aria-labelledby="dk-fil-h">
+        <div class="card-head"><div><h2 id="dk-fil-h">Filament outlook</h2><p class="card-sub">What running and queued jobs still need, against the spools you track.</p></div></div>
+        <div id="dk-fil" class="dk-out"></div>
       </section>
     </div>`;
   const anchor = [...fleetTab.querySelectorAll('h2')].find(h => I18n.same(h.textContent, 'Farm history'));
@@ -286,18 +286,23 @@ window.FarmDesk = (() => {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
     return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   }
+  // Four heads at rest (one U1's worth) keep the desk on one screen at 1366 by 900: 12 made it scroll 1,231 px with Farm history
+  // under it. Show all sits beside the card's title, so the list does not grow a row for it. The cards are written Best, Now,
+  // Heads, Worth, Filament so that in three columns the short ones share a column (layout.js fills the shorter column first).
+  const HEADS_SHOWN = 4;
   function renderHeads() {
     const host = $('dk-heads'), w = data.wear;
     if (!host) return;
-    if (!w || !w.rows.length) { host.innerHTML = '<p class="log-empty">No head counts to show. A printer reports them while it is connected.</p>'; return; }
-    const shown = headsAll ? w.rows : w.rows.slice(0, 12);
+    if (!w || !w.rows.length) { if ($('dk-heads-more')) $('dk-heads-more').innerHTML = ''; host.innerHTML = '<p class="log-empty">No head counts to show. A printer reports them while it is connected.</p>'; return; }
+    const shown = headsAll ? w.rows : w.rows.slice(0, HEADS_SHOWN);
     const number = v => (typeof v === 'number' && isFinite(v) ? v.toLocaleString() : '—');
     host.innerHTML = `<table class="dk-table"><thead><tr><th scope="col">Head</th><th scope="col" class="dk-num">Tool changes</th><th scope="col">Care</th></tr></thead><tbody>
       ${shown.map(r => `<tr><th scope="row">${esc(r.name)}<small>${esc(r.head)}</small></th>
         <td class="dk-num">${number(r.tool_changes)}<small>Retries ${number(r.retries)} · Errors ${number(r.errors)}</small></td>
         <td>${r.care ? `<span class="hcare-chip" data-status="${esc(r.care)}">${esc(CARE_WORDS[r.care] || r.care)}</span><small>${esc(r.last_care ? careDay(r.last_care) : 'no care recorded')}</small>` : '<small>not a U1</small>'}</td></tr>`).join('')}</tbody></table>
-      ${w.rows.length > 12 ? `<p class="dk-note"><button type="button" class="btn small" id="dk-heads-all" aria-expanded="${headsAll}">${headsAll ? 'Show fewer' : `Show all ${w.rows.length} heads`}</button></p>` : ''}
       <p class="dk-note">A higher count does not say a head is worn out: Snapmaker publishes no number of tool changes between care jobs. Open a printer's Head care sheet to record care.</p>`;
+    const slot = $('dk-heads-more');
+    if (slot) slot.innerHTML = w.rows.length > HEADS_SHOWN ? `<button type="button" class="btn small" id="dk-heads-all" aria-controls="dk-heads" aria-expanded="${headsAll}">${headsAll ? 'Show fewer' : `Show all ${w.rows.length} heads`}</button>` : '';
     const more = $('dk-heads-all');
     if (more) more.addEventListener('click', () => { headsAll = !headsAll; renderHeads(); $('dk-heads-all').focus(); });
   }
