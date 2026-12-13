@@ -134,6 +134,22 @@
     if (window.Panes && Panes.dock) Panes.dock();
     stageGestures(stage);
     camMover();
+    floatConsoleWiring();
+  }
+
+  /* SHELL.7: the G-code console floats as a small window (float-pane.js) that can be pinned over every screen. Unpinned it shows on the
+   * Printer screen only; Put back returns it to the holder its sheet takes it from. Floating is remembered, so a reload floats it again. */
+  function floatConsole(focus) {
+    const card = $('pp-console');
+    if (!window.FloatPane || !card) return;
+    if (deck && deck.isOpen()) deck.close();
+    FloatPane.float('console', card, { title: 'G-code console', pin: true, screen: 'control', home: () => $('cp-hold'),
+      width: 560, height: 440, minW: 340, minH: 240, focus });
+  }
+  function floatConsoleWiring() {
+    const b = $('gcode-float');
+    if (b) b.addEventListener('click', () => floatConsole(true));
+    if (window.FloatPane && FloatPane.wasOpen('console')) floatConsole(false);
   }
 
   /* The camera window can be dragged anywhere over the room by its grip (computer widths only; on a phone it is a card in the page).

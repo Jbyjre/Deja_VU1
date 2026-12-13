@@ -411,6 +411,7 @@ html.ai-glow-on .ai-glow::after { animation: ai-glow-breathe 5s ease-in-out infi
 /* ==== The AI screen: what it does first, the set-up below ==== */
 .ai-page { display: grid; gap: 16px; }
 .ai-page .card { margin: 0; }
+.ai-page > .dock-main, .ai-page > .dock-side { display: grid; gap: 16px; align-content: start; }
 .ai-eyebrow { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 6px; font: 650 11px/1 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--accent-text); }
 .ai-eyebrow svg { width: 15px; height: 15px; }
 .ai-intro { padding: clamp(20px, 3vw, 32px); }
@@ -448,7 +449,7 @@ html.ai-glow-on .ai-glow::after { animation: ai-glow-breathe 5s ease-in-out infi
 .ai-watch-view.is-looking .ai-scan { opacity: 1; animation: ai-scan 1.5s ease-in-out infinite; }
 .ai-watch-view.is-looking .ai-brackets { color: rgb(140 210 255 / .95); }
 @keyframes ai-scan { from { transform: translateY(-100%); } to { transform: translateY(100%); } }
-.ai-watch-for { position: absolute; z-index: 3; top: 14px; left: 14px; right: 118px; display: flex; flex-wrap: nowrap; overflow: hidden; gap: 4px; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.ai-watch-for { position: absolute; z-index: 3; top: 14px; left: 14px; right: 142px; display: flex; flex-wrap: nowrap; overflow: hidden; gap: 4px; margin: 0; padding: 0; list-style: none; pointer-events: none; }
 .ai-watch-for li { flex: none; }
 .ai-watch-cam .pcam-toggle { top: 10px; bottom: auto; right: 10px; z-index: 4; }
 .ai-watch-for li { padding: 2px 8px; border-radius: 999px; background: rgb(8 11 16 / .55); color: rgb(255 255 255 / .82); font: 500 10.5px/1.5 var(--font-sans); backdrop-filter: none; }

@@ -312,6 +312,12 @@ window.CameraWindow = (() => {
     if (!open) return;
     if (!pinned() && screenNow() !== openedOn) close();
   });
+  // Settings › Reset layout (Panes.reset) puts the camera window back too: closed, unpinned, its place and size forgotten
+  document.addEventListener('dv-layout-reset', () => {
+    close();
+    if (win) setPin(false);
+    try { localStorage.removeItem(KEY); } catch (e) { /* private window */ }
+  });
   window.addEventListener('dv-printer', nameIt);
   window.addEventListener('dv-fleet', e => { fleet = Array.isArray(e.detail) ? e.detail : []; nameIt(); });
 
@@ -321,5 +327,5 @@ window.CameraWindow = (() => {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);
 
-  return { open: () => show(true), close, isOpen };
+  return { open: () => show(true), close, isOpen, isPinned: () => !!(win && open && pinned()) };
 })();

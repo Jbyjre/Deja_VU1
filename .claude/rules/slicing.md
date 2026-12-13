@@ -118,7 +118,7 @@ Preview parts, `frontend/slicer*.js`; "The Slicer" below). The first Files › S
   `PlateModel.rows()` gives an edited object with no file the name `''`, never the file it came from, and `savePlate` refuses a plate holding one.** Before 25 November a split sliced every piece as
   the whole original model. `rows(plate, { visibleOnly: true })` leaves hidden objects out of a slice (a hidden copy of a shown file used to print). The Cut panel takes the inspector's place
   (`renderInspector` hands over while `state.tool === 'cut'`), the plane and the cut line are drawn through `SliceScene.overlays`, and the preview line is worked out 120 ms after the plane stops moving.
-  Verified: 23 geometry checks (1,800 random cuts of a sphere, a donut and a star block, all closed with the volumes adding up; 0.19 s for 489,000 triangles), 35 plate-model checks, and the browser
+  Verified (25 November): 23 geometry checks (1,800 random cuts of a sphere, a donut and a star block, all closed with the volumes adding up; 0.19 s for 489,000 triangles), 35 plate-model checks, and the browser
   walk (the saved STL of each part has the cut shape's volume, the slice's plate 3MF names the two cut files and not the model, the parts come back after a reload). **Not verified: a cut plate on the real engine**
   (the sandbox could not download it).
 - **Painting (12 December 2026).** N paints colours (heads T0 to T3), L paints supports (here, never here). `slicer-paintcore.js` is pure (Node: `tests/slicer_paint_check.js`): per-triangle
@@ -137,7 +137,17 @@ Preview parts, `frontend/slicer*.js`; "The Slicer" below). The first Files › S
   per row, sources stored once). `project_plates.extract` finds a plate's column count from all plates (it used to count only up to the last plate in use and put plate 3 of 5 off the bed). Slicing
   stays one plate at a time. Browser walk: `tools/slicer-paint-check.js` (`tests/test_slicer_paint_browser.py`). **Not verified: a painted 3MF or a several-plate project in the real engine.**
 - Save project (Ctrl S, the download button beside Slice plate): `savePlate` (or `saveAllPlates`) then a download of the 3MF; `viewer3d.js` reads `DejaVu/plate.json` (version 1 or 2) when that file is added again.
-- Unbuilt on purpose: seam and fuzzy-skin painting, pins for cut parts, dragging the cut plane in the view, the engine's own
+- **Pins, dragging the plane and settings kept with a project (13 December 2026).** `cut(positions, colours, plane)` takes `plane.joints = { on: 'lower'|'upper', d, h, gap }`: each flat face region (outline plus holes,
+  `capFace` now returns `regions` and `fill(extraHoles)`) gets up to two pins at the points farthest from every edge (a 28 by 28 grid search; clearance at least radius + gap + 1.2 mm, `WALL`; a second pin only at least 2.6 times
+  that away), 32-sided cylinders whose foot and socket mouth are holes in the flat face with the same corners, so both parts stay closed. The pin part gains N·πr²·h, the socket part loses N·π(r+gap)²·(h+gap); the result's
+  `joints` is `{on, count, spots, why}` (`why: 'nofit'` with plain faces when no spot fits). The Cut panel (`slicer-cutui.js`) has **Join with pins** (off by default; diameter 2 to 20 mm, height 2 to 30, gap 0 to 1, clamped as typed),
+  pins stand on the part not laid down (`pinSide`), whole sentences per case, a warning when both parts lie cut face down, and draws the pins on the plane. **The plane drags in the view:** an arrow (`handle`, c ± n·L) and the plane's
+  border take a press (capture-phase listeners on the canvas's parent, 14 px and 8 px), the height follows the closest point of the pointer's ray to the line through the plane's centre along its normal. **Settings travel with a
+  saved project:** `savePlate`/`saveAllPlates` send `settings` (`SL.sets.current()` in the saved-set format) and `plate_project.build` writes `DejaVu/settings.json` (only the set's own fields, plain JSON, 256 KB at most, the wrong shape
+  refused: `_settings_of`); `viewer3d.js` reads it back with the plate and `offerSettings` (`slicer-prepare.js`) offers "Use them" in a message for 15 s, through `SL.sets.clean` (nothing changes until pressed). A print record's Open in Slicer
+  opens the plate 3MF the G-code was sliced from (`print_record._with_files` reads the G-code's library note), so a reprint can start from the project with its settings offered back. Checks: `tests/slicer_cut_check.js` (31, eight on pins: closed parts and volumes for boxes, tilted and upright cuts, two blocks, a ring, a face too small),
+  `tests/test_plate_project.py` `KeptSettings`, and `tools/slicer-check.js` (pins on the sample Benchy, the drag, settings saved, offered and applied). **Not verified: a pinned cut on the real engine, or printed pins' fit.**
+- Unbuilt on purpose: seam and fuzzy-skin painting, "Show on the printer" (the twin draws G-code paths only, not meshes), the engine's own
   arrange and orient export (`tools/engine-selftest.py` prints what settles its 3MF convention), a movable prime tower. The tower is drawn with its left-front corner at the engine's default (15, 220); the Preview draws what the engine printed.
 - Camera and keys (`slicer-scene.js`, `slicer-prepare.js` `onKey`, `slicer-keys.js`) follow Snapmaker Orca's, read from its v2.4.1 source on 22 November 2026: a left drag turns 0.8 degrees a pixel round the
   selection (else every object, else the plate) and keeps that point still on the screen; Ctrl and a left drag turn round the screen's middle; the right and middle buttons pan so what was under the pointer
@@ -180,7 +190,7 @@ Preview parts, `frontend/slicer*.js`; "The Slicer" below). The first Files › S
 - Saved sets (`slicer-sets.js`): a set is the print preset's name, `state.overrides`, the speed, `state.preset.filaments` and `state.preset.tune`, kept in `dejavu1.slicer.sets` (30 at most) and exported as
   `{format: 'deja-vu1-slicer-settings', version: 1, ...}`. An imported file goes through `clean()`: keys must match `[a-z0-9_]` and be in `/api/slicer/schema`, values must be numbers, booleans or short strings, tune
   numbers inside `filament_limits`, the speed held to 50 to 120, the name stripped of control characters and angle brackets; what is dropped is counted and reported. Heads' colours and spools are never in a set.
-- Checks: `node tools/slicer-check.js` (104 checks, 16 of them on Cut, saving a part and slicing it, stand-in engine, Chromium at 1366 and 390, light and dark; `tests/test_slicer_browser.py`), `node tools/calibration-check.js` (20; `tests/test_calibration_browser.py`), `node tools/order-check.js` (31; `tests/test_order_browser.py`),
+- Checks: `node tools/slicer-check.js` (127 checks, 16 of them on Cut and 14 on pins, the drag and kept settings, saving a part and slicing it, stand-in engine, Chromium at 1366 and 390, light and dark; `tests/test_slicer_browser.py`), `node tools/calibration-check.js` (20; `tests/test_calibration_browser.py`), `node tools/order-check.js` (31; `tests/test_order_browser.py`),
   `tests/slicer_model_check.js` (`tests/test_slicer_model.py`), `tests/test_engine_installer.py`, `tests/test_slicer_working.py`.
 
 ## Profiles and per-head heights

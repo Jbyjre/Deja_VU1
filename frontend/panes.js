@@ -47,7 +47,9 @@
     el.tabIndex = 0;
     let before = null;                       // the size before a collapse
     const limit = () => {
-      const room = (axis === 'y' ? host.clientHeight : host.clientWidth) - (opts.keep || 320);
+      const size = axis === 'y' ? host.clientHeight : host.clientWidth;
+      if (!size) return max;                 // a host on a hidden screen has no size to limit by (Reset layout from Settings)
+      const room = size - (opts.keep || 320);
       return Math.max(min, Math.min(max, room));
     };
     const get = () => { const v = parseFloat(host.style.getPropertyValue(prop)); return Number.isFinite(v) ? v : def; };
@@ -117,6 +119,30 @@
     return el;
   }
 
+  /* ---- the docked side pane (SHELL.1, 13 December 2026) ----
+   * A host holds a main pane (.dock-main) and a side pane (.dock-side); side() puts one named divider between them and marks the host
+   * .side-docked, so shell-panes.css lays them side by side (each scrolls by itself, the side pane's width is --dock-side). The divider is made
+   * once per name and kept, so a host whose panes are drawn again (the AI screen) gets the same divider back with its size, and Reset
+   * layout covers it. Enter folds the side pane to the edge and brings it back; a double press puts the default width back. Under
+   * 1100 px the panes stack and the divider hides (CSS). */
+  const sides = {};
+  function side(host, opts) {
+    if (!host) return null;
+    const main = host.querySelector(':scope > .dock-main'), aside = host.querySelector(':scope > .dock-side');
+    if (!main || !aside) { host.classList.remove('side-docked'); return null; }
+    let s = sides[opts.name];
+    if (!s || s.host !== host) {
+      const el = splitter({ host, prop: '--dock-side', axis: 'x', sign: -1, keep: opts.keep || 420, min: opts.min || 240,
+        max: opts.max || 560, def: opts.def || 340, name: opts.name, label: opts.label, cls: 'dock-split' });
+      el.title = 'Drag to resize. Enter folds the side away and brings it back; a double press puts it back as it was.';
+      s = sides[opts.name] = { host, el };
+    }
+    host.classList.add('side-docked');
+    if (aside.id) s.el.setAttribute('aria-controls', aside.id);
+    if (s.el.previousElementSibling !== main || s.el.parentElement !== host) main.after(s.el);
+    return s.el;
+  }
+
   /* The twin lives in the stage of the Printer screen (cockpit.js). A sheet that borrowed it keeps it until the sheet closes. */
   function dock() {
     const card = $('twin-card');
@@ -154,8 +180,10 @@
     scrollers();
     setTimeout(scrollers, 1500);               // panes that settings.js and others add after the page loads
     dock();
+    side($('fleet-dock'), { name: 'dock-fleet', label: 'Resize the Add a printer pane', def: 300, min: 260 });
+    side(document.querySelector('#projects-card > .pj-body'), { name: 'dock-projects', label: 'Resize the project details pane', def: 340, min: 260 });
     window.addEventListener('dv-tab', () => { dock(); scrollers(); });
   }
-  window.Panes = { reset, dock, put, splitter, unfold, expandTwin, layoutKeys: () => splitters.map(s => s.name) };
+  window.Panes = { reset, dock, put, splitter, side, unfold, expandTwin, layoutKeys: () => splitters.map(s => s.name) };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

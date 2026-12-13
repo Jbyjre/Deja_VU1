@@ -385,6 +385,7 @@ def build(body):
     if not all(isinstance(row, dict) for row in rows):
         raise ValueError("Each plate object needs its own settings")
     count, plate_of, plate_names = _plates(body, rows)
+    kept_settings = _settings_of(body)
     output = io.BytesIO()
     objects = []
     settings = []
@@ -594,10 +595,42 @@ def build(body):
         )
         if generation is not None:
             target.writestr('DejaVu/generation.json', json.dumps(generation))
+        if kept_settings is not None:
+            target.writestr('DejaVu/settings.json', kept_settings)
     result = output.getvalue()
     if len(result) > file_library.MAX_BYTES:
         raise ValueError("The saved plate would exceed the library's 64 MB file limit")
     return result
+
+
+SETTINGS_KEYS = ('format', 'version', 'process', 'overrides', 'speed', 'filaments', 'tune')
+MAX_SETTINGS_BYTES = 262144
+
+
+def _settings_of(body):
+    """
+    The Slicer's settings at the moment the plate was saved (a saved set's shape: the print preset's name, the settings changed on top of
+    it, the speed, each head's filament and numbers), kept as DejaVu/settings.json so the project a G-code came from can bring them back.
+    Only that shape is kept and only as plain data; the Slicer checks every value against the engine's list again before it uses one.
+    """
+    raw = body.get('settings')
+    if raw is None:
+        return None
+    if not isinstance(raw, dict):
+        raise ValueError("The plate's settings must be a list of names and values")
+    kept = {k: raw[k] for k in SETTINGS_KEYS if k in raw}
+    if kept.get('format') != 'deja-vu1-slicer-settings':
+        raise ValueError("The plate's settings are not the Slicer's")
+    if not isinstance(kept.get('overrides', {}), dict) or not isinstance(kept.get('tune', []), list) \
+            or not isinstance(kept.get('filaments', []), list) or not isinstance(kept.get('process', ''), str):
+        raise ValueError("The plate's settings are damaged")
+    try:
+        text = json.dumps(kept, allow_nan=False, separators=(',', ':'))
+    except (TypeError, ValueError):
+        raise ValueError("The plate's settings hold a value that is not plain data")
+    if len(text.encode('utf-8')) > MAX_SETTINGS_BYTES:
+        raise ValueError("The plate's settings are too large to keep")
+    return text
 
 
 def save(body):

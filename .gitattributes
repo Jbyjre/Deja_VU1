@@ -2,3 +2,5 @@
 # not the application, so they stay out of it.
 *.gcode linguist-generated=true
 frontend/demo/** linguist-generated=true
+# Written by tools/tester-sample-report.py from made-up figures for the online demo.
+frontend/tester-report-sample.html linguist-generated=true
