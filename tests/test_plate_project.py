@@ -394,3 +394,43 @@ class SeveralPlates(unittest.TestCase):
             with self.assertRaises(ValueError, msg=(plates, count)):
                 self.build(plates, count)
         self.build([0] * 32 + [1] * 32, count=2)
+
+
+class KeptSettings(unittest.TestCase):
+    """The plate a G-code is sliced from keeps the Slicer's settings (DejaVu/settings.json), so opening that project from Prints or Files can
+    bring back the settings it was sliced with. Only the saved-set shape is kept, as plain data, and anything else is refused."""
+
+    def setUp(self):
+        self.sources = {'bracket.stl': sample_files.dock_bracket_stl()}
+        p = patch('file_library.read_bytes', side_effect=lambda n: self.sources[n])
+        p.start()
+        self.addCleanup(p.stop)
+
+    def build(self, settings):
+        body = {'objects': [{'name': 'bracket.stl', 'tool': 0}]}
+        if settings is not ...:
+            body['settings'] = settings
+        return zipfile.ZipFile(io.BytesIO(plate.build(body)))
+
+    def test_the_settings_are_kept_and_only_their_own_fields(self):
+        z = self.build({'format': 'deja-vu1-slicer-settings', 'version': 1, 'process': '0.20mm Standard', 'overrides': {'wall_loops': 4},
+                        'speed': 90, 'filaments': ['Generic PLA', '', '', ''], 'tune': [{'nozzle_temperature': 215}, {}, {}, {}],
+                        'post_process': 'run anything', 'name': 'x'})
+        kept = json.loads(z.read('DejaVu/settings.json'))
+        self.assertEqual(kept['overrides'], {'wall_loops': 4})
+        self.assertEqual(kept['speed'], 90)
+        self.assertNotIn('post_process', kept)
+        self.assertNotIn('name', kept)
+
+    def test_a_plate_without_settings_has_no_settings_file(self):
+        self.assertNotIn('DejaVu/settings.json', self.build(...).namelist())
+        self.assertNotIn('DejaVu/settings.json', self.build(None).namelist())
+
+    def test_settings_of_the_wrong_shape_or_size_are_refused(self):
+        bad = [[1, 2], {'overrides': {}}, {'format': 'something else'},
+               {'format': 'deja-vu1-slicer-settings', 'overrides': [1]},
+               {'format': 'deja-vu1-slicer-settings', 'speed': float('nan')},
+               {'format': 'deja-vu1-slicer-settings', 'overrides': {'k%d' % i: 'x' * 60 for i in range(6000)}}]
+        for settings in bad:
+            with self.assertRaises(ValueError, msg=repr(settings)[:60]):
+                self.build(settings)

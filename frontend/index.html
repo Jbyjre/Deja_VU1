@@ -219,42 +219,85 @@
   <!-- FLEET                                                         -->
   <!-- ============================================================ -->
   <section id="tab-fleet" class="tab-panel" hidden>
-    <section class="card liquid-glass">
-      <div class="card-head">
-        <div><h2>Your printers</h2><p class="card-sub">Everything at a glance. Tick printers to command them together, or open one to point the whole dashboard at it.</p></div>
-        <div class="fc-view">
-          <div class="pill-toggle" id="fc-layout" role="group" aria-label="How the printers are laid out">
-            <button type="button" data-layout="cards" class="active" aria-pressed="true">Cards</button>
-            <button type="button" data-layout="wall" aria-pressed="false">Wall</button>
+    <!-- SHELL.1: the printers in a main pane that scrolls by itself, Add a printer docked beside it (Panes.side in panes.js). -->
+    <div class="dock-fill" id="fleet-dock">
+      <div class="pane dock-main" id="fleet-main" role="region" aria-label="Your printers">
+      <section class="card liquid-glass">
+        <div class="card-head">
+          <div><h2>Your printers</h2><p class="card-sub">Everything at a glance. Tick printers to command them together, or open one to point the whole dashboard at it.</p></div>
+          <div class="fc-view">
+            <div class="pill-toggle" id="fc-layout" role="group" aria-label="How the printers are laid out">
+              <button type="button" data-layout="cards" class="active" aria-pressed="true">Cards</button>
+              <button type="button" data-layout="wall" aria-pressed="false">Wall</button>
+            </div>
+            <label class="fc-pictures"><input type="checkbox" id="fc-pictures" checked> Live pictures</label>
+            <span class="badge badge-live" id="fleet-live-badge" hidden>Live</span>
           </div>
-          <label class="fc-pictures"><input type="checkbox" id="fc-pictures" checked> Live pictures</label>
-          <span class="badge badge-live" id="fleet-live-badge" hidden>Live</span>
         </div>
-      </div>
-      <!-- Fleet command center: one action, every ticked printer, each result read back. -->
-      <div class="fc-bar liquid-glass" id="fc-bar" role="toolbar" aria-label="Command the selected printers" hidden>
-        <div class="fc-bar-left">
-          <span class="fc-count" id="fc-count" aria-live="polite"></span>
-          <button class="btn small" type="button" id="fc-all">Select all</button>
-        </div>
-        <div class="fc-bar-actions">
-          <div class="fc-preheat">
-            <label>Nozzle <input type="number" id="fc-nozzle" min="0" max="300" step="5" value="210" inputmode="numeric"> °C</label>
-            <label>Bed <input type="number" id="fc-bed" min="0" max="120" step="5" value="60" inputmode="numeric"> °C</label>
-            <label class="sr-only" for="fc-tools">Which toolheads</label>
-            <select id="fc-tools"><option value="T0">T0</option><option value="all">All toolheads</option></select>
-            <button class="btn small primary" type="button" data-act="preheat">Preheat</button>
+        <!-- Fleet command center: one action, every ticked printer, each result read back. -->
+        <div class="fc-bar liquid-glass" id="fc-bar" role="toolbar" aria-label="Command the selected printers" hidden>
+          <div class="fc-bar-left">
+            <span class="fc-count" id="fc-count" aria-live="polite"></span>
+            <button class="btn small" type="button" id="fc-all">Select all</button>
           </div>
-          <button class="btn small" type="button" data-act="pause">Pause</button>
-          <button class="btn small" type="button" data-act="resume">Resume</button>
-          <button class="btn small" type="button" data-act="home">Home</button>
-          <button class="btn small danger" type="button" data-act="cancel" id="fc-cancel">Cancel prints</button>
+          <div class="fc-bar-actions">
+            <div class="fc-preheat">
+              <label>Nozzle <input type="number" id="fc-nozzle" min="0" max="300" step="5" value="210" inputmode="numeric"> °C</label>
+              <label>Bed <input type="number" id="fc-bed" min="0" max="120" step="5" value="60" inputmode="numeric"> °C</label>
+              <label class="sr-only" for="fc-tools">Which toolheads</label>
+              <select id="fc-tools"><option value="T0">T0</option><option value="all">All toolheads</option></select>
+              <button class="btn small primary" type="button" data-act="preheat">Preheat</button>
+            </div>
+            <button class="btn small" type="button" data-act="pause">Pause</button>
+            <button class="btn small" type="button" data-act="resume">Resume</button>
+            <button class="btn small" type="button" data-act="home">Home</button>
+            <button class="btn small danger" type="button" data-act="cancel" id="fc-cancel">Cancel prints</button>
+          </div>
         </div>
+        <div class="fc-results" id="fc-results" aria-live="polite"></div>
+        <div class="fc-files" id="fc-files"></div>
+        <div id="fleet-grid" class="fleet-grid"></div>
+      </section>
       </div>
-      <div class="fc-results" id="fc-results" aria-live="polite"></div>
-      <div class="fc-files" id="fc-files"></div>
-      <div id="fleet-grid" class="fleet-grid"></div>
-    </section>
+      <div class="pane dock-side" id="fleet-side" role="region" aria-label="Add a printer">
+      <section class="card liquid-glass" id="fleet-add-card" aria-labelledby="fleet-add-title">
+        <div class="card-head">
+          <div><h2 id="fleet-add-title">Add a printer</h2><p class="card-sub">Your own printers, reached by their address on your home network</p></div>
+        </div>
+        <div id="fleet-registry"></div>
+        <details class="add-printer" id="add-printer-form">
+        <summary class="btn add-printer-toggle">Add another printer</summary>
+        <p class="field-hint">Deja Vu1 connects straight away; its live figures show once the connection is open, and Details says exactly what happened if it can't.</p>
+        <p class="field-hint other-printers" id="other-printers">Another printer that runs Klipper with Moonraker adds the same way. Deja Vu1 reads its size and heads from the printer, checks files against them, and labels it as another Klipper printer on its card. If its Moonraker answers on the printer's own web page instead of port 7125, type the full address, such as <code>http://192.168.1.50</code>.</p>
+        <div class="find-row">
+          <button class="btn" type="button" id="fleet-find">Find printers on my network</button>
+          <button class="btn" type="button" id="fleet-find-wider" title="Also tries the address ranges home routers often use and your Tailscale network">Look further</button>
+          <span class="find-note" id="fleet-find-note">Asks the network who runs Moonraker, then tries port 7125 on your home network. Look further also tries the ranges a second router or mesh system often uses, and your Tailscale network. Nothing leaves networks you control.</span>
+        </div>
+        <ul class="found-list" id="fleet-found" hidden></ul>
+        <form id="fleet-add-form" class="inline-form">
+          <label class="sr-only" for="fleet-add-name">Printer name</label>
+          <input type="text" id="fleet-add-name" placeholder="Name (Bench U1)" maxlength="40" required>
+          <label class="sr-only" for="fleet-add-url">Moonraker address</label>
+          <input type="text" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" id="fleet-add-url" placeholder="192.168.1.50 or http://192.168.1.50:7125" required>
+          <label class="sr-only" for="fleet-add-key">Moonraker API key (only if your Moonraker asks for one)</label>
+          <input type="password" id="fleet-add-key" placeholder="API key (only if needed)" autocomplete="off" maxlength="128">
+          <button class="btn" type="button" id="fleet-add-test">Test</button>
+          <button class="btn primary" type="submit">Add printer</button>
+        </form>
+        <p class="test-result" id="fleet-test-result" role="status" hidden></p>
+        <form id="fleet-login" class="inline-form fleet-login" hidden>
+          <p class="field-hint">This printer's web page asks for a sign-in. Enter that username and password once: the app reads the printer's API key with them and keeps only the key. The password is never saved.</p>
+          <label class="sr-only" for="fleet-login-user">Printer username</label>
+          <input type="text" id="fleet-login-user" placeholder="Username (often admin)" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="64">
+          <label class="sr-only" for="fleet-login-pass">Printer password</label>
+          <input type="password" id="fleet-login-pass" placeholder="Password" autocomplete="current-password" maxlength="256">
+          <button class="btn" type="submit">Sign in</button>
+        </form>
+        </details>
+      </section>
+      </div>
+    </div>
     <section class="card liquid-glass">
       <div class="card-head">
         <div><h2>Farm history</h2><p class="card-sub">Every figure is summed from each printer's own print history, nothing estimated.</p></div>
@@ -271,42 +314,6 @@
         </div>
       </div>
       <div id="fh-host"></div>
-    </section>
-    <section class="card liquid-glass" id="fleet-add-card" aria-labelledby="fleet-add-title">
-      <div class="card-head">
-        <div><h2 id="fleet-add-title">Add a printer</h2><p class="card-sub">Your own printers, reached by their address on your home network</p></div>
-      </div>
-      <div id="fleet-registry"></div>
-      <details class="add-printer" id="add-printer-form">
-      <summary class="btn add-printer-toggle">Add another printer</summary>
-      <p class="field-hint">Deja Vu1 connects straight away; its live figures show once the connection is open, and Details says exactly what happened if it can't.</p>
-      <p class="field-hint other-printers" id="other-printers">Another printer that runs Klipper with Moonraker adds the same way. Deja Vu1 reads its size and heads from the printer, checks files against them, and labels it as another Klipper printer on its card. If its Moonraker answers on the printer's own web page instead of port 7125, type the full address, such as <code>http://192.168.1.50</code>.</p>
-      <div class="find-row">
-        <button class="btn" type="button" id="fleet-find">Find printers on my network</button>
-        <button class="btn" type="button" id="fleet-find-wider" title="Also tries the address ranges home routers often use and your Tailscale network">Look further</button>
-        <span class="find-note" id="fleet-find-note">Asks the network who runs Moonraker, then tries port 7125 on your home network. Look further also tries the ranges a second router or mesh system often uses, and your Tailscale network. Nothing leaves networks you control.</span>
-      </div>
-      <ul class="found-list" id="fleet-found" hidden></ul>
-      <form id="fleet-add-form" class="inline-form">
-        <label class="sr-only" for="fleet-add-name">Printer name</label>
-        <input type="text" id="fleet-add-name" placeholder="Name (Bench U1)" maxlength="40" required>
-        <label class="sr-only" for="fleet-add-url">Moonraker address</label>
-        <input type="text" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" id="fleet-add-url" placeholder="192.168.1.50 or http://192.168.1.50:7125" required>
-        <label class="sr-only" for="fleet-add-key">Moonraker API key (only if your Moonraker asks for one)</label>
-        <input type="password" id="fleet-add-key" placeholder="API key (only if needed)" autocomplete="off" maxlength="128">
-        <button class="btn" type="button" id="fleet-add-test">Test</button>
-        <button class="btn primary" type="submit">Add printer</button>
-      </form>
-      <p class="test-result" id="fleet-test-result" role="status" hidden></p>
-      <form id="fleet-login" class="inline-form fleet-login" hidden>
-        <p class="field-hint">This printer's web page asks for a sign-in. Enter that username and password once: the app reads the printer's API key with them and keeps only the key. The password is never saved.</p>
-        <label class="sr-only" for="fleet-login-user">Printer username</label>
-        <input type="text" id="fleet-login-user" placeholder="Username (often admin)" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="64">
-        <label class="sr-only" for="fleet-login-pass">Printer password</label>
-        <input type="password" id="fleet-login-pass" placeholder="Password" autocomplete="current-password" maxlength="256">
-        <button class="btn" type="submit">Sign in</button>
-      </form>
-      </details>
     </section>
 
     <!-- Folded into this tab so every section is always in the tab bar. -->
@@ -596,6 +603,7 @@
             </div>
             <button class="btn small" type="button" id="gcode-copy" disabled>Copy</button>
             <button class="btn small" type="button" id="gcode-clear" disabled title="Clears this view only. The printer keeps its own log.">Clear</button>
+            <button class="btn small float-open" type="button" id="gcode-float" data-float-open="console" title="Float it as a small window you can move, size and pin over every screen">Float</button>
           </div></div>
         <div class="console-log" id="gcode-log" tabindex="0" role="log" aria-label="G-code console output"></div>
         <div class="con-snippets" id="gcode-snippets" aria-label="Saved commands" hidden></div>
@@ -762,8 +770,8 @@
       <div class="pj-sources" id="pj-sources" role="group" aria-label="Show projects made in" hidden></div>
       <p class="field-hint">Open a project to put it on the Slicer's plate. One made for another printer is set up for the U1 as it opens, and your slicer's own file is never changed.</p>
       <div class="pj-body">
-        <ul class="pj-list" id="pj-list" role="list" aria-label="Projects"></ul>
-        <aside class="pj-preview" id="pj-preview" aria-label="About the chosen project" hidden></aside>
+        <ul class="pj-list pane dock-main" id="pj-list" role="list" aria-label="Projects"></ul>
+        <aside class="pj-preview pane dock-side" id="pj-preview" aria-label="About the chosen project" hidden></aside>
       </div>
     </section>
 
@@ -2048,6 +2056,7 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
 <script src="app-start.js"></script>
 <script src="tester.js"></script>
 <script src="tester-study.js"></script>
+<script src="float-pane.js"></script>
 <script src="layout.js"></script>
 <script src="orb.js"></script>
 <script src="backdrop.js"></script>

@@ -57,6 +57,8 @@ window.Deck = (() => {
     function open(name, from) {
       const def = sheets[name];
       if (!def) return;
+      // A card floating as its own window (float-pane.js) stays there: the window comes forward instead of an empty sheet
+      if (window.FloatPane && def.main.some(id => FloatPane.holds(id))) return;
       if (!sheet.hidden) release();
       openName = name;
       opener = from || document.activeElement;

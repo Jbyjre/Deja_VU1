@@ -535,7 +535,12 @@ function drawPage() {
     const keepOpen = [...host.querySelectorAll('details[open]')].map(d => d.id);
     const focus = document.activeElement && host.contains(document.activeElement) ? document.activeElement.id : '';
     const typed = [...host.querySelectorAll('textarea[id^="ai-fi-"]')].map(t => [t.id, t.value]);
+    const scrolled = [...host.querySelectorAll(':scope > .pane')].map(p => [p.id, p.scrollTop]);
     host.innerHTML = ready() ? connectedPage() : introPage();
+    // SHELL.1: the features and the set-up are docked panes with a divider (panes.js); each keeps its scroll through a redraw
+    host.classList.toggle('dock-fill', ready());
+    if (window.Panes && Panes.side) Panes.side(host, { name: 'dock-ai', label: 'Resize the set-up pane', def: 340, min: 280 });
+    scrolled.forEach(([id, top]) => { const p = id && host.querySelector('#' + id); if (p) p.scrollTop = top; });
     const slot = host.querySelector('#ai-watch-cam');
     if (slot) { slot.append(watchCamHost()); if (window.PrinterPage && PrinterPage.syncCams) PrinterPage.syncCams(); }
     const partsSlot = host.querySelector('#ai-parts-slot');
@@ -560,7 +565,7 @@ function introPage() {
 
 function connectedPage() {
     const c = now();
-    return `${watchCard()}
+    return `<div class="pane dock-main" id="ai-main" role="region" aria-label="AI features">${watchCard()}
       <div id="ai-parts-slot"></div>
       <section class="ai-features" aria-label="More AI features">${FEATURES.map(f => `
         <article class="card liquid-glass ai-feature" id="ai-f-${f.id}"><div class="ai-feature-h"><span class="ai-feature-icon" aria-hidden="true">${I[f.icon]}</span><h2>${esc(f.title)}</h2></div>
@@ -568,8 +573,8 @@ function connectedPage() {
           ${f.input ? `<label class="sr-only" for="ai-fi-${f.id}">${esc(f.title)}</label><textarea id="ai-fi-${f.id}" rows="2" placeholder="${esc(f.input)}"></textarea>` : ''}
           <div class="ai-actions">${f.photo ? `<button class="btn${f.photo === true ? ' primary' : ''}" type="button" data-feature="${f.id}" data-photo="1">${I.camera}<span>${f.photo === true ? 'Take or choose a photo' : 'Add a sketch'}</span></button>` : ''}
             ${f.photo !== true ? `<button class="btn${f.photo ? '' : ' primary'}" type="button" data-feature="${f.id}">${{ brief: 'Catch me up', rule: 'Make the rule', tune: 'Suggest settings' }[f.id] || 'Make it'}</button>` : ''}</div>
-        </article>`).join('')}</section>
-      <section class="ai-setup" id="ai-setup" aria-label="Set-up">
+        </article>`).join('')}</section></div>
+      <div class="pane dock-side" id="ai-side" role="region" aria-label="Set-up"><section class="ai-setup" id="ai-setup" aria-label="Set-up">
         ${settingsCard()}
         <details class="card liquid-glass ai-mini" id="ai-yours"><summary><h2>Your AI</h2><span>${esc(c ? short(c.name) : 'Demo helper')}</span></summary>
           <p class="ai-mini-big">${esc(c ? c.name : 'Online demo helper')}</p><p class="ai-hint">${esc(c ? (c.model || 'its usual model') : 'A scripted stand-in')}</p>
@@ -584,7 +589,7 @@ function connectedPage() {
           <p class="ai-hint">The AI you choose receives what you type, the printer’s readings, the results of its steps and any photo you attach. A camera picture goes only when it looks through the camera. Conversations are saved on this computer only. A model on this computer keeps everything at home.</p>
           <p class="ai-hint">${(aiState.st.tools || []).length || 'A fixed set of'} named steps are its only way to reach the printer, and every one passes the same checks as the buttons.</p></details>
         ${talkCard()}
-      </section>`;
+      </section></div>`;
   }
 
 function costCard() {

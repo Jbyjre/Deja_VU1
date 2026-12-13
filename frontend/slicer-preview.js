@@ -40,9 +40,15 @@
     let planRows = m.rows(plate, { visibleOnly: true });               // a hidden object is not printed, even when a shown one is the same file
     if (SL.order) planRows = SL.order.arrange(m.onPlate(plate).filter(o => !o.hidden), planRows);   // printing one at a time: the file lists the objects in the order set
     if (planRows.some(row => !row.name)) throw new Error('A cut, split or painted model could not be saved as a file, so the plate was not sliced.');
-    const r = await postJSON('/api/files/plate', { objects: planRows });
+    const r = await postJSON('/api/files/plate', { objects: planRows, settings: projectSettings() });
     if (!r.ok) throw new Error(r.body.error || 'The plate could not be saved');
     return r.body.name;
+  }
+
+  /* The settings go into the plate file too (DejaVu/settings.json, a saved set's shape), so the project a G-code was sliced from, opened again
+   * from Prints or Files, can bring back the settings it was sliced with. */
+  function projectSettings() {
+    try { return SL.sets ? { format: 'deja-vu1-slicer-settings', version: 1, ...SL.sets.current() } : null; } catch (_) { return null; }
   }
 
   /* Every plate in one project, laid out the way Snapmaker Orca lays plates out, so it opens there with the same plates and names. */
@@ -58,7 +64,7 @@
       for (const row of rows) objects.push({ ...row, plate });
     }
     if (objects.some(row => !row.name)) throw new Error('A cut, split or painted model could not be saved as a file, so the project was not saved.');
-    const r = await postJSON('/api/files/plate', { objects, plates: { count: m.plates, names: m.names.slice(0, m.plates) } });
+    const r = await postJSON('/api/files/plate', { objects, plates: { count: m.plates, names: m.names.slice(0, m.plates) }, settings: projectSettings() });
     if (!r.ok) throw new Error(r.body.error || 'The project could not be saved');
     return r.body.name;
   }
