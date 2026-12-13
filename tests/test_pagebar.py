@@ -93,7 +93,7 @@ class ToolbarEdgeSource(unittest.TestCase):
         self.assertEqual(scripts[-2], "rail.js")
         self.assertEqual(scripts[-3], "activity.js")           # the Activity tray mounts in the frame pagebar.js built
         self.assertEqual(scripts[-4], "pagebar.js")
-        for name in ("panes.js", "deck.js", "cockpit.js", "overview.js", "settings.js", "strip.js"):
+        for name in ("panes.js", "float-pane.js", "deck.js", "cockpit.js", "overview.js", "settings.js", "strip.js"):
             self.assertLess(scripts.index(name), scripts.index("pagebar.js"), name)
         self.assertLess(scripts.index("deck.js"), scripts.index("cockpit.js"))
         self.assertLess(scripts.index("deck.js"), scripts.index("overview.js"))

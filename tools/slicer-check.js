@@ -569,6 +569,108 @@ async function main() {
       await c4.context.close();
     }
 
+    /* ---- cut with pins: the panel's switch and sizes, what it says, and two closed parts that fit each other ---- */
+    {
+      const c5 = await open(browser, server.base, { width: 1366, height: 800 });
+      const p5 = c5.page;
+      await p5.evaluate(() => { try { localStorage.removeItem('dejavu1.slicer.project'); } catch (e) { /* none */ } });
+      await p5.reload({ waitUntil: 'domcontentloaded' });
+      await p5.waitForFunction(() => window.SL && SL.state.model && SL.state.view, null, { timeout: 25000 });
+      await p5.evaluate(async () => { await SL.openFromLibrary('3dbenchy.stl'); const m = SL.state.model; m.selected = new Set([m.objects[0].id]); SL.state.view.select([...m.selected]); SL.prepare.afterChange('select', []); });
+      await p5.waitForFunction(() => SL.state.model.onPlate().length === 1, null, { timeout: 15000 });
+      await p5.click('#sl-t-cut'); await p5.waitForSelector('#sl-cut-go', { timeout: 5000 });
+      check(await p5.evaluate(() => document.getElementById('sl-cut-pinsize').hidden && !document.getElementById('sl-cut-pins').checked), 'pins start off and their sizes are hidden');
+      await p5.fill('#sl-cut-h', '6'); await p5.dispatchEvent('#sl-cut-h', 'input');
+      await p5.click('label:has(#sl-cut-pins)');
+      await p5.waitForFunction(() => /pins? [0-9.]+ mm wide/.test(document.getElementById('sl-cut-info').innerText), null, { timeout: 8000 }).catch(() => {});
+      const said = await p5.evaluate(() => ({ text: document.getElementById('sl-cut-info').innerText, size: !document.getElementById('sl-cut-pinsize').hidden }));
+      check(said.size && /2 pins 5 mm wide and 6 mm tall, each in a socket 0\.2 mm wider and deeper\./.test(said.text) && /The pins stand on the bottom part and the sockets go into the top part\./.test(said.text),
+        `Join with pins shows the sizes and says what will be made: ${said.text.replace(/\s+/g, ' ').slice(0, 220)}`);
+      const fit = await p5.evaluate(() => { const r = document.getElementById('sl-cut-pinsize').getBoundingClientRect(), box = document.getElementById('sl-insp').getBoundingClientRect();
+        return { inside: r.left >= box.left - 1 && r.right <= box.right + 1, sideways: document.getElementById('sl-insp').scrollWidth > document.getElementById('sl-insp').clientWidth + 1 }; });
+      check(fit.inside && !fit.sideways, `the size row fits the panel: ${JSON.stringify(fit)}`);
+      await p5.fill('#sl-cut-pd', '40'); await p5.dispatchEvent('#sl-cut-pd', 'input');
+      await p5.waitForFunction(() => /20 mm wide|no room on the cut face/.test(document.getElementById('sl-cut-info').innerText), null, { timeout: 8000 }).catch(() => {});
+      check(await p5.evaluate(() => /20 mm wide|no room on the cut face for a pin/.test(document.getElementById('sl-cut-info').innerText)), 'a pin typed wider than 20 mm is held to 20 mm (or, where that does not fit, the panel says so)');
+      await p5.fill('#sl-cut-pd', '5'); await p5.dispatchEvent('#sl-cut-pd', 'input');
+      const whole = await p5.evaluate(() => SlicerCut.volume(SlicerModel.worldShape(SL.state.model.objects[0]).positions));
+      // the sample 3DBenchy is not a closed solid itself (its own open edges show up in any cut), so the pins must add no gap to what a plain cut leaves
+      const plainGaps = await p5.evaluate(() => {
+        const w = SlicerModel.worldShape(SL.state.model.objects[0]).positions, k = (p, i) => [0, 1, 2].map(c => Math.round(p[i + c] * 1e4)).join(',');
+        let lo = Infinity; for (let i = 2; i < w.length; i += 3) lo = Math.min(lo, w[i]);
+        const r = SlicerCut.cut(w, null, { n: [0, 0, 1], d: lo + 6 });
+        const open = pos => { const e = new Map(); for (let t = 0; t < pos.length; t += 9) for (let j = 0; j < 3; j++) { const a = k(pos, t + j * 3), b = k(pos, t + ((j + 1) % 3) * 3); if (a !== b) e.set(a + '>' + b, (e.get(a + '>' + b) || 0) + 1); }
+          let bad = 0; for (const [id, n] of e) { const [a, b] = id.split('>'); if (n !== 1 || e.get(b + '>' + a) !== 1) bad++; } return bad; };
+        return [open(r.upper), open(r.lower)];
+      });
+      await p5.waitForFunction(() => /2 pins/.test(document.getElementById('sl-cut-info').innerText), null, { timeout: 8000 }).catch(() => {});
+      await p5.click('#sl-cut-go'); await p5.waitForFunction(() => SL.state.model.onPlate().length === 2, null, { timeout: 8000 }).catch(() => {});
+      const made = await p5.evaluate(() => {
+        const m = SL.state.model, k = (p, i) => [0, 1, 2].map(c => Math.round(p[i + c] * 1e4)).join(',');
+        const open = pos => { const e = new Map(); for (let t = 0; t < pos.length; t += 9) for (let j = 0; j < 3; j++) { const a = k(pos, t + j * 3), b = k(pos, t + ((j + 1) % 3) * 3); if (a !== b) e.set(a + '>' + b, (e.get(a + '>' + b) || 0) + 1); }
+          let bad = 0; for (const [id, n] of e) { const [a, b] = id.split('>'); if (n !== 1 || e.get(b + '>' + a) !== 1) bad++; } return bad; };
+        return m.onPlate().map(o => ({ name: o.name, vol: SlicerCut.volume(SlicerModel.worldShape(o).positions), open: open(o.mesh.positions), top: SlicerModel.boundsOf(o).size[2] }));
+      });
+      const ring = (r, g) => 16 * r * r * Math.sin(Math.PI / 16) * g;   // a 32-sided circle's area times a length
+      const extra = 2 * ring(2.5, 6) - 2 * ring(2.7, 6.2);
+      const gapsNow = [made.find(o => /\(upper\)/.test(o.name)), made.find(o => /\(lower\)/.test(o.name))].map(o => o && o.open);
+      check(made.length === 2 && gapsNow[0] === plainGaps[0] && gapsNow[1] === plainGaps[1], `the pins and sockets add no gap to the parts (open edges ${JSON.stringify(gapsNow)}, a plain cut ${JSON.stringify(plainGaps)})`);
+      check(made.length === 2 && Math.abs(made[0].vol + made[1].vol - (whole + extra)) < whole * 3e-4, `the parts hold the model plus two pins less two sockets (${(whole + extra).toFixed(1)} mm³ expected, ${made.reduce((s, o) => s + o.vol, 0).toFixed(1)} made)`);
+      const lower = made.find(o => /\(lower\)/.test(o.name));
+      check(lower && Math.abs(lower.top - 12) < 0.1, `the bottom part stands 6 mm tall with its 6 mm pins on top: ${lower && lower.top}`);
+      check(await p5.evaluate(() => /joined by 2 pins/.test(document.body.innerText)), 'a message says the parts are joined by two pins');
+      check(c5.errors.length === 0, `no script errors while cutting with pins: ${c5.errors.slice(0, 2).join(' | ')}`);
+      await c5.context.close();
+    }
+
+    /* ---- the plate a slice is made from keeps the settings, and opening it again offers them back ---- */
+    {
+      const c6 = await open(browser, server.base, { width: 1366, height: 800 });
+      const p6 = c6.page;
+      await p6.evaluate(() => { try { localStorage.removeItem('dejavu1.slicer.project'); } catch (e) { /* none */ } });
+      await p6.reload({ waitUntil: 'domcontentloaded' });
+      await p6.waitForFunction(() => window.SL && SL.state.model && SL.state.view && SL.sets, null, { timeout: 25000 });
+      await p6.evaluate(async () => { await SL.openFromLibrary('3dbenchy.stl'); });
+      await p6.waitForFunction(() => SL.state.model.onPlate().length === 1, null, { timeout: 15000 });
+      // dragging the plane by its handle in the view moves it along the way it faces
+      await p6.evaluate(() => { const m = SL.state.model; m.selected = new Set([m.onPlate()[0].id]); SL.state.view.select([...m.selected]); SL.prepare.afterChange('select', []); });
+      const atPoint = async xy => p6.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e && e.id; }, xy);
+      await p6.click('#sl-t-cut'); await p6.waitForSelector('#sl-cut-go', { timeout: 5000 });
+      await p6.waitForTimeout(300);
+      const h = await p6.evaluate(() => SL.cut.handle()), before = await p6.evaluate(() => Number(document.getElementById('sl-cut-h').value));
+      const onCanvas = h && await atPoint([(h[0][0] + h[1][0]) / 2, (h[0][1] + h[1][1]) / 2]) === 'sl-canvas';
+      if (h) {
+        const mid = [(h[0][0] + h[1][0]) / 2, (h[0][1] + h[1][1]) / 2];
+        await p6.mouse.move(mid[0], mid[1]); await p6.mouse.down(); await p6.mouse.move(mid[0], mid[1] - 40, { steps: 6 }); await p6.mouse.up();
+      }
+      const after = await p6.evaluate(() => ({ h: Number(document.getElementById('sl-cut-h').value), tool: SL.state.tool }));
+      check(h && onCanvas && after.tool === 'cut' && after.h > before + 1, `dragging the plane's arrow up in the view raises the plane (${before} mm to ${after.h} mm)`);
+      await p6.keyboard.press('Escape');
+      const name = await p6.evaluate(async () => {
+        SL.state.overrides = { ...SL.state.overrides, wall_loops: 5 }; SL.state.speed = 80; SL.settings.save();
+        const n = await SL.preview.savePlate();
+        SL.state.overrides = {}; SL.state.speed = 100; SL.settings.save(); SL.settings.render();
+        SL.state.model.clear();
+        return n;
+      });
+      const inFile = await p6.evaluate(async n => {
+        const buf = new Uint8Array(await (await fetch('/api/files/raw?name=' + encodeURIComponent(n))).arrayBuffer());
+        return new TextDecoder('latin1').decode(buf).includes('DejaVu/settings.json');
+      }, name);
+      check(/^plate-/.test(name) && inFile, `the plate a slice is made from holds DejaVu/settings.json: ${name}`);
+      await p6.evaluate(n => SL.openFromLibrary(n), name);
+      await p6.waitForFunction(() => [...document.querySelectorAll('.ob-action')].some(b => b.textContent === 'Use them'), null, { timeout: 15000 }).catch(() => {});
+      const offered = await p6.evaluate(() => ({ plate: SL.state.model.onPlate().length, untouched: SL.state.overrides.wall_loops === undefined && SL.state.speed === 100,
+        button: [...document.querySelectorAll('.ob-action')].some(b => b.textContent === 'Use them') }));
+      check(offered.plate === 1 && offered.untouched && offered.button, `opening it puts the plate back and offers its settings without changing any yet: ${JSON.stringify(offered)}`);
+      await p6.evaluate(() => [...document.querySelectorAll('.ob-action')].find(b => b.textContent === 'Use them').click());
+      await p6.waitForFunction(() => SL.state.overrides.wall_loops === 5, null, { timeout: 8000 }).catch(() => {});
+      const used = await p6.evaluate(() => ({ walls: SL.state.overrides.wall_loops, speed: SL.state.speed }));
+      check(used.walls === 5 && used.speed === 80, `Use them brings back the settings it was sliced with: ${JSON.stringify(used)}`);
+      check(c6.errors.length === 0, `no script errors while bringing a project back: ${c6.errors.slice(0, 2).join(' | ')}`);
+      await c6.context.close();
+    }
+
     /* ---- dark, and the phone ---- */
     for (const [label, size, dark] of [['1366-dark', { width: 1366, height: 800 }, true], ['390-light', { width: 390, height: 844 }, false], ['390-dark', { width: 390, height: 844 }, true]]) {
       const c = await open(browser, server.base, size, dark);

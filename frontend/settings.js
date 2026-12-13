@@ -32,7 +32,8 @@
         ${seg('Sidebar', 'rail', [['auto', 'Opens on hover'], ['wide', 'Always open']], window.Rail && Rail.mode() === 'wide' ? 'wide' : 'auto')}</div>
       <div class="set-row"><div class="set-t"><b>Opening scene</b><span class="field-hint keep">The 3D printer fills the screen for three seconds when Deja Vu1 starts, then settles into place.</span></div>
         ${seg('Opening scene', 'intro', [['on', 'Play it'], ['off', 'Skip it']], window.DVIntro && !DVIntro.on() ? 'off' : 'on')}</div>
-      <div class="set-row"><div class="set-t"><b>Panes</b><span class="field-hint keep">The sizes you dragged are kept in this browser.</span></div>
+      <div class="set-row"><div class="set-t"><b>Floating windows</b><span class="field-hint keep" id="layout-floats" role="status">${esc(floatWords())}</span></div></div>
+      <div class="set-row"><div class="set-t"><b>Panes</b><span class="field-hint keep">The sizes you dragged, the side panes you folded and the windows you floated or pinned are kept in this browser.</span></div>
         <div class="set-reset" id="layout-reset-box"><button type="button" class="btn" id="layout-reset">Reset layout</button></div></div>`;
     const halt = document.createElement('section');
     halt.className = 'card liquid-glass';
@@ -142,10 +143,25 @@
     else if (tab === 'fleet') lend(false);
   });
 
+  /* SHELL.7: what floats now, in whole sentences (float-pane.js and the camera window), refreshed when a window floats or goes back. */
+  function floatWords() {
+    const fl = window.FloatPane ? FloatPane.state() : {};
+    const said = [];
+    if (fl.console) said.push(fl.console.pinned ? 'The G-code console floats over every screen.' : 'The G-code console floats on the Printer screen.');
+    if (fl.objects) said.push("The Slicer's object list floats over the plate.");
+    if (window.CameraWindow && CameraWindow.isOpen()) said.push(CameraWindow.isPinned() ? 'The camera window is pinned over every screen.' : 'The camera window is open.');
+    return said.length ? said.join(' ')
+      : "Nothing floats. The G-code console and the Slicer's object list each have a Float button, and the camera window can be pinned over every screen.";
+  }
+  const sayFloats = () => { const el = $('layout-floats'); if (el) el.textContent = floatWords(); };
+  document.addEventListener('dv-float', sayFloats);
+  document.addEventListener('dv-layout-reset', () => setTimeout(sayFloats, 0));
+  window.addEventListener('dv-tab', e => { if (e.detail && e.detail.tab === 'modules') sayFloats(); });
+
   /* Reset layout asks in place, with the two choices written out. */
   function confirmReset() {
     const box = $('layout-reset-box');
-    box.innerHTML = `<span class="field-hint keep">Put every pane and the sidebar back?</span>
+    box.innerHTML = `<span class="field-hint keep">Put every pane, floating window and the sidebar back?</span>
       <button type="button" class="btn danger" id="layout-yes">Reset layout</button><button type="button" class="btn" id="layout-no">Keep it</button>`;
     $('layout-yes').focus();
     const done = () => { box.innerHTML = '<button type="button" class="btn" id="layout-reset">Reset layout</button>'; $('layout-reset').focus(); };

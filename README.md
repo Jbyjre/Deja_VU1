@@ -25,101 +25,119 @@ app updates itself from there.
 <sub>The Overview with the built-in demo printers. **Needs you** puts a dock error, a paused print
 and overdue maintenance at the top.</sub>
 
+## What stands out
+
+| | Where it lives |
+|---|---|
+| A full slicer on the U1's own plate, laid out like Snapmaker Orca, with the engine installed for you | [Slice](#slice) |
+| A live 3D twin of the U1 that moves as the real one does and draws your print's own layers; press a head, a spool or the bed to control it | [Watch a print](#watch-a-print) |
+| Confirm Print reads the file and the printer together and refuses in words when something is wrong | [Print](#print) |
+| Every project from the slicers on your computer in one list, with Bambu, Prusa and MakerWorld projects set up for the U1 as they open | [Find a project](#find-a-project) |
+| An AI print watch, with your own AI, that decides what a problem deserves (a note, an alert, a pause) and says why | [Watch a print](#watch-a-print) |
+| Care counted per head: tool changes, a guided bed mesh check, calibration helpers and error codes in Snapmaker's words | [Look after it](#look-after-it) |
+| Many U1s on one screen, with Confirm Print on every start | [Many printers](#many-printers) |
+| Nothing leaves your computer: no account, no usage counts, every connection listed | [What leaves this computer](#what-leaves-this-computer) |
+
 ## What you can do
 
-- **See every printer at once.** State, progress and finish time, the filament in each of the four
-  heads, temperatures and a health score, for up to 12 printers. **Needs you** ranks what wants a
-  person: a fault, a paused or finished print, maintenance that's due.
-- **Ask an assistant, with your own AI.** Sign in to a Claude or ChatGPT plan from the app, or connect
-  a model on your computer or an API key from any of 29 services. Print watch looks at the camera
-  every few minutes, rates what it sees, explains why and follows your rule for each kind of
-  problem (note it, alert you, pause, or let the AI decide), and you can try it first on a recorded
-  time-lapse; print doctor reads a photo of a bad print. Ask in
-  your own words: it reads the printer, files and history, homes, moves and heats by itself, makes and
-  slices parts, writes automations, and asks only before it ends a print early. Each part it makes
-  keeps every version with a 3D view, its weight and a check that the shell is closed, and it can
-  lay out the Slicer's plate and settings as a plan you run with one press. Fixed limits hold
-  whatever it is told, only your tap starts a print, and conversations stay on your computer.
-  [AI assistant](docs/ai-assistant.md)
-- **Check a print before it starts.** Confirm Print reads the file and the printer together: the
-  build volume, toolheads and temperatures (with line numbers), the colour loaded in each head,
-  nozzles, spool weight, maintenance, time, grams and cost. The server checks again when you press
-  Start, even from your phone, and refuses in words if something changed.
-- **It remembers what you printed.** A file that comes back to Files, Confirm Print or the Slicer says how
-  often it printed and how the last time ended, with the layer it stopped at and what the AI watch noted. Print it
-  like the time it worked runs the same G-code again, and Confirm Print says which heads hold other filament now.
-  Printer › Prints shows plain facts from your own prints, such as how often PETG finished, each with the prints behind it.
-  Replay plays an ended print back on the 3D twin, layer by layer, with its temperatures, its time-lapse frames and the
-  AI watch's notes on one line you can scrub, and a button that jumps to where it went wrong.
-  Files are recognised by a fingerprint worked out on your computer; nothing is sent anywhere.
-- **Watch a live 3D twin.** A model of the U1 follows the print: the head on the gantry, the bed
-  dropping as layers build, the spools in their colours, and the print itself, drawn from the
-  file's own G-code, supports and prime tower included. Press a head, a spool, the bed or the chamber light
-  for its readings and controls, and drag the layer slider to see the print as it stood after any earlier layer.
-  A line under the picture says where it comes from and how old the reading is. One click turns it into an
-  engineering drawing with dimensions.
-- **Slicer.** A screen laid out like Snapmaker Orca, on the U1's own plate: put STL, 3MF and OBJ models on it,
-  drag, turn, scale, lay on a face, arrange and orient them, give each model a head T0 to T3 or paint colours and
-  supports onto it, spread a project over several named plates and save them all in one 3MF, set the four
-  heads' layer heights, change any of 118 print settings with a plain-words note beside each, see problems
-  (over the edge, a missing prime tower, overhangs) with a fix for each, slice, then check every layer in a
-  Preview coloured by line type, head or speed before you press Print. Deja Vu1 can install Snapmaker Orca for
-  you, kept apart from any copy you have, and does the slicing with it. A sliced plate shows its estimated cost
-  (filament and electricity from the prices you keep in Print cost) and, once the printer has three finished prints
-  to compare, its time corrected by how that printer's own prints ran against their estimates. A bed temperature
-  outside the range Snapmaker's guide gives for that material on the textured PEI plate is flagged before you slice.
-  With more than one printer, Print on another U1 sends the sliced plate to that printer's Confirm Print.
-  Give a model the colour it should come out in and Match colours picks the head with the closest filament, from
-  what the colour checker or the printer reports, and says in words when no head is close.
-Projects from Bambu Studio, PrusaSlicer, OrcaSlicer and its forks, MakerWorld and Printables
-  convert to the U1, with any number of colours fitted to its four heads. To keep every colour instead, Files can
-  split the plate into jobs of up to four colours, or save one print that pauses where a spool has to be swapped by
-  hand: it says at what height each pause comes and which spool goes on which head, and the pauses go into the G-code
-  when Deja Vu1 slices the copy.
-- **Open a project from any slicer.** Files opens on Projects: your files and, after you say yes once, the recent
-  projects of Snapmaker Orca, OrcaSlicer, Bambu Studio, Creality Print, Elegoo Slicer, QIDI Studio, Flashforge Orca and
-  PrusaSlicer on your computer, newest first, with each project's plates, colours and heads, and the time and weight of
-  one that was sliced. Open puts it on the Slicer's plate. One made for another printer is set up for the U1 as it
-  opens, with a short list in words of anything that did not carry over, and one you saved again in its slicer shows as
-  changed. Deja Vu1 only reads your slicers' folders.
-- **Sort the library into folders.** Files, Library has a folder bar: All files, each folder you make and No folder.
-  A file goes into a folder from its own panel, a folder can be renamed or deleted (its files stay in the library),
-  and search covers every folder. The files on disk keep their names and places. A sliced 3MF shows the print time and
-  filament its slicer worked out.
-- **Send a file to your phone.** Send to phone on a library file or a kept time-lapse shows a QR code that lasts ten
-  minutes. Your phone's camera opens it and the phone saves that one file. Only the computer running Deja Vu1 can make
-  a link, and Stop sharing ends it at once.
-- **Run the printer from your desk.** Move, heat, extrude and tune; fans, lights, the bed mesh (kept with its date,
-  read in words, compared with the last one and measured for you), macros and the console, on one page per printer. While a print runs, the controls that could harm it are held, each with its reason beside it, and the nozzle is kept off the bed. The bed suggestion comes from Snapmaker's published temperature ranges for the textured PEI plate. Skip one failed object and let the rest finish.
-- **Keep up with care.** Seven maintenance tasks counted by print hours, print counts and the
-  calendar, each head's tool changes and the two cleaning jobs Snapmaker's guide describes (marked on the 3D twin
-  when due, ranked across your printers), a logbook of problems and fixes, a filament inventory with Spoolman import, and a print
-  queue that waits until you confirm the bed is clear.
-- **Know what an error code means.** When the printer pauses or stops with a code, Deja Vu1 reads it
-  and shows what it means in Snapmaker's own words, with the wiki's guide and videos beside it. A lookup
-  finds any of the 413 codes in Snapmaker's table, by number or by words, and the logbook records each
-  one with what was printing. [Error codes](docs/error-codes.md)
-- **Check from your phone.** Scan the code on the Overview to open Deja Vu1 on your phone. Away
-  from home, Settings → Away from home shares it on your private Tailscale network.
-- **Your language and your look.** English, Spanish, German, French or Simplified Chinese; Glass, Workbench or
-  Control; light or dark. Status colours can switch to blue, orange and vermilion with a shape for each state, for
-  people who tell red and green apart with difficulty. Glass's room can be blue, graphite or sand, and the accent can
-  follow the filament in the working head.
-- **Automate the rest.** Rules send ntfy, Discord or Telegram notifications, set a WLED strip or
-  Home Assistant (28 sensors), or pause a print.
+### Add your printers
 
-<table>
-<tr>
-<td width="50%" valign="top"><img src="docs/img/readme-printer.jpg" alt="The Printer screen: the 3D twin of a U1 filling the window with each head, the bed and the chamber showing their temperature on the machine and T0 printing, a print card top left, the demo camera picture top right under Halt, and a column of labelled control buttons at the left"><br><sub><b>The Printer screen:</b> the live 3D twin is the room. Temperatures sit on the heads, the bed and the chamber; the print, the camera and every control are over it, one press away.</sub></td>
-<td width="50%" valign="top"><img src="docs/img/readme-confirm.jpg" alt="Confirm print refusing the built-in unsafe example file: the printer is busy, it extrudes outside the 270 mm build volume on line 35, and T0 has orange loaded where the file wants red"><br><sub><b>Confirm Print, refusing:</b> every reason in words, and Start stays off.</sub></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><img src="docs/img/readme-gcode.jpg" alt="The G-code preview of the two-colour Benchy sample: 240 layers, coloured by toolhead, with time, filament and a clear pre-flight"><br><sub><b>Inspect the G-code:</b> layers, heads and the pre-flight result before you print.</sub></td>
-<td width="50%" valign="top"><img src="docs/img/readme-phone.jpg" alt="Deja Vu1 on a phone: the Printer screen with the printer in 3D, Halt and Pause at the top, a row of control buttons under the printer, and the running print and camera below" width="260"><br><sub><b>On a phone:</b> the printer first, with Halt and Pause in reach of your thumb.</sub></td>
-</tr>
-</table>
+![Settings, Printers and connection: the Add a printer card open with Find printers on my network, Look further, and fields for a name, an address and an API key beside Test and Add printer](docs/img/readme-connect.jpg)
 
-<sub>Pictures from the built-in demo printers, in the default look.</sub>
+Find printers on my network looks for U1s on your home network, or you type an address. Test first: adding a printer
+never starts a print. Another printer that runs Klipper with Moonraker adds the same way, and Deja Vu1 reads its size
+and heads from the printer. Away from home, Settings › Phone & away shares the app on your private Tailscale network,
+and the code on the Overview opens it on your phone.
+
+### Find a project
+
+![Files, Projects: one list of the sample projects with their source, colours and size, the five-colour MakerWorld sample chosen and its details in a pane at the right, and a question asking before Deja Vu1 reads the slicers' folders](docs/img/readme-files.jpg)
+
+Files opens on Projects: your files and, after you say yes once, the recent projects of Snapmaker Orca, OrcaSlicer,
+Bambu Studio, Creality Print, Elegoo Slicer, QIDI Studio, Flashforge Orca and PrusaSlicer on your computer, newest first,
+with each project's plates, colours and heads, and the time and weight of one that was sliced. Open puts it on the
+Slicer's plate. A project made for another printer is set up for the U1 as it opens, with a short list in words of
+anything that did not carry over. Deja Vu1 only reads your slicers' folders. The Library sorts files into folders, and
+Send to phone shows a QR code that lasts ten minutes and gives your phone one file.
+
+### Slice
+
+![The Slicer's Prepare page: the sample 3DBenchy on the U1's plate with the move arrows, the printer, four heads, the process settings and the object list in a dock at the left, the object's position and size at the right, and Slice plate at the bottom right](docs/img/readme-slicer.jpg)
+
+A screen laid out like Snapmaker Orca, on the U1's own plate. Put STL, 3MF and OBJ models on it; drag, turn, scale, lay
+on a face, arrange and orient them; give each a head T0 to T3 or paint colours and supports onto it; cut a model with a
+plane you can drag in the view, with pins on one part and sockets in the other so the parts line up when you glue them;
+spread a project over several named plates. Change any of 118 print settings with a plain-words note beside each, see
+problems (over the edge, a missing prime tower, overhangs) with a fix for each, slice, then check every layer in a
+Preview coloured by line type, head or speed. Deja Vu1 can install Snapmaker Orca for you, kept apart from any copy you
+have. A sliced plate shows its estimated cost and, once the printer has three finished prints to compare, its time
+corrected by that printer's own history. The plate a G-code is sliced from keeps its settings, so opening that project
+again from Prints offers them back.
+
+### Print
+
+![Confirm Print refusing the built-in unsafe example file: the printer is busy, it extrudes outside the 270 mm build volume on line 35, and T0 has orange loaded where the file wants red](docs/img/readme-confirm.jpg)
+
+Confirm Print reads the file and the printer together: the build volume, toolheads and temperatures (with line
+numbers), the colour loaded in each head, nozzles, spool weight, maintenance, time, grams and cost. The server checks
+again when you press Start, even from your phone, and refuses in words if something changed. While a print runs, the
+controls that could harm it are held, each with its reason beside it. Skip one failed object and let the rest finish.
+
+### Watch a print
+
+![The Printer screen: the 3D twin of a U1 filling the window with each head, the bed and the chamber showing their temperature on the machine and T0 printing, a print card top left, the demo camera picture top right under Halt, and a column of labelled control buttons at the left](docs/img/readme-printer.jpg)
+
+A model of the U1 follows the print: the head on the gantry, the bed dropping as layers build, the spools in their
+colours and the print itself, drawn from the file's own G-code with supports and the prime tower. Press a head, a spool,
+the bed or the chamber light for its readings and controls, and drag the layer slider to see the print after any earlier
+layer. The camera window moves where you want it, and the G-code console can float as a small window pinned over every
+screen.
+
+**With your own AI.** Sign in to a Claude or ChatGPT plan from the app, or connect a model on your computer or an API key
+from any of 29 services. Print watch looks at the camera every few minutes, rates what it sees, explains why and follows
+your rule for each kind of problem (note it, alert you, pause, or let the AI decide). Ask in your own words: the assistant
+reads the printer, files and history, makes and slices parts and writes automations. Fixed limits hold whatever it is
+told, only your tap starts a print, and conversations stay on your computer. [AI assistant](docs/ai-assistant.md)
+
+**It remembers.** A file that comes back says how often it printed and how the last time ended. Printer › Prints keeps
+each print with its picture, time-lapse, real against estimated time and cost; Reprint runs the same G-code again, and
+Replay plays an ended print back on the twin, layer by layer. Files are recognised by a fingerprint worked out on your
+computer.
+
+### Look after it
+
+![Maintenance: Overdue, Due soon and OK counts beside print hours, prints and filament, seven tasks with their progress bars and Mark done buttons, and the error code lookup, the logbook and a nozzle swap form at the right](docs/img/readme-care.jpg)
+
+Seven maintenance tasks counted by print hours, print counts and the calendar, each head's tool changes and the two
+cleaning jobs Snapmaker's guide describes (marked on the twin when due), the bed mesh kept with its date, read in words
+and measured for you, calibration helpers, a logbook of problems and fixes, and a filament inventory with Spoolman
+import. When the printer stops with a code, Deja Vu1 shows what it means in Snapmaker's own words with the wiki's guide
+beside it; the lookup finds any of the 413 codes in Snapmaker's table. [Error codes](docs/error-codes.md)
+
+### Many printers
+
+![All printers: three demo printer cards with their demo camera picture, progress, the spool in each head and temperatures, and the Add a printer pane docked at the right](docs/img/readme-printers.jpg)
+
+Up to 12 printers on one screen, each with its picture, state, finish time, the spool in each head, temperatures and a
+health score. Four or more start as a wall of pictures. **Needs you** on the Overview ranks what wants a person: a fault,
+a paused or finished print, maintenance that is due. The print queue waits until you confirm the bed is clear, and the
+Farm desk draws each printer's day as a lane. Screens with a list and its details put them side by side in panes you can size,
+fold away and reset.
+
+### Colour
+
+![Files, Library: a five-colour MakerWorld Benchy in 3D beside its size and actions, and under them the four heads with the colour each will print and the spool loaded, a sentence that five colours share four heads, and each filament with the head it prints on](docs/img/readme-colour.jpg)
+
+Projects with any number of colours fit the U1's four heads, with a sentence for each colour that shares a head. To keep
+every colour instead, Files can split the plate into jobs of up to four colours, or save one print that pauses where a
+spool has to be swapped by hand. Give a model the colour it should come out in and Match colours picks the head with the
+closest filament. A colour checker that measures the loaded spool is in progress ([Coming next](#coming-next-deja-vu1-sense)).
+
+**And the rest.** English, Spanish, German, French or Simplified Chinese; Glass, Workbench or Control; light or dark; status
+colours that also work for people who tell red and green apart with difficulty. Rules send ntfy, Discord or Telegram
+notifications, set a WLED strip or Home Assistant (28 sensors), or pause a print.
+
+<sub>Pictures from the built-in demo printers, in the default look. Remake them with `tools/readme-images/capture-readme.js` and `tools/readme-images/capture-features.js`.</sub>
 
 ## Try it without installing
 
@@ -294,7 +312,7 @@ does not name.
   the Printer page controls and the AI assistant. The assistant has also run through a paid API key.
   Not yet run there: a link that drops mid-move, two browser tabs at once, a real notification send,
   Backup restore and an update install.
-- **Automated:** 3484 tests passed on Python 3.13 (13 December 2026: one run split into three parts at the same time, the slowest part 1,355 seconds, 8 skipped; the 3D twin's touch check failed while the other parts loaded the computer and passed on its own. Earlier runs of this work found real failures in the Printer's console list and in the tester's walk, and both were fixed. Every run, each failure and what was done about it: [What has been tested](docs/testing.md).) GitHub Actions
+- **Automated:** 3503 tests on Python 3.13 (13 December 2026: one run split into three parts at the same time, the slowest part 1,455 seconds, 8 skipped. It found two real problems, both fixed and their tests run again: 48 new texts not yet translated into the four installed languages, and the AI settings card cut off in the AI screen's new side pane. Every run, each failure and what was done about it: [What has been tested](docs/testing.md).) GitHub Actions
   runs them on Python 3.8, 3.10, 3.12 and 3.13, and again before every release.
 - **Projects from other slicers:** the list, Open and the conversion of a sample project from each source run in the
   suite and in a browser against stand-in slicer folders. Not yet run: a real install of each slicer, the Windows and
@@ -302,6 +320,9 @@ does not name.
 - **More colours than heads:** the job and hand-swap plans, the saved copies and the pauses in the sliced G-code run in
   the suite, and the Files section in a browser, with test projects. Not yet tried: changing a spool during one of these
   pauses on a real U1.
+- **Pins for cut parts:** the pin and socket shapes, both parts staying closed and their volumes run in the suite, and cutting
+  with pins, dragging the cut plane and a project's settings coming back run in a browser with a stand-in engine. Not yet
+  tried: a pinned cut sliced by the real engine, and how printed pins fit.
 - **Slicing engines run for real:** Snapmaker_Orca 02.08.01.55 and OrcaSlicer 2.4.2 on Linux, and
   Snapmaker Orca v2.4.1 on Linux and Windows.
   Other builds slice too, and the Slicer's engine card lists the builds with recorded runs.
@@ -342,7 +363,7 @@ Four heads mean four chances to load the wrong spool. Confirm Print already comp
 - Deja Vu1 is written with the help of an AI coding assistant,
   [Claude Code](https://claude.com/claude-code), and every change is in the public history.
 
-![By the numbers: 3484 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
+![By the numbers: 3503 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
 
 ## Documentation
 

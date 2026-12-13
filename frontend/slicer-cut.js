@@ -7,6 +7,10 @@
  * triangle is clearly on one side or crosses it and no sliver of zero thickness is made.
  *
  * Plane: { n: [x, y, z] (a unit vector, pointing to the "upper" side), d } holds the points p where  n . p = d.
+ * Pins (13 December 2026): plane.joints = { on: 'lower' | 'upper', d: pin diameter, h: pin height, gap } puts up to two pins on that part's
+ * cut face (two, so the parts cannot turn on each other; one where only one fits) and a socket for each in the other part, gap wider and
+ * gap deeper. Each pin sits where it is farthest from every edge of its region of the face, and only where a 1.2 mm wall is left around
+ * its socket; both parts stay closed solids (the pin's foot and the socket's mouth are holes in the flat face with the same corners).
  * The corners and the cap are written in the same triangle order the model uses (counter-clockwise seen from outside, like STL). */
 'use strict';
 (function (root) {
@@ -116,24 +120,31 @@
       const fk = key(from.point), tk = key(to.point);
       if (fk !== tk) segs.push({ a: from.point, b: to.point, ac: from.c, ak: fk, bk: tk });
     }
-    const made = capFace(segs, n, !!colours);
+    const made = capFace(segs, n, !!colours, plane.joints || null, d);
     const issues = { openLoops: made.open, earFallbacks: made.fallbacks };
     // The flat face's triangles are counter-clockwise seen from +n, which is outward for the lower part; the upper part gets them reversed.
-    for (let i = 0; i < made.tris.length; i++) {
-      const [A, B, C, ca, cb, cc] = made.tris[i];
-      push(up, upC, [A, C, B], colours ? [ca, cc, cb] : null);
-      push(lo, loC, [A, B, C], colours ? [ca, cb, cc] : null);
+    // With pins each part has its own face (the pin's foot or the socket's mouth cut out of it) and the pin or socket walls added.
+    const faceUp = made.joints ? made.joints[made.joints.on === 'upper' ? 'pinFace' : 'socketFace'] : made.tris;
+    const faceLo = made.joints ? made.joints[made.joints.on === 'lower' ? 'pinFace' : 'socketFace'] : made.tris;
+    for (const [A, B, C, ca, cb, cc] of faceUp) push(up, upC, [A, C, B], colours ? [ca, cc, cb] : null);
+    for (const [A, B, C, ca, cb, cc] of faceLo) push(lo, loC, [A, B, C], colours ? [ca, cb, cc] : null);
+    if (made.joints) {
+      const grey = colours ? [0.8, 0.8, 0.8] : null, all = [grey, grey, grey];
+      const pinTo = made.joints.on === 'upper' ? [up, upC] : [lo, loC], socketTo = made.joints.on === 'upper' ? [lo, loC] : [up, upC];
+      for (const t of made.joints.pinWalls) push(pinTo[0], pinTo[1], t, colours ? all : null);
+      for (const t of made.joints.socketWalls) push(socketTo[0], socketTo[1], t, colours ? all : null);
     }
     const upper = Float32Array.from(up), lower = Float32Array.from(lo);
     // the line where the plane goes through the model, as pairs of points (the Slicer draws it on the model while the plane is being placed)
     const outline = new Float32Array(segs.length * 6);
     segs.forEach((s, i) => outline.set([s.a[0], s.a[1], s.a[2], s.b[0], s.b[1], s.b[2]], i * 6));
     return { upper, lower, outline, upperColours: upC ? Float32Array.from(upC) : null, lowerColours: loC ? Float32Array.from(loC) : null,
-      upperVolume: volume(upper), lowerVolume: Math.abs(volume(lower)), capArea: made.area, capTriangles: made.tris.length, shifted, issues, normal: n, d };
+      upperVolume: volume(upper), lowerVolume: Math.abs(volume(lower)), capArea: made.area, capTriangles: made.tris.length, shifted, issues, normal: n, d,
+      joints: made.joints ? { on: made.joints.on, count: made.joints.spots.length, spots: made.joints.spots, why: made.joints.why || '' } : null };
   }
 
   /* ---- the flat face: chain the cut edges into loops, find which loops are holes, triangulate each outline with its holes ---------------- */
-  function capFace(segs, n, hasColour) {
+  function capFace(segs, n, hasColour, joints, d) {
     const byStart = new Map();
     segs.forEach((s, i) => { (byStart.get(s.ak) || byStart.set(s.ak, []).get(s.ak)).push(i); });
     const used = new Uint8Array(segs.length), loops = [];
@@ -170,18 +181,105 @@
       return best;
     });
     rings.forEach((_, i) => { if (depth[i] % 2 === 0) outer.push(i); });
-    const tris = [];
     let area = 0, fallbacks = 0;
-    for (const o of outer) {
+    const regions = outer.map(o => {
       const holes = rings.map((_, i) => i).filter(i => parent[i] === o);
-      const ring = ccw(rings[o], true), cutouts = holes.map(h => ccw(rings[h], false));
       area += Math.abs(areas[o]) - holes.reduce((s, h) => s + Math.abs(areas[h]), 0);
-      const flat = joinHoles(ring, cutouts);
-      const out = earClip(flat);
-      fallbacks += out.fallbacks;
-      for (const [i, j, k] of out.tris) tris.push([flat[i].p, flat[j].p, flat[k].p, flat[i].c, flat[j].c, flat[k].c]);
+      return { ring: ccw(rings[o], true), cutouts: holes.map(h => ccw(rings[h], false)) };
+    });
+    const fill = extra => {
+      const tris = [];
+      regions.forEach((rg, ri) => {
+        const flat = joinHoles(rg.ring, rg.cutouts.concat(extra ? extra[ri] || [] : []));
+        const out = earClip(flat);
+        fallbacks += out.fallbacks;
+        for (const [i, j, k] of out.tris) tris.push([flat[i].p, flat[j].p, flat[k].p, flat[i].c, flat[j].c, flat[k].c]);
+      });
+      return tris;
+    };
+    const tris = fill(null);
+    const result = { tris, area, open, fallbacks };
+    if (joints) result.joints = pins(regions, joints, { u, v, n, d }, hasColour, fill);
+    return result;
+  }
+
+  /* ---- pins and sockets on the flat face ------------------------------------------------------------------------------------------- */
+  const SIDES = 32, WALL = 1.2;
+  function edgeDistance(pt, rg) {
+    let best = Infinity;
+    for (const ring of [rg.ring].concat(rg.cutouts)) {
+      for (let i = 0; i < ring.length; i++) {
+        const a = ring[i], b = ring[(i + 1) % ring.length], ex = b.x - a.x, ey = b.y - a.y, l2 = ex * ex + ey * ey;
+        const t = l2 ? Math.max(0, Math.min(1, ((pt.x - a.x) * ex + (pt.y - a.y) * ey) / l2)) : 0;
+        const dd = Math.hypot(pt.x - a.x - t * ex, pt.y - a.y - t * ey);
+        if (dd < best) best = dd;
+      }
     }
-    return { tris, area, open, fallbacks };
+    return best;
+  }
+  const inRegion = (pt, rg) => within(pt, rg.ring) && !rg.cutouts.some(h => within(pt, h));
+  /* Where pins fit in one region: the sample farthest from every edge, then, for a second pin, the sample farthest from the first that
+   * still leaves the wall. A grid of 28 by 28 over the region, refined around the best point. */
+  function spotsIn(rg, need) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const p of rg.ring) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
+    const N = 28, sx = (x1 - x0) / N, sy = (y1 - y0) / N, ok = [];
+    for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) {
+      const pt = { x: x0 + i * sx, y: y0 + j * sy };
+      if (!inRegion(pt, rg)) continue;
+      const clear = edgeDistance(pt, rg);
+      if (clear >= need) ok.push({ ...pt, clear });
+    }
+    if (!ok.length) return [];
+    let first = ok.reduce((a, b) => (b.clear > a.clear ? b : a));
+    for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) {          // refine near the best sample
+      const pt = { x: first.x + i * sx / 4, y: first.y + j * sy / 4 };
+      if (!inRegion(pt, rg)) continue;
+      const clear = edgeDistance(pt, rg);
+      if (clear > first.clear) first = { ...pt, clear };
+    }
+    const apart = need * 2.6;
+    const far = ok.filter(p => Math.hypot(p.x - first.x, p.y - first.y) >= apart);
+    if (!far.length) return [first];
+    return [first, far.reduce((a, b) => (Math.hypot(b.x - first.x, b.y - first.y) > Math.hypot(a.x - first.x, a.y - first.y) ? b : a))];
+  }
+  /* A cylinder standing on the plane at (x, y): its foot ring (on the plane), and its walls and far end, facing out of the cylinder. */
+  function cylinder(f, x, y, r, len, dir, colour) {
+    const at = (px, py, h) => [px * f.u[0] + py * f.v[0] + (f.d + h * dir) * f.n[0], px * f.u[1] + py * f.v[1] + (f.d + h * dir) * f.n[1], px * f.u[2] + py * f.v[2] + (f.d + h * dir) * f.n[2]];
+    const foot = [], top = [], tris = [];
+    for (let k = 0; k < SIDES; k++) {
+      const t = (2 * Math.PI * k) / SIDES, px = x + r * Math.cos(t), py = y + r * Math.sin(t);
+      foot.push({ x: px, y: py, p: at(px, py, 0), c: colour });
+      top.push(at(px, py, len));
+    }
+    const mid = at(x, y, len);
+    for (let k = 0; k < SIDES; k++) {
+      const k1 = (k + 1) % SIDES, B0 = foot[k].p, B1 = foot[k1].p, T0 = top[k], T1 = top[k1];
+      // the ring runs counter-clockwise seen from +n: outward as written when the cylinder goes along +n, turned round when it goes along -n
+      const wall = [[B0, B1, T1], [B0, T1, T0], [mid, T0, T1]];
+      for (const w of wall) tris.push(dir > 0 ? w : [w[0], w[2], w[1]]);
+    }
+    return { foot, tris };
+  }
+  function pins(regions, j, f, hasColour, fill) {
+    const r = Math.max(0.5, (Number(j.d) || 5) / 2), len = Math.max(0.5, Number(j.h) || 6), gap = Math.max(0, Number(j.gap) || 0);
+    const on = j.on === 'upper' ? 'upper' : 'lower', dir = on === 'lower' ? 1 : -1;         // a pin on the lower part points up into the upper one
+    const need = r + gap + WALL, colour = hasColour ? [0.8, 0.8, 0.8] : null;
+    const found = regions.map(rg => spotsIn(rg, need));
+    const spots = [], pinHoles = [], socketHoles = [], pinWalls = [], socketWalls = [];
+    found.forEach((list, ri) => {
+      pinHoles[ri] = []; socketHoles[ri] = [];
+      for (const s of list) {
+        const pin = cylinder(f, s.x, s.y, r, len, dir, colour), socket = cylinder(f, s.x, s.y, r + gap, len + gap, dir, colour);
+        pinHoles[ri].push(ccw(pin.foot, false));
+        socketHoles[ri].push(ccw(socket.foot, false));
+        pinWalls.push(...pin.tris);
+        for (const t of socket.tris) socketWalls.push([t[0], t[2], t[1]]);      // a socket is the same cylinder seen from the material around it
+        spots.push(pin.foot[0].p.map((_, k) => f.u[k] * s.x + f.v[k] * s.y + f.d * f.n[k]));
+      }
+    });
+    if (!spots.length) return { on, spots, why: 'nofit', pinFace: fill(null), socketFace: fill(null), pinWalls: [], socketWalls: [] };
+    return { on, spots, pinFace: fill(pinHoles), socketFace: fill(socketHoles), pinWalls, socketWalls };
   }
   function signedArea(r) {
     let s = 0;

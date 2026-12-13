@@ -328,8 +328,11 @@ const DV3D = (() => {
       plateSource={state,read:(index,name)=>zip.read('DejaVu/Sources/'+(v2?state.objects[index].src:index)+'/'+name,64*1024*1024)};}}catch(_){warnings.add('Saved plate-editing state could not be restored. The geometry remains available.');}
     const plates=plateList&&plateList.count>1?{...plateList,bed:bedOf(bedArea)}:null;
     const generated=!!(await zip.read('DejaVu/generation.json',4096).catch(()=>null));
+    // the settings a plate was saved or sliced with (DejaVu/settings.json, a saved set's shape); the Slicer checks every value before it uses one
+    let keptSettings=null;
+    if(plateSource){try{const b=await zip.read('DejaVu/settings.json',262144);if(b){const v=JSON.parse(new TextDecoder().decode(b));if(v&&typeof v==='object'&&!Array.isArray(v))keptSettings=v;}}catch(_){keptSettings=null;}}
     return finishMesh(all, { colours:colors,objects: items.length, application: meta.Application || '', title: meta.Title || '',warnings:[...warnings],plateSource,
-      items:itemRanges,plates,paint:paintStates,supports:supportStates,finePaint,generated });
+      items:itemRanges,plates,paint:paintStates,supports:supportStates,finePaint,generated,settings:keptSettings });
   }
 
   function finishMesh(pos, info) {

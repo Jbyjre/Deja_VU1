@@ -134,6 +134,30 @@
     if (window.Panes && Panes.dock) Panes.dock();
     stageGestures(stage);
     camMover();
+    floatConsoleWiring();
+  }
+
+  /* SHELL.7: the G-code console floats as a small window (float-pane.js) that can be pinned over every screen. Unpinned it shows on the
+   * Printer screen only; Put back returns it to the holder its sheet takes it from. Floating is remembered, so a reload floats it again. */
+  function floatConsole(focus) {
+    const card = $('pp-console');
+    if (!window.FloatPane || !card) return;
+    if (deck && deck.isOpen()) deck.close();
+    FloatPane.float('console', card, { title: 'G-code console', pin: true, screen: 'control', home: () => $('cp-hold'),
+      width: 560, height: 440, minW: 340, minH: 240, at: clearOfHalt, focus });
+  }
+  /* A first float opens in the free space between the left cards and Halt with the camera, never over them (Halt is the emergency stop). */
+  function clearOfHalt(area, width) {
+    const edge = (id, side) => { const e = $(id); const r = e && e.getBoundingClientRect(); return r && r.width ? r[side] : null; };
+    const left = Math.max(edge('cp-left', 'right') || 0, 0) + 16;
+    const right = Math.min(edge('strip-halt', 'left') || area.width, edge('tile-cam', 'left') || area.width) - 16;
+    const w = Math.max(340, Math.min(width, right - left));
+    return { x: Math.round(left + Math.max(0, (right - left - w) / 2)), y: 84, w };
+  }
+  function floatConsoleWiring() {
+    const b = $('gcode-float');
+    if (b) b.addEventListener('click', () => floatConsole(true));
+    if (window.FloatPane && FloatPane.wasOpen('console')) floatConsole(false);
   }
 
   /* The camera window can be dragged anywhere over the room by its grip (computer widths only; on a phone it is a card in the page).
