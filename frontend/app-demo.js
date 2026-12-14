@@ -230,6 +230,19 @@ async function tourControl(action, pid, body) {
     tourLog(pid, `SDCARD_PRINT_FILE FILENAME="${name}"`); tourLog(pid, `// Print started (online demo, ${TOUR_SPEED}× speed)`);
     return tourDone(pid);
   }
+  if (action === 'filament') {
+    // A head's material and colour (the Printer screen's filament editor and the Slicer's Set on the printer), as the server checks them.
+    const th = String((body || {}).toolhead || ''), head = live.toolheads && live.toolheads[th];
+    const hex = String((body || {}).color_hex || '').toLowerCase(), material = String((body || {}).material || '').toUpperCase();
+    if (!head) return tourReply({ error: 'Choose a physical toolhead, T0 to T3. Feeder slots are not extra toolheads' }, 400);
+    if (!/^#[0-9a-f]{6}$/.test(hex)) return tourReply({ error: 'Choose a colour in #RRGGBB format' }, 400);
+    if (['printing', 'paused', 'error'].includes(live.state)) return tourReply({ error: 'Filament settings can only change while the printer is idle' }, 400);
+    if (head.filament_loaded === false) return tourReply({ error: `Load filament into ${th} before changing its identity` }, 400);
+    Object.assign(head, { filament_color_hex: hex, filament_color_name: hex, filament_material: material });
+    tourLog(pid, `SET_PRINT_FILAMENT_CONFIG CONFIG_EXTRUDER=${th.slice(1)} FILAMENT_COLOR_RGBA=${hex.slice(1).toUpperCase()}FF VENDOR=Snapmaker FILAMENT_TYPE=${material} FILAMENT_SUBTYPE=Basic`);
+    tourLog(pid, 'ok (online demo: nothing was sent to a printer)');
+    return tourReply({ toolhead: th, color_hex: hex, material, verified: true });
+  }
   return null;
 }
 /* The fleet bar (Printers): Pause, Resume, Home, Preheat and Cancel on every ticked printer, each one the
@@ -291,7 +304,7 @@ async function tourPost(url, body) {
   let parsed = {};
   try { parsed = JSON.parse(body || '{}'); } catch (_) { parsed = {}; }
   const pid = url.searchParams.get('printer') || (typeof currentPrinter !== 'undefined' && currentPrinter) || tour.rec.default_printer;
-  const control = url.pathname.match(/^\/api\/printer\/control\/(pause|resume|cancel|exclude|temperature|home|gcode|start|restart|jog|move|z-nudge|extrude|speed|flow|fan|pressure-advance|limits|motors-off|bed-mesh|macro|tool|estop|bed-temperature|fan-generic|led|runout|mesh-profile|feed)$/);
+  const control = url.pathname.match(/^\/api\/printer\/control\/(pause|resume|cancel|exclude|temperature|home|gcode|start|restart|jog|move|z-nudge|extrude|speed|flow|fan|pressure-advance|limits|motors-off|bed-mesh|macro|tool|estop|bed-temperature|fan-generic|led|runout|mesh-profile|feed|filament)$/);
   if (control) {
     const answer = await tourControl(control[1], pid, parsed);
     if (answer) { if (window.Workshop && Workshop.refreshPrinter) setTimeout(() => Workshop.refreshPrinter(), 50); return answer; }

@@ -273,3 +273,20 @@ Preview parts, `frontend/slicer*.js`; "The Slicer" below). The first Files › S
 
 - **Show on the printer** (the toolbar's Check group) draws the plate's objects on the twin's bed before slicing; see `twin.md`.
 - **A temperature for one object:** the engine keeps the nozzle temperature per filament (per head), never per object. The inspector's "A temperature for this object alone" (`tempRow`, `freeHeadFor`, `bindTempRow` in `slicer-prepare.js`) says so and offers **Print it with T<n>**, a head nothing else on the plate uses; once the object is alone on its head it says that head's temperature (Heads) is the object's alone. When every head is in use it says so and offers nothing.
+
+## STEP files, twenty material types and sending a head's filament (14 December 2026)
+
+- **STEP (`backend/step_import.py`, route `POST /api/slicer/step?name=`, modules `auto_print` and `file_library`).** The raw bytes are written to a temporary `model.<ext>` (the person's
+  file name never reaches the command line) and the engine runs `--export-stls <dir> <file>` (`PrintConfig.cpp` `export_stls`; `CLI::export_models(IO::STL, ...)` writes one STL per
+  object; `Model.cpp` reads STEP through `load_step`), at most `TIMEOUT_SECONDS` 300. The STLs are parsed with `mesh_tools.parse_stl`, held to `MAX_TRIANGLES`, joined into one binary STL
+  and saved with `file_library.save(..., origin="step")` under a free name (`stl_name`, never a replacement); several objects come back as one model with words that Split separates them.
+  Errors are `StepError` in words (no engine, stopped after the limit, the engine's exit code, no shape). The page sends `.step`/`.stp` there from the Slicer's Add models and drop
+  (`slicer-prepare.js` `addStep`, then `openFromLibrary`) and from Files' upload (`workshop-part5.js`); the online demo says it needs the engine. `tests/test_step_import.py` (19, a stand-in
+  engine script). **Not run with the real engine.**
+- **Material types (`tool_setup.MATERIALS`, 20).** The U1 firmware's `filament_parameters.py` main types (ABS, ASA, PA, PA-CF, PA-GF, PA6-CF, PA6-GF, PAHT-CF, PC, PC-ABS, PEBA, PETG, PETG-CF,
+  PLA, PLA-CF, PVA, TPU) plus the engine U1 profile types PETG-GF, PCTG and BVOH. `SET_PRINT_FILAMENT_CONFIG` takes any type (VENDOR and FILAMENT_SUBTYPE needed; the firmware falls
+  back to a generic row). `fine_nozzle_refusal` mirrors the firmware's `is_allow_to_print` for a 0.2 mm nozzle (the forbidden list, then any type starting PA or PC or holding -CF or -GF,
+  so PCTG too). `slicer-filament.js` and `printroom.js` carry the same list; `tests/test_materials.py` keeps all three equal and checks the engine fixture's types are included.
+- **Set on the printer (`slicer-filament.js` `sendRow`, `sendToPrinter`).** In a head's picker, under On the printer: hidden for no colour or an unknown type, a sentence when the printer
+  already has it, when it is printing, paused or in error, or when the head has no filament loaded; otherwise a button that posts `/api/printer/control/filament` through `runCommand`
+  (the server reads it back: `verified`). The online demo simulates it (`tourControl` `filament`).
