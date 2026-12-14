@@ -942,6 +942,12 @@ html.has-shell #models-inbox { padding: 18px 20px 22px; }
   -webkit-hyphens: manual;
   hyphens: manual;
 }
+/* Italian and Brazilian Portuguese run longer than English too; the same syllable break, where the browser knows them. */
+:lang(it), :lang(pt) { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 8 3 3; }
+:is(:lang(it), :lang(pt)) :is(code, pre, kbd, samp, input, textarea, select, [translate="no"], [data-no-i18n]) {
+  -webkit-hyphens: manual;
+  hyphens: manual;
+}
 
 /* Simplified Chinese. The app's own fonts carry Latin letters only, so each stack names the Chinese font
    the computer already has (Mac, Windows, Linux) right after them: nothing is downloaded. html:lang() is one
@@ -963,8 +969,31 @@ html:lang(zh-TW) {
   --cjk-sc: "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei", "Noto Sans CJK TC", "Noto Sans TC",
     "Source Han Sans TC", "WenQuanYi Micro Hei";
 }
-/* Tight letter spacing suits Latin headings and crowds Chinese characters together. */
+/* Japanese and Korean: the same stacks with each system's own Japanese or Korean font (Mac, Windows, Linux), nothing
+   downloaded. Japanese breaks between characters with the strict rules; Korean puts spaces between words, so keep-all
+   keeps a word whole and lets the line break at a space. */
+html:lang(ja), html:lang(ko) {
+  --font-display: "Bricolage Grotesque", "Instrument Sans", var(--cjk-sc), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Instrument Sans", -apple-system, "Segoe UI Variable Text", "Segoe UI", var(--cjk-sc), ui-sans-serif,
+    system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, var(--cjk-sc), monospace;
+  line-break: strict;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+html:lang(ja) {
+  --cjk-sc: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", "Meiryo UI", "Meiryo",
+    "Noto Sans CJK JP", "Noto Sans JP", "Source Han Sans JP";
+}
+html:lang(ko) {
+  --cjk-sc: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", "Noto Sans KR", "Source Han Sans KR",
+    "NanumGothic";
+  word-break: keep-all;
+}
+/* Tight letter spacing suits Latin headings and crowds Chinese, Japanese and Korean characters together. */
 html:lang(zh-CN) :is(h1, h2, h3, h4, .plate-heading h3),
+html:lang(ja) :is(h1, h2, h3, h4, .plate-heading h3),
+html:lang(ko) :is(h1, h2, h3, h4, .plate-heading h3),
 html:lang(zh) :is(h1, h2, h3, h4, .plate-heading h3) {
   letter-spacing: 0;
 }

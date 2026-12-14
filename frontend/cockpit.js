@@ -325,7 +325,7 @@
       return `<span class="jb-file" title="${file}">${file}</span>
         <span class="jb-pct"><b>${pct}</b><small>%</small><em>${s.state === 'paused' ? 'Paused' : 'Printing'}</em></span>
         <span class="jb-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Print progress"><i style="width:${pct}%"></i></span>
-        <span class="jb-line">${left != null ? `${esc(words(left))} left${done ? ` · done ${esc(done)}` : ''}` : 'Time left: not known yet'}</span>
+        <span class="jb-line">${left != null ? `${esc(I18n.t(`${words(left)} left`))}${done ? ` · ${esc(I18n.t(`done ${done}`))}` : ''}` : 'Time left: not known yet'}</span>
         ${layer ? `<span class="jb-line jb-dim">${esc(layer)}</span>` : ''}${heatingHtml(s)}${why ? `<span class="jb-why">${esc(why)}</span>` : ''}${problemStrip(s)}`;
     }
     if (s.state === 'complete') return `<span class="jb-state is-ok">Finished</span><span class="jb-line jb-file">${esc(s.current_file || '')}</span>`;
