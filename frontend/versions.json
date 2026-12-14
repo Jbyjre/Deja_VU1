@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.85",
+      "date": "2026-12-14",
+      "name": "Get plate and glue advice for each printer, read spool tags, see the...",
+      "published": true,
+      "summary": "Get plate and glue advice for each printer, read spool tags, see the Slicer's plate on the 3D printer, give one object its own temperature, and send files from OrcaSlicer.",
+      "changes": [
+        "Get plate and glue advice for each printer, read spool tags, see the Slicer's plate on the 3D printer, give one object its own temperature, and send files from OrcaSlicer"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.84",
       "date": "2026-12-14",
       "name": "Choose colour changes, pauses and blends by height in the Slicer, place the...",

@@ -265,6 +265,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.20.85 (14 December 2026): Get plate and glue advice for each printer, read spool tags, see the...
+
+- Get plate and glue advice for each printer, read spool tags, see the Slicer's plate on the 3D printer, give one object its own temperature, and send files from OrcaSlicer
+
 ## 0.20.84 (14 December 2026): Choose colour changes, pauses and blends by height in the Slicer, place the...
 
 - Choose colour changes, pauses and blends by height in the Slicer, place the prime tower, unload a head by name, and have the helper draft plugins (#175)
