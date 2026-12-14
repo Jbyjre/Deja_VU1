@@ -322,6 +322,12 @@ Each of these runs against a stand-in that answers the way the real program, ser
 does. The test files named below passed on 13 November 2026 (Linux, Python 3.13.18); the AR
 preview and heavy-model checks ran in Chromium.
 
+- **Plates, spool tags, Show on the printer and the OrcaSlicer plugin (14 December 2026):** `tests/test_plate_and_spools.py`
+  (16 tests: the plate tables against Snapmaker's pages, glue and plate lines in Confirm Print, spool tags read from a stand-in
+  printer's `filament_detect` object, the low-stock line), `tests/test_plate_twin_browser.py` (`node tools/plate-twin-check.js`,
+  23 checks in Chromium at 1366 and 390 px: the Slicer's objects drawn on the twin's bed, nothing sent to the printer, the
+  temperature-for-one-object row) and `tests/test_orca_plugin.py` (15 tests: the plugin against the real server and inside a
+  stand-in `orca` module). No real U1 has reported a spool tag to Deja Vu1 yet, and no real OrcaSlicer has loaded the plugin.
 - **More colours than heads (12 December 2026):** `tests/test_colour_split.py` (28 tests: where each colour sits in height
   with the margin for the solid layers it reaches, floating and sunk objects, support and tower filaments counted at every
   height, parts, modifiers and height ranges, switched-off objects left out; the hand-swap plan with one pause for two
