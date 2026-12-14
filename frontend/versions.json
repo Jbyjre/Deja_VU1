@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.84",
+      "date": "2026-12-14",
+      "name": "Choose colour changes, pauses and blends by height in the Slicer, place the...",
+      "published": true,
+      "summary": "Choose colour changes, pauses and blends by height in the Slicer, place the prime tower, unload a head by name, and have the helper draft plugins (#175).",
+      "changes": [
+        "Choose colour changes, pauses and blends by height in the Slicer, place the prime tower, unload a head by name, and have the helper draft plugins (#175)"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.83",
       "date": "2026-12-13",
       "name": "See each object's filament and cost in the Slicer Preview, check the first...",
