@@ -83,10 +83,10 @@ code can sit in more than one part: search the family (`grep -n "function render
   catalogued text (nothing is saved), `?i18n=debug` makes `I18n.misses()` list what was seen and not found. The picker is in Settings,
   Appearance (`#language-choice`); on a first start setup opens with a Language step (`launchpad.js`, only while a language besides English is installed, none was chosen and
   `I18n.canSave()`; a browser language that is installed is highlighted, never applied by itself). `I18n.setLanguage` reloads with `location.reload()` when the address would not change (every address ends in `#/place`).
-  Installed: es, de, fr, zh-CN (11 Dec 2026), zh-TW (14 Dec 2026, converted from zh-CN with OpenCC `s2twp`; `html:lang(zh-TW)` names the Traditional fonts). Two pieces side by side in English (`{0}{1}`) stay side by side in a translation unless one is a choice
+  Installed: es, de, fr, zh-CN (11 Dec 2026), zh-TW (14 Dec 2026, converted from zh-CN with OpenCC `s2twp`; `html:lang(zh-TW)` names the Traditional fonts), it, pt-BR, ja and ko (14 Dec 2026, written by an AI; `html:lang(ja)` and `html:lang(ko)` name each system's Japanese and Korean fonts, Korean keeps words whole with `word-break: keep-all`, Italian and Portuguese break at a syllable like German and French). Ten languages with English is the owner's limit for now. Two pieces side by side in English (`{0}{1}`) stay side by side in a translation unless one is a choice
   slot with no default (the loader then reads it as one of its English pieces); `tests/test_i18n.py` checks it. Chinese gets system CJK fonts from
   `html:lang(zh-CN)` in `style.css` (nothing downloaded); German and French break long words at a syllable (`:lang(de)`, `:lang(fr)`).
-  A server or page sentence with a changing word is written as one whole sentence per case, never `${n === 1 ? 'task' : 'tasks'}` (`TestSentencesStayWhole`). Check a screen with `node tools/i18n-check.js` and its fit with `node tools/text-audit.js --lang pseudo`.
+  **A line joined from pieces matches no sentence:** translate each piece first (`I18n.t(`${n} printing`)`, or `I18n.t('{name} is paused', { name })` when a printer's name leads, because a demo name such as "Demo printer 2" otherwise matches its own pattern), then join (Overview's Needs you and progress line, 14 December 2026). A server or page sentence with a changing word is written as one whole sentence per case, never `${n === 1 ? 'task' : 'tasks'}` (`TestSentencesStayWhole`). Check a screen with `node tools/i18n-check.js` and its fit with `node tools/text-audit.js --lang pseudo`.
 
 - Escape everything that reaches `innerHTML` with `esc()`, including file metadata.
 - Panels on the 5-second refresh render through `paint()`; it skips unchanged HTML and stops the
@@ -161,6 +161,10 @@ code can sit in more than one part: search the family (`grep -n "function render
   at the left (Printer with the Engine button, Heads, Process, Objects), the plate in the free area (the 3D view draws the U1's own plate from `U1Plate`
   in the app's room colours; `U1Plate` is shared with the twin's and the other viewers' plate), a floating toolbar, view buttons, a plate switcher, an
   inspector and a Slice bar. Built from the shared tokens, so it follows light, dark and the accessibility fallbacks. Details in `slicing.md` "The Slicer".
+  **The view buttons grow to their word and the plate tabs are placed from measurements** (14 December 2026): `slicer-prepare.js` writes `--sl-views-w`, `--sl-views-h` and
+  `--sl-plates-w` on `#sl-prepare` and sets `.sl-plates-up` when the tabs do not fit beside the view bar clear of the floating dock's corner (280 px, `CORNER`, the same in `slicer.css`); the
+  limits name `#sl-views` and `#sl-plates` by id because glass.css's panel spacing rule outranks any class. `.sl` clips sideways overflow (a toolbar hover label made the page scroll at 1024 px).
+  Block names (`.sl-bt`) never wrap or hyphenate; `.sl-bh` wraps what sits beside them. The connection orb's default corner still sits over the view bar's left end on the Slicer (it can be dragged).
 - Printer screen (`cockpit.js`, `cockpit.css`, `deck.js`): **the printer is the room.** The 3D scene (`#p-stage`, no card, no head) is a fixed layer the size of the window,
   behind the sidebar and the toolbar, and everything else floats over it as glass. The twin frames itself from three CSS values read where it sits (`--twin-fit`,
   `--twin-dx`, `--twin-dy`; `fit` in twin3d.js `resize()` and `matrices()`), so the printer sits in the free area and a sheet or the opening scene gets the same framing by
