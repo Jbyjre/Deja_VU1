@@ -75,6 +75,10 @@ have. A sliced plate shows its estimated cost and, once the printer has three fi
 corrected by that printer's own history. The plate a G-code is sliced from keeps its settings, so opening that project
 again from Prints offers them back.
 
+Slicing in OrcaSlicer 2.5 or newer? The plugin in [`orca-plugin/`](orca-plugin/README.md) docks your printers' state
+and heads beside OrcaSlicer's plate and shows Confirm Print's verdict after each export. Other slicers can hand each
+export to Deja Vu1 with the script in [`slicer-handoff/`](slicer-handoff/README.md).
+
 ### Print
 
 ![Confirm Print refusing the built-in unsafe example file: the printer is busy, it extrudes outside the 270 mm build volume on line 35, and T0 has orange loaded where the file wants red](docs/img/readme-confirm.jpg)
@@ -112,7 +116,8 @@ computer.
 Seven maintenance tasks counted by print hours, print counts and the calendar, each head's tool changes and the two
 cleaning jobs Snapmaker's guide describes (marked on the twin when due), the bed mesh kept with its date, read in words
 and measured for you, calibration helpers, a logbook of problems and fixes, and a filament inventory with Spoolman
-import. When the printer stops with a code, Deja Vu1 shows what it means in Snapmaker's own words with the wiki's guide
+import, the spool tag each head reports and a warning when a roll runs low. The bed suggestion and Confirm Print quote
+Snapmaker's glue and temperature tables for the plate you set, and warn when a file was sliced for another plate. When the printer stops with a code, Deja Vu1 shows what it means in Snapmaker's own words with the wiki's guide
 beside it; the lookup finds any of the 413 codes in Snapmaker's table. [Error codes](docs/error-codes.md)
 
 ### Many printers
@@ -414,4 +419,5 @@ Settings for one start, as environment variables: `PORT` (default 8000), `DEJAVU
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). The OrcaSlicer plugin in `orca-plugin/` runs inside OrcaSlicer and carries OrcaSlicer's
+licence, the GNU AGPL 3.0, for that folder alone ([orca-plugin/LICENSE](orca-plugin/LICENSE)).

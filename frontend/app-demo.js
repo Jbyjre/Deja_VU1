@@ -353,6 +353,9 @@ async function tourPost(url, body) {
   if (url.pathname === '/api/printer/safety/plate') {
     return tourReply({ error: 'The online demo runs in your browser, so it cannot keep which plate you use: that is a setting on your computer. The suggestion shown here was recorded for the textured PEI plate.', online_demo: true }, 400);
   }
+  if (url.pathname === '/api/filament/low' || url.pathname === '/api/filament/spools') {
+    return tourReply({ error: 'The online demo runs in your browser, so it cannot keep spools or a low-stock line: those are records on your computer. In Deja Vu1 on your computer, a spool can be added from its tag and you are told when a roll runs low.', online_demo: true }, 400);
+  }
   if (/^\/api\/printer\/heads\/(done|limit)$/.test(url.pathname)) {
     return tourReply({ error: 'The online demo runs in your browser, so it cannot keep a record of care: what you press Done on is saved on your computer. The counts and dates shown here were recorded from a practice printer. In Deja Vu1 on your computer, Done keeps the day and the head\'s counters, and your own tool change limit is kept there too.', online_demo: true }, 400);
   }

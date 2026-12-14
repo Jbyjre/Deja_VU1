@@ -20,11 +20,22 @@ on the plate it stood on.
 
 - **Tool strip.** Add, Delete, Arrange, Auto-orient; Move, Rotate, Scale, Lay on
   face, Cut, Split into parts; Paint colours and Paint supports; Measure and Show
-  overhangs; Undo and Redo. Press **?** for every key. They are Snapmaker Orca's: A
+  overhangs, Show on the printer; Undo and Redo. Press **?** for every key. They are Snapmaker Orca's: A
   arranges, Q orients, M, R, S, F, C, N, L and U pick the tool, 1 to 4 give the selection a head, Ctrl+C, X, V and K copy,
   cut, paste and clone, Ctrl+A selects all, Ctrl+D deletes all (Ctrl+Z brings it
   back), Ctrl+R slices, Ctrl+G saves the G-code, Ctrl+Shift+G prints, Ctrl+S saves
   the plate as a 3MF project, Tab switches between Prepare and Preview.
+- **Show on the printer.** Draws the plate's objects, in their heads' colours,
+  on the bed of the 3D printer on the Printer screen, to scale and where they
+  will print, before you slice. The first time, the case turns see-through and
+  the view looks from above, because from the front the gantry hides the bed.
+  **Take the Slicer's plate off** under the picture removes it, and a print that
+  starts hides it. Nothing is sent to the printer.
+- **A temperature for one object.** The slicing engine sets the nozzle
+  temperature per head's filament, never per object. The object panel's **A
+  temperature for this object alone** says so and offers **Print it with T<n>**,
+  a head nothing else on the plate uses; then set that head's temperature under
+  Heads.
 - **Cut.** Select a model and press **C** (or the Cut button). A plane shows in
   the 3D view and a yellow line marks where it goes through the model. Choose
   **Flat** (a top and a bottom part), **Front** (a back and a front part) or **Side**

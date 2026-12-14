@@ -91,7 +91,12 @@ window.SafeControls = (() => {
     const limitWords = limits.from_printer
       ? `This printer's own settings stop the heads at ${formatTemp(heads)} and the bed at ${formatTemp(limits.bed)}.`
       : `Deja Vu1 stops the heads at ${formatTemp(heads)} and the bed at ${formatTemp(limits.bed)}. This printer did not give its own limits.`;
+    const glue = (a.glue || []).map(g => {
+      const link = safeUrl(g.source && g.source.url);
+      return `<li class="psb-glue-item${g.level === 'warn' ? ' is-warn' : ''}">${esc(g.say)}${link ? ` <a href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(I18n.t('Source'))}</a>` : ''}</li>`;
+    }).join('');
     paint(host, `<div class="psb-text"><p class="psb-title"><b>${esc(adviceTitle(a))}</b></p><p class="psb-why">${esc(adviceText(a))}</p>
+      ${glue ? `<ul class="psb-glue" aria-label="${esc(I18n.t('Glue and plate notes'))}">${glue}</ul>` : ''}
       <p class="field-hint keep psb-source">${source ? `Source: <a href="${esc(source)}" target="_blank" rel="noopener noreferrer">${esc(a.source.title)}</a>, read ${esc(a.source.read)}. ` : ''}${esc(limitWords)}</p></div>
       <div class="psb-actions">${a.state === 'ok' ? `<button type="button" class="btn small primary" data-safe-bed="${esc(String(a.suggested_c))}">Set bed to ${esc(formatTemp(a.suggested_c))}</button>` : ''}
         <label class="psb-plate"><span>Plate</span> <select id="pp-safe-plate" aria-label="Build plate">${plates.map(p => `<option value="${esc(p)}"${p === a.plate ? ' selected' : ''}>${esc(a.plates[p])}</option>`).join('')}</select></label></div>`);

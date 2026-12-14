@@ -10,8 +10,8 @@
 
 const Twin3DPart2 = (() => {
   const { activeSpeed, BED, beltRun, BODY, box, buildTrack, DOCK, extrudingAt, feedEvent, feedLength, feedSpeed,
-    flowAlpha, GANTRY_DY, geo, HEAD, HUB, lampOf, lin, MAT, newFollow, prism, quadV, RAIL_Z, screenArt, spoolTurn,
-    srgb, TIP, tube } = Twin3DPart1;
+    flowAlpha, GANTRY_DY, geo, HEAD, HUB, lampOf, lin, MAT, newFollow, norm, prism, quadV, RAIL_Z, screenArt, spoolTurn,
+    srgb, TIP, tri, tube } = Twin3DPart1;
 
   function install(shared) {
     const { dyn, free, fx, queue, reducedMotion, screenCanvas, tex, texture, upload } = shared;
@@ -22,6 +22,30 @@ const Twin3DPart2 = (() => {
      * Walls become upright ribbons one layer tall; top surfaces lie flat.
      * One mesh per toolhead and object, so each takes its head's colour
      * and a skipped object can be greyed out. */
+    /* The Slicer's plate before it is sliced ("Show on the printer"): each object's triangles where it stands, in printer millimetres,
+     * the same frame as the G-code, so it lands on the bed where the print will. list: [{ name, positions, colour }] or nothing to take it off.
+     * At most MAX_PLATE_TRIANGLES in all, every nth triangle dropped past that (a picture only). Returns how many objects are shown. */
+    const MAX_PLATE_TRIANGLES = 400000;
+    function setSlicerPlate(list) {
+      shared.slicerMeshes.forEach(m => free(m.mesh)); shared.slicerMeshes = [];
+      const objs = (Array.isArray(list) ? list : []).filter(o => o && o.positions && o.positions.length >= 9);
+      const total = objs.reduce((n, o) => n + Math.floor(o.positions.length / 9), 0), step = Math.max(1, Math.ceil(total / MAX_PLATE_TRIANGLES));
+      objs.forEach(o => {
+        const p = o.positions, g = geo();
+        for (let t = 0, i = 0; i + 8 < p.length; t++, i += 9) {
+          if (t % step) continue;
+          const a = [p[i], p[i + 1], p[i + 2]], b = [p[i + 3], p[i + 4], p[i + 5]], c = [p[i + 6], p[i + 7], p[i + 8]];
+          if (![...a, ...b, ...c].every(Number.isFinite)) continue;
+          const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+          const n = norm([u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]);
+          tri(g, [a, n], [b, n], [c, n]);
+        }
+        if (g.v.length) shared.slicerMeshes.push({ name: String(o.name || ''), colour: srgb(o.colour) || lin(.6, .6, .62), mesh: upload(g) });
+      });
+      queue();
+      return shared.slicerMeshes.length;
+    }
+
     function setPrint(data) {
       shared.printMeshes.forEach(m => free(m.mesh)); shared.printMeshes = []; shared.print = null; follow.track = null; follow.on = false;
       shared.layerView = null; shared.layerLive = 0;
@@ -187,7 +211,9 @@ const Twin3DPart2 = (() => {
       // The parts, grown to the current height.
       const plate = st.objects && Array.isArray(st.objects.list) ? st.objects : null;
       const finished = st.state === 'complete';
-      const real = shared.print && shared.print.file === st.current_file && (printing || finished);
+      // The Slicer's plate shows only while nothing prints; a running or paused print always wins.
+      const planned = !printing && shared.slicerMeshes.length > 0;
+      const real = !planned && shared.print && shared.print.file === st.current_file && (printing || finished);
       const key = plate && printing && !real ? JSON.stringify(plate.list.map(o => o.polygon)) : '';
       if (key !== shared.partsKey) {
         shared.partsMeshes.forEach(p => free(p.mesh)); shared.partsMeshes = []; shared.partsKey = key;
@@ -234,6 +260,9 @@ const Twin3DPart2 = (() => {
           const skip = excluded.has(p.name);
           if (shared.showPrint) add(p.mesh, { c: skip ? lin(.6, .6, .62) : activeColour, r: .55, m: 0, a: .42, kind: 'layers' }, { t: [0, 0, bedTop], s: [1, 1, skip ? Math.min(h, 2) : h], id: 40 + i, sel: shared.selected === `obj:${p.name}` ? 1 : 0 });
         });
+      } else if (planned) {
+        shared.pickNames = [];
+        shared.slicerMeshes.forEach(m => add(m.mesh, { c: m.colour, r: .5, m: 0 }, { t: [0, 0, bedTop] }));
       } else if (printing && shared.showPrint) {
         add(dyn.blob.mesh, { c: activeColour, r: .55, m: 0, a: .42, kind: 'layers' }, { t: [0, 0, bedTop], s: [1, 1, Math.max(0.6, Math.min(BED, z))] });
       }
@@ -342,7 +371,7 @@ const Twin3DPart2 = (() => {
       shared.screenKey = key; screenArt(screenCanvas, st); texture(screenCanvas, tex.screen);
     }
 
-    return { click, follow, following, liveScene, screenUpdate, setPrint };
+    return { click, follow, following, liveScene, screenUpdate, setPrint, setSlicerPlate };
   }
 
   return { install };

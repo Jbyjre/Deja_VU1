@@ -517,6 +517,7 @@
         <div class="twin-other" id="twin-other" hidden></div>
         <div id="twin-host" class="twin-host"></div>
         <p class="twin-sync" id="twin-sync" role="status" hidden><span class="twin-sync-dot" aria-hidden="true"></span><span id="twin-sync-text"></span></p>
+        <button type="button" class="btn small twin-plate-off" id="twin-plate-off" hidden>Take the Slicer's plate off</button>
         <div class="twin-layers" id="twin-layers" role="group" aria-label="Look at a layer" hidden>
           <button type="button" class="btn small" id="tl-live" hidden>Back to live</button>
           <input type="range" id="tl-range" min="1" max="2" step="1" value="1" aria-label="Layer">
@@ -1225,6 +1226,14 @@
             <div><h2>Filament inventory</h2><p class="card-sub">Spools on hand</p></div>
           </div>
           <div id="spool-list"></div>
+          <p class="log-empty keep" id="spool-low-note" role="status" hidden></p>
+          <div id="spool-heads" class="spool-heads" data-module-body="filament_inventory" hidden></div>
+          <form id="spool-low-form" class="inline-form spool-low-form" data-module-body="filament_inventory">
+            <label for="spool-low-grams">Warn me when a spool is under</label>
+            <input type="number" id="spool-low-grams" min="0" max="5000" step="10" inputmode="numeric" style="width:90px;">
+            <span>g (0 turns it off)</span>
+            <button class="btn small" type="submit">Save</button>
+          </form>
           <details class="log" id="spool-charges-wrap" data-module-body="filament_inventory" hidden>
             <summary>Recent prints charged to a roll</summary>
             <p class="log-empty">Each print is charged to the roll its head had when the print started. If you really swapped a roll during a print, move its charge.</p>

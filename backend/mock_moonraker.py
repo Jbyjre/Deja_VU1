@@ -168,6 +168,10 @@ class SimulatedPrinter:
                 "swaps": 180 + (seed // (i + 3)) % 900,
                 "swap_retries": (seed >> i) % 4,
                 "swap_errors": 1 if (seed + i) % 7 == 0 else 0,
+                # A practice spool tag on the first two heads, shaped like a real U1's (spool_tags.py): demo data.
+                "tag": ({"vendor": "Snapmaker", "type": "PLA", "sub_type": "SnapSpeed" if i else "Basic", "colours": [loaded[th]["hex"]],
+                         "nozzle_min_c": 190, "nozzle_max_c": 230, "bed_c": 60, "diameter_mm": 1.75, "weight_g": 1000,
+                         "made": None, "tag": "present", "has_data": True, "from_tag": True} if i < 2 else None),
             }
         if s.get("dock_error"):
             toolheads[s["dock_error"]]["status"] = "error"

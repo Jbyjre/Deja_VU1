@@ -279,6 +279,8 @@ _APP_ROUTES = {
     "/api/filament": ("filament_inventory", lambda q: {
         "spools": filament_inventory.get_inventory(),
         "idle_spools": filament_inventory.idle_spools(),
+        "low_spools": filament_inventory.low_spools(),
+        "low_grams": filament_inventory.get_low_grams(),
         "spoolman": spoolman_bridge.get_settings(),
     }),
     "/api/notifications/settings": ("notifications", lambda q: notifications.public_settings()),
