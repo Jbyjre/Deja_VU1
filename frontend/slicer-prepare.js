@@ -78,6 +78,23 @@
     on(q('#sl-fit'), 'click', () => S() && S().fitSelection());
     on(q('#sl-cam-btn'), 'click', () => SL.keys && SL.keys.toggleCamera());
     on(q('#sl-keys-btn'), 'click', () => SL.keys && SL.keys.toggle());
+    // The view bar is as wide as its words in the reader's language. The plate tabs sit beside it, clear of the floating dock in the
+    // bottom right corner; where both do not fit, the tabs move up onto the view bar (.sl-plates-up). Both are measured, never guessed.
+    const views = q('#sl-views');
+    const plates = q('#sl-plates');
+    if (views && plates && window.ResizeObserver) {
+      const CORNER = 280;                       // the floating dock's column (Simulated, Ask, the orb) and a margin; slicer.css keeps the same
+      const place = () => {
+        host.style.setProperty('--sl-views-w', `${Math.ceil(views.offsetWidth)}px`);
+        host.style.setProperty('--sl-views-h', `${Math.ceil(views.offsetHeight)}px`);
+        host.style.setProperty('--sl-plates-w', `${Math.ceil(plates.offsetWidth)}px`);
+        const dock = parseFloat(getComputedStyle(views).getPropertyValue('--sl-dock')) || 0;
+        const room = (views.offsetParent || host).clientWidth;
+        host.classList.toggle('sl-plates-up', dock + 30 + views.offsetWidth + 10 + plates.scrollWidth + CORNER > room);
+      };
+      const watch = new ResizeObserver(place);
+      [views, plates, host].forEach(el => watch.observe(el));
+    }
     on(q('#sl-file'), 'change', e => { addFiles([...e.target.files]); e.target.value = ''; });
     bindDrop();
     // SHELL.7: the object list floats as a window over the plate (float-pane.js) and goes back to the dock; remembered across a reload

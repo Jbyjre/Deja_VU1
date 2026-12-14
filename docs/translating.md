@@ -12,7 +12,10 @@ and no native speaker has read any of them yet, so treat them as first drafts. T
 (14 December 2026), was converted from the Simplified Chinese with OpenCC's Taiwan phrase table (`s2twp`, from the
 `opencc-python-reimplemented` package, Apache 2.0, used on the developer's computer and not shipped), with three
 changes of our own: 質量 to 品質, 實時 to 即時 and Chinese quotation marks to 「」:
-[What was checked](#what-was-checked) says what is known.
+Italian, Brazilian Portuguese, Japanese and Korean, the sixth to ninth (14 December 2026), were written by an AI
+from the English with the earlier languages beside it, in the informal "tu" for Italian, "você" for Portuguese and the
+polite forms for Japanese and Korean; no native speaker has read them. With them the list holds ten languages, English
+included, and stops there for now. [What was checked](#what-was-checked) says what is known.
 
 ## What an owner sees
 
@@ -30,7 +33,7 @@ language. Continue keeps English and remembers that choice, and the step does no
 browser that blocks saved settings is not offered the step, because the choice would be lost at the
 reload.
 
-`?lang=de` opens one visit in German and saves it (`?lang=fr` French, `?lang=zh-CN` Simplified Chinese, `?lang=zh-TW` Traditional Chinese). `?lang=pseudo` shows every catalogued text accented
+`?lang=de` opens one visit in German and saves it (`?lang=fr` French, `?lang=zh-CN` Simplified Chinese, `?lang=zh-TW` Traditional Chinese, `?lang=it` Italian, `?lang=pt-BR` Brazilian Portuguese, `?lang=ja` Japanese, `?lang=ko` Korean). `?lang=pseudo` shows every catalogued text accented
 and about a third longer. It saves nothing, and it is how text that is missing from the list and
 text that does not fit are found.
 
@@ -422,6 +425,28 @@ sets), lets the twin sheet scroll and keeps the 3D picture at 220 px or more. `n
 <code> --widths 1366,390 --dark --only printer,maintenance`: 0 findings in English, Spanish, German, French and
 Chinese (64 screens each); the 3D picture measures 220 px in English, French and Chinese at 390 px. A phone with
 real graphics was not tried.
+
+**Italian, Brazilian Portuguese, Japanese and Korean, 14 December 2026** (Chromium on Linux, demo data). Written by an AI in
+one session, 29 parts of 300 texts each, every part through `tools/i18n.py merge`; no native speaker has read them.
+
+- **The translation:** 8,702 of 8,702 texts in each of the nine languages. `python3 tools/i18n.py check`: 8,702 good, 0
+  refused, 0 stale, for all nine. Every count word is chosen by number, and two pieces side by side in English stay side by
+  side (`tests/test_i18n.py`, 72 tests).
+- **Fit:** `node tools/text-audit.js --lang <code> --widths 1366,390`: 104 screens each. Japanese and Korean: 0 findings.
+  Italian and Brazilian Portuguese found one each: the Slicer's view buttons are 30 px wide and broke
+  "Dall'alto" and "Traseira" into three lines. The buttons now grow to their word, and the plate tabs beside them are
+  placed from what both measure, so the two never overlap (the plate tabs covered two of the view buttons at 1024 px even
+  in English). Then `--widths 1366,1024,390 --only slice,layers`: 0 findings in Italian, Brazilian Portuguese, French and
+  English; at 1024 px the page no longer scrolls sideways (a hover label at the end of the toolbar reached past the window).
+- **Screens looked at:** Settings in Japanese, Overview in Korean, the Printer screen in Italian at 390 px and the Slicer in
+  Brazilian Portuguese. Japanese and Korean use the computer's own fonts (IPAGothic and WenQuanYi in this sandbox).
+- **What looking found and fixed, in every language:** Overview showed English in the middle of translated lines: "Layer 113
+  of 240", "the file's estimate and how this print is running", "next one done 20:33", "Dock T3 error", "is paused". Those
+  lines were built by joining pieces, and a joined line matches no sentence; each piece is now put in the reader's language
+  first, and each Needs you line is one whole sentence with the printer's name filled in. The four time-left reasons come from
+  `backend/print_eta.py`, which the scan now reads. "2 maintenance overdue" read as a printer called 2 in most languages and
+  now reads as a count. 24 texts are new in all nine languages. The French Slicer's block names broke mid-word at 1024 px
+  ("IMPRI-MANTE", "TÊT-ES"); a block's name now stays whole and what sits beside it moves under it.
 
 **22 November 2026**, before a real language existed: the pseudo language and a two-text German
 stand-in. 25 loader scenarios (English fetches nothing, text added later and changed in place is
