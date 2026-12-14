@@ -162,6 +162,7 @@ class TestFilamentChoice(WorkingProfile):
         self.write("silk", {"type": "filament", "name": "Snapmaker PLA Silk @U1", "instantiation": "true", "filament_type": ["PLA"], "compatible_printers": compatible})
         self.write("petg", {"type": "filament", "name": "Generic PETG @U1", "instantiation": "true", "filament_type": ["PETG"], "compatible_printers": compatible})
         self.write("carbon", {"type": "filament", "name": "Generic PLA-CF @U1", "instantiation": "true", "filament_type": ["PLA-CF"], "compatible_printers": compatible})
+        self.write("wood", {"type": "filament", "name": "Generic WOOD @U1", "instantiation": "true", "filament_type": ["WOOD"], "compatible_printers": compatible})
         self.write("other", {"type": "filament", "name": "Generic ABS @U1 0.6 nozzle", "instantiation": "true", "filament_type": ["ABS"],
                              "compatible_printers": ["Snapmaker U1 (0.6 nozzle)"]})
 
@@ -170,14 +171,15 @@ class TestFilamentChoice(WorkingProfile):
         labels = [r["label"] for r in rows]
         self.assertEqual(labels[0], "Snapmaker PLA Silk", labels)
         self.assertIn("Generic PETG", labels)
-        self.assertNotIn("Generic PLA-CF", labels, "a material a head record cannot hold is not offered")
+        self.assertIn("Generic PLA-CF", labels, "a carbon-filled type the U1 firmware knows is a material a head can hold")
+        self.assertNotIn("Generic WOOD", labels, "a material a head record cannot hold is not offered")
         self.assertNotIn("Generic ABS", labels, "a filament made for another nozzle is not offered")
-        self.assertEqual({r["material"] for r in rows}, {"PLA", "PETG"})
+        self.assertEqual({r["material"] for r in rows}, {"PLA", "PETG", "PLA-CF"})
 
     def test_each_material_names_the_filament_that_is_chosen_for_it_when_none_is(self):
         rows = work.state()["filaments"]
         stock = {r["material"]: r["label"] for r in rows if r["stock"]}
-        self.assertEqual(stock, {"PLA": "Generic PLA", "PETG": "Generic PETG"})
+        self.assertEqual(stock, {"PLA": "Generic PLA", "PETG": "Generic PETG", "PLA-CF": "Generic PLA-CF"})
         self.assertEqual(sum(1 for r in rows if r["stock"] and r["material"] == "PLA"), 1)
 
     def test_a_chosen_filament_is_the_one_the_slice_uses_and_the_others_keep_the_stock_choice(self):

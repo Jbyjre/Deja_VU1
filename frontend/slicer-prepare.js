@@ -6,6 +6,7 @@
   const { state, ic, q, qa, on, esc, fmt, say, headColour, clamp } = SL;
   const M = window.SlicerModel, S = () => state.view, P = () => state.model;
   const MODEL_KINDS = ['stl', '3mf', 'obj'];
+  const STEP_KINDS = ['step', 'stp'];
 
   const TOOLS = [
     { group: 'Plate', items: [
@@ -67,7 +68,7 @@
       <div class="sl-plates" id="sl-plates" role="tablist" aria-label="Plates"></div>
       <div class="sl-empty" id="sl-empty" hidden></div>
       <div class="sl-note" id="sl-note" role="status" aria-live="polite" hidden></div>
-      <input type="file" id="sl-file" hidden multiple accept=".stl,.obj,.3mf,model/stl,model/3mf">
+      <input type="file" id="sl-file" hidden multiple accept=".stl,.obj,.3mf,.step,.stp,model/stl,model/3mf,model/step">
       <div class="sl-drop" id="sl-drop" aria-hidden="true">Drop to put it on the plate</div>`;
     for (const t of TOOLS.flatMap(g => g.items)) {
       const b = q('#sl-t-' + t.id);
@@ -832,10 +833,26 @@
   }
   SL.openFromLibrary = openFromLibrary;
 
+  // A STEP file is a design program's exact shape, which the browser cannot draw: the slicing engine on the computer running
+  // Deja Vu1 turns it into an STL in the library (POST /api/slicer/step, backend/step_import.py), and that opens on the plate.
+  async function addStep(f) {
+    if (typeof tourOn === 'function' && tourOn()) { say('The online demo has no slicing engine to read STEP files. Run Deja Vu1 on your computer to open them.', 'warn'); return; }
+    note(I18n.t('The slicing engine is turning {name} into a model…', { name: f.name }), 60000);
+    const res = await fetch('/api/slicer/step?name=' + encodeURIComponent(f.name), { method: 'POST', body: f }).catch(() => null);
+    const body = res ? await res.json().catch(() => ({})) : {};
+    note('');
+    if (!res || !res.ok || !body.name) { say(I18n.t('Could not open {name}: {why}', { name: f.name, why: body.error || (res ? res.status : 'the server did not answer') }), 'warn'); return; }
+    say(body.words, 'ok');
+    await openFromLibrary(body.name);
+  }
+  SL.addStep = addStep;
+
   async function addFiles(files) {
-    const ok = files.filter(f => MODEL_KINDS.includes((f.name.split('.').pop() || '').toLowerCase()));
-    if (files.length && !ok.length) say('The Slicer takes STL, 3MF and OBJ models.', 'warn');
+    const kind = f => (f.name.split('.').pop() || '').toLowerCase();
+    const ok = files.filter(f => MODEL_KINDS.includes(kind(f)) || STEP_KINDS.includes(kind(f)));
+    if (files.length && !ok.length) say('The Slicer takes STL, 3MF, OBJ and STEP models.', 'warn');
     for (const f of ok) {
+      if (STEP_KINDS.includes(kind(f))) { await addStep(f); continue; }
       try { await addMesh(f.name, await f.arrayBuffer(), { local: f }); } catch (e) { say(`Could not read ${f.name}: ${e.message}`, 'warn'); }
     }
   }

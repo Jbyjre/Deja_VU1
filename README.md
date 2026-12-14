@@ -64,7 +64,7 @@ Send to phone shows a QR code that lasts ten minutes and gives your phone one fi
 
 ![The Slicer's Prepare page: the sample 3DBenchy on the U1's plate with the move arrows, the printer, four heads, the process settings and the object list in a dock at the left, the object's position and size at the right, and Slice plate at the bottom right](docs/img/readme-slicer.jpg)
 
-A screen laid out like Snapmaker Orca, on the U1's own plate. Put STL, 3MF and OBJ models on it; drag, turn, scale, lay
+A screen laid out like Snapmaker Orca, on the U1's own plate. Put STL, 3MF, OBJ and STEP models on it; drag, turn, scale, lay
 on a face, arrange and orient them; give each a head T0 to T3 or paint colours and supports onto it; cut a model with a
 plane you can drag in the view, with pins on one part and sockets in the other so the parts line up when you glue them;
 spread a project over several named plates. Change any of 122 print settings with a plain-words note beside each, see

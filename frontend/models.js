@@ -18,12 +18,16 @@ const Models = (() => {
     { id: 'myminifactory', name: 'MyMiniFactory', domain: 'myminifactory.com', home: 'https://www.myminifactory.com/' },
     { id: 'thangs', name: 'Thangs', domain: 'thangs.com', home: 'https://thangs.com/' },
     { id: 'yeggi', name: 'Yeggi', domain: 'yeggi.com', home: 'https://www.yeggi.com/' },
-    { id: 'grabcad', name: 'GrabCAD', domain: 'grabcad.com', home: 'https://grabcad.com/library' }
+    { id: 'grabcad', name: 'GrabCAD', domain: 'grabcad.com', home: 'https://grabcad.com/library' },
+    // Snapmaker's own model library, each model with a U1 profile (the address Snapmaker's blog and its site give, 14 December 2026)
+    { id: 'snapmakerspace', name: 'Snapmaker Space', domain: 'space.snapmaker.com', home: 'https://space.snapmaker.com/' }
   ];
   const SNAPMAKER = [
     { name: 'Snapmaker Wiki', home: 'https://wiki.snapmaker.com/en/snapmaker_u1/troubleshooting', note: 'wiki.snapmaker.com' },
     { name: 'Snapmaker Forum', home: 'https://forum.snapmaker.com/', note: 'forum.snapmaker.com' },
-    { name: 'Snapmaker Store', home: 'https://www.snapmaker.com/', note: 'snapmaker.com' }
+    { name: 'Snapmaker Store', home: 'https://www.snapmaker.com/', note: 'snapmaker.com' },
+    // the account address snapmaker.com's own pages link to (their account_url), where orders, devices and sign-in live
+    { name: 'Snapmaker Account', home: 'https://account.snapmaker.com/', note: 'account.snapmaker.com' }
   ];
   const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
   let inbox = null, timer = null, busy = false;

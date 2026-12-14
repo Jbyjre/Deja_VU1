@@ -70,7 +70,7 @@ Deja Vu1 never sends:
 
 ### Links you click
 
-- **Where:** github.com, www.youtube.com, www.thingiverse.com, www.printables.com, thangs.com, makerworld.com, cults3d.com, www.myminifactory.com, www.yeggi.com, grabcad.com, duckduckgo.com, www.snapmaker.com, forum.snapmaker.com, snapmaker.formcrafts.com, tailscale.com
+- **Where:** github.com, www.youtube.com, www.thingiverse.com, www.printables.com, thangs.com, makerworld.com, cults3d.com, www.myminifactory.com, www.yeggi.com, grabcad.com, duckduckgo.com, www.snapmaker.com, forum.snapmaker.com, space.snapmaker.com, account.snapmaker.com, snapmaker.formcrafts.com, tailscale.com
 - **When:** When you click a link to a model site, a Snapmaker page, GitHub or Tailscale, or search for a model in Models.
 - **What is sent:** Nothing from Deja Vu1: the link opens in your browser's own tab and your browser talks to that site. A search from Models sends that site the words you searched for. When you starred more than one site, or one that is not Printables, the search goes to DuckDuckGo instead.
 - **How to stop it:** Do not click a link.

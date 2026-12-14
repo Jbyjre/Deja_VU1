@@ -243,7 +243,9 @@ html.has-shell .rail { z-index: 40; }
 .models-sites-head { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; }
 html.has-shell .wrap #models-sites .models-sites-head h2 { margin: 0; padding: 0; }
 /* The star sits at a tile's top right: the tile's own link icon stays clear of it. */
-html.has-shell #models-sites .site-tile .site-row { padding-right: 56px; }
+html.has-shell #models-sites .site-tile .site-row { padding-right: 52px; grid-template-columns: minmax(0, 1fr); }
+/* In a tile the link icon sits under the star, so the name has the width ("Snapmaker Space" fits at 1366 px). */
+html.has-shell #models-sites .site-tile .site-row svg { position: absolute; right: 16px; bottom: 12px; margin: 0; }
 /* On a wide window Bring it in is a column beside Find a model, so Models fits one screen at 1366 by 900. */
 @media (min-width: 1200px) {
   html.has-shell #tab-models:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(320px, 1fr); column-gap: 14px; align-items: start; }
@@ -254,7 +256,7 @@ html.has-shell #models-sites .site-list { list-style: none; margin: 14px 0 0; pa
 html.has-shell #models-sites .site-row { display: grid; grid-template-columns: 1fr auto; align-content: center; gap: 4px 10px; min-height: 72px; padding: 12px 18px; border-radius: 12px; text-decoration: none; color: var(--text);
   background: color-mix(in oklch, var(--m-tint-solid) 62%, transparent); box-shadow: var(--g-sh-1), inset 0 0 0 1px var(--g-line); transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease; }
 html.has-shell #models-sites .site-row b { font: 640 17px/1.2 var(--font-display); letter-spacing: -0.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-html.has-shell #models-sites .site-row span { grid-column: 1; font: 12.5px var(--font-mono); color: var(--text-faint); overflow: hidden; text-overflow: ellipsis; }
+html.has-shell #models-sites .site-row span { grid-column: 1; font: 12.5px var(--font-mono); color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 html.has-shell #models-sites .site-row svg { grid-column: 2; grid-row: 1 / span 2; align-self: center; width: 20px; height: 20px; fill: none; stroke: var(--accent-text); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 html.has-shell #models-sites .site-row:hover { transform: translateY(-2px); background: var(--g-tint-hi); box-shadow: var(--g-sh-2), inset 0 0 0 1px var(--g-line); }
 html.has-shell #models-sites .site-row:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }

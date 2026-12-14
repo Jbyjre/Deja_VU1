@@ -177,6 +177,7 @@ API endpoints
   POST /api/slicer/profiles/<id>/remove
   POST /api/slicer/profiles/stock    one press: a profile from Snapmaker's stock U1 presets that fit the fitted heads
   POST /api/slicer/slice             {"name", "profile", "queue": bool} - starts a job
+  POST /api/slicer/step?name=        raw .step or .stp bytes; the engine turns them into an STL in the library
   GET  /api/slicer/jobs              every recent job: running, done, queued or failed (in words)
 
   GET  /api/queue                    this printer's print queue

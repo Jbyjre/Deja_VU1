@@ -12,8 +12,14 @@ slicing, and the whole screen is Deja Vu1's own.
 **Prepare** shows the U1's own plate: a 276 × 293 mm sheet with a 270 × 270 ×
 270 mm printable area, drawn from the outline and numbers in Snapmaker's U1
 profile (version 2.4.1), in the app's light or dark room. Put a model on it by
-dropping an STL, 3MF or OBJ, pressing **Add models**, choosing a file in the
-empty plate's list, or pressing **Open in Slicer** on a model in Files. A 3MF
+dropping an STL, 3MF, OBJ or STEP file, pressing **Add models**, choosing a file
+in the empty plate's list, or pressing **Open in Slicer** on a model in Files. A
+STEP file (`.step` or `.stp`, the format CAD programs export) is turned into a
+model by the slicing engine on your computer (its `--export-stls` command, up to
+five minutes); the model goes into your library as an STL under the same name
+and opens on the plate, and a STEP file with several bodies comes in as one
+model that **Split into parts** separates again. The online demo has no engine,
+so it says so. A 3MF
 saved by the Slicer comes back with its objects where they were. A 3MF with
 several models or several plates opens with each model as an object of its own,
 on the plate it stood on.
@@ -109,11 +115,14 @@ on the plate it stood on.
   out more than 45° where supports are off, a multi-head plate with the prime
   tower off, and a prime tower that will be tall and narrow.
 - **Prime tower.** Shown as a see-through block as soon as two heads are used.
-  Arrange keeps objects clear of it. Its position is the engine's default corner
-  (15, 220 mm) and it cannot be moved yet.
+  Arrange keeps objects clear of it. It starts at the engine's default corner
+  (15, 220 mm) and can be moved from its card or the full settings sheet.
 - **Heads and filament.** Press a head to choose its filament: what the printer
   reports for that head (one press uses it), the spools you own, the material
-  (PLA, PETG, ABS, ASA, TPU, PVA, PA or PC), one of the engine's own filaments
+  (twenty types: PLA, PETG, ABS, ASA, TPU, PVA, PA, PC, PLA-CF, PETG-CF,
+  PETG-GF, PCTG, PA-CF, PA-GF, PA6-CF, PA6-GF, PAHT-CF, PC-ABS, PEBA and BVOH,
+  the material types the U1's firmware knows plus the ones the engine's U1
+  filaments use), one of the engine's own filaments
   for that material (Snapmaker's, Generic and others; its temperatures, flow and
   cooling go into the slice), the colour, and a fold of eleven numbers (nozzle and
   bed temperature, first-layer temperatures, flow ratio, most flow, fan limits, fan
@@ -121,9 +130,15 @@ on the plate it stood on.
   layer) with the filament's own value shown in each box; a blank box keeps it.
   The bed number is for the textured plate the U1 comes with. **Sync** reads the four heads from
   the printer again. A line under the heads says where one differs from what the
-  printer reports (material, colour or nozzle). Nothing is written to the
-  printer from here, and a blend a head cannot hold (carbon fibre, for example) is
-  set on the printer.
+  printer reports (material, colour or nozzle). When the head you chose differs
+  from what the printer reports, **Set PLA-CF on the printer** (with the material
+  you chose) tells the printer that head holds it in that colour, the same
+  command the Printer screen's filament card sends: the printer's own screen
+  shows it and the app reads it back before it says it worked. The printer takes
+  it only while it is idle and only for a head with filament loaded, and the
+  picker says so instead of offering the button. The U1's firmware refuses
+  carbon-fibre, glass-fibre, nylon, PC, PCTG, PEBA, PVA and TPU types with a
+  0.2 mm nozzle, so Deja Vu1 does too.
 - **Settings dock.** The printer; the four heads with the nozzle and a layer
   height for each; the print preset with its
   layer height, infill, walls, supports and prime tower dials and a speed slider
@@ -360,12 +375,13 @@ physical purge-region exception has been established.
 ## Finding models and bringing them in
 
 **Models, Find a model.** Type what you want and press Search: a new tab opens with results from the sites you
-starred (MakerWorld, Printables and Thingiverse start starred; Cults, MyMiniFactory, Thangs, Yeggi and GrabCAD are a
-press away). Each site's tile searches only that site. When Printables is the only starred site the search uses
+starred (MakerWorld, Printables and Thingiverse start starred; Cults, MyMiniFactory, Thangs, Yeggi, GrabCAD and
+Snapmaker Space, Snapmaker's own model site at space.snapmaker.com, are a press away). Each site's tile searches only that site. When Printables is the only starred site the search uses
 Printables' own search page; otherwise it is one web search limited to the starred sites, because the other sites'
 own search addresses could not be checked. Model sites refuse to be shown inside another page, so they always open
 in their own tab, signed in as you, and Deja Vu1 sends them nothing but your search words. Stars and your last six
-searches stay in this browser only. Snapmaker's wiki, forum and store are listed under Snapmaker.
+searches stay in this browser only. Snapmaker's wiki, forum, store and your Snapmaker Account (account.snapmaker.com)
+are listed under Snapmaker.
 
 **Models, Bring it in.** Download a model the usual way. With Watch my Downloads on, each new `.3mf`, `.stl`, `.obj`
 or `.zip` that lands in your Downloads folder (or a folder you choose) is offered on any screen within about two
@@ -418,7 +434,10 @@ of each project file it needs. It never changes a slicer's folder, and the brows
   dated name.
 - Open in my slicer starts the program this computer uses for .3mf files, and Show in folder opens its folder. Only a
   browser on this computer can use them. The computer decides which program opens a .3mf, so it is not always the
-  slicer the project came from.
+  slicer the project came from. **Open in Snapmaker Orca** starts Snapmaker Orca itself with the project, whatever
+  program the computer uses for .3mf files: the one the Slicer's Engine settings use, else the one found in its usual
+  place (`C:\Program Files\Snapmaker_Orca` on Windows, `/Applications/Snapmaker_Orca.app` on a Mac, `snapmaker-orca`
+  on Linux). With only OrcaSlicer installed the button says Open in OrcaSlicer. Only a browser on this computer can use it.
 - A slicer lists a project when it has opened or saved it, so a new project shows up after the slicer has written it
   to its recent list. G-code opens in the file viewer under Library, because it has no plate.
 
