@@ -23,6 +23,7 @@ import os
 import threading
 import time
 
+import plate_advice
 import storage
 
 _DATA_DIR = storage.DATA_DIR
@@ -46,9 +47,10 @@ BED_TABLE = {
 # What the printer or a spool may call a table row. "PA (Nylon)" is the guide's own name for PA.
 ALIASES = {"NYLON": "PA", "PA NYLON": "PA", "PA (NYLON)": "PA", "PA6": "PA", "PLA+": "PLA", "PETG+": "PETG"}
 
-TEXTURED = "textured_pei"
-OTHER = "other"
-PLATES = {TEXTURED: "Textured PEI plate (the one the U1 comes with)", OTHER: "Another plate"}
+# The plates and their names live with Snapmaker's plate tables (plate_advice.py, COLOUR.7).
+TEXTURED = plate_advice.TEXTURED
+OTHER = plate_advice.OTHER
+PLATES = plate_advice.PLATES
 
 PRINTING = ("printing", "paused")
 # Controls that work whatever the printer is doing (apart from a lost link): tuning is what a running print is for.
@@ -248,16 +250,28 @@ def _path():
     return os.path.join(_DATA_DIR, SETTINGS_FILE)
 
 
-def get_plate():
+def get_plate(printer_id=None):
+    """The plate a printer is set to (each printer keeps its own; the last one chosen is the default for a new printer)."""
     stored = storage.load_json(_path(), {})
-    plate = stored.get("plate") if isinstance(stored, dict) else None
+    stored = stored if isinstance(stored, dict) else {}
+    by = stored.get("by_printer") if isinstance(stored.get("by_printer"), dict) else {}
+    plate = by.get(printer_id) if printer_id else None
+    if plate not in PLATES:
+        plate = stored.get("plate")
     return plate if plate in PLATES else TEXTURED
 
 
-def set_plate(plate):
+def set_plate(plate, printer_id=None):
     if plate not in PLATES:
-        raise ValueError("Choose the textured PEI plate or another plate")
-    storage.save_json(_path(), {"plate": plate})
+        raise ValueError("Choose one of the plates in the list")
+    stored = storage.load_json(_path(), {})
+    stored = stored if isinstance(stored, dict) else {}
+    by = stored.get("by_printer") if isinstance(stored.get("by_printer"), dict) else {}
+    if printer_id:
+        by = {k: v for k, v in by.items() if isinstance(k, str) and v in PLATES}
+        by[str(printer_id)[:80]] = plate
+        by = dict(list(by.items())[-50:])
+    storage.save_json(_path(), {"plate": plate, "by_printer": by})
     return plate
 
 
@@ -279,9 +293,13 @@ def bed_advice(state, plate=None, ceiling=None):
     The bed temperature to suggest for the plate and the materials in the heads, with where each figure comes from. Never a figure without a
     row in Snapmaker's table. Only for the idle printer: while a print runs its file sets the bed.
     """
-    plate = plate if plate in PLATES else get_plate()
+    plate = plate if plate in PLATES else get_plate((state or {}).get("printer_id"))
     out = {"plate": plate, "plate_label": PLATES[plate], "plates": PLATES, "source": SOURCE, "heads": [], "suggested_c": None, "range": None,
-           "state": "none", "why": ""}
+           "state": "none", "why": "", "glue": []}
+    loaded = [info.get("filament_material") for _, info in sorted(((state or {}).get("toolheads") or {}).items())
+              if isinstance(info, dict) and info.get("filament_loaded") is not False and info.get("filament_material")]
+    # Glue and plate limits from Snapmaker's plate tables, for every plate they cover (COLOUR.7).
+    out["glue"] = plate_advice.advice(plate, loaded)
     if not state or not state.get("state"):
         out["why"] = "Waiting for the printer to answer"
         return out
@@ -289,8 +307,8 @@ def bed_advice(state, plate=None, ceiling=None):
         out.update(state="printing", why="A print is running: its own file sets the bed temperature")
         return out
     if plate != TEXTURED:
-        out.update(state="other_plate", why="Snapmaker publishes bed temperatures for the textured PEI plate only. For another plate, "
-                                            "use the temperatures its maker gives")
+        out.update(state="other_plate", why="Deja Vu1 suggests a bed figure for the textured PEI plate only, from Snapmaker's "
+                                            "multi-colour guide. For this plate, use the range in the notes below or its maker's")
         return out
     ranges, unknown = [], []
     for head, info in sorted((state.get("toolheads") or {}).items()):

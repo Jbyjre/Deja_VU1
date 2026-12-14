@@ -229,6 +229,9 @@ input.sl-rename { min-height: 26px; }
 }
 
 /* ---- the dock's settings blocks ------------------------------------------------------------------------------------------------------ */
+.sl-itemp { margin: 8px 0 0; font: 500 12px/1.4 var(--font-sans); }
+.sl-itemp > summary { cursor: pointer; color: var(--text-dim); min-height: 24px; display: flex; align-items: center; gap: 6px; }
+.sl-itemp .sl-btn { margin-top: 6px; }
 .sl-hint { margin: 6px 0 0; font: 500 12px/1.4 var(--font-sans); color: var(--text-dim); overflow-wrap: anywhere; }
 .sl-hint.sl-warn { color: var(--warn-text); } .sl-hint.sl-bad { color: var(--bad-text); }
 .sl-hrow { display: grid; grid-template-columns: 14px minmax(0, 1fr) 26px 64px 28px; align-items: center; gap: 8px; min-height: 36px; padding: 2px 4px; margin: 0 -4px; border-radius: 10px; cursor: pointer; }

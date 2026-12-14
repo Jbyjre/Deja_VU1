@@ -8,7 +8,10 @@ a round at a time.
 This page says how it works, how a round of translation runs, and what to check in the result.
 Spanish is the first language installed (23 November 2026), German the second (9 December 2026), and
 French and Simplified Chinese the third and fourth (11 December 2026). An AI wrote each in one session
-and no native speaker has read any of them yet, so treat them as first drafts:
+and no native speaker has read any of them yet, so treat them as first drafts. Traditional Chinese, the fifth
+(14 December 2026), was converted from the Simplified Chinese with OpenCC's Taiwan phrase table (`s2twp`, from the
+`opencc-python-reimplemented` package, Apache 2.0, used on the developer's computer and not shipped), with three
+changes of our own: 質量 to 品質, 實時 to 即時 and Chinese quotation marks to 「」:
 [What was checked](#what-was-checked) says what is known.
 
 ## What an owner sees
@@ -27,7 +30,7 @@ language. Continue keeps English and remembers that choice, and the step does no
 browser that blocks saved settings is not offered the step, because the choice would be lost at the
 reload.
 
-`?lang=de` opens one visit in German and saves it (`?lang=fr` French, `?lang=zh-CN` Simplified Chinese). `?lang=pseudo` shows every catalogued text accented
+`?lang=de` opens one visit in German and saves it (`?lang=fr` French, `?lang=zh-CN` Simplified Chinese, `?lang=zh-TW` Traditional Chinese). `?lang=pseudo` shows every catalogued text accented
 and about a third longer. It saves nothing, and it is how text that is missing from the list and
 text that does not fit are found.
 

@@ -155,9 +155,17 @@ class FakeMoonraker:
                 "filament_exist": [True, True, False, True],
                 "filament_type": ["PLA", "PETG", "NONE", "PLA"],
                 "filament_vendor": ["Snapmaker", "Generic", "NONE", "NONE"],
+                "filament_sub_type": ["SnapSpeed", "Basic", "NONE", "NONE"],
+                "filament_official": [True, False, False, False],
                 "filament_color_rgba": ["F26A1BFF", "1C1C1EFF", "FFFFFFFF", "3B82F6FF"],
                 "extruder_map_table": list(range(4)) + [0] * 28,
             }
+            # The RFID reader's record per head, in the U1 firmware's documented field names (filament_detect.info).
+            self.status["filament_detect"] = {"info": [
+                {"VENDOR": "Snapmaker", "MAIN_TYPE": "PLA", "SUB_TYPE": "SnapSpeed", "RGB_1": 0xF26A1B, "ALPHA": 255,
+                 "HOTEND_MIN_TEMP": 190, "HOTEND_MAX_TEMP": 230, "BED_TEMP": 60, "WEIGHT": 1000, "DIAMETER": 175,
+                 "CARD_UID": [4, 161, 178, 195], "OFFICIAL": True},
+                {}, {}, {}]}
         if chamber:
             self.status[chamber] = {"temperature": 31.5}
         if not u1:

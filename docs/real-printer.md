@@ -154,6 +154,16 @@ simulation:
   and the file's layer height (the way Mainsail and Fluidd do), and marked
   as an estimate.
 
+### Spool tags and plates (14 December 2026)
+
+- **Spool tags.** When the printer lists `filament_detect`, Deja Vu1 reads what each head's spool tag says (maker, material, colour,
+  temperatures, diameter, weight, whether it is Snapmaker's tag) and the Filament card offers to add it to your spools. A head the
+  printer reports nothing for says so. This follows Snapmaker's published firmware source and a stand-in printer; a real RFID spool
+  has not been read yet.
+- **Plates.** The plate is set per printer (Temperatures, bed). The suggestion and Confirm Print quote Snapmaker's tables for the
+  textured and smooth PEI plates and the wiki's build plate guide (glue, the highest bed temperature), and Confirm Print warns when a
+  file was sliced for a different plate, because the printer takes its nozzle height from the file's plate.
+
 ## Other Klipper printers
 
 Deja Vu1 is made for the Snapmaker U1, but any printer that runs Klipper with

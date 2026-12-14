@@ -123,6 +123,9 @@ function onEvent(event) {
       else toast(`${event.printer_name}: print ${word}${event.file ? `: ${event.file}` : ''}`,
                  event.event === 'failed' ? 'bad' : 'info');
       // The roll a finished print was charged to, when there is something to check about it.
+      if (event.event === 'finished' && event.filament && event.filament.low) {
+        toast(`${event.printer_name}: ${event.filament.low}`, 'warn', 12000);
+      }
       if (event.event === 'finished' && event.filament && event.filament.reason) {
         toast(`${event.printer_name}: ${event.filament.reason}`, 'warn', 9000);
         if (typeof loadFilament === 'function') loadFilament();

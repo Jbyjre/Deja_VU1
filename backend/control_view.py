@@ -40,5 +40,6 @@ def view():
 
 
 def set_plate(plate):
-    control_safety.set_plate(plate)
-    return {"plate": control_safety.get_plate()}
+    printer_id = mock_moonraker.selected_printer_id()
+    control_safety.set_plate(plate, printer_id)
+    return {"plate": control_safety.get_plate(printer_id)}

@@ -176,5 +176,27 @@ class TestTextAudit(unittest.TestCase):
         self.assertEqual(done.returncode, 0, "The text audit found problems:\n" + out[-4000:])
 
 
+class TheOptionalCIJob(unittest.TestCase):
+    """The text audit as a GitHub Actions job that someone starts by hand: it must never run on a push or a pull request."""
+
+    def setUp(self):
+        with open(os.path.join(ROOT, ".github", "workflows", "text-audit.yml"), encoding="utf-8") as f:
+            self.text = f.read()
+        self.triggers = self.text.split("\npermissions:")[0].split("\non:")[1]
+
+    def test_it_runs_only_when_started_by_hand(self):
+        self.assertIn("workflow_dispatch:", self.triggers)
+        for other in ("push:", "pull_request", "schedule:", "workflow_run"):
+            self.assertNotIn(other, self.triggers)
+
+    def test_it_runs_the_audit_and_keeps_the_findings(self):
+        self.assertIn("node tools/text-audit.js", self.text)
+        self.assertIn("npx playwright install --with-deps chromium", self.text)
+        self.assertIn("actions/upload-artifact@v4", self.text)
+        self.assertIn("contents: read", self.text)
+        # Inputs reach the shell through the environment, never pasted into the script.
+        self.assertNotRegex(self.text.split("run: |")[-1], r"\$\{\{\s*inputs\.")
+
+
 if __name__ == "__main__":
     unittest.main()

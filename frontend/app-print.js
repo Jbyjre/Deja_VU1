@@ -389,12 +389,14 @@ function initWatchOnly() {
 
 /* A spool's weight in words, with how far to trust it: "Weight unknown" is
    never shown as 0 g, and an estimate carries a ≈. Used by workshop.js too. */
+let spoolLowLine = 100;
 function spoolWeight(s) {
   if (!s || s.grams_remaining == null) return '<span class="spool-grams is-unknown" title="Nobody has weighed this spool yet, so nothing treats it as empty or full">Weight unknown</span>';
   const g = Math.round(s.grams_remaining);
   const from = s.weight_from === 'spoolman' ? 'Spoolman\'s count' : 'an estimate';
-  if (s.weight_source === 'weighed') return `<span class="spool-grams ${g < 80 ? 'is-low' : ''}" title="Weighed on a scale">${g} g <small>weighed</small></span>`;
-  return `<span class="spool-grams ${g < 80 ? 'is-low' : ''}" title="From ${from}${s.used_since_weighed ? `, ${s.used_since_weighed} g printed since` : ''}">≈ ${g} g</span>`;
+  const low = spoolLowLine && g < spoolLowLine ? 'is-low' : '';
+  if (s.weight_source === 'weighed') return `<span class="spool-grams ${low}" title="Weighed on a scale">${g} g <small>weighed</small></span>`;
+  return `<span class="spool-grams ${low}" title="From ${from}${s.used_since_weighed ? `, ${s.used_since_weighed} g printed since` : ''}">≈ ${g} g</span>`;
 }
 
 async function loadFilament() {
@@ -409,11 +411,22 @@ async function loadFilament() {
   }
 
   const spools = data.spools || [];
+  if (typeof data.low_grams === 'number') spoolLowLine = data.low_grams;
+  const lowInput = $('spool-low-grams');
+  if (lowInput && document.activeElement !== lowInput) lowInput.value = String(spoolLowLine);
+  const lowNote = $('spool-low-note');
+  const low = data.low_spools || [];
+  if (lowNote) {
+    lowNote.hidden = !low.length;
+    lowNote.textContent = low.length === 1
+      ? `${spoolLabel(low[0])} is under your ${spoolLowLine} g line: about ${Math.round(low[0].grams_remaining)} g left.`
+      : (low.length ? `${low.length} spools are under your ${spoolLowLine} g line. The emptiest is ${spoolLabel(low[0])}, with about ${Math.round(low[0].grams_remaining)} g.` : '');
+  }
   if (data.spoolman && data.spoolman.url && !$('spoolman-url').value) $('spoolman-url').value = data.spoolman.url;
   host.innerHTML = spools.length ? spools.map(s => `
     <div class="spool-row">
       <span class="spool-swatch" style="background:${esc(s.color_hex || '#888')}"></span>
-      <span class="spool-name">${esc(s.color_name)} ${esc(s.material)}${s.spoolman_id ? ` <small class="spool-src" title="Imported from Spoolman (spool ${esc(s.spoolman_id)})">Spoolman</small>` : ''}</span>
+      <span class="spool-name">${s.brand ? `${esc(s.brand)} ` : ''}${esc(s.color_name)} ${esc(s.material)}${s.spoolman_id ? ` <small class="spool-src" title="Imported from Spoolman (spool ${esc(s.spoolman_id)})">Spoolman</small>` : ''}</span>
       ${spoolWeight(s)}
       <button class="btn small" type="button" data-weigh-spool="${esc(s.id)}" aria-expanded="false">Weigh</button>
       <button class="btn small" data-remove-spool="${esc(s.id)}">Remove</button>
@@ -452,6 +465,7 @@ async function loadFilament() {
   });
 
   loadCharges(spools);
+  loadSpoolTags(spools);
 
   const idle = data.idle_spools || [];
   if (idle.length) {
@@ -460,6 +474,70 @@ async function loadFilament() {
   } else {
     idleNote.hidden = true;
   }
+}
+
+function spoolLabel(s) {
+  return [s.brand, s.color_name, s.material].filter(Boolean).join(' ');
+}
+
+/* What each head's spool tag (or the printer's screen) says, matched to your spools (COLOUR.7). */
+function nearSpool(spools, tag, material) {
+  const type = (tag.type || material || '').toUpperCase();
+  const hex = (tag.colours || [])[0];
+  return spools.find(s => s.material.toUpperCase() === type && (!hex || (s.color_hex || '').toLowerCase() === hex.toLowerCase())) || null;
+}
+async function loadSpoolTags(spools) {
+  const host = $('spool-heads');
+  if (!host) return;
+  const state = await getJSON(api('/api/printer')).catch(() => null);
+  const heads = state && state.toolheads ? Object.entries(state.toolheads).filter(([, h]) => h && h.tag) : [];
+  host.hidden = !heads.length;
+  if (!heads.length) { paint(host, ''); return; }
+  const rows = heads.sort(([a], [b]) => a.localeCompare(b)).map(([th, h]) => {
+    const t = h.tag;
+    const name = [t.vendor, t.type, t.sub_type].filter(Boolean).join(' ') || h.filament_material || '';
+    const facts = [];
+    if (t.weight_g) facts.push(`${t.weight_g} g spool`);
+    if (t.nozzle_min_c && t.nozzle_max_c) facts.push(`nozzle ${t.nozzle_min_c} to ${t.nozzle_max_c} °C`);
+    if (t.bed_c) facts.push(`bed ${t.bed_c} °C`);
+    const where = t.from_tag ? 'From its tag' : (t.from_tag === false ? 'Set on the printer' : 'The printer says');
+    const hex = (t.colours || [])[0] || h.filament_color_hex;
+    const mine = nearSpool(spools, t, h.filament_material);
+    const action = mine
+      ? `<span class="spool-tag-match">${esc(`Matches your ${spoolLabel(mine)}`)}</span>`
+      : (t.type || h.filament_material) && hex ? `<button class="btn small" type="button" data-spool-from-tag="${esc(th)}">Add to my spools</button>` : '';
+    return `<div class="spool-row spool-tag-row" data-th="${esc(th)}">
+      <span class="spool-swatch" style="background:${esc(/^#[0-9a-f]{6}$/i.test(hex || '') ? hex : '#888')}"></span>
+      <span class="spool-name"><b>${esc(th)}</b> ${esc(name)} <small class="spool-src">${esc(where)}</small>${facts.length ? `<br><small>${esc(facts.join(', '))}</small>` : ''}</span>
+      ${action}
+    </div>`;
+  }).join('');
+  paint(host, `<p class="spool-tag-head">On the printer's heads${state.demo ? ' (demo data)' : ''}</p>${rows}`);
+  host.querySelectorAll('[data-spool-from-tag]').forEach(btn => btn.addEventListener('click', async () => {
+    const h = state.toolheads[btn.dataset.spoolFromTag];
+    const t = h.tag;
+    const hex = (t.colours || [])[0] || h.filament_color_hex;
+    const r = await postJSON(api('/api/filament/spools'), {
+      material: t.type || h.filament_material, color_name: t.sub_type ? `${t.sub_type} ${hex}` : hex, color_hex: hex,
+      brand: t.vendor || '', grams_remaining: t.weight_g || null, weight_source: t.weight_g ? 'estimated' : null
+    });
+    if (!r.ok) { toast(`Spool not added: ${r.body.error || `HTTP ${r.status}`}`, 'warn', 6000); return; }
+    toast(`Added ${spoolLabel(r.body)} from ${btn.dataset.spoolFromTag}'s tag`, 'ok');
+    loadFilament();
+  }));
+}
+
+function initSpoolLow() {
+  const form = $('spool-low-form');
+  if (!form) return;
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const grams = parseFloat($('spool-low-grams').value);
+    const r = await postJSON(api('/api/filament/low'), { grams: Number.isFinite(grams) ? grams : -1 });
+    if (!r.ok) { toast(`Not saved: ${r.body.error || `HTTP ${r.status}`}`, 'warn', 6000); return; }
+    toast(r.body.low_grams ? `You will be warned under ${r.body.low_grams} g` : 'The low-spool warning is off', 'ok');
+    loadFilament();
+  });
 }
 
 /* Finished prints and the roll each was charged to, with the one correction:

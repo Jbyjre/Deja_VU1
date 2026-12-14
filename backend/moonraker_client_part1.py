@@ -1022,7 +1022,9 @@ _BASE_OBJECTS = {
     "motion_report": ["live_position", "live_velocity", "live_extruder_velocity"],
     "heater_bed": ["temperature", "target"],
     "print_task_config": ["filament_exist", "filament_type", "filament_color_rgba", "filament_vendor",
-                          "extruder_map_table"],
+                          "filament_sub_type", "filament_official", "extruder_map_table"],
+    # The spool tag each head's RFID reader last read (the U1 firmware's documented RFID contract; spool_tags.py).
+    "filament_detect": ["info"],
     # in_excluded_region exists on the U1's fork only (a missing field is left out)
     "exclude_object": ["objects", "excluded_objects", "current_object", "in_excluded_region"],
 }

@@ -179,3 +179,5 @@ its behaviour, never paste it.
 against a "real" printer, run it mid-print walking `virtual_sdcard.file_position` and
 `motion_report.live_position` through a real G-code file, add it in Printers and read
 `#twin-sync-text` in Chromium. `DEJAVU_MOONRAKER_LOG=1` prints every exchange. The stand-in's `BED_MESH_CALIBRATE` (when a test gives it a `bed_mesh` object through `prepare_fake()`) makes a 5 by 5 mesh with `mesh_runs` counting probes.
+
+- **Spool tags (COLOUR.7, 14 December 2026):** `_BASE_OBJECTS` asks `print_task_config` for `filament_sub_type` and `filament_official` too, and subscribes `filament_detect` (`info`) only when the printer lists that object. `moonraker_client_part2._toolheads` adds `tag` (`spool_tags.for_heads`) to each head. `tests/fake_moonraker.py` carries a `filament_detect` record for T0. Not run on a real U1.
