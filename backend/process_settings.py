@@ -126,6 +126,9 @@ _RAW = [
     ("prime_tower_brim_width", "Prime tower brim width", "float", "Multi-material", "Prime tower", dict(min=0, max=20, unit="mm")),
     ("prime_tower_brim_chamfer", "Brim chamfer", "bool", "Multi-material", "Prime tower", dict(tip="Shrinks the tower's brim a little each layer.")),
     ("prime_tower_brim_chamfer_max_width", "Max chamfer width", "float", "Multi-material", "Prime tower", dict(min=0, max=20, unit="mm")),
+    ("wipe_tower_x", "Tower X", "float", "Multi-material", "Prime tower", dict(min=0, max=270, unit="mm", tip="The tower's left edge on the plate. The engine's own default is 15 mm.")),
+    ("wipe_tower_y", "Tower Y", "float", "Multi-material", "Prime tower", dict(min=0, max=270, unit="mm", tip="The tower's front edge on the plate. The engine's own default is 220 mm.")),
+    ("wipe_tower_filament", "Tower filament", "int", "Multi-material", "Prime tower", dict(min=0, max=4, tip="Which head prints the tower's walls, from 1 for T0. 0 lets the engine choose.")),
     ("wipe_tower_max_purge_speed", "Tower max speed", "float", "Multi-material", "Prime tower", dict(min=10, max=300, unit="mm/s", tip="The fastest the tower prints, not counting ramming.")),
     ("wipe_tower_no_sparse_layers", "Skip the tower on layers without a change", "bool", "Multi-material", "Prime tower", dict(tip="The engine marks this beta.")),
     ("wipe_tower_wall_type", "Tower wall", "enum", "Multi-material", "Strong tower", dict(choices=["rectangle", "cone", "rib"], simple=True,
@@ -137,6 +140,7 @@ _RAW = [
     ("prime_tower_enable_framework", "Internal ribs", "bool", "Multi-material", "Strong tower", dict(tip="Ribs inside the tower make it stiffer.")),
     ("wipe_tower_extra_spacing", "Purge line spacing", "percent", "Multi-material", "Purging", dict(min=100, max=300, unit="%")),
     ("wipe_tower_extra_flow", "Extra flow for purging", "percent", "Multi-material", "Purging", dict(min=100, max=300, unit="%")),
+    ("interlocking_beam", "Beam interlocking", "bool", "Multi-material", "Where materials meet", dict(tip="Interlocking beams where two materials meet inside one part. Snapmaker advises it for pairs that bond weakly.")),
     ("ooze_prevention", "Ooze prevention", "bool", "Multi-material", "Purging", dict(tip="Drops idle heads' temperature while another head prints.")),
     # ---- Others ----------------------------------------------------------
     ("skirt_loops", "Skirt loops", "int", "Others", "Skirt", dict(min=0, max=20)),

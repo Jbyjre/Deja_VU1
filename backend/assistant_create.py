@@ -13,6 +13,7 @@ no further than Confirm Print, where only the owner's tap starts a print.
 
 import file_library
 import part_versions
+import plugins
 import process_settings
 from ai_assistant_part1 import Refused, _lib_name
 
@@ -160,3 +161,23 @@ def slicer_plan(steps, why=""):
             raise ValueError(f"Step {i}: {error}") from None
     return {"proposal": "slicer", "steps": rows, "why": " ".join(str(why or "").split())[:600],
             "note": "A plan with a button is on screen. Nothing happens on the plate until the owner presses it."}
+
+
+def plugin_draft(plugin, why=""):
+    """
+    A plugin of Confirm Print checks drafted from the owner's words (AI.4, PLUGINS.1), checked by the same rules as a plugin.json
+    from a folder, and handed back as a card. Nothing is installed here: the owner's press installs it, and a new plugin starts off.
+    A drafted plugin holds checks only: a pane runs a script and an action sends G-code, so those are written by a person.
+    """
+    if not isinstance(plugin, dict):
+        raise ValueError("plugin must be one object: id, name, version, description and checks")
+    if plugin.get("pane") or plugin.get("actions"):
+        raise Refused("A drafted plugin holds checks only. A pane or an action (G-code) is written by hand in the plugin's folder")
+    draft = dict(plugin, permissions=[])
+    clean = plugins.validate(draft)
+    if not clean["checks"]:
+        raise ValueError("Give the plugin at least one check: when (material, plate type, hours, grams, cost or heads) and the words to say")
+    if any(row["id"] == clean["id"] and row.get("builtin") for row in plugins.listing().get("plugins", [])):
+        raise ValueError("That id belongs to a built-in plugin. Choose another id")
+    return {"proposal": "plugin", "plugin": clean, "why": " ".join(str(why or "").split())[:600],
+            "note": "A draft plugin with an Add button is on screen. Nothing is installed until the owner presses it, and it starts off."}

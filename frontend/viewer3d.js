@@ -331,8 +331,11 @@ const DV3D = (() => {
     // the settings a plate was saved or sliced with (DejaVu/settings.json, a saved set's shape); the Slicer checks every value before it uses one
     let keptSettings=null;
     if(plateSource){try{const b=await zip.read('DejaVu/settings.json',262144);if(b){const v=JSON.parse(new TextDecoder().decode(b));if(v&&typeof v==='object'&&!Array.isArray(v))keptSettings=v;}}catch(_){keptSettings=null;}}
+    // a plate's colour changes by height and blends (DejaVu/colours.json, slicer_colours.py); the Slicer checks each row again
+    let colourPlan=null;
+    if(plateSource){try{const b=await zip.read('DejaVu/colours.json',65536);if(b){const v=JSON.parse(new TextDecoder().decode(b));if(v&&v.version===1)colourPlan=v;}}catch(_){colourPlan=null;}}
     return finishMesh(all, { colours:colors,objects: items.length, application: meta.Application || '', title: meta.Title || '',warnings:[...warnings],plateSource,
-      items:itemRanges,plates,paint:paintStates,supports:supportStates,finePaint,generated,settings:keptSettings });
+      items:itemRanges,plates,paint:paintStates,supports:supportStates,finePaint,generated,settings:keptSettings,colourPlan });
   }
 
   function finishMesh(pos, info) {
