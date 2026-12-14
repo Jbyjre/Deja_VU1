@@ -508,7 +508,7 @@ def _profile(profile_id, settings):
     return prof
 
 
-def command_for(slicer, profile, model_path, outdir, keep_placement=False, datadir=None):
+def command_for(slicer, profile, model_path, outdir, keep_placement=False, datadir=None, custom_gcodes=None):
     """
     The exact command line - kept in one place so it's shown and tested as run. `keep_placement` is for a plate the person
     arranged in Deja Vu1: without --arrange 0 the engine moves the objects again (Snapmaker Orca's CLI arranges unless told
@@ -520,6 +520,9 @@ def command_for(slicer, profile, model_path, outdir, keep_placement=False, datad
         cmd += ["--arrange", "0", "--orient", "0"]
     if datadir:
         cmd += ["--datadir", datadir]
+    if custom_gcodes:
+        # COLOUR.3: the plate's changes by height (slicer_colours.custom_gcodes), the engine's own --load-custom-gcodes file.
+        cmd += ["--load-custom-gcodes", custom_gcodes]
     return cmd + ["--load-settings", f"{profile['machine']};{profile['process']}",
                   "--load-filaments", ";".join(profile["filaments"]),
                   "--outputdir", outdir, model_path]

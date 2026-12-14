@@ -176,11 +176,15 @@
     /* the heads the plate prints with: each object's own head and every head painted on it */
     heads() {
       const used = new Set();
+      const plan = (this.colourPlans || [])[this.current];
       for (const o of this.onPlate()) {
         if (o.hidden) continue;
         used.add(o.tool);
+        const blend = plan && Number.isInteger(o.blend) ? plan.blends[o.blend] : null;   // a blend prints with both of its heads
+        if (blend) { used.add(blend.a - 1); used.add(blend.b - 1); }
         if (o.paint) for (let t = 0; t < o.paint.length; t++) if (o.paint[t]) used.add(o.paint[t] - 1);
       }
+      if (plan && used.size) for (const c of plan.changes) if (c.kind === 'head') used.add(c.head - 1);   // a head change by height prints with that head too
       return [...used].filter(h => h >= 0 && h < 4).sort();
     }
     needsTower() { return this.heads().length > 1; }
@@ -228,7 +232,7 @@
         keepColour: row.keepColour !== false, colour: /^#[0-9a-f]{6}$/i.test(row.colour || '') ? row.colour.toLowerCase() : null,
         hidden: false, aside: false, plate: this.current, _b: null, _o: null,
         edited: !!row.edited, srcKey: row.srcKey || null, item: Number.isInteger(row.item) && row.item >= 0 ? row.item : null,
-        paint: row.paint || null, supports: row.supports || null };
+        paint: row.paint || null, supports: row.supports || null, blend: Number.isInteger(row.blend) && row.blend >= 0 ? row.blend : null };
       this.objects.push(o);
       if (!row.transform) {
         this.centre(o);
@@ -463,7 +467,7 @@
     }
     setTool(ids, tool) {
       this.checkpoint();
-      for (const id of ids) { const o = this.get(id); if (o) o.tool = tool; }
+      for (const id of ids) { const o = this.get(id); if (o) { o.tool = tool; o.blend = null; } }
       this.changed('tool', ids);
     }
     /* several objects to several heads in one step (one Undo): pairs of [id, head] */
@@ -471,7 +475,7 @@
       const valid = pairs.filter(([id, tool]) => this.get(id) && Number.isInteger(tool) && tool >= 0 && tool <= 3);
       if (!valid.length) return;
       this.checkpoint();
-      for (const [id, tool] of valid) this.get(id).tool = tool;
+      for (const [id, tool] of valid) { const o = this.get(id); o.tool = tool; o.blend = null; }
       this.changed('tool', valid.map(([id]) => id));
     }
     /* the colour an object should be (#rrggbb), or '' / null to clear it */
@@ -665,6 +669,7 @@
       return this.onPlate(plate).filter(o => !(opts.visibleOnly && o.hidden)).map(o => {
         const row = { name: o.edited ? (o.sourceName || '') : (o.sourceName || o.file), label: o.name, transform: o.transform, tool: o.tool, settings: o.settings };
         if (!o.edited && Number.isInteger(o.item)) row.item = o.item;
+        if (Number.isInteger(o.blend)) row.blend = o.blend;
         return row;
       });
     }

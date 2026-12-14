@@ -17,6 +17,7 @@ import file_library
 import mesh_tools
 import safe_zip
 import slicer_profiles
+import slicer_colours
 import tool_setup
 
 CORE = mesh_tools.CORE_NS
@@ -386,6 +387,10 @@ def build(body):
         raise ValueError("Each plate object needs its own settings")
     count, plate_of, plate_names = _plates(body, rows)
     kept_settings = _settings_of(body)
+    setup = tool_setup.get()['heads']
+    palette = [next((h['color_hex'] for h in setup if h['toolhead'] == 'T' + str(i)), '#808080') for i in range(4)]
+    materials = [next((h['material'] for h in setup if h['toolhead'] == 'T' + str(i)), '') for i in range(4)]
+    colours = _colours_of(body, rows, materials)
     output = io.BytesIO()
     objects = []
     settings = []
@@ -395,8 +400,6 @@ def build(body):
     generation = None
     sources = {}                # name -> {'index', 'root', 'flat', 'main'}
     state_rows = []
-    setup = tool_setup.get()['heads']
-    palette = [next((h['color_hex'] for h in setup if h['toolhead'] == 'T' + str(i)), '#808080') for i in range(4)]
     with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as target:
         for index, row in enumerate(rows):
             name = file_library.clean_name(row.get('name'))
@@ -412,6 +415,10 @@ def build(body):
             tool = row.get('tool', 0)
             if not isinstance(tool, int) or tool not in range(4):
                 raise ValueError("Assign objects to physical tools T0 to T3")
+            blend = row.get('blend')
+            if blend is not None and (not colours or not isinstance(blend, int) or isinstance(blend, bool)
+                                      or not 0 <= blend < len(colours['blends'])):
+                raise ValueError("An object names a blend the plate does not hold")
             pick = row.get('item')
             if pick is not None and (not isinstance(pick, int) or isinstance(pick, bool) or pick < 0):
                 raise ValueError("The object names a part of its file that does not exist")
@@ -506,17 +513,18 @@ def build(body):
             if not comps:
                 raise ValueError("The source project has no printable build items")
             label = _label(row, name)
+            extruder = tool + 1 if blend is None else slicer_colours.blend_filament(blend)
             objects.append(
                 f'<object id="{oid}" type="model" name={quoteattr(label)}><components>'
                 + ''.join(comps)
                 + '</components></object>'
             )
             settings.append(
-                f'<object id="{oid}"><metadata key="name" value={quoteattr(label)}/><metadata key="extruder" value="{tool + 1}"/>'
+                f'<object id="{oid}"><metadata key="name" value={quoteattr(label)}/><metadata key="extruder" value="{extruder}"/>'
                 + ''.join(f'<metadata key={quoteattr(k)} value={quoteattr(v)}/>' for k, v in options.items())
                 + '</object>'
             )
-            kept = {k: v for k, v in row.items() if k in ('name', 'label', 'transform', 'tool', 'settings', 'colour')}
+            kept = {k: v for k, v in row.items() if k in ('name', 'label', 'transform', 'tool', 'settings', 'colour', 'blend')}
             kept.update({'src': source['index'], 'plate': plate_of[index]})
             if pick is not None:
                 kept['item'] = pick
@@ -568,20 +576,22 @@ def build(body):
                 + '</plate>'
             )
         target.writestr('Metadata/model_settings.config', '<config>' + ''.join(settings) + ''.join(plates_xml) + '</config>')
-        target.writestr(
-            'Metadata/project_settings.config',
-            json.dumps(
-                {
-                    'filament_colour': palette,
-                    'filament_type': [
-                        next((h['material'] for h in setup if h['toolhead'] == 'T' + str(i)), '') for i in range(4)
-                    ],
-                    'printer_model': 'Snapmaker U1',
-                    'printer_settings_id': 'Snapmaker U1 (0.4 nozzle)',
-                    'printable_area': ['0.5x1', '270.5x1', '270.5x271', '0.5x271'],
-                }
-            ),
-        )
+        project = {
+            'filament_colour': palette,
+            'filament_type': materials,
+            'printer_model': 'Snapmaker U1',
+            'printer_settings_id': 'Snapmaker U1 (0.4 nozzle)',
+            'printable_area': ['0.5x1', '270.5x1', '270.5x271', '0.5x271'],
+        }
+        if colours and colours['blends']:
+            project['mixed_filament_definitions'] = slicer_colours.mixed_definitions(colours)
+        target.writestr('Metadata/project_settings.config', json.dumps(project))
+        if colours:
+            # COLOUR.3 and COLOUR.4: the engine's own part for changes by height, so its window shows them too, and the plan itself.
+            xml = slicer_colours.layer_xml(colours, colours['heads'], palette)
+            if xml:
+                target.writestr(slicer_colours.LAYER_PART, xml)
+            target.writestr(slicer_colours.PLAN_PART, json.dumps(colours))
         target.writestr(
             'DejaVu/plate.json',
             json.dumps(
@@ -601,6 +611,26 @@ def build(body):
     if len(result) > file_library.MAX_BYTES:
         raise ValueError("The saved plate would exceed the library's 64 MB file limit")
     return result
+
+
+def _colours_of(body, rows, materials):
+    """The plate's colour changes by height and blends (slicer_colours.clean), with the heads its objects print with on their own."""
+    raw = body.get('colours')
+    if raw is None:
+        if any(isinstance(row, dict) and row.get('blend') is not None for row in rows):
+            raise ValueError("An object names a blend the plate does not hold")
+        return None
+    heads = sorted({row.get('tool', 0) + 1 for row in rows
+                    if isinstance(row.get('tool', 0), int) and row.get('tool', 0) in range(4) and row.get('blend') is None})
+    plan = slicer_colours.clean(raw, heads, materials)
+    if plan is None:
+        return None
+    for row in rows:
+        blend = row.get('blend')
+        if isinstance(blend, int) and not isinstance(blend, bool) and 0 <= blend < len(plan['blends']):
+            heads = sorted(set(heads) | {plan['blends'][blend]['a'], plan['blends'][blend]['b']})
+    plan['heads'] = heads
+    return plan
 
 
 SETTINGS_KEYS = ('format', 'version', 'process', 'overrides', 'speed', 'filaments', 'tune')
