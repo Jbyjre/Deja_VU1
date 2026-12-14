@@ -559,3 +559,39 @@ button.sl-obj:focus-visible { outline: 2px solid var(--accent); outline-offset: 
 .sl-pt-tab > span { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; }
 .sl-pt-name { width: 14ch; min-height: 30px; padding: 0 10px; border: 0; border-radius: 10px; font: 620 12.5px var(--font-sans); color: var(--text);
   background: var(--well, color-mix(in oklch, var(--text) 8%, transparent)); box-shadow: inset 0 0 0 1.5px var(--accent); }
+
+/* Colours by height, blends and the prime tower (slicer-colours.js): the calibration card's frame, a row per change or blend. */
+.sl-mix { width: min(480px, calc(100% - var(--sl-dock) - 40px)); max-height: min(calc(100% - 24px), calc(100dvh - 170px)); }
+.sl-mix h3 { margin: 4px 0 0; font: 650 12px var(--font-sans); letter-spacing: .02em; color: var(--text-dim); }
+.sl-mix-unit { display: flex; gap: 4px; }
+.sl-mix-unit .sl-btn.on { color: var(--accent-text); background: color-mix(in oklch, var(--accent) 16%, transparent); }
+.sl-mix-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.sl-mix-list:empty { display: none; }
+.sl-mix-row { display: grid; grid-template-columns: 70px minmax(0, 1.6fr) minmax(0, .9fr) 28px; grid-template-areas: "z kind extra x" "other other other other"; align-items: center; gap: 4px 6px; padding: 4px; border-radius: 10px; border: 1px solid var(--g-line); }
+.sl-mix-row .sl-mix-z { grid-area: z; }
+.sl-mix-row .sl-mix-z input { width: 100%; font: 600 12px var(--font-mono); font-variant-numeric: tabular-nums; }
+.sl-mix-row > select[data-mix-kind] { grid-area: kind; min-width: 0; }
+.sl-mix-row > input[data-mix-note], .sl-mix-row > .sl-mix-sw { grid-area: extra; min-width: 0; }
+.sl-mix-row > .sl-ix { grid-area: x; width: 28px; height: 28px; }
+.sl-mix-other { grid-area: other; font: 500 11px var(--font-mono); color: var(--text-faint); }
+.sl-mix-sw { display: block; height: 22px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--g-line); }
+.sl-mix-blend { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 28px; grid-template-areas: "n n n x" "a b ratio ratio" "look look use use" "users users users users"; }
+.sl-mix-blend .sl-mix-n { grid-area: n; font: 650 11.5px var(--font-mono); color: var(--text-dim); }
+.sl-mix-blend > [data-mix-a] { grid-area: a; min-width: 0; }
+.sl-mix-blend > [data-mix-b] { grid-area: b; min-width: 0; }
+.sl-mix-blend > [data-mix-ratio] { grid-area: ratio; min-width: 0; }
+.sl-mix-blend > [data-mix-use] { grid-area: use; }
+.sl-mix-blend > .sl-ix { grid-area: x; justify-self: end; }
+.sl-mix-look { grid-area: look; display: flex; align-items: center; gap: 0; min-width: 0; }
+.sl-mix-look i { width: 22px; height: 22px; box-shadow: inset 0 0 0 1px var(--g-line); }
+.sl-mix-look i:first-child { border-radius: 6px 0 0 6px; }
+.sl-mix-look i:nth-child(2) { width: 34px; }
+.sl-mix-look i:nth-child(3) { border-radius: 0 6px 6px 0; }
+.sl-mix-look code { margin-left: 8px; font: 500 11px var(--font-mono); color: var(--text-faint); }
+.sl-mix-users { grid-area: users; font: 500 11px var(--font-sans); color: var(--text-faint); }
+#sl-mix-check:empty { display: none; }
+@media (max-width: 720px) {
+  .sl-mix { width: auto; }
+  .sl-mix-row { grid-template-columns: 68px minmax(0, 1fr) 28px; grid-template-areas: "z kind x" "extra extra extra" "other other other"; }
+  .sl-mix-blend { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 28px; grid-template-areas: "n n x" "a b b" "ratio ratio ratio" "look use use" "users users users"; }
+}

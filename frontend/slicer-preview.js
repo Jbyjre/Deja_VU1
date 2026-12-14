@@ -40,7 +40,8 @@
     let planRows = m.rows(plate, { visibleOnly: true });               // a hidden object is not printed, even when a shown one is the same file
     if (SL.order) planRows = SL.order.arrange(m.onPlate(plate).filter(o => !o.hidden), planRows);   // printing one at a time: the file lists the objects in the order set
     if (planRows.some(row => !row.name)) throw new Error('A cut, split or painted model could not be saved as a file, so the plate was not sliced.');
-    const r = await postJSON('/api/files/plate', { objects: planRows, settings: projectSettings() });
+    const colours = SL.mix ? SL.mix.forSave(plate) : null;          // changes by height and blends (slicer-colours.js)
+    const r = await postJSON('/api/files/plate', colours ? { objects: planRows, settings: projectSettings(), colours } : { objects: planRows, settings: projectSettings() });
     if (!r.ok) throw new Error(r.body.error || 'The plate could not be saved');
     return r.body.name;
   }
@@ -61,7 +62,8 @@
     for (let plate = 0; plate < m.plates; plate++) {
       let rows = m.rows(plate, { visibleOnly: true });
       if (SL.order) rows = SL.order.arrange(m.onPlate(plate).filter(o => !o.hidden), rows);
-      for (const row of rows) objects.push({ ...row, plate });
+      // A project of several plates keeps one head per object: changes by height and blends travel with a plate saved on its own (slicing).
+      for (const row of rows) { const kept = { ...row, plate }; delete kept.blend; objects.push(kept); }
     }
     if (objects.some(row => !row.name)) throw new Error('A cut, split or painted model could not be saved as a file, so the project was not saved.');
     const r = await postJSON('/api/files/plate', { objects, plates: { count: m.plates, names: m.names.slice(0, m.plates) }, settings: projectSettings() });
@@ -82,6 +84,8 @@
     if (sl.state === 'saving' || sl.state === 'slicing') return;
     const m = state.model;
     if (!m.canSlice()) return say('Fix what the plate shows in red first.', 'warn');
+    const mixWhy = SL.mix ? SL.mix.blocking() : '';                // a colour plan the engine cannot follow (slicer-colours.js)
+    if (mixWhy) return say(mixWhy, 'warn');
     let calibration = null;
     try { calibration = SL.calibrate ? SL.calibrate.forSlice() : null; } catch (e) { return say(e.message, 'warn'); }   // a test is on: the plate must hold only its tower
     sl.state = 'saving'; sl.error = null; sl.cause = null; sl.result = null; sl.stale = false; sl.step = 'Saving the plate'; sl.stage = 0;
@@ -122,6 +126,7 @@
     sl.state = 'done'; sl.result = file ? { name: file.name, layers: file.layers, hours: file.estimated_hours, grams: file.filament_grams, preflight: file.preflight, report: job.report } : null;
     sl.stale = state.model.version !== sl.plateVersion;
     renderGo();
+    if (SL.mix && job.report) SL.mix.afterSlice(job.report);
     if (sl.result && SL.path) { await SL.path.load(sl.result.name); }
     if (window.Sections) Sections.choose('slicer', 'preview');
   }
@@ -157,8 +162,9 @@
         : `<button type="button" class="sl-btn" id="sl-back">${ic('back')}Prepare</button>`;
     } else {
       // A model bigger than the U1, or hanging over the plate's edge, cannot be sliced: the button says so instead of doing nothing (22 November 2026).
-      const blocked = count > 0 && !m.canSlice();
-      const why = blocked ? ((m.problems({ overhangs: false }).find(p => p.level === 'error') || {}).text || 'A model is outside the printable area.') : '';
+      const mixWhy = count > 0 && m.canSlice() && SL.mix ? SL.mix.blocking() : '';   // a colour plan the engine cannot follow
+      const blocked = count > 0 && (!m.canSlice() || !!mixWhy);
+      const why = mixWhy || (blocked ? ((m.problems({ overhangs: false }).find(p => p.level === 'error') || {}).text || 'A model is outside the printable area.') : '');
       info = blocked ? `<span class="sl-go-info"><b class="sl-bad">Can't slice yet</b><span id="sl-go-why">${esc(why)}</span></span>`
         : count ? `<span class="sl-go-info"><b>${count} object${count > 1 ? 's' : ''}</b><span>${sl.state === 'done' && !sl.stale && sl.result ? 'Sliced: ' + esc(timeWords(sl.result.hours)) : 'Plate ' + (m.current + 1) + (haveEngine ? '' : ' · no engine yet')}</span></span>` : '';
       buttons = count && !blocked ? `<button type="button" class="sl-btn sl-quiet" id="sl-saveproj" aria-label="Save the project" data-tip="Save the project as a 3MF, every plate in it · Ctrl S">${ic('download')}</button>` : '';

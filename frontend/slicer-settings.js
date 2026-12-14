@@ -475,7 +475,8 @@
     const o = effective(), m = state.model, mine = m.onPlate().filter(x => !x.hidden);
     const w = parseFloat(o.prime_tower_width ?? baseOpt('prime_tower_width')) || 30;
     const top = mine.reduce((hh, x) => Math.max(hh, SlicerModel.boundsOf(x).max[2]), 0);
-    return { w, h: top + 2, wall: String(o.wipe_tower_wall_type ?? baseOpt('wipe_tower_wall_type') ?? 'rectangle'), frame: isOn(o.prime_tower_enable_framework ?? baseOpt('prime_tower_enable_framework')),
+    const at = (key, d) => { const n = parseFloat(o[key] ?? baseOpt(key)); return Number.isFinite(n) ? Math.min(270 - w, Math.max(0, n)) : d; };
+    return { w, h: top + 2, x: at('wipe_tower_x', TOWER_DEFAULT.x), y: at('wipe_tower_y', TOWER_DEFAULT.y), wall: String(o.wipe_tower_wall_type ?? baseOpt('wipe_tower_wall_type') ?? 'rectangle'), frame: isOn(o.prime_tower_enable_framework ?? baseOpt('prime_tower_enable_framework')),
       on: isOn(o.enable_prime_tower ?? baseOpt('enable_prime_tower') ?? true), top };
   };
 
@@ -485,8 +486,8 @@
     if (!v) return;
     const spec = towerSpec(), need = m.needsTower() && spec.on;
     if (!need || !(spec.top > 0)) { v.removeItem(TOWER_ID); m.tower = null; return; }
-    m.tower = { x: TOWER_DEFAULT.x + spec.w / 2, y: TOWER_DEFAULT.y + spec.w / 2, w: spec.w, d: spec.w };
-    const t = [spec.w, 0, 0, 0, spec.w, 0, 0, 0, spec.h, TOWER_DEFAULT.x, TOWER_DEFAULT.y, 0];
+    m.tower = { x: spec.x + spec.w / 2, y: spec.y + spec.w / 2, w: spec.w, d: spec.w };
+    const t = [spec.w, 0, 0, 0, spec.w, 0, 0, 0, spec.h, spec.x, spec.y, 0];
     if (!v.items.has(TOWER_ID)) v.addItem({ id: TOWER_ID, mesh: BOX, transform: t, color: [0.62, 0.6, 0.72], ghost: true, fixedSize: true });
     else v.setItemTransform(TOWER_ID, t);
   };

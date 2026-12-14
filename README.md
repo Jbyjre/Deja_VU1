@@ -67,7 +67,7 @@ Send to phone shows a QR code that lasts ten minutes and gives your phone one fi
 A screen laid out like Snapmaker Orca, on the U1's own plate. Put STL, 3MF and OBJ models on it; drag, turn, scale, lay
 on a face, arrange and orient them; give each a head T0 to T3 or paint colours and supports onto it; cut a model with a
 plane you can drag in the view, with pins on one part and sockets in the other so the parts line up when you glue them;
-spread a project over several named plates. Change any of 118 print settings with a plain-words note beside each, see
+spread a project over several named plates. Change any of 122 print settings with a plain-words note beside each, see
 problems (over the edge, a missing prime tower, overhangs) with a fix for each, slice, then check every layer in a
 Preview coloured by line type, head, speed or object, with each object's filament and cost and a view from underneath
 that shows the first layer on the bed. Deja Vu1 can install Snapmaker Orca for you, kept apart from any copy you

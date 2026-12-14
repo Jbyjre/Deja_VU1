@@ -115,7 +115,7 @@ on the plate it stood on.
   height for each; the print preset with its
   layer height, infill, walls, supports and prime tower dials and a speed slider
   from 50 to 120 % of the preset; and **All settings**, a sheet of every print
-  setting the app offers (118) in Orca's groups (Quality, Strength, Speed,
+  setting the app offers (122) in Orca's groups (Quality, Strength, Speed,
   Support, Multi-material, Others) with Simple and Advanced, a search, the
   preset's own value in each box, changed values marked and a plain-words note
   beside each. A blank box uses the preset. The dock keeps no profile of its own:

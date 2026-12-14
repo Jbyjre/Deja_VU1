@@ -28,6 +28,7 @@
       { id: 'overhang', icon: 'overhang', label: 'Show overhangs', key: '', toggle: true, run: () => toggleOverhang(), needs: 'objects' }] },
     { group: 'Tune', items: [
       { id: 'order', icon: 'order', label: 'Print order', key: '', run: () => SL.order && SL.order.open() },
+      { id: 'mix', icon: 'layers', label: 'Colours by height and blends', key: '', run: () => SL.mix && SL.mix.open() },
       { id: 'calibrate', icon: 'tower', label: 'Calibration prints', key: '', run: () => SL.calibrate && SL.calibrate.open() }] },
     { group: 'History', items: [
       { id: 'undo', icon: 'undo', label: 'Undo', key: 'Ctrl Z', run: () => P().undo() },
@@ -759,10 +760,11 @@
         if (Number.isInteger(r.item)) { const one = itemMesh(got.mesh, r.item); if (!one) { skipped++; continue; } shape = one.mesh; item = r.item; }
         m.current = start + plate;
         const o = m.add({ name: String(r.label || r.name), mesh: shape, transform: r.transform, tool: r.tool, settings: r.settings || {}, local: new File([got.bytes], r.name),
-          colour: r.colour, item, paint: shape.paint || null, supports: shape.supports || null }, { checkpoint: false });
+          colour: r.colour, item, paint: shape.paint || null, supports: shape.supports || null, blend: r.blend }, { checkpoint: false });
         o.file = r.name;
       }
       m.current = start; m.selected = new Set();
+      if (mesh.colourPlan && SL.mix && !(mesh.plates && mesh.plates.count > 1)) SL.mix.restore(start, mesh.colourPlan);   // changes by height and blends
       m.changed('plates');
       if (mesh.settings && SL.sets) offerSettings(name, mesh.settings);
       if (skipped) say(skipped === 1 ? 'One object from this project could not be put back.' : I18n.t('{n} objects from this project could not be put back.', { n: skipped }), 'warn');

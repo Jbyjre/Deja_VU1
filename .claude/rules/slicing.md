@@ -100,7 +100,7 @@ Preview parts, `frontend/slicer*.js`; "The Slicer" below). The first Files › S
 ## The Slicer (frontend)
 
 - Load order (`index.html`): `u1-plate.js` (before `viewer3d.js`), then `slicer-cut.js` (pure geometry), `slicer-sequence.js` (pure geometry for printing one object at a time), `slicer-model.js`, `slicer-paintcore.js` (painting maths, no screen), `slicer-scene.js`, `slicer-ui.js`, `slicer-prepare.js`,
-  `slicer-cutui.js`, `slicer-paint.js` (the painting tools), `slicer-keys.js`, `slicer-settings.js`, `slicer-filament.js`, `slicer-sets.js`, `slicer-calibrate.js`, `slicer-help.js`, `slicer-sheet.js`, `slicer-estimates.js`, `slicer-path.js`, `slicer-preview.js`, `slicer-order.js` (after the preview: it wraps `SL.onPlateChanged`), `slicer.js` (boots, `window.Slicer.open/openLocal`);
+  `slicer-cutui.js`, `slicer-paint.js` (the painting tools), `slicer-keys.js`, `slicer-settings.js`, `slicer-filament.js`, `slicer-sets.js`, `slicer-calibrate.js`, `slicer-help.js`, `slicer-sheet.js`, `slicer-estimates.js`, `slicer-path.js`, `slicer-preview.js`, `slicer-order.js` (after the preview: it wraps `SL.onPlateChanged`), `slicer-colours.js` (colours by height, blends and the prime tower), `slicer.js` (boots, `window.Slicer.open/openLocal`);
   `slicer-gcode-worker.js` is the Preview's Web Worker. Styles are all in `slicer.css` (11 px floor; the page's generic `.tab-sub > *` rule gives
   every direct child a 16 px side margin and its own `max-width`, so set widths outright).
 - `PlateModel` (slicer-model.js) owns the objects and the 12-number transform (3 rows of turn and scale, then the move; row-vector convention, shared with
@@ -214,7 +214,7 @@ Preview parts, `frontend/slicer*.js`; "The Slicer" below). The first Files › S
 - `slicing_contract.py`: capable engines get distinct per-head heights. Check the exported schema
   and the executable identity, not version names. Only exact grids are accepted. Startup extrusion
   beyond 270 mm is refused.
-- `process_settings.py`: the 118 Orca process settings (names and choices from Orca's
+- `process_settings.py`: the 122 Orca process settings (names and choices from Orca's
   `PrintConfig.cpp`), served by `GET /api/slicer/schema`.
 - `layer_planner.py` and `farm.js` `planLayers()` must stay identical (`tests/test_layer_planner.py`).
 

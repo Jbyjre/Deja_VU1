@@ -60,6 +60,7 @@ from datetime import datetime
 
 import calibration
 import colour_split
+import slicer_colours
 import engine_installer
 import engine_support
 import file_library
@@ -526,6 +527,8 @@ def slice_model(name, profile_id=None, on_step=None, trace=None, calibration_spe
     input_notes=[]
     # COLOUR.6: a copy made for hand swaps carries its plan; read it from the library copy before the engine's input is made.
     swap_plan = colour_split.stored_plan(data) if kind == '3mf' else None
+    # COLOUR.3, COLOUR.4: changes by height and blends saved with a Slicer plate go to the engine beside the model.
+    colour_plan = slicer_colours.read(data) if kind == '3mf' else None
     if kind == '3mf':
         data, input_notes = project_plates.engine_input(data, materials)
 
@@ -536,8 +539,26 @@ def slice_model(name, profile_id=None, on_step=None, trace=None, calibration_spe
         os.makedirs(outdir)
         with open(model_path, "wb") as fh:
             fh.write(data)
+        custom_path = None
+        if colour_plan:
+            heads = [h for h in colour_plan.get("heads") or [] if isinstance(h, int)]
+            gcodes = slicer_colours.custom_gcodes(colour_plan, heads, [m.get("filament_colour", [""])[0] if isinstance(
+                m.get("filament_colour"), list) and m.get("filament_colour") else "" for m in materials])
+            if gcodes:
+                custom_path = os.path.join(work, "colour-changes.json")
+                with open(custom_path, "w", encoding="utf-8") as fh:
+                    json.dump(gcodes, fh)
+            if colour_plan.get("blends"):
+                # The blends are the engine's own mixed filaments: a copy of the process preset carries their definitions.
+                mixed = dict(process_data, mixed_filament_definitions=slicer_colours.mixed_definitions(colour_plan))
+                mixed_path = os.path.join(work, "process.json")
+                with open(mixed_path, "w", encoding="utf-8") as fh:
+                    json.dump(mixed, fh)
+                profile = dict(profile, process=mixed_path)
+            input_notes.append(slicer_colours.summary(colour_plan))
         cmd = command_for(path, profile, model_path, outdir, keep_placement=_is_plate_project(data, kind),
-                          datadir=engine_installer.data_dir_for_engine() if engine_installer.is_managed(path) else None)
+                          datadir=engine_installer.data_dir_for_engine() if engine_installer.is_managed(path) else None,
+                          custom_gcodes=custom_path)
         timeout = int(s.get("timeout_s") or DEFAULT_TIMEOUT)
         step(f"Slicing with {os.path.basename(path)} (time limit {timeout} s)")
         trace["stage"] = "slice"
@@ -642,6 +663,9 @@ def slice_model(name, profile_id=None, on_step=None, trace=None, calibration_spe
                         "hand_swaps", str(exc), "", ["Make the hand-swap copy again in Files, then slice it."]))
                 gcode = text.encode("utf-8")
                 report["hand_swaps"] = added
+            if colour_plan:
+                # Read the file back: each change by height and each blend is either found in it or named as left out.
+                report["colours"] = slicer_colours.check(gcode.decode("utf-8", errors="replace"), colour_plan)
             trace["stage"] = "save"
             plate_no = int(re.findall(r"\d+", plate_file)[0])
             out_name = _free_name(stem, plate_no, len(plates))
