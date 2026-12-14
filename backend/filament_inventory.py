@@ -41,6 +41,10 @@ _DATA_DIR = storage.DATA_DIR
 _INVENTORY_PATH = os.path.join(_DATA_DIR, "filament_inventory.json")
 # Which roll each head had when a print started, per printer, and the charges made.
 _STARTS_PATH = os.path.join(_DATA_DIR, "print_spools.json")
+_SETTINGS_PATH = os.path.join(_DATA_DIR, "filament_settings.json")
+# Your own low-stock line in grams (COLOUR.7): a known weight under it is "running low". 0 turns the warning off.
+LOW_GRAMS_DEFAULT = 100
+MAX_LOW_GRAMS = 5000
 MAX_CHARGES = 50
 
 IDLE_DAYS_THRESHOLD = 21
@@ -120,7 +124,7 @@ def _source_for(grams, weight_source):
     return weight_source
 
 
-def add_spool(material, color_name, color_hex, grams_remaining=None, weight_source=None):
+def add_spool(material, color_name, color_hex, grams_remaining=None, weight_source=None, brand=None):
     """
     A spool you own. Leave the grams out when you don't know them: the spool
     is then "unknown", and nothing treats it as empty. A typed figure counts
@@ -150,6 +154,9 @@ def add_spool(material, color_name, color_hex, grams_remaining=None, weight_sour
             "weight_from": "you",
             "loaded_since": datetime.now().isoformat(timespec="seconds"),
         }
+        brand = " ".join(str(brand or "").split())[:30]
+        if brand:
+            spool["brand"] = brand
         if source == "weighed":
             spool["last_weighed_at"] = spool["loaded_since"]
             spool["used_since_weighed"] = 0.0
@@ -237,6 +244,38 @@ def update_grams(spool_id, grams_remaining, weight_source="weighed"):
                 _save(inventory)
                 return spool
     raise ValueError(f"Unknown spool: {spool_id}")
+
+
+def get_low_grams():
+    """Your low-stock line in grams (0 = off)."""
+    stored = storage.load_json(_SETTINGS_PATH, {})
+    value = stored.get("low_grams") if isinstance(stored, dict) else None
+    return value if isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= MAX_LOW_GRAMS else LOW_GRAMS_DEFAULT
+
+
+def set_low_grams(grams):
+    if isinstance(grams, bool) or not isinstance(grams, (int, float)) or grams != grams or not 0 <= grams <= MAX_LOW_GRAMS:
+        raise ValueError(f"The low-stock line is a weight from 0 (off) to {MAX_LOW_GRAMS} g")
+    storage.save_json(_SETTINGS_PATH, {"low_grams": int(round(grams))})
+    return get_low_grams()
+
+
+def low_spools(line=None):
+    """Spools whose known weight is under the low-stock line, emptiest first. An unknown weight is never "low"."""
+    line = get_low_grams() if line is None else line
+    if not line:
+        return []
+    low = [s for s in _load() if isinstance(s.get("grams_remaining"), (int, float)) and s["grams_remaining"] < line]
+    return sorted(low, key=lambda s: s["grams_remaining"])
+
+
+def _low_words(spool, before, line):
+    """A sentence when this print took a spool under the line (it was at or above it before), else None."""
+    after = spool.get("grams_remaining")
+    if not line or not isinstance(after, (int, float)) or not isinstance(before, (int, float)) or not after < line <= before:
+        return None
+    name = " ".join(p for p in (spool.get("brand"), spool.get("material"), spool.get("color_name")) if p)
+    return f"{name} is down to about {after:g} g, under your {line} g line. Have the next roll ready."
 
 
 def check_job_requirements(required_filament=None):
@@ -463,6 +502,7 @@ def deduct_after_print(job, printer_id=None):
         if spool is None:
             return None
         grams = float(job.get("filament_used_grams") or 0.0)
+        before = spool.get("grams_remaining")
         if spool.get("grams_remaining") is not None:
             spool["grams_remaining"] = round(max(0.0, spool["grams_remaining"] - grams), 1)
             if grams > 0:
@@ -480,6 +520,9 @@ def deduct_after_print(job, printer_id=None):
     result = {"spool_id": spool["id"], "deducted": grams, "grams_remaining": spool["grams_remaining"],
               "weight_source": spool.get("weight_source"), "charged": True, "basis": basis,
               "charge_id": charge["id"]}
+    low = _low_words(spool, before, get_low_grams())
+    if low:
+        result["low"] = low
     if changes:
         result["assignment_changed"] = changes
         result["reason"] = (f"Charged to {charge['spool']}, the roll {head} had when the print started. "
@@ -556,4 +599,8 @@ def reset():
     inventory = _default_inventory()
     _save(inventory)
     storage.save_json(_STARTS_PATH, {"printing": {}, "charges": []})
+    try:
+        os.remove(_SETTINGS_PATH)
+    except OSError:
+        pass
     return inventory

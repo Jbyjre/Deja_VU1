@@ -6,6 +6,7 @@ moonraker_client.py imports these back, so `moonraker_client.<name>` works as be
 
 import machines
 import printer_problems
+import spool_tags
 from moonraker_client_part1 import _PRINT_STATES, _at, _hex, _num, _obj, _split, _str, clean_error, filament_from_metadata, heads_named, live_or_commanded, plate_objects, print_sync, toolhead_for, tuning_from  # noqa: F401
 
 
@@ -45,6 +46,7 @@ def _toolheads(status, extruders, ptc):
     else:
         active = toolhead_for(carriage) if toolhead_for(carriage) in extruders else None
     out = {}
+    tags = spool_tags.for_heads(status, max([int(t[1:]) for t in extruders] or [0]) + 1)
     for th, name in sorted(extruders.items(), key=lambda kv: int(kv[0][1:])):
         e = _obj(status, name)
         i = int(th[1:])
@@ -78,6 +80,8 @@ def _toolheads(status, extruders, ptc):
             "pressure_advance": _num(e.get("pressure_advance")),
             "smooth_time": _num(e.get("smooth_time")),
             "can_extrude": e.get("can_extrude") if isinstance(e.get("can_extrude"), bool) else None,
+            # What the spool's RFID tag (or the printer's screen) says about it; None when the printer reports nothing.
+            "tag": tags.get(th),
         }
     return out, active
 

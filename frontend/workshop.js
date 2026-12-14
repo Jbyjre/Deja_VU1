@@ -23,8 +23,9 @@
 
 const Workshop = (() => {
   /* The rest of this closure lives in workshop-part1.js, workshop-part2.js, workshop-part3.js, workshop-part4.js, workshop-part5.js (loaded before this file). */
-  const { fmtHours, isLive, live, loadRegistry, printerName, tween, twinAnchor, twinFx, twinPickAt } = WorkshopPart1;
+  const { fmtHours, isLive, live, loadRegistry, printerName, tween, twin, twinAnchor, twinFx, twinPickAt } = WorkshopPart1;
   const { flipbookVideo, loadCamera, morph, stopCamera } = WorkshopPart3;
+  const { showSlicerPlate } = WorkshopPart2;
   const { applyState, loadFiles, loadQueue, openConfirm, openDialog, openDiff, openFile, refreshPrinter } = WorkshopPart4;
   const { closeDialog, init, nudgeLive, onTab, reconnect, refresh, selectPrinter, watchLive } = WorkshopPart5;
 document.addEventListener('visibilitychange', nudgeLive);
@@ -38,6 +39,9 @@ setInterval(() => {
     $('rb-live-text').textContent = live.lastAt ? `${how} · ${age < 1 ? age.toFixed(1) : Math.round(age)} s` : how;
     $('rb-live').classList.toggle('is-stale', age > 3);
   }, 250);
+  // "Show on the printer" in the Slicer: its plate on the twin's bed, and the button that takes it off again.
+window.addEventListener('dv-slicer-plate', e => { showSlicerPlate(e.detail && e.detail.objects); if (e.detail) e.detail.openedCase = !!twin.plateOpenedCase; });
+  if ($('twin-plate-off')) $('twin-plate-off').addEventListener('click', () => showSlicerPlate(null));
 document.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-att-printer]');
     if (!btn) return;

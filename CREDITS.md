@@ -30,7 +30,8 @@ here with what Deja Vu1 does with each.
   (plate size, nozzle layer limits, preset folder names and file formats)
   were read from their profiles and source; no files were copied. The Slicer's mouse and keys (the turn rate, the pan,
   the zoom step, the standard views and the shortcut list) were read from Snapmaker Orca's source and shortcut list and
-  written again here; no code was copied.
+  written again here; no code was copied. The OrcaSlicer plugin (`orca-plugin/`, AGPL-3.0 for that folder) was written
+  from OrcaSlicer's published plugin developer pages and calls only its documented `orca` module.
 
 - **CircuitPython** (adafruit/circuitpython, MIT) and Adafruit's **adafruit_as7341**, **adafruit_register** and
   **adafruit_bus_device** libraries (MIT). The colour checker's firmware (`hardware/colour-checker/code.py`) runs on

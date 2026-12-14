@@ -38,6 +38,7 @@ score beside a refused print.
 import re
 
 import color_check
+import control_safety
 import cost_calculator
 import file_library
 import filament_inventory
@@ -49,6 +50,7 @@ import maintenance
 import material_bond
 import mock_moonraker
 import modules
+import plate_advice
 import plugins
 import tool_setup
 
@@ -134,7 +136,7 @@ def _bond_notes(rows, state):
             material = (state["toolheads"].get(head) or {}).get("filament_material")
         if material:
             materials.append(material)
-    return {"notes": material_bond.notes(materials), "bonding": material_bond.check(materials)}
+    return {"notes": material_bond.notes(materials), "bonding": material_bond.check(materials), "materials": materials}
 
 
 def _firmware_check(analysis, state):
@@ -300,6 +302,11 @@ def summary(filename, printer_state=None):
              if row.get("measured", {}).get("advice", {}).get("level") == "info"]
     bond = _bond_notes(rows, state)
     info += bond["notes"]
+    # Glue, the plate's own limit and a file sliced for another plate, from Snapmaker's plate tables (plate_advice.py, COLOUR.7).
+    plate = control_safety.get_plate(state.get("printer_id"))
+    plate_info, plate_warn = plate_advice.gate_lines(plate, bond["materials"], analysis["meta"].get("bed_type"))
+    info += plate_info
+    warnings += plate_warn
     firmware = _firmware_check(analysis, state)
     if firmware["state"] == "checked":
         warnings += firmware["words"]

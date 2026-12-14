@@ -120,7 +120,7 @@ named in text.
 - `setup-phone.png`, `launch-overview.png`, `launch-phone.png` and `native-*`:
   earlier setup/studio captures, retained as historical comparisons.
 
-The current boards use the **3544-test** suite count (By the numbers re-rendered 14 December 2026, release 0.20.83 plus colours by height, blends and the prime tower in the Slicer).
+The current boards use the **3585-test** suite count (By the numbers re-rendered 14 December 2026, release 0.20.84 plus plate and glue advice, spool tags, Show on the printer and the OrcaSlicer plugin).
 Historical engine screenshots keep their original provenance.
 
 [Workspace validation](../../docs/slicer-workspace-validation.md) records engine,

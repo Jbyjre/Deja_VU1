@@ -90,6 +90,7 @@ initPressedSync();
 initTabs();
 initPreferences();
 initSpoolForm();
+initSpoolLow();
 initWatchOnly();
 initRepeatSettings();
 initPairing();

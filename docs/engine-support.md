@@ -43,8 +43,13 @@ The processor type of the Linux runs was not written down.
   the plug-in must be under the GPL or a GPL-compatible free licence and come with its source; when they are separate programs, the main program
   sets no licence requirement; plug-ins that call each other's functions and share data are, in the FSF's belief, one program, and communication
   limited to starting a program with options and waiting for it is a borderline case. An OrcaSlicer plugin runs inside OrcaSlicer's own interpreter
-  and calls its `orca` module, which is the combined side of that description. That reading is Deja Vu1's, not a legal opinion. Until the
-  choice of licence for a plugin folder is made, there is no Deja Vu1 plugin for either slicer.
+  and calls its `orca` module, which is the combined side of that description. That reading is Deja Vu1's, not a legal opinion, and it is why
+  the plugin folder carries its own licence.
+- **The Deja Vu1 plugin for OrcaSlicer** (`orca-plugin/`, AGPL-3.0 for that folder alone, 14 December 2026): a panel docked beside the 3D view
+  with each printer's state, progress and heads from Deja Vu1, and a post-processing step that copies each export into Deja Vu1's Files and
+  shows Confirm Print's verdict in a message (the export is never changed and always finishes). Written against OrcaSlicer's plugin developer
+  pages (the `orca` module, `orca.host.ui.create_dock_panel`, a slicing-pipeline capability at `psGCodePostProcess`, `orca.request_permissions`).
+  `tests/test_orca_plugin.py` runs it with a stand-in `orca` module and against a real Deja Vu1 server; it has not run inside a real OrcaSlicer.
 - **The hand-off script** (`slicer-handoff/`) works in any slicer with a post-processing field: it copies each
   exported G-code file to Deja Vu1's Files for Confirm Print. Run by hand against Deja Vu1 on 25 November 2026;
   not yet run from inside Snapmaker Orca or OrcaSlicer.

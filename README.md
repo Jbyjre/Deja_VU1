@@ -75,6 +75,10 @@ have. A sliced plate shows its estimated cost and, once the printer has three fi
 corrected by that printer's own history. The plate a G-code is sliced from keeps its settings, so opening that project
 again from Prints offers them back.
 
+Slicing in OrcaSlicer 2.5 or newer? The plugin in [`orca-plugin/`](orca-plugin/README.md) docks your printers' state
+and heads beside OrcaSlicer's plate and shows Confirm Print's verdict after each export. Other slicers can hand each
+export to Deja Vu1 with the script in [`slicer-handoff/`](slicer-handoff/README.md).
+
 ### Print
 
 ![Confirm Print refusing the built-in unsafe example file: the printer is busy, it extrudes outside the 270 mm build volume on line 35, and T0 has orange loaded where the file wants red](docs/img/readme-confirm.jpg)
@@ -112,7 +116,8 @@ computer.
 Seven maintenance tasks counted by print hours, print counts and the calendar, each head's tool changes and the two
 cleaning jobs Snapmaker's guide describes (marked on the twin when due), the bed mesh kept with its date, read in words
 and measured for you, calibration helpers, a logbook of problems and fixes, and a filament inventory with Spoolman
-import. When the printer stops with a code, Deja Vu1 shows what it means in Snapmaker's own words with the wiki's guide
+import, the spool tag each head reports and a warning when a roll runs low. The bed suggestion and Confirm Print quote
+Snapmaker's glue and temperature tables for the plate you set, and warn when a file was sliced for another plate. When the printer stops with a code, Deja Vu1 shows what it means in Snapmaker's own words with the wiki's guide
 beside it; the lookup finds any of the 413 codes in Snapmaker's table. [Error codes](docs/error-codes.md)
 
 ### Many printers
@@ -313,7 +318,7 @@ does not name.
   the Printer page controls and the AI assistant. The assistant has also run through a paid API key.
   Not yet run there: a link that drops mid-move, two browser tabs at once, a real notification send,
   Backup restore and an update install.
-- **Automated:** 3544 tests passed on Python 3.13 (14 December 2026: one run split into three parts at the same time, the slowest part 1,521 seconds, 8 skipped. One test failed in that run: the test count quoted in these documents was still the old one; it was updated and the test run again. Every run, each failure and what was done about it: [What has been tested](docs/testing.md).) GitHub Actions
+- **Automated:** 3585 tests passed on Python 3.13 (14 December 2026: one run split into three parts at the same time, the slowest part 1,728 seconds, 8 skipped. Two tests failed in that run: the test count quoted in these documents was still the old one, and the text check found two lines under 11 px on the new spool-tag rows; both were fixed and the tests run again. Every run, each failure and what was done about it: [What has been tested](docs/testing.md).) GitHub Actions
   runs them on Python 3.8, 3.10, 3.12 and 3.13, and again before every release.
 - **Projects from other slicers:** the list, Open and the conversion of a sample project from each source run in the
   suite and in a browser against stand-in slicer folders. Not yet run: a real install of each slicer, the Windows and
@@ -364,7 +369,7 @@ Four heads mean four chances to load the wrong spool. Confirm Print already comp
 - Deja Vu1 is written with the help of an AI coding assistant,
   [Claude Code](https://claude.com/claude-code), and every change is in the public history.
 
-![By the numbers: 3544 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
+![By the numbers: 3585 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
 
 ## Documentation
 
@@ -414,4 +419,5 @@ Settings for one start, as environment variables: `PORT` (default 8000), `DEJAVU
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). The OrcaSlicer plugin in `orca-plugin/` runs inside OrcaSlicer and carries OrcaSlicer's
+licence, the GNU AGPL 3.0, for that folder alone ([orca-plugin/LICENSE](orca-plugin/LICENSE)).

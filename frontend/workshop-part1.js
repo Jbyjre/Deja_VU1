@@ -464,7 +464,7 @@ const WF = {
 const twin = {
     built: false, yaw: WF.VIEWS.iso[0], pitch: WF.VIEWS.iso[1], view: 'iso',
     pos: [135, 135, 0], state: null, trail: [], trailZ: null, job: null, jobAt: 0, colour: null, colourAt: 0,
-    w: 0, h: 0, queued: false, label: '', paths: {}, pick: null,
+    w: 0, h: 0, queued: false, label: '', paths: {}, pick: null, slicerPlate: null,
     // Shaded model or engineering drawing (kept in this browser), the
     // drawing's zoom and pan, and whether it shows the outer size.
     mode: (() => { try { return localStorage.getItem('dejavu1.twin-mode') === 'drawing' ? 'drawing' : 'model'; } catch (e) { return 'model'; } })(),
@@ -592,6 +592,15 @@ function downloadDrawing() {
   }
 
   /* One quiet line under the twin: where what it draws comes from, and how old the reading is (twin-sure.js says it). Updated twice a second. */
+/* What the quiet line says while the Slicer's plate is on the bed ("Show on the printer"), or null. Whole sentences per case. */
+function plateWords(st) {
+    const n = twin.slicerPlate ? twin.slicerPlate.length : 0;
+    if (!n || !st) return null;
+    if (['printing', 'paused'].includes(st.state)) return { kind: 'warn', text: 'The Slicer\'s plate shows again when this print is over.' };
+    return { kind: 'ok', text: n === 1 ? 'The Slicer\'s plate, not sliced yet: 1 object where it will print.'
+      : `The Slicer's plate, not sliced yet: ${n} objects where they will print.` };
+  }
+
 function renderSync(sync) {
     const el = $('twin-sync'), st = twin.state;
     if (!el) return;
@@ -600,13 +609,18 @@ function renderSync(sync) {
       follow: sync || null, posKind: twin.posKind, layers: twin.layers, layersWhy: twin.layersWhy, simplified: twin.layersSimplified,
       quietFor: twin.lastLiveAt ? (now - twin.lastLiveAt) / 1000 : undefined,
     }) : null;
-    if (now - (twin.syncAt || 0) < 500 && !!sure === !el.hidden) return;
+    const plate = plateWords(st);
+    if (now - (twin.syncAt || 0) < 500 && !!(sure || plate) === !el.hidden) return;
     twin.syncAt = now;
-    el.hidden = !sure;
-    if (!sure) return;
-    el.dataset.kind = sure.kind;
+    const off = $('twin-plate-off');
+    if (off) off.hidden = !twin.slicerPlate;
+    document.documentElement.classList.toggle('slicer-plate-on', !!twin.slicerPlate);
+    const say = plate || sure;
+    el.hidden = !say;
+    if (!say) return;
+    el.dataset.kind = say.kind;
     const t = $('twin-sync-text');
-    if (t.textContent !== sure.text) t.textContent = sure.text;
+    if (t.textContent !== say.text) t.textContent = say.text;
   }
 
   /* ---- solids, in printer millimetres (X right, Y back, Z up) ----------

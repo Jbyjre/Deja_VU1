@@ -148,3 +148,6 @@ paths:
   who may use the app alone, and puts every change back. It shares `tools/sweep-kit.js` with the button sweep.
   `tests/test_flow_settings.py` runs it on three views (skipped without Node, Playwright and Chromium) and checks the catalogue
   texts and fixes it led to as source.
+- COLOUR.7 and the plate: `tests/test_plate_and_spools.py` (16 tests: the plate tables against Snapmaker's pages, glue and plate-type lines in Confirm Print, spool tags from `filament_detect`, the low-stock line and the finished event). The Orca plugin: `tests/test_orca_plugin.py` (15 tests: the folder and its licence, the helpers, the plugin against the real server, and inside a stand-in `orca` module; no real OrcaSlicer).
+- Show on the printer and a temperature for one object: `tests/test_plate_twin_browser.py` (source tests everywhere; `node tools/plate-twin-check.js`, 23 checks at 1366 and 390 px; skipped without Node, Playwright and Chromium).
+- The optional text-audit job: `.github/workflows/text-audit.yml` runs only from the Actions tab (Run workflow), never on a push or pull request; `TheOptionalCIJob` in `tests/test_text_system.py` keeps it that way.
