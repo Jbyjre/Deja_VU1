@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.86",
+      "date": "2026-12-14",
+      "name": "Open STEP files in the Slicer, choose twenty material types, set a head's...",
+      "published": true,
+      "summary": "Open STEP files in the Slicer, choose twenty material types, set a head's filament from the Slicer, and open projects in Snapmaker Orca (#177).",
+      "changes": [
+        "Open STEP files in the Slicer, choose twenty material types, set a head's filament from the Slicer, and open projects in Snapmaker Orca (#177)"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.85",
       "date": "2026-12-14",
       "name": "Get plate and glue advice for each printer, read spool tags, see the...",
