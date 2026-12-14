@@ -197,6 +197,9 @@ def slicer_path(settings=None):
     # OUTPUT_NAME); the stock build "orca-slicer". The install folders below are
     # the usual ones; each is only used if the program is really there.
     candidates = [shutil.which("snapmaker-orca"), shutil.which("orca-slicer"), shutil.which("OrcaSlicer"),
+                  # Snapmaker's macOS build: Snapmaker_Orca.app (its README) holding the program Snapmaker_Orca (its target
+                  # name: src/CMakeLists.txt renames the program only on Linux). The spaced name is kept for older copies.
+                  "/Applications/Snapmaker_Orca.app/Contents/MacOS/Snapmaker_Orca",
                   "/Applications/Snapmaker Orca.app/Contents/MacOS/Snapmaker Orca",
                   "/Applications/OrcaSlicer.app/Contents/MacOS/OrcaSlicer"]
     if os.name == "nt":

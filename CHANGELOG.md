@@ -10,6 +10,16 @@ the app's version history (Settings → Version & updates, from
 From 0.9.0 on, every merge to `main` publishes a release: a merge that does not
 raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`).
 
+**14 December 2026, STEP files in the Slicer, twenty material types, a head's filament sent from the Slicer, Snapmaker Space and Account on Models, and Open in Snapmaker Orca.** Five changes.
+
+- **STEP files open in the Slicer.** Drop a `.step` or `.stp` file on the plate, choose it with Add models or add it in Files. The slicing engine on your computer turns it into a model (up to five minutes), the model is kept in Files as an STL under the same name and opens on the plate. A file with several bodies comes in as one model that Split into parts separates again. The online demo has no engine and says so.
+- **Twenty material types for a head.** Besides PLA, PETG, ABS, ASA, TPU, PVA, PA and PC, a head can now hold PLA-CF, PETG-CF, PETG-GF, PCTG, PA-CF, PA-GF, PA6-CF, PA6-GF, PAHT-CF, PC-ABS, PEBA and BVOH: the types the U1's firmware knows and the ones the engine's U1 filaments use. The Slicer, the head records and the four-head editor share one list. Like the firmware, Deja Vu1 refuses fibre-filled, nylon, PC, PCTG, PEBA, PVA and TPU types with a 0.2 mm nozzle and says why.
+- **Set a head's filament on the printer from the Slicer.** When the material or colour you chose for a head differs from what the printer reports, the head's picker offers Set it on the printer. It sends the same command as the Printer screen's filament card and reads it back before saying it worked. A printing printer and an empty head get a sentence instead of the button.
+- **Snapmaker Space and your Snapmaker Account on Models.** Snapmaker Space (space.snapmaker.com) is one of the model sites you can star and search, and Account (account.snapmaker.com) sits under Snapmaker beside the wiki, forum and store. Both addresses were read from Snapmaker's own site on 14 December 2026.
+- **Open in Snapmaker Orca from Files.** A project in Files, Projects now has Open in Snapmaker Orca, which starts Snapmaker Orca itself with the project whatever program your computer uses for .3mf files: the one the Slicer's Engine settings use, else the one in its usual place on Windows, macOS or Linux. The usual place on a Mac was corrected to `/Applications/Snapmaker_Orca.app`.
+
+Checked with new tests for the STEP conversion against a stand-in engine (19), the material list against the firmware's table and the engine's U1 profiles (11), and Open in Snapmaker Orca on each system's command (6), and with the Slicer's browser check. No real engine converted a STEP file here, and no U1 received a new material type.
+
 **12 December 2026, "continue on this computer" is one message, the Automations builder fits a screen, and the Slicer's buttons and the plate drawing read well in light and dark.** Eight changes.
 
 - **One message to continue where you were.** When your phone or another computer was on a screen, the notification orb now says "Your Phone was on Games. Open the same here?" with an Open here button. It used to be a row of its own above the dock, which on a phone stacked a fourth item over the print pill and the bottom bar.

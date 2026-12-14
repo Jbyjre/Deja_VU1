@@ -62,7 +62,7 @@ def _process_rows(presets, machine):
 def _filament_rows(presets, machine):
     """
     The engine's own filament presets that fit this printer, as the screen offers them per head: only the materials a head record can hold
-    (tool_setup.MATERIALS; carbon-fibre and other special blends are set on the printer), one row for each name, Snapmaker's own first.
+    (tool_setup.MATERIALS: the U1 firmware's material types and the engine's own), one row for each name, Snapmaker's own first.
     """
     out, seen = [], set()
     for r in presets:

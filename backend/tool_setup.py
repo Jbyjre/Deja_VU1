@@ -11,7 +11,27 @@ import storage
 _DATA_DIR = storage.DATA_DIR
 _PATH = os.path.join(_DATA_DIR, "tool_setup.json")
 _lock = threading.RLock()
-MATERIALS = ("PLA", "PETG", "ABS", "ASA", "TPU", "PVA", "PA", "PC")
+# The material types a head can hold. The first eight are the everyday ones; the rest are the other main types the U1 firmware's
+# filament table knows (klippy/extras/filament_parameters.py in Snapmaker's u1-klipper: carbon and glass filled blends, PA6, PAHT,
+# PC-ABS and the flexible PEBA) and three the engine's U1 filament profiles add (PETG-GF, PCTG, BVOH). The firmware takes any name
+# in SET_PRINT_FILAMENT_CONFIG and looks its own values up by type, so these names match its table word for word.
+MATERIALS = ("PLA", "PETG", "ABS", "ASA", "TPU", "PVA", "PA", "PC",
+             "PLA-CF", "PETG-CF", "PETG-GF", "PCTG", "PA-CF", "PA-GF", "PA6-CF", "PA6-GF", "PAHT-CF", "PC-ABS", "PEBA", "BVOH")
+# The firmware's own rule for a 0.2 mm nozzle (filament_parameters.py, is_allow_to_print): these types, any PA or PC type and any
+# carbon or glass filled type are refused at the start of a print.
+_FINE_NOZZLE_REFUSED = ("PLA-CF", "PETG-CF", "TPU", "PVA", "PA", "PC", "PEBA")
+
+
+def fine_nozzle_refusal(material, nozzle):
+    """The sentence for a material the U1's firmware will not print with a 0.2 mm nozzle, or None."""
+    try:
+        fine = abs(float(nozzle) - 0.2) < 0.0005
+    except (TypeError, ValueError):
+        return None
+    m = str(material or "").upper()
+    if fine and (m in _FINE_NOZZLE_REFUSED or m.startswith(("PA", "PC")) or "-CF" in m or "-GF" in m):
+        return f"The U1's firmware does not print {m} with a 0.2 mm nozzle. Fit a 0.4 mm or larger nozzle for it"
+    return None
 
 
 def filament_fields(body):
@@ -23,7 +43,7 @@ def filament_fields(body):
     if not re.fullmatch(r"#[0-9a-fA-F]{6}", colour):
         raise ValueError("Choose a colour in #RRGGBB format")
     if material not in MATERIALS:
-        raise ValueError("Choose PLA, PETG, ABS, ASA, TPU, PVA, PA or PC; set special materials on the printer")
+        raise ValueError("Choose a material the U1 knows: " + ", ".join(MATERIALS))
     return tool, colour.lower(), material
 
 
@@ -47,6 +67,9 @@ def save(body):
         nozzle = layer_planner._nozzle(row.get("nozzle"))
         height = layer_planner._height(row.get("height"))
         lo, hi = layer_planner.U1_LIMITS[nozzle]
+        refused = fine_nozzle_refusal(material, nozzle)
+        if refused:
+            raise ValueError(f"{tool}: {refused}")
         if not lo <= height <= hi:
             raise ValueError(f"{tool}: use a layer height between {lo} and {hi} mm for this nozzle")
         checked.append({"toolhead": tool, "color_hex": colour, "material": material,

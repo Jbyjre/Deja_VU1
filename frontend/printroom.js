@@ -5,7 +5,9 @@ window.PrintRoom = (() => {
   const post = (path, body) => postJSON(api(path), body);
   let loadedFor = null,
     busy = false;
-  const materials = ['PLA', 'PETG', 'ABS', 'ASA', 'TPU', 'PVA', 'PA', 'PC'];
+  // The same list as tool_setup.MATERIALS on the server (tests/test_materials.py keeps them equal).
+  const materials = ['PLA', 'PETG', 'ABS', 'ASA', 'TPU', 'PVA', 'PA', 'PC',
+    'PLA-CF', 'PETG-CF', 'PETG-GF', 'PCTG', 'PA-CF', 'PA-GF', 'PA6-CF', 'PA6-GF', 'PAHT-CF', 'PC-ABS', 'PEBA', 'BVOH'];
   function mount() {
     const host = document.createElement('section');
     host.id = 'tool-setup';

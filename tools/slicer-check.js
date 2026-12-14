@@ -326,7 +326,7 @@ async function main() {
       const V = fn => page.evaluate(fn);
       check(await V(() => document.querySelectorAll('#sl-blk-heads .sl-hpick').length === 4), 'each head has a button to choose its filament');
       await page.click('#sl-blk-heads [data-pick="1"]'); await page.waitForTimeout(400);
-      check(await V(() => !!document.getElementById('sl-fil') && document.querySelectorAll('#sl-fil [data-mat]').length === 8 && document.querySelectorAll('#sl-fil [data-hex]').length >= 12), 'pressing a head opens its picker with the eight materials and the colours');
+      check(await V(() => !!document.getElementById('sl-fil') && document.querySelectorAll('#sl-fil [data-mat]').length === 20 && document.querySelectorAll('#sl-fil [data-hex]').length >= 12), 'pressing a head opens its picker with the twenty materials and the colours');
       await page.click('#sl-fil [data-mat="PETG"]'); await page.waitForTimeout(500);
       check(await V(() => SL.state.heads[1].material === 'PETG' && /PETG/.test(document.querySelector('#sl-blk-heads [data-pick="1"] .sl-hname span').textContent + document.querySelector('#sl-fil-preset option')?.textContent)), 'choosing a material changes the head and the filaments on offer');
       await page.click('#sl-fil [data-hex="#2f6fe4"]'); await page.waitForTimeout(400);
@@ -334,6 +334,24 @@ async function main() {
       await page.fill('#sl-fil-hex', '#10b981'); await page.dispatchEvent('#sl-fil-hex', 'change'); await page.waitForTimeout(400);
       await page.fill('#sl-fil-hex', 'green'); await page.dispatchEvent('#sl-fil-hex', 'change'); await page.waitForTimeout(200);
       check(await V(() => SL.state.heads[1].hex === '#10b981'), 'a typed colour is used and a bad one is refused');
+      // Set on the printer: a busy printer gets words instead of a button; an idle one is sent T1's material and colour through
+      // the Printer screen's own route, and the printer reads it back
+      const busy = await V(() => /^(printing|paused|error)$/.test(String((SL.state.printer && SL.state.printer.state) || '')));
+      if (busy) check(await V(() => !document.getElementById('sl-fil-send') && /only while it is idle/.test(document.getElementById('sl-fil').textContent)), 'a printing printer is not offered Set on the printer, and the picker says why');
+      const was = await V(async () => { const w = currentPrinter; currentPrinter = 'u1-garage'; await SL.settings.refresh(); return w; });
+      await page.click('#sl-blk-heads [data-pick="1"]'); await page.waitForTimeout(300);
+      if (!(await V(() => !!document.getElementById('sl-fil')))) { await page.click('#sl-blk-heads [data-pick="1"]'); await page.waitForTimeout(300); }
+      const before = await V(() => { const t = SL.state.printer && SL.state.printer.toolheads && SL.state.printer.toolheads.T1; return t ? { hex: t.filament_color_hex, material: t.filament_material } : null; });
+      const offered = await V(() => !!document.getElementById('sl-fil-send'));
+      check(offered, 'Set on the printer is offered on an idle printer when the head differs from what it reports');
+      if (offered) {
+        const reply = page.waitForResponse(r => r.request().method() === 'POST' && /\/api\/printer\/control\/filament/.test(r.url()));
+        await page.click('#sl-fil-send');
+        const r = await reply, sent = JSON.parse(r.request().postData() || '{}'), body = await r.json().catch(() => ({}));
+        check(r.status() === 200 && body.verified === true && sent.toolhead === 'T1' && sent.material === 'PETG' && sent.color_hex === '#10b981', 'Set on the printer sends T1\'s material and colour and the printer confirms them' + (r.status() === 200 ? '' : ' ' + JSON.stringify({ status: r.status(), body, sent }).slice(0, 300)));
+        if (before && before.material) await V(b => postJSON(api('/api/printer/control/filament'), { toolhead: 'T1', color_hex: b.hex, material: b.material }), before);
+      }
+      await V(async w => { currentPrinter = w; await SL.settings.refresh(); }, was);
       await page.keyboard.press('Escape'); await page.waitForTimeout(200);
       check(await V(() => !document.getElementById('sl-fil') && document.activeElement && document.activeElement.dataset.pick === '1'), 'Escape closes the picker and returns the focus to the head');
       // put the head back as the later checks expect it

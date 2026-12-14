@@ -140,12 +140,15 @@
     const problem = d.error ? `<p class="pj-alert" role="status">${esc(d.error)}</p>` : '';
     const thumb = thumbUrl(r);
     const slicerKey = r.from && r.from.id ? `slicer:${r.from.id}` : '';
+    // Snapmaker Orca by name: a slicer's project or a .3mf in the library, when the server found the program (slicer_app)
+    const orcaKey = slicerKey || (/\.3mf$/i.test(r.name || '') && String(r.key || '').startsWith('file:') ? r.key : '');
     return `<div class="pj-pv-pic">${thumb ? `<img alt="" src="${esc(thumb)}" data-hide-on-error>` : ''}</div>
       <h3 class="pj-pv-name" title="${esc(r.name)}">${escName(r.name)}</h3>
       ${changed}${problem}
       <dl class="pj-facts">${rows.join('')}</dl>${large}${words}
       <div class="pj-actions">
         <button type="button" class="btn primary" data-open="${esc(r.open_key || r.key)}"${state.busy === r.key ? ' disabled' : ''}>${isModel(r) ? 'Open in the Slicer' : r.from && r.from.changed ? 'Open new version' : 'Open'}</button>
+        ${orcaKey && state.app && !tourOn() ? `<button type="button" class="btn" data-reveal="orca" data-rkey="${esc(orcaKey)}">${state.app === 'OrcaSlicer' ? 'Open in OrcaSlicer' : 'Open in Snapmaker Orca'}</button>` : ''}
         ${slicerKey && !tourOn() ? `<button type="button" class="btn" data-reveal="open" data-rkey="${esc(slicerKey)}">Open in my slicer</button>
           <button type="button" class="btn" data-reveal="show" data-rkey="${esc(slicerKey)}">Show in folder</button>` : ''}
       </div>`;
@@ -225,7 +228,7 @@
         state.error = '';
         state.list = data.projects; state.slicers = data.slicers || []; state.found = !!data.found;
         state.allowed = typeof data.slicers_allowed === 'boolean' ? data.slicers_allowed : null;
-        state.last = data.last || null; state.pending = data.pending || 0; state.loaded = true;
+        state.last = data.last || null; state.pending = data.pending || 0; state.loaded = true; state.app = data.slicer_app || null;
         if (state.selected && !state.list.some(r => r.key === state.selected)) state.selected = null;
       }
     } catch (_) { state.error = 'The list of projects could not be read. Deja Vu1 is not answering.'; state.loaded = true; }

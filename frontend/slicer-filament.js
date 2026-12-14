@@ -1,12 +1,14 @@
 /* The Slicer, part 3c: choosing the filament for a head. Press a head's dot and name in the Heads block and this opens beside it:
  * what the printer reports for that head (one press uses it), the spools you own (one press uses one), the material, the engine's own
  * filament presets for that material, and the colour. Every change is the head's saved record (the same one Tools & filaments keeps) and goes
- * into the next slice's profile; nothing is written to the printer from here. A head holds one of eight materials (PLA, PETG, ABS, ASA,
- * TPU, PVA, PA, PC); a preset for another blend (carbon fibre, say) is set on the printer. */
+ * into the next slice's profile. Set on the printer sends the head's material and colour to the printer (the Printer screen's own route,
+ * read back before it says so); nothing else here writes to the printer. A head holds one of the twenty material types in
+ * tool_setup.MATERIALS (the U1 firmware's table and the engine's U1 profiles). */
 'use strict';
 (() => {
   const { state, ic, q, qa, on, esc, fmt, say } = SL;
-  const MATERIALS = ['PLA', 'PETG', 'ABS', 'ASA', 'TPU', 'PVA', 'PA', 'PC'];
+  const MATERIALS = ['PLA', 'PETG', 'ABS', 'ASA', 'TPU', 'PVA', 'PA', 'PC',
+    'PLA-CF', 'PETG-CF', 'PETG-GF', 'PCTG', 'PA-CF', 'PA-GF', 'PA6-CF', 'PA6-GF', 'PAHT-CF', 'PC-ABS', 'PEBA', 'BVOH'];
   const COLOURS = [['White', '#f2f2f2'], ['Black', '#1a1a1a'], ['Grey', '#8a8f98'], ['Red', '#d7263d'], ['Orange', '#f2711c'], ['Yellow', '#f7c92b'], ['Green', '#2fa84f'],
     ['Teal', '#14a3a3'], ['Blue', '#2f6fe4'], ['Purple', '#7b4bd8'], ['Pink', '#e86aa8'], ['Brown', '#7a4a2a'], ['Natural', '#e9e1cf']];
   const HEX = /^#[0-9a-f]{6}$/i;
@@ -76,10 +78,10 @@
       <section class="sl-fil-s"><h3>On the printer</h3>${live && (liveHex || liveMat)
         ? `<button type="button" class="sl-fil-row" id="sl-fil-live"><span class="sl-hdot" style="--c:${esc(liveHex || '#9aa3ae')}" aria-hidden="true"></span>
             <span class="sl-fil-t"><b>${esc(live.filament_color_name || liveHex || 'Unnamed colour')}</b><span>${esc(liveMat || 'material not reported')}${live.filament_loaded === false ? ' · not loaded' : ''}</span></span><span class="sl-fil-go">Use</span></button>`
-        : '<p class="sl-hint">The printer is not connected, or it reports nothing for this head.</p>'}</section>
+        : '<p class="sl-hint">The printer is not connected, or it reports nothing for this head.</p>'}${live ? sendRow(i, h, mat, liveHex, liveMat, live) : ''}</section>
       ${mine.length ? `<section class="sl-fil-s"><h3>Your spools</h3><div class="sl-fil-list">${mine.map(s => {
         const m = String(s.material || '').toUpperCase(), ok = MATERIALS.includes(m) && HEX.test(s.color_hex), taken = state.heads.some(x => x.i !== i && x.spool === s.id);
-        return `<button type="button" class="sl-fil-row${h.spool === s.id ? ' is-on' : ''}" data-spool="${esc(s.id)}"${ok && !taken ? '' : ' disabled'} title="${ok ? (taken ? 'Another head uses this spool' : '') : 'A head holds PLA, PETG, ABS, ASA, TPU, PVA, PA or PC'}">
+        return `<button type="button" class="sl-fil-row${h.spool === s.id ? ' is-on' : ''}" data-spool="${esc(s.id)}"${ok && !taken ? '' : ' disabled'} title="${ok ? (taken ? 'Another head uses this spool' : '') : 'A head holds one of the material types the U1 knows, listed under Material'}">
           <span class="sl-hdot" style="--c:${esc(HEX.test(s.color_hex) ? s.color_hex : '#9aa3ae')}" aria-hidden="true"></span>
           <span class="sl-fil-t"><b>${esc(s.color_name || 'Unnamed')}</b><span>${esc(m)}${Number.isFinite(s.grams_remaining) ? ' · ' + fmt(s.grams_remaining, 0) + ' g left' : ''}</span></span></button>`;
       }).join('')}</div></section>` : ''}
@@ -97,6 +99,7 @@
         <p class="sl-hint">A blank box uses the filament's own value, shown faintly. A change goes into the slice for T${i} only.</p>
         ${changed ? '<div class="sl-ea"><button type="button" class="sl-btn" id="sl-fil-tune-reset">Back to the filament\'s own</button></div>' : ''}</details>` : ''}`;
     on(q('#sl-fil-x'), 'click', () => { const n = shown; close(); const a = q(`.sl-hpick[data-pick="${n}"]`); if (a) a.focus(); });
+    on(q('#sl-fil-send'), 'click', e => sendToPrinter(e.currentTarget, i, h, mat));
     on(q('#sl-fil-live'), 'click', () => apply(i, { hex: liveHex || h.hex, material: MATERIALS.includes(liveMat) ? liveMat : h.material, name: (live && live.filament_color_name) || '', spool: '' }));
     for (const b of qa('[data-spool]', box)) on(b, 'click', () => {
       const s = (spools || []).find(x => x.id === b.dataset.spool);
@@ -121,6 +124,26 @@
       else { say('A colour is written like #ff7a2f.', 'warn'); e.target.value = h.hex || ''; }
     });
     place();
+  }
+
+  /* Set on the printer: the head's material and colour, sent the way the Printer screen sends them. Only when they differ from what the
+   * printer reports, the filament is loaded and both are known; the printer refuses while it prints and for a tagged Snapmaker spool. */
+  function sendRow(i, h, mat, liveHex, liveMat, live) {
+    const hex = String(h.hex || '').toLowerCase();
+    if (!HEX.test(hex) || hex === '#9aa3ae' || !MATERIALS.includes(mat)) return '';
+    if (hex === liveHex && mat === liveMat) return '<p class="sl-hint">The printer already has this material and colour for this head.</p>';
+    const busy = String((state.printer && state.printer.state) || '');
+    if (/^(printing|paused|error)$/.test(busy)) return '<p class="sl-hint">The printer takes a new material and colour only while it is idle. Set it here once the print has ended.</p>';
+    if (live.filament_loaded === false) return `<p class="sl-hint">${esc(I18n.t('Load filament into T{i} on the printer before setting its material and colour.', { i }))}</p>`;
+    return `<div class="sl-ea"><button type="button" class="sl-btn" id="sl-fil-send">${esc(I18n.t('Set {material} on the printer', { material: mat }))}</button></div>
+      <p class="sl-hint">${esc(I18n.t('Tells the printer T{i} holds {material} in this colour. Its own screen shows it, and the printer reads it back.', { i, material: mat }))}</p>`;
+  }
+
+  async function sendToPrinter(button, i, h, mat) {
+    if (typeof runCommand !== 'function') return;
+    const r = await runCommand(button, '/api/printer/control/filament', { toolhead: 'T' + i, color_hex: String(h.hex || '').toLowerCase(), material: mat },
+      { sending: 'Sending…', done: I18n.t('T{i} set on the printer', { i }), failed: I18n.t('T{i} was not changed on the printer', { i }) });
+    if (r && r.ok && window.Workshop && Workshop.refreshPrinter) Workshop.refreshPrinter();
   }
 
   /* beside the dock, level with the head that was pressed, and always inside the screen */
