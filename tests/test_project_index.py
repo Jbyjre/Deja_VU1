@@ -3,6 +3,7 @@
 import io
 import json
 import os
+import shutil
 import sys
 import tempfile
 import time
@@ -431,6 +432,82 @@ class TestCarryOnInTheSlicer(Fixture):
         self.add_sample("3dbenchy_pla.gcode")
         with self.assertRaisesRegex(project_index.ProjectError, "Only .3mf"):
             project_index.reveal("file:3dbenchy_pla.gcode", "open")
+
+
+class TestOpenInSnapmakerOrca(Fixture):
+    """Open in Snapmaker Orca: the program the Slicer already uses or finds, started with the project, never a path from the browser."""
+
+    def setUp(self):
+        super().setUp()
+        self.slicer_has("a.3mf", sample_files.bambu_style_project())
+        self.key = self.row("a.3mf")["key"]
+        self.programs = tempfile.mkdtemp(prefix="dv-orca-")
+        self.addCleanup(shutil.rmtree, self.programs, True)
+
+    def program(self, *parts):
+        path = os.path.join(self.programs, *parts)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as fh:
+            fh.write("#!/bin/sh\n")
+        os.chmod(path, 0o755)
+        return path
+
+    def found(self, chosen="", elsewhere=""):
+        import slicer_bridge
+        return (patch.object(slicer_bridge, "slicer_path", lambda settings=None: (chosen, "detected")),
+                patch.object(slicer_bridge, "found_elsewhere", lambda fresh=False: elsewhere))
+
+    def test_snapmakers_own_build_is_preferred_and_started_with_the_project(self):
+        orca = self.program("OrcaSlicer", "orca-slicer")
+        snap = self.program("Snapmaker_Orca", "snapmaker-orca")
+        a, b = self.found(orca, snap)
+        with a, b, patch.object(project_index.sys, "platform", "linux"), patch.object(project_index.subprocess, "Popen") as popen:
+            self.assertEqual(project_index.slicer_app(), (snap, "Snapmaker Orca"))
+            result = project_index.reveal(self.key, "orca")
+        self.assertEqual(popen.call_args[0][0], [snap, str(self.dir / "a.3mf")])
+        self.assertTrue(popen.call_args[1]["start_new_session"])
+        self.assertEqual((result["app"], result["words"]), ("Snapmaker Orca", "Opening it in Snapmaker Orca."))
+
+    def test_on_a_mac_the_app_bundle_is_opened_as_finder_would(self):
+        snap = self.program("Snapmaker_Orca.app", "Contents", "MacOS", "Snapmaker_Orca")
+        a, b = self.found(snap)
+        with a, b, patch.object(project_index.sys, "platform", "darwin"), patch.object(project_index.subprocess, "Popen") as popen:
+            project_index.reveal(self.key, "orca")
+        bundle = os.path.join(self.programs, "Snapmaker_Orca.app")
+        self.assertEqual(popen.call_args[0][0], ["open", "-a", bundle, str(self.dir / "a.3mf")])
+
+    def test_on_windows_it_starts_detached(self):
+        snap = self.program("Snapmaker_Orca", "snapmaker-orca.exe")
+        a, b = self.found(snap)
+        with a, b, patch.object(project_index.sys, "platform", "win32"), patch.object(project_index.subprocess, "Popen") as popen:
+            project_index.reveal(self.key, "orca")
+        self.assertEqual(popen.call_args[0][0], [snap, str(self.dir / "a.3mf")])
+        self.assertTrue(popen.call_args[1]["creationflags"] & 0x8)
+
+    def test_orcaslicer_alone_is_named_as_itself(self):
+        orca = self.program("OrcaSlicer", "orca-slicer")
+        a, b = self.found(orca)
+        with a, b, patch.object(project_index.subprocess, "Popen"):
+            self.assertEqual(project_index.reveal(self.key, "orca")["words"], "Opening it in OrcaSlicer.")
+            self.assertEqual(project_index.listing()["slicer_app"], "OrcaSlicer")
+
+    def test_none_found_is_said_in_words_and_nothing_starts(self):
+        a, b = self.found("", "")
+        with a, b, patch.object(project_index.subprocess, "Popen") as popen:
+            self.assertIsNone(project_index.listing()["slicer_app"])
+            with self.assertRaisesRegex(project_index.ProjectError, "Snapmaker Orca was not found"):
+                project_index.reveal(self.key, "orca")
+        popen.assert_not_called()
+
+    def test_only_a_3mf_opens_and_a_program_that_fails_to_start_is_said(self):
+        snap = self.program("Snapmaker_Orca", "snapmaker-orca")
+        a, b = self.found(snap)
+        self.add_sample("3dbenchy_pla.gcode")
+        with a, b, patch.object(project_index.subprocess, "Popen", side_effect=PermissionError(13, "Permission denied")):
+            with self.assertRaisesRegex(project_index.ProjectError, "Only .3mf"):
+                project_index.reveal("file:3dbenchy_pla.gcode", "orca")
+            with self.assertRaisesRegex(project_index.ProjectError, "Snapmaker Orca did not start: Permission denied"):
+                project_index.reveal(self.key, "orca")
 
 
 if __name__ == "__main__":

@@ -313,7 +313,7 @@ def listing():
     rows.sort(key=lambda r: max(r["modified"], r["opened"]), reverse=True)
     recent = [n for n in index["recent"] if n in entries]
     return {"projects": rows, "slicers": slicers, "found": bool(found), "pending": budget["pending"],
-            "slicers_allowed": slicers_allowed(), "last": recent[0] if recent else None,
+            "slicers_allowed": slicers_allowed(), "last": recent[0] if recent else None, "slicer_app": slicer_app()[1],
             "note": "Nothing in your slicers' folders is changed. A project is copied into Files when you open it."}
 
 
@@ -539,17 +539,59 @@ def _path_for(key):
     raise ProjectError("Choose a project from the list")
 
 
+def slicer_app():
+    """
+    (program, name) of the Snapmaker Orca on this computer a project can open in by name, or OrcaSlicer when that is the
+    only one, or (None, None). It is the program the Slicer already slices with (a chosen path, the engine Deja Vu1
+    installed, the usual install folders) or one found in the folders the engine search looks through; nothing is run.
+    """
+    import slicer_bridge
+    paths = [slicer_bridge.slicer_path()[0], slicer_bridge.found_elsewhere()]
+    usable = [p for p in paths if p and os.path.isfile(p) and os.access(p, os.X_OK)]
+    pick = next((p for p in usable if "snapmaker" in p.lower()), usable[0] if usable else None)
+    if not pick:
+        return None, None
+    return pick, "Snapmaker Orca" if "snapmaker" in pick.lower() else "OrcaSlicer"
+
+
+def _open_in(program, path):
+    """Start the slicer with the project. On a Mac the app is opened by its bundle (open -a), as Finder does."""
+    lower = program.lower()
+    if sys.platform == "darwin" and ".app/" in lower:
+        bundle = program[:lower.index(".app/") + 4]
+        subprocess.Popen(["open", "-a", bundle, str(path)])
+        return
+    kwargs = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+    if not sys.platform.startswith("win"):
+        kwargs["start_new_session"] = True          # the slicer keeps running when Deja Vu1 stops
+    else:
+        kwargs["creationflags"] = (getattr(subprocess, "DETACHED_PROCESS", 0x8)
+                                   | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x200))
+    subprocess.Popen([program, str(path)], **kwargs)  # nosec B603: the slicer program found above, a path from the slicer's own list
+
+
 def reveal(key, how):
     """
-    Open the file with the program this computer uses for .3mf files ("open"), or show it in its folder ("show").
-    The path comes from the slicer's own recent list or the library, never from the browser, and only a .3mf
-    is opened. This starts a program on this computer: the server only calls it for a request from this computer.
+    Open the file with the program this computer uses for .3mf files ("open"), in Snapmaker Orca by name ("orca"),
+    or show it in its folder ("show"). The path comes from the slicer's own recent list or the library, never from
+    the browser, and only a .3mf is opened. This starts a program on this computer: the server only calls it for a
+    request from this computer.
     """
-    if how not in ("open", "show"):
-        raise ProjectError("Choose open or show")
+    if how not in ("open", "show", "orca"):
+        raise ProjectError("Choose open, orca or show")
     path = _path_for(key)
-    if how == "open" and path.suffix.lower() != SAFE_OPEN_SUFFIX:
+    if how in ("open", "orca") and path.suffix.lower() != SAFE_OPEN_SUFFIX:
         raise ProjectError("Only .3mf projects open in a slicer from here.")
+    if how == "orca":
+        program, name = slicer_app()
+        if not program:
+            raise ProjectError("Snapmaker Orca was not found on this computer. Install it, or choose its program in the "
+                               "Slicer's Engine settings, then try again.")
+        try:
+            _open_in(program, path)
+        except OSError as exc:
+            raise ProjectError(f"{name} did not start: {exc.strerror or exc}")
+        return {"ok": True, "how": how, "app": name, "words": f"Opening it in {name}."}
     try:
         if sys.platform.startswith("win"):
             if how == "open":

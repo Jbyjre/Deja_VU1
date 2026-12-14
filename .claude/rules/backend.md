@@ -143,8 +143,8 @@ slicing and launcher files have their own notes in this folder.
   return nothing and no slicer path is touched. Every path comes from `orca_import.find_project`, never from the browser. `open_project(key, plan, loaded, again, convert)` brings a copy in
   (a different file with the same name is never overwritten: `_free_name`), runs `converter_3mf.inspect` (ready, no settings, unknown) then `convert`, saves the U1 copy `<name>_U1.3mf`,
   keeps the earlier copies of a changed project as `<name>-before-<yyyymmdd-hhmmss>.3mf` and records which library file came from which slicer item in `<data>/project_links.json`
-  (`changed` is the slicer file's mtime or size differing from the record). A conversion error does not stop the copy: the result carries `problem`. `reveal(key, "open"|"show")` starts the
-  computer's own .3mf program or file manager (`os.startfile`, `open`, `xdg-open`; unverified on Windows and macOS; only `.3mf` opens). Routes: `GET /api/projects`, `GET /api/projects/thumb`,
+  (`changed` is the slicer file's mtime or size differing from the record). A conversion error does not stop the copy: the result carries `problem`. `reveal(key, "open"|"show"|"orca")` starts the
+  computer's own .3mf program or file manager (`os.startfile`, `open`, `xdg-open`; unverified on Windows and macOS; only `.3mf` opens). `"orca"` starts Snapmaker Orca itself (`slicer_app()`: the Slicer's engine path, else `slicer_bridge_part1.found_elsewhere()`, preferring a path that names Snapmaker; `listing()` carries its name as `slicer_app`; on a Mac a path inside `.app/` goes through `open -a <bundle>`, elsewhere `Popen([program, path])` detached; 14 December 2026). Routes: `GET /api/projects`, `GET /api/projects/thumb`,
   `POST /api/projects/open|reveal|settings` (module `file_library`; `converter` off means a project opens as it came). The recorder points `DEJAVU_ORCA_DIR` at a folder that does not exist so a
   developer's real project names never reach the public demo.
 - `insights.py` (evidence thresholds), `orca_import.py` (recent projects from eight slicers' data

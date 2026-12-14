@@ -25,6 +25,7 @@ import gcode_tools
 import colour_map
 import colour_split
 import storage
+import step_import
 import converter_3mf
 import cost_calculator
 import discovery
@@ -618,6 +619,19 @@ class PostRoutes:
             job = timelapse.start_keep(printer_id, root, path, lambda out, progress: mock_moonraker.printer_video_download(
                 printer_id, root, path, out, timelapse.MAX_VIDEO_BYTES, progress))
             return self._send_json({"job": job, "running": job["state"] == "running"}, status=202)
+
+        if route == "/api/slicer/step":
+            # A STEP file from the Slicer or Files: the engine turns it into an STL in the library (step_import.py).
+            if self._module_blocked("auto_print") or self._module_blocked("file_library"):
+                return None
+            name = _q(query, "name")
+            if not step_import.is_step(name):
+                return self._send_json({"error": "Choose a .step or .stp file"}, status=400)
+            step_import.stl_name(name)             # refuse a name the library cannot hold before reading the body
+            try:
+                return self._send_json(step_import.convert(name, self._read_raw_body()))
+            except step_import.StepError as exc:
+                return self._send_json({"error": str(exc)}, status=400)
 
         if route.startswith("/api/slicer/"):
             if self._module_blocked("auto_print"):

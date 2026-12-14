@@ -348,6 +348,7 @@ function openLocalFiles(list) {
     let last = null;
     for (const file of list) {
       const kind = kindOf(file.name);
+      if (!kind && /\.(step|stp)$/i.test(file.name)) { toast(`${file.name} is a STEP file, which the slicing engine on your computer turns into a model. Run Deja Vu1 at home to open it.`, 'warn'); continue; }
       if (!kind) { toast(`${file.name} isn't a G-code, STL, OBJ or 3MF file`, 'warn'); continue; }
       if (file.size > LOCAL_MAX_BYTES) { toast(`${file.name} is over 64 MB - too big to open here`, 'warn'); continue; }
       files.local = files.local.filter(f => f.name !== file.name);
@@ -362,10 +363,12 @@ async function uploadFiles(list) {
     if (serverMissing()) { openLocalFiles(list); return; }
     for (const file of list) {
       const act = window.Activity && Activity.add({ text: `Adding ${file.name} to your files`, go: 'files', label: 'Open Files' });
-      const res = await fetch(`/api/files/upload?name=${enc(file.name)}`, { method: 'POST', body: file }).catch(() => null);
+      // A STEP file goes to the slicing engine, which turns it into an STL in the library (backend/step_import.py).
+      const step = /\.(step|stp)$/i.test(file.name);
+      const res = await fetch(step ? `/api/slicer/step?name=${enc(file.name)}` : `/api/files/upload?name=${enc(file.name)}`, { method: 'POST', body: file }).catch(() => null);
       const body = res ? await res.json().catch(() => ({})) : {};
       const ok = !!(res && res.ok);
-      toast(ok ? `Added ${body.name}` : `Couldn't add ${file.name}: ${body.error || (res ? res.status : 'the server did not answer')}`, ok ? 'ok' : 'bad', 6000);
+      toast(ok ? (step ? body.words : `Added ${body.name}`) : `Couldn't add ${file.name}: ${body.error || (res ? res.status : 'the server did not answer')}`, ok ? 'ok' : 'bad', 6000);
       if (act) ok ? act.done(`Added ${body.name} to your files`) : act.fail(`Couldn't add ${file.name}`);
     }
     loadFiles();
