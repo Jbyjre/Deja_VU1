@@ -302,11 +302,17 @@ window.PrinterPage = (() => {
     const head = s.active_toolhead && s.toolheads ? s.toolheads[s.active_toolhead] : null;
     const pct = Math.round((s.progress || 0) * 100);
     const left = hoursLeft(s);
-    const layer = s.layer && s.layer.current && s.layer.total ? `Layer ${s.layer.current} of ${s.layer.total}` : '';
+    // Each figure is put in the reader's language on its own: the line they make together matches no sentence.
+    const facts = [];
+    if (left != null && s.state !== 'complete') {
+      facts.push(I18n.t(`${hoursWords(left)} left`));
+      if (doneAt(left)) facts.push(I18n.t(`done ${doneAt(left)}`));
+    }
+    if (s.layer && s.layer.current && s.layer.total) facts.push(I18n.t(`Layer ${s.layer.current} of ${s.layer.total}`));
     const lines = busy(s) || s.state === 'complete'
       ? `<p class="ov-file">${esc(s.current_file || 'Current print')}</p>
          <div class="ov-progress" role="progressbar" aria-label="Print progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div>
-         <p class="ov-facts"><b>${pct}%</b>${left != null && s.state !== 'complete' ? ` · ${esc(hoursWords(left))} left · done ${esc(doneAt(left) || '')}` : ''}${layer ? ` · ${esc(layer)}` : ''}</p>
+         <p class="ov-facts"><b>${pct}%</b>${facts.map(f => ` · ${esc(f)}`).join('')}</p>
          ${left != null && s.state !== 'complete' && etaWords(s) ? `<p class="ov-why">${esc(etaWords(s))}</p>` : ''}`
       : s.state === 'error'
         ? `<p class="ov-file">${esc(s.state_message || 'The printer stopped with an error')}</p>`

@@ -139,7 +139,7 @@ every colour instead, Files can split the plate into jobs of up to four colours,
 spool has to be swapped by hand. Give a model the colour it should come out in and Match colours picks the head with the
 closest filament. A colour checker that measures the loaded spool is in progress ([Coming next](#coming-next-deja-vu1-sense)).
 
-**And the rest.** English, Spanish, German, French or Simplified Chinese; Glass, Workbench or Control; light or dark; status
+**And the rest.** Ten languages: English, Spanish, German, French, Italian, Brazilian Portuguese, Simplified and Traditional Chinese, Japanese or Korean; Glass, Workbench or Control; light or dark; status
 colours that also work for people who tell red and green apart with difficulty. Rules send ntfy, Discord or Telegram
 notifications, set a WLED strip or Home Assistant (28 sensors), or pause a print.
 
@@ -318,7 +318,7 @@ does not name.
   the Printer page controls and the AI assistant. The assistant has also run through a paid API key.
   Not yet run there: a link that drops mid-move, two browser tabs at once, a real notification send,
   Backup restore and an update install.
-- **Automated:** 3585 tests passed on Python 3.13 (14 December 2026: one run split into three parts at the same time, the slowest part 1,728 seconds, 8 skipped. Two tests failed in that run: the test count quoted in these documents was still the old one, and the text check found two lines under 11 px on the new spool-tag rows; both were fixed and the tests run again. Every run, each failure and what was done about it: [What has been tested](docs/testing.md).) GitHub Actions
+- **Automated:** 3621 tests passed on Python 3.13 (14 December 2026: one run split into three parts at the same time, the slowest part 1,876 seconds, 8 skipped. Four tests failed in that run: the test count quoted in these documents was still the old one, and was updated; two browser checks (the colour checker's setup and the Slicer step of the walk through every screen) failed while the three parts loaded the computer and passed when run again on their own. Every run, each failure and what was done about it: [What has been tested](docs/testing.md).) GitHub Actions
   runs them on Python 3.8, 3.10, 3.12 and 3.13, and again before every release.
 - **Projects from other slicers:** the list, Open and the conversion of a sample project from each source run in the
   suite and in a browser against stand-in slicer folders. Not yet run: a real install of each slicer, the Windows and
@@ -369,7 +369,7 @@ Four heads mean four chances to load the wrong spool. Confirm Print already comp
 - Deja Vu1 is written with the help of an AI coding assistant,
   [Claude Code](https://claude.com/claude-code), and every change is in the public history.
 
-![By the numbers: 3585 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
+![By the numbers: 3621 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
 
 ## Documentation
 
@@ -380,7 +380,7 @@ Four heads mean four chances to load the wrong spool. Confirm Print already comp
 | What can leave your computer, and how to stop each one | [What leaves this computer](docs/privacy.md) |
 | Who can reach Deja Vu1, what protects it, what does not, and what was checked | [Security](docs/security.md), [reporting a problem](SECURITY.md) |
 | What an error code means, and where the words come from | [Error codes](docs/error-codes.md) |
-| Deja Vu1 in Spanish, German, French and Simplified Chinese (first, AI-made translations), and how a round of translation runs | [Translating Deja Vu1](docs/translating.md) |
+| Deja Vu1 in nine languages besides English (first, AI-made translations), and how a round of translation runs | [Translating Deja Vu1](docs/translating.md) |
 | Trying Deja Vu1 on your own U1 | [Try it on your U1](docs/first-connection.md), [test it and send a report](docs/beta-testing.md) |
 | What ran where, with dates | [What has been tested](docs/testing.md) |
 | Reviewing it: ten minutes without a printer, what is new since Phase 1, what is not done | [Check Deja Vu1 yourself](docs/for-reviewers.md) |

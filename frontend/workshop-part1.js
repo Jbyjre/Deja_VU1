@@ -236,37 +236,43 @@ function attentionItems(printers) {
     const items = [];
     printers.forEach(p => {
       const add = (rank, level, title, sub, go) => items.push({ rank, level, title, sub, go, id: p.id, name: p.name });
+      // A printer's name leads most lines, so each line is one whole sentence with the name filled in afterwards: put in the
+      // reader's language as written, a name such as "Demo printer 3" could otherwise be read as the start of another sentence.
+      const name = p.name;
       // Faults the printer reported: dock errors, a printer error, lost link.
       (p.alerts || []).filter(a => a.level === 'error').forEach(a => {
         const said = p.state_message && p.state_message !== a.text ? p.state_message : '';
-        const detail = [said, p.current_file ? `during ${p.current_file}` : ''].filter(Boolean).join(' · ') || 'see it in Control';
-        add(0, 'error', `${p.name}: ${a.text}`, detail[0].toUpperCase() + detail.slice(1), 'control');
+        const detail = [said && I18n.t(said), p.current_file ? I18n.t(`during ${p.current_file}`) : ''].filter(Boolean).join(' · ') || 'see it in Control';
+        add(0, 'error', I18n.t('{name}: {problem}', { name, problem: I18n.t(a.text) }), detail[0].toUpperCase() + detail.slice(1), 'control');
       });
       if (p.resume_saved) {
         // After a Halt or a power cut the U1 keeps the print and can restart it by itself, onto whatever is on the bed.
-        add(0, 'error', `${p.name} still holds a halted print`, 'It can restart that print by itself. Clear the bed, then discard it on the Printer screen', 'control');
+        add(0, 'error', I18n.t('{name} still holds a halted print', { name }), 'It can restart that print by itself. Clear the bed, then discard it on the Printer screen', 'control');
       }
       if (p.state === 'paused') {
         // A pause the printer raised itself names what is wrong (its code and Snapmaker's title for it); one pressed by hand does not.
-        const why = p.problem ? `: ${p.problem.title || `printer error ${p.problem.code}`}` : '';
-        add(1, 'warning', `${p.name} is paused${why}`, `${p.problem ? `${p.problem.code} · ` : ''}${p.current_file || 'Current print'} · ${Math.round(p.progress * 100)}% done`, 'control');
+        const why = p.problem ? p.problem.title || I18n.t(`printer error ${p.problem.code}`) : '';
+        const done = I18n.t(`${Math.round(p.progress * 100)}% done`);
+        add(1, 'warning', why ? I18n.t('{name} is paused: {why}', { name, why }) : I18n.t('{name} is paused', { name }),
+          `${p.problem ? `${p.problem.code} · ` : ''}${p.current_file || I18n.t('Current print')} · ${done}`, 'control');
       }
       const q = attention.queues[p.id];
       const bed = q && q.bed;
       if (bed && bed.state === 'awaiting_clear' && p.state !== 'printing') {
-        add(1, 'warning', `${p.name}: take ${bed.file || 'the last print'} off the bed`, 'Nothing queued starts there until you press Part removed, bed clear', 'files');
+        add(1, 'warning', bed.file ? I18n.t('{name}: take {file} off the bed', { name, file: bed.file }) : I18n.t('{name}: take the last print off the bed', { name }), 'Nothing queued starts there until you press Part removed, bed clear', 'files');
       } else if (p.state === 'complete') {
-        add(1, 'done', `${p.name} finished ${p.current_file || 'its print'}`, 'Ready for the next print once the bed is clear', 'control');
+        add(1, 'done', p.current_file ? I18n.t('{name} finished {file}', { name, file: p.current_file }) : I18n.t('{name} finished its print', { name }), 'Ready for the next print once the bed is clear', 'control');
       }
       const waiting = q ? q.items.filter(i => i.status === 'queued' || i.status === 'held').length : 0;
       // While the bed waits to be cleared, that item above is the one to act on.
       if (p.state === 'ready' && waiting && !p.link_lost && !(bed && bed.state === 'awaiting_clear')) {
-        add(2, 'warning', `${p.name} is idle with ${waiting} file${waiting === 1 ? '' : 's'} waiting`, 'Start the next one from Files', 'files');
+        add(2, 'warning', waiting === 1 ? I18n.t('{name} is idle with 1 file waiting', { name }) : I18n.t('{name} is idle with {count} files waiting', { name, count: waiting }), 'Start the next one from Files', 'files');
       }
       (p.alerts || []).filter(a => a.level === 'warning' && a.text !== 'Paused').forEach(a =>
-        add(3, 'warning', `${p.name}: ${a.text}`, 'See what is due in Maintenance', 'maintenance'));
+        add(3, 'warning', I18n.t('{name}: {problem}', { name, problem: I18n.t(a.text) }), 'See what is due in Maintenance', 'maintenance'));
       if (p.state === 'printing' && p.remaining_hours != null && p.remaining_hours <= SOON_HOURS) {
-        add(4, 'info', `${p.name} finishes in ${fmtHours(p.remaining_hours)}`, `${p.current_file || 'Current print'} · done ${doneAt(p.remaining_hours)}`, 'control');
+        add(4, 'info', I18n.t('{name} finishes in {time}', { name, time: fmtHours(p.remaining_hours) }),
+          I18n.t('{file} · done {time}', { file: p.current_file || I18n.t('Current print'), time: doneAt(p.remaining_hours) }), 'control');
       }
     });
     return items.sort((a, b) => a.rank - b.rank);
@@ -276,11 +282,12 @@ function attentionSummary(printers) {
     const printing = printers.filter(p => p.state === 'printing');
     const next = printing.filter(p => p.remaining_hours != null).sort((a, b) => a.remaining_hours - b.remaining_hours)[0];
     const parts = [];
-    if (printing.length) parts.push(`${printing.length} printing`);
+    // Each piece is put in the reader's language on its own before the pieces are joined: the joined line matches no sentence.
+    if (printing.length) parts.push(I18n.t(`${printing.length} printing`));
     const idle = printers.filter(p => p.state === 'ready').length;
-    if (idle) parts.push(`${idle} ready`);
-    const head = parts.length ? parts.join(', ') : `${printers.length} printer${printers.length === 1 ? '' : 's'}`;
-    return next ? `${head} · next one done ${doneAt(next.remaining_hours)} (${next.name})` : head;
+    if (idle) parts.push(I18n.t(`${idle} ready`));
+    const head = parts.length ? parts.join(', ') : printers.length === 1 ? I18n.t('1 printer') : I18n.t('{count} printers', { count: printers.length });
+    return next ? `${head} · ${I18n.t('next one done {time} ({name})', { time: doneAt(next.remaining_hours), name: next.name })}` : head;
   }
 
 function renderAttention(printers) {
@@ -293,9 +300,12 @@ function renderAttention(printers) {
     const worst = items.length ? items[0].level : 'clear';
     card.dataset.level = worst;
     $('attention-count').textContent = items.length ? String(items.length) : '';
-    $('attention-sub').textContent = items.length
-      ? `${items.length} thing${items.length === 1 ? '' : 's'} across ${printers.length} printer${printers.length === 1 ? '' : 's'} · ${attentionSummary(printers)}`
-      : `All clear · ${attentionSummary(printers)}`;
+    const one = printers.length === 1;
+    const n = { things: items.length, count: printers.length };
+    const things = items.length === 1
+      ? (one ? I18n.t('1 thing across 1 printer') : I18n.t('1 thing across {count} printers', n))
+      : (one ? I18n.t('{things} things across 1 printer', n) : I18n.t('{things} things across {count} printers', n));
+    $('attention-sub').textContent = `${items.length ? things : I18n.t('All clear')} · ${attentionSummary(printers)}`;
     paint($('attention-list'), items.length ? items.slice(0, 6).map(it => `
       <li class="att-item ${it.level}">
         <span class="att-dot" aria-hidden="true"></span>

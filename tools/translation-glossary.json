@@ -99,6 +99,38 @@
       "Warm up": "预热",
       "Start over": "重新开始",
       "Ask": "提问"
+    },
+    "it": {
+      "Confirm Print": "Conferma stampa",
+      "Needs you": "Richiede attenzione",
+      "Print a file": "Stampa un file",
+      "Warm up": "Preriscalda",
+      "Start over": "Ricomincia",
+      "Ask": "Chiedi"
+    },
+    "pt-BR": {
+      "Confirm Print": "Confirmar impressão",
+      "Needs you": "Precisa de você",
+      "Print a file": "Imprimir um arquivo",
+      "Warm up": "Pré-aquecer",
+      "Start over": "Recomeçar",
+      "Ask": "Perguntar"
+    },
+    "ja": {
+      "Confirm Print": "印刷の確認",
+      "Needs you": "要対応",
+      "Print a file": "ファイルを印刷",
+      "Warm up": "予熱",
+      "Start over": "やり直す",
+      "Ask": "質問"
+    },
+    "ko": {
+      "Confirm Print": "인쇄 확인",
+      "Needs you": "확인 필요",
+      "Print a file": "파일 인쇄",
+      "Warm up": "예열",
+      "Start over": "다시 시작",
+      "Ask": "질문"
     }
   }
 }
