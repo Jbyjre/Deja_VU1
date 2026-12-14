@@ -403,7 +403,8 @@ accessibility check), and `python3 tools/stand-in-printer.py` runs a pretend pri
 dashboard against. Every change also shows in the online demo, which is the
 same `frontend/` folder playing back a recording: a new or changed route needs
 `python3 tools/online-demo/record.py`. Every merge to `main` publishes a release, and the pull
-request title becomes its note. [CONTRIBUTING.md](CONTRIBUTING.md) has the house rules;
+request title becomes its note. [CONTRIBUTING.md](CONTRIBUTING.md) has the house rules and
+[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) how people treat each other here;
 [CLAUDE.md](CLAUDE.md) and `.claude/rules/` are the working notes for AI coding sessions.
 
 Settings for one start, as environment variables: `PORT` (default 8000), `DEJAVU_DATA_DIR`

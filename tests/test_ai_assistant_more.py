@@ -216,7 +216,8 @@ class TestAbilities(Base):
             self.assertIn(words, system)
         # 12,000 until 21 November 2026; the error code tool (explain_error and its jump) added about 280 characters.
         # 12,300 until 10 December 2026; the parts tools and the Slicer plan (CREATE) added about 700.
-        self.assertLess(len(system), 13000)
+        # 13,000 until 14 December 2026; the helper's plugin drafts (AI.4, plugin_draft) added about 270.
+        self.assertLess(len(system), 13300)
 
 
 FAKE_KEYRING = textwrap.dedent('''\

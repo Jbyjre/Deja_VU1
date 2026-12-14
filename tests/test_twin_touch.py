@@ -77,6 +77,15 @@ out.names = ['CUBE_ID_0_COPY_0', 'CUBE_ID_2_COPY_1', 'benchy.stl', 'LID', '', 'M
 // What each control sends.
 const sent = (id, cid, v, st = base(), ctx = C) => { const p = T.plan(id, cid, v, st, ctx); if (!p) return null; const r = { ...p }; if (p.labels && p.labels.expect) { r.hasExpect = true; delete r.labels; } return r; };
 out.heat = sent('head:T0', 'heat', '215');
+const M = { unit: 'C', job: null, macros: [{ name: '_UNLOAD_HELPER', params: [] }, { name: 'FILAMENT_UNLOAD_ALL', params: [] },
+  { name: 'UNLOAD_FILAMENT', params: [{ name: 'EXTRUDER', default: '0' }, { name: 'TEMP', default: '220' }] }, { name: 'PREHEAT_PLA', params: [] }] };
+out.unloadNamed = brief(T.view('head:T1', base(), M));
+out.unloadPrinting = brief(T.view('head:T1', printing(), M));
+out.unloadEmpty = brief(T.view('head:T2', base(), M));
+out.unloadSent = sent('head:T1', 'unload', null, base(), M);
+out.unloadPlain = sent('head:T0', 'unload', null, base(), { unit: 'C', macros: [{ name: 'UNLOAD', params: [] }] });
+out.unloadNone = sent('head:T1', 'unload', null, base(), C);
+out.unloadNoneView = brief(T.view('head:T1', base(), { unit: 'C', macros: [{ name: 'PREHEAT_PLA', params: [] }] }));
 out.heatOff = sent('head:T0', 'heat-off', '');
 out.heatTooHot = sent('head:T0', 'heat', '400');
 out.heatNegative = sent('head:T0', 'heat', '-5');
@@ -154,6 +163,26 @@ class TwinTouchCards(unittest.TestCase):
         self.assertEqual(dict(map(tuple, v["facts"]))["Swaps"], "1,204 · 3 retried · 0 failed")
         self.assertEqual(self.out["headParkedIdle"]["sub"], "Parked in its dock")
         self.assertEqual(self.out["headFault"]["sub"], "Fault at its dock")
+
+    def test_unload_runs_the_printers_own_unload_button_found_by_name(self):
+        unload = next(c for c in self.out["unloadNamed"]["controls"] if c["id"] == "unload")
+        self.assertEqual(unload["label"], "Unload filament")
+        self.assertFalse(unload["disabled"])
+        self.assertIn("UNLOAD_FILAMENT, the printer's own button", unload["ask"])
+        self.assertEqual(self.out["unloadSent"]["path"], "/api/printer/control/macro")
+        self.assertEqual(self.out["unloadSent"]["body"], {"name": "UNLOAD_FILAMENT", "params": {"EXTRUDER": "1"}})
+        self.assertEqual(self.out["unloadPlain"]["body"], {"name": "UNLOAD", "params": {}})
+        self.assertNotIn("Unload:", " ".join(link["label"] for link in self.out["unloadNamed"]["links"]))
+
+    def test_unload_waits_for_a_print_and_for_filament_and_is_absent_when_the_printer_lists_none(self):
+        printing = next(c for c in self.out["unloadPrinting"]["controls"] if c["id"] == "unload")
+        self.assertTrue(printing["disabled"])
+        empty = next(c for c in self.out["unloadEmpty"]["controls"] if c["id"] == "unload")
+        self.assertTrue(empty["disabled"])
+        self.assertIn("no filament loaded", empty["why"])
+        self.assertEqual(self.out["unloadNone"], {"error": "This printer lists no unload button"})
+        self.assertFalse(any(c["id"] == "unload" for c in self.out["unloadNoneView"]["controls"]))
+        self.assertIn("Unload: the printer's own buttons", [link["label"] for link in self.out["unloadNoneView"]["links"]])
 
     def test_an_unloaded_head_says_none_loaded(self):
         self.assertEqual(dict(map(tuple, self.out["headUnloaded"]["facts"]))["Filament"], "None loaded")
