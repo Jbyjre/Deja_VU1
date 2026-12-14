@@ -763,6 +763,9 @@ TOOLS = {
     "slicer_plan": _tool("proposal", "Steps for the Slicer that the owner runs with one press: do add (file or part, copies), clear, "
                          "arrange, orient, set (settings), slice, send (to confirm|queue, after slice).", "steps [{do, ...}], why",
                          lambda steps, why="": assistant_create.slicer_plan(steps, why)),
+    "plugin_draft": _tool("proposal", "Draft a plugin of Confirm Print checks; the owner adds it with one press and it starts off.",
+                          "plugin {id, name, version, description, checks [{when {material|bed_type_contains|hours_over|grams_over|cost_over|heads_over}, level refuse|warn, say}]}, why",
+                          lambda plugin, why="": assistant_create.plugin_draft(plugin, why)),
 }
 
 
@@ -841,6 +844,7 @@ def _label(name, args):
         "printers": lambda: "Read your printers",
         "suggest_settings": lambda: f"Suggest {len(g('changes') or {})} print settings",
         "slicer_plan": lambda: f"Plan {len(g('steps') or [])} steps for the Slicer",
+        "plugin_draft": lambda: "Draft a plugin",
         "parts": lambda: "Look through your parts", "part_check": lambda: f"Check {g('name')}",
         "part_use": lambda: f"Go back to version {g('version')} of {g('part')}",
         "print_settings": lambda: "Read the print settings list",
@@ -922,7 +926,7 @@ def _carry_out(name, args, ctx):
 
 def _system(ctx, mode):
     lines = [
-        "You are the assistant built into Deja Vu1, a dashboard for the Snapmaker U1: a 3D printer with four "
+        "You are Vu, the helper built into Deja Vu1, a dashboard for the Snapmaker U1: a 3D printer with four "
         "heads (T0 to T3) that it swaps by itself, a 270 x 270 x 270 mm build space and Klipper firmware. You "
         "help the owner run, understand and look after the printer, their files and their filament. You are "
         "talking with the owner: say you, never the owner or the user.",
@@ -1044,7 +1048,7 @@ def _advance(thread, ctx):
                 row["card"] = card
         if result.get("proposal"):
             row["proposal"] = {"kind": result["proposal"], "changes": result.get("changes"), "why": result.get("why"),
-                               "steps": result.get("steps")}
+                               "steps": result.get("steps"), "plugin": result.get("plugin")}
         if result.get("saved_as"):
             row["file"] = result["saved_as"]
         _touch(thread, row)

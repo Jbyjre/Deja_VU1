@@ -49,6 +49,20 @@ const TwinTouch = (() => {
     return { kind: 'range', id: 'partfan', label: 'Part fan', value: v === null ? null : Math.round(v * 100), disabled: !!hold || v === null, why: hold || (v === null ? 'This printer does not report a part fan' : '') };
   };
 
+  /* The printer's own unload button, found by its name in the list the printer gives (GET /api/printer/macros). No U1 unload macro name
+     could be confirmed, so none is assumed: a macro whose name says UNLOAD (not a hidden `_` one) is used, UNLOAD_FILAMENT first, and a
+     setting that names the head (EXTRUDER, TOOL, T, HEAD, INDEX) gets the head's number. None listed: the card points at the printer's buttons. */
+  const HEAD_PARAM = /^(EXTRUDER|TOOL|TOOLHEAD|T|HEAD|INDEX)$/;
+  function unloadMacro(macros) {
+    const rows = (Array.isArray(macros) ? macros : []).filter(m => m && typeof m.name === 'string' && !m.name.startsWith('_') && /UNLOAD/i.test(m.name));
+    const rank = n => (/^UNLOAD_FILAMENT$/i.test(n) ? 0 : /FILAMENT/i.test(n) ? 1 : /^UNLOAD$/i.test(n) ? 2 : 3);
+    rows.sort((a, b) => rank(a.name) - rank(b.name) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    const m = rows[0];
+    if (!m) return null;
+    const params = (Array.isArray(m.params) ? m.params : []).map(x => String(x && typeof x === 'object' ? x.name : x).toUpperCase());
+    return { name: m.name, headParam: params.find(x => HEAD_PARAM.test(x)) || null };
+  }
+
   function headView(name, st, ctx) {
     const d = (st.toolheads || {})[name];
     if (!d) return null;
@@ -66,6 +80,11 @@ const TwinTouch = (() => {
     const controls = [heatControl('heat', 'Heat to', target, 300, u, hold)];
     controls.push(btn('load', 'Load filament', { disabled: !!hold || run, why: hold || (run ? waitsForPrint('Loading filament') : ''),
       ask: `Feed filament into ${name}? The printer heats that head and pulls filament from its feeder.` }));
+    const unload = unloadMacro(ctx && ctx.macros);
+    if (unload) controls.push(btn('unload', 'Unload filament', { disabled: !!hold || run || d.filament_loaded === false,
+      why: hold || (run ? waitsForPrint('Unloading filament') : d.filament_loaded === false ? `${name} reports no filament loaded` : ''),
+      note: `Runs ${unload.name}, the printer's own button`,
+      ask: `Unload ${name}? This runs ${unload.name}, the printer's own button.` }));
     if (on) {
       // Push or pull filament through the head on the carriage, from the stage itself (the Extrude sheet's own route and limits).
       const hot = d.can_extrude === true || (d.can_extrude == null && (num(d.temperature) || 0) >= 170);
@@ -77,7 +96,8 @@ const TwinTouch = (() => {
     else controls.push(btn('pickup', `Pick up ${name}`, { disabled: !!hold || run || fault, why: hold || (run ? waitsForPrint('Changing heads') : fault ? `${name} reports a fault` : ''),
       ask: `Change to ${name}? The printer parks the current head and picks up ${name}.` }));
     return { id: `head:${name}`, kind: 'head', title: name, sub: fault ? 'Fault at its dock' : on ? 'On the carriage' : 'Parked in its dock', swatch: d.filament_color_hex || '', facts, controls,
-      links: [{ label: 'Its spool', go: `spool:${name}` }, { label: 'All temperatures', go: 'temps' }, { label: "Unload: the printer's own buttons", go: 'macros' }] };
+      links: [{ label: 'Its spool', go: `spool:${name}` }, { label: 'All temperatures', go: 'temps' },
+        unload ? { label: "The printer's own buttons", go: 'macros' } : { label: "Unload: the printer's own buttons", go: 'macros' }] };
   }
 
   /* What the colour checker sees on a head, in one line, beside what the printer reports. Advice: neither side is known to be right. */
@@ -185,6 +205,12 @@ const TwinTouch = (() => {
         return { path: `${P}extrude`, body: { length, speed: 5 },
           labels: { sending: length > 0 ? 'Pushing…' : 'Pulling back…', done: length > 0 ? `${name}: ${length} mm pushed` : `${name}: ${-length} mm pulled back`, failed: 'Refused' } };
       }
+      if (cid === 'unload') {
+        const m = unloadMacro(ctx && ctx.macros), i = headNames(st).indexOf(name);
+        if (!m) return { error: "This printer lists no unload button" };
+        const params = m.headParam && i >= 0 ? { [m.headParam]: String(i) } : {};
+        return { path: `${P}macro`, body: { name: m.name, params }, labels: { sending: 'Unloading…', done: `${m.name} sent for ${name}`, failed: 'Unloading refused' } };
+      }
       if (cid === 'pickup') return { path: `${P}tool`, body: { toolhead: name }, labels: { sending: 'Changing…', done: `${name} picked up`, failed: 'Head change refused', expect: s => s.active_toolhead === name } };
       if (cid === 'partfan') return fan(value);
     }
@@ -218,7 +244,7 @@ const TwinTouch = (() => {
   function factsHTML(v) { return v.facts.map(([k, val]) => `<div><dt>${esc2(k)}</dt><dd>${esc2(val)}</dd></div>`).join(''); }
   function controlsHTML(v) {
     return v.controls.map(c => {
-      const dis = c.disabled ? ' disabled' : '', tip = c.disabled && c.why ? ` title="${esc2(c.why)}"` : '';
+      const dis = c.disabled ? ' disabled' : '', tip = c.disabled && c.why ? ` title="${esc2(c.why)}"` : c.note ? ` title="${esc2(c.note)}"` : '';
       if (c.kind === 'number') {
         return `<div class="tt-row tt-heat"><label for="tt-${c.id}">${esc2(c.label)}</label><span class="tt-field"><input type="number" inputmode="decimal" id="tt-${c.id}" data-c="${c.id}" min="${c.min}" max="${c.max}" step="${c.step}"${c.value !== null ? ` value="${c.value}"` : ''} placeholder="${esc2(c.unit)}"${dis}${tip}><b class="tt-unit" aria-hidden="true">${esc2(c.unit)}</b></span>` +
           `<button type="button" class="btn small" data-set="${c.id}"${dis}${tip}>${esc2(c.button)}</button><button type="button" class="btn small" data-act="${esc2(c.off.id)}"${c.off.disabled ? ' disabled' : ''}>${esc2(c.off.label)}</button></div>`;

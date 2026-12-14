@@ -463,11 +463,25 @@ const touchContext = {
     get job() { return twin.job; },
     get colour() { return twin.colour; },
     get unit() { return typeof tempUnit === 'string' ? tempUnit : 'C'; },
+    get macros() { return twin.macros && twin.macros.printer === currentPrinter ? twin.macros.list : []; },
     open: (sheet, from) => { if (window.Cockpit) Cockpit.open(sheet, from); },
     pick: (id, how) => choose(id, how),
   };
 
+/* The printer's own buttons, for a head card's Unload (twin-touch.js finds the unload macro by name): read when a head is touched, kept 30 s per printer. */
+async function touchMacros() {
+    const now = Date.now(), have = twin.macros;
+    if (have && have.printer === currentPrinter && now - have.at < 30000) return;
+    twin.macros = { printer: currentPrinter, at: now, list: have && have.printer === currentPrinter ? have.list : [] };
+    try {
+      const body = await getJSON(api('/api/printer/macros'));
+      twin.macros.list = body && Array.isArray(body.macros) ? body.macros : [];
+      if (typeof TwinTouch !== 'undefined') TwinTouch.update();
+    } catch (e) { /* no list: the card keeps pointing at the printer's buttons */ }
+}
+
 function choose(id, how) {
+    if (id && String(id).startsWith('head:')) touchMacros();
     twin.pick = id || null;
     if (twin.model) twin.model.select(twin.pick);
     // A touched part opens its card beside it (twin-touch.js); the 3D picture owns the card, the line drawing keeps the details box under it.

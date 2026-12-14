@@ -2,7 +2,8 @@
 
 Thanks for looking. Reports from your own U1 help most: Deja Vu1 has been
 tested on one real U1, and yours is on another network with other filaments
-([docs/beta-testing.md](docs/beta-testing.md)).
+([docs/beta-testing.md](docs/beta-testing.md)). Everyone here follows the
+[Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Running it
 

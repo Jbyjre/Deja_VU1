@@ -333,6 +333,7 @@ code can sit in more than one part: search the family (`grep -n "function render
 - The 3D twin draws again only when `twinSignature()` (workshop-part2.js) changes, it follows a print, or something moves; its drawing
   steps down in resolution (`twin3d.js` `adaptQuality`) when a draw is slow and waits 2.5 times a slow draw's cost. `tools/freeze-profile.js`
   shows where a screen's freezes come from; `tools/testfix-check.js` holds the browser checks for all of this.
+- **The helper is named Vu (AI.4, 14 December 2026):** the panel's title is "Vu, your helper", the instructions open with "You are Vu", Esc stops a running answer (a second Esc closes the panel), and a `plugin_draft` proposal draws `pluginHTML` (the checks in words, Add this plugin posts `/api/plugins` `install`; a new plugin starts off). The Ask button keeps its word.
 - `assistant.js` + `assistant.css`: the AI assistant's Ask button and panel (`.liquid-glass.deep`, a
   right-edge strip, a sheet on phones). Views: chat (your message is drawn at once with `is-sending` and
   replaced by the server's copy; steps as a toolpath; results as cards from `m.card`: printer gauges,
