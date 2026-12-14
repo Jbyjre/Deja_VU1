@@ -268,3 +268,8 @@ Preview parts, `frontend/slicer*.js`; "The Slicer" below). The first Files › S
 - Still incomplete: texture rendering, slicing several plates at once, and AR
   using edited geometry (it uses the source). Contact checks are bounded at 250,000 triangles per
   object; the viewer takes two million per plate.
+
+## Show on the printer and a temperature for one object (14 December 2026)
+
+- **Show on the printer** (the toolbar's Check group) draws the plate's objects on the twin's bed before slicing; see `twin.md`.
+- **A temperature for one object:** the engine keeps the nozzle temperature per filament (per head), never per object. The inspector's "A temperature for this object alone" (`tempRow`, `freeHeadFor`, `bindTempRow` in `slicer-prepare.js`) says so and offers **Print it with T<n>**, a head nothing else on the plate uses; once the object is alone on its head it says that head's temperature (Heads) is the object's alone. When every head is in use it says so and offers nothing.

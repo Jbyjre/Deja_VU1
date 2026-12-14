@@ -958,6 +958,11 @@ html:lang(zh-CN), html:lang(zh) {
   word-break: normal;
   overflow-wrap: anywhere;
 }
+/* Traditional Chinese: the same rules with the Traditional fonts each system has (html:lang(zh) above matches it too). */
+html:lang(zh-TW) {
+  --cjk-sc: "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei", "Noto Sans CJK TC", "Noto Sans TC",
+    "Source Han Sans TC", "WenQuanYi Micro Hei";
+}
 /* Tight letter spacing suits Latin headings and crowds Chinese characters together. */
 html:lang(zh-CN) :is(h1, h2, h3, h4, .plate-heading h3),
 html:lang(zh) :is(h1, h2, h3, h4, .plate-heading h3) {

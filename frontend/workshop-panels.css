@@ -63,8 +63,13 @@
 .spoolman-form { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 6px; }
 .spoolman-form input { flex: 1; min-width: 200px; }
 #spoolman-result.is-bad { color: var(--bad-text); }
-.spool-src { font: 600 10px var(--font-mono); letter-spacing: .03em; padding: 1px 6px; border-radius: 999px;
+.spool-src { font: 600 11px var(--font-mono); letter-spacing: .03em; padding: 1px 6px; border-radius: 999px;
   background: rgba(28, 28, 30, .07); color: var(--text-dim); vertical-align: 1px; }
+.spool-heads { margin-top: 10px; border-top: 1px solid var(--hair); padding-top: 6px; }
+.spool-tag-head { margin: 0 0 2px; font: 600 11px var(--font-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--text-dim); }
+.spool-tag-row small { font-size: 12px; color: var(--text-dim); }
+.spool-tag-match { font-size: 12px; color: var(--text-dim); text-align: right; }
+.spool-low-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; color: var(--text-dim); }
 
 /* ---- finding and testing printers (Fleet -> Add a printer) ---------------- */
 .find-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 4px 0 12px; }
@@ -232,6 +237,9 @@
 .twin-sync[data-kind="warn"] .twin-sync-dot { background: #d9a400; animation: none; }
 @keyframes twin-sync { 0% { box-shadow: 0 0 0 0 color-mix(in oklch, var(--ok) 55%, transparent); } 100% { box-shadow: 0 0 0 7px transparent; } }
 @media (prefers-reduced-motion: reduce) { .twin-sync-dot { animation: none; } }
+/* "Show on the printer": takes the Slicer's plate off the twin's bed again. */
+.twin-plate-off { margin: 8px 0 0; }
+.twin-plate-off[hidden] { display: none; }
 
 /* Something on its way: the text breathes instead of sitting still. */
 .log-empty.is-loading { animation: is-loading 1.6s ease-in-out infinite; }

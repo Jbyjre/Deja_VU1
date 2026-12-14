@@ -180,7 +180,7 @@ function setTwinMode(mode) {
     if (!twin.model && twin.built && typeof Twin3D !== 'undefined') {
       twin.model = Twin3D.create($('twin-model'), { onPick: (id, how) => choose(id, how) });
       twin.sig = null;
-      if (twin.model) { twin.model.onViewChange(name => markView(name)); twin.printKey = null; applyTwinOptions(); syncTwinPrint(twin.state); }
+      if (twin.model) { twin.model.onViewChange(name => markView(name)); twin.printKey = null; applyTwinOptions(); syncTwinPrint(twin.state); if (twin.slicerPlate) twin.model.setSlicerPlate(twin.slicerPlate); }
     }
     if (mode === 'model' && !twin.model) mode = 'drawing';
     twin.mode = mode;
@@ -228,6 +228,27 @@ function setView(yaw, pitch, name, now) {
    * printing speed, and it leaves the rest of the page its frames
    * (measured: drawing every frame cost the Overview ~2 fps more on a
    * slowed CPU). Dragging draws straight away (setView). */
+/* "Show on the printer": the Slicer hands over its plate (each object's triangles in printer millimetres and its head's colour) and the
+ * twin draws it on the bed until the person takes it off or a print starts. Nothing is sent to the printer. */
+function showSlicerPlate(objects) {
+    twin.slicerPlate = Array.isArray(objects) && objects.length ? objects : null;
+    if (twin.model) twin.model.setSlicerPlate(twin.slicerPlate);
+    // A closed case hides the bed: make it see-through once, with the twin's own button, so the person sees what they asked to see.
+    const closed = document.querySelector('#twin-case [data-case="closed"].active'), glass = document.querySelector('#twin-case [data-case="glass"]');
+    if (!twin.slicerPlate && twin.plateOpenedCase && glass && glass.classList.contains('active')) {
+      const back = document.querySelector('#twin-case [data-case="closed"]');
+      if (back) back.click();   // the plate opened the case, so taking it off closes it again
+    }
+    twin.plateOpenedCase = false;
+    if (twin.slicerPlate && closed && glass) { glass.click(); twin.plateOpenedCase = true; }
+    // From the front the gantry stands between the eye and the bed, so the plate is shown from above (the view buttons turn it back).
+    const above = document.querySelector('#wf-views [data-view="top"]');
+    if (twin.slicerPlate && above) above.click();
+    twin.sig = null; twin.syncAt = 0;
+    renderSync(null);
+    queueTwin();
+  }
+
 function queueTwin() {
     if (twin.visible === false) { twin.stale = true; return; }   // out of sight: catch up when seen
     if (twin.queued) return;
@@ -868,5 +889,5 @@ function modelTools(entry, original, viewer, side) {
     }
   }
   return { LOCAL_MAX_BYTES, ar, files, kindOf, loadChamber, loadHealth, modelTools, preflightList, renderPill,
-    renderTwin, setupAR, updateChamberNow };
+    renderTwin, setupAR, showSlicerPlate, updateChamberNow };
 })();

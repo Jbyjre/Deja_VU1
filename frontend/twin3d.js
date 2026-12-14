@@ -181,7 +181,7 @@ function create(host, { onPick } = {}) {
     // print on the plate (and, faintly, what is still to come); name tags.
     let caseMode = 'closed', showPrint = true, showRest = true, showTags = true;
     let print = null, printMeshes = [], pickNames = [];
-    let partsMeshes = [], partsKey = '', loopMeshes = {}, screenKey = '', shadowKey = '', labels = [], viewName = 'iso';
+    let slicerMeshes = [], partsMeshes = [], partsKey = '', loopMeshes = {}, screenKey = '', shadowKey = '', labels = [], viewName = 'iso';
     let viewChanged = () => {};
 
     // How many of the canvas's pixels are drawn, 1 at full size. A run of frames (the head moving, a drag, a turn) steps down only
@@ -275,6 +275,7 @@ function create(host, { onPick } = {}) {
       get layerView() { return layerView; }, set layerView(v) { layerView = v; },
       get loopMeshes() { return loopMeshes; }, get partsKey() { return partsKey; }, set partsKey(v) { partsKey = v; },
       get partsMeshes() { return partsMeshes; }, set partsMeshes(v) { partsMeshes = v; },
+      get slicerMeshes() { return slicerMeshes; }, set slicerMeshes(v) { slicerMeshes = v; },
       get pickNames() { return pickNames; }, set pickNames(v) { pickNames = v; }, get pos() { return pos; },
       get posKind() { return posKind; }, get print() { return print; }, set print(v) { print = v; },
       get printMeshes() { return printMeshes; }, set printMeshes(v) { printMeshes = v; },
@@ -286,7 +287,7 @@ function create(host, { onPick } = {}) {
     };
 
     /* ---- the print on the plate, the live scene and the touchscreen: twin3d-part2.js ---- */
-    const { click, follow, following, liveScene, screenUpdate, setPrint } = Twin3DPart2.install(shared);
+    const { click, follow, following, liveScene, screenUpdate, setPrint, setSlicerPlate } = Twin3DPart2.install(shared);
     shared.liveScene = liveScene;   // part 3 draws the live scene into the ids and the drawing
 
     /* ---- drawing it ---- */
@@ -651,6 +652,10 @@ function create(host, { onPick } = {}) {
         queue();
         return on;
       },
+      /* The Slicer's plate on the bed before slicing: [{ name, positions, colour }] in printer millimetres, or nothing to take it off.
+       * Drawn only while nothing prints. Returns how many objects are shown. */
+      setSlicerPlate(list) { return setSlicerPlate(list); },
+      slicerPlateShown() { return slicerMeshes.length; },
       /* Heads whose care is due (CARE.1): { T0: 'overdue', T2: 'due_soon' } from the Head care card, or nothing to take the notes off. */
       setHeadCare(m) {
         headCare = m && typeof m === 'object' ? m : {};
@@ -735,7 +740,7 @@ function create(host, { onPick } = {}) {
           document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
         }, 'image/png');
       },
-      destroy() { ro && ro.disconnect(); clearInterval(minute); spinOn = false; cancelAnimationFrame(spinRaf); printMeshes.forEach(m => free(m.mesh)); wrap.remove(); },
+      destroy() { ro && ro.disconnect(); clearInterval(minute); spinOn = false; cancelAnimationFrame(spinRaf); printMeshes.forEach(m => free(m.mesh)); slicerMeshes.forEach(m => free(m.mesh)); wrap.remove(); },
     };
   }
 

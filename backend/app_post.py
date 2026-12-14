@@ -909,8 +909,15 @@ class PostRoutes:
             body = self._read_json_body()
             spool = filament_inventory.add_spool(
                 body.get("material"), body.get("color_name"),
-                body.get("color_hex"), body.get("grams_remaining"), body.get("weight_source"))
+                body.get("color_hex"), body.get("grams_remaining"), body.get("weight_source"), body.get("brand"))
             return self._send_json(spool)
+
+        if route == "/api/filament/low":
+            if self._module_blocked("filament_inventory"):
+                return None
+            body = self._read_json_body()
+            return self._send_json({"low_grams": filament_inventory.set_low_grams(body.get("grams")),
+                                    "low_spools": filament_inventory.low_spools()})
 
         if route == "/api/filament/spoolman":
             if self._module_blocked("filament_inventory"):

@@ -25,7 +25,8 @@
       { id: 'supports', icon: 'brace', label: 'Paint supports', key: 'L', tool: true, needs: 'sel' }] },
     { group: 'Check', items: [
       { id: 'measure', icon: 'measure', label: 'Measure', key: 'U', tool: true, needs: 'objects' },
-      { id: 'overhang', icon: 'overhang', label: 'Show overhangs', key: '', toggle: true, run: () => toggleOverhang(), needs: 'objects' }] },
+      { id: 'overhang', icon: 'overhang', label: 'Show overhangs', key: '', toggle: true, run: () => toggleOverhang(), needs: 'objects' },
+      { id: 'twin', icon: 'printer', label: 'Show on the printer', key: '', run: () => showOnPrinter(), needs: 'objects' }] },
     { group: 'Tune', items: [
       { id: 'order', icon: 'order', label: 'Print order', key: '', run: () => SL.order && SL.order.open() },
       { id: 'mix', icon: 'layers', label: 'Colours by height and blends', key: '', run: () => SL.mix && SL.mix.open() },
@@ -97,6 +98,24 @@
     refreshTools();
     renderInspector('tool');                   // the Cut tool puts its own panel where the object's numbers are
     if (S()) S().draw();
+  }
+
+  /* "Show on the printer": the plate's objects, where they stand and in their heads' colours, drawn on the bed of the 3D printer on the
+     Printer screen, to scale, before slicing. The Slicer's plate and the printer's bed share one frame (printer millimetres), so each object
+     lands where the print will. Nothing is sent to the printer. */
+  function showOnPrinter() {
+    const objs = P().onPlate().filter(o => !o.hidden);
+    if (!objs.length) return false;
+    const list = objs.map(o => ({ name: o.name, positions: M.worldShape(o).positions, colour: (state.heads[o.tool] || {}).hex || null }));
+    const detail = { objects: list, openedCase: false };
+    window.dispatchEvent(new CustomEvent('dv-slicer-plate', { detail }));
+    if (typeof showTab === 'function') showTab('control');
+    const ready = typeof lastPrinterState !== 'undefined' && lastPrinterState;
+    const words = !ready ? 'The 3D view shows the plate once a printer is connected or demo data is on.'
+      : detail.openedCase ? 'The plate is on the printer\'s bed in the 3D view, seen from above with the case see-through. Nothing was sent to the printer.'
+        : 'The plate is on the printer\'s bed in the 3D view, seen from above. Nothing was sent to the printer.';
+    if (typeof toast === 'function') toast(words, 'info', 7000);
+    return true;
   }
 
   function toggleOverhang() {
@@ -392,6 +411,7 @@
         <label class="sl-lf"><span>Walls</span><input type="number" min="1" max="20" id="sl-i-walls" placeholder="preset" aria-label="Walls" value="${set.wall_loops ?? ''}"></label>
         <label class="sl-lf"><span>Infill %</span><input type="number" min="0" max="100" id="sl-i-infill" placeholder="preset" aria-label="Infill" value="${set.sparse_infill_density !== undefined ? parseFloat(set.sparse_infill_density) : ''}"></label>
         <label class="sl-lf"><span>Supports</span><select id="sl-i-support" aria-label="Supports"><option value="">Preset</option><option value="1">On</option><option value="0">Off</option></select></label></div></div>
+      ${tempRow(o)}
       <div class="sl-ia">
         <button type="button" class="sl-btn" id="sl-i-drop">Drop to plate</button>
         <button type="button" class="sl-btn" id="sl-i-flat">Lay flat</button>
@@ -402,8 +422,36 @@
       </div>`;
     q('#sl-i-support').value = set.enable_support === undefined ? '' : String(set.enable_support === true || set.enable_support === '1' || set.enable_support === 1 ? 1 : 0);
     bindInspector(o);
+    bindTempRow(o);
     fillInspectorNumbers();
     setInsets();
+  }
+
+  /* ---- a temperature for one object: the engine keeps the nozzle temperature per filament (per head), never per object, so the way to give
+     one object its own temperature is to print it with a head nothing else on the plate uses, then set that head's temperature ---- */
+  function freeHeadFor(o) {
+    const m = P(), used = new Set();
+    for (const x of m.onPlate()) if (x.id !== o.id) used.add(x.tool);
+    if (!used.has(o.tool)) return { alone: true, head: o.tool };
+    const free = [0, 1, 2, 3].find(i => !used.has(i));
+    return { alone: false, head: free === undefined ? null : free };
+  }
+  function tempRow(o) {
+    const f = freeHeadFor(o);
+    const say = f.alone ? I18n.t('No other object on this plate uses T{h}, so the temperature you set for T{h} under Heads is this object\'s alone.', { h: f.head })
+      : f.head === null ? 'Every head prints other objects too. The engine sets the nozzle temperature per head, so one object can only have its own temperature on a head nothing else uses.'
+        : I18n.t('The engine sets the nozzle temperature per head, not per object. Print this object with T{h}, which nothing else on the plate uses, then set T{h}\'s temperature under Heads.', { h: f.head });
+    const btn = !f.alone && f.head !== null ? `<button type="button" class="sl-btn" id="sl-i-ownhead" data-head="${f.head}">${esc(I18n.t('Print it with T{h}', { h: f.head }))}</button>` : '';
+    return `<details class="sl-itemp" id="sl-i-temp"><summary>A temperature for this object alone</summary><p class="sl-hint">${esc(say)}</p>${btn}</details>`;
+  }
+  function bindTempRow(o) {
+    const b = q('#sl-i-ownhead');
+    if (!b) return;
+    on(b, 'click', () => {
+      const h = Number(b.dataset.head);
+      P().setTool([o.id], h);
+      note(I18n.t('{name} now prints with T{h}. Set T{h}\'s temperature under Heads.', { name: o.name, h }), 5000);
+    });
   }
 
   /* ---- which plate: with more than one plate, a selection can be moved to another ---- */
@@ -1028,5 +1076,5 @@
   }
   SL.restoreProject = restoreProject;
 
-  SL.prepare = { build, bindScene, bindObjects, saveProject, flushProject, afterChange, renderObjects, renderInspector, renderProblems, renderPlates, renderEmpty, refreshTools, syncScene, onKey, onKeyFirst, setTool, note, toggleOverhang, TOWER_ID };
+  SL.prepare = { showOnPrinter, build, bindScene, bindObjects, saveProject, flushProject, afterChange, renderObjects, renderInspector, renderProblems, renderPlates, renderEmpty, refreshTools, syncScene, onKey, onKeyFirst, setTool, note, toggleOverhang, TOWER_ID };
 })();
