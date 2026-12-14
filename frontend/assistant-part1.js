@@ -5,7 +5,7 @@
  * SPOTS, SPOT_NAME, STATE_WORD, STATUS, aiState, brief, cardHTML, closePop, connectedPage, costCard, costSoon,
  * costText, count, deleteChat, demo, demoWatch, dollars, drawAttached, drawCost, drawPage, el, gauge, glow, greet,
  * head, hintsLevel, hours, ideas, introPage, isDemo, limitsText, lists, live_, mark, modelField, modelValue, modesHTML, newId,
- * now, num, paysPerMessage, pickPhoto, planHTML, planRuns, planState, proposalHTML, proposals, provider, readModels, ready, rich,
+ * now, num, paysPerMessage, pickPhoto, pluginAdded, planHTML, planRuns, planState, proposalHTML, proposals, provider, readModels, ready, rich,
  * rowHTML, rows, short, showHistory, showIdeas, shrink, stopPoll, svg, threadId, tile, watchCard, whoLabel,
  * settingsCard, wireModel, words
  */
@@ -118,7 +118,7 @@ function head(view) {
     el.history.hidden = !chat || !ready() || !!aiState.st.demo;
     el.fresh.hidden = !chat || !ready();
     el.who.hidden = !chat || !ready() || !!aiState.st.demo;
-    el.panel.querySelector('#ai-title').textContent = { chat: 'Assistant', history: 'Conversations', connect: ready() ? 'Connections' : 'Connect an AI', settle: 'Connected' }[view] || 'Assistant';
+    el.panel.querySelector('#ai-title').textContent = { chat: 'Vu, your helper', history: 'Conversations', connect: ready() ? 'Connections' : 'Connect an AI', settle: 'Connected' }[view] || 'Vu, your helper';
     if (chat) whoLabel();
   }
 
@@ -314,9 +314,22 @@ function planHTML(m) {
       <div class="ai-approve">${button}</div><p class="ai-step-detail" role="status">${esc(note)}</p></div>`;
   }
 
+/* A drafted plugin (AI.4): its checks in words and one button. Nothing is installed until it is pressed, and a new plugin starts off. */
+const pluginAdded = new Map();
+function pluginHTML(m) {
+    const p = m.proposal, g = p.plugin || {}, done = pluginAdded.get(m.n);
+    const when = w => Object.entries(w || {}).map(([k, v]) => `${k.replace(/_/g, ' ')} ${Array.isArray(v) ? v.join(', ') : v}`).join(' · ');
+    return `<div class="ai-proposal ai-plugin" data-plugin="${m.n}">${p.why ? `<p>${esc(p.why)}</p>` : ''}
+      <p><b>${esc(g.name || '')}</b> <code>${esc(g.id || '')}</code> · ${esc(g.version || '')}<br>${esc(g.description || '')}</p>
+      <ol class="ai-plan-steps">${(g.checks || []).map(c => `<li><span class="ai-plan-mark" aria-hidden="true">${c.level === 'refuse' ? '✕' : '!'}</span><span class="ai-plan-text">${esc(c.say)}<small>${esc(c.level === 'refuse' ? 'Stops the print' : 'Warns')} · ${esc(when(c.when))}</small></span></li>`).join('')}</ol>
+      <div class="ai-approve"><button class="btn primary" type="button" data-plugin-add="${m.n}"${done ? ' disabled' : ''}>${done ? 'Added' : 'Add this plugin'}</button></div>
+      <p class="ai-step-detail" role="status">${esc(done || 'Nothing is installed until you press this. It starts off: turn it on in Settings, Plugins.')}</p></div>`;
+  }
+
 function proposalHTML(m) {
     const p = m.proposal;
     if (p.kind === 'slicer') return planHTML(m);
+    if (p.kind === 'plugin') return pluginHTML(m);
     return `<div class="ai-proposal">${p.why ? `<p>${esc(p.why)}</p>` : ''}
       <table><tbody>${(p.changes || []).map(c => `<tr><th scope="row">${esc(c.label)}<small>${esc(c.group)}</small></th><td>${esc(c.value)}${c.unit && !String(c.value).endsWith('%') ? ' ' + esc(c.unit) : ''}</td></tr>`).join('')}</tbody></table>
       <div class="ai-approve"><button class="btn primary" type="button" data-apply="${m.n}">Put these in the profile editor</button></div>
@@ -748,6 +761,6 @@ const SPOTS = [
 const demo = { log: [], n: 0, wait: null };
   return { FEATURES, I, ICON, KEY, KEY_NOTE, OPENS, PHONE, REDUCED, SPOTS, aiState, closePop, costSoon, deleteChat,
     demo, demoWatch, drawAttached, drawPage, el, glow, greet, head, hintsLevel, ideas, isDemo, lists, mark, modelField,
-    modelValue, newId, pickPhoto, planHTML, planRuns, planState, proposals, provider, readModels, ready, rowHTML, rows, short,
+    modelValue, newId, pickPhoto, planHTML, planRuns, planState, pluginAdded, pluginHTML, proposals, provider, readModels, ready, rowHTML, rows, short,
     showHistory, showIdeas, shrink, stopPoll, threadId, tile, whoLabel, wireModel };
 })();

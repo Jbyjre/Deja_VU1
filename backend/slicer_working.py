@@ -16,6 +16,7 @@ The four heads are the same records Tools & filaments keeps (tool_setup.py), so 
 import process_settings
 import slicer_bridge
 import slicer_profiles
+import material_bond
 import tool_setup
 
 WORKING_NAME = "Slicer working settings"
@@ -97,7 +98,8 @@ def state():
     out = {"ready": False, "problem": None, "engine": {"path": bool(path), "source": source, "checked": bool((settings.get("last_check") or {}).get("ok")),
                                                            "version": (settings.get("last_check") or {}).get("version")},
            "per_tool_heights": bool(caps.get("per_tool_heights")), "thick_layer_modes": bool(caps.get("thick_layer_modes")),
-           "heads": tool_setup.get()["heads"], "profile": None, "speed_keys": _speed_keys()}
+           "heads": tool_setup.get()["heads"], "profile": None, "speed_keys": _speed_keys(),
+           "bonding": material_bond.table()}
     work = next((p for p in settings["profiles"] if p.get("working")), None)
     if work:
         out["profile"] = {"id": work["id"], "options": work.get("options") or {}, "layer_mode": work.get("layer_mode"),

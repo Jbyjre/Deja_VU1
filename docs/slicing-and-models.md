@@ -41,8 +41,10 @@ on the plate it stood on.
   after the cut, and again before it slices or saves the plate, so the engine
   slices the parts you see. Cut parts lose the colours painted in a 3MF (an STL
   holds none); each part prints with one head. Split into parts works the same
-  way. Not built yet: pins and sockets to join the parts again, and dragging the
-  plane in the 3D view.
+  way. **Join with pins** (off at first) puts up to two pins on one part's cut face
+  and matching sockets in the other, with a diameter, height and gap you set; the
+  panel says when the face has no room for one. Drag the plane's arrow or its
+  border in the 3D view to move the cut.
 - **Paint colours.** Select a model and press **N**. Choose a head (T0 to T3), then
   drag on the model with the **Brush** (its size is a slider, or Alt and the wheel)
   or click with **Fill**, which spreads the paint until it meets an edge sharper
@@ -115,7 +117,7 @@ on the plate it stood on.
   height for each; the print preset with its
   layer height, infill, walls, supports and prime tower dials and a speed slider
   from 50 to 120 % of the preset; and **All settings**, a sheet of every print
-  setting the app offers (118) in Orca's groups (Quality, Strength, Speed,
+  setting the app offers (122) in Orca's groups (Quality, Strength, Speed,
   Support, Multi-material, Others) with Simple and Advanced, a search, the
   preset's own value in each box, changed values marked and a plain-words note
   beside each. A blank box uses the preset. The dock keeps no profile of its own:
@@ -183,12 +185,31 @@ ringing tests until the printer's firmware restarts, so restart it before the ne
 print. The public demo describes the tests and makes nothing, because it has no
 engine and no printer.
 
+**Colours by height and blends** (the Tune group of the toolbar) plan colour work
+the engine does itself. **Change head at a height** switches the whole plate to
+another head from a height you type or take from the Preview's layer; it works
+while every object prints with one head, because that is the only case the engine
+applies it in. **Pause to swap a spool** stops the print at a height with the U1's
+own filament change command, for any plate. **Blends** mix two heads of the same
+material layer by layer in a ratio you pick (1:1, 2:1, 1:2, 3:1 or 1:3) and an object
+set to a blend prints with it. The card refuses a plan the engine would not
+follow (a head change on a plate with several heads, a head change together with a
+blend, two materials in one blend, two changes at one height) and says why, and
+Slice plate waits until it is fixed. After the slice the card reads the G-code
+back and says at which layer each change and pause landed. The plan is saved in
+the project, so it comes back when the project is opened again.
+
+The same card places the **prime tower**: move it on the plate, and pick the head
+that prints its walls. When the heads hold different materials, the card suggests
+the head whose material sticks well to every other one, from Snapmaker's material
+table, and offers interlocking walls where a pair only bonds partly. The engine
+prints one tower per plate, so a tower per material is not possible.
+
 Built into Deja Vu1 for now: **Arrange** is a quick packing (it names objects
 that do not fit) and **Auto-orient** picks the way up with the least overhang.
 The engine also has its own arrange and orient. They ran for real on
 22 November 2026 ([engine support](engine-support.md)), but the Slicer does not use
-them yet. Not built yet: pins for cut parts,
-painting colours or supports.
+them yet.
 
 ## The slicing engine
 

@@ -5,6 +5,8 @@ safety limits. You bring the AI: a Claude or ChatGPT plan you already pay for, a
 computer, or an API key. Open it with the **Ask** button at the bottom right, or Ctrl+J (Cmd+J on a
 Mac). The **AI** screen in the sidebar holds everything about it in one place.
 
+The helper calls itself Vu. While it answers, Esc stops the answer first; a second Esc closes the panel.
+
 Deja Vu1 works the same without it. With no AI connected, the only signs of it are the Ask button
 and the AI screen. Switch both off in Settings, Optional extras, AI assistant.
 
@@ -166,6 +168,11 @@ model on your own computer keeps all of that at home.
   part and version named. **Start a part** takes any STL, 3MF or OBJ in your library as version 1, or **Add a model from this computer**: the file goes into your library under a name no file has (a taken name becomes `name-2.stl`, so nothing is replaced) and starts a part.
   The assistant reads the same figures (`parts`, `part_check`, `part_use`) and quotes them rather
   than guessing. Parts need an AI connected; the online demo shows the card empty.
+- **Draft a plugin:** ask for a check before a print ("warn me when a PLA print runs over 6 hours",
+  "refuse a print over 300 g") and it writes a plugin card that lists each check in words. The draft
+  goes through the same rules as a plugin you install by hand: checks only (material, bed type, cost,
+  grams, heads, hours), no buttons, no printer commands and no pane. **Add this plugin** installs it
+  switched off; turn it on in Settings, Plugins. Nothing is installed until you press the button.
 - **Work the Slicer:** ask for a plate and it sends one **plan**, a card in the chat listing its
   steps in plain words: put models on the plate (a file, or a part's current version, up to 20
   copies), start with an empty plate, arrange, turn for the least support, change slicing settings,

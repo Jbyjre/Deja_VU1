@@ -1099,7 +1099,7 @@ def _tool(level, what, args, run):
 # Steps that work without a printer: files, the queue, care records, notes, spools, screens.
 _OFFLINE = {"part_use", "explain_error", "timelapse_keep", "automation_add", "automation_toggle", "automation_remove", "print_watch", "file_delete", "set_look",
             "show_tour", "edit_model", "make_shape", "build_model", "cut_holes", "slice", "queue_add", "queue_remove", "queue_move", "queue_tidy", "care_done",
-            "care_snooze", "logbook_add", "spool_add", "spool_weight", "open_page", "suggest_settings", "start_print", "slicer_plan"}
+            "care_snooze", "logbook_add", "spool_add", "spool_weight", "open_page", "suggest_settings", "start_print", "slicer_plan", "plugin_draft"}
 
 
 _FILE_TOOLS = {"parts", "part_check", "part_use", "file_delete", "files", "file_info", "model_info", "edit_model", "make_shape", "build_model", "cut_holes", "slice",

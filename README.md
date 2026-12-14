@@ -67,7 +67,7 @@ Send to phone shows a QR code that lasts ten minutes and gives your phone one fi
 A screen laid out like Snapmaker Orca, on the U1's own plate. Put STL, 3MF and OBJ models on it; drag, turn, scale, lay
 on a face, arrange and orient them; give each a head T0 to T3 or paint colours and supports onto it; cut a model with a
 plane you can drag in the view, with pins on one part and sockets in the other so the parts line up when you glue them;
-spread a project over several named plates. Change any of 118 print settings with a plain-words note beside each, see
+spread a project over several named plates. Change any of 122 print settings with a plain-words note beside each, see
 problems (over the edge, a missing prime tower, overhangs) with a fix for each, slice, then check every layer in a
 Preview coloured by line type, head, speed or object, with each object's filament and cost and a view from underneath
 that shows the first layer on the bed. Deja Vu1 can install Snapmaker Orca for you, kept apart from any copy you
@@ -313,7 +313,7 @@ does not name.
   the Printer page controls and the AI assistant. The assistant has also run through a paid API key.
   Not yet run there: a link that drops mid-move, two browser tabs at once, a real notification send,
   Backup restore and an update install.
-- **Automated:** 3503 tests passed on Python 3.13 (13 December 2026: one run split into three parts at the same time, the slowest part 1,455 seconds, 8 skipped. That run found two real problems, both fixed and their tests run again: 48 new texts not yet translated into the four installed languages, and the AI settings card cut off in the AI screen's new side pane. Every run, each failure and what was done about it: [What has been tested](docs/testing.md).) GitHub Actions
+- **Automated:** 3544 tests passed on Python 3.13 (14 December 2026: one run split into three parts at the same time, the slowest part 1,521 seconds, 8 skipped. One test failed in that run: the test count quoted in these documents was still the old one; it was updated and the test run again. Every run, each failure and what was done about it: [What has been tested](docs/testing.md).) GitHub Actions
   runs them on Python 3.8, 3.10, 3.12 and 3.13, and again before every release.
 - **Projects from other slicers:** the list, Open and the conversion of a sample project from each source run in the
   suite and in a browser against stand-in slicer folders. Not yet run: a real install of each slicer, the Windows and
@@ -364,7 +364,7 @@ Four heads mean four chances to load the wrong spool. Confirm Print already comp
 - Deja Vu1 is written with the help of an AI coding assistant,
   [Claude Code](https://claude.com/claude-code), and every change is in the public history.
 
-![By the numbers: 3503 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
+![By the numbers: 3544 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
 
 ## Documentation
 
@@ -403,7 +403,8 @@ accessibility check), and `python3 tools/stand-in-printer.py` runs a pretend pri
 dashboard against. Every change also shows in the online demo, which is the
 same `frontend/` folder playing back a recording: a new or changed route needs
 `python3 tools/online-demo/record.py`. Every merge to `main` publishes a release, and the pull
-request title becomes its note. [CONTRIBUTING.md](CONTRIBUTING.md) has the house rules;
+request title becomes its note. [CONTRIBUTING.md](CONTRIBUTING.md) has the house rules and
+[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) how people treat each other here;
 [CLAUDE.md](CLAUDE.md) and `.claude/rules/` are the working notes for AI coding sessions.
 
 Settings for one start, as environment variables: `PORT` (default 8000), `DEJAVU_DATA_DIR`

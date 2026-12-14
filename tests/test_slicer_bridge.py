@@ -63,6 +63,13 @@ FAKE_ORCA = textwrap.dedent('''\
         sys.exit(0)
     with open(os.environ["FAKE_ORCA_ARGS"], "w") as fh:
         json.dump(args, fh)
+    if "--load-custom-gcodes" in args:
+        # Kept for tests: the colour changes by height the engine was handed (slicer_colours.py).
+        with open(args[args.index("--load-custom-gcodes") + 1]) as src, open(os.environ["FAKE_ORCA_ARGS"] + ".gcodes.json", "w") as dst:
+            dst.write(src.read())
+    if "--load-settings" in args:
+        with open(args[args.index("--load-settings") + 1].split(";")[-1]) as src, open(os.environ["FAKE_ORCA_ARGS"] + ".process.json", "w") as dst:
+            dst.write(src.read())
     out = args[args.index("--outputdir") + 1]
     def result(code, text):
         with open(os.path.join(out, "result.json"), "w") as fh:

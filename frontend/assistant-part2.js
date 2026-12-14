@@ -8,7 +8,7 @@
 const AssistantPart2 = (() => {
   const { FEATURES, I, ICON, KEY, KEY_NOTE, OPENS, PHONE, REDUCED, SPOTS, aiState, closePop, costSoon, demo,
     demoWatch, drawAttached, drawPage, el, glow, greet, head, hintsLevel, ideas, isDemo, lists, mark, modelField, modelValue,
-    newId, pickPhoto, planHTML, planRuns, planState, proposals, provider, readModels, ready, rowHTML, rows, short, showHistory,
+    newId, pickPhoto, planHTML, planRuns, planState, pluginAdded, pluginHTML, proposals, provider, readModels, ready, rowHTML, rows, short, showHistory,
     showIdeas, stopPoll, threadId, tile, whoLabel, wireModel } = AssistantPart1;
 
 function build() {
@@ -29,7 +29,7 @@ function build() {
       <header class="ai-head">
         <div class="ai-head-main">
           <button class="ai-icon-btn ai-back" id="ai-back" type="button" aria-label="Back to the chat" hidden>${I.back}</button>
-          <h2 id="ai-title" tabindex="-1">Assistant</h2>
+          <h2 id="ai-title" tabindex="-1">Vu, your helper</h2>
           <button class="ai-who" id="ai-who" type="button" aria-haspopup="true" aria-expanded="false" hidden></button>
         </div>
         <div class="ai-head-btns">
@@ -62,7 +62,12 @@ function build() {
     document.addEventListener('keydown', e => {
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'j') { e.preventDefault(); toggle(); }
       else if (e.key === 'Escape' && !el.pop.hidden) { closePop(); el.who.focus(); }
-      else if (e.key === 'Escape' && aiState.open && panel.contains(document.activeElement)) toggle(false);
+      else if (e.key === 'Escape' && aiState.open && panel.contains(document.activeElement)) {
+        // Esc stops a turn that is still working (the Stop button's own route); a second Esc closes the panel.
+        const stop = el.body.querySelector('#ai-stop');
+        if (stop && !stop.disabled && stop.offsetParent) { e.preventDefault(); stop.click(); return; }
+        toggle(false);
+      }
     });
     document.addEventListener('click', e => { if (!el.pop.hidden && !el.pop.contains(e.target) && !el.who.contains(e.target)) closePop(); });
   }
@@ -566,6 +571,21 @@ function openFile(name) {
     }, 300);
   }
 
+/* A drafted plugin goes in through the same route as a plugin folder from Settings, Plugins; it starts off and on the practice printer. */
+async function addPlugin(n) {
+    const p = proposals.get(n);
+    if (!p || !p.plugin || pluginAdded.get(n)) return;
+    const draw = () => { const box = document.querySelector(`[data-plugin="${n}"]`); if (box) box.outerHTML = pluginHTML({ n, proposal: p }); };
+    if (isDemo()) { toast('Plugins are added by the program on a computer, not on the demo page.', 'info'); return; }
+    try {
+      const res = await postJSON('/api/plugins', { action: 'install', files: { 'plugin.json': JSON.stringify(p.plugin, null, 2) } });
+      if (res && res.error) throw new Error(res.error);
+      pluginAdded.set(n, `Added as ${p.plugin.name}. It is off: turn it on in Settings, Plugins.`);
+      draw();
+      toast(`${p.plugin.name} is added. Turn it on in Settings, Plugins.`, 'ok');
+    } catch (e) { toast(e && e.message ? e.message : 'The plugin could not be added', 'warn'); }
+  }
+
 function applyProposal(n) {
     const p = proposals.get(n);
     if (!p || !window.PrintRoom) return;
@@ -933,6 +953,6 @@ async function demoSend(text) {
     demoPaint(false); drawIdeas();
   }
 function demoStop() { if (demo.wait) { demo.wait.m.status = 'declined'; demo.wait = null; } demoPaint(false); }
-  return { applyProposal, build, decorate, demoPaint, demoSay, drawIdeas, goTo, openChat, openFile, openInSlicer, paintPlan, poll, refresh,
+  return { addPlugin, applyProposal, build, decorate, demoPaint, demoSay, drawIdeas, goTo, openChat, openFile, openInSlicer, paintPlan, poll, refresh,
     runPlan, send, showPart, stopPlan, toggle, wirePage };
 })();

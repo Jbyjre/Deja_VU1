@@ -85,3 +85,8 @@ def notes(materials):
             out.append(f"{pair['a']} and {pair['b']} bond weakly (Snapmaker rates the pair Bondable). Where they touch in one part, "
                        "Snapmaker says Beam Interlocking in Snapmaker Orca strengthens the joint")
     return out
+
+
+def table():
+    """The table as plain data for the Slicer's prime tower advice (slicer-colours.js): the order, each row's marks and the source."""
+    return {"order": list(ORDER), "matrix": {k: "".join(v) for k, v in MATRIX.items()}, "source": SOURCE}

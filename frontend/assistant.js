@@ -21,12 +21,12 @@
 (function () {
   /* The rest of this closure lives in assistant-part1.js, assistant-part2.js (loaded before this file). */
   const { aiState, deleteChat, demo, el, glow, pickPhoto, ready, shrink, threadId } = AssistantPart1;
-  const { applyProposal, build, decorate, demoPaint, demoSay, drawIdeas, goTo, openChat, openFile, openInSlicer, poll, refresh,
+  const { addPlugin, applyProposal, build, decorate, demoPaint, demoSay, drawIdeas, goTo, openChat, openFile, openInSlicer, poll, refresh,
     runPlan, send, showPart, stopPlan, toggle, wirePage } = AssistantPart2;
 
 function wire() {
     el.body.addEventListener('click', e => {
-      const t = e.target.closest('[data-yes],[data-no],[data-always],[data-print],[data-file],[data-place],[data-apply],[data-say],[data-chat],[data-del],[data-retry],[data-parts],[data-slicer],[data-plan-run],[data-plan-stop]');
+      const t = e.target.closest('[data-yes],[data-no],[data-always],[data-print],[data-file],[data-place],[data-apply],[data-say],[data-chat],[data-del],[data-retry],[data-parts],[data-slicer],[data-plan-run],[data-plan-stop],[data-plugin-add]');
       if (!t || !el.body.contains(t)) return;
       if (t.dataset.retry) {
         t.parentElement.querySelectorAll('button').forEach(b => { b.disabled = true; });
@@ -47,6 +47,7 @@ function wire() {
       if (t.dataset.say) { send(t.dataset.say); return; }
       if (t.dataset.place) { goTo(t.dataset.place, t.dataset.part); return; }
       if (t.dataset.apply) { applyProposal(+t.dataset.apply); return; }
+      if (t.dataset.pluginAdd) { addPlugin(+t.dataset.pluginAdd); return; }
       if (t.dataset.planRun) { runPlan(+t.dataset.planRun); return; }
       if (t.dataset.planStop) { stopPlan(+t.dataset.planStop); return; }
       const always = 'always' in t.dataset, yes = always || 'yes' in t.dataset, n = +(t.dataset.yes || t.dataset.no || t.dataset.always);
