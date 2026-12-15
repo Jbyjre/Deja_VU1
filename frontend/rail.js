@@ -77,6 +77,7 @@
     ['settings', 'Settings', 'settings', 'modules', null],
     ['look', 'Look', 'settings', 'modules', 'look', false, true],
     ['prefs', 'Preferences', 'settings', 'modules', 'prefs', false, true],
+    ['yours', 'Your changes', 'settings', 'modules', 'yours', false, true],
     ['automations', 'Automations', 'automations', 'automations', null],
     ['studio', 'Photo studio', 'studio', 'studio', null],
     ['games', 'Games', 'games', 'games', null]

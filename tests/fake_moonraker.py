@@ -401,7 +401,7 @@ class FakeMoonraker:
                 time.sleep(self.tune_delay)
             target = float(args.get("TARGET", 0))
             self.pid_runs.append((heater, target))
-            self.say(f"PID parameters: pid_Kp=22.865 pid_Ki=1.292 pid_Kd=101.178\n"
+            self.say("PID parameters: pid_Kp=22.865 pid_Ki=1.292 pid_Kd=101.178\n"
                      "The SAVE_CONFIG command will update the printer config file")
             self.set(heater, target=0.0)                      # the tuning ends with the heater off
         elif word == "SHAPER_CALIBRATE":

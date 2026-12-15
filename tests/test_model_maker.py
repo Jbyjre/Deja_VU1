@@ -166,7 +166,7 @@ class ModelMaker(unittest.TestCase):
 
     def test_missing_saved_tools_does_not_invent_filaments(self):
         self.heads.clear()
-        with self.assertRaisesRegex(ValueError, 'Save all four'):
+        with self.assertRaisesRegex(ValueError, 'Set up all four heads'):
             maker.build(self.body())
 
 

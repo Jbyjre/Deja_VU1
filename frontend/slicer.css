@@ -38,6 +38,8 @@ html.has-shell .wrap > .tab-panel:not(#tab-control):not(#tab-overview)#tab-slice
 
 /* ---- the dock's blocks ------------------------------------------------------------------------------------------------------------ */
 .sl-dock { overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain; }
+/* The connection orb sits under the dock (linkorb.css), so the dock ends above it while it shows. */
+@media (min-width: 721px) { body[data-tab="slicer"]:has(#link-orb:not([hidden])) .sl-dock { bottom: 54px; } }
 .sl-blk { flex: none; padding: 12px 14px 12px; border-bottom: 1px solid var(--g-line); }
 .sl-blk-objects { flex: 1 1 auto; min-height: 140px; border-bottom: 0; display: flex; flex-direction: column; }
 .sl-bh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; min-height: 26px; margin-bottom: 6px; }

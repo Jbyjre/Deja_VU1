@@ -20,7 +20,6 @@ import maintenance     # noqa: E402
 import mock_moonraker  # noqa: E402
 import print_queue     # noqa: E402
 import printer_control  # noqa: E402
-import sample_files    # noqa: E402
 
 
 class FleetCommandTest(unittest.TestCase):

@@ -147,6 +147,14 @@ runs them.
   computer" on, no link is made and an old one is refused. `backend/share_links.py`; `tests/test_share_links.py` (30 tests) and
   `node tools/share-check.js` check it. Anyone on your network who has the link can save that one file until it ends: do not post a QR code in a
   place others can see it.
+- **Your changes are written at this computer only.** Settings, Your changes loads a stylesheet and a script from a
+  folder in the data folder into every page, so they can change anything the page can. No route writes those files:
+  you or an AI you start on this computer does. Setting up the folder, opening it and switching the changes on or off
+  answer `403` from any other device, which also never sees the folder's path. Only `style.css`, `script.js` and
+  pictures and fonts in `files/` are served, by name, never through a link or a path, 2 MB each at most. A restored
+  backup holds them off until they are switched on again here, and `?mine=0` opens one visit without them. The page
+  policy still applies, so the script cannot load code from another site. `backend/your_changes.py`;
+  `tests/test_your_changes.py` checks it ([Your changes](your-changes.md)).
 
 ## What it does not protect against
 
@@ -154,6 +162,8 @@ runs them.
   cancel a print. Choose "paired devices" if the network is shared.
 - **Anyone who can read your computer's files.** Settings, notification tokens and the library are plain files
   in the data folder.
+- **Anyone who can write your computer's files.** A script put in the Your changes folder runs in every page that
+  opens Deja Vu1 while the changes are on. So does code your AI writes there: read it before you rely on it.
 - **Traffic on your network.** It is plain `http`. Away from home, use Away from home (Tailscale) and not a router
   port.
 - **A release published by someone who controls the repository.** The update digest comes from the same GitHub

@@ -6,7 +6,6 @@ in words whether everything works. A print running on a printer, or a printer
 that isn't answering, never holds an update back (the printer runs its file by
 itself), and from the restart on nothing new is sent to a printer.
 """
-import contextlib
 import hashlib
 import io
 import json

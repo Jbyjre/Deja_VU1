@@ -567,7 +567,7 @@ class Aggregator:
             minutes = (info["visible_ms"] or max(0, info["end"] - info["start"])) / 60000.0
             self._day(info["start"])["minutes"] += minutes
         sessions = []
-        for sid, info in sorted(self.sessions.items(), key=lambda kv: kv[1]["start"])[:500]:
+        for info in sorted(self.sessions.values(), key=lambda info: info["start"])[:500]:
             visible = info["visible_ms"] or max(0, info["end"] - info["start"])
             sessions.append({"start": _iso(info["start"]), "end": _iso(info["end"]), "minutes": round(visible / 60000.0, 1),
                              "device": info["device"] or "unknown", "screen": "%sx%s" % (info["w"], info["h"]) if info["w"] else None})
@@ -766,7 +766,7 @@ class Aggregator:
                 if a != b:
                     paths[(a, b)] += 1
         journey = []
-        for number, (session, rows) in enumerate(sorted(self.journey.items(), key=lambda kv: self.rank.get(kv[0], 0)), 1):
+        for number, (_, rows) in enumerate(sorted(self.journey.items(), key=lambda kv: self.rank.get(kv[0], 0)), 1):
             ordered = [r[2] for r in sorted(rows, key=lambda r: (r[0], r[1]))]
             journey.append({"visit": number, "start": ordered[0]["t"] if ordered else None, "actions": ordered})
         settings_rows = [c for c in self.changes if c["screen"] in ("settings",)]
@@ -848,7 +848,7 @@ class Aggregator:
 
     def _setup(self, server):
         browsers = []
-        for t, setup in sorted(self.setups.values(), key=lambda item: item[0]):
+        for _, setup in sorted(self.setups.values(), key=lambda item: item[0]):
             if setup not in browsers:
                 browsers.append(setup)
         return {"server": server or {}, "browsers": browsers[-12:]}

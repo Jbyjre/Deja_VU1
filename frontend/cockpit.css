@@ -106,6 +106,7 @@ html.has-shell .tile-cam-open { position: absolute; z-index: 5; top: 8px; right:
   background: oklch(18% 0.02 250 / 0.55) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7'/%3E%3C/svg%3E") center / 16px no-repeat;
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); opacity: 0; transition: opacity 0.18s ease; }
 html.has-shell .tile-cam:hover .tile-cam-open, html.has-shell .tile-cam-open:focus-visible { opacity: 1; }
+html.has-shell .tile-cam .pcam-pop { right: 50px; }   /* beside the open button, as on Overview */
 html.has-shell .tile-cam-open .tile-h, html.has-shell .tile-cam-open .tile-more { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 html.has-shell .tile-cam-open .tile-h::after { display: none; }
 html.has-shell .tile-cam-slot { position: relative; cursor: zoom-in; }
@@ -231,6 +232,8 @@ html.has-shell .ovd-main > #ov-camera .tile-more { display: grid; place-items: c
   background: oklch(18% 0.02 250 / 0.55) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7'/%3E%3C/svg%3E") center / 16px no-repeat;
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 html.has-shell .ovd-main > #ov-camera:hover .tile-more, html.has-shell .ovd-main > #ov-camera .tile-more:focus-visible { opacity: 1; }
+/* Open large takes the camera's top right corner, so the pop-out window button sits beside it: under it, a press on the visible button opened the sheet instead. */
+html.has-shell .ovd-main > #ov-camera .pcam-pop { right: 54px; }
 html.has-shell .ovd-main > #ov-camera :is(.pcam, .pcam-frame) { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border-radius: 0; aspect-ratio: auto; }
 html.has-shell .ovd-main > #ov-camera :is(.pcam-img, .pcam-video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 html.has-shell .ovd-main > #ov-camera .pcam-note { display: none; }

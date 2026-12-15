@@ -1,5 +1,5 @@
 /* Guided tours. One engine runs three kinds:
-     - the quick tour (setup, Settings → Your space): nine stops that hop
+     - the quick tour (setup, Settings › Help): nine stops that hop
        between screens, about a minute,
      - "Show me this screen": a few stops on the open screen (the button in
        the note behind the ? button, which the toolbar edge holds hidden), and
@@ -270,7 +270,7 @@ window.Guide = (() => {
   const QUICK = [
     { eyebrow: 'Quick tour', title: 'A quick look around.',
       html: () => `<p>Nine stops across the dashboard, about a minute. Each one points at the real thing, and you can click it while the tour waits.</p>
-        ${needsDemo() ? '<p class="guide-aside">The screens are empty until a printer is connected. Demo data fills them with pretend printers (Demo printer 1, 2 and 3) so there is something to see. Settings → Advanced turns it off again.</p>' : ''}`,
+        ${needsDemo() ? '<p class="guide-aside">The screens are empty until a printer is connected. Demo data fills them with pretend printers (Demo printer 1, 2 and 3) so there is something to see. Settings › Advanced turns it off again.</p>' : ''}`,
       try: () => needsDemo() ? 'Turn on demo data' : null, action: 'demo-on' },
     { tab: 'overview', target: '#attention', title: 'What needs you',
       text: 'Jams, errors, finished prints and maintenance that is due, for every printer, most urgent first. Keep this screen open and nothing slips by.' },
@@ -295,7 +295,7 @@ window.Guide = (() => {
       text: 'Updates and alerts rise out of this orb and sink back in. Click it to read the last 30.', try: 'Send a test message', action: 'orb-demo' },
     { eyebrow: 'That’s the tour', title: 'You’re ready.',
       html: `<p>Every screen has a few more tips of its own: press <strong>Ctrl+K</strong> (Cmd+K on a Mac) and choose <strong>Show me this screen</strong>.</p>
-        <p>Replay this tour from <strong>Settings → Help</strong>. Ready for your own printer? <strong>Printer → All printers → Add a printer</strong>.</p>` },
+        <p>Replay this tour from <strong>Settings › Help</strong>. Ready for your own printer? <strong>Printer › All printers › Add a printer</strong>.</p>` },
   ];
 
   /* ---- "Show me this screen": a few stops per screen ------------------------ */

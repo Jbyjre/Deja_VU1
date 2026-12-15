@@ -245,6 +245,17 @@ at once, and the file is looked up again at every request so a file deleted sinc
 the key is the permission, and `docs/security.md` says what that means. Module switches apply (`file_library`, `timelapse`), and a computer with no home
 network address answers in words and makes no link.
 
+### Your changes (`backend/your_changes.py`, `frontend/your-changes.js`)
+A person changes the app's look and behaviour from a folder in the data folder (`<data>/your-changes/`), with their own AI or by hand, without
+a copy of the project. `style.css` is added after every stylesheet and `script.js` runs after every script, through `GET /api/your-changes/<name>`
+(served only while the changes are on, not held and present; only those two names and pictures and fonts in `files/`). `AGENTS.md` and `CLAUDE.md`
+are the guide for an AI, written again from `backend/reference/your-changes-guide.md` at every start so it matches the running version; `NOTES.md`
+is never touched. `/api/app/alive` carries a stamp of the two files, so an open page on this computer swaps in a saved stylesheet within one poll
+and offers a reload for a saved script. `POST /api/your-changes` (`on`, `setup`, `open`) is for this computer only; the on and held state is
+`<data>/your_changes.json`, and `backup.py` sets `held` when a restore brings the folder back. `window.YourChanges` gives the script a few calls
+(`ready`, `onPlace`, `onPrinter`, `onTheme`, `addButton` through `PageBar.add`, `addStyle`, `go`, `place`, `file`) and catches what it throws.
+`?mine=0` opens one visit without the changes. The guide for people is `docs/your-changes.md`.
+
 ### Files, G-code and 3D
 `file_library.py` keeps G-code / 3MF / STL files under `backend/data/files/`
 with cached summaries and thumbnails. Library folders are a name on each file, never a directory: the files stay flat on disk,

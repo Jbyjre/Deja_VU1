@@ -78,6 +78,7 @@ import tester
 import tester_study
 import watch_only
 import wled_bridge
+import your_changes
 from app_part1 import (  # noqa: F401
     PORT, _CONTROL_ACTIONS, _QUEUE_ACTIONS, _loaded_heads, _printer_mesh, _q, _restart_soon,
 )
@@ -1083,6 +1084,22 @@ class PostRoutes:
             device_id = route[len("/api/pairing/devices/"):-len("/unpair")]
             devices = pairing.unpair(device_id)
             return self._send_json({"devices": devices})
+
+        if route == "/api/your-changes":
+            # The folder holds a script that runs in every page, so only someone at this computer may make it,
+            # open it or switch it; nothing here ever writes the files themselves.
+            body = self._read_json_body()
+            if not self._this_computer():
+                return self._send_json({"error": "Set up and switch your changes on the computer Deja Vu1 runs on.",
+                                        "this_computer_only": True}, status=403)
+            act = body.get("action")
+            if act == "on":
+                return self._send_json(your_changes.set_on(body.get("on") in (True, 1, "1", "true")))
+            if act == "setup":
+                return self._send_json(your_changes.setup())
+            if act == "open":
+                return self._send_json(your_changes.reveal())
+            raise ValueError("Pick an action: on, setup or open")
 
         if route == "/api/plugins":
             body = self._read_json_body()

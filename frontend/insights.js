@@ -51,7 +51,7 @@
         : `<p class="log-empty">Not enough prints yet to say anything with confidence (at least ${data.minimum || 5}).</p>`}`);
   }
   if (card) {
-    window.addEventListener('dv-tab', e => { if (e.detail === 'control') loadInsights(); });
+    window.addEventListener('dv-tab', e => { if (e.detail.tab === 'control') loadInsights(); });
     window.addEventListener('dv-refresh', () => { if (!$('tab-control').hidden) loadInsights(); });
     window.addEventListener('dv-live-event', e => { if (e.detail && e.detail.type === 'print_event' && ['finished', 'failed', 'cancelled'].includes(e.detail.event)) loadInsights(); });
     setTimeout(loadInsights, 600);
@@ -93,7 +93,7 @@
       if (r.body.restarting) { $('mem-status').textContent = `Restored ${r.body.restored} records. Restarting…`; waitForRestart(); }
       else $('mem-status').textContent = `Restored ${r.body.restored} records. Close and reopen Deja Vu1 to finish.`;
     });
-    window.addEventListener('dv-tab', e => { if (e.detail === 'modules') loadMemory(); });
+    window.addEventListener('dv-tab', e => { if (e.detail.tab === 'modules') loadMemory(); });
     loadMemory();
   }
 
@@ -182,7 +182,7 @@
                 </fieldset>
                 <label>Profile name<input name="name" maxlength="60" placeholder="My Orca settings"></label>
                 <button class="btn small primary" type="submit">Make a slicing profile</button>
-                <p class="field-hint">Uses your preset files where they are, so later edits in the slicer carry over. Slicing needs to be on (Slicer › Slice).</p></form>`
+                <p class="field-hint">Uses your preset files where they are, so later edits in the slicer carry over. Slicing needs to be on (Settings › Advanced › Optional extras).</p></form>`
               : `<p class="log-empty">${p.machine.length + p.process.length + p.filament.length ? 'A profile needs one printer, one process and one filament preset of your own.' : 'No presets of your own yet: the slicer’s built-in Snapmaker presets are used through Profiles & tools.'}</p>`}</div>
           </div></details>`;
       }).join('') + `<p class="field-hint">${esc(data.note)}</p>`);

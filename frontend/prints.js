@@ -207,7 +207,7 @@
     } else toast((r && r.body && r.body.error) || 'The note was not saved', 'bad');
   });
 
-  window.addEventListener('dv-tab', e => { if (e.detail === 'control') load(); });
+  window.addEventListener('dv-tab', e => { if (e.detail.tab === 'control') load(); });
   window.addEventListener('dv-refresh', () => { if (!$('tab-control').hidden) load(); });
   window.addEventListener('dv-live-event', e => {
     if (e.detail && e.detail.type === 'print_event' && ['started', 'finished', 'failed', 'cancelled'].includes(e.detail.event)) setTimeout(load, 400);

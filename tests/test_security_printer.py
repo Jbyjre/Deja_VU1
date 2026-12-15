@@ -8,7 +8,6 @@ SECURITY.4 and SECURITY.6: the printer's side, and keys.
 
 Nothing here reaches a printer or the internet. Commands are named in Klipper's own G-Codes reference (docs/G-Codes.md).
 """
-import json
 import os
 import sys
 import time
@@ -20,9 +19,7 @@ sys.path.insert(0, os.path.join(ROOT, "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import access_log        # noqa: E402
 import ai_providers      # noqa: E402
-import backup            # noqa: E402
 import fleet             # noqa: E402
-import forget_keys       # noqa: E402
 import gcode_tools       # noqa: E402
 import home_assistant_bridge  # noqa: E402
 import modules           # noqa: E402
@@ -157,7 +154,7 @@ class CommandRateLimit(Served):
         self.assertEqual(rate_limit.check("10.0.0.5", "/api/printer/control/jog", now=100.0 + rate_limit.WINDOW_SECONDS + 0.2), (True, 0))
 
     def test_refused_commands_are_not_counted_again(self):
-        for n in range(rate_limit.PRINTER_LIMIT):
+        for _ in range(rate_limit.PRINTER_LIMIT):
             rate_limit.check("10.0.0.5", "/api/queue/add", now=0.0)
         for _ in range(500):
             self.assertFalse(rate_limit.check("10.0.0.5", "/api/queue/add", now=5.0)[0])

@@ -7,11 +7,10 @@ _chamber, _close_down, _colour_plan, _confirm_print, _demo, _fleet_rows, _host_n
 _head_wear, _loaded_heads, _mesh_history, _print_phone_qr, _printer_mesh, _q, _restart_soon, _tester_study, module_routes.
 """
 
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 import ai_assistant
 import app_updates
 import automations
-import autostart
 import camera
 import color_check
 import colour_bench

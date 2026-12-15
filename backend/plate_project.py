@@ -676,7 +676,7 @@ def native(parts, palette, note='Generated model'):
     output = io.BytesIO()
     settings = []
     objects = []
-    for i, part in enumerate(parts):
+    for part in parts:
         if not part['triangles']:
             continue
         tool = part['tool']

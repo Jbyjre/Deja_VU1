@@ -14,7 +14,7 @@ placeholder_state, plate_objects, print_sync, refused_words, toolhead_for, trans
 """
 
 from datetime import datetime
-from urllib.parse import quote, urlencode, urlparse
+from urllib.parse import urlencode, urlparse
 import base64
 import contextlib
 import gcode_tools
