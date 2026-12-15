@@ -334,7 +334,7 @@ def cmd_review(args):
     for r, _k, e, v in ratio[:8]:
         print(f"    x{r:.1f}  {e[:50]} -> {v[:60]}")
     print(f"  a sample of {min(args.sample, len(pairs))} to read (seed {args.seed}, so the same reviewer sees the same ones):")
-    for k, e, v in random.Random(args.seed).sample(pairs, min(args.sample, len(pairs))):
+    for _, e, v in random.Random(args.seed).sample(pairs, min(args.sample, len(pairs))):
         print(f"    {e[:70]}\n      {v[:70]}")
     return 0
 

@@ -431,7 +431,7 @@ class RefusedRequests(Served):
 
         def handshake(origin):
             with socket.create_connection(("127.0.0.1", self.port), timeout=10) as s:
-                lines = [f"GET /api/live HTTP/1.1", f"Host: localhost:{self.port}", "Upgrade: websocket", "Connection: Upgrade",
+                lines = ["GET /api/live HTTP/1.1", f"Host: localhost:{self.port}", "Upgrade: websocket", "Connection: Upgrade",
                          f"Sec-WebSocket-Key: {key}", "Sec-WebSocket-Version: 13"]
                 if origin:
                     lines.append(f"Origin: {origin}")

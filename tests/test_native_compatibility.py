@@ -6,7 +6,6 @@ sys.path.insert(0,str(Path(__file__).resolve().parent.parent/'backend'))
 import converter_3mf as converter
 import mock_moonraker as mock
 import sample_files
-import tool_setup
 
 
 class NativeCompatibility(unittest.TestCase):

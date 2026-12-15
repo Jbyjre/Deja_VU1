@@ -545,7 +545,7 @@ def analyze(text, want_toolpath=True, machine=None):
                  "Moves before the printer is homed (no G28 or PRINT_START yet)")
             homed = True   # report once, not for every move after
 
-        x, y, z = pos["X"], pos["Y"], pos["Z"]
+        z = pos["Z"]
         if extruding:
             if layer_table and layer_table[-1]['z'] is None:
                 layer_table[-1]['z'] = z

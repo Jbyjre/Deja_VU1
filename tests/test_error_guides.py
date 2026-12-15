@@ -17,7 +17,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 sys.path.insert(0, HERE)
 
-import error_codes   # noqa: E402
 import error_guides   # noqa: E402
 import live_feed   # noqa: E402
 import logbook   # noqa: E402

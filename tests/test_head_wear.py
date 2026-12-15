@@ -24,7 +24,7 @@ import modules  # noqa: E402
 import moonraker_client as mc  # noqa: E402
 from fake_moonraker import history_job  # noqa: E402
 from test_api import APITestCase  # noqa: E402
-from test_real_printer import RealPrinterAPI, wait_for  # noqa: E402
+from test_real_printer import RealPrinterAPI  # noqa: E402
 
 TODAY = datetime.date(2026, 12, 10)
 

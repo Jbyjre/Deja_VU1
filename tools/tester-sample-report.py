@@ -32,7 +32,6 @@ CONTROLS = [("#ctrl-pause-resume", "printer"), ("[data-view=front] in #twin-card
 
 def stamp(day, hour, minute=0, second=0):
     import calendar
-    import time
     y, m, d = (int(x) for x in day.split("-"))
     return int(calendar.timegm((y, m, d, hour, minute, second)) * 1000)
 
@@ -149,7 +148,7 @@ def events():
         out.append({"k": "server", "up": 90000 + number * 300, "cpu": 540.0 + number, "rss": 131.0, "threads": 23, "disk_free": 51400, "t": stall_end - 600000 + number * 300000})
     out.append({"k": "click", "s": "sample02", "ctl": "button \"Keep a copy here\" in #timelapse-card", "screen": "printer", "paint": 35, "how": "mouse", "role": "button",
                 "t": stall_end - 28500})
-    for number, (day, hour, minute, second) in enumerate([(DAYS[3], 21, 2, 5), (DAYS[3], 21, 2, 9), (DAYS[4], 18, 40, 0)]):
+    for day, hour, minute, second in [(DAYS[3], 21, 2, 5), (DAYS[3], 21, 2, 9), (DAYS[4], 18, 40, 0)]:
         out.append({"k": "req", "s": "sample03", "route": "/api/app/alive", "method": "GET", "status": 0, "ms": 30, "err": "Failed to fetch", "t": stamp(day, hour, minute, second)})
     for number, (ev, extra_fields) in enumerate([("questions_open", {"n": 0}), ("section", {"sec": 1, "ms": 61000}), ("section", {"sec": 4, "ms": 118000}),
                                                   ("finish", {"n": 17}), ("report_viewed", {}), ("report_saved", {"n": 182000})]):
