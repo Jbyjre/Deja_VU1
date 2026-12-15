@@ -35,7 +35,7 @@ def number(value, label, lo, hi):
 def palette():
     heads = tool_setup.get()['heads']
     if len(heads) != 4:
-        raise ValueError('Save all four heads in Auto-print → Tools & filaments first')
+        raise ValueError('Set up all four heads in the Slicer’s Heads block first')
     return sorted(heads, key=lambda h: h['toolhead'])
 
 

@@ -63,7 +63,7 @@ You need your own running copy for real readings.
    way of starting Deja Vu1, the double-click launchers included, runs it without a window:
    the window that opens says when it is ready and can then be closed. Deja Vu1 starts by
    itself whenever you sign in (on Windows also after the computer wakes, checked every
-   5 minutes), and starts again if it stops or stops answering (**Settings → Desktop app →
+   5 minutes), and starts again if it stops or stops answering (**Settings › Updates › Desktop app ›
    Start Deja Vu1 when this computer starts** turns that off). The launcher also
    prints **From a phone**, followed by your computer's home-network address,
    and, where the console can draw it, a QR code of it for the phone's camera.
@@ -101,7 +101,7 @@ simulated figures are labelled and simulated commands cannot control a real U1.
    printer on the same trusted home network. Avoid guest Wi-Fi, which can keep
    devices apart.
 2. **The easy way: scan a code.** On the computer, press **Connect your phone**
-   on the Overview (it is also in Settings → Paired devices and in setup). A QR
+   on the Overview (it is also in Settings › Phone & away and in setup). A QR
    code appears. Open the phone's **Camera**, point it at the code and tap the
    link that pops up. The dashboard opens on the phone and the phone pairs
    itself; the computer shows "connected and paired". The code works for 10
@@ -178,7 +178,7 @@ can operate it. Use the remote guide below for access away from home.
 
 1. Install [Tailscale](https://tailscale.com/download) (free) on the computer
    running Deja Vu1 and on your phone, signed in to the same account.
-2. On the computer: **Settings → Away from home → Turn on Away from home**.
+2. On the computer: **Settings › Phone & away › Turn on Away from home**.
 3. Point the phone's camera at the code it shows. Deja Vu1 opens on the phone
    at a private `https://…ts.net` address that works on any network while
    Tailscale is connected. **More → Install app** keeps it on the home screen.
@@ -221,7 +221,7 @@ they do not replace your firewall or a remote login.
 
 ## In its own window: the desktop app
 
-You can keep Deja Vu1 out of your browser tabs. Open **Settings → Desktop app**:
+You can keep Deja Vu1 out of your browser tabs. Open **Settings › Updates › Desktop app**:
 
 - **Install Deja Vu1** turns it into an app with its own window and an icon in
   the Start menu or Dock. This works in Chrome and Edge on the computer that runs
@@ -241,7 +241,7 @@ small and often. Your settings, printers and files are never part of one, a
 safety copy comes first, and the old version comes back if the new one fails
 to start.
 
-1. **In the app:** **Settings → Version & updates → Check for updates**, then
+1. **In the app:** **Settings › Updates › Check for updates**, then
    **Install**. Tick **Look for updates by itself** to have it check every hour;
    the glass orb in the bottom-right corner tells you. Start Deja Vu1 with its
    launcher. A print that is running does not matter: the printer runs its file
@@ -272,7 +272,7 @@ to start.
    cd ~/Documents/Deja_VU1 && python3 start.py --background
    ```
 
-   The same blocks are in **Settings → Version & updates → Update or repair with a
+   The same blocks are in **Settings › Updates › Update or repair with a
    command**.
 3. **GitHub Desktop copies:** **Fetch origin**, then **Pull origin**, then start
    the launcher again. If it says you changed files, read the list; **Discard

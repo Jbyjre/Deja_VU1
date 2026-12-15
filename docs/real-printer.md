@@ -242,7 +242,7 @@ log (`DEJAVU_MOONRAKER_LOG=1`) show every exchange.
   listed address on any other machine is ignored. The camera and time-lapses
   have been used on a real U1 with stock firmware; the Extended Firmware's
   camera path is checked against its source and a stand-in.
-- **Find my printer's camera** (Settings → Camera) tries the listed camera's
+- **Find my printer's camera** (Printer › Camera & time-lapses) tries the listed camera's
   MJPEG feed next to its player (`/webcam/stream.mjpg` from the Extended
   Firmware's `stream-http.py`), then `/webcam/?action=stream`, keeps the first
   that answers with a picture and saves it as the live feed address. The manual stream and time-lapse settings are

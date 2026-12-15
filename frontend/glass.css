@@ -252,11 +252,12 @@ html.has-shell #models-sites .site-tile .site-row svg { position: absolute; righ
   html.has-shell #tab-models::after { grid-column: 1 / -1; }
 }
 html.has-shell #models-sites { padding: 18px 20px 22px; }
-html.has-shell #models-sites .site-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+/* 240 px a tile keeps "Snapmaker Account" whole: at 200 px it was cut at 1024, 1200 and 1280 px. */
+html.has-shell #models-sites .site-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
 html.has-shell #models-sites .site-row { display: grid; grid-template-columns: 1fr auto; align-content: center; gap: 4px 10px; min-height: 72px; padding: 12px 18px; border-radius: 12px; text-decoration: none; color: var(--text);
   background: color-mix(in oklch, var(--m-tint-solid) 62%, transparent); box-shadow: var(--g-sh-1), inset 0 0 0 1px var(--g-line); transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease; }
 html.has-shell #models-sites .site-row b { font: 640 17px/1.2 var(--font-display); letter-spacing: -0.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-html.has-shell #models-sites .site-row span { grid-column: 1; font: 12.5px var(--font-mono); color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+html.has-shell #models-sites .site-row span { grid-column: 1; margin-left: 0; font: 12.5px var(--font-mono); color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 html.has-shell #models-sites .site-row svg { grid-column: 2; grid-row: 1 / span 2; align-self: center; width: 20px; height: 20px; fill: none; stroke: var(--accent-text); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 html.has-shell #models-sites .site-row:hover { transform: translateY(-2px); background: var(--g-tint-hi); box-shadow: var(--g-sh-2), inset 0 0 0 1px var(--g-line); }
 html.has-shell #models-sites .site-row:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
@@ -342,6 +343,15 @@ html.has-shell .wrap details > summary { min-height: 28px; display: flex; align-
 html.has-shell #camera-host .empty { padding: 14px 12px 6px; }
 html.has-shell #spool-list > .empty { padding: 10px 20px 14px; } /* the add form sits right under it; 40 px pushed Filament 51 px past a 900 px window */
 html.has-shell .wrap details > summary:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; border-radius: 6px; }
+/* The flex summary above drops the browser's own triangle, which left most folds looking like plain text. Every fold gets the
+   chevron the .log folds use; :where() keeps it at no weight, so a fold's own marker wins. Folds that draw theirs on the right are left out. */
+:where(html.has-shell .wrap details:not(.ai-keys, .ai-mini, .ai-watch-more, .add-printer, #mk-calibration, .twin-more, .remote-plain)) > summary { list-style: none; }
+:where(html.has-shell .wrap details:not(.ai-keys, .ai-mini, .ai-watch-more, .add-printer, #mk-calibration, .twin-more, .remote-plain)) > summary::-webkit-details-marker { display: none; }
+:where(html.has-shell .wrap details:not(.ai-keys, .ai-mini, .ai-watch-more, .add-printer, #mk-calibration, .twin-more, .remote-plain)) > summary::before {
+  content: ""; flex: none; align-self: center; width: 6px; height: 6px; margin: 0 2px; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg); transition: transform .18s ease; }
+:where(html.has-shell .wrap details[open]:not(.ai-keys, .ai-mini, .ai-watch-more, .add-printer, #mk-calibration, .twin-more, .remote-plain)) > summary::before { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { :where(html.has-shell .wrap details) > summary::before { transition: none; } }
 /* a focused control is never left under a fixed bar: the page scrolls it clear */
 html.has-shell .wrap > .tab-panel { scroll-padding: 12px 0 84px; }                /* the floating dock keeps the last 76 px of the screen */
 @media (max-width: 720px) { html.has-shell { scroll-padding: 24px 0 calc(var(--dock-h, 150px) + 40px); } }

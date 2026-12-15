@@ -1,6 +1,6 @@
 # Back up and recover app data
 
-Settings → **Printer firmware & app recovery** → **Download full app backup**.
+Settings › Printers & connection › **Printer firmware & app recovery** › **Download full app backup**.
 This is a ZIP of Deja Vu1's data, not a printer firmware/configuration backup.
 
 It includes regular files under the application data folder: library and original

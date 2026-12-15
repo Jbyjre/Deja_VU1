@@ -369,7 +369,7 @@ window.ErrorHelp = (() => {
     const p = s && s.problem && s.problem.code ? Object.assign({ printer: s.printer_id }, s.problem) : null;
     if ((p && p.code) !== (nowProblem && nowProblem.code)) { nowProblem = p; paintNow(); }
   });
-  window.addEventListener('dv-tab', e => { if (e.detail === 'maintenance') { lookupCard(); loadSaid(); } });
+  window.addEventListener('dv-tab', e => { if (e.detail.tab === 'maintenance') { lookupCard(); loadSaid(); } });
   window.addEventListener('dv-live-event', e => { if (e.detail && (e.detail.type === 'printer_problem' || e.detail.type === 'printer_notice') && $('eh-card-said') && $('eh-card-said').offsetParent) loadSaid(); });
   window.addEventListener('dv-refresh', () => { if ($('eh-card-said') && $('eh-card-said').closest('.tab-panel:not([hidden])')) loadSaid(); });
   lookupCard();
