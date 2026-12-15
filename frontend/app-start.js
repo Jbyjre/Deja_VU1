@@ -176,6 +176,7 @@ async function watchServer() {
   try { d = await aliveInfo(stop.signal); } catch (_) { d = null; }
   clearTimeout(timer);
   if (d && d.version) {
+    if (window.YourChanges) YourChanges.noteStamp(d.your_changes);
     const restarted = serverWatch.pid && d.server_pid && d.server_pid !== serverWatch.pid;
     serverWatch.pid = d.server_pid || serverWatch.pid;
     if (serverWatch.shown || restarted) {

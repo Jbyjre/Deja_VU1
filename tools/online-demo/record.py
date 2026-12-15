@@ -64,7 +64,9 @@ NOT_RECORDED = {"/api/files/raw", "/api/files/thumb", "/api/projects/thumb", "/a
                 # A plugin pane's own page: the demo holds only the built-in Print cost plugin, which has no pane.
                 "/api/plugins/pane-frame",
                 # Bench readings of a real sensor's spools: the demo has no sensor.
-                "/api/colorcheck/bench"}
+                "/api/colorcheck/bench",
+                # Your changes live in a folder on the computer that runs Deja Vu1; the card says the demo has none.
+                "/api/your-changes"}
 # Routes that need a file name, and the parameter it goes in.
 PER_FILE = {"/api/files/analysis": "name", "/api/files/plates": "name", "/api/print/confirm": "file",
             "/api/colours/plan": "name", "/api/colours/split": "name", "/api/print/preview": "file", "/api/print/colours": "file", "/api/prints/recall": "file",

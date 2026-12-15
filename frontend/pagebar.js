@@ -142,6 +142,16 @@
     if (placeChanged) paintActions(d.id);
   }
 
+  // Your changes (your-changes.js): a button of the person's own in a place's toolbar.
+  window.PageBar = {
+    add(id, action) {
+      const list = ACTIONS[id] || (ACTIONS[id] = []);
+      const at = list.findIndex(a => a.key === action.key);
+      if (at >= 0) list[at] = action; else list.push(action);
+      if (here().id === id) paintActions(id);
+    }
+  };
+
   window.addEventListener('dv-tab', render);
   window.addEventListener('dv-rail', render);
   ['dv-section', 'dv-printer', 'dv-practice'].forEach(name => window.addEventListener(name, render));
