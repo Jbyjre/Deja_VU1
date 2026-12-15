@@ -282,6 +282,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.20.87 (15 December 2026): Change Deja Vu1 with your own AI from Settings, Your changes, and see the...
+
+- Change Deja Vu1 with your own AI from Settings, Your changes, and see the connection pill and camera buttons clear on every screen (#179)
+
 ## 0.20.86 (14 December 2026): Open STEP files in the Slicer, choose twenty material types, set a head's...
 
 - Open STEP files in the Slicer, choose twenty material types, set a head's filament from the Slicer, and open projects in Snapmaker Orca (#177)

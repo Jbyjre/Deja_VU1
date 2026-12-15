@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.87",
+      "date": "2026-12-15",
+      "name": "Change Deja Vu1 with your own AI from Settings, Your changes, and see the...",
+      "published": true,
+      "summary": "Change Deja Vu1 with your own AI from Settings, Your changes, and see the connection pill and camera buttons clear on every screen (#179).",
+      "changes": [
+        "Change Deja Vu1 with your own AI from Settings, Your changes, and see the connection pill and camera buttons clear on every screen (#179)"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.86",
       "date": "2026-12-14",
       "name": "Open STEP files in the Slicer, choose twenty material types, set a head's...",
