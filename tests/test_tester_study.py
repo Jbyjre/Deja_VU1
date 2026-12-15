@@ -162,7 +162,7 @@ class TestTheQuestions(unittest.TestCase):
 
     def test_every_report_feature_points_at_a_real_section_or_none(self):
         sections = {s["id"]: s["name"] for s in tester_questions.SECTIONS}
-        for fid, name, number, section_name, _rules in tester_report.FEATURES:
+        for fid, _name, number, section_name, _rules in tester_report.FEATURES:
             if number is None:
                 self.assertIsNone(section_name, fid)
             else:

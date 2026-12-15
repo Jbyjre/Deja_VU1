@@ -13,7 +13,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 sys.path.insert(0, HERE)
 
-import colour_map  # noqa: E402
 import colour_runs  # noqa: E402
 import colour_split  # noqa: E402
 import file_library  # noqa: E402

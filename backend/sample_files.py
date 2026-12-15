@@ -447,7 +447,7 @@ def _layer_loop(w, objects, labelled=False):
         zs, layers = _cut(tris)
         sliced.append((name, zs, layers, tris))
     if labelled:
-        for name, zs, layers, tris in sliced:
+        for name, _, _, tris in sliced:
             xs = [p[0] for t in tris for p in t]
             ys = [p[1] for t in tris for p in t]
             x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)

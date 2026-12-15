@@ -17,9 +17,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 
-import colour_pico_sim as sim  # noqa: E402
 import pairing  # noqa: E402
-from tests.test_colour_wifi import DEVICE, WifiCase  # noqa: E402
+from tests.test_colour_wifi import WifiCase  # noqa: E402
 from tests.test_real_printer import dv_app  # noqa: E402
 
 

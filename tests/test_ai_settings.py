@@ -7,7 +7,6 @@ connection is made the way that file makes the first (a stand-in program, a stan
     python3 -m unittest tests.test_ai_settings
 """
 
-import json
 import os
 import sys
 import unittest
@@ -20,7 +19,7 @@ import ai_assistant         # noqa: E402
 import ai_assistant_part3   # noqa: E402
 import ai_providers         # noqa: E402
 from frontend_parts import read_frontend   # noqa: E402
-from test_ai_assistant import Base, PRINTER, Script   # noqa: E402
+from test_ai_assistant import Base, PRINTER   # noqa: E402
 
 
 class AISettingsBase(Base):

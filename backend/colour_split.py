@@ -255,7 +255,7 @@ def read_layout(data):
                 a, b = max(lo, a - margin["below"]), min(hi, b + margin["above"])
                 old = row["colours"].get(n)
                 row["colours"][n] = [min(old[0], a), max(old[1], b)] if old else [a, b]
-            for key, n in settings["keys"].items():
+            for n in settings["keys"].values():
                 old = row["colours"].get(n)
                 row["colours"][n] = [min(old[0], lo), max(old[1], hi)] if old else [lo, hi]
             for a, b, n in height_ranges.get(object_id, ()):

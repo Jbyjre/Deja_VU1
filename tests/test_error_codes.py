@@ -7,7 +7,6 @@ does (fake_moonraker.py) to the state the dashboard shows.
 
 import json
 import os
-import re
 import sys
 import unittest
 

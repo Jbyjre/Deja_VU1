@@ -6,7 +6,6 @@ then combined; the totals are checked by hand-counting what went in.
 """
 
 import importlib.util
-import io
 import json
 import os
 import subprocess
@@ -123,7 +122,6 @@ class TestCombiningReports(unittest.TestCase):
 
     def two_rounds(self):
         """Two testers with answers, a first run and the same problem (one of them said so)."""
-        import tester_study
         now = int(time.time() * 1000)
         a = _zip_with([
             {"k": "session", "s": "aaaaaa01", "ev": "start", "first": True, "t": now - 9000},

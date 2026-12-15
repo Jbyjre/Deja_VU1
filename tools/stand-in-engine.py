@@ -72,7 +72,7 @@ def gcode(heads, layers=60, height=0.2, changes=None):
         out.append("; printing object stand-in tower id:0 copy 0")
         if layer == 0:
             polygon(square(135.5, 136, 18), "Brim", 0.42, 40)
-        out.append(f"G1 X135 Y135 F9000")
+        out.append("G1 X135 Y135 F9000")
         polygon(square(135.5, 136, 15), "Outer wall", 0.42, 60)
         polygon(square(135.5, 136, 14.55), "Inner wall", 0.45, 100)
         top = layer >= layers - 4
