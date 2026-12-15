@@ -50,7 +50,6 @@ import platform
 import re
 import shutil
 import signal
-import sys
 import subprocess
 import tempfile
 import threading

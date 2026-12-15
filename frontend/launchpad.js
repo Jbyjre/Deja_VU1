@@ -162,7 +162,7 @@
       const exp = window.DVTheme ? DVTheme.experience() : 'know';
       content.innerHTML = `<h2 id="setup-title">Make it yours.</h2><p class="setup-lead">How much help should the screens give? Short hints for your first visits, or none. Settings changes it later.</p>
         <div class="setup-choices" role="group" aria-label="Your experience"><button class="btn ${exp==='new'?'primary':''}" type="button" id="setup-exp-new" aria-pressed="${exp==='new'}">New to 3D printing</button><button class="btn ${exp==='know'?'primary':''}" type="button" id="setup-exp-know" aria-pressed="${exp==='know'}">I know my way around</button></div>
-        <p class="setup-lead">Pick a background and colours. Move your mouse or a finger across the screen and it reacts. Settings → Appearance changes it later.</p><div id="setup-backdrop"></div>`;
+        <p class="setup-lead">Pick a background and colours. Move your mouse or a finger across the screen and it reacts. Settings › Look changes it later.</p><div id="setup-backdrop"></div>`;
       ['new', 'know'].forEach(v => { $('setup-exp-' + v).onclick = () => {
         if (window.DVTheme) DVTheme.setExperience(v);
         ['new', 'know'].forEach(o => { const b = $('setup-exp-' + o); b.classList.toggle('primary', o === v); b.setAttribute('aria-pressed', String(o === v)); });
@@ -222,7 +222,7 @@
         <p class="setup-lead">${Guide.count()} stops, about a minute. A glass callout hops around the real dashboard and points at each part, and you can click things as you go.</p>
         <ul class="setup-points"><li><strong>What needs you</strong>, the live 3D printer, every printer at once, files, controls and care.</li><li><strong>Search and your phone:</strong> find anything with Ctrl+K, and open the dashboard on your phone by scanning a code.</li><li><strong>More on each screen:</strong> press Ctrl+K and choose Show me this screen for a few tips about whichever screen is open.</li></ul>
         <div class="setup-choices"><button class="btn primary" id="setup-guide">Start the tour</button></div>
-        <p class="field-hint">The tour never moves or starts a printer. End it any time with × or Esc; it comes back here. Replay it later from Settings → Your space.</p>`;
+        <p class="field-hint">The tour never moves or starts a printer. End it any time with × or Esc; it comes back here. Replay it later from Settings › Help.</p>`;
       $('setup-guide').onclick=()=>{
         const at=step;generation++;clearHighlight();dialog.close();
         dialog.classList.remove('is-full');document.documentElement.classList.remove('setup-full-open');
@@ -236,7 +236,7 @@
       $('setup-phone').onclick=()=>window.Phone&&Phone.open();
     } else if (names[step] === 'Desktop app') {
       content.innerHTML=`<h2 id="setup-title">A window of its own.</h2>
-        <p class="setup-lead">You are not stuck in a browser tab. Pick how Deja Vu1 opens on this computer; you can change it in Settings → Desktop app.</p>
+        <p class="setup-lead">You are not stuck in a browser tab. Pick how Deja Vu1 opens on this computer; you can change it in Settings › Updates.</p>
         <div class="setup-ways">
           <div class="setup-way"><strong>Install it as an app</strong><span>An icon in the Start menu or Dock and its own window, from Chrome or Edge.</span><button class="btn primary" id="setup-install">Install Deja Vu1</button></div>
           <div class="setup-way"><strong>Open as a window at start</strong><span>The launcher opens a window with no tabs or address bar.</span><button class="btn" id="setup-window">Use an app window</button></div>
@@ -259,7 +259,7 @@
         ${tourOn()||serverMissing()?'':`<label class="setup-check"><input type="checkbox" id="setup-benchy" ${benchy?'checked':''}> Open the sample 3DBenchy in the Slicer when I finish</label>`}
         <label class="setup-check setup-check-big"><input type="checkbox" id="setup-auto" ${info&&info.automatic?'checked':''} ${tourOn()||serverMissing()?'disabled':''}> Look for updates by itself</label>
         <p>When an update is ready, the glass orb in the bottom-right corner tells you. Installing keeps your settings and files, and puts the old version back if the new one won’t start.</p>
-        <details class="setup-more"><summary>More about updates</summary><p>Deja Vu1 makes a safety copy before it installs anything, then restarts itself. Settings can let updates install on their own while every printer is idle. Start Deja Vu1 with its double-click launcher so it can restart after an update.</p><p class="field-hint">Checking sends GitHub no name, printer details or settings. Settings → Version &amp; updates lists every version and has a tour of each. Printer firmware updates are separate and come from Snapmaker.</p></details>`;
+        <details class="setup-more"><summary>More about updates</summary><p>Deja Vu1 makes a safety copy before it installs anything, then restarts itself. Settings can let updates install on their own while every printer is idle. Start Deja Vu1 with its double-click launcher so it can restart after an update.</p><p class="field-hint">Checking sends GitHub no name, printer details or settings. Settings › Updates lists every version and has a tour of each. Printer firmware updates are separate and come from Snapmaker.</p></details>`;
       if($('setup-benchy'))$('setup-benchy').onchange=e=>{benchy=e.target.checked;};
       $('setup-auto').onchange=async e=>{const r=await postJSON('/api/app/updates/settings',{automatic:e.target.checked});if(!r.ok){e.target.checked=!e.target.checked;$('setup-status').textContent=r.body.error||'Could not save that.';}else{info={...info,...r.body};Versions.refresh();}};
     }

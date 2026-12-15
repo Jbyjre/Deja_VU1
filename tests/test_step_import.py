@@ -10,7 +10,6 @@ import http.client
 import json
 import os
 import stat
-import struct
 import sys
 import tempfile
 import textwrap

@@ -1,9 +1,12 @@
 /* The connection orb (linkorb.js). A floating pill over every screen; the card is its details. Tokens only, so it follows light, dark,
  * the looks and the accessibility fallbacks. Tier 3 glass control: a solid surface with a hairline and the anchored shadow, as the dock's pills. */
 /* Its corner: bottom, just right of the Printer screen's tool palette (172 px wide from 1100 px, icons only below that), where every screen
- * keeps its last 60 px clear. On a phone it sits above the bottom dock. */
-.link-orb { position: fixed; z-index: 55; left: 272px; bottom: 14px; display: block; max-width: calc(100vw - 16px); }
-@media (max-width: 1099px) { .link-orb { left: 150px; } }
+ * keeps its last 60 px clear. Measured from the sidebar's width, so it moves with a sidebar kept open. On the Slicer it sits under the left
+ * dock, which ends above it there (slicer.css), because the view bar and the plate tabs fill the bottom edge. On a phone it sits above the
+ * bottom dock. */
+.link-orb { position: fixed; z-index: 55; left: calc(var(--rail-w, 60px) + 212px); bottom: 14px; display: block; max-width: calc(100vw - 16px); }
+@media (max-width: 1099px) { .link-orb { left: calc(var(--rail-w, 60px) + 90px); } }
+@media (min-width: 721px) { body[data-tab="slicer"] .link-orb { left: calc(var(--rail-w, 60px) + 48px); } }
 .link-orb[hidden] { display: none; }
 .lo-pill { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; height: 32px; padding: 0 13px 0 11px; border: 1px solid var(--hair-strong); border-radius: 999px;
   background: var(--surface-solid); box-shadow: var(--shadow-anchored); color: var(--text); font: 600 12px/1 var(--font-mono); letter-spacing: 0; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -44,6 +47,10 @@ html:not(#dv) .lo-card .lo-actions .btn.lo-halt:hover { background: #a30d26; bor
 
 /* Out of the way of the opening scene, the guided tour and the phone's bottom dock. */
 html.intro-pending .link-orb, html.guide-open .link-orb { display: none; }
-@media (max-width: 720px) { .link-orb { left: 12px; bottom: 84px; } }
+@media (max-width: 720px) {
+  .link-orb { left: 12px; bottom: 84px; }
+  /* The print bar sits on the same 84px line while a print shows: the pill waits above it. */
+  body:not([data-tab="control"]):not([data-tab="games"]):has(.quick-actions:not([hidden])) .link-orb { bottom: 150px; }
+}
 @media print { .link-orb { display: none; } }
 @media (forced-colors: active) { .lo-pill, .lo-card { border: 1px solid CanvasText; } .lo-dot { background: CanvasText; } }

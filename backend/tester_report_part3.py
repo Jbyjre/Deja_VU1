@@ -4,7 +4,7 @@ zip) on 19 November 2026, so a session reads only the part it needs. tester_repo
 back, so `tester_report.<name>` works as before. Holds: build_html, cached_report.
 """
 
-from tester_report_render import README, render_findings, render_html
+from tester_report_render import render_html
 import os
 import tester
 import tester_study

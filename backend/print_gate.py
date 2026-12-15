@@ -35,7 +35,6 @@ score never overrules the gate: while anything blocks the start, health says
 score beside a refused print.
 """
 
-import re
 
 import color_check
 import control_safety

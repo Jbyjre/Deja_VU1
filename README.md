@@ -36,6 +36,7 @@ and overdue maintenance at the top.</sub>
 | An AI print watch, with your own AI, that decides what a problem deserves (a note, an alert, a pause) and says why | [Watch a print](#watch-a-print) |
 | Care counted per head: tool changes, a guided bed mesh check, calibration helpers and error codes in Snapmaker's words | [Look after it](#look-after-it) |
 | Many U1s on one screen, with Confirm Print on every start | [Many printers](#many-printers) |
+| Change how it looks and works by asking your own AI, in a folder on your computer that every update leaves alone | [Your changes](#your-changes) |
 | Nothing leaves your computer: no account, no usage counts, every connection listed | [What leaves this computer](#what-leaves-this-computer) |
 
 ## What you can do
@@ -139,6 +140,15 @@ every colour instead, Files can split the plate into jobs of up to four colours,
 spool has to be swapped by hand. Give a model the colour it should come out in and Match colours picks the head with the
 closest filament. A colour checker that measures the loaded spool is in progress ([Coming next](#coming-next-deja-vu1-sense)).
 
+### Your changes
+
+Settings › Your changes sets up a folder next to your Deja Vu1 data. Start Claude Code, Codex, Cursor or any AI that
+edits files in that folder and say what you want: an orange sidebar, Games hidden, a Preheat PLA button on Overview.
+The folder carries a guide the AI reads first: it asks the AI to write only there and to leave Halt and Confirm Print's
+checks alone. A saved change to the look shows within a few seconds; a change to how something works asks for a reload. There is no copy of the project to keep up to date, updates never touch the
+folder, and nothing in it leaves your computer. A mistake shows as one message with a way to open the app without your
+changes. See [Your changes](docs/your-changes.md).
+
 **And the rest.** Ten languages: English, Spanish, German, French, Italian, Brazilian Portuguese, Simplified and Traditional Chinese, Japanese or Korean; Glass, Workbench or Control; light or dark; status
 colours that also work for people who tell red and green apart with difficulty. Rules send ntfy, Discord or Telegram
 notifications, set a WLED strip or Home Assistant (28 sensors), or pause a print.
@@ -210,7 +220,7 @@ PATH**). [Getting started](docs/getting-started.md) walks through every step.
 
 **Printers → Add a printer → Find printers on my network**, or type the printer's IP address and
 press **Test**. Nothing gets installed on the printer: Deja Vu1 talks to Moonraker, the service
-every U1 already runs. Turn on **Settings → Watch-only mode** first if you want to look around
+every U1 already runs. Turn on **Settings › Printers & connection › Watch-only mode** first if you want to look around
 before Deja Vu1 can send the printer anything. [Connecting a real printer](docs/real-printer.md)
 
 <a id="update"></a>
@@ -218,7 +228,7 @@ before Deja Vu1 can send the printer anything. [Connecting a real printer](docs/
 <details>
 <summary><b>Update in one paste</b></summary>
 
-Updates install from **Settings → Version & updates**, and it's safe while a print runs: the
+Updates install from **Settings › Updates**, and it's safe while a print runs: the
 printer keeps the file and prints it by itself, and Deja Vu1 sends it nothing until it's back. Your
 data stays where it is, a safety copy comes first, and the old version returns if the new one
 fails to start.
@@ -318,7 +328,7 @@ does not name.
   the Printer page controls and the AI assistant. The assistant has also run through a paid API key.
   Not yet run there: a link that drops mid-move, two browser tabs at once, a real notification send,
   Backup restore and an update install.
-- **Automated:** 3621 tests passed on Python 3.13 (14 December 2026: one run split into three parts at the same time, the slowest part 1,876 seconds, 8 skipped. Four tests failed in that run: the test count quoted in these documents was still the old one, and was updated; two browser checks (the colour checker's setup and the Slicer step of the walk through every screen) failed while the three parts loaded the computer and passed when run again on their own. Every run, each failure and what was done about it: [What has been tested](docs/testing.md).) GitHub Actions
+- **Automated:** 3642 tests passed on Python 3.13 (15 December 2026: one run split into three parts at the same time, the slowest part 1,929 seconds, 8 skipped. Four tests failed in that run: two still named the old list of Settings groups and an old message, and were updated; two browser checks (an idle Printer screen's freezes and a temperature press on a phone) failed while the three parts loaded the computer and passed when run again on their own. Every run, each failure and what was done about it: [What has been tested](docs/testing.md).) GitHub Actions
   runs them on Python 3.8, 3.10, 3.12 and 3.13, and again before every release.
 - **Projects from other slicers:** the list, Open and the conversion of a sample project from each source run in the
   suite and in a browser against stand-in slicer folders. Not yet run: a real install of each slicer, the Windows and
@@ -369,7 +379,7 @@ Four heads mean four chances to load the wrong spool. Confirm Print already comp
 - Deja Vu1 is written with the help of an AI coding assistant,
   [Claude Code](https://claude.com/claude-code), and every change is in the public history.
 
-![By the numbers: 3621 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
+![By the numbers: 3642 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
 
 ## Documentation
 
@@ -388,6 +398,7 @@ Four heads mean four chances to load the wrong spool. Confirm Print already comp
 | Slicing, plates and engines | [Slicing and models](docs/slicing-and-models.md), [engine support](docs/engine-support.md) |
 | Reaching it away from home | [Remote access](docs/remote-access.md), [low-latency camera](docs/low-latency-camera.md), [AR preview](docs/ar-preview.md) |
 | The AI assistant: connecting, limits, what was tested | [AI assistant](docs/ai-assistant.md) |
+| Changing how Deja Vu1 looks and works with your own AI | [Your changes](docs/your-changes.md) |
 | Keeping a copy of your data | [Backup and recovery](docs/backup-and-recovery.md) |
 | The hardware modules | [Hardware modules](docs/hardware-modules.md) |
 | How the code fits together | [Architecture](docs/architecture.md), [releasing](docs/releasing.md) |

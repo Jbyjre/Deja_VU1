@@ -260,7 +260,7 @@ class TestSettings(unittest.TestCase):
         block = APP[APP.index("  modules: ["):APP.index("const SECTION_KEY")]
         groups = re.findall(r"^\s{4}\['([a-z]+)', '([^']+)'", block, re.M)
         self.assertEqual([g[1] for g in groups], ["Printers & connection", "Look", "Preferences", "Phone & away", "Security", "Alerts & smart home", "Tester mode",
-                                                  "Updates", "Plugins", "Advanced", "Help"])
+                                                  "Updates", "Plugins", "Your changes", "Advanced", "Help"])
 
     def test_preferences_is_folded_in_and_demo_data_is_in_advanced(self):
         self.assertIn("prefs: 'modules'", APP)

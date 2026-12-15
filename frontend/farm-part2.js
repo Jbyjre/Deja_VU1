@@ -294,7 +294,7 @@ function init() {
     initSandbox();
     initAutoPrint();
     window.addEventListener('dv-fleet', (e) => onFleet(e.detail));
-    window.addEventListener('dv-tab', (e) => onTab(e.detail));
+    window.addEventListener('dv-tab', e => onTab(e.detail.tab));
     window.addEventListener('dv-refresh', () => {
       renderBar();
       const tab = store.get('dejavu1.tab') || 'overview';

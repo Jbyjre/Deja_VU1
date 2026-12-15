@@ -66,7 +66,7 @@ window.Logbook = (() => {
     load();
   };
   $('lb-q').oninput = () => { clearTimeout(timer); timer = setTimeout(load, 200); };
-  window.addEventListener('dv-tab', e => { if (e.detail === 'maintenance') load(); });
+  window.addEventListener('dv-tab', e => { if (e.detail.tab === 'maintenance') load(); });
   window.addEventListener('dv-live-event', e => { if (e.detail && (e.detail.type === 'printer_problem' || (e.detail.type === 'print_event' && ['paused', 'failed'].includes(e.detail.event))) && !tab.hidden) load(); });
   window.addEventListener('dv-refresh', () => { if (!tab.hidden) load(); });
   return { load };

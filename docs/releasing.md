@@ -57,7 +57,7 @@ position after an update replaces it.
 
 ## Ways to look after a copy
 
-Settings → Version & updates also offers **Restart** (`POST /api/app/restart`,
+Settings › Updates also offers **Restart** (`POST /api/app/restart`,
 launcher only: exit code 75, the launcher starts it again), **Repair files**
 (`POST /api/app/repair`: the newest release goes back over the app even at the
 same version, or for newest-files copies every file that differs from `main`;

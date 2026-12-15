@@ -4,7 +4,7 @@
    phone by itself (?pair=, handled below) and this sheet says so. Typing
    stays possible, with the one thing that goes wrong spelled out: a dot in
    place of the colon, or no "http://", turns the address into a web search.
-   Opened from Overview ("Connect your phone"), Settings → Paired devices and
+   Opened from Overview ("Connect your phone"), Settings › Phone & away and
    setup's phone step. Window.Phone so other scripts can open it. */
 'use strict';
 window.Phone = (() => {
@@ -246,10 +246,10 @@ window.Phone = (() => {
         <li><span>Tap <b>Relaunch</b> at the bottom.</span></li>
         <li><span>Come back here. An <b>Install Deja Vu1</b> button appears, or use the menu <b>⋮</b> → <b>Add to Home screen</b> → <b>Install</b>.</span></li>
       </ol>
-      <p class="field-hint">This trusts only <code>${esc(origin)}</code>, your own computer on your own Wi-Fi. If the computer’s address changes, add the new one the same way. Another route: open Deja Vu1 through an https address from a private tunnel (Settings → Away from home on the computer), and Chrome can install it with no setting at all.</p>`;
+      <p class="field-hint">This trusts only <code>${esc(origin)}</code>, your own computer on your own Wi-Fi. If the computer’s address changes, add the new one the same way. Another route: open Deja Vu1 through an https address from a private tunnel (Settings › Phone & away on the computer), and Chrome can install it with no setting at all.</p>`;
     if (kind === 'android-other') return `<p>Open this page in <b>Chrome</b> to install it as an app: copy the address below into Chrome, then come back to <b>More → Install app</b>.</p>
       <p class="pi-copy"><code>${esc(origin)}</code>${copyButton(origin)}</p>`;
-    return '<p>Open this dashboard on your phone (Settings → Paired devices on the computer shows a code to scan), then choose <b>More → Install app</b> there.</p>';
+    return '<p>Open this dashboard on your phone (Settings › Phone & away on the computer shows a code to scan), then choose <b>More › Install app</b> there.</p>';
   }
   function renderInstall(host) {
     if (!host) return;
@@ -325,7 +325,7 @@ window.Phone = (() => {
       <p class="field-hint">Sign in, press Enable, and come back. This card notices by itself.</p>`;
     return `<p>Tailscale is connected on this computer as <b>${esc(r.name || 'this computer')}</b>. Turn on a private address for Deja Vu1:</p>
       ${computer ? '<div class="setup-choices"><button type="button" class="btn primary" data-remote="share">Turn on Away from home</button></div>'
-        : '<p class="field-hint">Turn it on from the computer running Deja Vu1: Settings → Away from home.</p>'}
+        : '<p class="field-hint">Turn it on from the computer running Deja Vu1: Settings › Phone & away.</p>'}
       ${r.http_url ? `<details class="remote-plain"><summary>Without https</summary><p class="field-hint">A phone with Tailscale on can also open this plain address. It works, but Chrome can’t install it as an app.</p>${copyRow(r.http_url)}</details>` : ''}`;
   }
   async function loadRemote() {
@@ -363,7 +363,7 @@ window.Phone = (() => {
     else if (b.dataset.remote === 'share' && r.body.shared_url) toast('Away from home is on', 'ok');
     loadRemote();
   }
-  window.addEventListener('dv-tab', e => { if (e.detail === 'modules') loadRemote(); else clearTimeout(remoteTimer); });
+  window.addEventListener('dv-tab', e => { if (e.detail.tab === 'modules') loadRemote(); else clearTimeout(remoteTimer); });
 
   document.addEventListener('DOMContentLoaded', () => { redeemFromLink(); refreshInstall(); if (document.querySelector('#tab-modules:not([hidden])')) loadRemote(); });
   return { open, close, install, refreshInstall, loadRemote, qrSvg };

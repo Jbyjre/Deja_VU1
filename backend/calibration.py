@@ -264,7 +264,6 @@ def result(test_id, params, reading, current=None):
     Returns {value, key, text, save} where `save` is the setting to keep (or None).
     """
     p = normalise(test_id, params)
-    spec = test(test_id)
     reading = reading if isinstance(reading, dict) else {}
 
     def get(name, label, lo, hi):

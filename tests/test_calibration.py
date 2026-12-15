@@ -7,8 +7,6 @@ run by a stand-in engine that must refuse to save a file without its tuning comm
 Nothing here needs a printer, the real engine or a browser.
 """
 
-import json
-import math
 import os
 import struct
 import sys

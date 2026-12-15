@@ -37,7 +37,6 @@ import moonraker_client as mc   # noqa: E402
 import modules                  # noqa: E402
 import print_preview            # noqa: E402
 import print_queue              # noqa: E402
-import sample_files             # noqa: E402
 import stock_camera             # noqa: E402
 from fake_moonraker import FakeMoonraker, history_job   # noqa: E402
 from test_websocket import LiveClient                    # noqa: E402

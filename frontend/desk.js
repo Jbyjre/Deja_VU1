@@ -357,7 +357,7 @@ window.FarmDesk = (() => {
     };
     const keep = () => { const f = $('dk-worth-file').value; if (!f) return; prefs.prices[f] = { pieces: +$('dk-pieces').value || 1, price: $('dk-price').value === '' ? null : +$('dk-price').value }; save(); renderWorth(); };
     $('dk-pieces').oninput = keep; $('dk-price').oninput = keep;
-    window.addEventListener('dv-tab', e => { if (e.detail === 'fleet') { load(); clearInterval(timer); timer = setInterval(() => { if (!fleetTab.hidden && !document.hidden) load(); }, 30000); } else clearInterval(timer); });
+    window.addEventListener('dv-tab', e => { if (e.detail.tab === 'fleet') { load(); clearInterval(timer); timer = setInterval(() => { if (!fleetTab.hidden && !document.hidden) load(); }, 30000); } else clearInterval(timer); });
     window.addEventListener('dv-refresh', () => { if (!fleetTab.hidden) load(); });
   }
   wire();

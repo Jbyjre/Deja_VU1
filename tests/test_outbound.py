@@ -22,7 +22,6 @@ And every one fails in words, never with a traceback or a hang.
 
 import json
 import os
-import json
 import socket
 import sys
 import threading

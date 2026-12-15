@@ -27,9 +27,7 @@ from urllib.request import Request, urlopen
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
 import app as dv_app                 # noqa: E402
-import file_library                  # noqa: E402
 import modules                       # noqa: E402
-import storage                       # noqa: E402
 import tester                        # noqa: E402
 import tester_report                 # noqa: E402
 
@@ -526,7 +524,7 @@ class TestAWeekOfEvents(TesterBase):
         os.makedirs(tester.folder(), exist_ok=True)
         base = time.time() - 7 * 86400
         controls = ["#btn-%d" % i for i in range(40)]
-        written, count, clicks, errors, slow = 0, 0, 0, 0, 0
+        written, clicks, errors, slow = 0, 0, 0, 0
         day_files = {}
         i = 0
         while written < megabytes * 1024 * 1024:
@@ -609,7 +607,7 @@ class TestAWeekOfEvents(TesterBase):
         old_at = tester.COMPACT_AT
         try:
             tester.COMPACT_AT = 8 * 1024 * 1024
-            dropped = tester.compact(target=6 * 1024 * 1024)
+            tester.compact(target=6 * 1024 * 1024)
         finally:
             tester.COMPACT_AT = old_at
         self.assertLess(tester.disk_bytes(), before)

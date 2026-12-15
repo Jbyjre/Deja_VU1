@@ -307,6 +307,15 @@ slicing and launcher files have their own notes in this folder.
 - **The key must never reach the window or a log**: `log_message` writes `/s/(a shared file's link)` for any `/s/` path (a refused request is logged), the list route leaves keys out, nothing is saved to disk. `tests/test_share_links.py` (30 tests) checks each. A new route that touches a link must keep the this-computer check first (`ShareSource` reads the order).
 - `tools/security-audit.py` asks `/api/share` and a made-up `/s/<key>`. `privacy.json` has a "Sending a file to your phone" entry (scope: your network).
 
+## Your changes (15 December 2026; `your_changes.py`, `docs/your-changes.md`)
+
+- `<data>/your-changes/` holds `style.css`, `script.js`, `files/` (pictures and fonts by `_FILE_NAME`, `MAX_BYTES` 2 MB each), `AGENTS.md` and `CLAUDE.md` (the AI guide,
+  rewritten from `reference/your-changes-guide.md` by `refresh_guide()` in `app.main`, only when the folder exists) and `NOTES.md` (never touched). `setup()` never overwrites
+  a file. `<data>/your_changes.json` is `{"on", "held"}`; `active()` is on, not held and a file present. **No route writes the files**; `GET /api/your-changes` is the status
+  (the folder's path only for `_this_computer()`), `GET /api/your-changes/<name>` serves only while active (404 JSON otherwise; `read()` never follows a path or a link) and
+  `POST /api/your-changes` `{action: on|setup|open}` is this computer only (403 `this_computer_only`). `stamp()` rides on `/api/app/alive` (cached for 1 s, sha256 of the
+  two files' mtimes and sizes). `backup.py` calls `hold('backup')` when a restore carries the folder. The route is in the recorder's `NOT_RECORDED`.
+
 ## Split server files (19 November 2026)
 
 - `app.py` keeps the route tables, the security checks and `DejaVuHandler`; its helpers are in `app_part1.py`, its GET

@@ -283,7 +283,7 @@ class TestGermanIsInstalled(unittest.TestCase):
 
     def test_every_choice_is_well_formed(self):
         # Each option is "English piece=German words"; one option may stand alone as the default.
-        for key, value in self.de.items():
+        for value in self.de.values():
             for m in re.finditer(r"\{\d+\|([^{}\n]*)\}", value):
                 options = m.group(1).split("|")
                 self.assertTrue(options and all(o.count("=") <= 1 for o in options), value)

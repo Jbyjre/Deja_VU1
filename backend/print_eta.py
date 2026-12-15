@@ -133,7 +133,7 @@ def words(eta):
     """One short line saying where the estimate comes from, for a screen to show beside it."""
     if not eta:
         return ""
-    s, pace = eta.get("slicer_hours"), eta.get("pace")
+    pace = eta.get("pace")
     basis = eta.get("basis")
     if basis == "file":
         return "From the file's own estimate; the print has only just started"

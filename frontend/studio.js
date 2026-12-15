@@ -859,7 +859,7 @@ const Studio = (() => {
     ['st-width', 'st-detail', 'st-layer', 'st-first', 'st-base', 'st-max', 'st-fit'].forEach(id => $(id) && $(id).addEventListener('change', changed));
     $('st-save-3mf').addEventListener('click', (e) => save('3mf', e.currentTarget));
     $('st-save-stl').addEventListener('click', (e) => save('stl', e.currentTarget));
-    window.addEventListener('dv-tab', (e) => { if (e.detail === 'studio') load(); });
+    window.addEventListener('dv-tab', e => { if (e.detail.tab === 'studio') load(); });
     window.addEventListener('dv-refresh', () => { if (!$('tab-studio').hidden) load(); });
     if (!$('tab-studio').hidden) load();
   }

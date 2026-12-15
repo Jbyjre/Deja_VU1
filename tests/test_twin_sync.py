@@ -8,7 +8,6 @@ path for a tool change.
 """
 
 import json
-import os
 import shutil
 import subprocess
 import sys
