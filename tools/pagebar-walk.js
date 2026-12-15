@@ -330,7 +330,7 @@ async function walk(browser, server, shots) {
   await page.keyboard.type('slicer');
   await page.waitForTimeout(300);
   bar = await page.evaluate(() => [...document.querySelectorAll('#feature-results .fx-item')].map(li => li.textContent.replace(/\s+/g, ' ').trim()));
-  check(bar.some(r => /^Slicer.*Alt\s*3/.test(r)) && bar.some(r => /Slicer › Layer heights/.test(r)), 'The command bar lists the place with its keys and its parts: ' + JSON.stringify(bar.slice(0, 4)));
+  check(bar.some(r => /^Slicer.*Alt\s*3/.test(r)) && bar.some(r => /Slicer › Preview/.test(r)), 'The command bar lists the place with its keys and its parts: ' + JSON.stringify(bar.slice(0, 4)));
   await page.keyboard.press('Enter');
   await page.waitForTimeout(600);
   st = await text(page, '#pb-title');
@@ -377,7 +377,7 @@ async function walk(browser, server, shots) {
   await go(page, 'settings');
   const set = await page.evaluate(() => ({ groups: [...document.querySelectorAll('.set-groups button')].map(b => b.textContent.trim()),
     demoSwitchShown: !!document.querySelector('label[for=demo-toggle]').offsetParent }));
-  check(set.groups.length === 11 && set.groups[0] === 'Printers & connection' && set.groups[1] === 'Look' && set.groups[2] === 'Preferences' && set.groups.includes('Security') && set.groups.includes('Plugins') && set.groups.includes('Advanced') && !set.demoSwitchShown, 'Settings lists its groups and no demo switch sits in the toolbar: ' + JSON.stringify(set));
+  check(set.groups.length === 12 && set.groups[0] === 'Printers & connection' && set.groups[1] === 'Look' && set.groups[2] === 'Preferences' && set.groups.includes('Security') && set.groups.includes('Plugins') && set.groups.includes('Your changes') && set.groups.includes('Advanced') && !set.demoSwitchShown, 'Settings lists its groups and no demo switch sits in the toolbar: ' + JSON.stringify(set));
   await page.fill('#set-search', 'demo');
   await page.waitForTimeout(400);
   const found = await page.evaluate(() => [...document.querySelectorAll('#set-body > :not(.sec-off):not(.set-miss)')].map(c => c.id || c.className.slice(0, 20)));

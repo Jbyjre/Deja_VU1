@@ -38,6 +38,7 @@ import tester
 import tester_report
 import watch_only
 import websocket
+import your_changes
 from app_part1 import (  # noqa: F401
     _APP_ROUTES, _DATA_ROUTES, _FARM_ROUTES, _Gone, LISTENING, MAX_CONNECTIONS, MAX_UPLOAD, PORT, _demo, _fleet_rows, _q, module_routes,
 )
@@ -300,6 +301,14 @@ class GetRoutes:
                 return None
             filename, data = tester_report.build_zip()
             return self._send_bytes(data, "application/zip", filename=filename)
+
+        if route == "/api/your-changes":
+            return self._send_json(your_changes.status(here=self._this_computer()))
+        if route.startswith("/api/your-changes/"):
+            found = your_changes.read(route[len("/api/your-changes/"):]) if your_changes.active() else None
+            if not found:
+                return self._send_json({"error": "Not one of your changes"}, status=404)
+            return self._send_bytes(found[0], found[1])
 
         if route == "/api/plugins/pane-frame":
             html, policy = plugins.pane_document(_q(query, "id"))

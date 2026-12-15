@@ -16,6 +16,7 @@ from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
 
 import safe_zip
 import storage
+import your_changes
 
 _DATA_DIR = storage.DATA_DIR
 MAX_ARCHIVE_BYTES = 256 * 1024 * 1024
@@ -314,6 +315,10 @@ def restore(body):
         ):
             settings[module] = False
         modules_path.write_text(json.dumps(settings, indent=2))
+        # A backup can carry the person's own script (Your changes), and anyone who may restore could have made the backup: the restored
+        # copy keeps the files but holds them off until someone at that computer switches them on.
+        if any(name.startswith(your_changes.FOLDER + '/') for name in payload):
+            (staging / 'data' / 'your_changes.json').write_text(json.dumps({'on': True, 'held': 'backup'}))
         start = Path(__file__).resolve().parent.parent / 'start.py'
         launcher = (
             "import os, subprocess, sys\nos.environ['DEJAVU_DATA_DIR']="

@@ -352,6 +352,7 @@ import fleet
 import handoff
 import idle_stop
 import static_files
+import your_changes
 import webrtc_camera
 import home_assistant_bridge
 import led_status
@@ -958,7 +959,7 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
             # nothing that waits for GitHub or a printer).
             return self._send_json({"alive": True, "version": app_updates.version(), "server_pid": os.getpid(),
                                     "launch_id": os.environ.get("DEJAVU_LAUNCH_ID", ""),
-                                    "restarting": update_hold.active()})
+                                    "restarting": update_hold.active(), "your_changes": your_changes.stamp()})
         if self.path.startswith("/api/live") and websocket.is_upgrade_request(self.headers):
             idle_stop.socket_opened()
             try:
@@ -1300,6 +1301,7 @@ def main():
     modules.apply_environment()
     tester.install_hooks()
     tester.note_update_result(readiness.last_update())
+    your_changes.refresh_guide()           # the AI's guide in the person's folder matches this version
     # A saved printer that stops answering is looked for at a new address by its serial number.
     threading.Thread(target=refind.watch, kwargs={"publish": live_feed.publish_event}, daemon=True,
                      name="refind").start()

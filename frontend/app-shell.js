@@ -203,7 +203,7 @@ function moduleDisabledEmpty(name) {
   <div class="empty is-off">
     <span class="empty-mark" aria-hidden="true"></span>
     <p class="empty-title">${esc(name)}</p>
-    <p class="empty-sub">${modGate.kindOf[id] === 'extra' ? 'Switched off in Settings → Optional extras.' : 'Switched off.'}</p>
+    <p class="empty-sub">${modGate.kindOf[id] === 'extra' ? 'Switched off in Settings › Advanced › Optional extras.' : 'Switched off.'}</p>
     ${id ? `<button class="btn small" type="button" data-turn-on="${esc(id)}">Turn on</button>` : ''}
   </div>`;
 }
@@ -766,6 +766,7 @@ const SECTIONS = {
     ['tester', 'Tester mode', ['#tester-card']],
     ['updates', 'Updates', ['#version-card', '#desktop-card', '#about-card']],
     ['plugins', 'Plugins', ['#plugins-card']],
+    ['yours', 'Your changes', ['#yours-card']],
     ['advanced', 'Advanced', ['#demo-card', '#demo-tools-card', '#memory-card', 'optional extras']],
     ['help', 'Help', ['.setup-settings', '#privacy-card']],
   ],
