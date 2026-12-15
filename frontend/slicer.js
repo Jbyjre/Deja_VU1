@@ -69,7 +69,8 @@
     requestAnimationFrame(SL.setInsets);
   }
 
-  window.addEventListener('dv-tab', e => { if (e.detail && e.detail.tab === 'slicer') onShow(); });
+  // again: the same screen for another printer, so the view the person set stays
+  window.addEventListener('dv-tab', e => { if (e.detail.tab === 'slicer' && !e.detail.again) onShow(); });
   window.addEventListener('dv-section', e => { if (e.detail && e.detail.tab === 'slicer') onPart(e.detail.key); });
   document.addEventListener('keydown', e => { if (built) SL.prepare.onKey(e); });
   document.addEventListener('keydown', e => { if (built) SL.prepare.onKeyFirst(e); }, true);
@@ -89,6 +90,20 @@
       if (window.Sections) Sections.choose('slicer', 'prepare');
       ensure();
       await SL.addFiles([file]);
+    },
+    /* show the Slicer at one of its parts: 'engine' opens the engine card; 'printer', 'heads', 'process' and 'objects' light that dock block */
+    show(spot) {
+      if (typeof showTab === 'function') showTab('slicer');
+      if (window.Sections) Sections.choose('slicer', 'prepare');
+      ensure();
+      if (spot === 'engine') { SL.settings.openEngine(); return; }
+      const block = document.getElementById(`sl-blk-${spot}`);
+      if (!block) return;
+      block.scrollIntoView({ block: 'nearest' });
+      block.classList.remove('is-found');
+      void block.offsetWidth;
+      block.classList.add('is-found');
+      setTimeout(() => block.classList.remove('is-found'), 1800);
     },
     get state() { return state; }
   };

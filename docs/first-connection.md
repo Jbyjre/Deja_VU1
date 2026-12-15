@@ -66,8 +66,8 @@ its controls. Keep it on your home network for the session (see
 6. Watch your print for a few minutes. Compare the dock states, temperatures,
    progress and finish time with the printer's own screen.
 7. Optional, and only if you're happy for the printer to move: stop Deja Vu1,
-   start it again without `DEJAVU_WATCH_ONLY=1` (and check Settings → Watch-only
-   mode is off), then, while nothing is printing, press **Printer → Home all**
+   start it again without `DEJAVU_WATCH_ONLY=1` (and check Settings › Printers & connection ›
+   Watch-only mode is off), then, while nothing is printing, press **Printer → Home all**
    and watch the 3D twin. Its head should travel with the printer's head, at about the
    same pace (it trails by about a third of a second), and stop where the
    printer stops. Until the printer has homed, the twin card says "Not homed"

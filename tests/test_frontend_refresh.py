@@ -166,6 +166,30 @@ class TestPageWiring(unittest.TestCase):
             self.assertNotIn("setInterval(", body, helper)
 
 
+class TestOneScreenSignal(unittest.TestCase):
+    """`dv-tab` went out twice per switch until 15 December 2026, once as a name and once as `{tab}`. A listener for one shape ran its
+    else branch on the other: the farm sandbox started its timer and stopped it at once, and so did the Away from home status."""
+
+    def scripts(self):
+        for name in sorted(os.listdir(FRONTEND)):
+            if name.endswith(".js"):
+                with open(os.path.join(FRONTEND, name), encoding="utf-8") as f:
+                    yield name, f.read()
+
+    def test_every_signal_carries_the_screen_as_tab(self):
+        sent = 0
+        for name, text in self.scripts():
+            for m in re.finditer(r"new CustomEvent\('dv-tab',\s*\{\s*detail:\s*(\S)", text):
+                sent += 1
+                self.assertEqual(m.group(1), "{", f"{name} sends dv-tab without {{ tab }}")
+        self.assertEqual(sent, 2)
+
+    def test_no_listener_reads_the_old_shape(self):
+        for name, text in self.scripts():
+            self.assertNotRegex(text, r"e\.detail\s*===\s*'", name)
+            self.assertNotIn("onTab(e.detail)", text, name)
+
+
 class TestDialogCloseHandlers(unittest.TestCase):
     """A dialog's close event is delivered as a queued task, so it can arrive after the dialog was opened again.
     A handler that stops a timer, a video or a plugin must ignore a late event, or it stops the new window's work

@@ -54,14 +54,14 @@ slice or a download may still be under way. It stops by itself **5 minutes after
 - no print is running or paused on a real printer,
 - nothing is being sliced, no engine install or app update is running, and no time-lapse is being copied.
 
-Then the server and the launcher that was watching it both end, and no Python is left running. Settings › Desktop app
+Then the server and the launcher that was watching it both end, and no Python is left running. Settings › Updates › Desktop app
 shows how long is left, or what is keeping it running.
 
 A print keeps Deja Vu1 running because it records the print as it happens: the time-lapse frames, the print record and
 the filament it used. The print itself never depends on Deja Vu1: the U1 runs its file by itself, and if you stop
 Deja Vu1 during a print, the print carries on.
 
-**Settings › Version & updates › Stop Deja Vu1** stops it straight away.
+**Settings › Updates › Stop Deja Vu1** stops it straight away.
 
 ## Starting it again
 

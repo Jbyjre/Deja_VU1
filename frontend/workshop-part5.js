@@ -191,7 +191,7 @@ function selectPrinter(id, fromEl, stay) {
     qsa('.fleet-card').forEach(c => c.classList.toggle('is-selected', c.dataset.printer === id));
     // From the chip's menu you stay where you were; the tab reloads for the
     // printer you picked. From a fleet card you go to that printer's own page.
-    if (stay) { refreshAll(); onTab(currentTab()); toast(`Now showing ${printerName(id)}`, 'info', 2200); return; }
+    if (stay) { refreshAll(); onTab(currentTab()); tabAgain(); toast(`Now showing ${printerName(id)}`, 'info', 2200); return; }
     const go = () => { showTab('control'); refreshAll(); };
     if (fromEl) morph(fromEl, () => qs('#tab-control .pp-stage') || qs('#tab-control'), go);
     else go();
@@ -821,9 +821,10 @@ function onTab(name) {
     if (name === 'automations') { ruleForm(); loadRules(); loadRuleLog(); }
     if (name === 'control') { loadCamera(); loadTimelapse(); } else stopCamera();
     if (name === 'maintenance') { loadForecast(); loadSideBySide(); }   // Filament & colour lives here
-    window.dispatchEvent(new CustomEvent('dv-tab', { detail: name }));
     reportView();
   }
+  // The screen shown again for another printer (or at start), so its parts reload: the same signal as a switch, marked again.
+  const tabAgain = () => window.dispatchEvent(new CustomEvent('dv-tab', { detail: { tab: currentTab(), again: true } }));
 
 async function refresh() {
     $('demo-tools-card').hidden = !demoOn;
@@ -861,6 +862,7 @@ function init() {
     connect();
     refresh();
     onTab(currentTab());
+    tabAgain();
     reportView();
     setInterval(reportView, 20000);
     setInterval(checkHandoff, 15000);

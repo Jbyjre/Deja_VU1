@@ -20,7 +20,7 @@ Nothing has to be done on a schedule.
 - **Nothing is installed on the printer.** Deja Vu1 runs on your computer and
   talks to the printer's Moonraker over your network, the way Fluidd or
   Mainsail does. No firmware changes.
-- **Watch-only mode still works.** Switch on **Settings → Watch-only mode** (or
+- **Watch-only mode still works.** Switch on **Settings › Printers & connection › Watch-only mode** (or
   start with `DEJAVU_WATCH_ONLY=1`) and Deja Vu1 refuses every command to the
   printer. Reads, the camera and Halt (the stop button) still go through. The
   report lists each refusal.
@@ -58,7 +58,7 @@ Then open **Printer**, choose **All printers**, press **Find printers**, pick yo
    appears with it: no pop-up, no panel.
 2. **Use Deja Vu1 the way you would anyway.** One button sits at the bottom
    right on every screen: **Something felt off** saves a note.
-3. **Answer the questions whenever you like.** Open **Settings → Tester mode**
+3. **Answer the questions whenever you like.** Open **Settings › Tester mode**
    and press **Answer the questions**. You can answer a few, leave, and come back
    later. There is no deadline and no number of days to pick.
 4. **Read the report and save it** when you are ready. The last step of the
@@ -207,11 +207,11 @@ reports.
 
 ## Read it, save it, send it
 
-1. Press **View report** in **Settings → Tester mode** (or on the last step of
+1. Press **View report** in **Settings › Tester mode** (or on the last step of
    the questions). The report opens in a window inside the app. Read it. It is the
    same page the saved file holds.
 2. Save it. The last step of the questions has **Save my tester report**;
-   **Settings → Tester mode** has **Save tester report**. Your browser downloads
+   **Settings › Tester mode** has **Save tester report**. Your browser downloads
    `deja-vu1-tester-report-YYYY-MM-DD.zip`.
 3. Attach the zip to your reply on the forum. The forum accepts a .zip up to
    30 MB, and the report stays under 25 MB.

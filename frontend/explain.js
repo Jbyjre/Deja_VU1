@@ -1,7 +1,7 @@
 /* Plain-language help, on every card.
    Each card title gets a small ⓘ. Pressing it, or the title itself, opens a short glass note:
    what the card is, how you use it, and sometimes one tip. Words that need explaining are
-   underlined in the note; pressing one shows what it means, right there. Settings → Your space
+   underlined in the note; pressing one shows what it means, right there. Settings › Help
    has the whole word list. Nothing here talks to the server.
    HELP is keyed by the card's title (lower case, letters and digits only); a test checks that
    every key still matches a card (tests/test_explain.py). [[word]] links a GLOSS entry. */
@@ -286,7 +286,7 @@ window.Explain = (() => {
     });
   }
 
-  // The whole word list (Settings → Your space → What the words mean).
+  // The whole word list (Settings › Help › What the words mean).
   function glossary(btn) {
     if (!pop) build();
     owner = btn;

@@ -57,11 +57,6 @@ window.Finder = (() => {
     ['File library', 'Files', 'library files upload gcode stl 3mf obj models library', 'File library'],
     ['Print queue', 'Files › Queue', 'jobs queue next schedule auto advance waiting jobs', 'Print queue'],
     ['Bambu Studio profiles to Snapmaker U1 profiles', 'Files', 'snapmaker u1 profiles library convert converter bambu makerworld elegoo x1c p1s a1 h2d 3mf project import printables other slicer profiles', '#convert-card'],
-    ['Get ready to slice', 'Slicer › Slice', 'prepare set up slicing setup find my slicer orca orcaslicer snapmaker orca install connect program path', 'Get ready to slice'],
-    ['Slicer and profiles', 'Slicer › Slice', 'prepare slice slicer orca orcaslicer engine profile process preset quality speed infill supports', 'Slicer'],
-    ['Slice a model', 'Slicer › Slice', 'prepare slice now gcode from model stl', 'Slice a model'],
-    ['Tools & filaments', 'Slicer › Slice', 'prepare tools heads nozzles t0 t1 t2 t3 colours materials toolheads setup', 'Tools & filaments'],
-    ['Layer heights per head · mixed layer heights', 'Slicer › Layer heights', 'mixed layer height per head nozzle detail speed fast fine thick thin variable', 'Layer heights per head'],
     ['Pick up where you left off · Orca import', 'Files', 'library import orca orcaslicer snapmaker orca presets projects recent bring in migrate existing', 'Pick up where you left off'],
     ['Photo-to-Print studio', 'Photo studio', 'photo image picture heightmap tiles lithophane colour mosaic', 'Photo-to-Print Studio'],
     ['AI assistant', 'AI', 'ai assistant claude chatgpt codex api key model connect approvals', null],
@@ -120,12 +115,17 @@ window.Finder = (() => {
     }],
     ['Add the sample files', 'Do', 'samples benchy gear vase example test models', async () => { go('File library'); document.getElementById('file-samples')?.click(); }],
     ['Convert the 3-plate MakerWorld sample', 'Do', 'converter try sample bambu makerworld', async () => { go('#convert-card'); document.getElementById('cv-sample')?.click(); }],
+    ['Slicing engine · install or update', 'Slicer', 'prepare set up slicing setup find my slicer orca orcaslicer snapmaker orca install update engine connect program path', () => window.Slicer && Slicer.show('engine')],
+    ['Slice a model', 'Slicer › Prepare', 'prepare slice now plate gcode from model stl 3mf step add models', () => window.Slicer && Slicer.show('objects')],
+    ['Print settings · quality, speed, supports', 'Slicer › Prepare', 'prepare slicer profile process preset quality speed infill supports walls brim layer', () => window.Slicer && Slicer.show('process')],
+    ['Heads and filaments', 'Slicer › Prepare', 'prepare tools & filaments heads nozzles t0 t1 t2 t3 colours materials toolheads setup', () => window.Slicer && Slicer.show('heads')],
+    ['Layer height per head · mixed layer heights', 'Slicer › Prepare', 'mixed layer height per head nozzle detail speed fast fine thick thin variable stack', () => window.Slicer && Slicer.show('heads')],
     ['Open 3DBenchy', 'Do', 'benchy boat test model calibration', async () => { showTab('files'); if (window.Workshop) Workshop.openFile('3dbenchy.stl'); }],
     ['Set up and help', 'Do', 'setup help guide getting started tour', () => document.getElementById('setup-replay')?.click()],
     ['Install the app on this phone', 'Do', 'install app phone home screen android chrome iphone pwa shortcut', () => window.Phone && Phone.install()],
     ['Find my printer\'s camera', 'Do', 'camera find webcam stream mjpeg extended firmware', async () => { go('#camera-card'); document.getElementById('camera-find')?.scrollIntoView({ block: 'center' }); }],
   ];
-  const SUGGESTED = ['Needs you', 'Bambu Studio profiles to Snapmaker U1 profiles', 'Layer stack · mixed layer heights', 'Add a printer', 'Open the camera'];
+  const SUGGESTED = ['Needs you', 'Bambu Studio profiles to Snapmaker U1 profiles', 'Slice a model', 'Add a printer', 'Open the camera'];
 
   let items = [], active = -1, dynamic = { printers: [], files: [] }, loadedAt = 0;
 

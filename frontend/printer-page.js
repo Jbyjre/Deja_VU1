@@ -180,7 +180,7 @@ window.PrinterPage = (() => {
     if (tourOn()) { stopCam(cam, 'No live camera in the online demo'); note(cam, 'This public demo is a recording. Run your own copy to see your printer.'); return; }
     const settings = await getJSON('/api/camera/settings').catch(() => null);
     if (run !== cam.run) return;
-    if (settings && settings.error && /module/i.test(settings.error)) { stopCam(cam, 'Camera switched off'); note(cam, 'Turn the Camera module on in Settings → Features.'); return; }
+    if (settings && settings.error && /module/i.test(settings.error)) { stopCam(cam, 'Camera switched off'); note(cam, 'Switch on Use the camera in Printer › Camera & time-lapses.'); return; }
     if (settings && settings.stream_url && cam.noStream !== pkey()) {
       cam.frame.dataset.mode = 'stream';
       setText(cam.mode, 'Live video');
