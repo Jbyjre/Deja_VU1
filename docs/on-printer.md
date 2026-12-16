@@ -10,12 +10,21 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
 
 ## What it gives you
 
-- **Eleven looks in four levels**, picked on the printer in Settings, Look. *Enhanced* keeps a plain dark printer
+- **Twelve looks in four levels**, picked on the printer in Settings, Look. *Enhanced* keeps a plain dark printer
   screen and makes it smoother, with drawn icons on every button. *Preset* holds Glass (the app's look), Big buttons
   (for gloves and across the room), Workshop (dark, every head in one list) and Daylight (high contrast). *New* holds
-  looks that go further: Aurora, Halo (one big progress ring), Blueprint, Night, Paper and Contrast. *Yours* holds the
-  looks you make, mix or have your AI write. Each look can change layout, the wall behind the panels, the icons, the
-  motion and the sounds, not only colours.
+  looks that go further: Halo (one big progress ring), Neon, Sunset, Night, Carbon, Paper and Contrast. *Yours* holds
+  the looks you make, mix or have your AI write. Each look can change layout, the wall behind the panels, the panel
+  material, the icons, the motion and the sounds, not only colours. A printer set to Aurora or Blueprint, two looks
+  from an earlier version, opens Glass or Workshop.
+- **Panels of frosted glass, solid or flat.** Glass panels show the wall behind them blurred, bent a little at the
+  edges, with a lit rim on top and a soft shadow under them. Solid panels are opaque cards with a shadow; flat ones are
+  plain. The blur is worked out once per look and size, so a frame still draws in a few milliseconds.
+- **Make it yours on the printer.** Settings, Look, Make it yours: a highlight colour from seven, panels, corners,
+  text size, the wall and the icons, laid over whichever look is on. Undo all puts the look back. Your own AI is one
+  press away from there, with a QR code to the guide.
+- **Smooth icons and page slides.** Icons are drawn from shapes with soft edges and kept once drawn, the bottom tabs
+  put a pill behind the chosen one, and a page slides in when you change tab (motion Off keeps it still).
 - **Mix looks on the printer.** Settings, Look, Mix looks: take the layout from one look, the colours from a second,
   the wall from a third and the icons, motion and sound from a fourth. A small picture drawn by the screen shows the mix
   before you save it, and the mix keeps the colours of its text and wall together so it stays readable.
@@ -32,11 +41,20 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
 - **Drawn icons and small animations.** The buttons and tabs carry icons the screen draws itself. While printing, the
   nozzle lays layers and heating icons shimmer. A turning U1 shows while the screen starts and while it looks for the
   printer. Settings, Sound and motion sets motion to On, Light or Off, and replays the start.
-- **Sound with a USB speaker.** Nobody has confirmed a speaker on the U1's own board that a program can use, so plug in
-  a USB speaker. The screen plays a short
-  tune when a print starts, finishes, needs you or stops with a problem, and a heads-up when a print is nearly done.
-  Pick the look's own sound, Bright or Retro, a volume, and whether the night stays quiet (a problem still sounds).
-  Taps can click too. With no speaker everything else works the same.
+- **Sound with a USB speaker.** The U1's published printer configuration has no beeper and its G-code list has no
+  `M300`, so plug in a USB sound adapter (one that says it needs no drivers and is powered by USB) with a small speaker
+  that has its own power. The screen plays a short tune when a print starts, finishes, needs you or stops with a
+  problem, and a heads-up when a print is nearly done. Pick the look's own sound or Soft, Bright, Chime, Wood or Retro,
+  a volume, and whether the night stays quiet (a problem still sounds). Settings, Sound and motion, Speaker and alerts
+  says whether a speaker was found, checks again after you plug one in, plays a test, and switches each event on or
+  off. It can also flash the printer's light on finish, pauses and problems, with or without a speaker.
+- **A queue that waits for you.** Open a file while the printer is busy and press Print next. Up to ten files wait in
+  Controls, Queue, where you can move one up or take it out. When a print ends, a card offers the next file: press
+  Plate's clear, start after taking the print off. Nothing starts by itself.
+- **A note for the next person.** Controls, Leave a note puts one of five short notes in the top bar ("The plate needs
+  a clean", "Back soon, leave it running") for up to three days.
+- **A welcome on the first start.** Three short pages: what the screen is, a look to start with, and the way back to
+  Snapmaker's screen (Settings, Screen, Snapmaker's screen, or hold any corner for 8 seconds).
 - **A clock face while printing.** When nobody has touched the screen for a while during a print, it dims to a large
   progress ring with the time left, the layer and the heads. Settings, Screen can make it go dark instead.
 - **Error codes in plain words.** When the printer raises a code such as `0002-0523-0000-0026`, the screen opens a card

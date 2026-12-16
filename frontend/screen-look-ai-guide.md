@@ -23,18 +23,19 @@ Every key is optional. A key you leave out comes from the look named in `base`.
 
 | Key | Allowed values | What it does |
 |---|---|---|
-| `base` | `enhanced`, `glass`, `big`, `workshop`, `daylight`, `aurora`, `halo`, `blueprint`, `night`, `paper`, `contrast` | The look to start from |
+| `base` | `enhanced`, `glass`, `halo`, `neon`, `sunset`, `big`, `night`, `workshop`, `carbon`, `daylight`, `paper`, `contrast` | The look to start from |
 | `label` | text, 24 characters at most | The name shown under the look's tile |
 | `about` | text, 60 characters at most | One line about the look |
 | `made_with` | `ai` | Marks the tile "Your AI" on the screen |
 | `layout` | `roomy`, `big`, `dense`, `focus` | Roomy: cards. Big: huge numbers and two big buttons. Dense: every number in rows. Focus: one big progress ring |
-| `wall` | `gradient`, `glow`, `grid`, `dots` | The background behind the panels |
+| `wall` | `gradient`, `glow`, `grid`, `dots`, `stripes`, `waves` | The background behind the panels |
 | `text_size` | `normal`, `large` | Large makes every word bigger |
 | `icons` | `full`, `nav`, `off` | Full: drawn icons on the tabs and on buttons. Nav: on the tabs only. Off: words only |
 | `motion` | `on`, `off` | Small animations: heater waves, the nozzle laying layers, the start-up printer turning |
-| `panel_alpha` | 0 to 1 | How solid the panels are. 0.1 is glass, 1 is solid |
+| `material` | `glass`, `solid`, `flat` | Glass: frosted panels that show the wall through, with a lit edge and a soft shadow. Solid: opaque cards with a shadow. Flat: plain cards, nothing behind |
+| `panel_alpha` | 0 to 1 | How strongly the panel colour tints the card. Low for glass, 1 for solid |
 | `radius` | 0 to 24 | Corner roundness in pixels |
-| `sound_style` | `soft`, `bright`, `retro` | How the tunes sound, when a USB speaker is plugged in |
+| `sound_style` | `soft`, `bright`, `retro`, `chime`, `wood` | How the tunes sound, when a USB speaker is plugged in |
 | `sounds` | see below | Your own tunes |
 
 Colour keys, each `"#RRGGBB"`:
@@ -51,7 +52,7 @@ Colour keys, each `"#RRGGBB"`:
 | `accent_text` | Words on the accent colour |
 | `ok`, `warn`, `bad` | Ready, needs a look, stopped |
 | `track` | The empty part of progress bars |
-| `glow`, `glow2` | The two glow colours of a `glow` wall, and the line colour of `grid` and `dots` |
+| `glow`, `glow2` | The two glow colours of a `glow` wall, and the line colour of `grid`, `dots`, `stripes` and `waves` |
 
 ## Rules that keep it readable
 
@@ -72,7 +73,7 @@ Events: `start` (a print started), `done` (finished), `needs` (paused, come and 
 
 ```json
 {
-  "base": "aurora",
+  "base": "glass",
   "label": "Deep sea",
   "about": "Dark blue water with a green glow",
   "made_with": "ai",
@@ -85,6 +86,7 @@ Events: `start` (a print started), `done` (finished), `needs` (paused, come and 
   "glow": "#14B8A6",
   "glow2": "#1E3A8A",
   "panel": "#0E2A3D",
+  "material": "glass",
   "panel_alpha": 0.6,
   "text": "#E6FBFF",
   "muted": "#8FB3C4",
