@@ -185,6 +185,10 @@ runs them.
   computer Deja Vu1 runs on (`_this_computer()`). It checks the address against a strict pattern (no leading dash, no
   spaces or shell characters), passes it as one argument with no shell, and opens a window that runs the installer;
   `ssh` asks for the root password in that window, so the password never reaches the server or the page.
+- **Planned starts.** `GET /api/day-plan` only reads. `POST /api/day-plan/hours` saves two whole hours. A start time
+  is accepted only within three days, and a planned start goes through the same gate as any queued start, never
+  while the queue module is off, never on a printing printer, and never after another print ended there since
+  planning (the bed may hold a part).
 - **Screen looks.** A look is a small JSON file of colours and numbers. `dvscreen/looks.py`'s `clean()` checks every
   field on the computer and again on the printer, so a shared file can set only colours, a layout and two numbers.
   Sending writes one file named after the look into `config/dejavu1/looks` through Moonraker's upload, and the

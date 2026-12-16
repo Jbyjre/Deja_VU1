@@ -56,6 +56,7 @@ import os
 import photo_studio
 import print_gate
 import attention
+import day_plan
 import print_preview
 import print_queue
 import print_record
@@ -229,6 +230,7 @@ _DATA_ROUTES = {
     "/api/screen-looks/printer": (None, lambda q: mock_moonraker.screen_looks_on_printer()),
     "/api/insights": (None, lambda q: insights.current()),
     "/api/queue": ("print_queue", lambda q: print_queue.get()),
+    "/api/day-plan": (None, lambda q: day_plan.plan(_q(q, "file", ""), offset_min=_q(q, "tz", "0"))),
     "/api/timelapse": ("timelapse", lambda q: {
         "sessions": timelapse.sessions(mock_moonraker.selected_printer_id()),
         "recording": timelapse.is_recording(mock_moonraker.selected_printer_id())}),
@@ -533,12 +535,14 @@ _CONTROL_ACTIONS = {
 
 # POST routes that act on a printer's queue - gated like the data routes.
 _QUEUE_ACTIONS = {
-    "/api/queue/add": lambda b: print_queue.add(b.get("filename")),
+    "/api/queue/add": lambda b: print_queue.add(b.get("filename"), start_at=b.get("start_at"),
+                                                override=b.get("override") in (True, 1, "1", "true")),
     "/api/queue/remove": lambda b: print_queue.remove(b.get("id")),
     "/api/queue/move": lambda b: print_queue.move(b.get("id"), b.get("direction")),
     "/api/queue/auto": lambda b: print_queue.set_auto_advance(b.get("enabled")),
     "/api/queue/start-next": lambda b: print_queue.start_next(confirmed=bool(b.get("confirmed")),
-                                                              override=b.get("override") is True),
+                                                              override=b.get("override") is True,
+                                                              item_id=b.get("id") if isinstance(b.get("id"), str) else None),
     "/api/queue/clear-done": lambda b: print_queue.clear_done(),
     "/api/queue/bed-clear": lambda b: print_queue.confirm_bed_clear(job_key=b.get("job_key")),
 }

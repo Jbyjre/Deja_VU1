@@ -66,7 +66,9 @@ NOT_RECORDED = {"/api/files/raw", "/api/files/thumb", "/api/projects/thumb", "/a
                 # Bench readings of a real sensor's spools: the demo has no sensor.
                 "/api/colorcheck/bench",
                 # Your changes live in a folder on the computer that runs Deja Vu1; the card says the demo has none.
-                "/api/your-changes"}
+                "/api/your-changes",
+                # A day plan is clock times from the moment it is asked, in the visitor's time zone: a recording would be stale.
+                "/api/day-plan"}
 # Routes that need a file name, and the parameter it goes in.
 PER_FILE = {"/api/files/analysis": "name", "/api/files/plates": "name", "/api/print/confirm": "file",
             "/api/colours/plan": "name", "/api/colours/split": "name", "/api/print/preview": "file", "/api/print/colours": "file", "/api/prints/recall": "file",

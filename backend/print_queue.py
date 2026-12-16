@@ -23,11 +23,17 @@ so a restart neither loses the hold nor forgets the confirmation. A print
 that starts any other way (Confirm Print, the printer's own screen) means
 the bed is in use again.
 
+Start at a time (day_plan.py, "Fit it to your day"). An item may carry start_at (seconds since 1970, UTC): it
+waits until then and is started by start_due(), with the decision the person made when they planned it (confirmed,
+and Print anyway if they chose it). A print that ended on this printer after they planned it is new to them, so its
+bed hold still applies. Start next and the queue's own advance pass over an item whose time hasn't come.
+
 Stored per printer in backend/data/print_queue.json.
 """
 
 import os
 import threading
+import time
 import uuid
 from datetime import datetime
 
@@ -137,7 +143,7 @@ def get(printer_id=None):
     return {"printer": printer_id, **q, "bed": dict(_bed(q))}
 
 
-def add(filename, printer_id=None):
+def add(filename, printer_id=None, start_at=None, override=False):
     printer_id = printer_id or mock_moonraker.selected_printer_id()
     if not isinstance(filename, str) or not filename.strip():
         raise ValueError("Choose a G-code file to queue")
@@ -151,10 +157,29 @@ def add(filename, printer_id=None):
         waiting = [i for i in q["items"] if i["status"] in ("queued", "held")]
         if len(waiting) >= MAX_ITEMS:
             raise ValueError(f"The queue holds at most {MAX_ITEMS} files")
-        q["items"].append({"id": uuid.uuid4().hex[:8], "filename": filename, "status": "queued",
-                           "added_at": datetime.now().isoformat(timespec="seconds"), "note": None})
+        item = {"id": uuid.uuid4().hex[:8], "filename": filename, "status": "queued",
+                "added_at": datetime.now().isoformat(timespec="seconds"), "note": None}
+        if start_at is not None:
+            item.update(start_at=_start_time(start_at), override=bool(override), confirmed=True,
+                        planned_at=datetime.now().isoformat(timespec="seconds"))
+        q["items"].append(item)
         _save(data)
     return get(printer_id)
+
+
+def _start_time(value):
+    try:
+        at = float(value)
+    except (TypeError, ValueError):
+        raise ValueError("Pick a start time")
+    if at != at or not time.time() - 600 <= at <= time.time() + 3 * 86400:
+        raise ValueError("Pick a start time within the next three days")
+    return int(at)
+
+
+def _waiting_for_time(item, now=None):
+    at = item.get("start_at")
+    return isinstance(at, (int, float)) and at > (now if now is not None else time.time())
 
 
 def transfer(item_id, from_printer, to_printer):
@@ -254,7 +279,7 @@ def _settle(printer_id, item_id, **fields):
         return dict(item)
 
 
-def start_next(printer_id=None, confirmed=False, automatic=False, override=False):
+def start_next(printer_id=None, confirmed=False, automatic=False, override=False, item_id=None, planned=False):
     """
     Try to start the first waiting file. Returns what happened:
     {"started": item} or {"held": item, "gate": ...} or {"empty": True},
@@ -268,8 +293,9 @@ def start_next(printer_id=None, confirmed=False, automatic=False, override=False
 
     override=True is a person's Print anyway: it starts past Confirm Print's advice and a bed that may not be clear,
     never past the printer's own refusals. An automatic start never overrides: no one is there to decide.
+    item_id picks one item; planned=True is start_due() starting it at the time the person chose, with their decision.
     """
-    anyway = bool(override and confirmed and not automatic)
+    anyway = bool(override and confirmed and (planned or not automatic))
     printer_id = printer_id or mock_moonraker.selected_printer_id()
     now = datetime.now()
     with _lock:
@@ -283,11 +309,19 @@ def start_next(printer_id=None, confirmed=False, automatic=False, override=False
                             **get(printer_id)}
                 i.update(status="held", note="The dashboard stopped while starting this - check the printer "
                                              "before starting it again")
-        item = next((i for i in q["items"] if i["status"] in ("queued", "held")), None)
+        if item_id:
+            item = next((i for i in q["items"] if i["id"] == item_id and i["status"] in ("queued", "held")), None)
+        else:
+            item = next((i for i in q["items"] if i["status"] in ("queued", "held") and not _waiting_for_time(i)), None)
         if item is None:
             _save(data)
             return {"empty": True, **get(printer_id)}
         bed = _bed(q)
+        if planned and bed["state"] == "awaiting_clear" and (bed.get("ended_at") or "") > (item.get("planned_at") or ""):
+            item.update(status="held", note="A print ended on this printer after you planned this one, so the bed may "
+                                            "not be clear. " + _awaiting_note(bed))
+            _save(data)
+            return {"held": dict(item), "bed_clear_needed": True, **get(printer_id)}
         if bed["state"] == "awaiting_clear" and not anyway:
             # Never started over a part still on the bed unless a person says so (Print anyway).
             item.update(status="held", note=_awaiting_note(bed))
@@ -322,8 +356,48 @@ def start_next(printer_id=None, confirmed=False, automatic=False, override=False
         raise
     started = _settle(printer_id, item_id, status="started",
                       started_at=datetime.now().isoformat(timespec="seconds"),
-                      note="Started automatically after the last print" if automatic else None)
+                      note="Started at the time you planned" if planned else
+                      "Started automatically after the last print" if automatic else None)
     return {"started": started, **get(printer_id)}
+
+
+def start_due(now=None):
+    """Start every planned item whose time has come, on a printer that isn't printing. Returns what happened."""
+    import modules
+    if not modules.is_enabled("print_queue"):
+        return []                         # the queue is switched off: nothing starts by itself
+    now = now if now is not None else time.time()
+    with _lock:
+        data = _load()
+        due = [(pid, i["id"], i) for pid, q in data.items() if isinstance(q, dict)
+               for i in q.get("items", []) if i.get("status") == "queued" and isinstance(i.get("start_at"), (int, float))
+               and i["start_at"] <= now]
+    done = []
+    seen = set()
+    for printer_id, item_id, item in due:
+        if printer_id in seen:
+            continue                      # one start per printer per round
+        seen.add(printer_id)
+        try:
+            with mock_moonraker.use_printer(printer_id):
+                if mock_moonraker.get_printer_state().get("state") in ("printing", "paused"):
+                    continue              # it waits for the printer to be free
+            done.append((printer_id, start_next(printer_id, confirmed=bool(item.get("confirmed")),
+                                                override=bool(item.get("override")), item_id=item_id,
+                                                planned=True)))
+        except (ValueError, KeyError, mock_moonraker.PrinterCommandError) as exc:
+            _settle(printer_id, item_id, status="held", note=f"Could not start at the planned time: {exc}")
+    return done
+
+
+def watch(sleep=time.sleep, every_s=30):
+    """Runs start_due() every half minute for the life of the server."""
+    while True:
+        try:
+            start_due()
+        except Exception as exc:          # a bad round must not end the watch
+            print(f"[queue] planned start check failed: {exc}")
+        sleep(every_s)
 
 
 def on_print_finished(printer_id, filename=None):

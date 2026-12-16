@@ -280,6 +280,20 @@
   border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--hair)); font-size: 13px; }
 .gate-colours { display: grid; gap: 4px; margin: 0 0 8px; font-size: 13px; color: var(--text-dim); }
 .gate-colours p { margin: 0; overflow-wrap: anywhere; }
+.gate-day { display: grid; gap: 8px; margin: 4px 0 12px; font-size: 13px; color: var(--text-dim); }
+.gate-day p { margin: 0; overflow-wrap: anywhere; }
+.gate-day .fd-h { margin: 0; }
+.dp-option { display: grid; gap: 6px; justify-items: start; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--hair); }
+.dp-option.best { border-color: color-mix(in srgb, var(--accent) 55%, var(--hair)); }
+.dp-option p { color: var(--text); }
+.dp-bar { position: relative; justify-self: stretch; height: 8px; margin: 2px 6px; border-radius: 4px; background: var(--well); }
+.dp-dot { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--accent); border: 2px solid var(--well); }
+.dp-dot.away { background: var(--warn); }
+.dp-dot.end { border-radius: 3px; }
+.dp-hours { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.dp-hours-edit { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.dp-hours-edit[hidden] { display: none; }
+.dp-hours-edit label { display: inline-flex; gap: 6px; align-items: center; }
 .gc-bands { display: flex; flex-wrap: wrap; gap: 4px; }
 .gc-band { font: 600 11px/1 var(--font-mono); padding: 4px 6px; border-radius: 6px; background: var(--well); color: var(--text); }
 .gate-heads p { margin: 0; flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }

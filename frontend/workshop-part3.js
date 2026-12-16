@@ -140,6 +140,7 @@ function renderGate(gate) {
       ${gate.spools ? `<h3 class="fd-h">Spool weight</h3>${gate.spools.map(s => `<p class="gate-spool ${s.status}">${esc(s.toolhead)}: ${s.status === 'no_spool' ? 'no matching spool in your inventory' : s.status === 'unknown_weight' ? `${esc(s.spool)}: weight unknown, so there's no check that ${Math.round(s.grams_needed)} g is left` : `${esc(s.spool)}: ${s.weight_source === 'weighed' ? '' : '≈ '}${s.grams_remaining} g now, about ${s.grams_after} g after this print`}</p>`).join('')}` : ''}`;
     if (window.HeadSwap) HeadSwap.into($('confirm-body'), gate);      // which head prints which colour (head-swap.js)
     if (window.ColourRuns) ColourRuns.into($('confirm-body'), gate);   // the colours by height and any pause the file asks for (colour-runs.js)
+    if (window.DayPlan) DayPlan.into($('confirm-body'), gate);         // when its stops and its end fall in your day (day-plan.js)
     // A print that ended here may still be on the bed: the tick is a reminder, never a lock. Without it the button
     // says what it does, and starting sends the person's own decision (override) instead of the tick.
     const tick = $('confirm-bed-clear');

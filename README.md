@@ -104,7 +104,9 @@ you press Start, from your phone too. What it finds is advice: a colour that dif
 date or a file meant for another nozzle shows with its reason, and **Print anyway** starts the print when you meant it.
 Only what the printer itself refuses, such as a print already running, stops a start, and Deja Vu1 says why. Before a
 filament change or a pause, the Printer page says roughly when it comes, and with notifications set up, your phone hears
-about it ten minutes ahead. While a print runs, Deja Vu1 holds the controls that could harm it and shows the reason
+about it ten minutes ahead. **Fit it to your day** shows when the file's colour changes, pauses and its end fall if it
+starts now, and the earliest start that puts all of them in your waking hours; one press queues it to start by itself
+then. While a print runs, Deja Vu1 holds the controls that could harm it and shows the reason
 beside each one. If one part on a full plate fails, skip it and let the rest finish.
 
 ### Watch a print
@@ -357,7 +359,7 @@ does not name.
   the Printer page controls and the AI assistant. The assistant has also run through a paid API key.
   Not yet run there: a link that drops mid-move, two browser tabs at once, a real notification send,
   Backup restore and an update install.
-- **Automated:** 3648 tests passed on Python 3.13 (16 December 2026: one run split into three parts at the same time, the slowest part 1,801 seconds, 8 skipped. One test failed in that run: a browser check of the online demo's folders, because the demo's new welcome panel covered the button it presses; the welcome now stays out of automated browsers and the check passed when run again. Every run, each failure and what was done about it: [What has been tested](docs/testing.md).) GitHub Actions
+- **Automated:** 3710 tests passed on Python 3.13 (Later on 16 December 2026 the 62 new tests (the printer's own screen, Print anyway, looks of your own, the one-press install and Fit it to your day) passed, and a full run in a sandbox with no working browser passed every test except the browser checks, which could not start Chromium there; those browser checks last ran earlier that day. The 3648 tests before them passed on 16 December 2026: one run split into three parts at the same time, the slowest part 1,801 seconds, 8 skipped. One test failed in that run: a browser check of the online demo's folders, because the demo's new welcome panel covered the button it presses; the welcome now stays out of automated browsers and the check passed when run again. Every run, each failure and what was done about it: [What has been tested](docs/testing.md).) GitHub Actions
   runs them on Python 3.8, 3.10, 3.12 and 3.13, and again before every release.
 - **Projects from other slicers:** the list, Open and the conversion of a sample project from each source run in the
   suite and in a browser against stand-in slicer folders. Not yet run: a real install of each slicer, the Windows and
@@ -432,7 +434,7 @@ your first prints, as you would with any new tool. [Terms of use](docs/terms.md)
 - Deja Vu1 is written with the help of an AI coding assistant,
   [Claude Code](https://claude.com/claude-code), and every change is in the public history.
 
-![By the numbers: 3648 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
+![By the numbers: 3710 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
 
 ## Documentation
 
