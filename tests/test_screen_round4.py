@@ -225,6 +225,8 @@ class QueueNoteWelcomeCase(unittest.TestCase):
             for state in (IDLE, busy):
                 app = sim.make(state, look)
                 app.act("nav", "controls")
+                if app.layout == "stock":
+                    app.act("tab", "more")          # the stock layout keeps the tools on its More tab
                 render(app)
                 acts = {h[4] for h in app.hits}
                 self.assertTrue({"note", "queue_open"} <= acts, (look, state.get("state"), acts))

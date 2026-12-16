@@ -44,6 +44,23 @@ def wifi_level(path="/proc/net/wireless"):
     return None
 
 
+def has_route(path="/proc/net/route"):
+    """True when the printer has a default route (a way out of its own network), False when it has none, None when
+    this can't be read. It says nothing about the internet itself: it is a read of the printer's own routing table."""
+    lines = _read(path).splitlines()[1:]
+    if not lines:
+        return None
+    for line in lines:
+        cols = line.split()
+        if len(cols) >= 4 and cols[1] == "00000000":
+            try:
+                if int(cols[3], 16) & 1:
+                    return True
+            except ValueError:
+                continue
+    return False
+
+
 _B5 = bytes(v >> 3 for v in range(256))              # blue's top 5 bits, low byte bits 0-4
 _G_LO = bytes((v & 0x1C) << 3 for v in range(256))    # green's middle 3 bits, low byte bits 5-7
 _G_HI = bytes(v >> 5 for v in range(256))             # green's top 3 bits, high byte bits 0-2

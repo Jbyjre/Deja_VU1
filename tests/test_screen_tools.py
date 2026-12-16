@@ -77,11 +77,14 @@ class FilamentAndTemperaturesCase(unittest.TestCase):
     def test_feed_and_pick_a_head(self):
         app = sim.make(IDLE, "enhanced")
         app.act("filament_open", 2)
-        self.assertEqual(app.overlay, "filament")
+        self.assertEqual(app.page, "filament")      # the stock layout gives Filament a page of its own
         render(app)
         app.act("feed", 2)
         app.act("head_pick", 1)
         self.assertEqual(gcodes(app), ["AUTO_FEEDING EXTRUDER=2", "T1"])
+        other = sim.make(IDLE, "dashboard")         # the other layouts keep it as a sheet
+        other.act("filament_open", 2)
+        self.assertEqual(other.overlay, "filament")
 
     def test_nothing_is_fed_or_swapped_during_a_print(self):
         app = sim.make(sim.DEMO, "enhanced")
@@ -178,9 +181,7 @@ class EveryButtonCase(unittest.TestCase):
     def fresh(self, scene, key):
         _name, state, a, b = scene
         app = sim.make(state, key)
-        for step in (a, b):
-            if step:
-                sim._step(app, step)
+        sim._run(app, a, b)
         return app
 
     def frame(self, app):

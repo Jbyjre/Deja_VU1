@@ -70,9 +70,11 @@ own page for the rest.
 
 - **Eight looks, one colour set.** Every look uses the same calm colours: neutral greys, a light green for the
   highlight and for "fine", amber for "needs a look" and a light red for "stop". The looks change the layout instead:
-  *Enhanced* (the default) keeps the layout of a stock printer screen and adds to it; others give frosted glass panels,
-  car-style dials for progress, nozzle and bed (*Dashboard*), one big progress ring, huge buttons, white cards, a dim
-  night mode or high contrast. A test checks that every word stays readable. *Yours* holds the ones you make.
+  *Enhanced* (the default) follows the layout of Snapmaker's own screen (status bar, three square buttons, the filament
+  circles, a Start card, and Control with Toolheads and Movement) and adds animation that follows real readings, number
+  sheets with presets and a few tools the stock screen lacks; *Glass*, *Light*, *Night* and *High contrast* use that
+  layout too, in frosted glass, white cards, a dim night mode or black and white. Others give car-style dials for
+  progress, nozzle and bed (*Dashboard*), one big progress ring or huge buttons. A test checks that every word stays readable. *Yours* holds the ones you make.
 - **A top bar that stays true.** The nozzle and bed temperatures are read from the printer, turn amber while heating
   and move while they warm; the Wi-Fi bars come from the printer's own signal reading, and the print icon moves while
   a print runs.
@@ -89,8 +91,8 @@ own page for the rest.
 - **Let your AI shape it.** The printer's screen card in Settings gives you a guide to hand your AI (ChatGPT, Claude
   or any other). Your AI writes a small look file with colours, layout and even its own tunes, and one press sends it
   to the printer.
-- **A start-up you can read.** While the screen starts, a 3D drawing of the U1 turns slowly, built from the same
-  measurements as the app's 3D twin, with your heads' colours. Under it a progress bar moves only when a real step is
+- **A start-up you can read.** While the screen starts, the app's own 3D twin of the U1 swings slowly from side to side
+  (pictures of the real twin, played back on the printer). Under it a progress bar moves only when a real step is
   done: the screen ready, the printer found, its heads and heaters read, the firmware ready. If the printer does not
   answer, the words say so and count the seconds.
 - **Smooth motion.** A new tab
@@ -114,7 +116,7 @@ own page for the rest.
 - **The colour checker on its own.** When the [colour checker](#coming-next-deja-vu1-sense) is built, the screen reads it
   straight from the printer and says when a head holds a different colour than the printer reports.
 
-![The same printer screen showing the start-up with the turning 3D printer and its progress bar, the Filament sheet with drawn spools, Temperatures with presets, a bed map with its steps ticked, an error explained in plain words and the next print in the queue](docs/img/onprinter-features.jpg)
+![The same printer screen showing the start-up with the swinging 3D twin and its progress bar, the Filament sheet with drawn spools, Temperatures with presets, a bed map with its steps ticked, an error explained in plain words and the next print in the queue](docs/img/onprinter-features.jpg)
 
 <img src="docs/img/onprinter-start-up.gif" width="360" alt="The start-up: a 3D drawing of the U1 turns while a progress bar fills as the printer answers, its heads are read and its firmware is ready, then the home page"> <img src="docs/img/onprinter-moving-icons.gif" width="360" alt="The Enhanced look printing, with the moving print and heat icons">
 

@@ -22,7 +22,7 @@ const ScreenLooks = (() => {
     glow2: 'Second glow colour' };
   // Settings beyond colours: [key, legend, [[value, words], ...]]. The first choice is the one a look without the key gets.
   const PICKS = [
-    ['wall', 'Wall', [['gradient', 'Gradient'], ['glow', 'Soft glow'], ['grid', 'Drafting grid'], ['dots', 'Dot grid'], ['stripes', 'Stripes'], ['waves', 'Waves']]],
+    ['wall', 'Wall', [['gradient', 'Gradient'], ['glow', 'Soft glow'], ['grid', 'Drafting grid'], ['dots', 'Dot grid'], ['stripes', 'Stripes'], ['waves', 'Waves'], ['twin', 'The U1, out of focus']]],
     ['material', 'Panels', [['glass', 'Frosted glass'], ['solid', 'Solid'], ['flat', 'Flat']]],
     ['icons', 'Icons', [['nav', 'On the tabs'], ['full', 'Tabs and buttons'], ['off', 'Words only']]],
     ['text_size', 'Text size', [['normal', 'Normal'], ['large', 'Large']]],

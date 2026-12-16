@@ -13,12 +13,12 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
 - **Eight looks that share one colour set**, picked on the printer in Settings, Look. Every look uses the same
   functional colours: neutral greys for walls, cards and words, a light green for the highlight and for "fine",
   amber for "needs a look" and a light red for "stop" or a problem. What a look changes is the layout, the panels and
-  how bright the greys sit. *Enhanced* (the default) keeps the layout of a stock printer screen and adds to it, with
-  drawn icons on every button. Glass puts frosted panels over a graphite wall with a faint light behind them,
-  Dashboard shows progress, nozzle and bed as dials like a car's (amber while heating, green once held, with a mark at
-  the target), Halo shows one big progress ring, Big and simple suits gloves and the far side of the room, Light uses
-  white cards, Night dims everything for a bedroom and High contrast is black and white with
-  larger text. *Yours* holds the looks you make, mix or have your AI write. Words reach at least 7:1 contrast against
+  how bright the greys sit. *Enhanced* (the default) follows the layout of Snapmaker's own screen and adds to it (see
+  "The stock layout" below). Glass, Light, Night and High contrast use that same layout with their own panels and
+  colours: Glass frosts a soft, out-of-focus picture of the U1's 3D twin, Light uses white cards, Night dims everything
+  for a bedroom and High contrast is black and white with larger text. Dashboard shows progress, nozzle and bed as
+  dials like a car's (amber while heating, green once held, with a mark at the target), Halo shows one big progress
+  ring and Big and simple suits gloves and the far side of the room. *Yours* holds the looks you make, mix or have your AI write. Words reach at least 7:1 contrast against
   their card, quieter words and status colours 4.5:1. Each look's tile in Settings is a small drawing of its own
   layout. A printer set to a look from an earlier version (Aurora, Blueprint, Neon, Sunset, Carbon, Workshop or Paper)
   opens the look that replaced it.
@@ -62,12 +62,35 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
 - **Drawn icons and small animations.** The buttons and tabs carry icons the screen draws itself. While printing, the
   nozzle lays layers and heating icons shimmer. Settings, Sound and motion sets motion to On, Light or Off, and
   replays the start.
-- **A start-up with a real progress bar.** While the screen starts, a 3D drawing of the U1 turns slowly. It is built
-  from the measurements of the app's 3D twin (body, door, plate, gantry and the four docked heads in their filament
-  colours) and drawn in plain Python, since the screen has no 3D graphics. Under it a bar moves only when a real step
-  is done: the screen ready, the printer found, its heads and heaters read, and the firmware ready. Each finished step
-  slides its quarter in, and a small part on the drawn plate grows with the bar. If the printer does not answer, the
-  words say so and count the seconds; after 20 seconds the screen shows its page for a printer that is not answering.
+- **A start-up with a real progress bar.** While the screen starts, the app's own 3D twin of the U1 swings slowly from
+  side to side. The screen has no 3D graphics, so it plays 21 pictures of the real twin that were taken in a browser
+  (`tools/bake-screen-twin.js` takes them, `tools/make-screen-twin.py` packs them into `twin_frames.bin`, 1.1 MB). The
+  spools in the pictures carry the demo printer's colours. Under the twin a bar moves only when a real step is done:
+  the screen ready, the printer found, its heads and heaters read, and the firmware ready. Each finished step slides
+  its quarter in. If the printer does not answer, the words say so and count the seconds; after 20 seconds the screen
+  shows its page for a printer that is not answering. Without the picture file the screen draws an older model of the
+  printer in plain Python instead.
+- **The stock layout.** Enhanced, Glass, Light, Night and High contrast share it. Home has a status bar (the head in
+  use with its nozzle size and temperature, the bed, the chamber, then the camera, the network and Wi-Fi), a column of
+  three square buttons on the left (Control, Settings, Files), a card with the four filament circles and a card with
+  a line of words and the Start button. During a print the last card shows the file, the percentage, the time left,
+  the bar and Pause and Stop. Every other page has a back arrow. Control has four tabs:
+  - *Control*: cards for the heated bed, printing speed, fan speed and the LED strip. A card opens a sheet with
+    minus and plus, presets (PLA 60°, PETG 80°, TPU 50° for the bed; the same materials for the nozzle) and Off.
+  - *Toolheads*: choose a head, see its nozzle size and temperature, set the temperature, attach it, retract or
+    extrude 10 mm at 5 mm a second. The printer refuses a cold extrusion and the screen says so first.
+  - *Movement*: steps of 10, 1 or 0.1 mm, a ring of arrows for X and Y, Z up and down, home, and the head's live
+    position. An axis the printer has not homed is not moved. During a print the screen asks once before it moves.
+  - *More*: Temps, Calibrate, Queue, Leave a note, Phone, Connections (Wi-Fi, network and camera), Help and the
+    filament sensor test.
+  Filament has a page of its own: tap a spool for a turning drawing of it with Feed, Use and Heat. Loading Mode and
+  Unloading Mode let you pick heads and run them. Loading uses the printer's own AUTO_FEEDING. Unloading uses a macro
+  the printer lists whose name says UNLOAD and the setting that names the head; when the printer lists none the
+  screen says so and points to Snapmaker's screen instead of guessing a command.
+- **Readings that are not made up.** The chamber temperature, fan speed, head position and nozzle size come from the
+  printer's own objects. A reading the printer does not give shows dim, and the camera and network icons say what was
+  read: a camera set up on the printer, a default route out of its network. Nothing moves on an idle screen; icons move
+  only while a heater climbs, a print runs or a page changes.
   With motion Off the model stays still and the home page opens as soon as the steps are done.
 - **Sound with a USB speaker.** The U1's published printer configuration has no beeper and its G-code list has no
   `M300`, so plug in a USB sound adapter (one that says it needs no drivers and is powered by USB) with a small speaker
@@ -228,8 +251,12 @@ step can be undone.
 - Sound through a USB speaker on the printer (the tunes are written as WAV files and played with `aplay`, checked
   with a stand-in player).
 - That the animations keep the screen smooth on the printer's processor (Light or Off motion is there if they don't).
-- How fast the start-up's 3D drawing draws on the printer's processor (about 20 ms a frame on a computer; each frame is
-  kept once drawn, and motion Off draws one).
+- How fast the start-up pictures open on the printer's processor (a picture is 450 KB once opened and takes about a
+  millisecond to copy to the screen on a computer; the swing opens one at a time and keeps six).
+- What each of the three square buttons on Snapmaker's home screen opens. No page found them one by one, so Enhanced
+  uses Control, Settings and Files (`HOME_TILES` in `ui_stock.py` changes it in one line).
+- That the printer's chamber sensor name matches (`chamber`, `cavity` or `enclosure` in a `temperature_sensor`), that
+  it lists a camera at `/server/webcams/list`, and that it lists an unload macro for Unloading Mode.
 - That the Wi-Fi bars read the printer's wireless link from `/proc/net/wireless`, and that Feed, Use, the presets and
   the calibrations behave on a real U1 as they do with the stand-in printer.
 - How much processor time and memory the screen and the phone page use on the printer (about 46 MB for the phone page

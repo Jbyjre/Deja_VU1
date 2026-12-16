@@ -10,6 +10,17 @@ the app's version history (Settings → Version & updates, from
 From 0.9.0 on, every merge to `main` publishes a release: a merge that does not
 raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`).
 
+**16 December 2026, night: the printer's screen follows Snapmaker's own layout, with the app's 3D twin on start-up**
+
+- **Enhanced looks like the screen you know.** A status bar shows the head in use with its nozzle size and temperature, the bed, the chamber, the camera, the network and Wi-Fi. Three square buttons sit on the left, then the four filament circles and a card with the Start button. Heaters shimmer while they climb, a dot circles the head that prints and the bar's light runs during a print. An idle screen draws nothing new.
+- **Control, Toolheads, Movement and More.** Every page has a back arrow. Control has cards for the bed, speed, fan and LED strip, each opening a sheet with minus, plus and presets. Toolheads attaches a head, sets its temperature and retracts or extrudes 10 mm. Movement has step sizes, a ring of arrows for X and Y, Z up and down, home and the head's live position; it asks once before it moves the head during a print, and it will not move an axis the printer has not homed. More holds Temps, Calibrate, Queue, notes, Phone, Connections, Help and the filament sensor test.
+- **Filament page with Loading and Unloading.** Pick heads, then load them with the printer's own feeding, or unload them with an unload macro the printer lists. When it lists none, the screen says so and points to Snapmaker's screen instead of guessing a command. Tap a spool to see it turning, with Feed, Use and Heat.
+- **The 3D twin from the app on start-up.** The start-up plays pictures of the app's real twin swinging from side to side, with the progress bar that moves only on real steps.
+- **Glass over the U1.** Glass, Light, Night and High contrast use the same layout. Glass frosts an out-of-focus picture of the twin in the same graphite and light green, so its panels have something to bend and tint.
+- **Readings the printer gives.** Chamber temperature, fan speed, head position and nozzle size are read from the printer. What it does not report shows dim, never as a made-up number.
+
+Checked with the screen simulator and the test suite. Nothing here has run on a real U1 yet. The meanings of the three square buttons on Snapmaker's home screen are not documented anywhere found, so Enhanced uses Control, Settings and Files.
+
 **16 December 2026, evening: the printer's screen gets a colour pass, nine stronger looks**
 
 - **Nine looks, each built from one colour scale.** Every look now uses one tinted grey scale for the wall, cards, borders and words, one highlight colour and the same green, amber and red for ok, warning and problem. Glass has a mint highlight on a deep blue-teal wall, Enhanced has solid graphite cards with a blue highlight, Halo glows orange on a warm ember wall, Big is yellow on black, Workshop is amber on warm charcoal, Daylight and Paper use a deep blue on light cards, Night stays dim amber.
