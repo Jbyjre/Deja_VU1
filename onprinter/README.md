@@ -11,7 +11,7 @@ Deja Vu1 for the Snapmaker U1's own touchscreen. The guide for people is [docs/o
   runs `install.sh`. The app's Install button (`backend/on_printer.py`, `open_installer`) opens it in a window of its
   own with the word `pause`, so the window waits for Enter before it closes.
 - `dvscreen/watch.py`: the heartbeat the launcher watches and the corner hold that asks for Snapmaker's screen.
-- `dvscreen/looks.py`: the twelve built-in looks in four levels (two older ones kept so a printer set to them still opens), `mix()` and `clean()`, which checks a look file the
+- `dvscreen/looks.py`: the nine built-in looks in four levels (five older ones kept so a printer set to them still opens), `mix()` and `clean()`, which checks a look file the
   same way here and in the app's look maker (`backend/screen_looks.py`). The guide for a person's own AI is
   `frontend/screen-look-ai-guide.md`; a test keeps its keys in step with `clean()`.
 - `dvscreen/ui.py`, `ui_more.py`, `ui_style.py` (panels, tiles, the tab bar, page slides) and `ui_plus.py` (Make it

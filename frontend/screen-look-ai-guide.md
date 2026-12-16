@@ -23,7 +23,7 @@ Every key is optional. A key you leave out comes from the look named in `base`.
 
 | Key | Allowed values | What it does |
 |---|---|---|
-| `base` | `enhanced`, `glass`, `halo`, `neon`, `sunset`, `big`, `night`, `workshop`, `carbon`, `daylight`, `paper`, `contrast` | The look to start from |
+| `base` | `enhanced`, `glass`, `halo`, `big`, `night`, `workshop`, `daylight`, `paper`, `contrast` | The look to start from |
 | `label` | text, 24 characters at most | The name shown under the look's tile |
 | `about` | text, 60 characters at most | One line about the look |
 | `made_with` | `ai` | Marks the tile "Your AI" on the screen |
