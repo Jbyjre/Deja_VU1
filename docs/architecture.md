@@ -366,8 +366,9 @@ one notification per stop ten minutes ahead, for real printers only.
 `onprinter/dvscreen/` is a separate standard-library program for the U1's 480 x 320 touchscreen: `canvas.py` (an
 RGB buffer, blending, baked Inter bitmap fonts, PNG output), `device.py` (`/dev/fb0` by mmap, touch from
 `/dev/input/event*`, the backlight), `moon.py` (Moonraker on 127.0.0.1:7125, `normalise()` into one plain state, the
-pause scan), `errors.py` (codes from `backend/reference/` in plain words), `ui.py` (pages, overlays, the four looks of
-`looks.py`; a new frame only when `view_key()` changes), `qr.py`, `settings.py` and `sim.py` (every page in every
+pause scan), `errors.py` (codes from `backend/reference/` in plain words), `ui.py` and `ui_more.py` (pages, overlays, Settings, mixing, the clock face; the eleven looks in four levels of
+`looks.py`, drawn icons in `icons.py`, walls in `walls.py`, tunes in `sound.py`, slicer files and plates in
+`filemeta.py`, the firmware in `firmware.py`, the colour checker in `colourcheck.py`; a new frame only when `view_key()` changes), `qr.py`, `settings.py` and `sim.py` (every page in every
 look to PNG, for the tests and docs). `onprinter/scripts/` swaps it in with bind mounts (`start.sh`, `stop.sh`),
 stands in for `/usr/bin/gui` (`gui-launcher.sh`: Snapmaker's screen on exit code 3, after three crashes in ten
 minutes, or when `/tmp/dejavu1-use-stock` exists) and installs (`install.sh try|keep|remove`).

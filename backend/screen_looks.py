@@ -35,7 +35,9 @@ from dvscreen import sim as screen_sim  # noqa: E402
 PRINTER_FOLDER = os.environ.get("DEJAVU_SCREEN_LOOKS", "/home/lava/printer_data/config/dejavu1/looks")
 FOLDER = "screen-looks"
 MAX = screen_looks.MAX_CUSTOM
-MAX_BYTES = 4096
+# Settings of a look beyond its colours, kept in the file as they are (clean() checks each on the screen too).
+EXTRA_KEYS = ("wall", "text_size", "icons", "motion", "sound_style", "made_with")
+MAX_BYTES = 16384      # room for a look's own tunes
 _ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")
 _lock = threading.Lock()
 SCENES = [("home-printing", "Printing"), ("home-idle", "Waiting"), ("pause-card", "Paused for you"),
@@ -74,7 +76,11 @@ def mine():
 def catalogue():
     builtin = [{"id": key, "look": dict(screen_looks.BUILTIN[key], base=key)} for key in screen_looks.ORDER]
     return {"builtin": builtin, "mine": mine(), "where": where(), "max": MAX, "keys": list(screen_looks.COLOUR_KEYS),
-            "names": NAMES, "scenes": [{"id": i, "label": label} for i, label in SCENES], "layouts": list(screen_looks.LAYOUTS)}
+            "names": NAMES, "scenes": [{"id": i, "label": label} for i, label in SCENES], "layouts": list(screen_looks.LAYOUTS),
+            "options": {"wall": list(screen_looks.WALLS), "icons": list(screen_looks.ICONS),
+                        "text_size": list(screen_looks.TEXT_SIZES), "motion": list(screen_looks.MOTION),
+                        "sound_style": list(screen_looks.SOUND_STYLES)},
+            "tiers": dict(screen_looks.TIER_WORDS)}
 
 
 def preview(look, scene="home-printing"):
@@ -126,6 +132,9 @@ def _file_body(look):
     body = {"base": lk["base"], "label": lk["label"], "about": lk["about"], "layout": lk["layout"],
             "panel_alpha": lk["panel_alpha"], "radius": lk["radius"]}
     body.update({k: lk[k] for k in screen_looks.COLOUR_KEYS})
+    body.update({k: lk[k] for k in EXTRA_KEYS if k in lk})
+    if lk.get("sounds"):
+        body["sounds"] = lk["sounds"]
     data = (json.dumps(body, indent=1) + "\n").encode("utf-8")
     if len(data) > MAX_BYTES:
         raise ValueError("That look is too big to keep")

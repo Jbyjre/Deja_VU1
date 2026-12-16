@@ -18,7 +18,17 @@ const ScreenLooks = (() => {
   // The words on screen live here, so every language has them (the server sends ids only).
   const NAMES = { wall_top: 'Background, top', wall_bottom: 'Background, bottom', panel: 'Panels', rim: 'Panel edge light',
     border: 'Panel border', text: 'Text', muted: 'Quiet text', accent: 'Highlight', accent_text: 'Text on the highlight',
-    ok: 'Good', warn: 'Needs a look', bad: 'Problem', track: 'Bars and tracks' };
+    ok: 'Good', warn: 'Needs a look', bad: 'Problem', track: 'Bars and tracks', glow: 'Glow or line colour',
+    glow2: 'Second glow colour' };
+  // Settings beyond colours: [key, legend, [[value, words], ...]]. The first choice is the one a look without the key gets.
+  const PICKS = [
+    ['wall', 'Wall', [['gradient', 'Gradient'], ['glow', 'Soft glow'], ['grid', 'Drafting grid'], ['dots', 'Dot grid']]],
+    ['icons', 'Icons', [['nav', 'On the tabs'], ['full', 'Tabs and buttons'], ['off', 'Words only']]],
+    ['text_size', 'Text size', [['normal', 'Normal'], ['large', 'Large']]],
+    ['motion', 'Moving parts', [['on', 'On'], ['off', 'Off']]],
+    ['sound_style', 'Sound', [['soft', 'Soft'], ['bright', 'Bright'], ['retro', 'Retro']]]
+  ];
+  const EXTRA = ['wall', 'icons', 'text_size', 'motion', 'sound_style', 'sounds', 'made_with'];
   const SCENES = { 'home-printing': 'Printing', 'home-idle': 'Waiting', 'pause-card': 'Paused for you', error: 'An error',
     files: 'Files', controls: 'Controls', settings: 'Settings' };
   function adviceText(a) {
@@ -62,7 +72,7 @@ const ScreenLooks = (() => {
   function colourRow(key) {
     const name = I18n.t(NAMES[key] || key);
     const off = look[key] === null;
-    const canOff = key === 'rim' || key === 'border';
+    const canOff = key === 'rim' || key === 'border' || key === 'glow' || key === 'glow2';
     return `<label class="slk-colour"><input type="color" data-slk-colour="${esc(key)}" value="${esc(look[key] || '#000000')}"${off ? ' disabled' : ''}>
       <span>${esc(name)}</span>${canOff ? `<span class="slk-off"><input type="checkbox" data-slk-none="${esc(key)}"${off ? ' checked' : ''}> None</span>` : ''}</label>`;
   }
@@ -71,8 +81,11 @@ const ScreenLooks = (() => {
     if (!cat || !look) return;
     const starts = cat.builtin.map(b => `<option value="b:${esc(b.id)}">${esc(b.look.label)}</option>`).join('')
       + cat.mine.map(m => `<option value="m:${esc(m.id)}">${esc(m.look.label)}</option>`).join('');
-    const layouts = [['roomy', 'Roomy'], ['big', 'Big and simple'], ['dense', 'Everything at once']]
+    const layouts = [['roomy', 'Roomy'], ['big', 'Big and simple'], ['dense', 'Everything at once'], ['focus', 'One big ring']]
       .map(([id, label]) => `<button type="button" class="btn slk-chip" role="radio" aria-checked="${look.layout === id}" data-slk-layout="${id}">${esc(label)}</button>`).join('');
+    const picks = PICKS.map(([key, legend, choices]) => `<fieldset class="slk-group"><legend>${esc(legend)}</legend>
+      <div class="slk-seg" role="radiogroup" aria-label="${esc(legend)}">${choices.map(([id, label]) =>
+        `<button type="button" class="btn slk-chip" role="radio" aria-checked="${(look[key] || choices[0][0]) === id}" data-slk-pick="${esc(key)}" data-slk-value="${esc(id)}">${esc(label)}</button>`).join('')}</div></fieldset>`).join('');
     const scenes = cat.scenes.map(s => `<button type="button" class="btn slk-chip" role="radio" aria-checked="${scene === s.id}" data-slk-scene="${esc(s.id)}">${esc(I18n.t(SCENES[s.id] || s.label))}</button>`).join('');
     const where = cat.where === 'printer'
       ? 'A kept look goes straight onto this printer. Pick it on the touchscreen under Settings, Look.'
@@ -91,6 +104,7 @@ const ScreenLooks = (() => {
             <label class="field">Name<input id="slk-name" maxlength="24" value="${esc(look.label)}"></label>
           </div>
           <fieldset class="slk-group"><legend>Layout</legend><div class="slk-seg" role="radiogroup" aria-label="Layout">${layouts}</div></fieldset>
+          ${picks}
           <fieldset class="slk-group"><legend>Colours</legend><div class="slk-colours">${cat.keys.map(colourRow).join('')}</div></fieldset>
           <div class="field-row">
             <label class="field">Panels you can see through<input type="range" id="slk-alpha" min="0" max="100" value="${Math.round(look.panel_alpha * 100)}"></label>
@@ -103,6 +117,11 @@ const ScreenLooks = (() => {
             <label class="btn">Open a look file<input type="file" id="slk-open" accept=".json,application/json" hidden></label>
           </div>
           <p class="field-hint keep">${esc(where)}</p>
+          <div class="slk-ai">
+            <h3 class="slk-h">Have your own AI make one</h3>
+            <p class="field-hint">Give your AI the guide, tell it the look you want, and open the file it writes. Tunes for a USB speaker can come with it.</p>
+            <a class="btn" href="screen-look-ai-guide.md" download="deja-vu1-screen-look-guide.md">Get the guide for your AI</a>
+          </div>
         </div>
       </div>
       <div id="slk-lists"></div>`;
@@ -159,6 +178,7 @@ const ScreenLooks = (() => {
   function download() {
     const file = { base: look.base, label: look.label, about: look.about, layout: look.layout,
       panel_alpha: look.panel_alpha, radius: look.radius };
+    EXTRA.forEach(k => { if (look[k] != null) file[k] = look[k]; });
     cat.keys.forEach(k => { file[k] = look[k]; });
     const blob = new Blob([JSON.stringify(file, null, 1) + '\n'], { type: 'application/json' });
     const a = document.createElement('a');
@@ -172,14 +192,14 @@ const ScreenLooks = (() => {
 
   async function open(file) {
     if (!file) return;
-    if (file.size > 4096) { toast('That file is too big to be a screen look', 'bad'); return; }
+    if (file.size > 16384) { toast('That file is too big to be a screen look', 'bad'); return; }
     let data = null;
     try { data = JSON.parse(await file.text()); } catch (_) { data = null; }
     if (!data || typeof data !== 'object' || Array.isArray(data)) { toast('That file isn’t a screen look', 'bad'); return; }
     // The server checks every key the way the screen does; only known keys are taken from the file.
     const base = (cat.builtin.find(b => b.id === data.base) || cat.builtin[0]).look;
     const next = copy(base);
-    ['label', 'about', 'layout', 'panel_alpha', 'radius', ...cat.keys].forEach(k => { if (k in data) next[k] = data[k]; });
+    ['label', 'about', 'layout', 'panel_alpha', 'radius', ...EXTRA, ...cat.keys].forEach(k => { if (k in data) next[k] = data[k]; });
     next.base = base.base;
     start(next, null);
     look.label = String(data.label || 'Shared look').slice(0, 24);
@@ -237,6 +257,7 @@ const ScreenLooks = (() => {
       const b = e.target.closest('button');
       if (!b || !look) return;
       if (b.dataset.slkLayout) { look.layout = b.dataset.slkLayout; draw(); return; }
+      if (b.dataset.slkPick) { look[b.dataset.slkPick] = b.dataset.slkValue; draw(); return; }
       if (b.dataset.slkScene) { scene = b.dataset.slkScene; draw(); return; }
       const what = b.dataset.slkDo;
       const row = b.closest('li');

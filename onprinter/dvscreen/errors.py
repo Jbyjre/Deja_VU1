@@ -186,7 +186,7 @@ def explain(code, message=None):
     out = {
         "code": code, "level": level, "level_name": LEVEL_NAMES.get(level, "Problem"), "effect": effect,
         "effect_words": EFFECT_WORDS[effect], "known": bool(entry or more),
-        "module_name": t["modules"].get("%04d" % module) or "Part %04d" % module,
+        "module_name": t["modules"].get("%04d" % module) or "Part %04d" % module, "module": module,
         "action": (t["levels"].get(str(level)) or {}).get("user_action", ""),
         "head": sub + 1 if module in (523, 525) and sub < 4 else None,
         "guide": None, "video": None,

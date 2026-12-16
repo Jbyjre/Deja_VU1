@@ -83,9 +83,11 @@ def run(config_dir):
     light = device.Backlight()
     light.power(True)
     light.level(st.get("brightness"))
-    client = moon.Moonraker(st.get("moonraker"))
+    client = moon.Moonraker(st.get("moonraker"), api_key=st.get("moonraker_key") or None)
     app = ui.App(client, st, fb.w, fb.h, phone_url(st.get("phone_port")), os.path.join(config_dir, "looks"),
                  gcode_dir=st.get("gcode_dir"), backlight=light, version=version())
+    app.boot_started = time.time()
+    app.boot_until = app.boot_started + (3.5 if st.get("animations") != "off" else 0)
     wake = {"now": False}
 
     def changed(new):
@@ -145,10 +147,21 @@ def run(config_dir):
                 light.power(True)
                 poller.asleep = False
         minutes = st.get("sleep_minutes") or 0
-        if not asleep and minutes and now - last_touch > minutes * 60 and app.overlay != "error":
-            asleep = True
-            light.power(False)
-            poller.asleep = True
+        busy = app.state.get("state") in ("printing", "paused")
+        if not asleep and not app.glance and minutes and now - last_touch > minutes * 60 and app.overlay != "error":
+            if busy and st.get("glance"):
+                app.glance = True           # a dim clock face instead of a dark screen while a print runs
+                light.level(0.25)
+                app.dirty = True
+            else:
+                asleep = True
+                light.power(False)
+                poller.asleep = True
+        if app.glance and (events or not busy or app.state.get("state") == "paused" or app.overlay):
+            app.glance = False              # a tap, a pause or a problem brings the full screen back
+            light.level(st.get("brightness"))
+            app.dirty = True
+        app.tick(now)
         if now - last_url_check > 30:
             app.phone_url = phone_url(st.get("phone_port")) or app.phone_url
             last_url_check = now
@@ -166,9 +179,11 @@ def run(config_dir):
             app.exit_code = 3       # Deja Vu1 on a phone or computer asked for Snapmaker's screen
             break
         # A frame costs tens of milliseconds of Python on the printer, so draw only when something on it changed;
-        # the clock in the corner needs one frame a minute.
+        # the clock in the corner needs one frame a minute. Small animations add a few frames a second while something
+        # moves (one a second with motion set to light, none with it off).
         toast_over = app.toast and app.clock() > app.toast[1]
-        if not asleep and (app.dirty or toast_over or now - last_frame > 20.0):
+        moving = app.animating() and now - last_frame > app.frame_gap()
+        if not asleep and (app.dirty or toast_over or moving or now - last_frame > 20.0):
             app.render(cv)
             fb.show(cv)
             last_frame = now
