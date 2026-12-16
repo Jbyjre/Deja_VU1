@@ -16,6 +16,16 @@ import re
 from . import glass, icons, looks, walls
 from .canvas import font, luminance, mix
 
+
+def _ratio(a, b):
+    """Contrast between two colours, as the screen reading rules define it."""
+    def lum(c):
+        v = [x / 255.0 for x in c]
+        v = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in v]
+        return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]
+    la, lb = lum(a), lum(b)
+    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+
 GAP = 8
 MARGIN = 12
 SLIDE_SECONDS = 0.22
@@ -191,6 +201,22 @@ class Style:
             self.hits.append((int(x), y, int(tw), h, "nav", key))
 
     # -- tiles: an icon over a word, for the Controls page -------------------------------------------------------------
+    def danger_colours(self):
+        """A button that stops or cancels: a deep red with white words where the look has one, else its warning red."""
+        fill = self.c("danger") or self.c("bad")
+        white = (255, 255, 255)
+        return fill, white if _ratio(white, fill) >= 4.5 else (24, 10, 10)
+
+    def soft_selected(self):
+        """A chosen option: the surface lightly tinted with the highlight, its words in the highlight colour and a
+        one-pixel highlight ring. Darkening a warm highlight towards black turns it olive, so the tint stays light."""
+        accent = self.c("accent")
+        dark = luminance(self.c("wall_bottom")) < 0.5
+        base = self.c("wall_bottom") if dark else (self.c("panel") or (255, 255, 255))
+        fill = mix(base, accent, 0.24 if dark else 0.13)
+        fg = accent if _ratio(accent, fill) >= 4.5 else self.c("text")
+        return fill, fg
+
     def tile(self, cv, x, y, w, h, label, icon, action, arg=None, kind="normal", sub=None):
         lk = self.look
         r = min(lk["radius"] + 2, h // 2)
@@ -198,18 +224,20 @@ class Style:
         if kind == "accent":
             fill, fg = self.c("accent"), self.c("accent_text")
         elif kind == "danger":
-            fill = self.c("bad")
-            fg = (24, 10, 10) if luminance(fill) > 0.55 else (255, 255, 255)
+            fill, fg = self.danger_colours()
         elif kind == "selected":
-            fill = mix(self.c("accent"), self.c("wall_bottom"), 0.35)
-            fg = (20, 22, 30) if luminance(fill) > 0.5 else (255, 255, 255)
+            fill, fg = self.soft_selected()
         else:
             fill, fg = None, self.c("text")
         if pressed:
             base = fill or self.c("panel")
             fill = mix(base, self.c("text"), 0.22)
-        drawn = self.surface(cv, x, y, w, h, r, tint=fill, strength=0.9 if fill is not None else None,
-                             rim=fill is None)
+        if kind == "selected":
+            cv.rrect(x, y, w, h, r, fill, border=self.c("accent"))
+            drawn = True
+        else:
+            drawn = self.surface(cv, x, y, w, h, r, tint=fill, strength=0.9 if fill is not None else None,
+                                 rim=fill is None)
         if not drawn:
             cv.rrect(x, y, w, h, r, fill or self.c("panel"),
                      alpha=1.0 if fill is not None else min(1.0, float(lk["panel_alpha"]) + 0.08),

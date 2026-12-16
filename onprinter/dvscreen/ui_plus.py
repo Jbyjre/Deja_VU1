@@ -11,6 +11,23 @@ from .ui_style import Style, nice_name
 
 # Your own changes to a look. "Look's" (None) keeps what the look says.
 ACCENTS = (None, "#0A84FF", "#30D158", "#FF9F0A", "#FF375F", "#BF5AF2", "#64D2FF")
+# The shade each pick takes on a dark look and on a light one, so words in it stay readable (4.5:1 or better).
+ACCENT_SHADES = {
+    "#0A84FF": ("#6DADFF", "#0961BB"),
+    "#30D158": ("#5BC56C", "#007829"),
+    "#FF9F0A": ("#EC9412", "#8C5500"),
+    "#FF375F": ("#FF7C88", "#AB2E43"),
+    "#BF5AF2": ("#CC8BF3", "#8141A4"),
+    "#64D2FF": ("#48B9E6", "#006D8F"),
+}
+
+
+def accent_shade(value, look):
+    """The shade of a picked highlight that suits this look: lighter on dark walls, deeper on light ones."""
+    if value not in ACCENT_SHADES:
+        return value
+    light = luminance(rgb(look.get("wall_bottom") or "#000000")) > 0.5
+    return ACCENT_SHADES[value][1 if light else 0]
 TWEAK_ROWS = (
     ("panels", "Panels", ((None, "Look's"), ("glass", "Glass"), ("solid", "Solid"), ("flat", "Flat"))),
     ("radius", "Corners", ((None, "Look's"), (4, "Square"), (14, "Round"), (22, "Rounder"))),
@@ -69,8 +86,8 @@ class Plus(Style):
             if k in tw:
                 out[k] = tw[k]
         if "accent" in tw:
-            out["accent"] = tw["accent"]
-            out["accent_text"] = "#000000" if luminance(rgb(tw["accent"])) > 0.45 else "#FFFFFF"
+            out["accent"] = accent_shade(tw["accent"], lk)
+            out["accent_text"] = "#000000" if luminance(rgb(out["accent"])) > 0.45 else "#FFFFFF"
         if out.get("wall") != "gradient":
             out["glow"] = out.get("glow") or out["accent"]
             out["glow2"] = out.get("glow2") or out["wall_bottom"]
@@ -88,7 +105,8 @@ class Plus(Style):
         cv.text(x, yy + 6, "Highlight", self.c("muted"), "small")
         cx = x + lw + 13
         for value in ACCENTS:
-            col = rgb(value) if value else rgb(self.looks.get(self.look_key(), self.look)["accent"])
+            base = self.looks.get(self.look_key(), self.look)
+            col = rgb(accent_shade(value, base)) if value else rgb(base["accent"])
             on = tw.get("accent") == value
             if on:
                 cv.disc(cx, yy + 13, 13, self.c("text"))

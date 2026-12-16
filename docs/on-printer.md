@@ -10,13 +10,14 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
 
 ## What it gives you
 
-- **Twelve looks in four levels**, picked on the printer in Settings, Look. *Enhanced* keeps a plain dark printer
+- **Nine looks in four levels**, picked on the printer in Settings, Look. *Enhanced* keeps a plain dark printer
   screen and makes it smoother, with drawn icons on every button. *Preset* holds Glass (the app's look), Big buttons
   (for gloves and across the room), Workshop (dark, every head in one list) and Daylight (high contrast). *New* holds
-  looks that go further: Halo (one big progress ring), Neon, Sunset, Night, Carbon, Paper and Contrast. *Yours* holds
+  looks that go further: Halo (one big progress ring), Night, Paper and Contrast. *Yours* holds
   the looks you make, mix or have your AI write. Each look can change layout, the wall behind the panels, the panel
-  material, the icons, the motion and the sounds, not only colours. A printer set to Aurora or Blueprint, two looks
-  from an earlier version, opens Glass or Workshop.
+  material, the icons, the motion and the sounds, not only colours. Each look is built from one tinted grey scale and
+  one highlight colour, and words reach at least 7:1 contrast against their card (quieter words 4.5:1). A printer set
+  to a look from an earlier version (Aurora, Blueprint, Neon, Sunset or Carbon) opens the look that replaced it.
 - **Panels of frosted glass, solid or flat.** Glass panels show the wall behind them blurred, bent a little at the
   edges, with a lit rim on top and a soft shadow under them. Solid panels are opaque cards with a shadow; flat ones are
   plain. The blur is worked out once per look and size, so a frame still draws in a few milliseconds.

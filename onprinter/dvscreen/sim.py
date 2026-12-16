@@ -131,7 +131,7 @@ def _step(app, step):
         app.new_file = ("Phone stand PETG.gcode", "Snapmaker Orca 2.2.1")
     elif step[0] == "mix_sim":
         app.act("mix")
-        app.mix_picks().update({"layout": "halo", "colours": "neon", "wall": "carbon", "extras": "enhanced"})
+        app.mix_picks().update({"layout": "halo", "colours": "paper", "wall": "workshop", "extras": "enhanced"})
     elif step[0] == "welcome_sim":
         app.overlay = "welcome"
     elif step[0] == "queue_sim":
