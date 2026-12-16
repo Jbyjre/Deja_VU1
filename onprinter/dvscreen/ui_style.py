@@ -236,6 +236,10 @@ class Style:
     def tile_grid(self, cv, x, y, w, h, items, cols, max_h=96, min_h=44):
         """Lay tiles out in rows that use the height there is. items: (label, icon, action, arg, kind, sub)."""
         rows = max(1, -(-len(items) // cols))
+        # more columns rather than tiles that fall off the bottom (big text with the queue and note tiles)
+        while cols < 4 and rows * min_h + (rows - 1) * GAP > h + 1:
+            cols += 1
+            rows = max(1, -(-len(items) // cols))
         th = int(max(min_h, min(max_h, (h - GAP * (rows - 1)) / rows)))
         tw = (w - GAP * (cols - 1)) / cols
         used = rows * th + (rows - 1) * GAP

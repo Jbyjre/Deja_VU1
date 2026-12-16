@@ -219,11 +219,17 @@ class QueueNoteWelcomeCase(unittest.TestCase):
         self.assertIsNone(again.overlay)
 
     def test_controls_have_note_and_queue_tiles(self):
-        app = sim.make(IDLE, "glass")
-        app.act("nav", "controls")
-        render(app)
-        acts = {h[4] for h in app.hits}
-        self.assertTrue({"note", "queue_open"} <= acts, acts)
+        # every look, idle and printing: big text must not push the tiles off the page
+        busy = dict(sim.scenes()[0][1])
+        for look in looks.ORDER:
+            for state in (IDLE, busy):
+                app = sim.make(state, look)
+                app.act("nav", "controls")
+                render(app)
+                acts = {h[4] for h in app.hits}
+                self.assertTrue({"note", "queue_open"} <= acts, (look, state.get("state"), acts))
+                for h in app.hits:
+                    self.assertLessEqual(h[1] + h[3], 320, (look, h))
 
 
 if __name__ == "__main__":
