@@ -346,14 +346,14 @@ class Plus(Style):
             room = self.h - 72 - yy
             if room > 50:
                 from . import icons
-                turn = self.anim_clock() * 0.9 if self.motion() != "off" else 0.6
-                icons.printer(cv, x + w / 2, yy + room / 2, min(room * 0.95, 110), turn,
-                              mix(self.c("text"), self.c("wall_bottom"), 0.3), self.c("accent"),
-                              grow=(self.anim_clock() / 4.0) % 1.0)
+                t = self.anim_clock() if self.motion() != "off" else icons.build_seconds() + 0.5
+                sc = min(0.85, room / 130.0)
+                icons.build_loop(cv, x + w / 2, int(yy + room / 2 + 50 * sc), sc, t,
+                                 (self.c("wall_bottom"), self.c("text"), self.c("accent")))
             nxt = "Next"
         elif step == 1:
             cv.text(x, y, "Pick a look to start", self.c("text"), f["t"], maxw=w - 50)
-            keys = [k for k in ("glass", "big", "daylight", "contrast") if k in self.looks]
+            keys = [k for k in ("enhanced", "big", "daylight", "contrast") if k in self.looks]
             tw = (w - 3 * 8) / 4
             for i, key in enumerate(keys):
                 self.look_tile(cv, key, x + i * (tw + 8), y + font(f["t"]).line + 12, tw, 84, "look")

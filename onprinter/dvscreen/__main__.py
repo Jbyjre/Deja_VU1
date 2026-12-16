@@ -112,10 +112,10 @@ def run(config_dir):
     hinted = False
     while stop["code"] is None and app.exit_code is None:
         events = []
-        if touch and touch.wait(0.2):
+        if touch and touch.wait(app.wait_time()):
             events = touch.events()
         elif not touch:
-            time.sleep(0.2)
+            time.sleep(app.wait_time())
         now = time.time()
         if events:
             last_touch = now

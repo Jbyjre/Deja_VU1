@@ -20,7 +20,7 @@ the best record. Every step leaves Snapmaker's screen one restart away.
 | 3 | Tap each tab along the bottom | Each tap lands on the tab under your finger | 2 min |
 | 4 | Hold the top-left corner of the screen | After 3 seconds "Keep holding for Snapmaker's screen", after 8 Snapmaker's own screen | 1 min |
 | 5 | Press **Try once** again | Deja Vu1's screen is back | 2 min |
-| 6 | Settings on the printer: pick a few of the nine looks, then **Mix looks** and save a mix | Each look changes the layout, not only the colours; the mix shows before you save it | 3 min |
+| 6 | Settings on the printer: pick a few of the eight looks, then **Mix looks** and save a mix | Each look changes the layout, not only the colours; the mix shows before you save it | 3 min |
 | 7 | In the app, make a look and press **Send to the printer** | It appears under Settings › Look on the printer, without a restart | 3 min |
 | 8 | Settings on the printer: **Phone address**, then scan the QR code with the phone | Deja Vu1's dashboard opens on the phone, served by the printer | 3 min |
 | 9 | Print tab: pick a small file and start it; on Home, press Pause, then Resume | The file's time, grams, colours and finish time; Pause and Resume work; a refusal is shown in words | 5 min |
@@ -35,7 +35,7 @@ If step 3 lands in the wrong place, change `swap_xy`, `invert_x` or `invert_y` i
 1. Plug a USB speaker into the printer, then press **Try once** again so the screen finds it. Settings, Sound and
    motion, **Test sound** should play a short tune. If nothing plays, `cat /proc/asound/cards` over `ssh` shows whether
    the printer saw the speaker.
-2. On the same page, set **Moving parts** to On and press **Replay start**: the turning U1 should play smoothly. If it
+2. On the same page, set **Moving parts** to On and press **Replay start**: the little part should print layer by layer smoothly. If it
    stutters, try **Light**.
 3. Start a small print and leave the screen alone for the time set under Settings, Screen. It should dim to the clock
    face; a tap wakes it.
