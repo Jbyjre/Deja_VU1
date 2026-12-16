@@ -1607,8 +1607,20 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
       <p class="field-hint">Restoring takes one more safety copy first, so a restore can itself be undone. The dashboard then restarts to read the restored records. Model files and camera pictures are covered by the full backup below, not by safety copies.</p>
     </section>
     <section class="card liquid-glass tester-card" id="tester-card">
-      <div class="card-head"><div><h2>Tester mode</h2><p class="card-sub">Recording for the tester report, always on. It stays on this computer and Deja Vu1 sends nothing anywhere. What it records, and what it never records, is listed below.</p></div>
-        <span class="pill tester-always" id="tester-always">Always on</span></div>
+      <div class="card-head"><div><h2>Tester mode</h2><p class="card-sub">Off unless you switch it on. While it’s on, Deja Vu1 quietly notes errors, slow spots and what you pressed, in the background, on this computer. Nothing is ever sent.</p></div>
+        <label class="switch" for="tester-setting"><span class="switch-label">Keep a tester report</span>
+          <input type="checkbox" id="tester-setting" data-setting-module="tester" data-setting-name="Tester mode"><span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span></label></div>
+      <div class="well tester-promise" id="tester-promise">
+        <h3>It only reaches us if you send it</h3>
+        <p>Deja Vu1 has no way to send this report. Some apps share diagnostics for you. This one waits. If you want a bug fixed:</p>
+        <ol class="tester-steps">
+          <li>Press <b>Save tester report</b>. A zip lands in your downloads. You can open it and read every line first.</li>
+          <li>Open a <a href="https://github.com/Jbyjre/Deja_VU1/issues/new?template=bug_report.yml" target="_blank" rel="noopener">bug report on GitHub</a> and say what went wrong.</li>
+          <li>Attach the zip yourself and post it.</li>
+        </ol>
+        <p class="field-hint">Skip any step and the report stays here. Switch Tester mode off whenever you like. What it noted stays until you press Delete tester data.</p>
+      </div>
+      <p class="field-hint tester-off-hint" id="tester-off-hint" hidden>Tester mode is off, so nothing is being noted. Switch it on if you hit a bug you want fixed, then press <b>Something felt off</b> when it happens.</p>
       <p class="tester-demo-note" id="tester-demo-note" role="note" hidden><b>Sample numbers.</b> This is the online demo, so the figures below are made up to show the layout and nothing is recorded. Install Deja Vu1 to use Tester mode.</p>
       <p class="tester-demo-note" id="tester-off-note" role="note" hidden>Tester mode is switched off for this run (the server was started with DEJAVU_TESTER=0), so nothing is being recorded.</p>
       <div class="tester-live" id="tester-live" data-module-body="tester">
@@ -1627,7 +1639,7 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
           <button class="btn tester-delete" type="button" id="tester-delete">Delete tester data</button>
         </div>
         <p class="field-hint tester-status" id="tester-status" role="status"></p>
-        <p class="field-hint">The 22 questions can be answered any time and skipped one by one. Everything recorded stays here until you press Delete tester data, which also removes your answers. The <b>Something felt off</b> button, bottom right, saves a note whenever you like.</p>
+        <p class="field-hint">The 22 questions can be answered any time and skipped one by one. Everything recorded stays here until you press Delete tester data, which also removes your answers. While Tester mode is on, the <b>Something felt off</b> button saves a note whenever something goes wrong.</p>
       </div>
       <div class="tester-lists">
         <div class="well tester-list">

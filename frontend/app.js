@@ -69,11 +69,12 @@ function escName(text) {
  * The picture refreshes whenever the module list is read, when a module is
  * toggled here, and at least every 20 s, so a module switched on from
  * another device is noticed. */
-const modGate = { routes: {}, off: new Set(), at: 0, pending: null, idOf: {}, nameOf: {}, kindOf: {} };
+const modGate = { routes: {}, off: new Set(), locked: new Set(), at: 0, pending: null, idOf: {}, nameOf: {}, kindOf: {} };
 
 function noteModules(body) {
   if (!body || !Array.isArray(body.modules)) return;
   modGate.off = new Set(body.modules.filter(m => !m.enabled).map(m => m.id));
+  modGate.locked = new Set(body.modules.filter(m => m.locked_off).map(m => m.id));   // off for this run by the server
   body.modules.forEach(m => { modGate.idOf[m.name] = m.id; modGate.nameOf[m.id] = m.name; modGate.kindOf[m.id] = m.kind; });
   if (body.routes) modGate.routes = body.routes;
   modGate.at = Date.now();

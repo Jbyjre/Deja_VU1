@@ -89,9 +89,10 @@ soften the AI-assistance disclosure. Details: `.claude/rules/public-text.md`.
 - **Module switches are enforced by the server:** a disabled module's routes answer 403; background
   automation, queue advancement, camera capture, time-lapse and filament deduction are gated too.
   An in-flight request cannot be recalled. `ar_preview` is browser-only; pairing is always on.
-- **Tester mode is always on in this tester build** (`TESTER_ALWAYS_ON` in `backend/modules.py`; no switch on screen, the server
-  refuses to switch it off). `DEJAVU_TESTER=0` keeps one run out of the record and makes every `/api/tester` route answer 403.
-  Setting the flag to False gives back the optional switch, off by default. It never records in the online demo or without a
+- **Tester mode is opt-in** (`TESTER_ALWAYS_ON = False` in `backend/modules.py`): off until the person switches it on in
+  Settings or on the last setup step. `DEJAVU_TESTER=0` keeps one run out of the record, locks the switch and makes every
+  `/api/tester` route answer 403. The screen says plainly that a report reaches anyone only if the person attaches it to a
+  GitHub bug report themselves. It never records in the online demo or without a
   server, keeps everything on the computer (`tester.mask`; answers to the questions are masked too) and sends it nowhere. Never
   add a route that sends it anywhere.
 - **Honest controls:** a command the printer refuses is shown as refused, in words.

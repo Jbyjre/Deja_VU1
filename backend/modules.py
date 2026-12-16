@@ -26,10 +26,10 @@ most of them parts of Deja Vu1 itself, and nobody could tell what a switch was f
                (tests do), but no screen offers a switch, and a copy saved with one off is switched
                back on once (see DEFAULTS_VERSION).
 
-Tester mode is a "setting" that this build keeps always on (TESTER_ALWAYS_ON below): the people who run
-this build are testers, so it records from the first start and has no switch on screen. Setting
-TESTER_ALWAYS_ON to False gives back the optional switch in Settings (off by default). A developer can
-still start with DEJAVU_TESTER=0 to keep a run out of the record; nothing in the app offers that.
+Tester mode is a "setting": off until the person switches it on in Settings (or in the last setup step).
+While on it keeps a report on this computer only; nothing sends it anywhere. Setting TESTER_ALWAYS_ON to True
+gives back the old tester build, which recorded from the first start with no switch. A developer can still
+start with DEJAVU_TESTER=0 to keep a run out of the record; nothing in the app offers that.
 """
 
 import os
@@ -44,8 +44,8 @@ _STATE_PATH = os.path.join(_DATA_DIR, "modules.json")
 # Features that now run as built-in plugins (backend/plugins_builtin/): their switch shows in Settings, Plugins.
 _PLUGIN_OWNED = {"cost_calculator": "cost-calculator"}
 
-# While True, Tester mode is on from the first start and cannot be switched off from Settings.
-TESTER_ALWAYS_ON = True
+# While True, Tester mode is on from the first start and cannot be switched off from Settings. Off: people opt in.
+TESTER_ALWAYS_ON = False
 _OFF_WORDS = ("0", "false", "no", "off")
 
 REGISTRY = [
@@ -296,9 +296,9 @@ REGISTRY = [
     {
         "id": "tester",
         "name": "Tester mode",
-        "description": "Keeps a report on this computer of how Deja Vu1 behaved while you used it: "
-                        "what you pressed, errors, slow buttons, prints and what you tried. In this tester "
-                        "build it is always on. Nothing is sent anywhere; you save one file and share it yourself.",
+        "description": "Off unless you switch it on. While it's on, Deja Vu1 quietly notes errors, slow buttons and "
+                        "what you pressed, on this computer only. Nothing is ever sent. If you want a bug fixed, "
+                        "you save the report and attach it to a GitHub bug report yourself.",
         "status": "optional",
         "default_enabled": TESTER_ALWAYS_ON,
     },
@@ -397,6 +397,8 @@ def get_all():
         row = {**module, "enabled": _effective(module["id"], state)}
         if module["id"] == "tester":
             row["kind"] = "core" if TESTER_ALWAYS_ON else "setting"          # the flag can change at run time (tests do)
+            if _tester_override() is False:
+                row["locked_off"] = True                                       # DEJAVU_TESTER=0: off for this run
         if module["id"] in _PLUGIN_OWNED:
             row["plugin"] = _PLUGIN_OWNED[module["id"]]                      # switched in Settings, Plugins
         rows.append(row)
