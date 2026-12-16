@@ -56,6 +56,19 @@ def view_key(s):
             tuple(p.get("code") for p in s.get("problems") or []), heads)
 
 
+HISTORY_KEEP = 20          # problems remembered on the printer, newest first
+HISTORY_GAP_S = 600        # the same code again within ten minutes is the same event (a restart of this screen, say)
+
+
+def _clean_history(rows):
+    """The saved list of past problems, keeping only entries this screen could have written."""
+    out = []
+    for r in rows if isinstance(rows, list) else []:
+        if isinstance(r, dict) and isinstance(r.get("code"), str) and isinstance(r.get("seen"), (int, float)):
+            out.append({"code": r["code"][:40], "message": str(r.get("message") or "")[:200], "seen": float(r["seen"])})
+    return out[:HISTORY_KEEP]
+
+
 class App:
     def __init__(self, client, settings, w=480, h=320, phone_url="", custom_looks=None, clock=time.time,
                  gcode_dir="/home/lava/printer_data/gcodes", backlight=None, version="", run_async=True):
@@ -80,7 +93,7 @@ class App:
         self.file_meta = {}
         self.scroll = {"files": 0, "help": 0, "error": 0}
         self.dismissed = set()
-        self.history = []
+        self.history = _clean_history(settings.get("history"))
         self.pause_hidden_for = None
         self.scan = None
         self.scan_file = None
@@ -157,10 +170,17 @@ class App:
         with self.lock:
             old = self.state
             self.state = state
+            before = set(p["code"] for p in old.get("problems", []))
+            added = False
             for p in state.get("problems", []):
-                if p["code"] not in [h["code"] for h in self.history]:
-                    self.history.insert(0, dict(p, seen=self.clock()))
-                    del self.history[20:]
+                recent = any(h["code"] == p["code"] and self.clock() - h["seen"] < HISTORY_GAP_S for h in self.history)
+                if p["code"] not in before and not recent:
+                    self.history.insert(0, {"code": p["code"], "message": str(p.get("message") or "")[:200],
+                                            "seen": self.clock()})
+                    del self.history[HISTORY_KEEP:]
+                    added = True
+            if added:
+                self.settings.set("history", list(self.history))   # kept across restarts: a Halt restarts the printer
             new_codes = [p["code"] for p in state.get("problems", []) if p["code"] not in self.dismissed]
             if new_codes and self.overlay not in ("error", "cancel", "snapmaker"):
                 self.overlay, self.overlay_arg = "error", new_codes[0]
@@ -663,7 +683,7 @@ class App:
         yy = y + 14 + font(f["t"]).line
         rows = now or self.history
         if not now and self.history:
-            cv.text(14, yy, "Seen since this screen started:", self.c("muted"), f["s"])
+            cv.text(14, yy, "Seen before (kept after a restart):", self.c("muted"), f["s"])
             yy += font(f["s"]).line + 4
         row_h = 12 + font(f["b"]).line + (font(f["s"]).line + 2 if self.layout != "dense" else 0) + 6
         for p in rows[:6]:
@@ -675,8 +695,9 @@ class App:
             cv.circle(26, yy + (row_h - 6) // 2, 6, colour)
             cv.text(40, yy + 6, info.get("headline", p["code"]), self.c("text"), f["b"], maxw=w - 70)
             if self.layout != "dense":
-                cv.text(40, yy + 6 + font(f["b"]).line, "%s · %s" % (info.get("level_name", ""), p["code"]),
-                        self.c("muted"), f["s"])
+                when = time.strftime("%a %H:%M", time.localtime(p["seen"])) if p.get("seen") else None
+                line = " · ".join(t for t in (info.get("level_name", ""), p["code"], when) if t)
+                cv.text(40, yy + 6 + font(f["b"]).line, line, self.c("muted"), f["s"], maxw=w - 70)
             self.hits.append((10, yy, w - 20, row_h - 6, "error", p["code"]))
             yy += row_h
         if not rows:

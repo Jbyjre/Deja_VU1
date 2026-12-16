@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.join(ROOT, "onprinter"))
 import attention        # noqa: E402
 import on_printer       # noqa: E402
 import print_eta        # noqa: E402
-from dvscreen import canvas, errors, moon, qr, sim, ui   # noqa: E402
+from dvscreen import canvas, errors, moon, qr, settings, sim, ui   # noqa: E402
 
 LAUNCHER = os.path.join(ROOT, "onprinter", "scripts", "gui-launcher.sh")
 
@@ -145,6 +145,32 @@ class ScreenCase(unittest.TestCase):
         app.update(dict(sim.DEMO, progress=0.5))
         self.assertTrue(app.dirty)
         self.assertNotEqual(ui.view_key(sim.DEMO), ui.view_key(dict(sim.DEMO, state="paused")))
+
+    def test_past_problems_are_kept_after_a_restart_with_when_they_were_seen(self):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder)
+        path = os.path.join(folder, "screen.json")
+        now = [1797350000.0]
+        app = ui.App(sim.FakeClient(), settings.Settings(path), clock=lambda: now[0], run_async=False)
+        problem = {"code": "0002-0523-0000-0026", "message": "dirty bed"}
+        app.update(dict(sim.DEMO, problems=[problem]))
+        app.update(dict(sim.DEMO, problems=[problem]))          # still showing: one event
+        app.update(dict(sim.DEMO, problems=[]))
+        again = ui.App(sim.FakeClient(), settings.Settings(path), clock=lambda: now[0] + 60, run_async=False)
+        again.update(dict(sim.DEMO, problems=[problem]))         # this screen restarted with the problem showing
+        self.assertEqual([h["code"] for h in again.history], [problem["code"]])
+        self.assertEqual(again.history[0]["seen"], now[0])
+        again.update(dict(sim.DEMO, problems=[]))
+        again.clock = lambda: now[0] + 3600
+        again.update(dict(sim.DEMO, problems=[problem]))         # the next night: a new event
+        self.assertEqual(len(again.history), 2)
+        again.update(dict(sim.DEMO, problems=[]))
+        again.act("nav", "help")
+        again.render(canvas.Canvas(480, 320))
+        self.assertEqual(len([h for h in again.hits if h[4] == "error"]), 2)
+        with open(path, "w") as fh:
+            fh.write('{"history": [{"code": 5}, "x", {"code": "A", "seen": 1}]}')
+        self.assertEqual([h["code"] for h in ui._clean_history(settings.Settings(path).get("history"))], ["A"])
 
     def test_a_new_error_opens_its_card(self):
         app = sim.make(sim.DEMO)
