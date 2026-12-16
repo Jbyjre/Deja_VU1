@@ -297,6 +297,9 @@ class App:
         elif action == "resume":
             self.send("resume", "Resuming")
             self.overlay = None
+        elif action == "fw_restart":
+            self.send("firmware_restart", "Restarting the printer's firmware")
+            self.overlay = None
         elif action == "cancel_ask":
             self.overlay = "cancel"
         elif action == "cancel_yes":
@@ -796,6 +799,9 @@ class App:
         bw = (w - 16) / 3
         if self.state.get("state") == "paused":
             self.button(cv, x, by, bw, 40, "Resume", "resume", None, "accent")
+        elif self.state.get("state") == "error":
+            # Klipper has shut down or failed to start: a firmware restart is the usual way back.
+            self.button(cv, x, by, bw, 40, "Restart firmware", "fw_restart", None, "accent", fontname="small")
         else:
             self.button(cv, x, by, bw, 40, "All problems", "nav", "help")
         self.button(cv, x + bw + 8, by, bw, 40, "Help on phone", "phone", info.get("guide") or info.get("video"))
