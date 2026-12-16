@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.89",
+      "date": "2026-12-16",
+      "name": "Deja Vu1 on the U1 touchscreen: eleven looks you can mix, moving icons and...",
+      "published": true,
+      "summary": "Deja Vu1 on the U1 touchscreen: eleven looks you can mix, moving icons and sound, plain-word errors, Print anyway and prints that fit your day (#181).",
+      "changes": [
+        "Deja Vu1 on the U1 touchscreen: eleven looks you can mix, moving icons and sound, plain-word errors, Print anyway and prints that fit your day (#181)"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.88",
       "date": "2026-12-16",
       "name": "Try the online demo without the flicker, download one ZIP, and recover when...",
