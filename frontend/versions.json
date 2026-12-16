@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.91",
+      "date": "2026-12-16",
+      "name": "Printer screen: nine looks with readable, consistent colours",
+      "published": true,
+      "summary": "Printer screen: nine looks with readable, consistent colours.",
+      "changes": [
+        "Printer screen: nine looks with readable, consistent colours"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.90",
       "date": "2026-12-16",
       "name": "Printer screen: glass that reads as glass, twelve looks, Make it yours, a...",
