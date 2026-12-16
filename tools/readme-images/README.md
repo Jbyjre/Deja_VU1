@@ -120,7 +120,7 @@ named in text.
 - `setup-phone.png`, `launch-overview.png`, `launch-phone.png` and `native-*`:
   earlier setup/studio captures, retained as historical comparisons.
 
-The boards' page uses the **3772-test** suite count. The By the numbers picture was last rendered on 16 December 2026 with 3648; later that day the test count on it was changed to 3772 by copying the picture's own digits, because that session had no browser. Re-render it with `node tools/readme-images/render.js` in a session with a browser.
+The boards' page uses the **3791-test** suite count. The By the numbers picture was last rendered on 16 December 2026 with 3648; later that day the test count on it was changed to 3772 by copying the picture's own digits and then to 3791 by drawing them in the page's own number font (Bricolage Grotesque), because that session had no browser. Re-render it with `node tools/readme-images/render.js` in a session with a browser.
 Historical engine screenshots keep their original provenance.
 
 [Workspace validation](../../docs/slicer-workspace-validation.md) records engine,
