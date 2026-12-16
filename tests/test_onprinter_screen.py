@@ -364,6 +364,11 @@ class InstallScriptCase(unittest.TestCase):
         self.assertIn("Nothing was changed", out)
         self.assertEqual(self.ran_scripts(), [])
         self.assertFalse(os.path.exists(self.boot))
+        # Before the first install the folder isn't there yet; the free space is read from the nearest parent.
+        self.env["DEJAVU_DIR"] = os.path.join(self.tmp, "not", "made", "yet")
+        code, out = self.run_install("check")
+        self.assertIn("MB free", out)
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "not")))
 
     @unittest.skipIf(os.path.exists("/usr/bin/gui") and os.path.exists("/dev/fb0"), "this looks like a real U1")
     def test_try_on_a_machine_that_fails_a_check_changes_nothing(self):
