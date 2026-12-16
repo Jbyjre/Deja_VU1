@@ -13,14 +13,28 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
 - **Eight looks that share one colour set**, picked on the printer in Settings, Look. Every look uses the same
   functional colours: neutral greys for walls, cards and words, a light green for the highlight and for "fine",
   amber for "needs a look" and a light red for "stop" or a problem. What a look changes is the layout, the panels and
-  how bright the greys sit. *Enhanced* (the default) keeps a plain dark printer screen and makes it smoother, with
-  drawn icons on every button. Glass puts frosted panels over a graphite wall with a faint light behind them, Halo
-  shows one big progress ring, Big and simple suits gloves and the far side of the room, Workshop packs every head into
-  one list, Light uses white cards, Night dims everything for a bedroom and High contrast is black and white with
+  how bright the greys sit. *Enhanced* (the default) keeps the layout of a stock printer screen and adds to it, with
+  drawn icons on every button. Glass puts frosted panels over a graphite wall with a faint light behind them,
+  Dashboard shows progress, nozzle and bed as dials like a car's (amber while heating, green once held, with a mark at
+  the target), Halo shows one big progress ring, Big and simple suits gloves and the far side of the room, Light uses
+  white cards, Night dims everything for a bedroom and High contrast is black and white with
   larger text. *Yours* holds the looks you make, mix or have your AI write. Words reach at least 7:1 contrast against
   their card, quieter words and status colours 4.5:1. Each look's tile in Settings is a small drawing of its own
-  layout. A printer set to a look from an earlier version (Aurora, Blueprint, Neon, Sunset, Carbon or Paper) opens the
-  look that replaced it.
+  layout. A printer set to a look from an earlier version (Aurora, Blueprint, Neon, Sunset, Carbon, Workshop or Paper)
+  opens the look that replaced it.
+- **A top bar that stays true.** The nozzle of the head in use and the bed show their temperatures read from the
+  printer; each icon turns amber and moves while it heats. The Wi-Fi bars come from the link quality the printer's
+  own system reports (`/proc/net/wireless`), read every 20 seconds, and hide when there is no wireless link.
+- **Filament, Temperatures and Calibrate.** Controls opens three sheets, and every button on them sends a real command.
+  Filament draws each head's spool in its colour with the material and temperature, Feed loads it
+  (`AUTO_FEEDING EXTRUDER=n`) and Use makes that head the one in use (`T0` to `T3`); during a print both wait.
+  Temperatures sets each head and the bed in steps of 5 degrees, with PLA, PETG and TPU presets and All off.
+  Calibrate runs the bed map (homing first when needed), input shaping and heater tuning for a head or the bed. It
+  asks once, says how long each one usually takes, ticks its steps as the printer reports them, and says in words when
+  the printer refuses. A test presses every button on every screen and fails on any that does nothing.
+- **Lines to smile at.** When the printer is idle or printing, the home page now and then shows a short line ("Layer
+  by layer, like slow lasagna."), taking turns with the layer count. Settings, Screen, Home lines picks Fun lines or
+  Facts only.
 - **Panels of frosted glass, solid or flat.** Glass panels show the wall behind them blurred, bent a little at the
   edges, with a lit rim on top and a soft shadow under them. Solid panels are opaque cards with a shadow; flat ones are
   plain. The blur is worked out once per look and size, so a frame still draws in a few milliseconds.
@@ -46,9 +60,15 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
   the readability rules and a prompt to copy. Hand it to ChatGPT, Claude or any other assistant, describe the look you
   want, and open the file it writes. A look can carry its own short tunes for the sounds.
 - **Drawn icons and small animations.** The buttons and tabs carry icons the screen draws itself. While printing, the
-  nozzle lays layers and heating icons shimmer. While the screen starts, a small part prints layer by layer under a
-  sweeping nozzle, the newest layer green and settling to grey, then the name rises in; the same little print loops
-  while the screen looks for the printer. Settings, Sound and motion sets motion to On, Light or Off, and replays the start.
+  nozzle lays layers and heating icons shimmer. Settings, Sound and motion sets motion to On, Light or Off, and
+  replays the start.
+- **A start-up with a real progress bar.** While the screen starts, a 3D drawing of the U1 turns slowly. It is built
+  from the measurements of the app's 3D twin (body, door, plate, gantry and the four docked heads in their filament
+  colours) and drawn in plain Python, since the screen has no 3D graphics. Under it a bar moves only when a real step
+  is done: the screen ready, the printer found, its heads and heaters read, and the firmware ready. Each finished step
+  slides its quarter in, and a small part on the drawn plate grows with the bar. If the printer does not answer, the
+  words say so and count the seconds; after 20 seconds the screen shows its page for a printer that is not answering.
+  With motion Off the model stays still and the home page opens as soon as the steps are done.
 - **Sound with a USB speaker.** The U1's published printer configuration has no beeper and its G-code list has no
   `M300`, so plug in a USB sound adapter (one that says it needs no drivers and is powered by USB) with a small speaker
   that has its own power. The screen plays a short tune when a print starts, finishes, needs you or stops with a
@@ -208,6 +228,10 @@ step can be undone.
 - Sound through a USB speaker on the printer (the tunes are written as WAV files and played with `aplay`, checked
   with a stand-in player).
 - That the animations keep the screen smooth on the printer's processor (Light or Off motion is there if they don't).
+- How fast the start-up's 3D drawing draws on the printer's processor (about 20 ms a frame on a computer; each frame is
+  kept once drawn, and motion Off draws one).
+- That the Wi-Fi bars read the printer's wireless link from `/proc/net/wireless`, and that Feed, Use, the presets and
+  the calibrations behave on a real U1 as they do with the stand-in printer.
 - How much processor time and memory the screen and the phone page use on the printer (about 46 MB for the phone page
   on a computer).
 

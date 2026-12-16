@@ -127,3 +127,43 @@ def ring(cv, cx, cy, r, thick, frac, track, fill):
         if cover < 1.0:
             col = mix(cv.get(x, y), col, cover)
         cv.hline(x, x + 1, y, col)
+
+
+_ARCS = {}
+GAUGE_START, GAUGE_SWEEP = 0.625, 0.75     # a car-style dial: opens at the bottom, runs clockwise from lower left
+
+
+def _arc_table(r, thick, start, sweep):
+    rows = []
+    for dx, dy, f, cover in _ring_table(r, thick):
+        t = ((f - start) % 1.0) / sweep
+        if t <= 1.0:
+            rows.append((dx, dy, t, cover))
+    return rows
+
+
+def arc(cv, cx, cy, r, thick, frac, track, fill, start=GAUGE_START, sweep=GAUGE_SWEEP, shine=None):
+    """A dial: an arc of `sweep` turns from `start` (turns clockwise from the top), its first `frac` in `fill`.
+    `shine` is (where 0 to 1, colour): a soft bright patch that travels along the filled part."""
+    key = (r, thick, start, sweep)
+    table = _ARCS.get(key)
+    if table is None:
+        table = _ARCS[key] = _arc_table(r, thick, start, sweep)
+    frac = max(0.0, min(1.0, frac))
+    cx, cy = int(cx), int(cy)
+    for dx, dy, t, cover in table:
+        col = fill if t <= frac else track
+        if shine and t <= frac:
+            near = 1.0 - abs(t - shine[0] * frac) / 0.06
+            if near > 0:
+                col = mix(col, shine[1], 0.55 * near)
+        x, y = cx + dx, cy + dy
+        if cover < 1.0:
+            col = mix(cv.get(x, y), col, cover)
+        cv.hline(x, x + 1, y, col)
+
+
+def arc_point(cx, cy, r, t, start=GAUGE_START, sweep=GAUGE_SWEEP):
+    """Where `t` (0 to 1 along the dial) sits on a circle of radius r."""
+    a = (start + sweep * t) * 2 * math.pi
+    return cx + r * math.sin(a), cy - r * math.cos(a)

@@ -54,10 +54,10 @@ def moving(look, scene, count, secs, out, ms):
 
 
 def main():
-    grid([(look, "home-printing") for look in ("enhanced", "glass", "halo", "big", "workshop", "daylight")],
+    grid([(look, "home-printing") for look in ("enhanced", "glass", "dashboard", "halo", "big", "daylight")],
          "onprinter-looks.jpg")
-    grid([("enhanced", "error-message"), ("enhanced", "clock-face"), ("enhanced", "mix"), ("enhanced", "files"),
-          ("enhanced", "customise"), ("enhanced", "up-next")], "onprinter-features.jpg")
+    grid([("enhanced", "start-up"), ("enhanced", "filament"), ("enhanced", "temperatures"),
+          ("enhanced", "calibrating"), ("enhanced", "error-message"), ("enhanced", "up-next")], "onprinter-features.jpg")
     moving("enhanced", "home-printing", 15, 3.0, "onprinter-moving-icons.gif", 200)
     moving("enhanced", "start-up", 40, 4.0, "onprinter-start-up.gif", 100)
     print("Drew the printer screen pictures in docs/img")

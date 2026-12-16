@@ -9,7 +9,6 @@ so the printer's firmware stays in charge of what is allowed; this screen adds n
 import json
 import os
 import threading
-import time
 import urllib.error
 import urllib.parse
 import urllib.request

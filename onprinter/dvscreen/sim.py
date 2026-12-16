@@ -130,6 +130,7 @@ def scenes():
         ("controls-idle", idle, ("nav", "controls"), None),
         ("filament", idle, ("nav", "controls"), ("filament_open", 0)),
         ("temperatures", warming, ("nav", "controls"), ("temps_open", None)),
+        ("home-warming", warming, None, None),
         ("calibrate", idle, ("nav", "controls"), ("calibrate_open", None)),
         ("calibrate-start", idle, ("nav", "controls"), ("calib_ask", "mesh")),
         ("calibrating", idle, ("nav", "controls"), ("job_sim", None)),
@@ -141,7 +142,7 @@ def _step(app, step):
         app.new_file = ("Phone stand PETG.gcode", "Snapmaker Orca 2.2.1")
     elif step[0] == "mix_sim":
         app.act("mix")
-        app.mix_picks().update({"layout": "halo", "colours": "daylight", "wall": "workshop", "extras": "enhanced"})
+        app.mix_picks().update({"layout": "halo", "colours": "daylight", "wall": "glass", "extras": "enhanced"})
     elif step[0] == "welcome_sim":
         app.overlay = "welcome"
     elif step[0] == "queue_sim":
@@ -156,7 +157,17 @@ def _step(app, step):
     elif step[0] == "glance_sim":
         app.glance = True
     elif step[0] == "boot_sim":
-        app.boot_started, app.boot_until = 0.0, 10.0
+        # The printer answers half a second in, its heads are read at 0.8 s and its firmware is ready at 1.6 s.
+        idle = dict(DEMO, state="standby", progress=0.0, filename="", left=None)
+        app.sim_timeline = [(0.0, {"connected": False}), (0.5, dict(idle, heads=[], bed={"temp": None},
+                                                                     klippy="startup")),
+                            (0.8, dict(idle, klippy="startup")), (1.6, dict(idle, klippy="ready"))]
+        app.start_boot(0.0)
+        frozen = app.anim_clock()
+        for tenth in range(int(frozen * 10) + 1):
+            sim_moment(app, tenth / 10.0)
+            app.booting()
+        sim_moment(app, frozen)
     elif step[0] == "sensors_sim":
         app.act("sensors")
         app.sensor_states = app.client.sensors()
@@ -181,6 +192,14 @@ def render_all(out, which_looks=None):
     return paths
 
 
+def sim_moment(app, t):
+    """Set the simulator's clock to `t` seconds, and the printer's state to what a timeline says it was then."""
+    app.anim_clock = (lambda t=t: t)
+    for at, state in getattr(app, "sim_timeline", ()):
+        if at <= t:
+            app.state = dict(state)
+
+
 def frames(look, scene, count=16, seconds=4.0):
     """The same scene at `count` moments across `seconds`, for an animated picture of the motion."""
     name, state, first, second = next(sc for sc in scenes() if sc[0] == scene)
@@ -191,7 +210,7 @@ def frames(look, scene, count=16, seconds=4.0):
     out = []
     for i in range(count):
         t = seconds * i / count
-        app.anim_clock = (lambda t=t: t)
+        sim_moment(app, t)
         cv = canvas.Canvas(480, 320)
         app.render(cv)
         out.append(cv)
