@@ -35,6 +35,17 @@ checks() {
     fi
     if [ -e /dev/fb0 ]; then ok "screen device /dev/fb0"; else bad "no /dev/fb0 screen device"; fi
     if [ -x /usr/bin/gui ]; then ok "Snapmaker's screen program /usr/bin/gui"; else bad "no /usr/bin/gui: not a U1 on its own firmware"; fi
+    for other in helixscreen guppyscreen klipperscreen; do
+        if pgrep -i "$other" >/dev/null 2>&1; then
+            note "$other is running: Deja Vu1's screen goes on top of it, and off or remove gives it back"
+        fi
+    done
+    if grep " /usr/bin/gui " /proc/mounts 2>/dev/null | grep -qv dejavu1; then
+        note "another program already stands in for Snapmaker's screen: Deja Vu1 goes on top, off gives it back"
+    fi
+    if [ -f /home/lava/printer_data/config/moonraker.secrets ] || grep -qs "^\[authorization\]" /home/lava/printer_data/config/moonraker.conf; then
+        note "Moonraker may ask for a key: if the screen says so, add \"moonraker_key\": \"<key>\" to /home/lava/printer_data/config/dejavu1/screen.json"
+    fi
     if ls /dev/input/event* >/dev/null 2>&1; then ok "touch input found"; else note "no touch input found: the screen would show but not respond"; fi
     where=$DIR
     while [ ! -d "$where" ] && [ "$where" != "/" ]; do where=$(dirname "$where"); done

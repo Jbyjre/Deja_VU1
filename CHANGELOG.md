@@ -10,6 +10,20 @@ the app's version history (Settings → Version & updates, from
 From 0.9.0 on, every merge to `main` publishes a release: a merge that does not
 raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`).
 
+**16 December 2026, the printer's screen grows up: eleven looks in four levels, mixing, your own AI, icons and motion, sound, a clock face, files from any slicer, and Tester mode you switch on yourself.** Nine changes.
+
+- **Tester mode is off until you switch it on.** Settings, Tester mode, or the last setup step. The record stays on this computer, and a report reaches anyone only if you save it and attach it to a GitHub bug report yourself. The card says so in those words.
+- **Eleven looks in four levels on the printer's screen.** Enhanced keeps a plain dark printer screen and makes it smoother; Preset holds Glass, Big buttons, Workshop and Daylight; New holds Aurora, Halo, Blueprint, Night, Paper and Contrast; Yours holds the looks you make. A look can now set the wall behind the panels, the icons, the text size, the motion and its sounds.
+- **Mix looks on the printer.** Layout from one look, colours from a second, wall from a third, icons, motion and sound from a fourth, with a picture of the mix before you save it.
+- **Have your own AI make a look.** The printer's screen card in Settings offers a guide to hand any AI. It lists every key, the readability rules and a prompt to copy; open the file it writes and send it to the printer.
+- **Drawn icons and small animations.** Buttons and tabs carry icons the screen draws itself, the print and heat icons move, and a turning U1 shows while the screen starts and while it waits for the printer. Motion can be On, Light or Off.
+- **Sound with a USB speaker.** Short tunes when a print starts, finishes, needs you or stops, a heads-up near the end, a soft, bright or retro style, a volume, and quiet nights where only a problem sounds.
+- **A clock face while printing.** The screen dims to a large progress ring with the time left instead of going dark.
+- **Files from any slicer, plates and the firmware.** The screen reads time, grams, colours and the picture from Snapmaker Orca, OrcaSlicer, Bambu Studio, PrusaSlicer, SuperSlicer and Cura files, prints one plate of a `.gcode.3mf`, says which firmware and screen program the printer runs, and reads the colour checker with no computer on.
+- **Error help that remembers.** A swap test tells you whether a fault moved with a part, **It's fixed** remembers which step worked, and a head the print won't use again offers to turn its heater off.
+
+Checked with 40 new tests (3772 in all) and pictures of every page in every look drawn by the screen's own code. Nothing in this entry has run on a real U1 or with a real speaker.
+
 **16 December 2026, Deja Vu1 on the printer's own screen, Print anyway, a heads-up before each filament change, looks of your own for the printer's screen, and prints that fit your day.** Six changes.
 
 - **Deja Vu1 on the U1's touchscreen.** A screen of its own for the printer, with four looks (Glass, Big buttons, Workshop, Daylight), error codes explained in plain words with steps and a QR code to Snapmaker's guide (the last 20, with when each was seen, kept after a restart), the next filament change counted down, printing from the screen (with the time a print started now would finish, marked when that falls in the night) and the phone page served by the printer itself, so no computer has to stay on. It installs over the network with Snapmaker's Root Access, with one press in Settings, Look, The printer's screen (a window on your computer asks for the printer's root password, so Deja Vu1 never sees it) or by hand (`python3 onprinter/install-from-computer.py <address>`), needs no custom firmware, and a restart brings Snapmaker's screen back unless you choose `keep`. Tested with stand-ins only; it has not yet run on a real U1. [On the printer's own screen](docs/on-printer.md)

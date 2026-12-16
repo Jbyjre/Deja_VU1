@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.join(ROOT, "onprinter"))
 import attention        # noqa: E402
 import on_printer       # noqa: E402
 import print_eta        # noqa: E402
-from dvscreen import canvas, device, errors, moon, qr, settings, sim, ui, watch   # noqa: E402
+from dvscreen import canvas, device, errors, looks, moon, qr, settings, sim, ui, watch   # noqa: E402
 
 LAUNCHER = os.path.join(ROOT, "onprinter", "scripts", "gui-launcher.sh")
 INSTALL_SH = os.path.join(ROOT, "onprinter", "scripts", "install.sh")
@@ -127,7 +127,7 @@ class ScreenCase(unittest.TestCase):
         out = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, out)
         paths = sim.render_all(out)
-        self.assertEqual(len(paths), 4 * len(sim.scenes()))
+        self.assertEqual(len(paths), len(looks.ORDER) * len(sim.scenes()))
         for p in paths:
             self.assertEqual(_png_size(p), (480, 320))
 

@@ -10,14 +10,35 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
 
 ## What it gives you
 
-- **Four looks**, picked on the printer in Settings: Glass (the app's look), Big buttons (for gloves and across the
-  room), Workshop (dark, dense, every head on one screen) and Daylight (high contrast for a bright room). Each look
-  changes layout, not only colours.
-- **Looks of your own.** In the app, Settings › Look › The printer's screen: start from any look, change its 13
-  colours, layout, see-through panels and corners, and watch a picture of the touchscreen change as you go. The picture
-  is drawn by the screen's own code, so it matches the printer. Keep up to 12 looks, download one as a small file to
-  share, open a file someone shared, and send a look to the printer. It appears on the touchscreen under Settings ›
-  Look without a restart. Contrast notes say when text may be hard to read; they never stop a save or a send.
+- **Eleven looks in four levels**, picked on the printer in Settings, Look. *Enhanced* keeps a plain dark printer
+  screen and makes it smoother, with drawn icons on every button. *Preset* holds Glass (the app's look), Big buttons
+  (for gloves and across the room), Workshop (dark, every head in one list) and Daylight (high contrast). *New* holds
+  looks that go further: Aurora, Halo (one big progress ring), Blueprint, Night, Paper and Contrast. *Yours* holds the
+  looks you make, mix or have your AI write. Each look can change layout, the wall behind the panels, the icons, the
+  motion and the sounds, not only colours.
+- **Mix looks on the printer.** Settings, Look, Mix looks: take the layout from one look, the colours from a second,
+  the wall from a third and the icons, motion and sound from a fourth. A small picture drawn by the screen shows the mix
+  before you save it, and the mix keeps the colours of its text and wall together so it stays readable.
+- **Looks of your own.** In the app, Settings, The printer's screen: start from any look, change its 13 colours, the
+  layout, the wall, the icons, the text size, the motion and the sound style, and watch a picture of the touchscreen
+  change as you go. The picture is drawn by the screen's own code, so it matches the printer. Keep up to 12 looks,
+  download one as a small file to share, open a file someone shared, and send a look to the printer. It appears on the
+  touchscreen under Settings, Look without a restart. Contrast notes say when text may be hard to read; they never stop
+  a save or a send.
+- **Have your own AI make one.** The same card offers a guide written for an AI
+  ([screen-look-ai-guide.md](../frontend/screen-look-ai-guide.md)): the screen's size, every key a look file takes,
+  the readability rules and a prompt to copy. Hand it to ChatGPT, Claude or any other assistant, describe the look you
+  want, and open the file it writes. A look can carry its own short tunes for the sounds.
+- **Drawn icons and small animations.** The buttons and tabs carry icons the screen draws itself. While printing, the
+  nozzle lays layers and heating icons shimmer. A turning U1 shows while the screen starts and while it looks for the
+  printer. Settings, Sound and motion sets motion to On, Light or Off, and replays the start.
+- **Sound with a USB speaker.** Nobody has confirmed a speaker on the U1's own board that a program can use, so plug in
+  a USB speaker. The screen plays a short
+  tune when a print starts, finishes, needs you or stops with a problem, and a heads-up when a print is nearly done.
+  Pick the look's own sound, Bright or Retro, a volume, and whether the night stays quiet (a problem still sounds).
+  Taps can click too. With no speaker everything else works the same.
+- **A clock face while printing.** When nobody has touched the screen for a while during a print, it dims to a large
+  progress ring with the time left, the layer and the heads. Settings, Screen can make it go dark instead.
 - **Error codes in plain words.** When the printer raises a code such as `0002-0523-0000-0026`, the screen opens a card
   with what happened, which head, what to do in steps, and a QR code that opens Snapmaker's guide on your phone. The
   codes and steps come from the same table the app uses ([Error codes](error-codes.md)). Help lists the last 20 codes
@@ -28,9 +49,20 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
   back; if the printer refuses, the screen says so in its words.
 - **When the print stops for you.** Before a filament change or a pause the file asks for, the home page says roughly how
   long until it, and a pause shows what to do in a card you can hide.
-- **Print from the screen.** Files lists what is on the printer, newest first, with time, grams and colours. A note
+- **Print from the screen.** Files lists what is on the printer, newest first, with time, grams and colours read
+  from files made by Snapmaker Orca, OrcaSlicer, Bambu Studio, PrusaSlicer, SuperSlicer or Cura, and the slicer's
+  picture when it saved one. A `.gcode.3mf` plate project asks which plate to print and unpacks only that one. A file
+  sliced for another printer gets a note, never a block. A note
   about the file, such as a colour that differs from the loaded spool, is shown and never stops the print. A file's
   sheet says when it would finish if you start it now, and says so plainly when that is between 11 PM and 7 AM.
+- **Find which part is at fault.** After a fault that follows a part (a feeder, a cutter), the card offers a swap
+  test: swap the part between two heads, print again, and next time the screen says whether the fault moved with the
+  part or stayed with the head. **It's fixed** remembers which step worked, and the next card for that code shows it
+  first.
+- **Firmware and colour checker.** Settings, This printer says whether the printer runs Snapmaker's firmware or the
+  Extended Firmware, which Klipper it has, whether another screen program is running and whether Moonraker asks for a
+  key. With the [colour checker](colour-checker.md) pointed at the printer's phone page, the home page says when the
+  colour it measured on a head differs from the colour the printer reports, with no computer switched on.
 - **Controls** for the light, pause, resume, cancel (with a confirm step), speed, homing and heating.
 - **Your phone without a computer.** With the phone page switched on, the printer runs Deja Vu1's dashboard itself.
   The screen shows a QR code to open it. The phone page can switch the touchscreen between Deja Vu1 and Snapmaker.
@@ -147,6 +179,9 @@ step can be undone.
   stops with a certificate error and nothing is changed; use a computer instead).
 - The heartbeat watchdog, the corner hold and the install's checks on the printer itself (each is tested on a computer
   with the printer's scripts and a stand-in screen).
+- Sound through a USB speaker on the printer (the tunes are written as WAV files and played with `aplay`, checked
+  with a stand-in player).
+- That the animations keep the screen smooth on the printer's processor (Light or Off motion is there if they don't).
 - How much processor time and memory the screen and the phone page use on the printer (about 46 MB for the phone page
   on a computer).
 

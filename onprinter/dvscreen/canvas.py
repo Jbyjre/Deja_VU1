@@ -217,6 +217,25 @@ class Canvas:
             dx = int((max(0, r * r - dy * dy)) ** 0.5)
             self.hline(cx - dx, cx + dx + 1, cy + dy, c)
 
+    def line(self, x0, y0, x1, y1, c, thick=2):
+        """A straight line `thick` pixels wide, stamped as small squares along its length."""
+        dx, dy = x1 - x0, y1 - y0
+        steps = max(1, int(max(abs(dx), abs(dy))))
+        half = thick / 2.0
+        for i in range(steps + 1):
+            t = i / steps
+            x, y = x0 + dx * t - half, y0 + dy * t - half
+            self.fill(int(round(x)), int(round(y)), max(1, int(thick)), max(1, int(thick)), c)
+
+    def ring_outline(self, cx, cy, r, c, thick=2):
+        """A circle drawn as an outline."""
+        import math
+        n = max(12, int(r * 4))
+        for i in range(n):
+            a = 2 * math.pi * i / n
+            self.fill(int(round(cx + math.cos(a) * r - thick / 2)), int(round(cy + math.sin(a) * r - thick / 2)),
+                      thick, thick, c)
+
     def bar(self, x, y, w, h, frac, track, fillc, r=None):
         r = h // 2 if r is None else r
         self.rrect(x, y, w, h, r, track)
@@ -267,9 +286,14 @@ class Canvas:
         return self.text(int(rx - font(fontname).width(s)), y, s, fg, fontname, bg)
 
     def paragraph(self, x, y, s, fg, width, fontname="body", gap=2, max_lines=None):
-        """Wrapped text; returns the y below the last line."""
+        """Wrapped text; returns the y below the last line. Lines that would cross the clip's bottom become "…"."""
         f = font(fontname)
         lines = f.wrap(s, width)
+        room = max(0, int((self.clip[3] - y + gap) // (f.line + gap)))   # never a half-drawn line at a clip edge
+        if room < len(lines) and (max_lines is None or room < max_lines):
+            max_lines = room
+            if not room:
+                return y
         if max_lines is not None and len(lines) > max_lines:
             lines = lines[:max_lines]
             lines[-1] = lines[-1].rstrip() + "…"
@@ -279,12 +303,21 @@ class Canvas:
         return y
 
     def blit(self, img, x, y):
-        """Copy an Image (w, h, rgb rows) onto the canvas."""
+        """Copy an Image (w, h, rgb rows) onto the canvas, cut to the clip. One slice copy per row and channel."""
         w, h, data = img
-        for yy in range(h):
-            for xx in range(w):
-                o = (yy * w + xx) * 3
-                self.hline(x + xx, x + xx + 1, y + yy, (data[o], data[o + 1], data[o + 2]))
+        cx0, cy0, cx1, cy1 = self.clip
+        x0, x1 = max(cx0, x), min(cx1, x + w)
+        if x1 <= x0:
+            return
+        r, b = (0, 2) if self.order == "rgbx" else (2, 0)
+        for yy in range(max(cy0, y), min(cy1, y + h)):
+            src = data[((yy - y) * w + (x0 - x)) * 3:((yy - y) * w + (x1 - x)) * 3]
+            o = (yy * self.w + x0) * 4
+            end = o + (x1 - x0) * 4
+            self.buf[o + r:end:4] = src[0::3]
+            self.buf[o + 1:end:4] = src[1::3]
+            self.buf[o + b:end:4] = src[2::3]
+            self.buf[o + 3:end:4] = b"\xff" * (x1 - x0)
 
     # -- output -----------------------------------------------------------------------------------------------
     def to_png(self, path):

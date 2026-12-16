@@ -35,6 +35,8 @@ OBJECTS = {
     "idle_timeout": ["state"],
 }
 HEADS = ("extruder", "extruder1", "extruder2", "extruder3")
+PRINTABLE = (".gcode", ".3mf")       # a sliced plate file (.gcode.3mf) is unpacked on the printer before it prints
+SENSOR_KINDS = ("filament_switch_sensor ", "filament_motion_sensor ")
 
 
 class Moonraker:
@@ -43,6 +45,7 @@ class Moonraker:
         self.timeout = timeout
         self.api_key = api_key
         self.lock = threading.Lock()
+        self.needs_key = False         # Moonraker answered 401: it was set to ask for a login or key
 
     def _req(self, method, path, query=None, body=None):
         url = self.base + path
@@ -62,7 +65,11 @@ class Moonraker:
         """The printer's live status, or {} when Moonraker doesn't answer."""
         try:
             got = self._req("POST", "/printer/objects/query", body={"objects": OBJECTS})
+            self.needs_key = False
             return got.get("status", {}) if isinstance(got, dict) else {}
+        except urllib.error.HTTPError as exc:
+            self.needs_key = exc.code in (401, 403)
+            return {}
         except (OSError, ValueError, urllib.error.URLError):
             return {}
 
@@ -71,7 +78,7 @@ class Moonraker:
             got = self._req("GET", "/server/files/list", {"root": "gcodes"})
         except (OSError, ValueError, urllib.error.URLError):
             return []
-        rows = [f for f in (got if isinstance(got, list) else []) if str(f.get("path", "")).lower().endswith(".gcode")]
+        rows = [f for f in (got if isinstance(got, list) else []) if str(f.get("path", "")).lower().endswith(PRINTABLE)]
         rows.sort(key=lambda f: -float(f.get("modified") or 0))
         return rows[:200]
 
@@ -80,6 +87,36 @@ class Moonraker:
             return self._req("GET", "/server/files/metadata", {"filename": filename}) or {}
         except (OSError, ValueError, urllib.error.URLError):
             return {}
+
+    def info(self):
+        """Klipper's and Moonraker's versions, and whether Moonraker asks for a key. {} when it doesn't answer."""
+        out = {}
+        try:
+            out["klipper"] = (self._req("GET", "/printer/info") or {}).get("software_version")
+            out["moonraker"] = (self._req("GET", "/server/info") or {}).get("moonraker_version")
+        except urllib.error.HTTPError as exc:
+            out["needs_key"] = exc.code in (401, 403)
+        except (OSError, ValueError, urllib.error.URLError):
+            pass
+        return out
+
+    def sensors(self):
+        """The filament sensors this printer reports, by name: {name: True (filament there) / False / None}.
+        Names differ between firmware versions, so they are read from the printer, never assumed."""
+        try:
+            names = (self._req("GET", "/printer/objects/list") or {}).get("objects", [])
+            names = [n for n in names if str(n).startswith(SENSOR_KINDS)]
+            if not names:
+                return {}
+            got = self._req("POST", "/printer/objects/query", body={"objects": {n: None for n in names}})
+        except (OSError, ValueError, urllib.error.URLError):
+            return None
+        status = got.get("status", {}) if isinstance(got, dict) else {}
+        out = {}
+        for n in names:
+            v = (status.get(n) or {}).get("filament_detected")
+            out[n.split(" ", 1)[1]] = None if v is None else bool(v)
+        return out
 
     def command(self, what, **params):
         """Send one command. Returns (ok, words): a refusal is shown in the printer's own words, never hidden."""
@@ -231,10 +268,11 @@ class Poller(threading.Thread):
 def scan_pauses(path, max_bytes=None):
     """
     Where a print file asks to stop and wait (PAUSE, M600, M0/M1) and how much print time the slicer said was left
-    at each point (its M73 R lines). Returns {"pauses": [(byte, minutes_left_or_None, note)], "samples": [(byte, minutes_left)]}.
+    at each point (its M73 R lines), and where each head is picked up (T0 to T3). Returns {"pauses": [(byte,
+    minutes_left_or_None, note)], "samples": [(byte, minutes_left)], "tools": [(byte, head)]}.
     Reads the file once, line by line, low priority; a file without M73 still lists its pauses.
     """
-    out = {"pauses": [], "samples": []}
+    out = {"pauses": [], "samples": [], "tools": []}
     try:
         os.nice(10)
     except (AttributeError, OSError):
@@ -267,6 +305,8 @@ def scan_pauses(path, max_bytes=None):
                                     out["samples"].append((at, last_r))
                             except ValueError:
                                 pass
+                elif len(word) == 2 and word[:1] == b"T" and word[1:].isdigit():
+                    out["tools"].append((at, int(word[1:])))
                 elif word in (b"PAUSE", b"M600", b"M0", b"M1", b"M601"):
                     out["pauses"].append((at, last_r, note))
                     note = ""
@@ -275,6 +315,21 @@ def scan_pauses(path, max_bytes=None):
     except OSError:
         return out
     return out
+
+
+def heads_done(scan, file_position):
+    """Heads the file used and won't pick up again after this point. Needs at least one tool change in the file."""
+    tools = scan.get("tools") or []
+    if not tools:
+        return []
+    last = {}
+    for at, t in tools:
+        last[t] = at
+    current = None
+    for at, t in tools:
+        if at <= file_position:
+            current = t
+    return sorted(t for t, at in last.items() if at <= file_position and t != current)
 
 
 def next_pause(scan, file_position, now_minutes_left=None):

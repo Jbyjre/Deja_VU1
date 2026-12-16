@@ -30,7 +30,7 @@ FILES = [{"path": "Gridfinity bins 4 colour.gcode", "modified": 1797300000, "siz
          {"path": "Calibration cube.gcode", "modified": 1797100000, "size": 600000},
          {"path": "Desk organiser.gcode", "modified": 1797000000, "size": 15800000},
          {"path": "Cable clips x20.gcode", "modified": 1796900000, "size": 2300000}]
-META = {"estimated_time": 9240, "filament_weight_total": 86.4, "layer_height": 0.2,
+META = {"slicer": "SnapmakerOrca", "slicer_version": "2.2.1", "estimated_time": 9240, "filament_weight_total": 86.4, "layer_height": 0.2,
         "filament_colors": ["#1F6FEB", "#F2F2F2", "#2255FF", "#FFD400"], "filament_type": "PLA;PLA;PLA;PLA"}
 
 
@@ -51,13 +51,36 @@ class FakeClient:
     def gcode(self, script):
         return self.command("gcode", script=script)
 
+    def sensors(self):
+        return {"e0_filament": True, "e1_filament": True, "e2_filament": True, "e3_filament": False}
+
+    def info(self):
+        return {"klipper": "v0.12.0-simulated", "moonraker": "v0.9.3-simulated"}
+
+
+def _picture(colours):
+    """A made-up preview: a few coloured bins on a plate, so the file pictures can be seen in the simulator."""
+    from .ui_more import rgba_from_canvas
+    cv = canvas.Canvas(48, 48)
+    cv.fill(0, 0, 48, 48, (52, 56, 64))
+    cv.rrect(4, 30, 40, 12, 3, (90, 96, 108))
+    for i, col in enumerate(colours):
+        cv.rrect(6 + i * 10, 16 - (i % 2) * 6, 9, 16 + (i % 2) * 6, 2, canvas.rgb(col))
+    return rgba_from_canvas(cv)
+
 
 def make(state=None, look="glass"):
     st = settings.Settings(None)
     st.set("look", look)
     app = ui.App(FakeClient(), st, phone_url="http://192.168.1.50:8000/", clock=lambda: 1797350000.0,
                  run_async=False, version="0.21.0 (simulator)")
+    app.anim_clock = lambda: 1.3          # every picture shows the same moment of each animation
     app.update(dict(state or DEMO))
+    pics = [["#1F6FEB", "#F2F2F2", "#E5382C", "#FFD400"], ["#2E8B57"], ["#B0B0B0"], ["#8B5A2B", "#F2F2F2"], ["#222222"]]
+    for f, cols in zip(FILES, pics):
+        app.pictures[f["path"]] = _picture(cols)
+    app.printer_info = {"kind": "stock", "klipper": "v0.12.0-simulated", "moonraker": "v0.9.3-simulated"}
+    app.colours = {0: "#2070F0", 1: "#F0F0F0", 2: "#E04030"}
     return app
 
 
@@ -66,6 +89,7 @@ def scenes():
     idle["heads"] = [dict(h, target=0.0, active=(h["index"] == 0)) for h in DEMO["heads"]]
     paused = dict(DEMO, state="paused", message="Change to the yellow spool on head 4")
     problem = dict(DEMO, state="paused", problems=[{"code": "0002-0523-0000-0026", "message": ""}])
+    feeder = dict(DEMO, state="paused", problems=[{"code": "0002-0525-0001-0002", "message": ""}])
     shutdown = dict(DEMO, state="error", problems=[{"code": "msg:timer-too-close",
                                                     "message": "MCU 'mcu' shutdown: Timer too close"}])
     return [
@@ -79,8 +103,35 @@ def scenes():
         ("controls", DEMO, ("nav", "controls"), None),
         ("help", problem, ("nav", "help"), ("close", None)),
         ("settings", idle, ("nav", "settings"), None),
+        ("settings-screen", idle, ("nav", "settings"), ("settings_tab", "screen")),
+        ("settings-printer", idle, ("nav", "settings"), ("settings_tab", "printer")),
         ("phone", idle, ("phone", None), None),
+        ("new-file", idle, ("new_file_sim", None), None),
+        ("sensor-test", idle, ("sensors_sim", None), None),
+        ("swap-test", feeder, ("swap", feeder["problems"][0]["code"]), None),
+        ("settings-sound", idle, ("nav", "settings"), ("settings_tab", "sound")),
+        ("mix", idle, ("nav", "settings"), ("mix_sim", None)),
+        ("waiting", {"connected": False}, None, None),
+        ("start-up", {"connected": False}, ("boot_sim", None), None),
+        ("clock-face", DEMO, ("glance_sim", None), None),
     ]
+
+
+def _step(app, step):
+    if step[0] == "new_file_sim":
+        app.new_file = ("Phone stand PETG.gcode", "Snapmaker Orca 2.2.1")
+    elif step[0] == "mix_sim":
+        app.act("mix")
+        app.mix_picks().update({"layout": "halo", "colours": "aurora", "wall": "blueprint", "extras": "enhanced"})
+    elif step[0] == "glance_sim":
+        app.glance = True
+    elif step[0] == "boot_sim":
+        app.boot_started, app.boot_until = 0.0, 10.0
+    elif step[0] == "sensors_sim":
+        app.act("sensors")
+        app.sensor_states = app.client.sensors()
+    else:
+        app.act(*step)
 
 
 def render_all(out, which_looks=None):
@@ -91,13 +142,67 @@ def render_all(out, which_looks=None):
             app = make(state, look)
             for step in (first, second):
                 if step:
-                    app.act(*step)
+                    _step(app, step)
             cv = canvas.Canvas(480, 320)
             app.render(cv)
             path = os.path.join(out, "%s-%s.png" % (look, name))
             cv.to_png(path)
             paths.append(path)
     return paths
+
+
+def frames(look, scene, count=16, seconds=4.0):
+    """The same scene at `count` moments across `seconds`, for an animated picture of the motion."""
+    name, state, first, second = next(sc for sc in scenes() if sc[0] == scene)
+    app = make(state, look)
+    for step in (first, second):
+        if step:
+            _step(app, step)
+    out = []
+    for i in range(count):
+        t = seconds * i / count
+        app.anim_clock = (lambda t=t: t)
+        cv = canvas.Canvas(480, 320)
+        app.render(cv)
+        out.append(cv)
+    return out
+
+
+def apng(canvases, path, delay_ms=250):
+    """Write frames as an animated PNG (plays in any browser). Standard library only."""
+    import struct
+    import zlib
+
+    def chunk(tag, data):
+        body = tag + data
+        return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body) & 0xFFFFFFFF)
+
+    def idat(cv):
+        png = cv.png_bytes()
+        i, data = 8, b""
+        while i < len(png):
+            n = struct.unpack(">I", png[i:i + 4])[0]
+            if png[i + 4:i + 8] == b"IDAT":
+                data += png[i + 8:i + 8 + n]
+            i += 12 + n
+        return data
+    w, h = canvases[0].w, canvases[0].h
+    out = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+    out += chunk(b"acTL", struct.pack(">II", len(canvases), 0))
+    seq = 0
+    for i, cv in enumerate(canvases):
+        out += chunk(b"fcTL", struct.pack(">IIIIIHHBB", seq, w, h, 0, 0, delay_ms, 1000, 0, 0))
+        seq += 1
+        data = idat(cv)
+        if i == 0:
+            out += chunk(b"IDAT", data)
+        else:
+            out += chunk(b"fdAT", struct.pack(">I", seq) + data)
+            seq += 1
+    out += chunk(b"IEND", b"")
+    with open(path, "wb") as fh:
+        fh.write(out)
+    return path
 
 
 PREVIEW_SCENES = ("home-printing", "home-idle", "pause-card", "error", "files", "controls", "settings")
