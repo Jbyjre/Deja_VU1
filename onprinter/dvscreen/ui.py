@@ -1,0 +1,915 @@
+"""
+The printer screen itself: pages, overlays and what each tap does. Immediate mode: every frame is drawn from the
+latest printer state, and each drawn button records where it is so a tap finds it.
+
+Nothing here blocks a print the printer would accept. Notes about colours or materials are only notes, and the
+Print button is always there; Cancel asks once because it can't be undone, and that is the only question asked.
+"""
+
+import os
+import threading
+import time
+
+from . import errors, looks
+from .canvas import font, luminance, mix, rgb
+
+TABS = [("home", "Home"), ("files", "Print"), ("controls", "Controls"), ("help", "Help"), ("settings", "Settings")]
+NAMED = [("black", (20, 20, 20)), ("white", (245, 245, 245)), ("grey", (128, 128, 128)), ("red", (220, 40, 40)),
+         ("orange", (245, 140, 30)), ("yellow", (240, 210, 40)), ("green", (40, 170, 70)), ("teal", (20, 160, 150)),
+         ("blue", (40, 90, 220)), ("light blue", (110, 180, 240)), ("purple", (130, 60, 190)), ("pink", (240, 120, 170)),
+         ("brown", (120, 75, 40)), ("beige", (220, 200, 160))]
+
+
+def colour_name(hexstr):
+    if not hexstr:
+        return "unknown colour"
+    c = rgb(hexstr)
+    return min(NAMED, key=lambda n: sum((a - b) ** 2 for a, b in zip(c, n[1])))[0]
+
+
+def duration_words(seconds):
+    if seconds is None:
+        return "-"
+    m = int(round(seconds / 60.0))
+    if m < 60:
+        return "%d min" % max(0, m)
+    return "%d h %02d min" % (m // 60, m % 60)
+
+
+def _split(v):
+    if isinstance(v, list):
+        return [str(x) for x in v]
+    if isinstance(v, str) and v:
+        return [p.strip() for p in v.replace(",", ";").split(";")]
+    return []
+
+
+def view_key(s):
+    """What the screen shows of a state, rounded the way it is drawn: a new frame only when this changes (CPU)."""
+    heads = tuple((h.get("material"), h.get("color"), h.get("active"), h.get("loaded"), round(h.get("temp") or 0),
+                   round(h.get("target") or 0)) for h in s.get("heads") or [])
+    bed = s.get("bed") or {}
+    left = s.get("left")
+    return (s.get("connected"), s.get("state"), s.get("filename"), round((s.get("progress") or 0) * 100),
+            round(left / 60) if left else None, s.get("message"), s.get("layer"), s.get("layers"), s.get("speed"),
+            round(bed.get("temp") or 0), round(bed.get("target") or 0), s.get("light"),
+            tuple(p.get("code") for p in s.get("problems") or []), heads)
+
+
+class App:
+    def __init__(self, client, settings, w=480, h=320, phone_url="", custom_looks=None, clock=time.time,
+                 gcode_dir="/home/lava/printer_data/gcodes", backlight=None, version="", run_async=True):
+        self.client = client
+        self.settings = settings
+        self.w, self.h = w, h
+        self.phone_url = phone_url
+        self.looks = looks.all_looks(custom_looks)
+        self.clock = clock
+        self.gcode_dir = gcode_dir
+        self.backlight = backlight
+        self.version = version
+        self.run_async = run_async
+        self.state = {"connected": False}
+        self.page = "home"
+        self.overlay = None
+        self.overlay_arg = None
+        self.hits = []
+        self.toast = None
+        self.files = None
+        self.file_meta = {}
+        self.scroll = {"files": 0, "help": 0, "error": 0}
+        self.dismissed = set()
+        self.history = []
+        self.pause_hidden_for = None
+        self.scan = None
+        self.scan_file = None
+        self.exit_code = None
+        self.dirty = True
+        self.pressed = None
+        self.lock = threading.RLock()
+
+    # -- look helpers -----------------------------------------------------------------------------------------
+    @property
+    def look(self):
+        return self.looks.get(self.settings.get("look"), self.looks["glass"])
+
+    def c(self, key):
+        v = self.look.get(key)
+        return rgb(v) if v else None
+
+    @property
+    def layout(self):
+        return self.look.get("layout", "roomy")
+
+    def fonts(self):
+        if self.layout == "big":
+            return {"s": "body", "b": "title", "t": "big", "x": "huge"}
+        if self.layout == "dense":
+            return {"s": "small", "b": "small", "t": "body", "x": "big"}
+        return {"s": "small", "b": "body", "t": "title", "x": "big"}
+
+    def panel(self, cv, x, y, w, h, tint=None):
+        lk = self.look
+        cv.rrect(x, y, w, h, lk["radius"], tint or self.c("panel"), alpha=float(lk["panel_alpha"]),
+                 rim=self.c("rim"), border=self.c("border"))
+
+    def dot(self, cv, x, y, r, col):
+        """A colour dot that stays visible on any panel: a thin ring when the colour is close to the panel's."""
+        panel = mix(self.c("wall_top"), self.c("panel"), float(self.look["panel_alpha"]))
+        if abs(luminance(col) - luminance(panel)) < 0.15:
+            cv.circle(x, y, r, self.c("muted"))
+            cv.circle(x, y, r - 1.5, col)
+        else:
+            cv.circle(x, y, r, col)
+
+    def button(self, cv, x, y, w, h, label, action, arg=None, kind="normal", fontname=None, enabled=True):
+        lk = self.look
+        if kind == "accent":
+            fill, fg, alpha = self.c("accent"), self.c("accent_text"), 1.0
+        elif kind == "danger":
+            fill, fg, alpha = self.c("bad"), (255, 255, 255), 1.0
+        elif kind == "selected":
+            fill, alpha = mix(self.c("accent"), self.c("panel"), 0.55), 1.0
+            fg = (20, 22, 30) if luminance(fill) > 0.5 else (255, 255, 255)
+        else:
+            fill, fg = self.c("panel"), self.c("text")
+            alpha = min(1.0, float(lk["panel_alpha"]) + 0.08)
+        if not enabled:
+            fg = self.c("muted")
+        if self.pressed and self.pressed[:2] == (action, arg):
+            fill = mix(fill, self.c("text"), 0.25)
+        cv.rrect(x, y, w, h, min(lk["radius"], h // 2), fill, alpha=alpha,
+                 rim=self.c("rim") if kind == "normal" else None,
+                 border=self.c("border") if kind == "normal" else None)
+        f = fontname or self.fonts()["b"]
+        for smaller in ("body", "small"):
+            if font(f).width(label) <= w - 12 or f == smaller or f == "small":
+                break
+            f = smaller
+        fh = font(f).line
+        cv.text_center(x + w / 2, y + (h - fh) / 2, label, fg, f, maxw=w - 10)
+        if enabled:
+            self.hits.append((x, y, w, h, action, arg))
+
+    # -- state ------------------------------------------------------------------------------------------------
+    def update(self, state):
+        with self.lock:
+            old = self.state
+            self.state = state
+            for p in state.get("problems", []):
+                if p["code"] not in [h["code"] for h in self.history]:
+                    self.history.insert(0, dict(p, seen=self.clock()))
+                    del self.history[20:]
+            new_codes = [p["code"] for p in state.get("problems", []) if p["code"] not in self.dismissed]
+            if new_codes and self.overlay not in ("error", "cancel", "snapmaker"):
+                self.overlay, self.overlay_arg = "error", new_codes[0]
+                self.scroll["error"] = 0
+            if state.get("state") == "paused" and old.get("state") != "paused":
+                self.pause_hidden_for = None
+            if state.get("state") in ("printing", "paused") and state.get("filename") != self.scan_file:
+                self._start_scan(state.get("filename"))
+            if view_key(state) != view_key(old):
+                self.dirty = True
+            wake = (state.get("state") != old.get("state") and state.get("state") in ("paused", "complete", "error")) \
+                or bool(new_codes and set(new_codes) - set(p["code"] for p in old.get("problems", [])))
+            return wake
+
+    def _start_scan(self, filename):
+        from . import moon
+        self.scan_file = filename
+        self.scan = None
+        path = os.path.join(self.gcode_dir, filename or "")
+        if not filename or not os.path.isfile(path):
+            return
+
+        def work():
+            got = moon.scan_pauses(path)
+            with self.lock:
+                if self.scan_file == filename:
+                    self.scan = got
+                    self.dirty = True
+        self._async(work)
+
+    def next_stop(self):
+        """(minutes or None, note) for the next pause the file asks for, or None."""
+        from . import moon
+        s = self.state
+        if not self.scan or s.get("state") not in ("printing", "paused"):
+            return None
+        left = s.get("left")
+        return moon.next_pause(self.scan, s.get("file_position") or 0, left / 60.0 if left else None)
+
+    def _async(self, fn):
+        if self.run_async:
+            threading.Thread(target=fn, daemon=True).start()
+        else:
+            fn()
+
+    def say(self, text, seconds=3.0, bad=False):
+        self.toast = (text, self.clock() + seconds, bad)
+        self.dirty = True
+
+    def send(self, what, done_words, **params):
+        def work():
+            ok, said = self.client.command(what, **params)
+            self.say(done_words if ok else "Refused: " + said, bad=not ok, seconds=3 if ok else 6)
+        self._async(work)
+
+    def gcode(self, script, done_words):
+        def work():
+            ok, said = self.client.gcode(script)
+            self.say(done_words if ok else "Refused: " + said, bad=not ok, seconds=3 if ok else 6)
+        self._async(work)
+
+    # -- input ------------------------------------------------------------------------------------------------
+    def hit(self, x, y):
+        for hx, hy, hw, hh, action, arg in reversed(self.hits):
+            if hx <= x < hx + hw and hy <= y < hy + hh:
+                return action, arg
+        return None
+
+    def press(self, x, y):
+        h = self.hit(x, y)
+        self.pressed = (h[0], h[1], x, y) if h else None
+        self.dirty = True
+
+    def release(self, x, y):
+        p = self.pressed
+        self.pressed = None
+        self.dirty = True
+        if not p:
+            return
+        h = self.hit(x, y)
+        if h and h == p[:2]:
+            self.act(*h)
+
+    def drag(self, dy):
+        key = {"files": "files", "help": "help"}.get(self.page)
+        if self.overlay == "error":
+            key = "error"
+        if key and abs(dy) > 2:
+            self.scroll[key] = max(0, self.scroll[key] - int(dy))
+            self.pressed = None
+            self.dirty = True
+
+    def act(self, action, arg=None):
+        s = self.state
+        self.dirty = True
+        if action == "nav":
+            self.page, self.overlay = arg, None
+            if arg == "files":
+                self.load_files()
+        elif action == "close":
+            if self.overlay == "error" and self.overlay_arg:
+                self.dismissed.add(self.overlay_arg)
+            if self.overlay == "pause":
+                self.pause_hidden_for = s.get("filename")
+            self.overlay = None
+        elif action == "error":
+            self.overlay, self.overlay_arg = "error", arg
+            self.scroll["error"] = 0
+        elif action == "pause":
+            self.send("pause", "Pausing")
+        elif action == "resume":
+            self.send("resume", "Resuming")
+            self.overlay = None
+        elif action == "cancel_ask":
+            self.overlay = "cancel"
+        elif action == "cancel_yes":
+            self.overlay = None
+            self.send("cancel", "Cancelling the print")
+        elif action == "light":
+            self.gcode("SET_LED LED=cavity_led WHITE=%d" % (0 if s.get("light") else 1),
+                       "Light off" if s.get("light") else "Light on")
+        elif action == "heat":
+            bed, nozzle = arg
+            head = next((h["index"] for h in s.get("heads", []) if h.get("active")), 0)
+            name = "extruder" if head == 0 else "extruder%d" % head
+            self.gcode("SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=%d\nSET_HEATER_TEMPERATURE HEATER=%s TARGET=%d"
+                       % (bed, name, nozzle), "Heating the bed to %d° and head %d to %d°" % (bed, head + 1, nozzle))
+        elif action == "cool":
+            self.gcode("TURN_OFF_HEATERS", "Heaters off")
+        elif action == "home":
+            self.gcode("G28", "Homing")
+        elif action == "speed":
+            self.gcode("M220 S%d" % arg, "Speed %d%%" % arg)
+        elif action == "file":
+            self.overlay, self.overlay_arg = "file", arg
+            if arg not in self.file_meta:
+                def work():
+                    meta = self.client.metadata(arg)
+                    with self.lock:
+                        self.file_meta[arg] = meta
+                        self.dirty = True
+                self._async(work)
+        elif action == "print":
+            self.overlay = None
+            self.page = "home"
+            self.send("start", "Starting %s" % arg, filename=arg)
+        elif action == "scroll":
+            key = "error" if self.overlay == "error" else self.page
+            self.scroll[key] = max(0, self.scroll.get(key, 0) + arg)
+        elif action == "look":
+            self.settings.set("look", arg)
+        elif action == "sleep":
+            self.settings.set("sleep_minutes", arg)
+        elif action == "bright":
+            self.settings.set("brightness", arg)
+            if self.backlight:
+                self.backlight.level(arg)
+        elif action == "phone":
+            self.overlay, self.overlay_arg = "phone", arg
+        elif action == "snapmaker_ask":
+            self.overlay = "snapmaker"
+        elif action == "snapmaker_yes":
+            self.exit_code = 3
+        elif action == "refresh":
+            self.load_files()
+
+    def load_files(self):
+        def work():
+            rows = self.client.files()
+            with self.lock:
+                self.files = rows
+                self.dirty = True
+        self._async(work)
+
+    # -- drawing ----------------------------------------------------------------------------------------------
+    def render(self, cv):
+        with self.lock:
+            self.hits = []
+            cv.set_clip()
+            cv.gradient(0, 0, self.w, self.h, self.c("wall_top"), self.c("wall_bottom"))
+            top = 34 if self.layout == "big" else 28
+            nav = {"big": 56, "dense": 40}.get(self.layout, 46)
+            self.top_bar(cv, top)
+            area = (0, top, self.w, self.h - top - nav)
+            if not self.state.get("connected"):
+                self.page_offline(cv, *area)
+            else:
+                getattr(self, "page_" + self.page)(cv, *area)
+            self.nav_bar(cv, nav)
+            cv.set_clip()
+            if self.overlay:
+                getattr(self, "overlay_" + self.overlay)(cv)
+            elif self.state.get("state") == "paused" and self.page == "home" and \
+                    self.pause_hidden_for != self.state.get("filename"):
+                self.overlay_pause(cv)
+            self.draw_toast(cv, nav)
+            self.dirty = False
+
+    def state_words(self):
+        s = self.state
+        if not s.get("connected"):
+            return "Waiting for the printer", self.c("muted")
+        st = s.get("state")
+        if st == "printing":
+            return "Printing %d%%" % round(s.get("progress", 0) * 100), self.c("accent")
+        if st == "paused":
+            return "Paused", self.c("warn")
+        if st == "error" or s.get("problems"):
+            return "Needs a look", self.c("bad")
+        if st == "complete":
+            return "Finished", self.c("ok")
+        if st == "cancelled":
+            return "Cancelled", self.c("muted")
+        return "Ready", self.c("ok")
+
+    def top_bar(self, cv, h):
+        f = self.fonts()
+        words, colour = self.state_words()
+        cv.circle(14, h // 2, 5, colour)
+        cv.text(26, (h - font(f["b"]).line) // 2, words, self.c("text"), f["b"])
+        cv.text_right(self.w - 10, (h - font(f["b"]).line) // 2, time.strftime("%H:%M", time.localtime(self.clock())),
+                      self.c("muted"), f["b"])
+
+    def nav_bar(self, cv, h):
+        y = self.h - h
+        lk = self.look
+        cv.rrect(6, y + 3, self.w - 12, h - 6, min(lk["radius"], (h - 6) // 2), self.c("panel"),
+                 alpha=min(1.0, float(lk["panel_alpha"]) + 0.06), rim=self.c("rim"), border=self.c("border"))
+        tw = (self.w - 12) / len(TABS)
+        fname = self.fonts()["b"] if self.layout != "big" else "body"
+        for i, (key, label) in enumerate(TABS):
+            x = 6 + i * tw
+            on = self.page == key and not self.overlay
+            if on:
+                cv.rrect(x + 4, y + 7, tw - 8, h - 14, min(lk["radius"], (h - 14) // 2), self.c("accent"))
+            fg = self.c("accent_text") if on else self.c("text")
+            fh = font(fname).line
+            cv.text_center(x + tw / 2, y + (h - fh) / 2, label, fg, fname)
+            if key == "help" and self.state.get("problems"):
+                cv.circle(x + tw - 14, y + 12, 5, self.c("bad"))
+            self.hits.append((int(x), y, int(tw), h, "nav", key))
+
+    def draw_toast(self, cv, nav):
+        if not self.toast:
+            return
+        text, until, bad = self.toast
+        if self.clock() > until:
+            self.toast = None
+            return
+        f = self.fonts()["b"]
+        lines = font(f).wrap(text, self.w - 60)[:3]
+        th = len(lines) * (font(f).line + 2) + 16
+        y = self.h - nav - th - 6
+        cv.rrect(20, y, self.w - 40, th, 12, self.c("bad") if bad else mix(self.c("wall_bottom"), self.c("text"), 0.85))
+        fg = (255, 255, 255) if bad else self.c("wall_bottom")
+        for i, line in enumerate(lines):
+            cv.text_center(self.w / 2, y + 8 + i * (font(f).line + 2), line, fg, f)
+
+    # -- pages ------------------------------------------------------------------------------------------------
+    def page_offline(self, cv, x, y, w, h):
+        f = self.fonts()
+        self.panel(cv, 14, y + 14, w - 28, h - 28)
+        cv.text_center(w / 2, y + 40, "Waiting for the printer", self.c("text"), f["t"])
+        cv.paragraph(34, y + 90, "Klipper or Moonraker isn't answering yet. This is normal for a minute after the printer "
+                     "starts. Snapmaker's own screen is one tap away in Settings if you need it now.",
+                     self.c("muted"), w - 68, f["b"])
+        self.button(cv, w / 2 - 110, y + h - 70, 220, 40, "Snapmaker's screen", "snapmaker_ask")
+
+    def page_home(self, cv, x, y, w, h):
+        busy = self.state.get("state") in ("printing", "paused")
+        getattr(self, "home_" + self.layout)(cv, x, y, w, h, busy)
+
+    def _job_lines(self):
+        s = self.state
+        left = s.get("left")
+        done_at = time.strftime("%H:%M", time.localtime(self.clock() + left)) if left else None
+        layer = ("Layer %s of %s" % (s["layer"], s["layers"])) if s.get("layer") and s.get("layers") else None
+        return left, done_at, layer
+
+    def stop_words(self):
+        nxt = self.next_stop()
+        if not nxt:
+            return None
+        mins, note = nxt
+        when = ("in about %s" % duration_words(mins * 60)) if mins is not None else "later in this print"
+        return "Next stop %s%s" % (when, (": " + note) if note else "")
+
+    def heads_strip(self, cv, x, y, w, h, show_target=True):
+        f = self.fonts()
+        heads = self.state.get("heads") or []
+        n = max(1, len(heads))
+        cw = (w - 8 * (n - 1)) / n
+        for i, hd in enumerate(heads):
+            cx = x + i * (cw + 8)
+            tint = mix(self.c("panel"), self.c("accent"), 0.35) if hd.get("active") else None
+            self.panel(cv, cx, y, cw, h, tint)
+            col = rgb(hd["color"]) if hd.get("color") else self.c("track")
+            if h < 64:
+                self.dot(cv, cx + 18, y + h // 2, 10, col)
+                cv.text(cx + 34, y + 5, hd["label"].replace("Head ", "Head "), self.c("muted"), "small", maxw=cw - 38)
+                t = hd.get("temp")
+                cv.text(cx + 34, y + h - font(f["b"]).line - 4, "%d°" % round(t) if t is not None else "-",
+                        self.c("text") if hd.get("target") else self.c("muted"), f["b"], maxw=cw - 38)
+                continue
+            r = 9 if self.layout != "big" else 12
+            self.dot(cv, cx + 10 + r, y + 10 + r, r, col)
+            cv.text(cx + 16 + 2 * r, y + 8, hd["label"].replace("Head ", "H") if self.layout != "roomy" else hd["label"],
+                    self.c("text"), f["b"], maxw=cw - 22 - 2 * r)
+            t = hd.get("temp")
+            temp = "%d°" % round(t) if t is not None else "-"
+            if show_target and hd.get("target"):
+                temp += " / %d°" % round(hd["target"])
+            ty = y + h - font(f["b"]).line - 8
+            cv.text(cx + 10, ty, temp, self.c("text") if hd.get("target") else self.c("muted"), f["b"], maxw=cw - 14)
+            if self.layout != "big" and h > 60:
+                mat = hd.get("material") or ("Empty" if hd.get("loaded") is False else "")
+                cv.text(cx + 10, y + 12 + 2 * r, mat, self.c("muted"), f["s"], maxw=cw - 14)
+
+    def home_roomy(self, cv, x, y, w, h, busy):
+        f = self.fonts()
+        s = self.state
+        main_h = h - 92
+        self.panel(cv, 10, y + 8, 312, main_h)
+        if busy:
+            left, done_at, layer = self._job_lines()
+            cv.text(24, y + 18, os.path.basename(s.get("filename") or ""), self.c("text"), f["t"], maxw=284)
+            pct = "%d%%" % round(s.get("progress", 0) * 100)
+            cv.text(24, y + 48, pct, self.c("text"), "huge")
+            cv.text(170, y + 56, "%s left" % duration_words(left) if left else "Working out time left",
+                    self.c("text"), f["b"], maxw=144)
+            if done_at:
+                cv.text(170, y + 78, "Done at %s" % done_at, self.c("muted"), f["b"])
+            cv.bar(24, y + 112, 284, 10, s.get("progress", 0), self.c("track"), self.c("accent"))
+            sub = self.stop_words() or layer or (s.get("message") or "")
+            if sub:
+                cv.text(24, y + 128, sub, self.c("warn") if sub.startswith("Next stop") else self.c("muted"), f["s"],
+                        maxw=284)
+        else:
+            cv.text(24, y + 20, "Ready to print" if s.get("state") != "error" else "Needs a look", self.c("text"), f["t"])
+            last = os.path.basename(s.get("filename") or "")
+            cv.text(24, y + 50, ("Last: " + last) if last else "Pick a file from the printer's storage.",
+                    self.c("muted"), f["b"], maxw=284)
+            self.button(cv, 24, y + main_h - 58, 140, 44, "Print a file", "nav", "files", "accent")
+            self.button(cv, 172, y + main_h - 58, 136, 44, "Phone", "phone", None)
+        # side panel
+        self.panel(cv, 330, y + 8, w - 340, main_h)
+        bed = s.get("bed") or {}
+        cv.text(344, y + 18, "Bed", self.c("muted"), f["s"])
+        bt = bed.get("temp")
+        cv.text(344, y + 34, "%d°" % round(bt) if bt is not None else "-", self.c("text"), f["x"])
+        if bed.get("target"):
+            cv.text(344, y + 72, "to %d°" % round(bed["target"]), self.c("muted"), f["s"])
+        if busy:
+            label = "Resume" if s.get("state") == "paused" else "Pause"
+            self.button(cv, 340, y + main_h - 58, w - 360, 44, label, label.lower(), None,
+                        "accent" if label == "Resume" else "normal")
+        else:
+            self.button(cv, 340, y + main_h - 58, w - 360, 44, "Light " + ("off" if s.get("light") else "on"), "light")
+        self.heads_strip(cv, 10, y + h - 78, w - 20, 72)
+
+    def home_big(self, cv, x, y, w, h, busy):
+        s = self.state
+        if busy:
+            left, done_at, _layer = self._job_lines()
+            cv.text_center(w / 2 - 70, y + 6, "%d%%" % round(s.get("progress", 0) * 100), self.c("text"), "huge")
+            cv.text(w / 2 + 20, y + 14, duration_words(left) if left else "-", self.c("text"), "big", maxw=w / 2 - 30)
+            cv.text(w / 2 + 20, y + 50, ("left, done %s" % done_at) if done_at else "left", self.c("muted"), "title")
+            cv.bar(16, y + 80, w - 32, 14, s.get("progress", 0), self.c("track"), self.c("accent"))
+            label = "Resume" if s.get("state") == "paused" else "Pause"
+            self.button(cv, 16, y + 102, (w - 44) / 2, 52, label, label.lower(), None, "accent", "big")
+            self.button(cv, 28 + (w - 44) / 2, y + 102, (w - 44) / 2, 52, "Stop", "cancel_ask", None, "danger", "big")
+        else:
+            cv.text_center(w / 2, y + 8, "Ready", self.c("text"), "huge")
+            self.button(cv, 16, y + 80, w - 32, 64, "Print a file", "nav", "files", "accent", "big")
+        self.heads_strip(cv, 10, y + h - 62, w - 20, 56, show_target=False)
+
+    def home_dense(self, cv, x, y, w, h, busy):
+        f = self.fonts()
+        s = self.state
+        self.panel(cv, 8, y + 6, w - 16, 92)
+        left, done_at, layer = self._job_lines()
+        name = os.path.basename(s.get("filename") or "") or "No print"
+        cv.text(18, y + 12, name, self.c("text"), "body", maxw=w - 140)
+        cv.text_right(w - 18, y + 12, "%d%%" % round(s.get("progress", 0) * 100) if busy else self.state_words()[0],
+                      self.c("accent"), "body")
+        cv.bar(18, y + 34, w - 36, 8, s.get("progress", 0) if busy else 0, self.c("track"), self.c("accent"))
+        bed = s.get("bed") or {}
+        cells = [("Left", duration_words(left) if busy and left else "-"), ("Done at", done_at or "-"),
+                 ("Layer", "%s/%s" % (s.get("layer"), s.get("layers")) if s.get("layer") else "-"),
+                 ("Speed", "%d%%" % round((s.get("speed") or 1) * 100)),
+                 ("Bed", "%s / %s°" % ("%d" % round(bed["temp"]) if bed.get("temp") is not None else "-",
+                                       round(bed.get("target") or 0)))]
+        cw = (w - 36) / len(cells)
+        for i, (k, v) in enumerate(cells):
+            cv.text(18 + i * cw, y + 50, k, self.c("muted"), f["s"])
+            cv.text(18 + i * cw, y + 66, v, self.c("text"), f["s"], maxw=cw - 6)
+        stop = self.stop_words()
+        rows_y = y + 104
+        if stop or s.get("message"):
+            cv.text(14, rows_y, stop or s.get("message"), self.c("warn") if stop else self.c("muted"), f["s"], maxw=w - 28)
+            rows_y += 18
+        for i, hd in enumerate(s.get("heads") or []):
+            ry = rows_y + i * 22
+            if ry + 20 > y + h - 44:
+                break
+            if hd.get("active"):
+                cv.rrect(8, ry - 2, w - 16, 22, 4, mix(self.c("panel"), self.c("accent"), 0.25))
+            self.dot(cv, 22, ry + 9, 7, rgb(hd["color"]) if hd.get("color") else self.c("track"))
+            cv.text(36, ry + 1, hd["label"], self.c("text"), f["s"])
+            cv.text(110, ry + 1, hd.get("material") or ("Empty" if hd.get("loaded") is False else "-"), self.c("muted"),
+                    f["s"], maxw=90)
+            cv.text(210, ry + 1, colour_name(hd.get("color")) if hd.get("color") else "", self.c("muted"), f["s"])
+            t = hd.get("temp")
+            cv.text_right(w - 18, ry + 1, "%s / %d°" % ("%d" % round(t) if t is not None else "-", round(hd.get("target")
+                                                                                                        or 0)),
+                          self.c("text"), f["s"])
+        by = y + h - 40
+        bw = (w - 16 - 2 * 8) / 3
+        if busy:
+            paused = s.get("state") == "paused"
+            row = [("Resume" if paused else "Pause", "resume" if paused else "pause", "accent" if paused else "normal"),
+                   ("Light " + ("off" if s.get("light") else "on"), "light", "normal"),
+                   ("Cancel print", "cancel_ask", "danger")]
+        else:
+            row = [("Print a file", "nav", "accent"), ("Light " + ("off" if s.get("light") else "on"), "light", "normal"),
+                   ("Phone", "phone", "normal")]
+        for i, (label, action, kind) in enumerate(row):
+            self.button(cv, 8 + i * (bw + 8), by, bw, 34, label, action, "files" if action == "nav" else None, kind)
+
+    def page_files(self, cv, x, y, w, h):
+        f = self.fonts()
+        rows = self.files
+        row_h = {"big": 64, "dense": 32}.get(self.layout, 50)
+        if rows is None:
+            if self.files is None and not getattr(self, "_loading", False):
+                self.load_files()
+            cv.text_center(w / 2, y + h / 2 - 10, "Reading the printer's files", self.c("muted"), f["b"])
+            return
+        if not rows:
+            cv.text_center(w / 2, y + 40, "No print files yet", self.c("text"), f["t"])
+            cv.paragraph(30, y + 80, "Send a sliced file from Deja Vu1, Snapmaker Orca or your phone, then it shows "
+                         "here.", self.c("muted"), w - 60, f["b"])
+            self.button(cv, w / 2 - 70, y + h - 56, 140, 40, "Refresh", "refresh")
+            return
+        list_w = w - 70
+        total = len(rows) * row_h
+        self.scroll["files"] = min(self.scroll["files"], max(0, total - h + 12))
+        cv.set_clip(0, y, w, h)
+        for i, row in enumerate(rows):
+            ry = y + 6 + i * row_h - self.scroll["files"]
+            if ry + row_h < y or ry > y + h:
+                continue
+            self.panel(cv, 10, ry, list_w, row_h - 6)
+            name = str(row.get("path", ""))
+            cv.text(22, ry + 6, os.path.basename(name), self.c("text"), f["b"], maxw=list_w - 30)
+            if self.layout != "dense":
+                when = time.strftime("%d %b %H:%M", time.localtime(float(row.get("modified") or 0)))
+                cv.text(22, ry + 6 + font(f["b"]).line, "%s · %.1f MB" % (when, float(row.get("size") or 0) / 1e6),
+                        self.c("muted"), f["s"])
+            if y <= ry and ry + row_h - 6 <= y + h:
+                self.hits.append((10, ry, list_w, row_h - 6, "file", name))
+        cv.set_clip()
+        self.button(cv, w - 54, y + 8, 44, (h - 24) / 2, "↑", "scroll", -row_h * 3, fontname="title")
+        self.button(cv, w - 54, y + 16 + (h - 24) / 2, 44, (h - 24) / 2, "↓", "scroll", row_h * 3, fontname="title")
+
+    def page_controls(self, cv, x, y, w, h):
+        s = self.state
+        busy = s.get("state") in ("printing", "paused")
+        cols = 2 if self.layout == "big" else 3
+        items = []
+        if busy:
+            items.append(("Resume", "resume", None, "accent") if s.get("state") == "paused" else ("Pause", "pause", None, "normal"))
+            items.append(("Cancel print", "cancel_ask", None, "danger"))
+        items.append(("Light " + ("off" if s.get("light") else "on"), "light", None, "normal"))
+        if not busy:
+            items += [("Heat for PLA", "heat", (60, 210), "normal"), ("Heat for PETG", "heat", (80, 240), "normal"),
+                      ("Home all", "home", None, "normal")]
+        items.append(("Heaters off", "cool", None, "normal"))
+        if busy and self.layout != "big":
+            for v in (80, 100, 120):
+                items.append(("Speed %d%%" % v, "speed", v,
+                              "selected" if round((s.get("speed") or 1) * 100) == v else "normal"))
+        gap = 10
+        bh = 64 if self.layout == "big" else (40 if self.layout == "dense" else 52)
+        bw = (w - 20 - gap * (cols - 1)) / cols
+        for i, (label, action, arg, kind) in enumerate(items):
+            r, c = divmod(i, cols)
+            by = y + 10 + r * (bh + gap)
+            if by + bh > y + h:
+                break
+            self.button(cv, 10 + c * (bw + gap), by, bw, bh, label, action, arg, kind)
+
+    def page_help(self, cv, x, y, w, h):
+        f = self.fonts()
+        now = self.state.get("problems") or []
+        cv.text(14, y + 8, "Problems right now" if now else "No problems right now", self.c("text"), f["t"])
+        yy = y + 14 + font(f["t"]).line
+        rows = now or self.history
+        if not now and self.history:
+            cv.text(14, yy, "Seen since this screen started:", self.c("muted"), f["s"])
+            yy += font(f["s"]).line + 4
+        row_h = 12 + font(f["b"]).line + (font(f["s"]).line + 2 if self.layout != "dense" else 0) + 6
+        for p in rows[:6]:
+            if yy + row_h > y + h:
+                break
+            info = errors.explain(p["code"], p.get("message")) or {}
+            self.panel(cv, 10, yy, w - 20, row_h - 6)
+            colour = {3: self.c("bad"), 2: self.c("warn")}.get(info.get("level"), self.c("accent"))
+            cv.circle(26, yy + (row_h - 6) // 2, 6, colour)
+            cv.text(40, yy + 6, info.get("headline", p["code"]), self.c("text"), f["b"], maxw=w - 70)
+            if self.layout != "dense":
+                cv.text(40, yy + 6 + font(f["b"]).line, "%s · %s" % (info.get("level_name", ""), p["code"]),
+                        self.c("muted"), f["s"])
+            self.hits.append((10, yy, w - 20, row_h - 6, "error", p["code"]))
+            yy += row_h
+        if not rows:
+            cv.paragraph(14, yy + 6, "When the printer reports a problem, it opens here in plain words with the steps "
+                         "to fix it, taken from Snapmaker's own error table.", self.c("muted"), w - 28, f["b"])
+            self.button(cv, 14, y + h - 52, 200, 42, "Help on my phone", "phone", None)
+
+    def page_settings(self, cv, x, y, w, h):
+        f = self.fonts()
+        cv.text(14, y + 6, "Look", self.c("muted"), f["s"])
+        keys = list(looks.ORDER) + [k for k in self.looks if k not in looks.ORDER]
+        tw = (w - 20 - 8 * 3) / 4
+        th = 64 if self.layout != "big" else 72
+        for i, key in enumerate(keys[:8]):
+            lk = self.looks[key]
+            r, col = divmod(i, 4)
+            tx, ty = 10 + col * (tw + 8), y + 24 + r * (th + 6)
+            if ty + th > y + h - 50:
+                break
+            cv.rrect(tx, ty, tw, th, 10, rgb(lk["wall_top"]))
+            cv.gradient(tx + 3, ty + 3, tw - 6, th - 26, rgb(lk["wall_top"]), rgb(lk["wall_bottom"]))
+            cv.rrect(tx + 8, ty + 8, tw - 34, th - 38, 5, mix(rgb(lk["wall_top"]), rgb(lk["panel"]),
+                                                               float(lk["panel_alpha"])))
+            cv.circle(tx + tw - 16, ty + 16, 6, rgb(lk["accent"]))
+            on = self.settings.get("look") == key
+            cv.rrect(tx, ty + th - 22, tw, 22, 6, self.c("accent") if on else self.c("track"))
+            cv.text_center(tx + tw / 2, ty + th - 21, lk["label"], self.c("accent_text") if on else self.c("text"), "small",
+                           maxw=tw - 6)
+            self.hits.append((tx, ty, tw, th, "look", key))
+        rows_y = y + 24 + th + 10 if len(keys) <= 4 else y + 24 + 2 * th + 16
+        cv.text(14, rows_y, "Screen off after", self.c("muted"), f["s"])
+        cur = self.settings.get("sleep_minutes")
+        cx0 = 26 + font(f["s"]).width("Screen off after")
+        cw = (w - cx0 - 10 - 3 * 6) / 4
+        for i, (label, v) in enumerate([("Never", 0), ("2 min", 2), ("5 min", 5), ("10 min", 10)]):
+            self.button(cv, cx0 + i * (cw + 6), rows_y - 6, cw, 30, label, "sleep", v, "selected" if cur == v else "normal",
+                        "small")
+        rows_y += 40
+        if rows_y + 30 < y + h - 50:
+            cv.text(14, rows_y, "Brightness", self.c("muted"), f["s"])
+            cur = float(self.settings.get("brightness") or 0.8)
+            for i, v in enumerate((0.3, 0.55, 0.8, 1.0)):
+                self.button(cv, cx0 + i * (cw + 6), rows_y - 6, cw, 30, "%d%%" % round(v * 100), "bright", v,
+                            "selected" if abs(cur - v) < 0.01 else "normal", "small")
+        by = y + h - 46
+        self.button(cv, 10, by, 150, 38, "Phone address", "phone", None, fontname="small")
+        self.button(cv, 168, by, 190, 38, "Snapmaker's screen", "snapmaker_ask", None, fontname="small")
+        cv.text(366, by + 4, "Deja Vu1", self.c("muted"), "small")
+        cv.text(366, by + 20, self.version or "", self.c("muted"), "small", maxw=w - 372)
+
+    # -- overlays ---------------------------------------------------------------------------------------------
+    def sheet(self, cv, pad=12):
+        cv.gradient(0, 0, self.w, self.h, mix(self.c("wall_top"), (0, 0, 0), 0.35), mix(self.c("wall_bottom"), (0, 0, 0), 0.35))
+        cv.rrect(pad, pad, self.w - 2 * pad, self.h - 2 * pad, self.look["radius"] + 2,
+                 mix(self.c("wall_top"), self.c("panel"), min(0.25, float(self.look["panel_alpha"]) * 1.5)),
+                 rim=self.c("rim"), border=self.c("border") or self.c("track"))
+        return pad + 12, pad + 10, self.w - 2 * pad - 24
+
+    def overlay_error(self, cv):
+        f = self.fonts()
+        code = self.overlay_arg
+        current = next((p for p in self.state.get("problems", []) if p["code"] == code), None)
+        info = errors.explain(code, (current or {}).get("message")) or {"headline": code, "steps": []}
+        x, y, w = self.sheet(cv)
+        colour = {3: self.c("bad"), 2: self.c("warn")}.get(info.get("level"), self.c("accent"))
+        chip = "%s · %s" % (info.get("level_name", ""), code)
+        cv.rrect(x, y, font("small").width(chip) + 16, 20, 10, colour)
+        cv.text(x + 8, y + 2, chip, (0, 0, 0) if luminance(colour) > 0.45 else (255, 255, 255), "small")
+        yy = cv.paragraph(x, y + 26, info.get("headline", ""), self.c("text"), w, f["t"], max_lines=2)
+        body_top = yy + 2
+        body_bottom = self.h - 70
+        cv.set_clip(0, body_top, self.w, body_bottom - body_top)
+        yy = body_top - self.scroll["error"]
+        if info.get("happened"):
+            yy = cv.paragraph(x, yy, info["happened"], self.c("text"), w, f["b"])
+        for i, step in enumerate(info.get("steps", [])):
+            cv.text(x, yy + 2, "%d." % (i + 1), self.c("accent"), f["b"])
+            yy = cv.paragraph(x + 22, yy + 2, step, self.c("text"), w - 22, f["b"])
+        if info.get("printer_said"):
+            yy = cv.paragraph(x, yy + 4, "The printer said: " + info["printer_said"], self.c("muted"), w, f["s"])
+        yy = cv.paragraph(x, yy + 4, info.get("effect_words", ""), self.c("muted"), w, f["s"])
+        overflow = yy + self.scroll["error"] - body_bottom
+        cv.set_clip()
+        if overflow > 0:
+            self.scroll["error"] = min(self.scroll["error"], overflow + 10)
+            cv.text_right(self.w - 26, body_bottom - 16, "drag for more ↓", self.c("muted"), "small")
+        by = self.h - 62
+        bw = (w - 16) / 3
+        if self.state.get("state") == "paused":
+            self.button(cv, x, by, bw, 40, "Resume", "resume", None, "accent")
+        else:
+            self.button(cv, x, by, bw, 40, "All problems", "nav", "help")
+        self.button(cv, x + bw + 8, by, bw, 40, "Help on phone", "phone", info.get("guide") or info.get("video"))
+        self.button(cv, x + 2 * (bw + 8), by, bw, 40, "Got it", "close")
+
+    def overlay_pause(self, cv):
+        f = self.fonts()
+        s = self.state
+        x, y, w = self.sheet(cv, 24)
+        cv.text(x, y, "Paused", self.c("warn"), f["t"])
+        reason = None
+        if s.get("problems"):
+            info = errors.explain(s["problems"][0]["code"]) or {}
+            reason = info.get("headline")
+        reason = reason or s.get("message") or "The print is waiting for you."
+        yy = cv.paragraph(x, y + font(f["t"]).line + 6, reason, self.c("text"), w, f["b"], max_lines=3)
+        left, done_at, layer = self._job_lines()
+        facts = ["%d%% done" % round(s.get("progress", 0) * 100)]
+        if layer:
+            facts.append(layer)
+        if left:
+            facts.append("%s to go" % duration_words(left))
+        yy = cv.paragraph(x, yy + 4, " · ".join(facts), self.c("muted"), w, f["s"])
+        stop = self.stop_words()
+        if stop:
+            cv.paragraph(x, yy + 2, stop.replace("Next stop", "After this, the next stop is"), self.c("muted"), w, f["s"],
+                         max_lines=2)
+        by = self.h - 24 - 54
+        bw = (w - 16) / 3
+        self.button(cv, x, by, bw, 42, "Resume", "resume", None, "accent")
+        self.button(cv, x + bw + 8, by, bw, 42, "Cancel print", "cancel_ask", None, "danger")
+        self.button(cv, x + 2 * (bw + 8), by, bw, 42, "Hide", "close")
+
+    def overlay_cancel(self, cv):
+        f = self.fonts()
+        x, y, w = self.sheet(cv, 40)
+        cv.text(x, y, "Cancel this print?", self.c("text"), f["t"])
+        cv.paragraph(x, y + 34, "It can't be resumed afterwards. %s" % os.path.basename(self.state.get("filename") or ""),
+                     self.c("muted"), w, f["b"], max_lines=3)
+        by = self.h - 40 - 54
+        self.button(cv, x, by, (w - 8) / 2, 44, "Keep printing", "close")
+        self.button(cv, x + (w - 8) / 2 + 8, by, (w - 8) / 2, 44, "Cancel print", "cancel_yes", None, "danger")
+
+    def file_notes(self, meta):
+        """What the file wants against what is loaded: notes only, never a reason to refuse."""
+        notes = []
+        heads = self.state.get("heads") or []
+        colours = _split(meta.get("filament_colors") or meta.get("filament_colour"))
+        types = _split(meta.get("filament_type"))
+        used = set()
+        names = _split(meta.get("filament_name"))
+        for i, want in enumerate(colours):
+            if i >= len(heads):
+                if want:
+                    notes.append(("warn", "The file has more colours than the printer has heads (%d)." % len(heads)))
+                break
+            hd = heads[i]
+            want_type = types[i] if i < len(types) else ""
+            if not want or (names and i < len(names) and not names[i]):
+                continue
+            used.add(i)
+            if hd.get("loaded") is False:
+                notes.append(("warn", "%s is empty; the file uses it for %s %s." % (hd["label"], colour_name(want),
+                                                                                    want_type)))
+            elif hd.get("color") and colour_name(hd["color"]) != colour_name(want):
+                notes.append(("info", "%s has %s, the file was sliced with %s. Fine if that's on purpose." %
+                              (hd["label"], colour_name(hd["color"]), colour_name(want))))
+            elif want_type and hd.get("material") and want_type.upper() != str(hd["material"]).upper():
+                notes.append(("info", "%s has %s loaded, the file says %s." % (hd["label"], hd["material"], want_type)))
+        return notes
+
+    def overlay_file(self, cv):
+        f = self.fonts()
+        name = self.overlay_arg
+        meta = self.file_meta.get(name)
+        x, y, w = self.sheet(cv)
+        cv.text(x, y, os.path.basename(name), self.c("text"), f["t"], maxw=w)
+        yy = y + font(f["t"]).line + 8
+        if meta is None:
+            cv.text(x, yy, "Reading the file's details", self.c("muted"), f["b"])
+        else:
+            facts = []
+            if meta.get("estimated_time"):
+                facts.append("About %s" % duration_words(float(meta["estimated_time"])))
+            if meta.get("filament_weight_total"):
+                facts.append("%.0f g of filament" % float(meta["filament_weight_total"]))
+            if meta.get("layer_height"):
+                facts.append("%.2f mm layers" % float(meta["layer_height"]))
+            cv.text(x, yy, " · ".join(facts) or "The slicer didn't note the time or weight.", self.c("muted"), f["b"],
+                    maxw=w)
+            yy += font(f["b"]).line + 8
+            colours = _split(meta.get("filament_colors") or meta.get("filament_colour"))
+            for i, col in enumerate(colours[:4]):
+                self.dot(cv, x + 10 + i * 30, yy + 10, 10, rgb(col))
+            if colours:
+                yy += 28
+            for level, text in self.file_notes(meta)[:4]:
+                cv.circle(x + 5, yy + 9, 4, self.c("warn") if level == "warn" else self.c("accent"))
+                yy = cv.paragraph(x + 16, yy, text, self.c("text"), w - 16, f["s"], max_lines=2)
+            if self.file_notes(meta):
+                cv.text(x, yy + 2, "These are notes only. Print whenever you're ready.", self.c("muted"), f["s"], maxw=w)
+        by = self.h - 62
+        busy = self.state.get("state") in ("printing", "paused")
+        self.button(cv, x, by, (w - 8) / 2, 42, "Back", "close")
+        if busy:
+            self.button(cv, x + (w - 8) / 2 + 8, by, (w - 8) / 2, 42, "Printer is busy", "noop", None, enabled=False)
+        else:
+            self.button(cv, x + (w - 8) / 2 + 8, by, (w - 8) / 2, 42, "Print", "print", name, "accent")
+
+    def overlay_phone(self, cv):
+        from . import qr
+        f = self.fonts()
+        x, y, w = self.sheet(cv)
+        target = self.overlay_arg or self.phone_url
+        title = "Help on your phone" if self.overlay_arg else "Deja Vu1 on your phone"
+        cv.text(x, y, title, self.c("text"), f["t"])
+        size = self.h - 2 * 12 - 80
+        if target:
+            matrix = qr.encode(target)
+            if matrix:
+                n = len(matrix)
+                quiet = 2
+                scale = max(1, size // (n + 2 * quiet))
+                side = scale * (n + 2 * quiet)
+                qx, qy = x, y + font(f["t"]).line + 6
+                cv.fill(qx, qy, side, side, (255, 255, 255))
+                for r, row in enumerate(matrix):
+                    for c_, on in enumerate(row):
+                        if on:
+                            cv.fill(qx + (c_ + quiet) * scale, qy + (r + quiet) * scale, scale, scale, (0, 0, 0))
+                tx = qx + side + 14
+            else:
+                tx = x
+            yy = cv.paragraph(tx, y + font(f["t"]).line + 8, "Point your phone's camera at the code, or type:",
+                              self.c("muted"), self.w - tx - 24, f["s"])
+            cv.paragraph(tx, yy + 4, target, self.c("text"), self.w - tx - 24, f["s"], max_lines=4)
+        else:
+            cv.paragraph(x, y + 40, "Deja Vu1's phone page isn't running on this printer right now. It comes with the "
+                         "install: run the installer again with the phone page switched on.", self.c("muted"), w, f["b"])
+        self.button(cv, self.w - 24 - 120, self.h - 62, 120, 42, "Close", "close")
+
+    def overlay_snapmaker(self, cv):
+        f = self.fonts()
+        x, y, w = self.sheet(cv, 30)
+        cv.text(x, y, "Switch to Snapmaker's screen?", self.c("text"), f["t"], maxw=w)
+        cv.paragraph(x, y + 36, "Snapmaker's own screen comes back right away, until the printer restarts. Deja Vu1 on "
+                     "your phone or computer can switch back to this screen at any time.", self.c("muted"), w, f["b"])
+        by = self.h - 30 - 54
+        self.button(cv, x, by, (w - 8) / 2, 44, "Stay here", "close")
+        self.button(cv, x + (w - 8) / 2 + 8, by, (w - 8) / 2, 44, "Switch", "snapmaker_yes", None, "accent")

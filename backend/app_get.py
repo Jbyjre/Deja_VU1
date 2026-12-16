@@ -38,6 +38,7 @@ import tester
 import tester_report
 import watch_only
 import websocket
+import on_printer
 import your_changes
 from app_part1 import (  # noqa: F401
     _APP_ROUTES, _DATA_ROUTES, _FARM_ROUTES, _Gone, LISTENING, MAX_CONNECTIONS, MAX_UPLOAD, PORT, _demo, _fleet_rows, _q, module_routes,
@@ -302,6 +303,8 @@ class GetRoutes:
             filename, data = tester_report.build_zip()
             return self._send_bytes(data, "application/zip", filename=filename)
 
+        if route == "/api/on-printer":
+            return self._send_json(on_printer.status())
         if route == "/api/your-changes":
             return self._send_json(your_changes.status(here=self._this_computer()))
         if route.startswith("/api/your-changes/"):

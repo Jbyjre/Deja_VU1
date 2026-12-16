@@ -271,10 +271,14 @@ def summary(filename, printer_state=None):
         warnings += tool_setup.check_saved(state)
 
     # -- the printer itself ---------------------------------------------------
+    # What the printer itself refuses: the only reasons no one can print past. Everything else Confirm Print finds is
+    # advice the person can print past with one tap (Print anyway): the firmware decides what is impossible, not us.
+    hard = []
     if state["state"] in ("printing", "paused"):
-        blocking.append(f"The printer is busy ({state['state']} {state.get('current_file') or ''})".strip())
+        hard.append(f"The printer is busy ({state['state']} {state.get('current_file') or ''})".strip())
     elif state["state"] == "error":
-        blocking.append(f"The printer is reporting an error: {state.get('state_message')}")
+        hard.append(f"The printer is reporting an error: {state.get('state_message')}")
+    blocking += hard
     if state.get("resume_saved"):
         # The U1 kept the print it was halted in and can restart it by itself, onto whatever is on the bed now.
         blocking.append("The printer still holds a halted print and can restart it by itself. Discard it on the Printer screen, "
@@ -370,6 +374,10 @@ def summary(filename, printer_state=None):
         "filename": filename,
         "verdict": verdict,
         "blocking": blocking,
+        # The printer's own refusals (busy, in an error): nothing starts past these. Any other blocking reason is
+        # advice: can_override says the person may start anyway, with one tap and no second form to fill.
+        "hard": hard,
+        "can_override": bool(blocking) and not hard,
         # What each refusal's fix is, as a place to go: the screen turns each one into a button.
         "fixes": fixes,
         "warnings": warnings,

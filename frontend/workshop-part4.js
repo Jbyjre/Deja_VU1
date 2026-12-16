@@ -796,7 +796,8 @@ async function startNext(button) {
     const r = await runCommand(button, '/api/queue/start-next', {}, { sending: 'Checking…', done: 'Queue checked', failed: 'Queue failed' });
     if (r.ok) {
       const body = r.result.body;
-      if (body.held && body.gate && body.gate.verdict === 'confirm') openConfirm(body.held.filename, button, body.gate);
+      // Held for advice the person may print past (Print anyway) or only needs to read: open Confirm Print on it.
+      if (body.held && body.gate && (body.gate.verdict === 'confirm' || body.gate.can_override)) openConfirm(body.held.filename, button, body.gate);
       else if (body.held) toast(`Held ${body.held.filename}: ${body.held.note}`, 'warn', 8000);
     }
     loadQueue();

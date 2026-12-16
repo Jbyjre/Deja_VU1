@@ -343,6 +343,26 @@ call), keeping its original `safe_to_print` / `reasons` fields. Since October
 mismatch and naming mixed layer heights; a printer that doesn't report its
 nozzles is never guessed at.
 
+Since December 2026 the verdict advises and the person decides. `print_gate.summary()` also returns `hard` (the
+printer's own refusals: a print already running or paused, the printer in error) and `can_override`.
+`start_print(..., confirmed=True, override=True)` passes every other blocking reason and the bed tick; `hard` always
+stops it. Confirm Print shows **Print anyway** for a blocked verdict. The queue's automatic starts never override; a
+person's Start next can. `attention.py` reads the pauses `print_preview.py` finds (each with its byte and time),
+works out the minutes to the next one from `print_eta`'s byte-to-time track (`GET /api/print/next-stop`) and sends
+one notification per stop ten minutes ahead, for real printers only.
+
+### On the printer's own screen (`onprinter/`, `backend/on_printer.py`)
+`onprinter/dvscreen/` is a separate standard-library program for the U1's 480 x 320 touchscreen: `canvas.py` (an
+RGB buffer, blending, baked Inter bitmap fonts, PNG output), `device.py` (`/dev/fb0` by mmap, touch from
+`/dev/input/event*`, the backlight), `moon.py` (Moonraker on 127.0.0.1:7125, `normalise()` into one plain state, the
+pause scan), `errors.py` (codes from `backend/reference/` in plain words), `ui.py` (pages, overlays, the four looks of
+`looks.py`; a new frame only when `view_key()` changes), `qr.py`, `settings.py` and `sim.py` (every page in every
+look to PNG, for the tests and docs). `onprinter/scripts/` swaps it in with bind mounts (`start.sh`, `stop.sh`),
+stands in for `/usr/bin/gui` (`gui-launcher.sh`: Snapmaker's screen on exit code 3, after three crashes in ten
+minutes, or when `/tmp/dejavu1-use-stock` exists) and installs (`install.sh try|keep|remove`).
+`onprinter/install-from-computer.py` copies the files over `ssh`. With `DEJAVU_ON_PRINTER=1` the server adds the
+printer itself once and answers `GET /api/on-printer` and `POST /api/on-printer/screen`. Guide: `docs/on-printer.md`.
+
 ### Mixed-nozzle planner (`backend/layer_planner.py`)
 A calculator behind `POST /api/tools/layer-plan`: each toolhead's nozzle and
 preferred layer height in; the shared layer grid (the coarsest height every

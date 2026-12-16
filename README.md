@@ -100,8 +100,12 @@ export to Deja Vu1 with the script in [`slicer-handoff/`](slicer-handoff/README.
 
 Confirm Print reads the file and the printer together: the build volume, heads and temperatures (with line numbers),
 the colour loaded in each head, nozzles, spool weight, maintenance, time, grams and cost. The server checks again when
-you press Start, from your phone too, and says why if it refuses. While a print runs, Deja Vu1 holds the controls that
-could harm it and shows the reason beside each one. If one part on a full plate fails, skip it and let the rest finish.
+you press Start, from your phone too. What it finds is advice: a colour that differs from the file, a missed maintenance
+date or a file meant for another nozzle shows with its reason, and **Print anyway** starts the print when you meant it.
+Only what the printer itself refuses, such as a print already running, stops a start, and Deja Vu1 says why. Before a
+filament change or a pause, the Printer page says roughly when it comes, and with notifications set up, your phone hears
+about it ten minutes ahead. While a print runs, Deja Vu1 holds the controls that could harm it and shows the reason
+beside each one. If one part on a full plate fails, skip it and let the rest finish.
 
 ### Watch a print
 
@@ -163,6 +167,14 @@ The folder carries a guide the AI reads first: it asks the AI to write only ther
 checks alone. A saved change to the look shows within a few seconds; a change to how something works asks for a reload. There is no copy of the project to keep up to date, updates never touch the
 folder, and nothing in it leaves your computer. A mistake shows as one message with a way to open the app without your
 changes. See [Your changes](docs/your-changes.md).
+
+### On the printer's own screen
+
+Deja Vu1 can also run on the U1 itself, on its touchscreen, with four looks to pick from (Glass, Big buttons,
+Workshop and Daylight), error codes explained in plain words with a QR code to the guide, the next filament change
+counted down, and printing from the screen. The printer can serve the phone page too, so a phone is all you need.
+It uses Snapmaker's Root Access, needs no custom firmware, and a restart brings Snapmaker's screen back. It has not
+yet run on a real U1. See [On the printer's own screen](docs/on-printer.md).
 
 **And the rest.** Ten languages: English, Spanish, German, French, Italian, Brazilian Portuguese, Simplified and Traditional Chinese, Japanese or Korean; Glass, Workbench or Control; light or dark; status
 colours that also work for people who tell red and green apart with difficulty. Rules send ntfy, Discord or Telegram
@@ -437,6 +449,7 @@ your first prints, as you would with any new tool. [Terms of use](docs/terms.md)
 | Reaching it away from home | [Remote access](docs/remote-access.md), [low-latency camera](docs/low-latency-camera.md), [AR preview](docs/ar-preview.md) |
 | The AI assistant: connecting, limits, what was tested | [AI assistant](docs/ai-assistant.md) |
 | Changing how Deja Vu1 looks and works with your own AI | [Your changes](docs/your-changes.md) |
+| Deja Vu1 on the U1's own touchscreen, and the phone page served by the printer | [On the printer's own screen](docs/on-printer.md) |
 | Keeping a copy of your data | [Backup and recovery](docs/backup-and-recovery.md) |
 | The hardware modules | [Hardware modules](docs/hardware-modules.md) |
 | How the code fits together | [Architecture](docs/architecture.md), [releasing](docs/releasing.md) |

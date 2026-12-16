@@ -319,6 +319,15 @@ The real Snapmaker Orca engine (v2.4.1 Linux AppImage, build 01.10.01.50, checks
   code as not in Snapmaker's table. That run did not record what the dirty-bed pause looked like on
   the Printer screen or whether its guide opened. [Error codes](error-codes.md)
 
+- **Deja Vu1 on the printer's own screen** (16 December 2026). Every page in all four looks is drawn into pictures at
+  480 x 320 and checked by eye; the launcher runs against a stand-in screen program (a clean exit, a hand-over to
+  Snapmaker's screen, three crashes); the computer installer's archive and commands, the printer mode's screen switch
+  and the next-stop forecast run in `tests/test_onprinter_screen.py`. Not run on a real U1: drawing on its `/dev/fb0`,
+  its touch, the supervisor starting the swapped program, Root Access on 2.1.2, a start after a restart, and processor
+  and memory use on the printer. [On the printer's own screen](on-printer.md)
+- **Print anyway and the next-stop heads-up.** Tested against the stand-in printer (`tests/test_print_anyway.py`,
+  `tests/test_onprinter_screen.py`). Not seen on a real U1: a notification ten minutes before a real filament change.
+
 ## Tested with stand-ins
 
 Each of these runs against a stand-in that answers the way the real program, service or device

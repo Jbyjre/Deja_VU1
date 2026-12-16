@@ -1,0 +1,170 @@
+"""
+Deja Vu1 Screen: run it on the printer, or draw it into pictures anywhere.
+
+    python3 -m dvscreen --config /home/lava/printer_data/config/dejavu1      # on the printer (the launcher does this)
+    python3 -m dvscreen --sim OUT_FOLDER                                      # pictures of every page and look
+
+Exit codes the launcher reads: 0 stopped, 3 switch to Snapmaker's screen until the printer restarts.
+"""
+
+import argparse
+import os
+import signal
+import socket
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+if __package__ in (None, ""):
+    sys.path.insert(0, os.path.dirname(HERE))
+    __package__ = "dvscreen"
+
+from dvscreen import canvas, device, moon, settings as settings_mod, ui  # noqa: E402
+
+VERSION_FILE = os.path.join(HERE, "VERSION")
+
+
+def version():
+    try:
+        with open(VERSION_FILE) as fh:
+            return fh.read().strip()
+    except OSError:
+        return "dev"
+
+
+def printer_address():
+    """This printer's address on the home network (no traffic is sent: a UDP socket only picks a route)."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("10.255.255.255", 1))
+        return s.getsockname()[0]
+    except OSError:
+        return ""
+    finally:
+        s.close()
+
+
+def phone_url(port):
+    probe = socket.socket()
+    probe.settimeout(0.3)
+    try:
+        probe.connect(("127.0.0.1", int(port)))
+    except OSError:
+        return ""
+    finally:
+        probe.close()
+    ip = printer_address()
+    return "http://%s:%s/" % (ip, port) if ip else ""
+
+
+STOCK_FLAG = os.environ.get("DEJAVU_FLAG", "/tmp/dejavu1-use-stock")
+
+
+def run(config_dir):
+    os.makedirs(config_dir, exist_ok=True)
+    st = settings_mod.Settings(os.path.join(config_dir, "screen.json"))
+    fb = device.Framebuffer(st.get("fb"))
+    cv = canvas.Canvas(fb.w, fb.h, fb.order)
+    try:
+        touch = device.Touch(st.get("touch"), fb.w, fb.h, bool(st.get("swap_xy")), bool(st.get("invert_x")),
+                             bool(st.get("invert_y")))
+    except OSError:
+        touch = None
+    light = device.Backlight()
+    light.power(True)
+    light.level(st.get("brightness"))
+    client = moon.Moonraker(st.get("moonraker"))
+    app = ui.App(client, st, fb.w, fb.h, phone_url(st.get("phone_port")), os.path.join(config_dir, "looks"),
+                 gcode_dir=st.get("gcode_dir"), backlight=light, version=version())
+    wake = {"now": False}
+
+    def changed(new):
+        if app.update(new):
+            wake["now"] = True
+    poller = moon.Poller(client, changed)
+    poller.start()
+    stop = {"code": None}
+
+    def bye(_sig, _frm):
+        stop["code"] = 0
+    signal.signal(signal.SIGTERM, bye)
+    signal.signal(signal.SIGINT, bye)
+    last_touch = time.time()
+    asleep = False
+    swallow = False
+    last_frame = 0.0
+    last_url_check = time.time()
+    drag_y = 0
+    while stop["code"] is None and app.exit_code is None:
+        events = []
+        if touch and touch.wait(0.2):
+            events = touch.events()
+        elif not touch:
+            time.sleep(0.2)
+        now = time.time()
+        if events:
+            last_touch = now
+            if asleep:
+                asleep, swallow = False, True
+                light.power(True)
+                poller.asleep = False
+                poller.kick.set()
+                app.dirty = True
+        for kind, x, y in events:
+            if swallow:
+                if kind == "up":
+                    swallow = False
+                continue
+            if kind == "down":
+                app.press(x, y)
+                drag_y = y
+            elif kind == "move" and (app.pressed is None or abs(y - app.pressed[3]) > 12):
+                app.drag(y - drag_y)
+                drag_y = y
+            elif kind == "up":
+                app.release(x, y)
+        if wake["now"]:
+            wake["now"] = False
+            last_touch = now
+            if asleep:
+                asleep = False
+                light.power(True)
+                poller.asleep = False
+        minutes = st.get("sleep_minutes") or 0
+        if not asleep and minutes and now - last_touch > minutes * 60 and app.overlay != "error":
+            asleep = True
+            light.power(False)
+            poller.asleep = True
+        if now - last_url_check > 30:
+            app.phone_url = phone_url(st.get("phone_port")) or app.phone_url
+            last_url_check = now
+        if os.path.exists(STOCK_FLAG):
+            app.exit_code = 3       # Deja Vu1 on a phone or computer asked for Snapmaker's screen
+            break
+        # A frame costs tens of milliseconds of Python on the printer, so draw only when something on it changed;
+        # the clock in the corner needs one frame a minute.
+        toast_over = app.toast and app.clock() > app.toast[1]
+        if not asleep and (app.dirty or toast_over or now - last_frame > 20.0):
+            app.render(cv)
+            fb.show(cv)
+            last_frame = now
+    poller.stop_flag.set()
+    fb.close()
+    return app.exit_code if app.exit_code is not None else (stop["code"] or 0)
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="dvscreen")
+    p.add_argument("--config", default="/home/lava/printer_data/config/dejavu1")
+    p.add_argument("--sim", metavar="OUT", help="draw every page and look into PNG files, then stop")
+    a = p.parse_args(argv)
+    if a.sim:
+        from dvscreen import sim
+        for path in sim.render_all(a.sim):
+            print(path)
+        return 0
+    return run(a.config)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

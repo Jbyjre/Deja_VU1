@@ -254,7 +254,7 @@ def _settle(printer_id, item_id, **fields):
         return dict(item)
 
 
-def start_next(printer_id=None, confirmed=False, automatic=False):
+def start_next(printer_id=None, confirmed=False, automatic=False, override=False):
     """
     Try to start the first waiting file. Returns what happened:
     {"started": item} or {"held": item, "gate": ...} or {"empty": True},
@@ -265,7 +265,11 @@ def start_next(printer_id=None, confirmed=False, automatic=False):
     which with a real printer take seconds to minutes - runs without it, so
     no other queue (or this one's list) waits on a network. Two devices
     pressing "start next" at once start one print, not two.
+
+    override=True is a person's Print anyway: it starts past Confirm Print's advice and a bed that may not be clear,
+    never past the printer's own refusals. An automatic start never overrides: no one is there to decide.
     """
+    anyway = bool(override and confirmed and not automatic)
     printer_id = printer_id or mock_moonraker.selected_printer_id()
     now = datetime.now()
     with _lock:
@@ -284,8 +288,8 @@ def start_next(printer_id=None, confirmed=False, automatic=False):
             _save(data)
             return {"empty": True, **get(printer_id)}
         bed = _bed(q)
-        if bed["state"] == "awaiting_clear":
-            # Never started over a part still on the bed: by hand or automatically.
+        if bed["state"] == "awaiting_clear" and not anyway:
+            # Never started over a part still on the bed unless a person says so (Print anyway).
             item.update(status="held", note=_awaiting_note(bed))
             _save(data)
             return {"held": dict(item), "bed_clear_needed": True, **get(printer_id)}
@@ -300,14 +304,15 @@ def start_next(printer_id=None, confirmed=False, automatic=False):
                 held = _settle(printer_id, item_id, status="held", note="The file is no longer in the library")
                 return {"held": held, **get(printer_id)}
             gate = print_gate.summary(filename)
-            if gate["verdict"] == "blocked" or (gate["verdict"] == "confirm" and not confirmed):
+            passed = anyway and gate.get("can_override")
+            if (gate["verdict"] == "blocked" and not passed) or (gate["verdict"] == "confirm" and not confirmed):
                 why = gate["blocking"] or gate["warnings"]
                 held = _settle(printer_id, item_id, status="held",
                                note=("Blocked: " if gate["verdict"] == "blocked" else
                                      "Waiting for you to confirm: ") + "; ".join(why)[:300])
                 return {"held": held, "gate": gate, **get(printer_id)}
             try:
-                printer_control.start_print(filename, confirmed=True)
+                printer_control.start_print(filename, confirmed=True, bed_clear=anyway, override=anyway)
             except (ValueError, mock_moonraker.PrinterCommandError, printer_control.PrintBlocked) as exc:
                 held = _settle(printer_id, item_id, status="held", note=f"The printer refused to start: {exc}")
                 return {"held": held, **get(printer_id)}
