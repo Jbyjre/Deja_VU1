@@ -7,7 +7,8 @@ press Start after you have cleared the plate.
 """
 
 from .canvas import font, luminance, mix, rgb
-from .ui_style import Style, nice_name
+from .ui_style import nice_name
+from .ui_tools import Tools
 
 # Your own changes to a look. "Look's" (None) keeps what the look says.
 ACCENTS = (None, "#0A84FF", "#30D158", "#FF9F0A", "#FF375F", "#BF5AF2", "#64D2FF")
@@ -67,7 +68,7 @@ def clean_tweaks(data):
     return out
 
 
-class Plus(Style):
+class Plus(Tools):
     # -- your own changes on top of a look -----------------------------------------------------------------------
     def tweaks(self):
         return clean_tweaks(self.settings.get("tweaks"))
@@ -401,6 +402,7 @@ class Plus(Style):
             self.settings.set("flash_light", bool(arg))
         elif action == "flash_now":
             self.flash_light()
+            self.say("Flashing the light", 2)
         elif action == "speaker_check":
             from . import sound
             self.sounds.speaker = sound.find_speaker()

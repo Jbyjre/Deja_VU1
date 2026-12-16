@@ -544,14 +544,14 @@ class More(Plus):
     def settings_screen(self, cv, y, w, h):
         f = self.fonts()
         label_w = 26 + max(font(f["s"]).width(t) for t in ("Screen off after", "Brightness", "At night",
-                                                            "While printing"))
+                                                            "While printing", "Home lines"))
         cw = (w - label_w - 10 - 3 * 6) / 4
         rows = [("Screen off after", "sleep", [("Never", 0), ("2 min", 2), ("5 min", 5), ("10 min", 10)],
                  self.settings.get("sleep_minutes")),
                 ("Brightness", "bright", [("30%", 0.3), ("55%", 0.55), ("80%", 0.8), ("100%", 1.0)],
                  float(self.settings.get("brightness") or 0.8))]
         by = y + h - 42
-        step = min(38, (by - 6 - (y + 4)) // 4)      # four rows always clear the buttons below, even in Big
+        step = min(38, (by - 6 - (y + 4)) // 5)      # five rows always clear the buttons below, even in Big
         bh = min(30, step - 6)
         yy = y + 4
         for label, action, choices, cur in rows:
@@ -575,6 +575,13 @@ class More(Plus):
                     "small")
         self.button(cv, label_w + 2 * (cw + 6), yy, 2 * cw + 6, bh, "Go dark", "glance", False,
                     "normal" if glance else "selected", "small")
+        yy += step
+        cv.text(14, yy + 6, "Home lines", self.c("muted"), f["s"])
+        fun = bool(self.settings.get("phrases"))
+        self.button(cv, label_w, yy, 2 * cw + 6, bh, "Fun lines", "phrases", True, "selected" if fun else "normal",
+                    "small")
+        self.button(cv, label_w + 2 * (cw + 6), yy, 2 * cw + 6, bh, "Facts only", "phrases", False,
+                    "normal" if fun else "selected", "small")
         self.button(cv, 10, by, 150, 36, "Phone address", "phone", None, fontname="small")
         self.button(cv, 168, by, 190, 36, "Snapmaker's screen", "snapmaker_ask", None, fontname="small")
         cv.text(366, by + 2, "Deja Vu1", self.c("muted"), "small")
@@ -942,6 +949,8 @@ class More(Plus):
                 self.settings.set("quiet_at_night", arg == "quiet")
             else:
                 self.settings.set("tap_sound", arg == "tap_on")
+        elif action == "phrases":
+            self.settings.set("phrases", bool(arg))
         elif action == "animations":
             if arg == "boot":
                 self.boot_started = self.anim_clock()
