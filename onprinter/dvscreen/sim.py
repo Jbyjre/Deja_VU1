@@ -95,3 +95,24 @@ def render_all(out, which_looks=None):
             cv.to_png(path)
             paths.append(path)
     return paths
+
+
+PREVIEW_SCENES = ("home-printing", "home-idle", "pause-card", "error", "files", "controls", "settings")
+
+
+def preview_png(look, scene="home-printing"):
+    """One frame of the real screen drawn with a look that is not saved anywhere yet (Deja Vu1's look maker)."""
+    checked = looks.clean(look)
+    pick = scene if scene in PREVIEW_SCENES else "home-printing"
+    _name, state, first, second = next(s for s in scenes() if s[0] == pick)
+    app = make(state, "glass")
+    app.looks["custom-preview"] = checked
+    app.settings.set("look", "custom-preview")
+    for step in (first, second):
+        if step:
+            app.act(*step)
+    if pick == "settings":
+        app.looks["custom-preview"] = checked    # opening Settings re-reads the looks folder, which this look is not in
+    cv = canvas.Canvas(480, 320)
+    app.render(cv)
+    return cv.png_bytes()

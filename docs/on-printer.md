@@ -13,6 +13,11 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
 - **Four looks**, picked on the printer in Settings: Glass (the app's look), Big buttons (for gloves and across the
   room), Workshop (dark, dense, every head on one screen) and Daylight (high contrast for a bright room). Each look
   changes layout, not only colours.
+- **Looks of your own.** In the app, Settings › Look › The printer's screen: start from any look, change its 13
+  colours, layout, see-through panels and corners, and watch a picture of the touchscreen change as you go. The picture
+  is drawn by the screen's own code, so it matches the printer. Keep up to 12 looks, download one as a small file to
+  share, open a file someone shared, and send a look to the printer. It appears on the touchscreen under Settings ›
+  Look without a restart. Contrast notes say when text may be hard to read; they never stop a save or a send.
 - **Error codes in plain words.** When the printer raises a code such as `0002-0523-0000-0026`, the screen opens a card
   with what happened, which head, what to do in steps, and a QR code that opens Snapmaker's guide on your phone. The
   codes and steps come from the same table the app uses ([Error codes](error-codes.md)). Help lists the last 20 codes.
@@ -37,7 +42,13 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
 
 ## Install
 
-From the Deja Vu1 folder on your computer, with the printer's address:
+**With one press:** in the app, Settings › Look › The printer's screen › Put Deja Vu1's screen on a U1. Type the
+printer's address (the first printer you added is filled in) and press **Try once**, **Keep it** or **Remove**. A window
+opens on this computer and runs the installer below; `ssh` asks for the root password in that window, so the password
+never passes through Deja Vu1. The buttons work only on the computer Deja Vu1 runs on. Where no window can be opened
+(no `ssh`, or a Linux computer without a terminal program), the card shows the command to copy instead.
+
+**By hand**, from the Deja Vu1 folder on your computer, with the printer's address:
 
 ```
 python3 onprinter/install-from-computer.py 192.168.1.60
@@ -81,6 +92,10 @@ Add `nophone` to any of them to leave the phone page out.
   and restart.
 
 ## Not yet checked on a real U1
+
+- Sending a look through Moonraker's file upload into `config/dejavu1/looks` (checked against a stand-in Moonraker).
+  If the printer's settings folder is read-only to Moonraker, the app says so in words; copy the file there by hand.
+- The one-press install window on Windows and macOS (it was tested on Linux and with the window launch faked).
 
 - That `/dev/fb0` draws once Snapmaker's screen program has stopped, and that touch is the right way round.
 - That the supervisor starts the swapped program again by itself, and that Root Access is still on firmware 2.1.2.

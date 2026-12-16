@@ -63,6 +63,7 @@ class App:
         self.settings = settings
         self.w, self.h = w, h
         self.phone_url = phone_url
+        self.custom_looks = custom_looks
         self.looks = looks.all_looks(custom_looks)
         self.clock = clock
         self.gcode_dir = gcode_dir
@@ -259,6 +260,9 @@ class App:
             self.page, self.overlay = arg, None
             if arg == "files":
                 self.load_files()
+            elif arg == "settings":
+                # A look sent from Deja Vu1 (a phone or the computer) shows the next time Settings opens, no restart
+                self.looks = looks.all_looks(self.custom_looks)
         elif action == "close":
             if self.overlay == "error" and self.overlay_arg:
                 self.dismissed.add(self.overlay_arg)

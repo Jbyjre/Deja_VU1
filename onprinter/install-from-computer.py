@@ -6,6 +6,8 @@ Puts Deja Vu1 on a Snapmaker U1 from a computer, in one step, over the network.
     python3 onprinter/install-from-computer.py 192.168.1.60 keep       also after every restart
     python3 onprinter/install-from-computer.py 192.168.1.60 remove     Snapmaker's screen back, files removed
     add  nophone                                                       to leave the phone page out
+    add  pause                                                         to wait for Enter before the window closes
+                                                                       (Deja Vu1's Install button opens it this way)
 
 Needs Root Access switched on on the printer (Settings > Maintenance > Root Access) and the ssh program, which comes
 with Windows 10 and later, macOS and Linux. ssh asks for the printer's root password once (Snapmaker's default is
@@ -14,6 +16,7 @@ shown on the Root Access screen). Nothing else is installed on the computer, and
 
 import io
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -25,6 +28,12 @@ PARTS = ("onprinter", "backend", "frontend")
 LEAVE_OUT = {"__pycache__", "data", ".git", "node_modules", os.path.join("frontend", "demo"),
              os.path.join("frontend", "media")}
 MODES = ("try", "keep", "remove")
+ADDRESS = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$|^\[?[0-9A-Fa-f:]{2,39}\]?$")
+
+
+def valid_address(address):
+    """A host name or an IP address, nothing a shell or ssh could read as an option."""
+    return bool(ADDRESS.match(address or "")) and not address.startswith("-")
 
 
 def _skip(rel):
@@ -72,7 +81,17 @@ def ssh_args(address):
 
 
 def main(argv):
-    args = [a for a in argv if a != "nophone"]
+    code = run(argv)
+    if "pause" in argv:
+        try:
+            input("\nPress Enter to close this window.")
+        except (EOFError, KeyboardInterrupt):
+            pass
+    return code
+
+
+def run(argv):
+    args = [a for a in argv if a not in ("nophone", "pause")]
     phone = "nophone" not in argv
     if not args or args[0] in ("-h", "--help"):
         print(__doc__.strip())
@@ -81,6 +100,9 @@ def main(argv):
     mode = args[1] if len(args) > 1 else "try"
     if mode not in MODES:
         print("The second word is try, keep or remove.")
+        return 2
+    if not valid_address(address):
+        print("%r isn't a printer address. Use the printer's IP address, such as 192.168.1.60." % address)
         return 2
     if not shutil.which("ssh"):
         print("This computer has no ssh program. On Windows, add it in Settings > System > Optional features "

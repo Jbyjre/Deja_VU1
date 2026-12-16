@@ -58,7 +58,18 @@ API endpoints
   POST /api/printers/login            read a printer's API key with its web-page login {"moonraker_url", "username", "password"}
   POST /api/camera/find               find and save the selected printer's camera feed
   GET  /api/on-printer                when Deja Vu1 runs on the U1 itself: which screen the touchscreen shows
+  GET  /api/on-printer/install        the Install button's facts: a printer address added here, whether ssh is there
+  POST /api/on-printer/install        {"address", "mode": "try"|"keep"|"remove", "phone"} this computer only: open a
+                                      window that puts the screen on the printer (ssh asks the root password there)
   POST /api/on-printer/screen         {"screen": "deja_vu1"|"snapmaker"} switch the touchscreen until the next restart
+  GET  /api/screen-looks              the printer screen's looks: built in, saved here, the colour names and scenes
+  GET  /api/screen-looks/printer      the look files the selected printer holds for Deja Vu1's screen
+  POST /api/screen-looks/preview      {"look", "scene"} the printer's screen drawn with a look, as a PNG data address, and
+                                      contrast advice
+  POST /api/screen-looks/save         {"look", "id"?} keep a look (on the printer: straight into the screen's looks folder)
+  POST /api/screen-looks/delete       {"id"} delete a kept look
+  POST /api/screen-looks/send         {"id"} put a kept look in the selected printer's looks folder (Moonraker upload)
+  POST /api/screen-looks/printer-delete {"name"} delete a look file from the printer
   GET  /api/app/watch-only            is watch-only mode on (no command reaches a real printer)?
   POST /api/app/watch-only            {"on": true|false}
   GET  /api/remote                    Tailscale on this computer: connected? shared address?

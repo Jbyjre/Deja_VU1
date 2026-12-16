@@ -289,6 +289,11 @@ class Canvas:
     # -- output -----------------------------------------------------------------------------------------------
     def to_png(self, path):
         """Write the frame as a PNG (simulator, tests and screenshots). Standard library only."""
+        with open(path, "wb") as fh:
+            fh.write(self.png_bytes())
+
+    def png_bytes(self):
+        """The frame as PNG bytes."""
         raw = bytearray()
         for yy in range(self.h):
             raw.append(0)
@@ -306,5 +311,4 @@ class Canvas:
 
         png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", self.w, self.h, 8, 2, 0, 0, 0))
         png += chunk(b"IDAT", zlib.compress(bytes(raw), 6)) + chunk(b"IEND", b"")
-        with open(path, "wb") as fh:
-            fh.write(png)
+        return png
