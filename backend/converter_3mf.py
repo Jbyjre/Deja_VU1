@@ -116,7 +116,7 @@ ERRORS = {
     "damaged":      ("CV-105", "Reading the file",
                      "Download the project again - part of the archive can't be read safely"),
     "snapmaker":    ("CV-201", "Recognising the project",
-                     "Nothing to do - open it straight in Snapmaker Orca"),
+                     "Nothing to do: open it in the Slicer or in Snapmaker Orca as it is"),
     "unsupported":  ("CV-202", "Recognising the project",
                      "Open the model in Snapmaker Orca and choose the Snapmaker U1 printer there"),
     "model_only":   ("CV-203", "Recognising the project",
@@ -297,8 +297,8 @@ def convert(data, plan=None, loaded=None):
         raise ConversionError("The project's settings must be an object, not a list or a single value", "bad_settings")
     source = detect_source(application, config)
     if source == "snapmaker":
-        raise ConversionError("This project is already set up for a Snapmaker printer - nothing to convert",
-                              "snapmaker")
+        raise ConversionError("This project is already set up for a Snapmaker printer, so there is nothing to convert. "
+                              "Open it in the Slicer as it is.", "snapmaker")
     if source == "unknown":
         raise ConversionError(
             "Projects from Bambu Studio, OrcaSlicer and its forks (Elegoo, Creality, Anycubic, QIDI) and "

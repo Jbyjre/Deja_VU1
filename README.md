@@ -174,7 +174,7 @@ notifications, set a WLED strip or Home Assistant (28 sensors), or pause a print
 
 The [online demo](https://deja-vu1.jmath1110.workers.dev/?demo) runs in your browser. It plays a recording of three demo U1s, and halfway through, a
 filament jam shows up in Needs you. Click anything: nothing there reaches a printer. The
-[product page](https://deja-vu1.jmath1110.workers.dev) has the 75-second film.
+[product page](https://deja-vu1.jmath1110.workers.dev) shows what each screen does.
 
 ## Install
 
@@ -342,7 +342,7 @@ does not name.
   the Printer page controls and the AI assistant. The assistant has also run through a paid API key.
   Not yet run there: a link that drops mid-move, two browser tabs at once, a real notification send,
   Backup restore and an update install.
-- **Automated:** 3642 tests passed on Python 3.13 (15 December 2026: one run split into three parts at the same time, the slowest part 1,929 seconds, 8 skipped. Four tests failed in that run: two still named the old list of Settings groups and an old message, and were updated; two browser checks (an idle Printer screen's freezes and a temperature press on a phone) failed while the three parts loaded the computer and passed when run again on their own. Every run, each failure and what was done about it: [What has been tested](docs/testing.md).) GitHub Actions
+- **Automated:** 3648 tests passed on Python 3.13 (15 December 2026: one run split into three parts at the same time, the slowest part 1,929 seconds, 8 skipped. Four tests failed in that run: two still named the old list of Settings groups and an old message, and were updated; two browser checks (an idle Printer screen's freezes and a temperature press on a phone) failed while the three parts loaded the computer and passed when run again on their own. Every run, each failure and what was done about it: [What has been tested](docs/testing.md).) GitHub Actions
   runs them on Python 3.8, 3.10, 3.12 and 3.13, and again before every release.
 - **Projects from other slicers:** the list, Open and the conversion of a sample project from each source run in the
   suite and in a browser against stand-in slicer folders. Not yet run: a real install of each slicer, the Windows and
@@ -417,7 +417,7 @@ your first prints, as you would with any new tool. [Terms of use](docs/terms.md)
 - Deja Vu1 is written with the help of an AI coding assistant,
   [Claude Code](https://claude.com/claude-code), and every change is in the public history.
 
-![By the numbers: 3642 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
+![By the numbers: 3648 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
 
 ## Documentation
 

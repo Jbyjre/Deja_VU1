@@ -597,10 +597,33 @@ async function getJSON(url) {
   }
   const response = await fetchRead(url);
   const body = await response.json().catch(() => ({}));
+  if (response.status === 404 && forgetGonePrinter(body, url)) return getJSON(withoutPrinter(url));
   if (response.status === 401 && body.pairing_required) showPairGate();
   if (response.status === 403 && body.this_computer_only) showOnlyHere();
   if (path === '/api/modules') noteModules(body);
   return body;
+}
+
+/* A printer that was removed, or added again under a new id, can stay remembered in this browser. Every read then
+ * answers "Unknown printer" and every screen stays empty, the printer list included, so nothing would ever correct
+ * it. The first such answer forgets the choice, the read is asked again for the default printer and the screens
+ * reload once. A read that names another printer on purpose (the farm desk asks each one) is left alone. */
+let goneReload = 0;
+function forgetGonePrinter(body, url) {
+  if (!currentPrinter || !body || body.error !== `Unknown printer: ${currentPrinter}`) return false;
+  if (!url.includes(`printer=${encodeURIComponent(currentPrinter)}`)) return false;
+  currentPrinter = '';
+  store.set(PRINTER_KEY, '');
+  window.dispatchEvent(new CustomEvent('dv-printer', { detail: { printer: '' } }));
+  clearTimeout(goneReload);
+  goneReload = setTimeout(() => {
+    if (typeof reconnect === 'function') reconnect();
+    if (typeof refreshAll === 'function') refreshAll();
+  }, 300);
+  return true;
+}
+function withoutPrinter(url) {
+  return url.replace(/([?&])printer=[^&]*(&|$)/, (m, lead, tail) => (tail ? lead : '')).replace(/[?&]$/, '');
 }
 
 /* The device lock (backend/pairing.py): an unpaired device is asked for a

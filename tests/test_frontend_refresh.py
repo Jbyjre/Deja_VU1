@@ -4,8 +4,11 @@ published outer size, and the new scripts load where the page expects them.
 Behaviour in a browser (frame times, screenshots) is recorded in CHANGELOG.md.
 """
 
+import json
 import os
 import re
+import shutil
+import subprocess
 import unittest
 from collections import deque
 import sys
@@ -214,3 +217,37 @@ class TestDialogCloseHandlers(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestFromTheDecemberTesterReport(unittest.TestCase):
+    """Three faults a tester's report of 15 December 2026 led to, each checked as source."""
+
+    def test_a_removed_printer_is_forgotten_by_the_first_read_that_names_it(self):
+        # The browser kept asking for printer-f0f37e after it was gone: every read answered 404, the printer list
+        # included, so the fallback in renderFleet never ran. getJSON now forgets the choice and asks again.
+        demo = read("app-demo.js")
+        self.assertIn("forgetGonePrinter(body, url)) return getJSON(withoutPrinter(url))", demo.replace("\n", " "))
+        self.assertIn("`Unknown printer: ${currentPrinter}`", demo)
+        start = demo.index("function withoutPrinter(url)")
+        body = demo[start:demo.index("\n}\n", start) + 2]
+        if not shutil.which("node"):
+            self.skipTest("Node is not installed")
+        script = body + """
+        const cases = ['/api/fleet?printer=x', '/api/a?demo=1&printer=x', '/api/a?printer=x&since=3', '/api/a?q=1&printer=x'];
+        console.log(JSON.stringify(cases.map(withoutPrinter)));"""
+        out = subprocess.run(["node", "-e", script], capture_output=True, text=True, timeout=30)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(json.loads(out.stdout), ["/api/fleet", "/api/a?demo=1", "/api/a?since=3", "/api/a?q=1"])
+
+    def test_a_lost_server_is_not_recorded_as_a_script_error(self):
+        # "Deja Vu1 did not answer" came from pressing Install update: the server restarts, and that is not a crash.
+        tester = read("tester.js")
+        handler = tester[tester.index("addEventListener('unhandledrejection'"):]
+        self.assertLess(handler.index("r.quiet === true) return"), handler.index("pushError('promise'"))
+        start = read("app-start.js")
+        self.assertLess(start.index("err.quiet === true) return"), start.index("console.error('Dashboard failed to load:'"))
+
+    def test_a_project_that_is_already_a_snapmaker_one_is_not_shown_as_a_failure(self):
+        page = read("workshop-part4.js")
+        self.assertIn("code === 'CV-201'", page)
+        self.assertIn("Already set up for the U1", page)
