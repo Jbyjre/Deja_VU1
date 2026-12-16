@@ -211,6 +211,24 @@ class Canvas:
             if r > 2 and len(insets) > 1:
                 self.hline(x + insets[1][0] + 1, x + w - insets[1][0] - 1, y + 1, mix(rim, self.get(x + w // 2, y + 2), 0.6))
 
+    def blend_mask(self, m, x, y, c):
+        """Paint colour c through a vec.Mask whose top-left sits at (x, y): solid runs copied, edges blended."""
+        full, edges = m.runs()
+        x, y = int(x), int(y)
+        for yy, a, b in full:
+            self.hline(x + a, x + b, y + yy, c)
+        cx0, cy0, cx1, cy1 = self.clip
+        for ex, ey, v in edges:
+            px, py = x + ex, y + ey
+            if cx0 <= px < cx1 and cy0 <= py < cy1:
+                self.hline(px, px + 1, py, mix(self.get(px, py), c, v))
+
+    def disc(self, cx, cy, r, c):
+        """A filled circle with a soft edge."""
+        from .vec import disc
+        m = disc(r)
+        self.blend_mask(m, int(round(cx - m.w / 2.0)), int(round(cy - m.h / 2.0)), c)
+
     def circle(self, cx, cy, r, c):
         cx, cy, r = int(cx), int(cy), int(r)
         for dy in range(-r, r + 1):
@@ -285,12 +303,13 @@ class Canvas:
     def text_right(self, rx, y, s, fg, fontname="body", bg=None):
         return self.text(int(rx - font(fontname).width(s)), y, s, fg, fontname, bg)
 
-    def paragraph(self, x, y, s, fg, width, fontname="body", gap=2, max_lines=None):
-        """Wrapped text; returns the y below the last line. Lines that would cross the clip's bottom become "…"."""
+    def paragraph(self, x, y, s, fg, width, fontname="body", gap=2, max_lines=None, cut=True):
+        """Wrapped text; returns the y below the last line. Lines that would cross the clip's bottom become "…",
+        unless cut is False: a scrolling area wants every line counted so it knows how far there is to scroll."""
         f = font(fontname)
         lines = f.wrap(s, width)
         room = max(0, int((self.clip[3] - y + gap) // (f.line + gap)))   # never a half-drawn line at a clip edge
-        if room < len(lines) and (max_lines is None or room < max_lines):
+        if cut and room < len(lines) and (max_lines is None or room < max_lines):
             max_lines = room
             if not room:
                 return y

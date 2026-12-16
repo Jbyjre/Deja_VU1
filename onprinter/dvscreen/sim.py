@@ -72,9 +72,11 @@ def _picture(colours):
 def make(state=None, look="glass"):
     st = settings.Settings(None)
     st.set("look", look)
+    st.set("welcomed", True)          # the welcome has scenes of its own
     app = ui.App(FakeClient(), st, phone_url="http://192.168.1.50:8000/", clock=lambda: 1797350000.0,
                  run_async=False, version="0.21.0 (simulator)")
     app.anim_clock = lambda: 1.3          # every picture shows the same moment of each animation
+    app.transitions = False               # and no picture catches a page halfway through its slide
     app.update(dict(state or DEMO))
     pics = [["#1F6FEB", "#F2F2F2", "#E5382C", "#FFD400"], ["#2E8B57"], ["#B0B0B0"], ["#8B5A2B", "#F2F2F2"], ["#222222"]]
     for f, cols in zip(FILES, pics):
@@ -114,6 +116,13 @@ def scenes():
         ("waiting", {"connected": False}, None, None),
         ("start-up", {"connected": False}, ("boot_sim", None), None),
         ("clock-face", DEMO, ("glance_sim", None), None),
+        ("welcome", idle, ("welcome_sim", None), None),
+        ("customise", idle, ("nav", "settings"), ("customise", None)),
+        ("your-ai", idle, ("your_ai", None), None),
+        ("sound-setup", idle, ("nav", "settings"), ("sound_setup", None)),
+        ("up-next", dict(idle, state="complete"), ("queue_sim", None), None),
+        ("queue", DEMO, ("queue_sim", None), ("queue_open", None)),
+        ("note", DEMO, ("note_sim", None), ("nav", "controls")),
     ]
 
 
@@ -122,7 +131,14 @@ def _step(app, step):
         app.new_file = ("Phone stand PETG.gcode", "Snapmaker Orca 2.2.1")
     elif step[0] == "mix_sim":
         app.act("mix")
-        app.mix_picks().update({"layout": "halo", "colours": "aurora", "wall": "blueprint", "extras": "enhanced"})
+        app.mix_picks().update({"layout": "halo", "colours": "neon", "wall": "carbon", "extras": "enhanced"})
+    elif step[0] == "welcome_sim":
+        app.overlay = "welcome"
+    elif step[0] == "queue_sim":
+        app.settings.set("queue", ["Phone stand PETG.gcode", "Cable clips.gcode", "Desk hook.gcode"])
+        app.overlay = "up_next"
+    elif step[0] == "note_sim":
+        app.settings.set("note", {"text": "The plate needs a clean", "when": app.clock()})
     elif step[0] == "glance_sim":
         app.glance = True
     elif step[0] == "boot_sim":

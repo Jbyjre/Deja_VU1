@@ -1,0 +1,321 @@
+"""
+How the screen's surfaces are drawn: glass or solid panels that know what sits behind them, the navigation bar,
+the tiles on the Controls page and the short slide between pages. Kept apart from ui.py, which holds the pages.
+
+Design notes, in one place:
+- Spacing comes from one scale (4, 8, 12, 16 pixels). Pages keep a 12 pixel margin and 8 pixels between parts.
+- Shapes inside a panel share its curve: inner radius = outer radius minus the gap between them.
+- The bar at the bottom shows a pill behind the icon of the page you are on, with the word under it, so the word
+  is never covered. The pill glides to the new tab when you change page, and the page slides in from that side.
+- Glass is for the parts you touch and the cards that float (bars, tiles, cards); words and lists sit on them.
+"""
+
+import os
+import re
+
+from . import glass, icons, looks, walls
+from .canvas import font, luminance, mix
+
+GAP = 8
+MARGIN = 12
+SLIDE_SECONDS = 0.22
+SLIDE_PIXELS = 34
+TAB_KEYS = ("home", "files", "controls", "help", "settings")
+_EXT = re.compile(r"\.(gcode|gco|g|bgcode|3mf|gcode\.3mf)$", re.I)
+
+
+def nice_name(path):
+    """A file's name as people say it: no folder and no .gcode or .3mf on the end."""
+    base = os.path.basename(str(path or ""))
+    return _EXT.sub("", base) or base
+
+
+def ease_out(t):
+    t = max(0.0, min(1.0, t))
+    return 1.0 - (1.0 - t) ** 3
+
+
+class Style:
+    # -- material ----------------------------------------------------------------------------------------------------
+    def material(self):
+        if self.settings.get("clear_panels"):
+            return "flat"
+        tw = getattr(self, "tweaks", lambda: {})()
+        if tw.get("panels") in looks.MATERIALS:
+            return tw["panels"]
+        m = self.look.get("material")
+        if m in looks.MATERIALS:
+            return m
+        return "glass" if float(self.look.get("panel_alpha", 1)) < 0.6 else "solid"
+
+    def is_light(self):
+        return luminance(self.c("text")) < 0.5
+
+    def on_wall(self, cv, x, y, w, h):
+        """True when nothing but the wall is drawn where this panel goes (so glass can show the wall through)."""
+        key, buf = walls.current(cv, self.look)
+        x, y, w, h = int(x), int(y), int(w), int(h)
+        for px, py in ((x + w // 2, y + h // 2), (x + 3, y + 3), (x + w - 4, y + 3), (x + 3, y + h - 4),
+                       (x + w - 4, y + h - 4)):
+            if not (0 <= px < cv.w and 0 <= py < cv.h):
+                return False
+            o = (py * cv.w + px) * 4
+            if cv.buf[o:o + 3] != buf[o:o + 3]:
+                return False
+        return True
+
+    def frost_for(self, cv, key, buf, tint, strength):
+        if self.material() == "solid" or strength >= 0.97:
+            fkey = ("solid", cv.w, cv.h, cv.order, tint)
+            got = glass._FROST.get(fkey)
+            if got is None:
+                got = glass._FROST[fkey] = cv.px(tint) * (cv.w * cv.h)
+            return got
+        return glass.frost(key, buf, cv.w, cv.h, cv.order, tint, strength)
+
+    def surface(self, cv, x, y, w, h, r=None, tint=None, strength=None, rim=True):
+        """Draw a raised surface. Returns True when it was drawn as glass or a card with a shadow, False when it
+        fell back to a plain fill (it sits on another panel, or the look is flat)."""
+        lk = self.look
+        r = lk["radius"] if r is None else r
+        mat = self.material()
+        if mat == "flat" or w < 8 or h < 8 or not self.on_wall(cv, x, y, w, h):
+            return False
+        key, buf = walls.current(cv, lk)
+        colour = tint or self.c("panel")
+        if strength is None:
+            strength = 1.0 if mat == "solid" else max(0.10, float(lk["panel_alpha"]))
+        fr = self.frost_for(cv, key, buf, colour, strength)
+        rim_c = self.c("rim") or self.c("border") if rim else None
+        if mat == "solid" and not rim_c:
+            rim_c = mix(colour, (255, 255, 255), 0.25)
+        glass.tile(cv, key, buf, fr, x, y, w, h, r, self.is_light(), rim=rim_c,
+                   shadow=1.0, lens=6.0 if mat == "glass" else 0.0)
+        return True
+
+    def dot(self, cv, x, y, r, col):
+        """A colour dot that stays visible on any panel: a thin ring when the colour is close to the panel's."""
+        panel = mix(self.c("wall_top"), self.c("panel"), float(self.look["panel_alpha"]))
+        if abs(luminance(col) - luminance(panel)) < 0.15:
+            cv.disc(x, y, r, self.c("muted"))
+            cv.disc(x, y, r - 1.5, col)
+        else:
+            cv.disc(x, y, r, col)
+
+    # -- page slide --------------------------------------------------------------------------------------------------
+    def begin_slide(self, old, new):
+        if not getattr(self, "transitions", True) or self.motion() != "on" or old == new:
+            return
+        a = TAB_KEYS.index(old) if old in TAB_KEYS else 0
+        b = TAB_KEYS.index(new) if new in TAB_KEYS else 0
+        self.slide = (self.anim_clock(), 1 if b > a else -1, a)
+
+    def sliding(self):
+        sl = getattr(self, "slide", None)
+        if not sl:
+            return None
+        t = (self.anim_clock() - sl[0]) / SLIDE_SECONDS
+        if t >= 1.0 or t < 0:
+            self.slide = None
+            return None
+        return ease_out(t), sl[1], sl[2]
+
+    def apply_slide(self, cv, y0, y1):
+        """Move the freshly drawn page sideways by what is left of the slide, showing the wall in the gap."""
+        s = self.sliding()
+        if not s:
+            return
+        e, direction, _old = s
+        off = int(round(SLIDE_PIXELS * (1.0 - e))) * direction
+        if not off:
+            return
+        _key, wall = walls.current(cv, self.look)
+        W = cv.w * 4
+        k = abs(off) * 4
+        for yy in range(max(0, int(y0)), min(cv.h, int(y1))):
+            o = yy * W
+            row = cv.buf[o:o + W]
+            if off > 0:
+                cv.buf[o:o + W] = row[k:] + wall[o + W - k:o + W]
+            else:
+                cv.buf[o:o + W] = wall[o:o + k] + row[:W - k]
+
+    # -- bottom bar --------------------------------------------------------------------------------------------------
+    def nav_bar(self, cv, h):
+        from .ui import TABS
+        y = self.h - h
+        lk = self.look
+        bx, bw = 6, self.w - 12
+        br = min(lk["radius"] + 6, (h - 6) // 2)
+        if not self.surface(cv, bx, y + 3, bw, h - 6, br):
+            cv.rrect(bx, y + 3, bw, h - 6, br, self.c("panel"), alpha=min(1.0, float(lk["panel_alpha"]) + 0.06),
+                     rim=self.c("rim"), border=self.c("border"))
+        tw = bw / len(TABS)
+        show_icons = self.icon_mode() != "off"
+        lf = "body" if self.layout == "big" or lk.get("text_size") == "large" else "small"
+        lh = font(lf).line
+        side = show_icons and h < 44           # a short bar puts the icon beside the word, inside the pill
+        isz = 0 if not show_icons else (16 if side else max(14, min(22, h - lh - 16)))
+        pill_h = (h - 14) if (side or not show_icons) else isz + 6
+        on_key = self.page if not self.overlay else None
+        on_i = next((i for i, (k, _l) in enumerate(TABS) if k == on_key), None)
+        sl = self.sliding()
+        for i, (key, label) in enumerate(TABS):
+            x = bx + i * tw
+            on = i == on_i
+            if side or not show_icons:
+                pw = min(tw - 8, (isz + 6 if side else 0) + font(lf).width(label) + 16)
+            else:
+                pw = min(tw - 10, max(isz + 28, 52))
+            top = y + (h - (pill_h if (side or not show_icons) else pill_h + lh)) / 2
+            if on:
+                px = x + (tw - pw) / 2
+                if sl:
+                    e, _d, old = sl
+                    px = (bx + old * tw + (tw - pw) / 2) + (px - (bx + old * tw + (tw - pw) / 2)) * e
+                cv.rrect(px, top, pw, pill_h, pill_h // 2, self.c("accent"))
+            fg = self.c("accent_text") if on else self.c("text")
+            word = (self.c("text") if on else self.c("muted")) if (show_icons and not side) else fg
+            if side:
+                lw = min(font(lf).width(label), pw - isz - 14)
+                left = x + (tw - (isz + 6 + lw)) / 2
+                icons.draw(cv, key, left + isz / 2, top + pill_h / 2, isz, fg, self.phase(4.0) if on else 0.0)
+                cv.text(left + isz + 6, top + (pill_h - lh) / 2, label, fg, lf, maxw=lw + 1)
+            elif show_icons:
+                icons.draw(cv, key, x + tw / 2, top + pill_h / 2, isz, fg, self.phase(4.0) if on else 0.0)
+                cv.text_center(x + tw / 2, top + pill_h + 1, label, word, lf, maxw=tw - 6)
+            else:
+                cv.text_center(x + tw / 2, top + (pill_h - lh) / 2, label, fg, lf, maxw=tw - 8)
+            if key == "help" and self.state.get("problems"):
+                cv.disc(x + tw / 2 + max(isz, 16) / 2 + 4, top + 3, 4.5, self.c("bad"))
+            self.hits.append((int(x), y, int(tw), h, "nav", key))
+
+    # -- tiles: an icon over a word, for the Controls page -------------------------------------------------------------
+    def tile(self, cv, x, y, w, h, label, icon, action, arg=None, kind="normal", sub=None):
+        lk = self.look
+        r = min(lk["radius"] + 2, h // 2)
+        pressed = self.pressed and self.pressed[:2] == (action, arg)
+        if kind == "accent":
+            fill, fg = self.c("accent"), self.c("accent_text")
+        elif kind == "danger":
+            fill = self.c("bad")
+            fg = (24, 10, 10) if luminance(fill) > 0.55 else (255, 255, 255)
+        elif kind == "selected":
+            fill = mix(self.c("accent"), self.c("wall_bottom"), 0.35)
+            fg = (20, 22, 30) if luminance(fill) > 0.5 else (255, 255, 255)
+        else:
+            fill, fg = None, self.c("text")
+        if pressed:
+            base = fill or self.c("panel")
+            fill = mix(base, self.c("text"), 0.22)
+        drawn = self.surface(cv, x, y, w, h, r, tint=fill, strength=0.9 if fill is not None else None,
+                             rim=fill is None)
+        if not drawn:
+            cv.rrect(x, y, w, h, r, fill or self.c("panel"),
+                     alpha=1.0 if fill is not None else min(1.0, float(lk["panel_alpha"]) + 0.08),
+                     rim=self.c("rim") if fill is None else None, border=self.c("border") if fill is None else None)
+        lf = self.fonts()["b"]
+        if font(lf).width(label) > w - 12:
+            lf = "body" if lf not in ("small", "body") else "small"
+        lh = font(lf).line
+        show_icon = icon and self.icon_mode() != "off" and h >= lh + 30
+        isz = int(min(30, max(18, h * 0.34))) if show_icon else 0
+        sub_h = (font("small").line + 1) if sub else 0
+        block = isz + (6 if isz else 0) + lh + sub_h
+        top = y + (h - block) / 2
+        if show_icon:
+            moving = icon in ("heat", "fan", "light") and kind != "normal"
+            icons.draw(cv, icon, x + w / 2, top + isz / 2, isz, fg if fill is not None else self.c("accent"),
+                       self.phase(1.4) if moving else 0.0)
+        cv.text_center(x + w / 2, top + isz + (6 if isz else 0), label, fg, lf, maxw=w - 10)
+        if sub:
+            cv.text_center(x + w / 2, top + isz + (6 if isz else 0) + lh + 1, sub,
+                           fg if fill is not None else self.c("muted"), "small", maxw=w - 10)
+        self.hits.append((int(x), int(y), int(w), int(h), action, arg))
+
+    def tile_grid(self, cv, x, y, w, h, items, cols, max_h=96, min_h=44):
+        """Lay tiles out in rows that use the height there is. items: (label, icon, action, arg, kind, sub)."""
+        rows = max(1, -(-len(items) // cols))
+        th = int(max(min_h, min(max_h, (h - GAP * (rows - 1)) / rows)))
+        tw = (w - GAP * (cols - 1)) / cols
+        used = rows * th + (rows - 1) * GAP
+        top = y + max(0, (h - used) // 2) if used < h else y
+        for i, item in enumerate(items):
+            r, c = divmod(i, cols)
+            ty = top + r * (th + GAP)
+            if ty + th > y + h + 1:
+                break
+            # the last row's tiles share its width when it is not full
+            in_row = min(cols, len(items) - r * cols)
+            cw = (w - GAP * (in_row - 1)) / in_row if r == rows - 1 else tw
+            self.tile(cv, x + c * (cw + GAP), ty, cw, th, *item)
+
+    def segmented(self, cv, x, y, w, h, title, options, action, current):
+        """A row of choices on one surface, the chosen one filled (speed 80, 100, 120)."""
+        lk = self.look
+        r = min(lk["radius"] + 2, h // 2)
+        if not self.surface(cv, x, y, w, h, r):
+            cv.rrect(x, y, w, h, r, self.c("panel"), alpha=min(1.0, float(lk["panel_alpha"]) + 0.08),
+                     rim=self.c("rim"), border=self.c("border"))
+        f = self.fonts()["b"]
+        tw = font(f).width(title) + 2 * MARGIN
+        cv.text(x + MARGIN, y + (h - font(f).line) / 2, title, self.c("muted"), f)
+        pad = 5
+        inner_r = max(0, r - pad)
+        sw = (w - tw - pad * (len(options) + 1)) / len(options)
+        for i, (label, value) in enumerate(options):
+            sx = x + tw + pad + i * (sw + pad)
+            on = value == current
+            pressed = self.pressed and self.pressed[:2] == (action, value)
+            if on or pressed:
+                fill = self.c("accent") if on else mix(self.c("panel"), self.c("text"), 0.25)
+                cv.rrect(sx, y + pad, sw, h - 2 * pad, inner_r, fill, alpha=1.0 if on else 0.5)
+            elif i and options[i - 1][1] != current:
+                cv.fill(int(sx - pad / 2), int(y + h * 0.3), 1, int(h * 0.4), mix(self.c("muted"), self.c("panel"), 0.4))
+            cv.text_center(sx + sw / 2, y + (h - font(f).line) / 2, label,
+                           self.c("accent_text") if on else self.c("text"), f, maxw=sw - 6)
+            self.hits.append((int(sx), int(y), int(sw), int(h), action, value))
+
+    def page_controls(self, cv, x, y, w, h):
+        s = self.state
+        busy = s.get("state") in ("printing", "paused")
+        light = "Light " + ("off" if s.get("light") else "on")
+        light_kind = "selected" if s.get("light") else "normal"
+        items = []
+        if busy:
+            if s.get("state") == "paused":
+                items.append(("Resume", "play", "resume", None, "accent", None))
+            else:
+                items.append(("Pause", "pause", "pause", None, "normal", None))
+            items.append(("Cancel print", "stop", "cancel_ask", None, "danger", None))
+            items.append((light, "light", "light", None, light_kind, None))
+            items.append(("Heaters off", "fan", "cool", None, "normal", None))
+        else:
+            items += [(light, "light", "light", None, light_kind, None),
+                      ("Heat for PLA", "heat", "heat", (60, 210), "normal", "Bed 60°, nozzles 210°"),
+                      ("Heat for PETG", "heat", "heat", (80, 240), "normal", "Bed 80°, nozzles 240°"),
+                      ("Home all", "axes", "home", None, "normal", "Move to the corner"),
+                      ("Heaters off", "fan", "cool", None, "normal", None)]
+        items += list(getattr(self, "extra_controls", lambda busy: [])(busy))
+        cols = 2 if self.layout == "big" or len(items) == 4 else 3
+        top, area_h = y + GAP, h - 2 * GAP
+        if busy:
+            seg_h = 56 if self.layout == "big" else (40 if self.layout == "dense" else 48)
+            cur = int(round((s.get("speed") or 1) * 100))
+            self.segmented(cv, MARGIN, y + h - GAP - seg_h, w - 2 * MARGIN, seg_h, "Speed",
+                           [("80%", 80), ("100%", 100), ("120%", 120)], "speed", cur)
+            area_h -= seg_h + GAP
+        self.tile_grid(cv, MARGIN, top, w - 2 * MARGIN, area_h, items, cols,
+                       max_h=110 if self.layout == "big" else 96, min_h=40 if self.layout == "dense" else 48)
+
+    def more_below(self, cv, left, y, right):
+        """A quiet "drag for more" note, drawn only where it fits between left and right."""
+        words = "Drag up for more"
+        wd = font("small").width(words) + 18
+        if right - left < wd:
+            return
+        bx = right - wd
+        cv.rrect(bx, y, wd, font("small").line + 2, (font("small").line + 2) // 2,
+                 mix(self.c("wall_bottom"), self.c("text"), 0.12))
+        cv.text(bx + 9, y + 1, words, self.c("muted"), "small")
+

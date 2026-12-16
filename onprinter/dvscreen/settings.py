@@ -10,7 +10,8 @@ DEFAULTS = {
     "invert_y": False, "gcode_dir": "/home/lava/printer_data/gcodes", "history": [],
     "looks_shown": None, "night_look": None, "night_from": 22, "night_to": 7, "swap": None, "fixes": {},
     "moonraker_key": "", "animations": "on", "sound": "on", "volume": 0.6, "quiet_at_night": True,
-    "tap_sound": False, "glance": True,
+    "tap_sound": False, "glance": True, "tweaks": {}, "muted_events": [], "flash_light": False, "queue": [],
+    "note": None, "welcomed": False,
 }
 
 

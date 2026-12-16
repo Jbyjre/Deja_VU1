@@ -16,6 +16,10 @@ import time
 
 from . import colourcheck, errors, filemeta, firmware, looks, sound, walls
 from .canvas import Canvas, font, luminance, mix, rgb
+from .ui_plus import Plus
+from .ui_style import nice_name
+
+TONES = {"on": "Look's own", "soft": "Soft", "bright": "Bright", "chime": "Chime", "wood": "Wood", "retro": "Retro"}
 
 PART_WORDS = {525: "feeder", 523: "part named in the steps (often the feeder or the head's cable)"}
 NEW_FILE_POLL_S = 30
@@ -34,7 +38,7 @@ def _clean_dict(d, keys):
     return {k: d[k] for k in keys if isinstance(d, dict) and k in d}
 
 
-class More:
+class More(Plus):
     """Mixed into ui.App."""
 
     def more_init(self):
@@ -109,7 +113,7 @@ class More:
         """True while something on screen moves, so the main loop draws frames for it."""
         if self.motion() == "off":
             return False
-        if self.booting() or not self.state.get("connected"):
+        if self.booting() or not self.state.get("connected") or self.overlay == "welcome":
             return True
         if self.icon_mode() == "off":
             return False
@@ -133,7 +137,7 @@ class More:
         return self.settings.get("look")
 
     def shown_looks(self):
-        every = list(looks.ORDER) + [k for k in self.looks if k not in looks.ORDER]
+        every = list(looks.ORDER) + [k for k in self.looks if k not in looks.ORDER and k not in looks.RETIRED]
         chosen = self.settings.get("looks_shown")
         if not isinstance(chosen, list) or not chosen:
             return every
@@ -146,16 +150,17 @@ class More:
     # -- background work, one tick per loop of the screen ---------------------------------------------------------
     def tick(self, now):
         s = self.state
+        self.flash_tick(self.anim_clock())
         if s.get("state") == "printing" and s.get("filename"):
             done = self._chimed.setdefault(s["filename"], set())
             left = s.get("left")
             if left and left <= NEAR_DONE_S and "near" not in done:
                 done.add("near")
-                self.sounds.play("soon", self.look, self.at_night())
+                self.notify("soon")
             nxt = self.next_stop()
             if nxt and nxt[0] is not None and nxt[0] <= 5 and ("stop", nxt[1]) not in done:
                 done.add(("stop", nxt[1]))
-                self.sounds.play("soon", self.look, self.at_night())
+                self.notify("soon")
         if self.overlay == "sensors" and now - self._last["sensors"] > SENSOR_POLL_S:
             self._last["sensors"] = now
             self._once("sensors", self._read_sensors)
@@ -344,7 +349,7 @@ class More:
         if self.new_file:
             path, slicer = self.new_file
             src = (" from " + slicer) if slicer else ""
-            return "New: %s%s. Tap to open." % (os.path.basename(path), src), "accent", "new_file", path
+            return "New: %s%s. Tap to open." % (nice_name(path), src), "accent", "new_file", path
         return None
 
     def draw_glance(self, cv):
@@ -409,7 +414,7 @@ class More:
         rx = cx + r + 18
         rw = w - rx - 10
         if busy:
-            cv.text(rx, y + 8, os.path.basename(s.get("filename") or ""), self.c("text"), f["b"], maxw=rw)
+            cv.text(rx, y + 8, nice_name(s.get("filename") or ""), self.c("text"), f["b"], maxw=rw)
             cv.text(rx, y + 32, duration_words(left) if left else "-", self.c("text"), "big", maxw=rw)
             cv.text(rx, y + 72, "left" + ((" · " + layer) if layer else ""), self.c("muted"), f["s"], maxw=rw)
             self.draw_hint(cv, rx, y + 94, rw, lines=3)
@@ -420,7 +425,7 @@ class More:
                         "accent" if paused else "normal")
             self.button(cv, rx + bw + 8, by, bw, 42, "Stop", "cancel_ask", None, "danger")
         else:
-            last = os.path.basename(s.get("filename") or "")
+            last = nice_name(s.get("filename") or "")
             cv.paragraph(rx, y + 10, ("Last: " + last) if last else "Pick a file from the printer's storage.",
                          self.c("muted"), rw, f["b"], max_lines=2)
             self.draw_hint(cv, rx, y + 60, rw, lines=3)
@@ -480,12 +485,16 @@ class More:
             r, col = divmod(i, per_row)
             self.look_tile(cv, key, 10 + col * (tw + 8), y + r * (th + 6), tw, th)
         by = y + h - 42
-        self.button(cv, 10, by, 124, 36, "Choose looks", "choose", None, fontname="small")
-        self.button(cv, 140, by, 110, 36, "Mix looks", "mix", None, fontname="small")
+        bw = (w - 20 - 3 * 6 - (2 * 46 if pages > 1 else 0)) / 3
+        self.button(cv, 10, by, bw, 36, "Choose looks", "choose", None, fontname="small")
+        self.button(cv, 10 + bw + 6, by, bw, 36, "Mix two", "mix", None, fontname="small")
+        tuned = bool(self.tweaks())
+        self.button(cv, 10 + 2 * (bw + 6), by, bw, 36, "Make it yours" + (" •" if tuned else ""), "customise", None,
+                    "selected" if tuned else "normal", "small")
         if pages > 1:
-            self.button(cv, 256, by, 40, 36, "‹", "look_page", -1, enabled=self.look_page > 0)
-            self.button(cv, 302, by, 40, 36, "›", "look_page", 1, enabled=self.look_page < pages - 1)
-        cv.paragraph(350, by + 1, "Or have your own AI make one", self.c("muted"), w - 358, "small", max_lines=2)
+            px = 10 + 3 * (bw + 6)
+            self.button(cv, px, by, 40, 36, "‹", "look_page", -1, enabled=self.look_page > 0)
+            self.button(cv, px + 46, by, 40, 36, "›", "look_page", 1, enabled=self.look_page < pages - 1)
 
     def settings_screen(self, cv, y, w, h):
         f = self.fonts()
@@ -551,8 +560,9 @@ class More:
         cw = (w - label_w - 10 - 3 * 6) / 4
         style = self.settings.get("sound") or "on"
         night = "quiet" if self.settings.get("quiet_at_night") else "same"
-        rows = [("Sound", "sound_set", [("Off", "off"), ("Look's own", "on"), ("Bright", "bright"), ("Retro", "retro")],
-                 style),
+        tone = style if style in TONES else "on"
+        rows = [("Sound", "sound_set", [("Off", "off"), ("On", "on" if style == "off" else tone),
+                                        ("Tone: " + TONES[tone], "tone_next")], "on_any" if style != "off" else "off"),
                 ("Volume", "volume", [("25%", 0.25), ("50%", 0.5), ("75%", 0.75), ("100%", 1.0)],
                  self.settings.get("volume")),
                 ("At night", "night_sound", [("Quiet", "quiet"), ("Same", "same"), ("Taps on", "tap_on"),
@@ -567,17 +577,22 @@ class More:
                     on = abs(float(cur if cur is not None else 0.6) - v) < 0.13
                 else:
                     on = cur == v or (v == "tap_on" and self.settings.get("tap_sound")) or \
-                        (v == "tap_off" and not self.settings.get("tap_sound"))
-                self.button(cv, label_w + i * (cw + 6), yy, cw, 28, text, action, v, "selected" if on else "normal",
-                            "small")
+                        (v == "tap_off" and not self.settings.get("tap_sound")) or \
+                        (cur == "on_any" and i == 1)
+                bx = label_w + i * (cw + 6)
+                if v == "tone_next":
+                    self.button(cv, bx, yy, 2 * cw + 6, 28, text, "tone_next", None, enabled=style != "off",
+                                fontname="small")
+                    continue
+                self.button(cv, bx, yy, cw, 28, text, action, v, "selected" if on else "normal", "small")
             yy += 33
         by = y + h - 40
-        self.button(cv, 10, by, 140, 34, "Test sound", "sound_test", None, fontname="small")
+        self.button(cv, 10, by, 170, 34, "Speaker and alerts", "sound_setup", None, fontname="small")
         if self.sounds.speaker:
             note = "Speaker found. Tunes play on start, finish, pauses and problems."
         else:
-            note = "No speaker found. Plug a USB speaker into the printer to hear it; everything else works the same."
-        cv.paragraph(160, by - 2, note, self.c("muted"), w - 170, "small", max_lines=2)
+            note = "No speaker yet. The light can flash instead; everything else works the same."
+        cv.paragraph(190, by - 2, note, self.c("muted"), w - 200, "small", max_lines=2)
 
     def overlay_mix(self, cv):
         f = self.fonts()
@@ -654,7 +669,7 @@ class More:
         f = self.fonts()
         x, y, w = self.sheet(cv)
         cv.text(x, y, "Which looks show in Settings", self.c("text"), f["b"], maxw=w)
-        every = list(looks.ORDER) + [k for k in self.looks if k not in looks.ORDER]
+        every = list(looks.ORDER) + [k for k in self.looks if k not in looks.ORDER and k not in looks.RETIRED]
         chosen = self.shown_looks()
         per_page = 12
         pages = max(1, (len(every) + per_page - 1) // per_page)
@@ -843,7 +858,7 @@ class More:
             self._mix = None
             self.overlay = "mix"
         elif action == "mix_cycle":
-            every = list(looks.ORDER) + [k for k in self.looks if k not in looks.ORDER]
+            every = list(looks.ORDER) + [k for k in self.looks if k not in looks.ORDER and k not in looks.RETIRED]
             picks = self.mix_picks()
             cur = picks.get(arg)
             picks[arg] = every[(every.index(cur) + 1) % len(every)] if cur in every else every[0]
@@ -865,6 +880,12 @@ class More:
             self.settings.set("glance", bool(arg))
         elif action == "sound_set":
             self.settings.set("sound", arg)
+            self.sounds.play("test", self.look)
+        elif action == "tone_next":
+            keys = list(TONES)
+            cur = self.settings.get("sound")
+            nxt = keys[(keys.index(cur) + 1) % len(keys)] if cur in keys else keys[1]
+            self.settings.set("sound", nxt)
             self.sounds.play("test", self.look)
         elif action == "volume":
             self.settings.set("volume", arg)
