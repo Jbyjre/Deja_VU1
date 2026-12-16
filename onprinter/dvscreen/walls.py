@@ -1,5 +1,5 @@
 """
-The wall behind every page: a gradient, a soft glow, a drafting grid or a dot grid. Drawn once per look and screen
+The wall behind every page: a gradient, a soft glow, a drafting grid, a dot grid, diagonal stripes or waves. Drawn once per look and screen
 size, then copied each frame, so a glow costs the printer nothing after the first frame.
 Also the progress ring of the focus layout, from a table of ring pixels worked out once per size.
 """
@@ -52,11 +52,40 @@ def _dots(cv, look, step=20):
             cv.fill(x, y, 2, 2, dot)
 
 
-DRAW = {"gradient": _base, "glow": _glow, "grid": _grid, "dots": _dots}
+def _stripes(cv, look, step=12):
+    """Thin diagonal lines, like a carbon weave seen from a step back."""
+    _base(cv, look)
+    line = mix(rgb(look["wall_top"]), rgb(look.get("glow") or look["muted"]), 0.55)
+    for y in range(cv.h):
+        for x in range((step - y) % step, cv.w, step):
+            cv.fill(x, y, 2, 1, line)
+
+
+def _waves(cv, look):
+    """Soft bands that rise and fall across the lower half, drawn in the glow colour."""
+    _base(cv, look)
+    top, glow = rgb(look["wall_top"]), rgb(look.get("glow") or look["accent"])
+    for band in range(3):
+        base_y = cv.h * (0.55 + band * 0.15)
+        strength = 0.35 + band * 0.2
+        for x in range(0, cv.w, 2):
+            y0 = int(base_y + math.sin(x / cv.w * math.pi * (2 + band) + band) * cv.h * 0.05)
+            for y in range(max(0, y0), cv.h, 1):
+                fade = min(1.0, (y - y0) / 40.0)
+                cv.fill(x, y, 2, 1, mix(cv.get(x, y) if hasattr(cv, "get") else top, glow, strength * 0.25 * fade))
+
+
+DRAW = {"gradient": _base, "glow": _glow, "grid": _grid, "dots": _dots, "stripes": _stripes, "waves": _waves}
 
 
 def paint(cv, look):
     """Fill the whole canvas with the look's wall, from the cache after the first time."""
+    key, buf = current(cv, look)
+    cv.buf[:] = buf
+
+
+def current(cv, look):
+    """(key, bytes) of the look's wall at this canvas size: what glass panels see behind them."""
     key = (cv.w, cv.h, cv.order, look.get("wall"), look["wall_top"], look["wall_bottom"], look.get("glow"),
            look.get("glow2"), look["accent"], look["muted"])
     buf = _CACHE.get(key)
@@ -67,7 +96,7 @@ def paint(cv, look):
         if len(_CACHE) > 6:
             _CACHE.clear()
         _CACHE[key] = buf
-    cv.buf[:] = buf
+    return key, buf
 
 
 def _ring_table(r, thick):

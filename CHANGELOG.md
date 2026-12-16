@@ -10,6 +10,19 @@ the app's version history (Settings → Version & updates, from
 From 0.9.0 on, every merge to `main` publishes a release: a merge that does not
 raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`).
 
+**16 December 2026, later: the printer's screen redrawn, with glass that reads as glass, Make it yours, a print queue, notes and alerts**
+
+- **Twelve redrawn looks.** Glass panels now blur and tint the wall behind them, bend it a little at the edges, catch light along the top and sit on a soft shadow. Panels inside panels stay flat so they never stack. Neon, Sunset and Carbon join; Aurora opens as Glass and Blueprint as Workshop, so a saved look keeps working.
+- **Make it yours.** Change any look's highlight colour, panels (glass, solid or flat), corners, text size, wall and icons on the printer. Undo all puts the look back.
+- **Smooth icons and sliding pages.** Every icon has soft edges at any size, and pages slide into place. Motion stays off in Night, High contrast and wherever you switch it off.
+- **Speaker and alerts.** The U1 has no speaker of its own, so sound needs a USB audio adapter and a small speaker. Pick which events make a sound, choose a chime, wood, soft, bright or retro tone, or flash the printer's light instead.
+- **A print queue.** Line up to ten files and reorder them. When a print ends the screen offers the next one; you check the plate and press start, and nothing starts by itself.
+- **Leave a note.** A short note for whoever uses the printer next shows on the screen and clears itself after three days.
+- **A welcome.** Three short steps the first time the screen starts.
+- **Tidier sheets.** Long error explanations and file details scroll with a hint instead of cutting text off.
+
+Checked with the screen simulator and the test suite. Nothing here has run on a real U1 yet, and no speaker was tried.
+
 **16 December 2026, the printer's screen grows up: eleven looks in four levels, mixing, your own AI, icons and motion, sound, a clock face, files from any slicer, and Tester mode you switch on yourself.** Nine changes.
 
 - **Tester mode is off until you switch it on.** Settings, Tester mode, or the last setup step. The record stays on this computer, and a report reaches anyone only if you save it and attach it to a GitHub bug report yourself. The card says so in those words.

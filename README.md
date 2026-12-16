@@ -66,10 +66,13 @@ Settings when you say so.
 Deja Vu1 can run on the U1's 480 by 320 touchscreen with no computer switched on. A phone can open the printer's
 own page for the rest.
 
-![Six looks on the printer's screen during the same print: Enhanced, Glass, Halo with one big ring, Workshop as a list, Paper and Blueprint](docs/img/onprinter-looks.jpg)
+![Six looks on the printer's screen during the same print: Enhanced, Glass, Halo with one big ring, Neon, Carbon as a list and Daylight](docs/img/onprinter-looks.jpg)
 
-- **Eleven looks in four levels.** *Enhanced* keeps a plain dark printer screen and makes it smoother, with drawn
-  icons. *Preset* and *New* go further: a big ring, a wall of dots, a blueprint grid. *Yours* holds the ones you make.
+- **Twelve looks in four levels.** *Enhanced* keeps a plain dark printer screen and makes it smoother. *Preset* and
+  *New* go further: frosted glass panels with a lit edge, one big progress ring, neon, sunset, carbon stripes, paper.
+  *Yours* holds the ones you make. Every icon is drawn with soft edges, and pages slide in.
+- **Make it yours.** Change any look's highlight colour, panels (frosted glass, solid or flat), corners, text size,
+  wall and icons from the printer itself, and undo it all with one press.
 - **Mix your own.** Take the layout from one look, colours from a second, the wall from a third and the icons, motion
   and sound from a fourth. The screen draws the mix before you save it.
 - **Let your AI shape it.** The printer's screen card in Settings gives you a guide to hand your AI (ChatGPT, Claude
@@ -77,8 +80,13 @@ own page for the rest.
   to the printer.
 - **Small animations.** A turning U1 while the screen starts, a nozzle that lays layers, heat that shimmers, a fan
   that spins. Light motion or none suits a quiet room, and the night look keeps still.
-- **Sound through a USB speaker.** A soft, bright or retro chime when a print starts, ends, needs you or stops,
-  quiet at night, with a tune per look.
+- **Sound through a USB speaker.** The U1 has no speaker of its own, so a small USB sound adapter and speaker plays
+  a soft, bright, chime, wood or retro tune when a print starts, ends, needs you or stops. Pick which events make a
+  sound, keep nights quiet, or have the printer's light flash instead.
+- **A queue that waits for you.** Line up to ten files while the printer is busy. When a print ends, the screen offers
+  the next one and you start it after clearing the plate; nothing starts by itself.
+- **A note for the next person.** Leave "the plate needs a clean" or "back soon, leave it running" on the screen for
+  up to three days.
 - **A clock face while printing.** Instead of going dark, the screen dims to a big progress ring with the time left.
 - **Error codes in plain words.** Each code says what happened, when (head, temperature, layer, file) and what to try,
   with a QR code to the guide. Press **It's fixed** and the screen remembers what worked for next time.
@@ -89,7 +97,7 @@ own page for the rest.
 - **The colour checker on its own.** When the [colour checker](#coming-next-deja-vu1-sense) is built, the screen reads it
   straight from the printer and says when a head holds a different colour than the printer reports.
 
-![The same printer screen showing an error explained in plain words, the clock face while printing, mixing looks, a file list with pictures, sound and motion settings, and the swap test](docs/img/onprinter-features.jpg)
+![The same printer screen showing an error explained in plain words, the clock face while printing, mixing looks, a file list with pictures, the Make it yours sheet and the next print in the queue](docs/img/onprinter-features.jpg)
 
 <img src="docs/img/onprinter-start-up.gif" width="360" alt="The start-up animation: a wireframe U1 turning while a vase grows on its bed, with Deja Vu1 and Starting under it"> <img src="docs/img/onprinter-moving-icons.gif" width="360" alt="The Glass look printing, with the moving print and heat icons">
 
@@ -251,7 +259,7 @@ Security. [Security](docs/security.md)
 - **On a real U1** (stock firmware 2.1.2, 22 November 2026): live readings and the twin, slicing on Windows, a
   two-colour print run to the end through Confirm Print, pause, resume, skipping an object, cancel, Halt, Restart
   firmware, Watch-only mode, the camera and time-lapses, and the AI assistant.
-- **Automated:** 3772 tests passed on 16 December 2026, run with stand-in printers. GitHub Actions runs them on
+- **Automated:** 3791 tests passed on 16 December 2026, run with stand-in printers. GitHub Actions runs them on
   Python 3.8, 3.10, 3.12 and 3.13.
 - **Not yet on real hardware:** the printer's own screen and its install, sound through a speaker, the colour checker,
   and Windows and macOS start-up, which ran with stand-ins.
@@ -288,7 +296,7 @@ Python's standard library and plain HTML, CSS and JavaScript. No packages, no fr
 from a CDN. The printer's screen draws every pixel itself in Python. Deja Vu1 is written with the help of an AI coding
 assistant, [Claude Code](https://claude.com/claude-code), and every change is in the public history.
 
-![By the numbers: 3772 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
+![By the numbers: 3791 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
 
 **Guides:** [Getting started](docs/getting-started.md) · [Connecting a printer](docs/real-printer.md) ·
 [Printer screen](docs/on-printer.md) · [Error codes](docs/error-codes.md) · [AI assistant](docs/ai-assistant.md) ·
