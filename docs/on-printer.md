@@ -23,7 +23,8 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
   codes and steps come from the same table the app uses ([Error codes](error-codes.md)). Help lists the last 20 codes
   with the day and time each was seen, kept after a restart, so a problem from the night is still there in the morning.
   Messages that come with no code ("Timer too close", "Move out of range" and nine more) get the same kind of card,
-  with the page each one's steps come from.
+  with the page each one's steps come from. After a shutdown, the card has a Restart firmware button, the usual way
+  back; if the printer refuses, the screen says so in its words.
 - **When the print stops for you.** Before a filament change or a pause the file asks for, the home page says roughly how
   long until it, and a pause shows what to do in a card you can hide.
 - **Print from the screen.** Files lists what is on the printer, newest first, with time, grams and colours. A note
@@ -34,6 +35,7 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
   The screen shows a QR code to open it. The phone page can switch the touchscreen between Deja Vu1 and Snapmaker.
 - **Snapmaker's screen whenever you want it**, from Settings on the printer: for calibration, the first-time wizard,
   a firmware update or anything else only Snapmaker's screen does. A restart brings Deja Vu1 back, or not, as you chose.
+  Holding any corner for 8 seconds does the same, even when the screen has stopped responding.
 
 ## What it needs
 

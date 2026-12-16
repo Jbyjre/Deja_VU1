@@ -141,6 +141,18 @@ class ScreenCase(unittest.TestCase):
         app.act("print", prints[0][5])
         self.assertEqual(app.client.sent[-1][0], "start")
 
+    def test_after_a_shutdown_the_error_card_offers_a_firmware_restart(self):
+        shutdown = next(sc[1] for sc in sim.scenes() if sc[0] == "error-message")
+        app = sim.make(shutdown)
+        app.render(canvas.Canvas(480, 320))
+        self.assertEqual(app.overlay, "error")
+        self.assertTrue([h for h in app.hits if h[4] == "fw_restart"])
+        app.act("fw_restart", None)
+        self.assertEqual(app.client.sent[-1][0], "firmware_restart")
+        paused = sim.make(next(sc[1] for sc in sim.scenes() if sc[0] == "error"))
+        paused.render(canvas.Canvas(480, 320))
+        self.assertFalse([h for h in paused.hits if h[4] == "fw_restart"])    # only after a shutdown
+
     def test_the_file_sheet_says_when_a_print_started_now_would_end(self):
         app = sim.make(sim.scenes()[1][1])              # idle
         start = time.mktime((2026, 12, 16, 21, 0, 0, 0, 0, -1))

@@ -85,7 +85,7 @@ class Moonraker:
         """Send one command. Returns (ok, words): a refusal is shown in the printer's own words, never hidden."""
         paths = {"pause": "/printer/print/pause", "resume": "/printer/print/resume",
                  "cancel": "/printer/print/cancel", "start": "/printer/print/start",
-                 "gcode": "/printer/gcode/script"}
+                 "gcode": "/printer/gcode/script", "firmware_restart": "/printer/firmware_restart"}
         try:
             self._req("POST", paths[what], params or None)
             return True, ""
