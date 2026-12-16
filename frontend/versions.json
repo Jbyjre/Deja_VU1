@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.90",
+      "date": "2026-12-16",
+      "name": "Printer screen: glass that reads as glass, twelve looks, Make it yours, a...",
+      "published": true,
+      "summary": "Printer screen: glass that reads as glass, twelve looks, Make it yours, a print queue, notes and alerts (#182).",
+      "changes": [
+        "Printer screen: glass that reads as glass, twelve looks, Make it yours, a print queue, notes and alerts (#182)"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.89",
       "date": "2026-12-16",
       "name": "Deja Vu1 on the U1 touchscreen: eleven looks you can mix, moving icons and...",
