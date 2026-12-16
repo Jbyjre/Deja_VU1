@@ -1,5 +1,5 @@
 """
-The printer screen's motion (onprinter/dvscreen): the start-up animation prints a part layer by layer, a tab change
+The printer screen's motion (onprinter/dvscreen): the waiting picture prints a part layer by layer, a tab change
 fades through the wall as the page slides, a sheet rises in over a dimmed page, and frames come quickly only while
 something moves.
 """
@@ -42,12 +42,12 @@ class BlendCase(unittest.TestCase):
         self.assertEqual(list(quarter[:3]), [50, 100, 150])
 
 
-class StartUpCase(unittest.TestCase):
+class WaitingPartCase(unittest.TestCase):
     def test_the_part_prints_layer_by_layer_then_rests(self):
         frames = []
         for t in (0.0, 0.6, 1.2, icons.build_seconds() + 1.0, icons.build_seconds() + 1.4):
             cv = canvas.Canvas(480, 320)
-            icons.boot(cv, COLOURS, t)
+            icons.build(cv, 240, 200, 1.0, t, COLOURS[1:4])
             frames.append(bytes(cv.buf))
         self.assertNotEqual(frames[0], frames[1])
         self.assertNotEqual(frames[1], frames[2])
