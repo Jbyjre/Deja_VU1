@@ -696,7 +696,8 @@ class App:
             cv.text(40, yy + 6, info.get("headline", p["code"]), self.c("text"), f["b"], maxw=w - 70)
             if self.layout != "dense":
                 when = time.strftime("%a %H:%M", time.localtime(p["seen"])) if p.get("seen") else None
-                line = " · ".join(t for t in (info.get("level_name", ""), p["code"], when) if t)
+                line = " · ".join(t for t in (info.get("level_name", ""), errors.label(p["code"]) or "printer message",
+                                              when) if t)
                 cv.text(40, yy + 6 + font(f["b"]).line, line, self.c("muted"), f["s"], maxw=w - 70)
             self.hits.append((10, yy, w - 20, row_h - 6, "error", p["code"]))
             yy += row_h
@@ -763,7 +764,7 @@ class App:
         info = errors.explain(code, (current or {}).get("message")) or {"headline": code, "steps": []}
         x, y, w = self.sheet(cv)
         colour = {3: self.c("bad"), 2: self.c("warn")}.get(info.get("level"), self.c("accent"))
-        chip = "%s · %s" % (info.get("level_name", ""), code)
+        chip = " · ".join(t for t in (info.get("level_name", ""), errors.label(code) or "printer message") if t)
         cv.rrect(x, y, font("small").width(chip) + 16, 20, 10, colour)
         cv.text(x + 8, y + 2, chip, (0, 0, 0) if luminance(colour) > 0.45 else (255, 255, 255), "small")
         yy = cv.paragraph(x, y + 26, info.get("headline", ""), self.c("text"), w, f["t"], max_lines=2)
@@ -776,9 +777,13 @@ class App:
         for i, step in enumerate(info.get("steps", [])):
             cv.text(x, yy + 2, "%d." % (i + 1), self.c("accent"), f["b"])
             yy = cv.paragraph(x + 22, yy + 2, step, self.c("text"), w - 22, f["b"])
+        if info.get("known_cause"):
+            yy = cv.paragraph(x, yy + 4, info["known_cause"], self.c("text"), w, f["b"])
         if info.get("printer_said"):
             yy = cv.paragraph(x, yy + 4, "The printer said: " + info["printer_said"], self.c("muted"), w, f["s"])
         yy = cv.paragraph(x, yy + 4, info.get("effect_words", ""), self.c("muted"), w, f["s"])
+        if info.get("source"):
+            yy = cv.paragraph(x, yy + 2, "From: " + info["source"], self.c("muted"), w, f["s"])
         overflow = yy + self.scroll["error"] - body_bottom
         cv.set_clip()
         if overflow > 0:

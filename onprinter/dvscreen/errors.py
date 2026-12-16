@@ -10,6 +10,10 @@ both in Deja Vu1's own words and both drawn from the table itself:
 
 What the level means for the print (paused, stopped, carries on) and whether you need to act come from the table's
 own severity rows. A code the table does not list says so, with what its four groups still tell.
+
+backend/reference/u1_messages.json adds what the table leaves out, each entry with the page it came from: codes
+only Snapmaker's slicer pages list, known causes Snapmaker published, and the firmware's messages that carry no
+code ("Timer too close", "Move out of range"). Such a message is shown under the key "msg:<id>".
 """
 
 import json
@@ -19,6 +23,9 @@ import re
 HERE = os.path.dirname(os.path.abspath(__file__))
 _CANDIDATES = [os.path.join(HERE, "u1_error_codes.json"),
                os.path.join(HERE, "..", "..", "backend", "reference", "u1_error_codes.json")]
+_EXTRA = [os.path.join(HERE, "u1_messages.json"),
+          os.path.join(HERE, "..", "..", "backend", "reference", "u1_messages.json")]
+MSG_PREFIX = "msg:"
 CODE_RE = re.compile(r"\b(\d{4})-(\d{4})-(\d{4})-(\d{4})\b")
 WIKI = "https://wiki.snapmaker.com/en/snapmaker_u1/"
 
@@ -64,6 +71,7 @@ EFFECT_WORDS = {
 LEVEL_NAMES = {0: "Note", 1: "Notice", 2: "Warning", 3: "Error"}
 
 _table = None
+_extra = None
 
 
 def table():
@@ -76,6 +84,60 @@ def table():
                     _table = json.load(fh)
                 break
     return _table
+
+
+def extra():
+    global _extra
+    if _extra is None:
+        _extra = {"codes": {}, "known_causes": {}, "messages": []}
+        for path in _EXTRA:
+            if os.path.exists(path):
+                try:
+                    with open(path, encoding="utf-8") as fh:
+                        data = json.load(fh)
+                    if isinstance(data, dict):
+                        _extra.update({k: data[k] for k in ("codes", "known_causes", "messages") if k in data})
+                except (OSError, ValueError):
+                    pass
+                break
+    return _extra
+
+
+def match_message(text):
+    """The key ("msg:<id>") of the first known code-less message found in `text`, or None."""
+    low = str(text or "").lower()
+    if not low:
+        return None
+    for m in extra()["messages"]:
+        if any(w in low for w in m.get("match", [])):
+            return MSG_PREFIX + m["id"]
+    return None
+
+
+def label(key):
+    """What the screen prints as the code: the code itself, or nothing for a code-less message."""
+    return "" if str(key or "").startswith(MSG_PREFIX) else str(key or "")
+
+
+def _explain_message(key, message):
+    mid = key[len(MSG_PREFIX):]
+    m = next((x for x in extra()["messages"] if x.get("id") == mid), None)
+    if not m:
+        return None
+    level = int(m.get("level", 2))
+    effect = {1: "continues", 2: "paused", 3: "stopped"}.get(level, "continues")
+    if level == 1:
+        effect_words = "Only that command was refused. The print, if any, carries on."
+    else:
+        effect_words = EFFECT_WORDS[effect]
+    out = {"code": key, "level": level, "level_name": LEVEL_NAMES.get(level, "Problem"), "effect": effect,
+           "effect_words": effect_words, "known": True, "module_name": "Printer message", "action": "",
+           "head": None, "title": "", "headline": m.get("headline", ""), "happened": m.get("happened", ""),
+           "steps": list(m.get("steps", [])), "guide": m.get("url"), "video": None,
+           "source": m.get("source", ""), "related": m.get("code")}
+    if message:
+        out["printer_said"] = str(message)[:240]
+    return out
 
 
 def find(text):
@@ -110,6 +172,8 @@ def _effect(level):
 
 def explain(code, message=None):
     """Everything the screen shows for one code. Never None for a well-formed code."""
+    if str(code or "").startswith(MSG_PREFIX):
+        return _explain_message(str(code), message)
     m = CODE_RE.search(str(code or ""))
     if not m:
         return None
@@ -117,10 +181,11 @@ def explain(code, message=None):
     code = "-".join(m.groups())
     t = table()
     entry = t["codes"].get(code)
+    more = extra()["codes"].get(code) if not entry else None
     effect = _effect(level)
     out = {
         "code": code, "level": level, "level_name": LEVEL_NAMES.get(level, "Problem"), "effect": effect,
-        "effect_words": EFFECT_WORDS[effect], "known": bool(entry),
+        "effect_words": EFFECT_WORDS[effect], "known": bool(entry or more),
         "module_name": t["modules"].get("%04d" % module) or "Part %04d" % module,
         "action": (t["levels"].get(str(level)) or {}).get("user_action", ""),
         "head": sub + 1 if module in (523, 525) and sub < 4 else None,
@@ -136,6 +201,14 @@ def explain(code, message=None):
             out["guide"] = WIKI + entry["article"]
         if entry.get("video"):
             out["video"] = "https://www.youtube.com/watch?v=" + entry["video"]
+    elif more:
+        said = _sentences(more.get("details"))
+        out["title"] = more.get("title", "")
+        out["headline"] = more.get("headline") or PLAIN.get(out["title"], out["title"])
+        out["happened"] = said[0] if said else ""
+        out["steps"] = said[1:]
+        out["guide"] = more.get("url")
+        out["source"] = more.get("source", "")
     else:
         out["title"] = ""
         out["headline"] = "%s: %s" % (out["level_name"], out["module_name"])
@@ -143,6 +216,10 @@ def explain(code, message=None):
                            (out["level_name"].lower(), out["module_name"].lower()))
         out["steps"] = []
         out["guide"] = WIKI + "troubleshooting/u1_error_codes"
+    cause = extra()["known_causes"].get(code)
+    if cause:
+        out["known_cause"] = cause.get("text", "")
+        out["cause_source"] = cause.get("source", "")
     if message and not out["steps"]:
         out["printer_said"] = str(message)[:240]
     return out
