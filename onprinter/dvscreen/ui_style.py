@@ -435,14 +435,14 @@ class Style:
             items.append(("Cancel print", "stop", "cancel_ask", None, "danger", None))
             items.append((light, "light", "light", None, light_kind, None))
             items.append(("Heaters off", "fan", "cool", None, "normal", None))
+            items += self.tool_tiles(busy)
         else:
+            items += self.tool_tiles(busy)
             items += [(light, "light", "light", None, light_kind, None),
-                      ("Heat for PLA", "heat", "heat", (60, 210), "normal", "Bed 60°, nozzles 210°"),
-                      ("Heat for PETG", "heat", "heat", (80, 240), "normal", "Bed 80°, nozzles 240°"),
-                      ("Home all", "axes", "home", None, "normal", "Move to the corner"),
+                      ("Home all", "axes", "home", None, "normal", None),
                       ("Heaters off", "fan", "cool", None, "normal", None)]
         items += list(getattr(self, "extra_controls", lambda busy: [])(busy))
-        cols = 2 if self.layout == "big" or len(items) == 4 else 3
+        cols = 2 if self.layout == "big" or len(items) == 4 else (4 if len(items) >= 7 else 3)
         top, area_h = y + GAP, h - 2 * GAP
         if busy:
             seg_h = 56 if self.layout == "big" else (40 if self.layout == "dense" else 48)

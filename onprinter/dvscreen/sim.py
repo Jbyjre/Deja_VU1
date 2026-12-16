@@ -44,11 +44,11 @@ class FakeClient:
     def metadata(self, name):
         return dict(META)
 
-    def command(self, what, **params):
+    def command(self, what, wait=None, **params):
         self.sent.append((what, params))
         return True, ""
 
-    def gcode(self, script):
+    def gcode(self, script, wait=None):
         return self.command("gcode", script=script)
 
     def sensors(self):
@@ -76,6 +76,7 @@ def make(state=None, look="glass"):
     app = ui.App(FakeClient(), st, phone_url="http://192.168.1.50:8000/", clock=lambda: 1797350000.0,
                  run_async=False, version="0.21.0 (simulator)")
     app.anim_clock = lambda: 1.3          # every picture shows the same moment of each animation
+    app.read_wifi = lambda: 0.8           # a good Wi-Fi signal (the computer making pictures has none to read)
     app.transitions = False               # and no picture catches a page halfway through its slide
     app.update(dict(state or DEMO))
     pics = [["#1F6FEB", "#F2F2F2", "#E5382C", "#FFD400"], ["#2E8B57"], ["#B0B0B0"], ["#8B5A2B", "#F2F2F2"], ["#222222"]]
@@ -92,6 +93,9 @@ def scenes():
     paused = dict(DEMO, state="paused", message="Change to the yellow spool on head 4")
     problem = dict(DEMO, state="paused", problems=[{"code": "0002-0523-0000-0026", "message": ""}])
     feeder = dict(DEMO, state="paused", problems=[{"code": "0002-0525-0001-0002", "message": ""}])
+    warming = dict(idle, bed={"temp": 41.0, "target": 60.0})
+    warming["heads"] = [dict(h, target=210.0 if h["index"] == 0 else 0.0, temp=148.0 if h["index"] == 0 else h["temp"])
+                        for h in idle["heads"]]
     shutdown = dict(DEMO, state="error", problems=[{"code": "msg:timer-too-close",
                                                     "message": "MCU 'mcu' shutdown: Timer too close"}])
     return [
@@ -123,6 +127,12 @@ def scenes():
         ("up-next", dict(idle, state="complete"), ("queue_sim", None), None),
         ("queue", DEMO, ("queue_sim", None), ("queue_open", None)),
         ("note", DEMO, ("note_sim", None), ("nav", "controls")),
+        ("controls-idle", idle, ("nav", "controls"), None),
+        ("filament", idle, ("nav", "controls"), ("filament_open", 0)),
+        ("temperatures", warming, ("nav", "controls"), ("temps_open", None)),
+        ("calibrate", idle, ("nav", "controls"), ("calibrate_open", None)),
+        ("calibrate-start", idle, ("nav", "controls"), ("calib_ask", "mesh")),
+        ("calibrating", idle, ("nav", "controls"), ("job_sim", None)),
     ]
 
 
@@ -139,6 +149,10 @@ def _step(app, step):
         app.overlay = "up_next"
     elif step[0] == "note_sim":
         app.settings.set("note", {"text": "The plate needs a clean", "when": app.clock()})
+    elif step[0] == "job_sim":
+        app.job = {"key": "mesh", "started": app.clock() - 134, "done": None, "said": "", "heated": False,
+                   "head": 0}
+        app.overlay = "job"
     elif step[0] == "glance_sim":
         app.glance = True
     elif step[0] == "boot_sim":

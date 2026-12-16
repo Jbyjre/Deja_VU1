@@ -30,6 +30,20 @@ def _read(path, default=""):
         return default
 
 
+def wifi_level(path="/proc/net/wireless"):
+    """How strong the Wi-Fi signal is, 0 to 1, from the kernel's link quality (out of 70), or None when the printer
+    has no wireless link to report (a cable, Wi-Fi switched off, or not a Linux machine)."""
+    for line in _read(path).splitlines()[2:]:
+        name, _, rest = line.partition(":")
+        parts = rest.split()
+        if name.strip() and len(parts) >= 2:
+            try:
+                return max(0.0, min(1.0, float(parts[1].rstrip(".")) / 70.0))
+            except ValueError:
+                return None
+    return None
+
+
 _B5 = bytes(v >> 3 for v in range(256))              # blue's top 5 bits, low byte bits 0-4
 _G_LO = bytes((v & 0x1C) << 3 for v in range(256))    # green's middle 3 bits, low byte bits 5-7
 _G_HI = bytes(v >> 5 for v in range(256))             # green's top 3 bits, high byte bits 0-2

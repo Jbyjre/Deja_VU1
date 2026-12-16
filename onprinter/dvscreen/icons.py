@@ -13,10 +13,11 @@ from .canvas import mix
 
 NAMES = ("home", "files", "controls", "help", "settings", "heat", "print", "pause", "play", "stop", "check",
          "warn", "light", "fan", "speaker", "moon", "phone", "spool", "spark", "mix", "layers", "eye", "queue", "note",
-         "palette", "axes", "bell", "sliders", "wifi")
+         "palette", "axes", "bell", "sliders", "wifi", "nozzle", "bed")
 # Icons whose drawing changes with the phase; the rest are drawn once per size and colour and copied.
 MOVING = {"settings": 24, "heat": 24, "print": 32, "fan": 24, "speaker": 16, "spool": 24, "spark": 16, "layers": 24,
-          "light": 16, "warn": 16, "controls": 24, "eye": 24, "queue": 16, "bell": 16, "wifi": 16, "check": 1}
+          "light": 16, "warn": 16, "controls": 24, "eye": 24, "queue": 16, "bell": 16, "wifi": 16, "check": 1,
+          "nozzle": 16, "bed": 24}
 _MASKS = {}
 TAU = 2 * math.pi
 
@@ -325,6 +326,31 @@ def _wifi(d, p):
     d.disc(12, 19, 1.7)
 
 
+def _nozzle(d, p):
+    # the heater block and nozzle; while it heats a drop of warmth slides down and fades at the tip
+    d.box(6.5, 3.5, 11, 7, 1.6)
+    d.lines([(8.5, 10.5), (10.6, 16), (13.4, 16), (15.5, 10.5)])
+    d.line(11, 18.2, 13, 18.2, 2.4)
+    if p:
+        y = 17 + 5 * _ease_out(p)
+        d.m.alpha = max(0.0, 1.0 - p)
+        d.disc(12, y + 1.2, 1.4)
+        d.m.alpha = 1.0
+
+
+def _bed(d, p):
+    # the build plate, with heat rising off it while the bed warms
+    d.box(2.5, 16.5, 19, 3.6, 1.4)
+    d.line(5, 22, 19, 22, 1.6)
+    for i, x in enumerate((7, 12, 17)):
+        pts = []
+        for j in range(6):
+            yy = 14 - j * 1.8
+            off = math.sin((j / 5.0) * TAU * 0.8 - p * TAU + i * 0.9) * (1.3 if p else 0.9)
+            pts.append((x + off, yy))
+        d.lines(pts, w=1.7)
+
+
 def ease_in_out(t):
     t = max(0.0, min(1.0, t))
     return t * t * (3.0 - 2.0 * t)
@@ -406,7 +432,7 @@ def build(cv, cx, plate_y, scale, t, colours, nozzle=True):
         else:
             fade = 0.0
         if fade < 0.98:
-            _nozzle(cv, nozzle_at[0], nozzle_at[1] - 1, s, mix(mix(bg, text, 0.82), bg, fade),
+            _hotend(cv, nozzle_at[0], nozzle_at[1] - 1, s, mix(mix(bg, text, 0.82), bg, fade),
                     mix(mix(bg, text, 0.55), bg, fade), mix(accent, bg, fade), fade == 0.0)
     return progress
 
@@ -420,7 +446,7 @@ def build_loop(cv, cx, plate_y, scale, t, colours, hold=1.6):
     return build(cv, cx, plate_y, scale, tt, (bg, mix(text, bg, k), mix(accent, bg, k)))
 
 
-def _nozzle(cv, x, tip_y, s, body, shade, glow, hot):
+def _hotend(cv, x, tip_y, s, body, shade, glow, hot):
     """A hot end seen from the front: a block, a heat sink line and a tapered nozzle whose tip sits at (x, tip_y)."""
     bw, bh = 24 * s, 14 * s
     cv.rrect(x - bw / 2, tip_y - 7 * s - bh, bw, bh, max(2, int(3 * s)), body)
