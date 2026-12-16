@@ -226,7 +226,7 @@ class InstallCase(unittest.TestCase):
 
     def test_a_bad_address_or_mode_opens_nothing(self):
         for address, mode in (("-oProxyCommand=x", "try"), ("1.2.3.4;rm -rf /", "try"), ("", "try"),
-                              ("192.168.1.60", "format")):
+                              ("192.168.1.60", "format"), ("192.168.1.60", "check; reboot")):
             with self.assertRaises(ValueError):
                 on_printer.open_installer(address, mode, popen=self.popen, which=lambda n: "/x")
         self.assertEqual(self.calls, [])

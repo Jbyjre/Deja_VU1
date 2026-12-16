@@ -25,7 +25,7 @@ FLAG = os.environ.get("DEJAVU_FLAG", "/tmp/dejavu1-use-stock")
 LAUNCHER_MOUNT = "/usr/bin/gui"
 INSTALLER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "onprinter",
                          "install-from-computer.py")
-INSTALL_MODES = ("try", "keep", "remove")
+INSTALL_MODES = ("check", "try", "keep", "off", "remove")
 
 
 def active():
@@ -131,7 +131,7 @@ def open_installer(address, mode, phone=True, platform=None, popen=subprocess.Po
     if active():
         raise ValueError("Deja Vu1 is already running on this printer.")
     if mode not in INSTALL_MODES:
-        raise ValueError("Pick try, keep or remove")
+        raise ValueError("Pick check, try, keep, off or remove")
     if not installer.valid_address(address):
         raise ValueError("Type the printer's IP address, such as 192.168.1.60")
     command = installer_command(address, mode, phone)

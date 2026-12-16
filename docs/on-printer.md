@@ -47,7 +47,8 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
 ## Install
 
 **With one press:** in the app, Settings › Look › The printer's screen › Put Deja Vu1's screen on a U1. Type the
-printer's address (the first printer you added is filled in) and press **Try once**, **Keep it** or **Remove**. A window
+printer's address (the first printer you added is filled in) and press **Check first**, **Try once**, **Keep it**,
+**Snapmaker's screen for good** or **Remove**. A window
 opens on this computer and runs the installer below; `ssh` asks for the root password in that window, so the password
 never passes through Deja Vu1. The buttons work only on the computer Deja Vu1 runs on. Where no window can be opened
 (no `ssh`, or a Linux computer without a terminal program), the card shows the command to copy instead.
@@ -59,14 +60,24 @@ python3 onprinter/install-from-computer.py 192.168.1.60
 ```
 
 `ssh` asks for the printer's root password once (the Root Access screen shows it). This is the **try** step: Deja Vu1's
-screen until the next restart. When you like it:
+screen until the next restart. Before switching, the printer checks it has root, Python 3.7 or later, the screen device,
+Snapmaker's screen program and 50 MB free; after switching, it waits up to 40 seconds for the new screen to draw. If it
+doesn't, Snapmaker's screen comes back at once and the window shows the reason and the last lines of the screen's log.
+To run those checks alone, changing nothing and copying nothing:
+
+```
+python3 onprinter/install-from-computer.py 192.168.1.60 check
+```
+
+When you like the screen:
 
 ```
 python3 onprinter/install-from-computer.py 192.168.1.60 keep
 ```
 
 and it starts after every restart, about 20 seconds after the printer's own start-up. A firmware update removes the
-start-up file again; run `keep` once more afterwards. To take everything off the printer:
+start-up file again; run `keep` once more afterwards. For Snapmaker's screen now and after every restart, with Deja
+Vu1's files kept for next time, use `off`. To take everything off the printer:
 
 ```
 python3 onprinter/install-from-computer.py 192.168.1.60 remove
@@ -80,6 +91,11 @@ Add `nophone` to any of them to leave the phone page out.
   memory until the next restart. Snapmaker's own supervisor starts Deja Vu1's screen exactly as it starts its own.
 - **Snapmaker's screen is the fallback.** If Python is missing, if Deja Vu1's screen stops three times within ten
   minutes, or if you ask for it, the printer runs Snapmaker's screen until the next restart.
+- **A screen that freezes is stopped.** Deja Vu1's screen writes the time into `/tmp/dejavu1-heartbeat` every 5
+  seconds. If that goes quiet for 90 seconds, the launcher stops the screen and counts it as a crash, so a frozen screen
+  turns into Snapmaker's screen after three tries at most.
+- **Holding any corner for 8 seconds gives Snapmaker's screen back.** Any corner, so it still works when touch is set up
+  the wrong way round and no button can be reached. After 3 seconds the screen says to keep holding.
 - **Printing comes first.** The screen draws only when something it shows changes (or every 20 seconds), at a lower
   priority than Klipper. The phone page runs at an even lower priority. Neither touches the print's own processes.
 - **No extra checks.** The screen sends the same commands Snapmaker's screen sends through Moonraker. The printer's own
@@ -92,8 +108,12 @@ Add `nophone` to any of them to leave the phone page out.
   `"swap_xy"`, `"invert_x"` or `"invert_y"` to `true`, then restart the printer or run the installer's `try` step again.
 - **The screen stays black or shows Snapmaker's screen.** Deja Vu1 handed over on purpose: the reason is in
   `/tmp/dejavu1-use-stock` and the log in `/tmp/dejavu1-screen.log` on the printer. A restart tries again.
-- **You want Snapmaker's screen back for good.** Run the installer with `remove`, or delete `/etc/init.d/S99dejavu1`
-  and restart.
+- **The install window says the screen didn't start.** Snapmaker's screen is already back. The window shows the
+  reason and the log lines; `check` shows which part of the printer is missing.
+- **The screen stops responding.** Hold any corner for 8 seconds, or wait: after 90 seconds without a heartbeat it is
+  stopped by itself. Restarting the printer always works too.
+- **You want Snapmaker's screen back for good.** Press **Snapmaker's screen for good** or run the installer with
+  `off` (files kept) or `remove` (files deleted). By hand, delete `/etc/init.d/S99dejavu1` and restart.
 
 ## Not yet checked on a real U1
 
@@ -104,6 +124,8 @@ Add `nophone` to any of them to leave the phone page out.
 - That `/dev/fb0` draws once Snapmaker's screen program has stopped, and that touch is the right way round.
 - That the supervisor starts the swapped program again by itself, and that Root Access is still on firmware 2.1.2.
 - That the start-up file runs after a restart with Root Access kept on.
+- The heartbeat watchdog, the corner hold and the install's checks on the printer itself (each is tested on a computer
+  with the printer's scripts and a stand-in screen).
 - How much processor time and memory the screen and the phone page use on the printer (about 46 MB for the phone page
   on a computer).
 

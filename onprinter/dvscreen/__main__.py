@@ -19,7 +19,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, os.path.dirname(HERE))
     __package__ = "dvscreen"
 
-from dvscreen import canvas, device, moon, settings as settings_mod, ui  # noqa: E402
+from dvscreen import canvas, device, moon, settings as settings_mod, ui, watch  # noqa: E402
 
 VERSION_FILE = os.path.join(HERE, "VERSION")
 
@@ -58,6 +58,16 @@ def phone_url(port):
 
 
 STOCK_FLAG = os.environ.get("DEJAVU_FLAG", "/tmp/dejavu1-use-stock")
+HEARTBEAT = os.environ.get("DEJAVU_HEARTBEAT", "/tmp/dejavu1-heartbeat")
+
+
+def ask_for_stock(reason):
+    """Write why Snapmaker's screen was asked for, where the launcher and Deja Vu1 on a computer read it."""
+    try:
+        with open(STOCK_FLAG, "w") as fh:
+            fh.write(reason + "\n")
+    except OSError:
+        pass
 
 
 def run(config_dir):
@@ -95,6 +105,9 @@ def run(config_dir):
     last_frame = 0.0
     last_url_check = time.time()
     drag_y = 0
+    heart = watch.Heartbeat(HEARTBEAT)
+    corner = watch.CornerHold(fb.w, fb.h)
+    hinted = False
     while stop["code"] is None and app.exit_code is None:
         events = []
         if touch and touch.wait(0.2):
@@ -111,6 +124,7 @@ def run(config_dir):
                 poller.kick.set()
                 app.dirty = True
         for kind, x, y in events:
+            corner.feed(kind, x, y, now)
             if swallow:
                 if kind == "up":
                     swallow = False
@@ -138,6 +152,16 @@ def run(config_dir):
         if now - last_url_check > 30:
             app.phone_url = phone_url(st.get("phone_port")) or app.phone_url
             last_url_check = now
+        heart.beat(now)
+        held = corner.state(now)
+        if held == "go":
+            ask_for_stock("a corner of Deja Vu1's screen was held")
+            app.exit_code = 3
+            break
+        if held == "hint" and not hinted:
+            app.say("Keep holding for Snapmaker's screen", 5.0)
+            app.dirty = True
+        hinted = held == "hint"
         if os.path.exists(STOCK_FLAG):
             app.exit_code = 3       # Deja Vu1 on a phone or computer asked for Snapmaker's screen
             break
