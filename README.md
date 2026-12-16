@@ -66,14 +66,15 @@ Settings when you say so.
 Deja Vu1 can run on the U1's 480 by 320 touchscreen with no computer switched on. A phone can open the printer's
 own page for the rest.
 
-![Six looks on the printer's screen during the same print: Enhanced, Glass, Dashboard with dials, Halo with one big ring, Big and simple and Light](docs/img/onprinter-looks.jpg)
+![Six looks on the printer's screen during the same print: Enhanced, Light, Night, Dashboard with dials, Halo with one big ring and Big and simple](docs/img/onprinter-looks.jpg)
 
-- **Eight looks, one colour set.** Every look uses the same calm colours: neutral greys, a light green for the
+- **Seven looks, one colour set.** Every look uses the same calm colours: neutral greys, a light green for the
   highlight and for "fine", amber for "needs a look" and a light red for "stop". The looks change the layout instead:
   *Enhanced* (the default) follows the layout of Snapmaker's own screen (status bar, three square buttons, the filament
   circles, a Start card, and Control with Toolheads and Movement) and adds animation that follows real readings, number
-  sheets with presets and a few tools the stock screen lacks; *Glass*, *Light*, *Night* and *High contrast* use that
-  layout too, in frosted glass, white cards, a dim night mode or black and white. Others give car-style dials for
+  sheets with presets and a few tools the stock screen lacks; *Light*, *Night* and *High contrast* use that
+  layout too, in white cards, a dim night mode or black and white. Every look is flat on purpose: plain cards on a plain
+  wall, with no gradients, glow or frosted glass. Others give car-style dials for
   progress, nozzle and bed (*Dashboard*), one big progress ring or huge buttons. A test checks that every word stays readable. *Yours* holds the ones you make.
 - **A top bar that stays true.** The nozzle and bed temperatures are read from the printer, turn amber while heating
   and move while they warm; the Wi-Fi bars come from the printer's own signal reading, and the print icon moves while
@@ -84,7 +85,7 @@ own page for the rest.
   presses every button on every screen.
 - **A few lines to smile at.** When the printer is idle or printing, the home page now and then shows a short line
   like "Layer by layer, like slow lasagna." Settings, Screen, Home lines switches to facts only.
-- **Make it yours.** Change any look's highlight colour, panels (frosted glass, solid or flat), corners, text size,
+- **Make it yours.** Change any look's highlight colour, corners, text size,
   wall and icons from the printer itself, and undo it all with one press.
 - **Mix your own.** Take the layout from one look, colours from a second, the wall from a third and the icons, motion
   and sound from a fourth. The screen draws the mix before you save it.

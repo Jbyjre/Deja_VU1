@@ -30,11 +30,10 @@ def accent_shade(value, look):
     light = luminance(rgb(look.get("wall_bottom") or "#000000")) > 0.5
     return ACCENT_SHADES[value][1 if light else 0]
 TWEAK_ROWS = (
-    ("panels", "Panels", ((None, "Look's"), ("glass", "Glass"), ("solid", "Solid"), ("flat", "Flat"))),
     ("radius", "Corners", ((None, "Look's"), (4, "Square"), (14, "Round"), (22, "Rounder"))),
     ("text_size", "Text", ((None, "Look's"), ("normal", "Normal"), ("large", "Large"))),
-    ("wall", "Wall", ((None, "Look's"), ("gradient", "Plain"), ("glow", "Glow"), ("waves", "Waves"),
-                      ("dots", "Dots"))),
+    ("wall", "Wall", ((None, "Look's"), ("gradient", "Plain"), ("grid", "Grid"), ("dots", "Dots"),
+                      ("stripes", "Stripes"))),
     ("icons", "Icons", ((None, "Look's"), ("full", "All"), ("nav", "Tabs"), ("off", "Off"))),
 )
 TWEAK_KEYS = ("accent",) + tuple(k for k, _l, _c in TWEAK_ROWS)

@@ -30,7 +30,13 @@ TITLES = {"files": "Files", "settings": "Settings", "help": "Help", "filament": 
 JOG_SPEED = {"X": 100, "Y": 100, "Z": 10}      # mm a second
 EXTRUDE_MM, EXTRUDE_SPEED = 10, 5              # what Retract and Extrude move, and how fast (the app's default speed)
 MIN_EXTRUDE_C = 170                            # Klipper refuses to extrude colder; the screen says so before it asks
-TAB_SECONDS = 0.22
+TAB_SECONDS = 0.32
+
+
+def back(t, c=1.9):
+    """Ease-out with a small overshoot: 0 at the start, past 1 for a moment, then settles on 1."""
+    t = max(0.0, min(1.0, t)) - 1.0
+    return 1.0 + (c + 1.0) * t ** 3 + c * t ** 2
 
 
 def deg(v):
@@ -54,6 +60,9 @@ class StockPages(More):
     _pend = None
 
     # -- small helpers ------------------------------------------------------------------------------------------
+    def light_on(self):
+        return bool(self.pending("light", 1.0 if self.state.get("light") else 0.0, 3.0) >= 0.5)
+
     def stock_dim(self):
         """What a reading with nothing behind it looks like: the muted colour, one step into the wall."""
         return mix(self.c("wall_top"), self.c("muted"), 0.55)
@@ -78,6 +87,51 @@ class StockPages(More):
         self._pend = dict(self._pend or {})
         self._pend[key] = (value, self.clock())
 
+    def tap_inset(self, action, arg, amp=4.0):
+        """How many pixels a pressed button is drawn smaller by: it sinks at once when touched and springs back past its
+        size and settles when let go. Zero for a button nobody touched."""
+        if action is None:
+            return 0.0
+        if self.pressed_on(action, arg):
+            return amp
+        tp = getattr(self, "_tap", None)
+        if tp and tp[0] == action and tp[1] == arg and getattr(self, "transitions", True) and self.motion() == "on":
+            t = self.anim_clock() - tp[2]
+            if 0 <= t < 0.7:
+                return amp * math.exp(-6.0 * t) * math.cos(16.0 * t)
+        return 0.0
+
+    def tapping(self):
+        tp = getattr(self, "_tap", None)
+        return bool(self.pressed) or bool(tp and 0 <= self.anim_clock() - tp[2] < 0.7 and self.motion() == "on")
+
+    def rise(self, i=0, dist=34):
+        """How far below its place the i-th thing on a page still is: it rises in one after the other and settles with a
+        small bounce. Zero once it has arrived, and with motion off."""
+        if not getattr(self, "transitions", True) or self.motion() != "on":
+            return 0
+        t = (self.anim_clock() - getattr(self, "_rise_at", -99.0) - 0.06 * i) / 0.42
+        return 0 if t >= 1.0 else int(round((1.0 - back(t)) * dist))
+
+    def rising(self):
+        return self.motion() == "on" and self.anim_clock() - getattr(self, "_rise_at", -99.0) < 0.42 + 0.06 * 4
+
+    def glide(self, key, index):
+        """Where a highlight is, in rows, while it slides from the row it was on to the row it is on now, with a bounce."""
+        from_i, at, now_i = self._glides.get(key, (index, -99.0, index)) if hasattr(self, "_glides") else (index, -99.0, index)
+        if not hasattr(self, "_glides"):
+            self._glides = {}
+        if now_i != index:
+            from_i, at = now_i, self.anim_clock()
+            if not getattr(self, "transitions", True) or self.motion() != "on":
+                at = -99.0
+            self._glides[key] = (from_i, at, index)
+        t = (self.anim_clock() - at) / 0.30
+        return float(index) if t >= 1.0 else from_i + (index - from_i) * back(t, 1.5)
+
+    def gliding(self):
+        return self.motion() == "on" and any(self.anim_clock() - v[1] < 0.30 for v in getattr(self, "_glides", {}).values())
+
     def st_card(self, cv, x, y, w, h, action=None, arg=None, kind="card", r=None):
         """A card of the stock screen. kind: card (the panel), accent (filled with the highlight) or selected."""
         lk = self.look
@@ -88,11 +142,13 @@ class StockPages(More):
         elif kind == "selected":
             fill = self.soft_selected()[0]
         if action is not None and self.pressed_on(action, arg):
-            fill = mix(fill or self.surface_colour(), self.c("text"), 0.16)
+            fill = mix(fill or self.surface_colour(), self.c("text"), 0.12)
+        k = self.tap_inset(action, arg, 3.5)
+        dx, dy, dw, dh = x + k, y + k, w - 2 * k, h - 2 * k
         if fill is not None:
-            cv.rrect(x, y, w, h, r, fill)
-        elif not self.surface(cv, x, y, w, h, r):
-            cv.rrect(x, y, w, h, r, self.c("panel"), alpha=float(lk["panel_alpha"]), rim=self.c("rim"),
+            cv.rrect(dx, dy, dw, dh, r, fill)
+        else:
+            cv.rrect(dx, dy, dw, dh, r, self.c("panel"), alpha=float(lk["panel_alpha"]), rim=self.c("rim"),
                      border=self.c("border"))
         if action is not None:
             self.hits.append((int(x), int(y), int(w), int(h), action, arg))
@@ -111,7 +167,8 @@ class StockPages(More):
             fill = mix(self.surface_colour(), self.c("text"), 0.05)
         elif self.pressed_on(action, arg):
             fill = mix(fill, self.c("text"), 0.22)
-        cv.rrect(x, y, w, h, int(h // 2), fill)
+        k = self.tap_inset(action, arg, 3.0) if enabled else 0.0
+        cv.rrect(x + k, y + k, w - 2 * k, h - 2 * k, int((h - 2 * k) // 2), fill)
         f = fontname or self.fit_font(label, w - 24, ("title", "body", "small"))
         fh = font(f).line
         if icon and w >= 70:
@@ -140,6 +197,14 @@ class StockPages(More):
         m = vec.ring_mask(r, width)
         cv.blend_mask(m, int(round(cx - m.w / 2.0)), int(round(cy - m.h / 2.0)), colour)
 
+    def soft_arc(self, cv, cx, cy, r, width, frac, colour):
+        """Part of a ring, clockwise from the top, with soft edges: how far a heater has come."""
+        size = int(r * 2 + width + 4)
+        m = vec.Mask(size, size)
+        a0 = -math.pi / 2
+        m.arc(size / 2.0, size / 2.0, r, a0, a0 + max(0.05, min(1.0, frac)) * 2 * math.pi - 1e-3, width)
+        cv.blend_mask(m, int(round(cx - size / 2.0)), int(round(cy - size / 2.0)), colour)
+
     def soft_dot(self, cv, cx, cy, r, colour):
         m = vec.disc(r)
         cv.blend_mask(m, int(round(cx - m.w / 2.0)), int(round(cy - m.h / 2.0)), colour)
@@ -150,9 +215,10 @@ class StockPages(More):
         rest = 0.13 if self.is_light() else 0.08
         fill = mix(base, self.c("text"), 0.20 if pressed else rest) if kind == "normal" else \
             mix(base, self.c("text"), 0.2 if pressed else 0.0)
-        cv.disc(cx, cy, r, fill)
+        rr = r - (self.tap_inset(action, arg, 4.0) if enabled else 0.0)
+        cv.disc(cx, cy, rr, fill)
         fg = (self.c("text") if kind == "normal" else self.c("accent_text")) if enabled else self.c("muted")
-        icons.draw(cv, icon, cx, cy, int(r * 0.9), fg)
+        icons.draw(cv, icon, cx, cy, int(rr * 0.9), fg)
         if enabled:
             self.hits.append((int(cx - r), int(cy - r), int(2 * r), int(2 * r), action, arg))
 
@@ -192,7 +258,7 @@ class StockPages(More):
         # The underline slides from the old tab to the new one.
         p = 1.0
         if self._tab_from is not None:
-            p = ease_out(max(0.0, min(1.0, (self.anim_clock() - self._tab_at) / TAB_SECONDS)))
+            p = back((self.anim_clock() - self._tab_at) / TAB_SECONDS, 1.7)
         start = centres[self._tab_from] if self._tab_from is not None else centres[now_i]
         cx = start + (centres[now_i] - start) * p
         lw = font(fnt).width(STOCK_TABS[now_i][1]) + 14
@@ -242,16 +308,17 @@ class StockPages(More):
         speed = self.pending("speed", s.get("speed") if s.get("speed") is not None else 1.0)
         fan = self.pending("fan", s.get("fan"))
         warm = self.c("warn")
-        self.stat_card(cv, MARGIN, top, cw, ch, "Heated Bed Temp", "bed", "%s/%s" % (deg(bt), deg(btar)), "adjust_open",
+        r0, r1, r2, r3 = (self.rise(i, 30) for i in range(4))
+        self.stat_card(cv, MARGIN, top + r0, cw, ch, "Heated Bed Temp", "bed", "%s/%s" % (deg(bt), deg(btar)), "adjust_open",
                        "bed", heating, colour=warm if heating else None)
-        self.stat_card(cv, MARGIN + cw + GAP, top, cw, ch, "Printing Speed", "gauge", "%d%%" % round(speed * 100),
+        self.stat_card(cv, MARGIN + cw + GAP, top + r1, cw, ch, "Printing Speed", "gauge", "%d%%" % round(speed * 100),
                        "adjust_open", "speed", False)
         fan_words = "-" if fan is None else ("OFF" if fan < 0.01 else "%d%%" % round(fan * 100))
-        self.stat_card(cv, MARGIN, top + ch + GAP, cw, ch, "Fan Speed", "fan", fan_words, "adjust_open", "fan",
+        self.stat_card(cv, MARGIN, top + ch + GAP + r2, cw, ch, "Fan Speed", "fan", fan_words, "adjust_open", "fan",
                        bool(fan and fan >= 0.01))
-        on = bool(self.pending("light", 1.0 if s.get("light") else 0.0, 3.0) >= 0.5)
+        on = self.light_on()
         lx = MARGIN + cw + GAP
-        ly = top + ch + GAP
+        ly = top + ch + GAP + r3
         self.st_card(cv, lx, ly, cw, ch, "light", None)
         icons.draw(cv, "bulb", lx + 27, ly + 25, 26, self.c("accent") if on else self.c("text"),
                    self.phase(2.4) if on and self.icon_mode() != "off" else 0.0)
@@ -263,15 +330,14 @@ class StockPages(More):
         cv.text(lx + 14, ly + ch - 14 - font(f).line, word, self.c("accent") if on else self.c("text"), f)
 
     def toggle(self, cv, x, y, w, h, on):
-        """A switch whose knob slides over to its new side."""
+        """A switch whose knob springs over to its new side."""
         k = 1.0 if on else 0.0
         at = getattr(self, "_toggle_at", None)
         if at and at[1] == on and self.motion() != "off":
-            t = ease_out(max(0.0, min(1.0, (self.anim_clock() - at[0]) / 0.18)))
+            t = back((self.anim_clock() - at[0]) / 0.28, 2.2)
             k = (1.0 - k) * (1.0 - t) + k * t
-        cv.rrect(x, y, w, h, h // 2, mix(self.surface_colour(), self.c("accent"), k) if k > 0.5 else
-                 mix(self.surface_colour(), self.c("text"), 0.14))
-        cv.disc(x + h / 2 + (w - h) * k, y + h / 2, h / 2 - 3, self.c("accent_text") if k > 0.5 else self.c("text"))
+        cv.rrect(x, y, w, h, h // 2, self.c("accent") if on else mix(self.surface_colour(), self.c("text"), 0.14))
+        cv.disc(x + h / 2 + (w - h) * k, y + h / 2, h / 2 - 3, self.c("accent_text") if on else self.c("text"))
 
     # -- Toolheads ----------------------------------------------------------------------------------------------------
     def ctl_heads(self, cv, x, y, w, h):
@@ -287,13 +353,13 @@ class StockPages(More):
         n = max(4, len(heads))
         rh = (bot - top - 8) / n
         f = "body" if font("body").width("Toolhead 4") <= listw - 38 else "small"
+        pill_at = self.glide("heads", sel)
+        cv.rrect(MARGIN + 4, top + 4 + pill_at * rh + 2, listw - 8, rh - 4,
+                 int(min(self.look["radius"], (rh - 4) // 2)), self.c("accent"))
         for i in range(n):
             ry = top + 4 + i * rh
-            on = i == sel
-            if on:
-                cv.rrect(MARGIN + 4, ry + 2, listw - 8, rh - 4, int(min(self.look["radius"], (rh - 4) // 2)),
-                         self.c("accent"))
-            elif self.pressed_on("sel_head", i):
+            on = abs(pill_at - i) < 0.5
+            if not on and self.pressed_on("sel_head", i):
                 cv.rrect(MARGIN + 4, ry + 2, listw - 8, rh - 4, int(min(self.look["radius"], (rh - 4) // 2)),
                          mix(self.surface_colour(), self.c("text"), 0.12))
             cv.text(MARGIN + 14, ry + (rh - font(f).line) / 2, "Toolhead %d" % (i + 1),
@@ -301,7 +367,7 @@ class StockPages(More):
             here = next((d for d in heads if d.get("index") == i and d.get("active")), None)
             if here:
                 cv.disc(MARGIN + listw - 14, ry + rh / 2, 4, self.c("ok") if not on else self.c("accent_text"))
-            if not on:                       # the chosen head is already chosen: nothing to press
+            if i != sel:                     # the chosen head is already chosen: nothing to press
                 self.hits.append((MARGIN, int(ry), listw, int(rh), "sel_head", i))
         # the middle: nozzle line, nozzle temperature, attach
         mx = MARGIN + listw + GAP
@@ -344,16 +410,17 @@ class StockPages(More):
         listw = 120
         lh = 3 * 44 + 8
         self.st_card(cv, MARGIN, top, listw, lh)
+        sel_i = [v for _l, v in STEPS].index(step) if step in [v for _l, v in STEPS] else 0
+        at = self.glide("step", sel_i)
+        cv.rrect(MARGIN + 4, top + 4 + at * 44 + 2, listw - 8, 40, 14, self.c("accent"))
         for i, (label, value) in enumerate(STEPS):
             ry = top + 4 + i * 44
-            on = value == step
-            if on:
-                cv.rrect(MARGIN + 4, ry + 2, listw - 8, 40, 14, self.c("accent"))
-            elif self.pressed_on("step", value):
+            on = abs(at - i) < 0.5
+            if not on and self.pressed_on("step", value):
                 cv.rrect(MARGIN + 4, ry + 2, listw - 8, 40, 14, mix(self.surface_colour(), self.c("text"), 0.12))
             cv.text_center(MARGIN + listw / 2, ry + 2 + (40 - font("body").line) / 2, label,
                            self.c("accent_text") if on else self.c("text"), "body")
-            if not on:
+            if value != step:
                 self.hits.append((MARGIN, ry, listw, 44, "step", value))
         hy = top + lh + GAP
         self.st_card(cv, MARGIN, hy, listw, bot - hy, "home", None)
@@ -408,13 +475,14 @@ class StockPages(More):
         n = max(4, len(heads))
         cw = (w - 2 * MARGIN - GAP * (n - 1)) / n
         ch = 158
-        top = top + 12
+        top0 = top + 12
         mode = self.fil_mode
         picked = self.fil_sel or set()
         for i in range(n):
             hd = next((d for d in heads if d.get("index") == i), {"index": i})
             cx = MARGIN + i * (cw + GAP)
             on = i in picked
+            top = top0 + self.rise(i, 40)
             self.st_card(cv, cx, top, cw, ch, "fil_pick" if mode else "head_open", i, "selected" if on else "card")
             mid = cx + cw / 2
             col = rgb(hd["color"]) if hd.get("color") else None
@@ -769,7 +837,7 @@ class StockPages(More):
                     self._tab_at = self.anim_clock()
                 else:
                     self._tab_from = None
-                self.begin_tab_slide(keys.index(self.control_tab), keys.index(arg))
+                self._rise_at = self.anim_clock()
                 self.control_tab = arg
         elif action == "open_heads":
             self._keep_tab = True            # the page opens on this tab, not on the first one
@@ -816,10 +884,11 @@ class StockPages(More):
                 self.busy = None
             self.overlay = None
         elif action == "light" and self.layout == "stock":
-            on = bool(self.pending("light", 1.0 if s.get("light") else 0.0, 3.0) >= 0.5)
-            self.set_pending("light", 0.0 if on else 1.0)
-            self._toggle_at = (self.anim_clock(), not on)
-            return False        # the shared light action still sends the command
+            # a second tap before the printer reports the first one switches it back, as a person expects
+            want = not self.light_on()
+            self.set_pending("light", 1.0 if want else 0.0)
+            self._toggle_at = (self.anim_clock(), want)
+            self.gcode("SET_LED LED=cavity_led WHITE=%d" % (1 if want else 0), "Light on" if want else "Light off")
         else:
             return False
         self.dirty = True

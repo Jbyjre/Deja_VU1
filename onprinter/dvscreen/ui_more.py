@@ -14,7 +14,7 @@ import os
 import shutil
 import time
 
-from . import colourcheck, errors, filemeta, firmware, looks, sound, startup, twin, twin_pic, walls
+from . import clip, colourcheck, errors, filemeta, firmware, looks, sound, startup, twin, twin_pic, walls
 from .canvas import Canvas, font, luminance, mix, rgb
 from .ui_plus import Plus
 from .ui_style import FAST_FRAME, nice_name
@@ -66,6 +66,9 @@ class More(Plus):
         self._chimed = {}           # file name -> which heads-up tunes already played for it
         self._mix = None
         self.anim_clock = time.time
+        self.clip_path = clip.default_path(os.path.dirname(self.custom_looks) if self.custom_looks else None)
+        self.clip = None            # the clip playing now (clip.py), for filming: the screen plays a video you made
+        self.clip_at = 0.0
 
     # -- icons and motion -------------------------------------------------------------------------------------------
     def icon_mode(self):
@@ -132,6 +135,8 @@ class More(Plus):
 
     def animating(self):
         """True while something on screen moves, so the main loop draws frames for it."""
+        if self.overlay == "clip":
+            return True
         if self.motion() == "off":
             return False
         if self.transitioning() or self.stock_animating():
@@ -144,6 +149,8 @@ class More(Plus):
 
     def frame_gap(self):
         """Seconds between frames while something moves: quick for a slide, a sheet or the start-up, slow otherwise."""
+        if self.overlay == "clip" and self.clip is not None:
+            return 1.0 / max(1, min(30, self.clip.fps))
         if self.motion() == "light":
             return 1.0
         if self.booting() or self.transitioning():
@@ -635,6 +642,24 @@ class More(Plus):
         by = y + h - 42
         self.button(cv, 10, by, 170, 36, "Filament sensor test", "sensors", None, fontname="small")
         self.button(cv, 188, by, 150, 36, "Phone address", "phone", None, fontname="small")
+        if os.path.isfile(self.clip_path):
+            self.button(cv, 346, by, 124, 36, "Play clip", "clip_play", None, fontname="small")
+
+    def overlay_clip(self, cv):
+        """A video made on a computer, shown over the whole screen. A touch stops it; it stops by itself at the end, or
+        starts again when Screen settings say Loop (settings key clip_loop)."""
+        c = self.clip
+        i = clip.index_at(c, self.anim_clock() - self.clip_at) if c else None
+        if i is None and c and self.settings.get("clip_loop"):
+            self.clip_at = self.anim_clock()
+            i = 0
+        pic = c.frame(i) if i is not None else None
+        if pic is None:
+            self.overlay, self.clip = None, None
+            return
+        cv.fill(0, 0, self.w, self.h, (0, 0, 0))
+        cv.blit(pic, (self.w - pic[0]) // 2, (self.h - pic[1]) // 2)
+        self.hits = [(0, 0, self.w, self.h, "clip_stop", None)]
 
     def settings_sound(self, cv, y, w, h):
         f = self.fonts()
@@ -926,6 +951,16 @@ class More(Plus):
     # -- what each new tap does ---------------------------------------------------------------------------------
     def act_more(self, action, arg):
         """Returns True when the action was one of these."""
+        if action == "clip_play":
+            got = clip.Clip(self.clip_path)
+            if not got.ok:
+                self.say("No clip to play: put %s in the screen's folder" % clip.NAME, bad=True)
+            else:
+                self.clip, self.clip_at, self.overlay = got, self.anim_clock(), "clip"
+            return True
+        if action == "clip_stop":
+            self.overlay, self.clip = None, None
+            return True
         if action == "settings_tab":
             self.settings_tab = arg
             if arg == "printer" and self.printer_info is None:

@@ -448,7 +448,11 @@ class App(Stock):
             if not self.state.get("connected"):
                 self.page_offline(cv, *area)
             else:
-                getattr(self, "page_" + self.page)(cv, *area)
+                lift = self.rise(0) if stock and not (self.page == "home" or (self.page == "controls" and
+                                                                                 self.control_tab == "control")) else 0
+                if lift:
+                    cv.set_clip(0, top, self.w, self.h - top)
+                getattr(self, "page_" + self.page)(cv, area[0], area[1] + lift, area[2], area[3])
                 self.apply_slide(cv, top, self.h - nav)
             cv.set_clip()
             if not stock:
@@ -569,8 +573,8 @@ class App(Stock):
         lines = font(f).wrap(text, self.w - 60)[:3]
         th = len(lines) * (font(f).line + 2) + 16
         y = self.h - nav - th - 6
-        cv.rrect(20, y, self.w - 40, th, 12, self.c("bad") if bad else mix(self.c("wall_bottom"), self.c("text"), 0.85))
-        fg = (255, 255, 255) if bad else self.c("wall_bottom")
+        cv.rrect(20, y, self.w - 40, th, 12, self.c("bad") if bad else mix(self.surface_colour(), self.c("text"), 0.14))
+        fg = (255, 255, 255) if bad else self.c("text")
         for i, line in enumerate(lines):
             cv.text_center(self.w / 2, y + 8 + i * (font(f).line + 2), line, fg, f)
 

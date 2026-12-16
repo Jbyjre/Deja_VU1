@@ -16,7 +16,6 @@ import struct
 import zlib
 
 FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "twin_frames.bin")
-WALL_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "twin_wall.bin")
 PERIOD = 10.0            # seconds for one swing from the left end to the right end and back
 PHASE = -0.9             # where in the swing the start-up begins: side-on, turning through the three-quarter view
 KEEP = 6                 # pictures kept open at once (the swing moves one step at a time)
@@ -76,28 +75,6 @@ def picture(i, path=None):
     return got
 
 
-_WALL = {}
-
-
-def wall(path=None):
-    """The glass look's wall, the twin out of focus, as (w, h, rgb bytes), or None when the file is missing."""
-    path = path or WALL_FILE
-    if path not in _WALL:
-        got = None
-        try:
-            with open(path, "rb") as fh:
-                head = fh.read(8)
-                if head[:4] == b"DVW1":
-                    w, h = struct.unpack("<2H", head[4:8])
-                    raw = zlib.decompress(fh.read())
-                    if len(raw) == w * h * 3:
-                        got = (w, h, raw)
-        except (OSError, struct.error, zlib.error):
-            got = None
-        _WALL[path] = got
-    return _WALL[path]
-
-
 def forget():
     _KEPT.clear()
 
@@ -139,4 +116,4 @@ def draw(cv, t, moving=True, path=None):
     return i
 
 
-__all__ = ["available", "count", "picture", "position", "pixel", "draw", "forget", "wall"]
+__all__ = ["available", "count", "picture", "position", "pixel", "draw", "forget"]

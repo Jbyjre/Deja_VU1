@@ -11,7 +11,7 @@ import unittest
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(ROOT, "onprinter"))
 
-from dvscreen import canvas, device, looks, moon, sim, twin_pic, walls   # noqa: E402
+from dvscreen import canvas, device, glass, looks, moon, sim, twin_pic, walls   # noqa: E402
 
 STOCK_LOOKS = ("enhanced", "glass", "daylight", "night", "contrast")
 OTHER_LOOKS = ("dashboard", "halo", "big")
@@ -56,8 +56,8 @@ class WhichLooksUseIt(unittest.TestCase):
         self.assertEqual(looks.ORDER[0], "enhanced")
 
     def test_the_look_maker_accepts_the_layout_and_the_wall(self):
-        lk = looks.clean({"base": "enhanced", "layout": "stock", "wall": "twin"})
-        self.assertEqual((lk["layout"], lk["wall"]), ("stock", "twin"))
+        lk = looks.clean({"base": "enhanced", "layout": "stock", "wall": "grid"})
+        self.assertEqual((lk["layout"], lk["wall"]), ("stock", "grid"))
 
     def test_no_bottom_bar_in_the_stock_layout(self):
         app = app_on()
@@ -157,6 +157,13 @@ class NumbersAndSwitches(unittest.TestCase):
         app = app_on("control")
         tap(app, "light")
         self.assertTrue(scripts(app)[-1].startswith("SET_LED LED=cavity_led WHITE="))
+
+    def test_two_quick_taps_on_the_light_switch_it_on_then_off(self):
+        app = app_on("control", dict(idle_state(), light=False))
+        tap(app, "light")
+        tap(app, "light")                            # the printer has not reported the first one yet
+        self.assertEqual([x for x in scripts(app) if x.startswith("SET_LED")],
+                         ["SET_LED LED=cavity_led WHITE=1", "SET_LED LED=cavity_led WHITE=0"])
 
     def test_a_number_is_kept_inside_its_range(self):
         app = app_on("control")
@@ -434,16 +441,6 @@ class Motion(unittest.TestCase):
         t[0] += 1.0
         self.assertFalse(app.tab_moving())
 
-    def test_pages_slide_deeper_from_the_right_and_back_from_the_left(self):
-        app = sim.make(idle_state(), "enhanced")
-        app.transitions = True
-        app.begin_slide("home", "controls")
-        self.assertEqual(app.slide[1], 1)
-        app.slide = None
-        app.begin_slide("controls", "home")
-        self.assertEqual(app.slide[1], -1)
-
-
 class StartUpPictures(unittest.TestCase):
     def test_the_baked_twin_is_there_and_every_picture_opens(self):
         self.assertTrue(twin_pic.available())
@@ -487,28 +484,6 @@ class StartUpPictures(unittest.TestCase):
         top = cv.get(240, 20)
         self.assertGreater(top[2] if cv.order == "rgbx" else top[0], 0)
 
-    def test_the_wall_picture_is_a_soft_graphite_and_green_one(self):
-        w, h, raw = twin_pic.wall()
-        self.assertEqual(len(raw), w * h * 3)
-        peak = max(raw[i] + raw[i + 1] + raw[i + 2] for i in range(0, len(raw), 3 * 97))
-        self.assertLess(peak, 3 * 110)                # dim enough that words on frosted glass keep their contrast
-
-    def test_the_glass_look_uses_the_twin_wall_and_falls_back_to_a_glow(self):
-        self.assertEqual(looks.BUILTIN["glass"]["wall"], "twin")
-        cv = canvas.Canvas(480, 320)
-        walls.paint(cv, looks.BUILTIN["glass"])
-        real = twin_pic.WALL_FILE
-        try:
-            twin_pic.WALL_FILE = os.path.join(tempfile.gettempdir(), "no-such-wall.bin")
-            twin_pic._WALL.clear()
-            walls._CACHE.clear()
-            walls.paint(cv, looks.BUILTIN["glass"])     # the soft glow instead, no error
-        finally:
-            twin_pic.WALL_FILE = real
-            twin_pic._WALL.clear()
-            walls._CACHE.clear()
-
-
 class EveryStockLookDrawsEveryScene(unittest.TestCase):
     def test_all_scenes_draw_inside_the_screen_in_every_stock_look(self):
         for key in STOCK_LOOKS:
@@ -520,6 +495,111 @@ class EveryStockLookDrawsEveryScene(unittest.TestCase):
                     self.assertGreaterEqual(h[0], -1, (key, name, h))
                     self.assertLessEqual(h[1] + h[3], 322, (key, name, h))
                     self.assertGreater(h[2], 0, (key, name, h))
+
+
+class NoGradientsNoGlow(unittest.TestCase):
+    """The owner: gradients and glows look AI-made; the stock screen is flat cards on a plain wall."""
+
+    def test_every_look_is_a_flat_wall_with_flat_cards(self):
+        for key in looks.ORDER:
+            lk = looks.BUILTIN[key]
+            self.assertEqual(lk["wall_top"], lk["wall_bottom"], key)
+            self.assertEqual((lk["material"], lk["rim"]), ("flat", None), key)
+        self.assertEqual(looks.RETIRED["glass"], "enhanced")
+        self.assertIs(walls.DRAW["glow"], walls._base)
+        self.assertIs(walls.DRAW["waves"], walls._base)
+        self.assertEqual(looks.clean({"wall": "glow"})["wall"], "gradient")
+        self.assertEqual(looks.clean({"material": "glass"})["material"], "flat")
+
+    def test_the_wall_and_a_card_are_one_colour_from_top_to_bottom(self):
+        for key in STOCK_LOOKS:
+            app = app_on("control", look=key)
+            cv = render(app)
+            self.assertEqual(cv.get(3, 70 + 0), cv.get(3, 318), key)            # the wall, near the top and the bottom
+            card = next(h for h in app.hits if h[4] == "adjust_open")
+            x, y, w, h = card[:4]
+            self.assertEqual(cv.get(x + w // 2, y + 8), cv.get(x + w // 2, y + h - 8), key)   # no shading in a card
+
+    def test_the_start_up_pictures_have_a_flat_background(self):
+        for i in (0, twin_pic.count() // 2, twin_pic.count() - 1):
+            self.assertEqual(twin_pic.pixel(i, 2, 2), twin_pic.pixel(i, 2, 317))
+            self.assertEqual(twin_pic.pixel(i, 2, 2), twin_pic.pixel(i, 470, 160))
+
+    def test_the_dials_have_no_glowing_tip(self):
+        app = sim.make(sim.DEMO, "dashboard")
+        app.anim_clock = lambda: 1.3
+        render(app)                                  # draws; dial() hands walls.arc no shine
+        import inspect
+        self.assertIn("shine=None", inspect.getsource(type(app).dial))
+
+
+class SpringyMotion(unittest.TestCase):
+    def test_a_pressed_button_sinks_then_springs_back_past_its_size_and_settles(self):
+        app = sim.make(idle_state(), "enhanced")
+        app.transitions = True
+        t = [10.0]
+        app.anim_clock = lambda: t[0]
+        self.assertEqual(app.tap_inset("light", None), 0.0)
+        app.pressed = ("light", None, 5, 5)
+        self.assertGreater(app.tap_inset("light", None), 3.0)             # sunk while held
+        app.pressed = None
+        app._tap = ("light", None, t[0])
+        t[0] += 0.19
+        self.assertLess(app.tap_inset("light", None), -0.3)                # grown past its size on the way back
+        t[0] += 1.0
+        self.assertEqual(app.tap_inset("light", None), 0.0)                # and still
+
+    def test_cards_rise_one_after_another_with_a_small_bounce_then_stop(self):
+        app = sim.make(idle_state(), "enhanced")
+        app.transitions = True
+        t = [20.0]
+        app.anim_clock = lambda: t[0]
+        app.act("nav", "controls")
+        t[0] += 0.02
+        first, third = app.rise(0), app.rise(2)
+        self.assertGreater(first, 0)
+        self.assertGreater(third, first)                                   # the later card starts lower
+        seen = []
+        for _ in range(40):
+            t[0] += 0.02
+            seen.append(app.rise(0))
+        self.assertTrue(any(v < 0 for v in seen))                          # it bounces a little past its place
+        t[0] += 1.0
+        self.assertEqual((app.rise(0), app.rise(3)), (0, 0))
+        self.assertFalse(app.rising())
+
+    def test_no_rising_or_bouncing_with_motion_off(self):
+        app = sim.make(idle_state(), "enhanced")
+        app.settings.set("animations", "off")
+        app.transitions = True
+        app.act("nav", "controls")
+        self.assertEqual(app.rise(0), 0)
+        self.assertFalse(app.tapping() or app.rising() or app.gliding())
+
+    def test_the_selection_pill_glides_to_the_new_row(self):
+        app = app_on("heads")
+        app.transitions = True
+        t = [30.0]
+        app.anim_clock = lambda: t[0]
+        self.assertEqual(app.glide("heads", 0), 0.0)
+        self.assertTrue(0.0 < app.glide("heads", 2) <= 2.5 or app.glide("heads", 2) == 2.0)
+        t[0] += 0.05
+        mid = app.glide("heads", 2)
+        self.assertTrue(0.0 < mid < 2.6)
+        t[0] += 1.0
+        self.assertEqual(app.glide("heads", 2), 2.0)
+
+    def test_the_progress_bar_stripes_move_and_the_heating_ring_follows_the_temperature(self):
+        a = sim.make(sim.DEMO, "enhanced")
+        a.anim_clock = lambda: 1.0
+        b = sim.make(sim.DEMO, "enhanced")
+        b.anim_clock = lambda: 1.5
+        self.assertNotEqual(bytes(render(a).buf), bytes(render(b).buf))
+        warming = next(sc[1] for sc in sim.scenes() if sc[0] == "home-warming")
+        cool, hot = dict(warming), dict(warming)
+        cool["heads"] = [dict(h, temp=60.0) if h["index"] == 0 else h for h in warming["heads"]]
+        hot["heads"] = [dict(h, temp=200.0) if h["index"] == 0 else h for h in warming["heads"]]
+        self.assertNotEqual(bytes(render(sim.make(cool, "enhanced")).buf), bytes(render(sim.make(hot, "enhanced")).buf))
 
 
 if __name__ == "__main__":

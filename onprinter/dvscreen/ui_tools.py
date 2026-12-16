@@ -212,7 +212,7 @@ class Tools(Style):
     # -- the dashboard layout: dials like a car's ----------------------------------------------------------------
     def dial(self, cv, cx, cy, r, thick, frac, colour, ticks=10, target=None, shine=None):
         """One dial: the arc, tick marks inside it, a mark for the set temperature and a bright tip where it ends."""
-        walls.arc(cv, cx, cy, r, thick, frac, self.c("track"), colour, shine=shine)
+        walls.arc(cv, cx, cy, r, thick, frac, self.c("track"), colour, shine=None)      # a plain arc: no glowing tip
         muted = self.c("muted")
         for i in range(ticks + 1):
             major = i in (0, ticks // 2, ticks)
