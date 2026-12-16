@@ -11,7 +11,7 @@ import os
 import threading
 import time
 
-from . import device, errors, filemeta, icons, looks, phrases, sound, spool
+from . import device, errors, filemeta, icons, looks, phrases, sound, spool, startup
 from .canvas import font, luminance, mix, rgb
 from .ui_more import More
 from .ui_style import nice_name
@@ -420,8 +420,9 @@ class App(More):
             self.hits = []
             cv.set_clip()
             if self.booting():
-                icons.boot(cv, (self.c("wall_top"), self.c("wall_bottom"), self.c("text"), self.c("accent"),
-                                self.c("muted")), self.boot_time(), self.version or "")
+                startup.draw(cv, (self.c("wall_top"), self.c("wall_bottom"), self.c("text"), self.c("accent"),
+                                  self.c("muted")), self.state, self.boot_marks, self.anim_clock(), self.boot_started,
+                             self.version or "", self.motion() != "off")
                 self.dirty = False
                 return
             if self.glance and self.state.get("state") in ("printing", "paused"):

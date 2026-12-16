@@ -14,7 +14,7 @@ import os
 import shutil
 import time
 
-from . import colourcheck, errors, filemeta, firmware, looks, sound, walls
+from . import colourcheck, errors, filemeta, firmware, looks, sound, startup, twin, walls
 from .canvas import Canvas, font, luminance, mix, rgb
 from .ui_plus import Plus
 from .ui_style import FAST_FRAME, nice_name
@@ -58,8 +58,9 @@ class More(Plus):
         self._last = {"files": 0.0, "colour": 0.0, "sensors": 0.0}
         self._pending = set()
         self.sounds = sound.Sounds(self.settings, speaker=False if self.backlight is None else None)
-        self.boot_until = 0.0       # set by the main loop: the start-up picture shows until then or the printer answers
+        self.boot_until = 0.0       # set by the main loop: the latest the start-up screen may show
         self.boot_started = 0.0
+        self.boot_marks = {}        # start-up step -> when it was first seen done (startup.py)
         self.replay_boot = False
         self.glance = False         # the dim clock face shown instead of a dark screen during a print
         self._chimed = {}           # file name -> which heads-up tunes already played for it
@@ -101,10 +102,26 @@ class More(Plus):
         return "heat" if heating else None
 
     def booting(self):
-        if not self.boot_until or self.anim_clock() >= self.boot_until:
-            self.replay_boot = False
+        """True while the start-up screen shows: until every start-up step is done and its bar has filled, or until
+        boot_until, when a printer that never answered gets its own page."""
+        if not self.boot_until:
             return False
-        return self.replay_boot or not self.state.get("connected")
+        now = self.anim_clock()
+        moving = self.motion() != "off"
+        if now < self.boot_until:
+            startup.mark(self.boot_marks, self.state, now, self.boot_started, moving)
+            end = startup.finish_time(self.boot_marks, moving)
+            if end is None or now < end:
+                return True
+        self.boot_until = 0.0
+        self.replay_boot = False
+        twin.forget()
+        return False
+
+    def start_boot(self, now, longest=None):
+        self.boot_started = now
+        self.boot_until = now + (startup.LONGEST if longest is None else longest)
+        self.boot_marks = {}
 
     def boot_time(self):
         return max(0.0, self.anim_clock() - self.boot_started)
@@ -471,7 +488,14 @@ class More(Plus):
         ih = ph - 10
         r = 3 if lk.get("radius", 12) < 10 else 5
         layout = lk.get("layout")
-        if layout == "focus":
+        if layout == "gauges":
+            rr = int(min(15, ih / 1.8))
+            mid = int(tx + tw / 2)
+            walls.arc(cv, mid, int(y0 + rr + 1), rr, 4, 0.42, track, accent)
+            for side in (-1, 1):
+                walls.arc(cv, int(mid + side * (rr + 11)), int(y0 + 8), 6, 2, 0.7 if side < 0 else 0.55, track,
+                          accent)
+        elif layout == "focus":
             rr = min(15, ih // 2)
             walls.ring(cv, int(tx + tw / 2), int(y0 + ih / 2), int(rr), 4, 0.42, track, accent)
         elif layout == "big":
@@ -953,8 +977,7 @@ class More(Plus):
             self.settings.set("phrases", bool(arg))
         elif action == "animations":
             if arg == "boot":
-                self.boot_started = self.anim_clock()
-                self.boot_until = self.boot_started + 3.5
+                self.start_boot(self.anim_clock())
                 self.replay_boot = True
             else:
                 self.settings.set("animations", arg)

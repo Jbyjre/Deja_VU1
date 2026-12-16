@@ -18,13 +18,13 @@ How the colours are made: palette() builds four versions of the one set (dark, l
 OKLCH, where equal lightness looks equally light. The greys carry a hint of cool tint; the green, amber and red keep
 the same hue in every version and only move in lightness, lighter on dark cards and deeper on white ones. Words reach
 at least 7:1 against their card, quieter words 4.5:1, the status colours 4.5:1 and the highlight 3:1
-(tests/test_screen_colours.py checks every look). Retired looks (aurora, blueprint, neon, sunset, carbon, paper) still
+(tests/test_screen_colours.py checks every look). Retired looks (aurora, blueprint, neon, sunset, carbon, paper, workshop) still
 open as the look that replaced them, so an old settings file never breaks.
 
 Each look also picks a material for its panels: glass (the wall shows through, blurred and bent at the edges, with
 a lit top edge and a soft shadow), solid (an opaque card with a shadow) or flat (plain fills, the clearest to read).
 
-Besides colours, a look picks a layout (roomy, big, dense or focus), a wall (gradient, glow, grid, dots, stripes or waves, drawn in
+Besides colours, a look picks a layout (roomy, big, dense, focus or gauges), a wall (gradient, glow, grid, dots, stripes or waves, drawn in
 the "glow" colour) and a text size (normal or large).
 
 Every look sits in one of four levels: Enhanced (the plain printer screen made smoother), Preset (the first four),
@@ -154,6 +154,9 @@ BUILTIN = {
 _NEW = {
     "enhanced": _look("dark", label="Enhanced", about="The printer screen you know, cleaner and smoother",
                       layout="roomy", panel_alpha=1.0, border=None, radius=14, icons="full", sound_style="soft"),
+    "dashboard": _look("dark", label="Dashboard", about="Dials like a car's for progress, nozzle and bed",
+                       layout="gauges", wall_top=_grey(0.125), wall_bottom=_grey(0.060), panel_alpha=1.0, rim=None,
+                       border=None, radius=12, icons="full"),
     "halo": _look("dark", label="Halo", about="One big progress ring you can read from the door", layout="focus",
                   panel_alpha=1.0, border=None, radius=18),
     "night": _look("night", label="Night", about="Dimmed, with nothing moving, for a printer in a bedroom",
@@ -211,7 +214,8 @@ for _look in BUILTIN.values():
     _look.setdefault("motion", "on")
     _look.setdefault("sound_style", "soft")
 MATERIALS = ("glass", "solid", "flat")
-for _key, _mat in (("enhanced", "solid"), ("glass", "glass"), ("halo", "solid"), ("neon", "glass"), ("sunset", "glass"),
+for _key, _mat in (("enhanced", "solid"), ("dashboard", "solid"), ("glass", "glass"), ("halo", "solid"),
+                   ("neon", "glass"), ("sunset", "glass"),
                    ("daylight", "solid"), ("aurora", "glass"), ("big", "solid"), ("night", "solid"),
                    ("workshop", "solid"), ("carbon", "solid"), ("paper", "solid"), ("blueprint", "solid"),
                    ("contrast", "flat")):
@@ -221,16 +225,16 @@ BUILTIN["night"]["motion"] = "off"        # nothing moving in a dark bedroom
 BUILTIN["night"]["sound_style"] = "soft"
 BUILTIN["blueprint"]["sound_style"] = "retro"
 BUILTIN["workshop"]["sound_style"] = "bright"
-TIERS = {"enhanced": "enhanced", "glass": "preset", "big": "preset", "workshop": "preset", "daylight": "preset"}
+TIERS = {"enhanced": "enhanced", "glass": "preset", "big": "preset", "daylight": "preset"}
 for _key, _look in BUILTIN.items():
     _look["tier"] = TIERS.get(_key, "new")
 TIER_ORDER = ("enhanced", "preset", "new", "yours")
 TIER_WORDS = {"enhanced": "Enhanced", "preset": "Preset", "new": "New", "yours": "Yours"}
-ORDER = ["enhanced", "glass", "halo", "big", "workshop", "daylight", "night", "contrast"]
+ORDER = ["enhanced", "glass", "dashboard", "halo", "big", "daylight", "night", "contrast"]
 # Looks taken out of the picker because another look does the same job better. A screen set to one of these shows
 # the look it points to; the old definitions stay so a mix or a home-made look built from them still works.
-RETIRED = {"aurora": "glass", "blueprint": "workshop", "neon": "glass", "sunset": "halo", "carbon": "workshop",
-           "paper": "daylight"}
+RETIRED = {"aurora": "glass", "blueprint": "enhanced", "neon": "glass", "sunset": "halo", "carbon": "enhanced",
+           "paper": "daylight", "workshop": "enhanced"}
 COLOUR_KEYS = ("wall_top", "wall_bottom", "panel", "rim", "border", "text", "muted", "accent", "accent_text",
                "ok", "warn", "bad", "track", "glow", "glow2")
 WALLS = ("gradient", "glow", "grid", "dots", "stripes", "waves")
@@ -246,7 +250,7 @@ def _valid_colour(v):
 
 
 MAX_CUSTOM = 12
-LAYOUTS = ("roomy", "big", "dense", "focus")
+LAYOUTS = ("roomy", "big", "dense", "focus", "gauges")
 
 
 def clean(data, fallback_label="My look"):

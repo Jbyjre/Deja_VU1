@@ -187,7 +187,7 @@ class EveryButtonCase(unittest.TestCase):
         return bytes(render(app).buf)
 
     def test_every_button_does_something(self):
-        for key in ("enhanced", "big"):
+        for key in ("enhanced", "big", "dashboard"):
             seen = set()
             for scene in sim.scenes():
                 app = self.fresh(scene, key)

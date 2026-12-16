@@ -457,29 +457,3 @@ def _hotend(cv, x, tip_y, s, body, shade, glow, hot):
         cv.hline(int(round(x - half)), int(round(x + half)) + 1, int(tip_y - rows + k), body)
     if hot:
         cv.disc(x, tip_y + 1, max(1.5, 2.2 * s), glow)
-
-
-def boot(cv, look_colours, t, version=""):
-    """
-    One frame of the start-up screen at `t` seconds: a small part prints layer by layer on a plate, then the name
-    rises in and a thin line sweeps under it until the printer answers.
-    """
-    top, bottom, text, accent, muted = look_colours
-    cv.gradient(0, 0, cv.w, cv.h, top, bottom)
-    bg = mix(top, bottom, 0.5)
-    plate_y = int(cv.h * 0.58)
-    build(cv, cv.w / 2, plate_y, 1.25 * cv.h / 320.0, t, (bg, text, accent))
-    after = t - build_seconds()
-    if after > -0.15:
-        a = _ease_out((after + 0.15) / 0.45)
-        y = cv.h * 0.64 + 10 * (1 - a)
-        cv.text_center(cv.w / 2, int(y), "Deja Vu1", mix(bg, text, a), "title")
-        lw, ly = 120, int(cv.h * 0.64) + 42
-        cv.fill(cv.w // 2 - lw // 2, ly, lw, 2, mix(bg, mix(bg, text, 0.16), a))
-        p = ease_in_out(((after % 1.4) / 1.4))
-        seg = 34
-        sx = cv.w // 2 - lw // 2 + int((lw - seg) * p)
-        cv.fill(sx, ly, seg, 2, mix(bg, accent, a))
-        cv.text_center(cv.w / 2, ly + 10, "Starting", mix(bg, muted, a), "small")
-    if version:
-        cv.text_right(cv.w - 8, cv.h - 22, version, muted, "small")
