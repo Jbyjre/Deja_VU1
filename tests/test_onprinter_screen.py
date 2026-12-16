@@ -510,6 +510,9 @@ class PhoneOnlyInstallerCase(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.mod.unpack(other, self.target)
         self.assertEqual(os.listdir(self.target), [])
+        self.assertEqual(self.mod.main(["--from", other, "try"]), 1)        # the failed download is removed
+        self.assertFalse(os.path.exists(other))
+        self.assertFalse(os.path.exists(self.target + ".new"))
         self.assertEqual(self.mod.main(["try"]), 2)                        # no download given
         self.assertEqual(self.mod.main(["--from", self.zip, "format"]), 2)
 

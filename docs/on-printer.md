@@ -98,7 +98,8 @@ python3 -c "import urllib.request as r,zipfile;r.urlretrieve('https://github.com
 
 The printer downloads the latest release once (about 90 MB, removed again afterwards), keeps only what it needs and
 runs the same `try` step. Change the last word to `check`, `keep`, `off` or `remove` for the other steps. It needs the
-printer on the internet and works from the first release that includes the printer screen.
+printer on the internet, about 110 MB free in `/userdata` while it runs, and works from the first release that
+includes the printer screen. If the download stops halfway, run `rm /userdata/dv.zip` and paste the line again.
 
 ## How it keeps the printer safe
 

@@ -43,13 +43,17 @@ def unpack(zip_path, target=TARGET):
             raise ValueError("This download isn't a Deja Vu1 release with the printer screen in it.")
         fresh = target + ".new"
         shutil.rmtree(fresh, ignore_errors=True)
-        for name in names:
-            dest = os.path.join(fresh, *name.split("/"))
-            os.makedirs(os.path.dirname(dest), exist_ok=True)
-            with archive.open(name) as src, open(dest, "wb") as out:
-                shutil.copyfileobj(src, out)
-            if name.endswith(".sh"):
-                os.chmod(dest, 0o755)
+        try:
+            for name in names:
+                dest = os.path.join(fresh, *name.split("/"))
+                os.makedirs(os.path.dirname(dest), exist_ok=True)
+                with archive.open(name) as src, open(dest, "wb") as out:
+                    shutil.copyfileobj(src, out)
+                if name.endswith(".sh"):
+                    os.chmod(dest, 0o755)
+        except BaseException:
+            shutil.rmtree(fresh, ignore_errors=True)
+            raise
     if os.path.exists(os.path.join(target, "phone-page.on")):
         open(os.path.join(fresh, "phone-page.on"), "w").close()
     old = target + ".old"
@@ -100,9 +104,11 @@ def main(argv):
         return check(source)
     if mode in ("try", "keep"):
         try:
-            count = unpack(source)
+            count = unpack(source, TARGET)
         except (zipfile.BadZipFile, ValueError, OSError) as exc:
             print("Couldn't unpack the download: %s Nothing changed." % exc)
+            if os.path.isfile(source):
+                os.remove(source)
             return 1
         print("Unpacked %d files into %s." % (count, TARGET))
     if source and os.path.isfile(source):
