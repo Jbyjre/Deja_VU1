@@ -340,7 +340,8 @@ planned by `day_plan.py`, "Fit it to your day"): `start_next` skips it until
 then, and the `planned-starts` thread runs `print_queue.start_due()` every 30
 seconds, which starts it through the gate with the Print anyway choice the
 person made, only while the queue module is on, only on a free printer, and
-holds it when a print ended there after it was planned. `day_plan.plan()`
+holds it when a print ended there after it was planned or when it is found more
+than `LATE_S` (30 minutes) after its time. `day_plan.plan()`
 reads the length and the pauses from the file (the library's estimate, scaled
 pause times from `print_preview`), your hours (`day_plan.json`, else the
 hours outside notification quiet hours, else 8 to 23) and the printer's time
