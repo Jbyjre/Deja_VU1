@@ -283,12 +283,14 @@ class Tools(Style):
             cv.text_center(cx, cy - r * 0.50 + font(f["t"]).line + 4, ("Last: " + last) if last else "No print yet",
                            self.c("muted"), f["s"], maxw=inner)
             readout = self.fun_line("done" if s.get("state") == "complete" else "idle")
+        # When nothing prints, the middle of the dial is empty: the line sits there, clear of the ring.
+        ry = cy + r * (0.38 if busy else 0.08)
         if self.hint():
             self.draw_hint(cv, cx - r * 0.62, cy + r * 0.38, r * 1.24, lines=2)
         elif readout:
             fnt = font(f["s"])
             for i, line in enumerate(fnt.wrap(readout, r * 1.24)[:2]):
-                cv.text_center(cx, cy + r * 0.38 + i * (fnt.line + 1), line, self.c("muted"), f["s"])
+                cv.text_center(cx, ry + i * (fnt.line + 1), line, self.c("muted"), f["s"])
         colw = cx - r - 20
         sr = int(min(44, colw / 2 - 2, (gh - 50) / 1.9))
         for side, (name, reading, most) in enumerate((("Nozzle", self.active_head(), NOZZLE_MAX),
