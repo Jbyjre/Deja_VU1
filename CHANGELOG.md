@@ -282,6 +282,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.20.88 (16 December 2026): Try the online demo without the flicker, download one ZIP, and recover when...
+
+- Try the online demo without the flicker, download one ZIP, and recover when a removed printer is remembered
+
 ## 0.20.87 (15 December 2026): Change Deja Vu1 with your own AI from Settings, Your changes, and see the...
 
 - Change Deja Vu1 with your own AI from Settings, Your changes, and see the connection pill and camera buttons clear on every screen (#179)
