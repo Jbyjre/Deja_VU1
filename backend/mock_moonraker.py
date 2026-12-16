@@ -982,6 +982,29 @@ def delete_printer_files(paths):
     return {"deleted": deleted, "refused": refused}
 
 
+def screen_looks_on_printer():
+    """The look files the selected real printer holds for Deja Vu1's screen; a simulated printer holds none."""
+    printer = _current()
+    if not printer.real:
+        return {"files": [], "demo": True}
+    return {"files": printer.screen_look_names()}
+
+
+def send_screen_look(filename, data):
+    """Put one look file on the selected real printer. A simulated printer only says it would have."""
+    printer = _current()
+    if not printer.real:
+        return {"sent": filename, "demo": True}
+    return {"sent": printer.put_screen_look(filename, data)}
+
+
+def remove_screen_look(filename):
+    printer = _current()
+    if not printer.real:
+        return {"removed": filename, "demo": True}
+    return {"removed": printer.delete_screen_look(filename)}
+
+
 def printer_file_picture(path):
     """The small picture a slicer put in one of the real printer's files (PNG or JPEG bytes), or None."""
     return _file_printer().file_picture(path)

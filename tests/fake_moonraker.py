@@ -84,6 +84,8 @@ class FakeMoonraker:
         self.videos = {}                   # (root, path) -> bytes of a recorded video, served at /server/files/<root>/<path> for "camera" and "timelapse"
         self.video_chunk_delay = 0.0       # seconds to wait after each 64 KB of a video, to mimic a slow link
         self.webcams = []                  # what /server/webcams/list answers (Moonraker's webcam.py)
+        self.config_files = {}             # "dejavu1/looks/x.json" -> bytes uploaded to the "config" root
+        self.config_read_only = False      # the owner made the config root read-only: uploads there answer 403
         self.webcam_picture = None         # bytes served at /webcam/snapshot.jpg and as /webcam/stream.mjpg
         self.webrtc_messages = []          # every POST to /webcam/webrtc
         self.camera_params = []            # every camera.* params received (u1-moonraker wants req_id)
@@ -590,6 +592,18 @@ class FakeMoonraker:
                     self.end_headers()
                     self.wfile.write(data)
                     return
+                if parsed.path == "/server/files/directory":
+                    # file_manager.py get_directory: one folder, no recursion; a folder that isn't there is a 400.
+                    want = q.get("path", "gcodes").strip("/")
+                    if not want.startswith("config/"):
+                        return self._error(400, "Only config folders are kept by this stand-in")
+                    sub = want[len("config/"):] + "/"
+                    found = [{"filename": k[len(sub):], "modified": 0, "size": len(v), "permissions": "rw"}
+                             for k, v in fake.config_files.items() if k.startswith(sub) and "/" not in k[len(sub):]]
+                    if not found:
+                        return self._error(400, f"Directory does not exist ({want})")
+                    return self._reply(200, {"result": {"dirs": [], "files": found,
+                                                        "root_info": {"name": "config", "permissions": "rw"}}})
                 if parsed.path == "/server/files/metadata":
                     meta = fake.metadata.get(q.get("filename"))
                     if meta is None:
@@ -731,6 +745,11 @@ class FakeMoonraker:
                 prefix = "/server/files/gcodes/"
                 if parsed.path.startswith(prefix):
                     return self._delete(unquote(parsed.path[len(prefix):]))
+                if parsed.path.startswith("/server/files/config/"):
+                    key = unquote(parsed.path[len("/server/files/config/"):])
+                    if fake.config_files.pop(key, None) is None:
+                        return self._error(400, f"Invalid file path: config/{key}")
+                    return self._reply(200, {"result": {"item": {"path": key, "root": "config"}, "action": "delete_file"}})
                 return self._error(404, "Not Found")
 
             def _in_use(self, path):
@@ -791,7 +810,13 @@ class FakeMoonraker:
                 if fields.get("checksum") and fields["checksum"].lower() != calc:
                     return self._error(422, f"File checksum mismatch: expected {fields['checksum']}, "
                                             f"calculated {calc}")
-                fake.files[file_name] = data
+                if fields.get("root") == "config":
+                    if fake.config_read_only:
+                        return self._error(403, "File update not permitted")
+                    folder = fields.get("path", "").strip("/")
+                    fake.config_files[(folder + "/" if folder else "") + file_name] = data
+                else:
+                    fake.files[file_name] = data
                 return self._reply(201, {"item": {"path": file_name, "root": fields.get("root", "gcodes"),
                                                   "modified": time.time(), "size": len(data),
                                                   "permissions": "rw"},

@@ -761,9 +761,12 @@ async function loadQueue() {
           <div class="qi-main"><span class="qi-name">${esc(i.filename)}</span>
             <span class="pill qi-status">${{ queued: 'Waiting', held: 'Held', starting: 'Starting…', started: 'Printing', done: 'Done' }[i.status] || esc(i.status)}</span></div>
           ${i.note ? `<div class="qi-note">${esc(i.note)}</div>` : ''}
+          ${i.status === 'queued' && i.start_at ? `<div class="qi-note">${esc(I18n.t('Starts by itself at {time}, the time you planned.',
+            { time: new Date(i.start_at * 1000).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) }))}</div>` : ''}
           ${i.status === 'queued' || i.status === 'held' ? `<div class="qi-tools">
             <button class="btn small" data-q="up" data-id="${i.id}" type="button" ${n === 0 ? 'disabled' : ''} aria-label="Move ${esc(i.filename)} up">↑</button>
             <button class="btn small" data-q="down" data-id="${i.id}" type="button" aria-label="Move ${esc(i.filename)} down">↓</button>
+            ${i.start_at ? `<button class="btn small" data-q="now" data-id="${i.id}" data-anyway="${i.override ? '1' : ''}" type="button">Start now</button>` : ''}
             <button class="btn small" data-q="remove" data-id="${i.id}" type="button">Remove</button></div>` : ''}
         </li>`).join('')}</ol>` : '<p class="log-empty">Nothing queued. Open a G-code file and choose "Add to queue".</p>'}
       <div class="fd-actions">
@@ -776,6 +779,15 @@ async function loadQueue() {
       loadQueue();
     });
     qsa('[data-q]', host).forEach(b => b.addEventListener('click', async () => {
+      if (b.dataset.q === 'now') {           // a planned file started early, with the Print anyway choice made when it was planned
+        const r = await postJSON(api('/api/queue/start-next'), { id: b.dataset.id, confirmed: true, override: b.dataset.anyway === '1' });
+        const body = r.body || {};
+        if (!r.ok) toast(body.error || I18n.t('The file couldn\u2019t start'), 'bad');
+        else if (body.started) toast(I18n.t('Started {file}', { file: body.started.filename }), 'ok');
+        else if (body.held) toast(I18n.t('Holding {file}: {note}', { file: body.held.filename, note: body.held.note || '' }), 'warn', 8000);
+        loadQueue();
+        return;
+      }
       const path = b.dataset.q === 'remove' ? '/api/queue/remove' : '/api/queue/move';
       await postJSON(api(path), { id: b.dataset.id, direction: b.dataset.q });
       loadQueue();
@@ -796,7 +808,8 @@ async function startNext(button) {
     const r = await runCommand(button, '/api/queue/start-next', {}, { sending: 'Checking…', done: 'Queue checked', failed: 'Queue failed' });
     if (r.ok) {
       const body = r.result.body;
-      if (body.held && body.gate && body.gate.verdict === 'confirm') openConfirm(body.held.filename, button, body.gate);
+      // Held for advice the person may print past (Print anyway) or only needs to read: open Confirm Print on it.
+      if (body.held && body.gate && (body.gate.verdict === 'confirm' || body.gate.can_override)) openConfirm(body.held.filename, button, body.gate);
       else if (body.held) toast(`Held ${body.held.filename}: ${body.held.note}`, 'warn', 8000);
     }
     loadQueue();

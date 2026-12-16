@@ -4,16 +4,18 @@ Deja Vu1 has been tested on a real Snapmaker U1 with stock firmware
 ([what was tested](testing.md)). Your U1, your network and your filaments can
 show problems that ours did not. This page is for people who agreed to test it.
 
-You install Deja Vu1 and use it the way you would anyway, for as long as you
-like. The app keeps a report of how it behaved. Whenever you want, you answer
-some questions, read the report, and attach one file to a forum message.
-Nothing has to be done on a schedule.
+You install Deja Vu1, switch on Tester mode and use it the way you would
+anyway. The app keeps a report of how it behaved. When you want, you answer
+some questions, read the report and attach one file to a GitHub bug report.
+No schedule.
 
 ## Before you start
 
-- **The tester build records from the first start.** There is no switch to turn
-  on. Everything it records stays on your computer, and you decide whether to
-  send it. [What it records](#what-tester-mode-records) is listed below, and so is
+- **Tester mode is off until you switch it on.** The switch is in **Settings ›
+  Tester mode**, and the last setup step offers it too. While it's on it works in
+  the background. Everything it notes stays on your computer. Deja Vu1 can't send
+  it: you would have to save it and attach it to a GitHub bug report yourself.
+  [What it records](#what-tester-mode-records) is listed below, and so is
   [what it never records](#what-it-never-records).
 - **It works the same as the normal app.** Recording only watches. Every part of
   Deja Vu1 behaves the same.
@@ -24,10 +26,11 @@ Nothing has to be done on a schedule.
   start with `DEJAVU_WATCH_ONLY=1`) and Deja Vu1 refuses every command to the
   printer. Reads, the camera and Halt (the stop button) still go through. The
   report lists each refusal.
-- **Start Print has a safety check.** Confirm Print refuses a file that
+- **Start Print has a safety check.** Confirm Print warns about a file that
   extrudes off the bed, wants a toolhead the U1 does not have, or does not
-  match the filament the printer reports. For a first print, pick something
-  small that you do not mind losing, and stay near the machine.
+  match the filament the printer reports. You can still press **Print anyway**.
+  For a first print, pick something small that you do not mind losing, and stay
+  near the machine.
 
 ## Install it
 
@@ -213,8 +216,10 @@ reports.
 2. Save it. The last step of the questions has **Save my tester report**;
    **Settings › Tester mode** has **Save tester report**. Your browser downloads
    `deja-vu1-tester-report-YYYY-MM-DD.zip`.
-3. Attach the zip to your reply on the forum. The forum accepts a .zip up to
-   30 MB, and the report stays under 25 MB.
+3. Open a [bug report on GitHub](https://github.com/Jbyjre/Deja_VU1/issues/new?template=bug_report.yml),
+   say what went wrong and attach the zip. GitHub takes a .zip up to 25 MB. If yours
+   is bigger, attach `findings.md` from inside the zip instead. A message on the
+   Snapmaker forum works too. Until you post it, nobody else can see it.
 
 The zip holds five files:
 

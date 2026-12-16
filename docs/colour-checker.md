@@ -123,6 +123,12 @@ DV1_SERVER = "192.168.1.23:8000"
 DV1_PRINTER = "<printer id from the window>"
 ```
 
+**With no computer.** When the printer runs Deja Vu1's own screen with the phone page switched on
+([On the printer's own screen](on-printer.md)), the printer is a Deja Vu1 server too. Put the printer's address in
+`DV1_SERVER`, for example `DV1_SERVER = "192.168.1.40:8000"`, and the Pico sends its readings there. The printer's
+screen then lists which heads it has readings for under Settings, This printer, and its home page says when the
+colour the checker sees on a head differs from the colour the printer reports there. Nobody has tried this with a real Pico and a real U1 yet.
+
 `DV1_SERVER` takes more than one address, separated by commas. The Pico tries them in turn and keeps the one that works. The window also offers this computer's `name.local` as a spare. CircuitPython documents `.local` lookups through `getaddrinfo`, but nobody has tried it on a Pico W with a Windows computer here, so treat the numeric address as the reliable one. Settings the app sent over USB win over `settings.toml`, key by key. Press **Forget the Wi-Fi saved on the Pico** in the USB cable panel to erase them and fall back to `settings.toml`. `settings.toml` is plain text on the `CIRCUITPY` drive, so anyone who holds the Pico can read the password.
 
 The Pico reads `settings.toml` when it starts. Unplug it and plug it in again after every change.

@@ -29,6 +29,9 @@ import wiki_page
 
 CODE_RE = wiki_page.CODE_RE
 _FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reference", "u1_error_codes.json")
+# What the table leaves out, each entry with the page it came from: codes only Snapmaker's slicer pages list, known
+# causes Snapmaker published, and the firmware's messages that carry no code. See the file's own "about".
+_EXTRA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reference", "u1_messages.json")
 _lock = threading.Lock()
 _cache = {}
 
@@ -47,6 +50,40 @@ def _table():
                         "structure": [], "source": {}}
             _cache["t"] = data
         return _cache["t"]
+
+
+def _extra():
+    """The extra file, read once. A missing or damaged file gives empty lists, never an error."""
+    with _lock:
+        if "x" not in _cache:
+            data = {"codes": {}, "known_causes": {}, "messages": []}
+            try:
+                with open(_EXTRA_FILE, encoding="utf-8") as handle:
+                    read = json.load(handle)
+                if isinstance(read, dict):
+                    for key in data:
+                        if isinstance(read.get(key), type(data[key])):
+                            data[key] = read[key]
+            except (OSError, ValueError):
+                pass
+            _cache["x"] = data
+        return _cache["x"]
+
+
+def message_help(text):
+    """
+    Plain words for a printer message that carries no code ("Timer too close", "Move out of range"), or None.
+    Returns the entry's id, level, headline, what happened, steps, the page it came from and a related code.
+    """
+    low = str(text or "").lower()
+    if not low:
+        return None
+    for entry in _extra()["messages"]:
+        if any(word in low for word in entry.get("match", [])):
+            out = {k: entry.get(k) for k in ("id", "level", "headline", "happened", "url", "source", "read", "code")}
+            out["steps"] = list(entry.get("steps") or [])
+            return out
+    return None
 
 
 def reload():
@@ -150,15 +187,16 @@ def describe(code, message=None):
         return None
     table = _table()
     entry = table["codes"].get(parsed["code"])
+    more = None if entry else _extra()["codes"].get(parsed["code"])
     level = table["levels"].get(str(parsed["level"])) or {}
     out = dict(parsed)
     out.update({
-        "known": entry is not None,
+        "known": entry is not None or more is not None,
         "level_name": level.get("name") or {0: "Invalid", 1: "Notice", 2: "Warning", 3: "Error"}.get(parsed["level"]),
         "effect": _effect(parsed["level"]),
         "module_name": table["modules"].get(parsed["module"]),
-        "title": entry["title"] if entry else None,
-        "details": entry["details"] if entry else None,
+        "title": entry["title"] if entry else (more or {}).get("title"),
+        "details": entry["details"] if entry else (more or {}).get("details"),
         "guide": None,
         "video": None,
         "source": dict(table.get("source") or {}),
@@ -166,8 +204,15 @@ def describe(code, message=None):
     if entry:
         out["guide"] = _guide(entry.get("article"), entry.get("match"))
         out["video"] = _video(entry.get("video"))
+    elif more:
+        out["source"] = {"name": more.get("source"), "url": more.get("url"), "retrieved": more.get("read"),
+                         "page": more.get("source")}
     else:
         out["guide"] = _guide(_covered_by_guides(parsed["code"]))
+    cause = _extra()["known_causes"].get(parsed["code"])
+    if cause:
+        out["known_cause"] = cause.get("text")
+        out["cause_source"] = {"name": cause.get("source"), "url": cause.get("url"), "retrieved": cause.get("read")}
     if message:
         out["message"] = str(message)[:500]
     return out
@@ -212,6 +257,11 @@ def search(query, limit=40):
             hay = " ".join((title, entry["details"].lower(), str(table["modules"].get(code[5:9], "")).lower()))
             if all(w in hay for w in words):
                 rows.append((0 if all(w in title for w in words) else 1, code, entry))
+    for code, entry in _extra()["codes"].items():
+        if code not in table["codes"] and (text in code or all(w in (entry.get("title", "") + " " +
+                                                                    entry.get("details", "")).lower()
+                                                               for w in re.split(r"[\s,;:/]+", text) if w)):
+            rows.append((1, code, entry))
     rows.sort(key=lambda r: (r[0], r[1]))
     return {"results": [_row(code, entry, table) for _, code, entry in rows[:max(1, int(limit))]], "total": len(rows)}
 

@@ -1,14 +1,14 @@
 """
 Tester mode (backend/tester.py, backend/tester_report.py): the record a tester saves as one zip.
 
-The tester build keeps Tester mode always on (modules.TESTER_ALWAYS_ON). These tests set that flag to False, which is the
-optional-switch build the flag can go back to, so they can prove the switch still works: they test the off path and the on
-path without depending on the build's default. tests/test_tester_study.py covers the always-on build.
+Tester mode is off until a person switches it on (modules.TESTER_ALWAYS_ON is False). These tests pin that flag to False
+and switch the module themselves, so they test the off path and the on path without depending on the default.
+tests/test_tester_study.py covers the build that keeps it always on.
 
 What these prove:
   - switched off, every tester route answers 403 and nothing is written;
   - switched on, events are kept, and nothing private reaches events.jsonl, report.json or report.html;
-  - a long week of events is thinned to stay under the forum's attachment limit, and the report says so;
+  - a long week of events is thinned to stay under GitHub's 25 MB attachment limit, and the report says so;
   - the saved zip holds every section, with the slow action and the error that were recorded.
 """
 
@@ -693,7 +693,7 @@ class TestTheOnlineDemoSample(unittest.TestCase):
 
 class TestTheGuide(unittest.TestCase):
     """docs/beta-testing.md tells testers what to press: those names must be on the screen, and the guide must not
-    send them to git or to GitHub issues (testers attach one zip to a forum message)."""
+    send them to git. Testers save one zip and attach it to a GitHub bug report themselves: the app never sends it."""
 
     @classmethod
     def setUpClass(cls):
@@ -724,14 +724,16 @@ class TestTheGuide(unittest.TestCase):
         for old in ("Fleet", "Control tab"):
             self.assertNotIn(old, self.guide)
 
-    def test_it_no_longer_sends_testers_to_git_or_github_issues(self):
-        for old in ("git clone", "Open an issue", "open an issue", "GitHub issue", "DEJAVU_MOONRAKER_LOG"):
+    def test_it_sends_testers_to_a_bug_report_they_post_themselves(self):
+        self.assertIn("issues/new?template=bug_report.yml", self.guide)
+        self.assertIn("Tester mode is off until you switch it on", self.guide)
+        for old in ("git clone", "DEJAVU_MOONRAKER_LOG"):
             self.assertNotIn(old, self.guide, old)
         self.assertIn("double-click", self.guide.lower())
         self.assertIn("deja-vu1-tester-report-", self.guide)
         self.assertIn("forum", self.guide)
         self.assertNotIn("\u2014", self.guide)                      # no em dashes in public text
-        self.assertNotIn("Record a tester report", self.guide)       # the switch is gone: the tester build records from the first start
+        self.assertNotIn("Record a tester report", self.guide)       # the switch is called Keep a tester report
 
 
 if __name__ == "__main__":

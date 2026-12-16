@@ -386,7 +386,7 @@ def build_lines(lines, bounded=False, progress=None):
                 pos["E"] = v
         elif cmd in colour_runs.PAUSE_COMMANDS:
             if len(pauses) < 100:
-                pauses.append([cmd, last_layer, line_no, swap_note])
+                pauses.append([cmd, last_layer, line_no, swap_note, offset, t])
             swap_note = None
         elif len(cmd) >= 2 and cmd[0] == "T" and cmd[1:].isdigit():
             n = int(cmd[1:])
@@ -411,8 +411,10 @@ def build_lines(lines, bounded=False, progress=None):
     result = {"layers": layers, "tools": {}, "objects": objects, "tagged": any_tags, "simplified": False}
     result["colour"] = colour_runs.summarise(
         zs, {remap[i]: tally for i, tally in used.items()},
-        [dict({"command": c, "after_layer": remap[i] + 1 if i >= 0 else 0, "line": n}, **colour_runs.swap_fields(note))
-         for c, i, n, note in pauses], tool_changes)
+        # byte: where in the file the printer reaches it (Klipper's file_position); at_s: the file's own seconds to it.
+        [dict({"command": c, "after_layer": remap[i] + 1 if i >= 0 else 0, "line": n, "byte": b, "at_s": round(ts, 1)},
+              **colour_runs.swap_fields(note))
+         for c, i, n, note, b, ts in pauses], tool_changes)
     budgets = {"wall": MAX_WALL_POINTS, "fill": MAX_FILL_POINTS, "support": MAX_SUPPORT_POINTS, "tower": MAX_TOWER_POINTS}
     # A wall keeps its fine tolerance, every other kind is allowed twice as much. Over its budget a wall, a support and a tower are
     # thinned further (up to four times); top surfaces are all or nothing.
