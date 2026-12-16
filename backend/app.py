@@ -196,6 +196,9 @@ API endpoints
 
   GET  /api/queue                    this printer's print queue
   POST /api/queue/add | remove | move | auto | start-next | clear-done
+  GET  /api/day-plan?file=&tz=       when a print's stops and end fall if started now, and the earliest start that puts
+                                      them all in your hours (tz: the browser's minutes east of UTC)
+  POST /api/day-plan/hours           {"from", "to"} the hours you are usually around (whole hours, may wrap midnight)
   POST /api/queue/bed-clear          {"job_key"} "Part removed, bed clear" for the print that ended last
 
   GET  /api/automations              rules
@@ -1326,6 +1329,8 @@ def main():
     threading.Thread(target=memory.watch, daemon=True).start()
     # A heads-up on the phone a few minutes before a print stops for a filament change or pause (attention.py).
     threading.Thread(target=attention.watch, name="attention", daemon=True).start()
+    # A file planned for a time (Confirm Print, Start at ...) starts then (print_queue.start_due).
+    threading.Thread(target=print_queue.watch, name="planned-starts", daemon=True).start()
     # AI keys saved before this computer's keyring was used move into it; a keyring can take a moment.
     threading.Thread(target=ai_providers.protect_saved_keys, name="ai-keys", daemon=True).start()
     threading.Thread(target=ai_assistant.watch_loop, name="ai-watch", daemon=True).start()

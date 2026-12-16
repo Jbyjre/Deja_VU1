@@ -335,7 +335,17 @@ name (`?file=`); the online demo's recording holds each sample's layers that way
 `printer_control.start_print()` re-runs it at the moment of starting and
 raises `PrintBlocked` when the verdict is "blocked", or "confirm" without
 an explicit confirmation. `print_queue.py` runs every queued start through
-the same gate. `sanity_check.py` now separates blocking reasons (dock
+the same gate. Since 16 December 2026 an item can carry `start_at` (a time
+planned by `day_plan.py`, "Fit it to your day"): `start_next` skips it until
+then, and the `planned-starts` thread runs `print_queue.start_due()` every 30
+seconds, which starts it through the gate with the Print anyway choice the
+person made, only while the queue module is on, only on a free printer, and
+holds it when a print ended there after it was planned. `day_plan.plan()`
+reads the length and the pauses from the file (the library's estimate, scaled
+pause times from `print_preview`), your hours (`day_plan.json`, else the
+hours outside notification quiet hours, else 8 to 23) and the printer's time
+left, and tries starts every 15 minutes for 36 hours (`GET /api/day-plan`,
+`POST /api/day-plan/hours`). `sanity_check.py` now separates blocking reasons (dock
 error, colour mismatch) from warnings (overdue maintenance, a close colour
 call), keeping its original `safe_to_print` / `reasons` fields. Since October
 2026 it also checks nozzles (`layer_planner.check_nozzles`): the file's
