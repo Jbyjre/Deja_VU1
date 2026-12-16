@@ -838,6 +838,19 @@ class App:
                 notes.append(("info", "%s has %s loaded, the file says %s." % (hd["label"], hd["material"], want_type)))
         return notes
 
+    def finish_if_now(self, meta):
+        """(clock time, at night?) for a start right now, or None without an estimate or while busy."""
+        if self.state.get("state") in ("printing", "paused"):
+            return None
+        try:
+            secs = float(meta.get("estimated_time") or 0)
+        except (TypeError, ValueError):
+            return None
+        if secs <= 0:
+            return None
+        at = time.localtime(self.clock() + secs)
+        return time.strftime("%H:%M", at), at.tm_hour >= 23 or at.tm_hour < 7
+
     def overlay_file(self, cv):
         f = self.fonts()
         name = self.overlay_arg
@@ -857,7 +870,14 @@ class App:
                 facts.append("%.2f mm layers" % float(meta["layer_height"]))
             cv.text(x, yy, " · ".join(facts) or "The slicer didn't note the time or weight.", self.c("muted"), f["b"],
                     maxw=w)
-            yy += font(f["b"]).line + 8
+            yy += font(f["b"]).line + 2
+            end = self.finish_if_now(meta)
+            if end:
+                words = ("Done about %s if you start now, during the night" if end[1] else
+                         "Done about %s if you start now") % end[0]
+                cv.text(x, yy, words, self.c("warn") if end[1] else self.c("text"), f["s"], maxw=w)
+                yy += font(f["s"]).line
+            yy += 6
             colours = _split(meta.get("filament_colors") or meta.get("filament_colour"))
             for i, col in enumerate(colours[:4]):
                 self.dot(cv, x + 10 + i * 30, yy + 10, 10, rgb(col))

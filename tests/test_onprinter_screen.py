@@ -10,6 +10,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -117,6 +118,22 @@ class ScreenCase(unittest.TestCase):
         self.assertEqual(len(prints), 1)
         app.act("print", prints[0][5])
         self.assertEqual(app.client.sent[-1][0], "start")
+
+    def test_the_file_sheet_says_when_a_print_started_now_would_end(self):
+        app = sim.make(sim.scenes()[1][1])              # idle
+        start = time.mktime((2026, 12, 16, 21, 0, 0, 0, 0, -1))
+        app.clock = lambda: start
+        late = app.finish_if_now({"estimated_time": 4 * 3600})
+        self.assertEqual(late, ("01:00", True))
+        app.act("nav", "files")
+        app.file_meta["late.gcode"] = {"estimated_time": 4 * 3600}
+        app.act("file", "late.gcode")
+        app.render(canvas.Canvas(480, 320))
+        self.assertEqual(len([h for h in app.hits if h[4] == "print"]), 1)     # a note, never a block
+        self.assertEqual(app.finish_if_now({"estimated_time": 3600}), ("22:00", False))
+        self.assertIsNone(app.finish_if_now({"estimated_time": "x"}))
+        app.update(dict(sim.DEMO))                       # printing: no start-now time
+        self.assertIsNone(app.finish_if_now({"estimated_time": 3600}))
 
     def test_a_temperature_wobble_does_not_redraw(self):
         app = sim.make(sim.DEMO)

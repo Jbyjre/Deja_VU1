@@ -24,7 +24,8 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
 - **When the print stops for you.** Before a filament change or a pause the file asks for, the home page says roughly how
   long until it, and a pause shows what to do in a card you can hide.
 - **Print from the screen.** Files lists what is on the printer, newest first, with time, grams and colours. A note
-  about the file, such as a colour that differs from the loaded spool, is shown and never stops the print.
+  about the file, such as a colour that differs from the loaded spool, is shown and never stops the print. A file's
+  sheet says when it would finish if you start it now, and says so plainly when that is between 11 PM and 7 AM.
 - **Controls** for the light, pause, resume, cancel (with a confirm step), speed, homing and heating.
 - **Your phone without a computer.** With the phone page switched on, the printer runs Deja Vu1's dashboard itself.
   The screen shows a QR code to open it. The phone page can switch the touchscreen between Deja Vu1 and Snapmaker.
