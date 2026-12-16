@@ -45,6 +45,8 @@ async function refreshAll() {
     if (window.Workshop) await Workshop.refresh();
     stampNow();
   } catch (err) {
+    // A lost server is shown by watchServer's strip; only a real fault in a screen's code is logged.
+    if (err && err.quiet === true) return;
     console.error('Dashboard failed to load:', err);
     $('foot-state').textContent = 'Could not reach the backend.';
   }

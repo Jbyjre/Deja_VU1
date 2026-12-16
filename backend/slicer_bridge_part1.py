@@ -234,16 +234,29 @@ def found_elsewhere(fresh=False):
     folder listings only, at most once every FOUND_SECONDS, so asking often costs nothing."""
     now = time.monotonic()
     with _found_lock:
-        if not fresh and _found["at"] is not None and now - _found["at"] < FOUND_SECONDS:
+        if not fresh and _found["at"] is not None:
+            if now - _found["at"] >= FOUND_SECONDS and not _found.get("looking"):
+                # A stale answer is still given at once; the next look runs beside it, because reading a big
+                # Downloads folder on Windows held the page's engine check for about two seconds.
+                _found["looking"] = True
+                threading.Thread(target=_look_again, name="slicer-look", daemon=True).start()
             return _found["path"]
-    paths = []
-    for folder, _ in _search_places():
-        for entry in _listing(folder):
-            paths += _program_files(entry)
-    path = _pick(paths)
-    with _found_lock:
-        _found.update(at=now, path=path)
-    return path
+    return _look_again()
+
+
+def _look_again():
+    try:
+        paths = []
+        for folder, _ in _search_places():
+            for entry in _listing(folder):
+                paths += _program_files(entry)
+        path = _pick(paths)
+        with _found_lock:
+            _found.update(at=time.monotonic(), path=path)
+        return path
+    finally:
+        with _found_lock:
+            _found["looking"] = False
 
 
 def own_engine():

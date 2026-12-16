@@ -191,7 +191,16 @@ const YourChanges = (() => {
     if (!body) return;
     if (!info || serverMissing() || tourOn()) {
       if (sw) { sw.checked = false; sw.disabled = true; }
-      body.innerHTML = `<p class="yrs-note">${esc('Your changes work with the Deja Vu1 program on your computer: your own AI makes them there, in a folder only you have.')}</p>`;
+      // The online demo has no folder, so it shows how it works and plays one example change in this page only.
+      const demo = tourOn() ? `<ol class="yrs-steps">
+          <li>${esc('Set up your folder. It sits with your Deja Vu1 data on this computer, outside the app, so updates never touch it.')}</li>
+          <li>${esc('Start your AI in that folder (Claude Code, Codex, Cursor or another) and say what you want changed.')}</li>
+          <li>${esc('Your changes show here as your AI saves them. Nothing leaves this computer.')}</li>
+        </ol>
+        <p class="yrs-note">${esc('Try: make the sidebar orange, hide Games, or add a Preheat PLA button to Overview.')}</p>
+        <div class="yrs-tools"><button type="button" class="btn primary" data-yrs="example" aria-pressed="${example ? 'true' : 'false'}">${esc(example ? 'Put it back' : 'Show an example change')}</button></div>
+        <p class="field-hint keep">${esc('The example is the style.css an AI writes when you ask for an orange Deja Vu1. It lasts until you reload.')}</p>` : '';
+      body.innerHTML = `<p class="yrs-note">${esc('Your changes work with the Deja Vu1 program on your computer: your own AI makes them there, in a folder only you have.')}</p>${demo}`;
       return;
     }
     if (sw) { sw.checked = !!info.on && !info.held; sw.disabled = !info.here || !info.exists; }
@@ -235,6 +244,25 @@ const YourChanges = (() => {
       <p class="field-hint keep">${esc('If a change ever stops Deja Vu1 from opening, add ?mine=0 to the end of the address to open it without your changes once.')}</p>`;
   }
 
+  /* The online demo's example: the kind of style.css a person's AI writes for "make Deja Vu1 orange", put on this page
+   * and taken off again. Nothing is saved. */
+  let example = false;
+  const EXAMPLE_CSS = ':root, html[data-theme] { --accent: #e8730c !important; --accent-text: #c25e05 !important; }\n'
+    + 'html[data-theme="dark"] { --accent-text: #ffb066 !important; }\n'
+    + '.rail-card { box-shadow: inset 3px 0 0 #e8730c, 0 12px 32px rgba(120, 60, 0, 0.12) !important; }';
+  function showExample(on) {
+    example = on;
+    let tag = document.getElementById('yours-example');
+    if (on && !tag) {
+      tag = document.createElement('style');
+      tag.id = 'yours-example';
+      tag.textContent = EXAMPLE_CSS;
+      document.head.append(tag);
+    } else if (!on && tag) tag.remove();
+    window.dispatchEvent(new CustomEvent('dv-ui', { detail: { ui: document.documentElement.dataset.ui } }));   // canvas and 3D colours redraw
+    draw();
+  }
+
   async function copy(text, done) {
     try { await navigator.clipboard.writeText(text); toast(done, 'ok'); } catch (_) { toast('Copying was refused by the browser. Select the text and copy it by hand.', 'warn'); }
   }
@@ -254,6 +282,7 @@ const YourChanges = (() => {
     card.dataset.wired = '1';
     card.addEventListener('click', async e => {
       const b = e.target.closest('[data-yrs]');
+      if (b && b.dataset.yrs === 'example' && tourOn()) { showExample(!example); return; }
       if (!b || !info) return;
       const what = b.dataset.yrs;
       if (what === 'setup') {

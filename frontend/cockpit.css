@@ -385,3 +385,81 @@ html.intro-reveal .cp-right > :nth-child(2), html.intro-reveal .ovd-side > :nth-
 html.intro-reveal .cp-dock { animation-delay: 0.46s; }
 @keyframes intro-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { #intro, html.intro-reveal * { transition: none !important; animation: none !important; } }
+
+/* ---- the online demo's loading screen (#boot-cover in index.html; theme-boot.js sets html.demo-boot, intro.js lifts it) ---------- */
+.boot-cover { position: fixed; inset: 0; z-index: 195; display: grid; place-items: center; padding: 24px; background: linear-gradient(180deg, var(--room-top), var(--room-bot));
+  opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.5s ease, visibility 0s linear 0.5s; }
+html.demo-boot .boot-cover { opacity: 1; visibility: visible; pointer-events: auto; transition: none; }
+.boot-card { display: grid; justify-items: center; gap: 10px; max-width: 340px; text-align: center; }
+.boot-printer { width: 176px; height: auto; margin-bottom: 6px; overflow: visible; fill: none; stroke: var(--text, #1b2330); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.boot-printer .boot-frame { fill: var(--surface-solid, #fff); }
+.boot-printer .boot-door { stroke: var(--hair-strong, rgba(0, 0, 0, 0.22)); stroke-width: 1.6; }
+.boot-printer .boot-dock rect { stroke-width: 1.6; }
+.boot-printer .t0 { fill: #f08a24; } .boot-printer .t1 { fill: #2a2f36; } .boot-printer .t2 { fill: var(--accent, #4a8df8); } .boot-printer .t3 { fill: #fff; }
+.boot-printer .boot-head rect { fill: var(--accent, #4a8df8); stroke: var(--accent, #4a8df8); }
+.boot-printer .boot-part rect { fill: #f08a24; stroke: none; transform-box: fill-box; transform-origin: 50% 100%; }
+.boot-printer .boot-spool { transform-box: fill-box; transform-origin: 50% 50%; stroke-width: 2; }
+.boot-printer .boot-spool circle { fill: #e9c58f; }
+.boot-brand { margin: 0; font: 680 26px/1.1 var(--font-display); letter-spacing: -0.02em; color: var(--text, #1b2330); }
+.boot-line { margin: 0; font: 550 14px/1.4 var(--font-sans); color: var(--text-dim, #5a6575); }
+.boot-bar { position: relative; width: 168px; height: 3px; overflow: hidden; border-radius: 99px; background: var(--hair, rgba(0, 0, 0, 0.08)); }
+.boot-bar i { position: absolute; inset: 0 auto 0 0; width: 40%; border-radius: inherit; background: var(--accent, #4a8df8); }
+.boot-note { margin: 8px 0 0; font: 12px/1.5 var(--font-mono); color: var(--text-faint, #7a8596); text-wrap: balance; }
+html.demo-boot .boot-head { animation: boot-head 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate; }
+html.demo-boot .boot-part rect { animation: boot-layer 2.4s ease-out infinite; }
+html.demo-boot .boot-part rect:nth-child(2) { animation-delay: 0.25s; }
+html.demo-boot .boot-part rect:nth-child(3) { animation-delay: 0.5s; }
+html.demo-boot .boot-part rect:nth-child(4) { animation-delay: 0.75s; }
+html.demo-boot .boot-spool { animation: boot-spin 2.8s linear infinite; }
+html.demo-boot .boot-spool-b { animation-duration: 3.6s; animation-direction: reverse; }
+html.demo-boot .boot-bar i { animation: boot-bar 1.3s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+@keyframes boot-head { from { transform: translateX(0); } to { transform: translateX(62px); } }
+@keyframes boot-layer { 0%, 12% { transform: scaleY(0); opacity: 0; } 30%, 88% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
+@keyframes boot-spin { to { transform: rotate(360deg); } }
+@keyframes boot-bar { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) { html.demo-boot .boot-cover *, .boot-cover { animation: none !important; transition: none !important; } }
+@media (prefers-contrast: more) { .boot-printer .boot-door { stroke: var(--text, #1b2330); } .boot-note, .boot-line { color: var(--text, #1b2330); } }
+
+/* ---- the online demo's toolbar button and welcome panel (app-demo.js) ------------------------------------------------------------ */
+/* In the demo the one label is this button (and the camera's own "demo picture"): the connection word and the twin's practice note say the same again. */
+html.is-tour .strip .conn, html.is-tour #twin-sync { display: none; }
+@media (max-width: 720px) { html.is-tour .link-orb { display: none; } }   /* on a phone it would only say "Demo data" again, over the page */
+.demo-pill { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 13px; margin-right: 8px; flex: none; border: 1px solid color-mix(in oklch, var(--accent) 40%, transparent);
+  border-radius: 999px; background: color-mix(in oklch, var(--accent) 10%, var(--surface-solid, #fff)); color: var(--text, #1b2330); font: 600 12.5px var(--font-sans); cursor: pointer; }
+.demo-pill:hover { background: color-mix(in oklch, var(--accent) 18%, var(--surface-solid, #fff)); }
+.demo-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.demo-pill-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 color-mix(in oklch, var(--accent) 50%, transparent); animation: demo-pulse 2.4s ease-out infinite; }
+.demo-pill-short { display: none; }
+@keyframes demo-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in oklch, var(--accent) 45%, transparent); } 70%, 100% { box-shadow: 0 0 0 7px transparent; } }
+@media (max-width: 1100px) { .demo-pill-long { display: none; } .demo-pill-short { display: inline; } .demo-pill { padding: 0 11px; margin-right: 4px; } }
+.dw-wrap { position: fixed; inset: 0; z-index: 180; display: grid; place-items: center; padding: 20px; opacity: 0; transition: opacity 0.22s ease; }
+.dw-wrap.is-in { opacity: 1; }
+.dw-scrim { position: absolute; inset: 0; background: color-mix(in oklch, var(--room-bot, #dfe6ef) 55%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.dw { position: relative; width: min(760px, 100%); max-height: calc(100dvh - 40px); overflow: auto; padding: 30px 32px 24px; border-radius: 26px; transform: translateY(10px) scale(0.985);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08), 0 24px 60px rgba(20, 30, 50, 0.22); }
+.dw-wrap.is-in .dw { transform: none; }
+.dw-x { position: absolute; top: 14px; right: 14px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: transparent; color: var(--text-dim, #5a6575); font-size: 22px; line-height: 1; cursor: pointer; }
+.dw-x:hover, .dw-x:focus-visible { background: var(--hair, rgba(0, 0, 0, 0.06)); color: var(--text, #1b2330); }
+.dw-eyebrow { margin: 0 0 6px; font: 600 11px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.dw-title { margin: 0 0 10px; font: 680 clamp(24px, 3.2vw, 32px)/1.08 var(--font-display); letter-spacing: -0.025em; color: var(--text, #1b2330); text-wrap: balance; }
+.dw-lead { margin: 0 0 20px; max-width: 62ch; font: 15px/1.55 var(--font-sans); color: var(--text-dim, #3a4555); text-wrap: pretty; }
+.dw-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 18px; padding: 0; list-style: none; }
+.dw-try { display: grid; gap: 2px; padding: 11px 14px; border: 1px solid var(--hair, rgba(0, 0, 0, 0.08)); border-radius: 14px; background: color-mix(in oklch, var(--surface-solid, #fff) 70%, transparent);
+  color: inherit; text-decoration: none; transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease; }
+.dw-try strong { font: 620 14px var(--font-sans); color: var(--text, #1b2330); }
+.dw-try span { font: 12.5px/1.4 var(--font-sans); color: var(--text-dim, #5a6575); }
+.dw-try:hover { border-color: color-mix(in oklch, var(--accent) 50%, transparent); background: color-mix(in oklch, var(--accent) 7%, var(--surface-solid, #fff)); transform: translateY(-1px); }
+.dw-try:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dw-pace { margin: 0 0 16px; font: 12px/1.5 var(--font-mono); color: var(--text-faint, #6a7586); }
+.dw-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.dw-get { margin-left: auto; font: 600 13px var(--font-sans); color: var(--accent); }
+@media (max-width: 640px) {
+  .dw-wrap { padding: 10px; align-items: end; }
+  .dw { padding: 22px 18px 18px; border-radius: 22px; max-height: calc(100dvh - 20px); }
+  .dw-grid { grid-template-columns: 1fr; gap: 6px; }
+  .dw-try { padding: 9px 12px; }
+  .dw-get { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .dw-wrap, .dw, .dw-try { transition: none; } .demo-pill-dot { animation: none; } }
+@media (prefers-reduced-transparency: reduce) { .dw-scrim { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--room-bot, #dfe6ef); } .dw { background: var(--surface-solid, #fff); } }
+@media (prefers-contrast: more) { .dw, .dw-try, .demo-pill { box-shadow: inset 0 0 0 1.5px var(--text); } .dw-lead, .dw-try span, .dw-pace { color: var(--text); } }
