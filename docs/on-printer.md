@@ -46,7 +46,7 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
 - A computer once, to copy the files: Windows 10 or later, macOS or Linux, with Python 3 and `ssh` (Windows has an
   OpenSSH Client under Settings › System › Optional features). Without a computer, an ssh app on a phone does the same
   ("With only a phone" below).
-- About 8 MB on the printer, in `/userdata/dejavu1`.
+- About 20 MB on the printer, in `/userdata/dejavu1` (an 8 MB download from a computer; the check asks for 50 MB free).
 
 ## Install
 
