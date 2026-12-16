@@ -270,6 +270,16 @@ section.band { padding: clamp(72px, 10vw, 132px) 0 0; }
 .flow-core span { color: var(--ink-dim); font-size: 14px; }
 .installs { display: grid; gap: 14px; min-width: 0; }
 .installs .terminal { min-width: 0; }
+.dl-btn { font-size: 16px; padding: 13px 22px; }
+.os-list { list-style: none; margin: 4px 0 18px; padding: 0; display: grid; gap: 10px; }
+.os-list li { display: grid; grid-template-columns: 9.5em auto 1fr; gap: 4px 14px; align-items: baseline; padding: 12px 14px; border: 1px solid var(--hair); border-radius: 14px; background: oklch(100% 0 0 / .55); }
+.os-list b { color: var(--ink); }
+.os-list code { font: 500 13px var(--mono); }
+.os-list span { color: var(--ink-dim); font-size: 14.5px; }
+@media (max-width: 720px) { .os-list li { grid-template-columns: 1fr; } }
+.install-more { margin-top: 10px; }
+.install-more > summary { cursor: pointer; font-weight: 600; color: var(--ink); padding: 8px 0; }
+.install-more[open] > summary { margin-bottom: 8px; }
 .install-lead { color: var(--ink); font-size: 17px; }
 .install-note { color: var(--ink-dim); font-size: 14.5px; margin-top: -4px; }
 .install-note code { font: 500 .9em var(--mono); background: oklch(100% 0 0 / .7); padding: 1px 6px; border-radius: 6px; border: 1px solid var(--hair); overflow-wrap: anywhere; }
@@ -396,7 +406,7 @@ footer p { max-width: 70ch; }
     <div class="hero-cta rise d3">
       <a class="btn primary" href="./?demo">Try the demo</a>
       <a class="btn" href="#film">Watch the film · 75 s</a>
-      <a class="btn" href="#install">Install in one paste</a>
+      <a class="btn" href="#install">Download it free</a>
       <a class="btn" href="https://github.com/Jbyjre/Deja_VU1">Read the code</a>
       <span class="hero-note">No app account · Python 3.8+ · separate engine for slicing</span>
     </div>
@@ -581,7 +591,14 @@ footer p { max-width: 70ch; }
       <h2 id="run-title">Your computer runs it.<br>Your phone opens it.</h2>
       <div class="run">
         <div class="installs" id="install">
-          <p class="install-lead"><b>Install in one paste.</b> Copy the block for your computer, paste it and press Enter. It downloads the newest release into Documents and starts it.</p>
+          <p class="install-lead"><b>Download, unzip, double-click.</b> Put the <b>Deja_VU1</b> folder in Documents and open the launcher for your computer. Your browser opens on Deja Vu1.</p>
+          <p><a class="btn primary dl-btn" href="https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip">Download Deja_VU1.zip</a></p>
+          <ul class="os-list">
+            <li><b>Windows</b><code>start-windows.bat</code><span>No Python yet? The window offers to install it. If a blue “Windows protected your PC” box appears, press More info, then Run anyway.</span></li>
+            <li><b>Mac</b><code>start-mac.command</code><span>The first time, open System Settings › Privacy &amp; Security and press Open Anyway. Or paste the Terminal block below, which skips that step.</span></li>
+            <li><b>Linux, Raspberry Pi</b><code>start-linux.sh</code><span>Most systems already have Python 3.8 or newer.</span></li>
+          </ul>
+          <p class="install-lead"><b>Or paste one block.</b> It downloads the newest release into Documents and starts it. Run it again any time to repair the app; your data stays.</p>
           <div class="terminal">
             <div class="term-bar"><span>Windows · paste into PowerShell</span><button class="copy" type="button" data-copy="$ProgressPreference = &#x27;SilentlyContinue&#x27;&#10;$dest = Join-Path ([Environment]::GetFolderPath(&#x27;MyDocuments&#x27;)) &#x27;Deja_VU1&#x27;&#10;Invoke-WebRequest &#x27;https://github.com/Jbyjre/Deja_VU1/releases/latest/download/deja-vu1-update.zip&#x27; -OutFile &quot;$env:TEMP\dejavu1.zip&quot;&#10;Expand-Archive &quot;$env:TEMP\dejavu1.zip&quot; -DestinationPath $dest -Force&#10;Set-Location $dest&#10;if (Get-Command py -ErrorAction SilentlyContinue) { py -3 start.py --background } else { python start.py --background }">Copy</button></div>
             <pre><code>$ProgressPreference = 'SilentlyContinue'
@@ -600,6 +617,7 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre>
           </div>
           <p class="install-note">If a Mac asks to install the command line developer tools, click Install, then paste the block again: that is how macOS adds Python.</p>
           <p class="install-note"><b>No code?</b> Install <a href="https://www.python.org/downloads/">Python 3.8+</a>, download the <a href="https://github.com/Jbyjre/Deja_VU1/releases/latest">newest release ZIP</a> (or clone it with GitHub Desktop), and double-click the launcher. This website plays a demo recording; real readings need your own running copy.</p>
+          <details class="install-more"><summary>Already installed? Update in one paste</summary>
           <p class="install-lead"><b>Already installed? Update in one paste.</b> It stops Deja Vu1 in Documents, installs the newest release over it and starts it again. Your data stays. The app has the same block under Settings → Version &amp; updates.</p>
           <div class="terminal">
             <div class="term-bar"><span>Windows · update · paste into PowerShell</span><button class="copy" type="button" data-copy="$ProgressPreference = &#x27;SilentlyContinue&#x27;&#10;$dest = Join-Path ([Environment]::GetFolderPath(&#x27;MyDocuments&#x27;)) &#x27;Deja_VU1&#x27;&#10;try { Invoke-RestMethod -Method Post &#x27;http://localhost:8000/api/app/stop&#x27; -Body &#x27;{&quot;for_update&quot;:true}&#x27; -ContentType &#x27;application/json&#x27; -TimeoutSec 5 | Out-Null; Start-Sleep 2 } catch {}&#10;Get-CimInstance Win32_Process -Filter &quot;Name LIKE &#x27;python%&#x27;&quot; | Where-Object { $_.CommandLine -like &#x27;*Deja_VU1*app.py*&#x27; } | ForEach-Object { $p = Get-CimInstance Win32_Process -Filter &quot;ProcessId=$($_.ParentProcessId)&quot;; if ($p.CommandLine -like &#x27;*start.py*&#x27;) { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue }; Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }&#10;Invoke-WebRequest &#x27;https://github.com/Jbyjre/Deja_VU1/releases/latest/download/deja-vu1-update.zip&#x27; -OutFile &quot;$env:TEMP\dejavu1.zip&quot;&#10;Expand-Archive &quot;$env:TEMP\dejavu1.zip&quot; -DestinationPath $dest -Force&#10;Set-Location $dest&#10;if (Get-Command py -ErrorAction SilentlyContinue) { py -3 start.py --background } else { python start.py --background }">Copy</button></div>
@@ -619,9 +637,10 @@ curl -fL -o /tmp/dejavu1.zip https://github.com/Jbyjre/Deja_VU1/releases/latest/
 python3 -m zipfile -e /tmp/dejavu1.zip ~/Documents/Deja_VU1 &amp;&amp; chmod +x ~/Documents/Deja_VU1/*.command ~/Documents/Deja_VU1/*.sh
 cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre>
           </div>
+          </details>
         </div>
         <ol class="steps">
-          <li><b>On your computer.</b> Paste the block for your computer, or use a no-code option: Python 3.8+, then the release ZIP or GitHub Desktop, then double-click the launcher. The paste blocks start it in the background, so no window has to stay open; keep the computer awake.</li>
+          <li><b>On your computer.</b> Download the ZIP and double-click the launcher, or paste the block for your computer. Deja Vu1 runs in the background, so no window has to stay open; keep the computer awake.</li>
           <li><b>Connect your printer.</b> Open Set up &amp; help, choose Connect my printer, then Find printers or enter its address. Test and connect. Keep Demo data off for real readings.</li>
           <li><b>On your phone at home.</b> Same Wi-Fi, then press <b>Connect your phone</b> on the Overview and scan the code with the phone’s camera. It opens and pairs by itself; nothing to type. Or type the “From a phone” address from the launcher, such as <code>192.168.1.20:8000</code> (a colon before the port, not a dot). Pairing is optional, not a login.</li>
           <li><b>Keep it on your home screen.</b> Safari → Share → Add to Home Screen, or Chrome’s menu → Add to Home screen. HTTP may offer only a shortcut; secure HTTPS enables full installation and the offline explanation. Offline never means live readings.</li>
@@ -647,7 +666,7 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre>
 
 <footer>
   <div class="wrap">
-    <p>Deja Vu1 is an independent open-source project under the MIT licence. Not affiliated with or endorsed by Snapmaker.</p>
+    <p>Deja Vu1 is an independent open-source project under the MIT licence. Not affiliated with or endorsed by Snapmaker. Snapmaker and U1 are trademarks of Snapmaker. <a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/terms.md">Terms of use</a> · <a href="https://github.com/Jbyjre/Deja_VU1/blob/main/CREDITS.md">Credits</a> · <a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/privacy.md">What leaves your computer</a></p>
     <p>Typefaces: Bricolage Grotesque, Instrument Sans and IBM Plex Mono, under the SIL Open Font License.</p>
   </div>
 </footer>

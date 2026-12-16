@@ -90,6 +90,8 @@ jobs:
         if: steps.version.outputs.publish == 'true'
         run: |
           python tools/package-update.py "$RUNNER_TEMP/deja-vu1-update.zip"
+          # The same file under a plain name for a first download (README and the product page link to it); the app updates from deja-vu1-update.zip.
+          cp "$RUNNER_TEMP/deja-vu1-update.zip" "$RUNNER_TEMP/Deja_VU1.zip"
           python tools/release-notes.py "${{ steps.version.outputs.version }}" > "$RUNNER_TEMP/notes.md"
 
       - name: Publish the release
@@ -98,6 +100,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="${{ steps.version.outputs.version }}"
-          gh release create "v$version" "$RUNNER_TEMP/deja-vu1-update.zip" \
+          gh release create "v$version" "$RUNNER_TEMP/deja-vu1-update.zip" "$RUNNER_TEMP/Deja_VU1.zip" \
             --title "Deja Vu1 $version" --notes-file "$RUNNER_TEMP/notes.md" \
             --target "${{ steps.version.outputs.sha }}" --latest

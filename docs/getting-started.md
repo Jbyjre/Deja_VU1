@@ -18,8 +18,26 @@ You need your own running copy for real readings.
 
 ## On my computer
 
-1. **Fastest: paste a few lines.** They download the newest release into your
-   Documents folder and start it. Skip to step 4 afterwards.
+1. **Download and double-click.** Download **[Deja_VU1.zip](https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip)**, unzip it
+   and move the **Deja_VU1** folder into Documents. Keep this folder: your saved
+   settings and files live inside it, in `backend/data/`. Then open it and
+   double-click the file for your computer:
+
+   - **Windows:** `start-windows.bat`. With no Python yet, the window offers to
+     install it with winget, Windows' own installer. If a blue "Windows protected
+     your PC" box appears, press **More info**, then **Run anyway**.
+   - **Mac:** `start-mac.command`. The first time, macOS blocks a file from the
+     internet: open **System Settings › Privacy & Security**, scroll down, press
+     **Open Anyway** and confirm. If it offers the command line developer tools,
+     press **Install**: they include Python. The Terminal block in step 2 skips
+     the Privacy & Security step.
+   - **Linux or Raspberry Pi:** `start-linux.sh`. If it opens as text, open a
+     terminal in the folder and run `python3 start.py`.
+
+   Do not turn off your computer's security to open it.
+
+2. **Or paste a few lines.** They download the newest release into your
+   Documents folder and start it.
 
    **Windows:** open **PowerShell** (Windows key, type `PowerShell`, Enter). If
    you have no Python yet, paste `winget install -e --id Python.Python.3.12`
@@ -45,28 +63,17 @@ You need your own running copy for real readings.
 
    If a Mac says the `python3` command needs the command line developer tools,
    click **Install**, wait, and paste the block again. Running a block again
-   later repairs the app and keeps your settings, which live in `backend/data/`.
-2. **No code instead:** install Python 3.8 or newer from [python.org](https://www.python.org/downloads/)
-   if you do not already have it. On Windows, the launcher tries `py -3` and then
-   `python`; allow the installer to add Python to PATH if that option appears.
-   PATH is the computer's list of places to look for programs. Then download the
-   [newest release](https://github.com/Jbyjre/Deja_VU1/releases/latest)
-   (**deja-vu1-update.zip** or **Source code (zip)**) and extract it to a folder in
-   Documents, or clone the project with GitHub Desktop (**File → Clone repository
-   → URL**). Keep this folder: your saved settings and files normally live inside
-   `backend/data/`.
-3. Open the folder and double-click **start-windows.bat**, **start-mac.command**,
-   or **start-linux.sh**. On Mac/Linux, if the file opens as text or cannot run,
-   open Terminal in the folder and run `python3 start.py`. Downloaded files may
-   need your operating system's permission to open; do not disable its security.
-4. Your browser opens [the local dashboard](http://localhost:8000). Since 0.15.0 every
-   way of starting Deja Vu1, the double-click launchers included, runs it without a window:
-   the window that opens says when it is ready and can then be closed. Deja Vu1 starts by
-   itself whenever you sign in (on Windows also after the computer wakes, checked every
-   5 minutes), and starts again if it stops or stops answering (**Settings › Updates › Desktop app ›
-   Start Deja Vu1 when this computer starts** turns that off). The launcher also
-   prints **From a phone**, followed by your computer's home-network address,
-   and, where the console can draw it, a QR code of it for the phone's camera.
+   later repairs the app and keeps your settings.
+3. **With GitHub Desktop:** **File → Clone repository → URL**, paste
+   `https://github.com/Jbyjre/Deja_VU1`, then double-click the launcher in the
+   folder. Settings › Version & updates updates a cloned copy too.
+4. Your browser opens [the local dashboard](http://localhost:8000). Deja Vu1 runs
+   without a window: the window that opens says when it is ready and can then be
+   closed. It stops by itself once no page has been open for 5 minutes and
+   nothing is under way, and it never starts with the computer. To open it again,
+   double-click the launcher. The launcher also prints **From a phone**, followed
+   by your computer's home-network address, and, where the console can draw it, a
+   QR code of it for the phone's camera.
 5. Follow **Set up & help**, or skip and replay it from **Settings**. Your
    optional name stays only in this browser, on this device. It is never sent
    to the dashboard server; delete it in Settings. It does not sync to a phone.

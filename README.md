@@ -1,43 +1,57 @@
+<div align="center">
+
+<img src="frontend/icon-192.png" width="88" height="88" alt="">
+
 # Deja Vu1
 
-A free dashboard for Snapmaker U1 3D printers. See every U1 on one screen, check a print before
-it starts, slice and inspect plates, and keep each printer maintained. It runs on your own
-computer, and you open it in a browser tab, in its own window or on your phone. No account, no
-cloud.
+**One screen for every Snapmaker U1 you run.**
 
+[![Latest release](https://img.shields.io/github/v/release/Jbyjre/Deja_VU1?label=release&color=2f6fe4)](https://github.com/Jbyjre/Deja_VU1/releases/latest)
+[![MIT licence](https://img.shields.io/badge/licence-MIT-2f6fe4)](LICENSE)
+[![Tested on a real U1](https://img.shields.io/badge/tested%20on-a%20real%20U1-2f9e5b)](docs/testing.md)
+![Windows, macOS, Linux](https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-lightgrey)
+![Python 3.8 or newer](https://img.shields.io/badge/Python-3.8%2B-lightgrey)
+
+**[Download](https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip)** ·
 **[Try the online demo](https://deja-vu1.jmath1110.workers.dev/?demo)** ·
-[Install](#install) · [What has been tested](docs/testing.md) ·
-[Getting started](docs/getting-started.md) · [Changelog](CHANGELOG.md)
+[What it does](#what-you-can-do) · [Install](#install) · [What was tested](#what-has-been-tested) ·
+[FAQ](#questions) · [Changelog](CHANGELOG.md)
 
-![Deja Vu1: Your U1s. One workspace. Printer cards from the actual app with the built-in demo printers, over conceptual blue loop artwork. Free, tested on a real U1](frontend/img/social-card.png)
+![The Deja Vu1 Printer screen: the 3D twin of a U1 filling the window with each head, the bed and the chamber showing their temperature on the machine and T0 printing, a print card top left, the demo camera picture top right under Halt, and a column of labelled control buttons at the left](docs/img/readme-printer.jpg)
 
-<sub>App cards from the built-in demo printers. The blue loop is AI-generated brand art, not
-hardware or a print. Deja Vu1 is an independent project, not made or endorsed by Snapmaker.</sub>
+<sub>The Printer screen with the built-in demo printers. Deja Vu1 is an independent project, not made or endorsed by Snapmaker.</sub>
 
-**Tested on a real Snapmaker U1** with stock firmware 2.1.2: live readings and the 3D twin, a
-two-colour plate sliced in the app and printed to the end through Confirm Print, pause, resume,
-skipping an object, cancel, Halt, the camera and time-lapses, and the Printer page controls. Snapmaker sponsored the printer through its Innovation Fund. Every merge publishes a
-new version on the [releases page](https://github.com/Jbyjre/Deja_VU1/releases/latest), and the
-app updates itself from there.
+</div>
+
+Deja Vu1 is a free program for people who own a Snapmaker U1. You run it on your own computer and open it in a
+browser, in its own window or on your phone. It shows every printer you have on one screen, slices plates on the U1's
+own bed, checks each file against the printer before it starts and keeps count of the upkeep each head needs. There is
+no account and no cloud.
+
+**Tested on a real Snapmaker U1** with stock firmware 2.1.2: live readings and the 3D twin, a two-colour plate sliced in
+the app and printed to the end through Confirm Print, pause, resume, skipping an object, cancel, Halt, the camera and
+time-lapses, and the Printer page controls. Snapmaker sponsored the printer through its Innovation Fund. Every merge
+publishes a new version on the [releases page](https://github.com/Jbyjre/Deja_VU1/releases/latest), and the app
+installs it from Settings when you say so.
+
+## Why Deja Vu1
+
+- **See what needs you.** Needs you puts a fault, a paused print or a finished plate at the top, for up to 12 printers.
+- **Slice on the U1's own plate.** Give each object a head from T0 to T3, slice, then check every layer. Deja Vu1
+  installs the Snapmaker Orca engine for you.
+- **Check a print before it starts.** Confirm Print reads the file and the printer together and stops a known mismatch,
+  such as the wrong colour in a head or a move outside the 270 mm build volume, and tells you why.
+- **Watch it in 3D.** A model of the U1 moves with the real one and draws your print layer by layer. Press a head, a
+  spool or the bed to control it.
+- **Bring your own AI.** Ask about the printer in your own words, let print watch keep an eye on the camera, or have your
+  AI change how Deja Vu1 looks and works, in a folder every update leaves alone.
+- **Yours, on your computer.** Python and nothing else to install, ten languages, and nothing leaves your computer
+  unless you start it.
 
 ![The Deja Vu1 Overview: the selected printer's camera showing the whole picture, with its state, progress, time left and readings under it, a Needs you list ranking a dock error, a paused print and overdue maintenance across three demo printers, and every printer in a list at the side](docs/img/readme-overview.jpg)
 
 <sub>The Overview with the built-in demo printers. **Needs you** puts a dock error, a paused print
 and overdue maintenance at the top.</sub>
-
-## What stands out
-
-| | Where it lives |
-|---|---|
-| A full slicer on the U1's own plate, laid out like Snapmaker Orca, with the engine installed for you | [Slice](#slice) |
-| A live 3D twin of the U1 that moves as the real one does and draws your print's own layers; press a head, a spool or the bed to control it | [Watch a print](#watch-a-print) |
-| Confirm Print reads the file and the printer together and refuses in words when something is wrong | [Print](#print) |
-| Every project from the slicers on your computer in one list, with Bambu, Prusa and MakerWorld projects set up for the U1 as they open | [Find a project](#find-a-project) |
-| An AI print watch, with your own AI, that decides what a problem deserves (a note, an alert, a pause) and says why | [Watch a print](#watch-a-print) |
-| Care counted per head: tool changes, a guided bed mesh check, calibration helpers and error codes in Snapmaker's words | [Look after it](#look-after-it) |
-| Many U1s on one screen, with Confirm Print on every start | [Many printers](#many-printers) |
-| Change how it looks and works by asking your own AI, in a folder on your computer that every update leaves alone | [Your changes](#your-changes) |
-| Nothing leaves your computer: no account, no usage counts, every connection listed | [What leaves this computer](#what-leaves-this-computer) |
 
 ## What you can do
 
@@ -65,16 +79,16 @@ Send to phone shows a QR code that lasts ten minutes and gives your phone one fi
 
 ![The Slicer's Prepare page: the sample 3DBenchy on the U1's plate with the move arrows, the printer, four heads, the process settings and the object list in a dock at the left, the object's position and size at the right, and Slice plate at the bottom right](docs/img/readme-slicer.jpg)
 
-A screen laid out like Snapmaker Orca, on the U1's own plate. Put STL, 3MF, OBJ and STEP models on it; drag, turn, scale, lay
-on a face, arrange and orient them; give each a head T0 to T3 or paint colours and supports onto it; cut a model with a
-plane you can drag in the view, with pins on one part and sockets in the other so the parts line up when you glue them;
-spread a project over several named plates. Change any of 122 print settings with a plain-words note beside each, see
-problems (over the edge, a missing prime tower, overhangs) with a fix for each, slice, then check every layer in a
-Preview coloured by line type, head, speed or object, with each object's filament and cost and a view from underneath
-that shows the first layer on the bed. Deja Vu1 can install Snapmaker Orca for you, kept apart from any copy you
-have. A sliced plate shows its estimated cost and, once the printer has three finished prints to compare, its time
-corrected by that printer's own history. The plate a G-code is sliced from keeps its settings, so opening that project
-again from Prints offers them back.
+The Slicer is laid out like Snapmaker Orca, on the U1's own plate. Put STL, 3MF, OBJ and STEP models on it, then drag,
+turn, scale, arrange and orient them. Give each one a head from T0 to T3, or paint colours and supports onto it. Cut a
+model with a plane you drag in the view, and add pins and sockets so the parts line up when you glue them. A project can
+spread over several named plates.
+
+Each of the 122 print settings has a short note beside it. Problems such as a model over the edge or a missing prime
+tower come with a fix. After slicing, the Preview shows every layer coloured by line type, head, speed or object, with
+each object's filament and cost and a view from underneath of the first layer. Deja Vu1 installs Snapmaker Orca for you,
+apart from any copy you already have. Once a printer has three finished prints to compare, a sliced plate's time is
+corrected by that printer's own history.
 
 Slicing in OrcaSlicer 2.5 or newer? The plugin in [`orca-plugin/`](orca-plugin/README.md) docks your printers' state
 and heads beside OrcaSlicer's plate and shows Confirm Print's verdict after each export. Other slicers can hand each
@@ -84,10 +98,10 @@ export to Deja Vu1 with the script in [`slicer-handoff/`](slicer-handoff/README.
 
 ![Confirm Print refusing the built-in unsafe example file: the printer is busy, it extrudes outside the 270 mm build volume on line 35, and T0 has orange loaded where the file wants red](docs/img/readme-confirm.jpg)
 
-Confirm Print reads the file and the printer together: the build volume, toolheads and temperatures (with line
-numbers), the colour loaded in each head, nozzles, spool weight, maintenance, time, grams and cost. The server checks
-again when you press Start, even from your phone, and refuses in words if something changed. While a print runs, the
-controls that could harm it are held, each with its reason beside it. Skip one failed object and let the rest finish.
+Confirm Print reads the file and the printer together: the build volume, heads and temperatures (with line numbers),
+the colour loaded in each head, nozzles, spool weight, maintenance, time, grams and cost. The server checks again when
+you press Start, from your phone too, and says why if it refuses. While a print runs, Deja Vu1 holds the controls that
+could harm it and shows the reason beside each one. If one part on a full plate fails, skip it and let the rest finish.
 
 ### Watch a print
 
@@ -114,12 +128,13 @@ computer.
 
 ![Maintenance: Overdue, Due soon and OK counts beside print hours, prints and filament, seven tasks with their progress bars and Mark done buttons, and the error code lookup, the logbook and a nozzle swap form at the right](docs/img/readme-care.jpg)
 
-Seven maintenance tasks counted by print hours, print counts and the calendar, each head's tool changes and the two
-cleaning jobs Snapmaker's guide describes (marked on the twin when due), the bed mesh kept with its date, read in words
-and measured for you, calibration helpers, a logbook of problems and fixes, and a filament inventory with Spoolman
-import, the spool tag each head reports and a warning when a roll runs low. The bed suggestion and Confirm Print quote
-Snapmaker's glue and temperature tables for the plate you set, and warn when a file was sliced for another plate. When the printer stops with a code, Deja Vu1 shows what it means in Snapmaker's own words with the wiki's guide
-beside it; the lookup finds any of the 413 codes in Snapmaker's table. [Error codes](docs/error-codes.md)
+Seven maintenance tasks count print hours, prints and days. Each head keeps its own tool-change count and the two
+cleaning jobs Snapmaker's guide describes, and the twin marks a head that is due. The bed mesh is kept with its date and
+explained in plain words. There are calibration helpers, a logbook of problems and fixes, and a filament inventory that
+imports from Spoolman, reads the spool tag each head reports and warns when a roll runs low.
+
+When the printer stops with an error code, Deja Vu1 shows Snapmaker's own explanation with the wiki's guide beside it.
+The lookup knows all 413 codes in Snapmaker's table. [Error codes](docs/error-codes.md)
 
 ### Many printers
 
@@ -157,28 +172,40 @@ notifications, set a WLED strip or Home Assistant (28 sensors), or pause a print
 
 ## Try it without installing
 
-The [online demo](https://deja-vu1.jmath1110.workers.dev/?demo) runs in your browser and plays a
-recording of three simulated printers; halfway through, a filament jam reaches Needs you. It
-never connects to a printer. The [product page](https://deja-vu1.jmath1110.workers.dev) has the
-75-second film.
+The [online demo](https://deja-vu1.jmath1110.workers.dev/?demo) runs in your browser. It plays a recording of three demo U1s, and halfway through, a
+filament jam shows up in Needs you. Click anything: nothing there reaches a printer. The
+[product page](https://deja-vu1.jmath1110.workers.dev) has the 75-second film.
 
 ## Install
 
-Deja Vu1 needs Python 3.8 or newer. Copy the block for your computer, paste it and press Enter. It
-downloads the newest release into your Documents folder and starts it in under a minute. Run the
-same block again any time to repair the app; your settings and files stay put.
+Deja Vu1 runs on Windows 10 or 11, macOS, Linux and a Raspberry Pi with Python 3.8 or newer. It needs nothing on the
+printer.
 
-### Windows: paste into PowerShell
+### Download and double-click
 
-1. Open **PowerShell**: press the Windows key, type `PowerShell`, press Enter.
-2. **No Python yet?** Paste this line first, wait for it to finish, then close PowerShell and open
-   it again:
+1. Download **[Deja_VU1.zip](https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip)**.
+2. Unzip it and move the **Deja_VU1** folder into your Documents folder.
+3. Open the folder and double-click the file for your computer:
 
-   ```powershell
-   winget install -e --id Python.Python.3.12
-   ```
+| Computer | Double-click | The first time |
+|---|---|---|
+| Windows | `start-windows.bat` | No Python yet? The window offers to install it for you. If a blue "Windows protected your PC" box appears, press **More info**, then **Run anyway**. |
+| Mac | `start-mac.command` | macOS blocks files from the internet the first time. Open **System Settings › Privacy & Security**, scroll down, press **Open Anyway** and confirm. If it offers the command line developer tools, press **Install**: they include Python. |
+| Linux or Raspberry Pi | `start-linux.sh` | Most systems already have Python 3.8 or newer. |
 
-3. Paste this block and press Enter:
+Your browser opens on Deja Vu1. Close it whenever you like: Deja Vu1 stops by itself once no page has been open for 5
+minutes and nothing is under way. To open it again, double-click the same file.
+[How Deja Vu1 runs](docs/how-it-runs.md) says what runs and when.
+
+### Or paste one block
+
+On a Mac this is the quickest way, because a file Terminal downloads skips the Privacy & Security step. The block
+downloads the newest release into Documents and starts it in under a minute. Run it again any time to repair the app;
+your settings and files stay put.
+
+**Windows:** open **PowerShell** (press the Windows key, type `PowerShell`, press Enter). With no Python yet, paste
+`winget install -e --id Python.Python.3.12` first, wait for it to finish, then close PowerShell and open it again.
+Then paste this block and press Enter:
 
    ```powershell
    $ProgressPreference = 'SilentlyContinue'
@@ -189,13 +216,7 @@ same block again any time to repair the app; your settings and files stay put.
    if (Get-Command py -ErrorAction SilentlyContinue) { py -3 start.py --background } else { python start.py --background }
    ```
 
-You can close PowerShell afterwards. Deja Vu1 stops by itself once no page has been open for 5 minutes
-and nothing is under way, so no Python is left running; open the dashboard again and press **Start**.
-[How Deja Vu1 runs](docs/how-it-runs.md) says what it runs on, what runs and when, and what it needs from your computer.
-
-### Mac or Linux: paste into Terminal
-
-Open **Terminal** (Cmd + Space, type `Terminal`, press Enter), paste this block and press Enter:
+**Mac or Linux:** open **Terminal** (Cmd + Space, type `Terminal`, press Enter), paste this block and press Enter:
 
 ```bash
 curl -fL -o /tmp/dejavu1.zip https://github.com/Jbyjre/Deja_VU1/releases/latest/download/deja-vu1-update.zip
@@ -204,24 +225,17 @@ cd ~/Documents/Deja_VU1 && python3 start.py --background
 
 ```
 
-If your Mac asks to install the command line developer tools, click **Install**, wait, then paste
-the block again. The same block works on Linux and a Raspberry Pi.
+If your Mac asks to install the command line developer tools, click **Install**, wait, then paste the block again.
 
-### No code
-
-Download **deja-vu1-update.zip** from the
-[newest release](https://github.com/Jbyjre/Deja_VU1/releases/latest), extract it into Documents
-and double-click `start-windows.bat` or `start-mac.command`. Or clone
-`https://github.com/Jbyjre/Deja_VU1` with GitHub Desktop. Either way you need Python from
-[python.org](https://www.python.org/downloads/) first (on Windows, tick **Add python.exe to
-PATH**). [Getting started](docs/getting-started.md) walks through every step.
+Prefer GitHub Desktop? Clone `https://github.com/Jbyjre/Deja_VU1` and double-click the launcher in the folder.
+[Getting started](docs/getting-started.md) walks through every way, with pictures of each step.
 
 ### Connect your printer
 
-**Printers → Add a printer → Find printers on my network**, or type the printer's IP address and
-press **Test**. Nothing gets installed on the printer: Deja Vu1 talks to Moonraker, the service
-every U1 already runs. Turn on **Settings › Printers & connection › Watch-only mode** first if you want to look around
-before Deja Vu1 can send the printer anything. [Connecting a real printer](docs/real-printer.md)
+**Printers › Add a printer › Find printers on my network**, or type the printer's IP address and press **Test**.
+Nothing gets installed on the printer: Deja Vu1 talks to Moonraker, the service every U1 already runs. To look around
+before Deja Vu1 can send the printer anything, turn on **Settings › Printers & connection › Watch-only mode** first.
+[Connecting a real printer](docs/real-printer.md)
 
 <a id="update"></a>
 
@@ -366,6 +380,30 @@ Four heads mean four chances to load the wrong spool. Confirm Print already comp
 
 **Where it stands:** everything is tested with stand-ins. The firmware has not run on a real Pico W, the holder has not been printed and no spool has been measured, so there is no accuracy figure. Spool scales come after it. [The guide](docs/colour-checker.md), [the companion API](docs/colour-sensor-api.md), [the design](docs/hardware-modules.md).
 
+## Questions
+
+**Is it free?** Yes, and open source under the MIT licence. There is nothing to buy and no account to make.
+
+**Do I need to install anything on the printer?** No. Deja Vu1 talks to Moonraker, which every U1 already runs. It works
+with stock firmware.
+
+**Does it replace Snapmaker Orca?** It can slice on its own with the Snapmaker Orca engine, which it installs for you.
+If you would rather keep slicing in Orca, open your projects from Files and let Confirm Print check the result, or use
+the OrcaSlicer plugin in [`orca-plugin/`](orca-plugin/README.md).
+
+**Does it work with other printers?** Any Klipper printer with Moonraker adds the same way, and Deja Vu1 reads its size
+and heads from the printer. The plate, the twin and the checks are made for the U1.
+
+**What leaves my computer?** Nothing by itself. Updates, the slicing engine, an AI or an alert service connect only after
+you set them up. [What leaves this computer](docs/privacy.md) lists every connection.
+
+**Can it break my printer?** It sends ordinary Klipper commands through Moonraker, as a web interface such as Fluidd does, and checks them first:
+heater limits, the printer's size, no moves before homing. Watch-only mode makes it send nothing at all. Keep an eye on
+your first prints, as you would with any new tool. [Terms of use](docs/terms.md)
+
+**Who made it?** One maker, writing with an AI coding assistant, with help from U1 owners who test it on their printers.
+[CREDITS.md](CREDITS.md) names everything it builds on.
+
 ## How it's built
 
 - Python's standard library and nothing else: no packages to install. A hand-written WebSocket
@@ -428,7 +466,14 @@ Settings for one start, as environment variables: `PORT` (default 8000), `DEJAVU
 `DEJAVU_WATCH_ONLY=1`, `DEJAVU_MOONRAKER_LOG=1` (print every exchange with a printer),
 `DEJAVU_SLICER_PATH`, `DEJAVU_WINDOW=browser|window|none` and `DEJAVU_NO_BROWSER=1`.
 
-## License
+## Credits and licence
 
-MIT. See [LICENSE](LICENSE). The OrcaSlicer plugin in `orca-plugin/` runs inside OrcaSlicer and carries OrcaSlicer's
-licence, the GNU AGPL 3.0, for that folder alone ([orca-plugin/LICENSE](orca-plugin/LICENSE)).
+Deja Vu1 is MIT licensed: see [LICENSE](LICENSE). The OrcaSlicer plugin in `orca-plugin/` runs inside OrcaSlicer and
+carries OrcaSlicer's licence, the GNU AGPL 3.0, for that folder alone ([orca-plugin/LICENSE](orca-plugin/LICENSE)).
+
+It talks to Moonraker and Klipper, slices with Snapmaker Orca or OrcaSlicer, reads the camera of the community Extended
+Firmware and quotes Snapmaker's error code table. [CREDITS.md](CREDITS.md) lists each project, what Deja Vu1 does with
+it and its licence. [Terms of use](docs/terms.md) covers the rest: no warranty, your own accounts with AI and alert
+services, and the names Snapmaker and U1.
+
+Snapmaker and U1 are trademarks of Snapmaker. Deja Vu1 is an independent project, not made or endorsed by Snapmaker.
