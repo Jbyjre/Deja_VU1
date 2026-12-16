@@ -47,9 +47,8 @@ def _box(faces, x0, x1, y0, y1, z0, z1, colour, inside=None, skip=()):
         faces.append(([p[i] for i in idx], normals[key], col))
 
 
-def model(heads=None, active=0, plate_z=170.0, made=0.0, head_x=135.0):
-    """The faces of the printer. `heads` is a list of filament colours (four), `active` the head on the gantry,
-    `made` how much of the little part on the plate is printed (0 to 1)."""
+def shell_faces():
+    """The printer's body: floor, top frame, walls and the front around its open door. Nothing moves in it."""
     b, d = BODY, DOOR
     faces = []
     x0, x1, y0, y1, z0, z1 = b["x0"], b["x1"], b["y0"], b["y1"], b["z0"], b["z1"]
@@ -66,6 +65,14 @@ def model(heads=None, active=0, plate_z=170.0, made=0.0, head_x=135.0):
     _box(faces, d["x1"], x1 - WALL, y0, y0 + WALL, z0 + WALL, z1 - WALL, WHITE, inside=("+y",))
     _box(faces, d["x0"], d["x1"], y0, y0 + WALL, d["z1"], z1 - WALL, WHITE, inside=("+y",))
     _box(faces, d["x0"], d["x1"], y0, y0 + WALL, z0 + WALL, d["z0"], WHITE, inside=("+y",))
+    return faces
+
+
+def model(heads=None, active=0, plate_z=170.0, made=0.0, head_x=135.0):
+    """The faces of the printer. `heads` is a list of filament colours (four), `active` the head on the gantry,
+    `made` how much of the little part on the plate is printed (0 to 1)."""
+    faces = shell_faces()
+    x0, x1 = BODY["x0"], BODY["x1"]
     # The plate.
     px0, py0 = PLATE["x"] - PLATE["w"] / 2.0, PLATE["y"] - PLATE["d"] / 2.0
     _box(faces, px0, px0 + PLATE["w"], py0, py0 + PLATE["d"], plate_z - 6, plate_z, PEI)

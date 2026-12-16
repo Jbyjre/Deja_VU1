@@ -150,6 +150,12 @@ _NEW = {
     "enhanced": _look("dark", label="Enhanced", about="The printer screen you know, cleaner and smoother",
                       layout="stock", panel_alpha=1.0, border=None, radius=14, icons="full", sound_style="soft",
                       ),
+    "dots": _look("dark", label="Dots", about="Outlined cards on a quiet dot field that pulls toward your finger",
+                  layout="stock", wall="dots", panel_alpha=0.0, radius=14, icons="full", sound_style="soft"),
+    "timer": _look("dark", label="Timer", about="An oven clock: big rolling digits for the time, or the time left",
+                   layout="timer", panel_alpha=1.0, radius=14, icons="full", sound_style="soft"),
+    "twin": _look("dark", label="Twin", about="The printer itself on Home: its head moves and the print grows as it prints",
+                  layout="twin", panel_alpha=1.0, radius=14, icons="full", sound_style="soft"),
     "dashboard": _look("dark", label="Dashboard", about="Dials like a car's for progress, nozzle and bed",
                        layout="gauges", panel_alpha=1.0, rim=None,
                        border=None, radius=12, icons="full"),
@@ -232,7 +238,7 @@ for _key, _look in BUILTIN.items():
     _look["tier"] = TIERS.get(_key, "new")
 TIER_ORDER = ("enhanced", "preset", "new", "yours")
 TIER_WORDS = {"enhanced": "Enhanced", "preset": "Preset", "new": "New", "yours": "Yours"}
-ORDER = ["enhanced", "dashboard", "halo", "big", "daylight", "night", "contrast"]
+ORDER = ["enhanced", "dots", "timer", "twin", "dashboard", "halo", "big", "daylight", "night", "contrast"]
 # Looks taken out of the picker because another look does the same job better. A screen set to one of these shows
 # the look it points to; the old definitions stay so a mix or a home-made look built from them still works.
 RETIRED = {"glass": "enhanced", "aurora": "enhanced", "blueprint": "enhanced", "neon": "enhanced", "sunset": "halo",
@@ -252,7 +258,8 @@ def _valid_colour(v):
 
 
 MAX_CUSTOM = 12
-LAYOUTS = ("roomy", "big", "dense", "focus", "gauges", "stock")
+LAYOUTS = ("roomy", "big", "dense", "focus", "gauges", "stock", "timer", "twin")
+STOCK_LAYOUTS = ("stock", "timer", "twin")        # the ones that use the stock screen's shell: status bar, back arrow, tabs
 
 
 def clean(data, fallback_label="My look"):

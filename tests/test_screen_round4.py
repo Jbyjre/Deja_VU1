@@ -28,7 +28,7 @@ def gcodes(app):
 
 class LooksAndDrawingCase(unittest.TestCase):
     def test_every_look_has_a_material_and_retired_looks_still_open(self):
-        self.assertEqual(len(looks.ORDER), 7)
+        self.assertEqual(len(looks.ORDER), 10)
         for key in looks.ORDER:
             self.assertEqual(looks.BUILTIN[key]["material"], "flat", key)      # one flat card everywhere
         for old, new in looks.RETIRED.items():
@@ -222,7 +222,7 @@ class QueueNoteWelcomeCase(unittest.TestCase):
             for state in (IDLE, busy):
                 app = sim.make(state, look)
                 app.act("nav", "controls")
-                if app.layout == "stock":
+                if app.stocky():
                     app.act("tab", "more")          # the stock layout keeps the tools on its More tab
                 render(app)
                 acts = {h[4] for h in app.hits}

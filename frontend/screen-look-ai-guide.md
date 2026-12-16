@@ -23,11 +23,11 @@ Every key is optional. A key you leave out comes from the look named in `base`.
 
 | Key | Allowed values | What it does |
 |---|---|---|
-| `base` | `enhanced`, `dashboard`, `halo`, `big`, `daylight`, `night`, `contrast` | The look to start from. All seven share one colour set (greys, a light green highlight, amber, a light red), so keep `accent`, `ok`, `warn` and `bad` unless you want your own |
+| `base` | `enhanced`, `dots`, `timer`, `twin`, `dashboard`, `halo`, `big`, `daylight`, `night`, `contrast` | The look to start from. All ten share one colour set (greys, a light green highlight, amber, a light red), so keep `accent`, `ok`, `warn` and `bad` unless you want your own |
 | `label` | text, 24 characters at most | The name shown under the look's tile |
 | `about` | text, 60 characters at most | One line about the look |
 | `made_with` | `ai` | Marks the tile "Your AI" on the screen |
-| `layout` | `stock`, `roomy`, `big`, `dense`, `focus`, `gauges` | Stock: the same layout as Snapmaker's own screen (a status bar on top, three square buttons on the left, a filament card and a big card with Start, a back arrow on every other page, tabs for Control, Toolheads, Movement and More). Roomy: cards. Big: huge numbers and two big buttons. Dense: every number in rows. Focus: one big progress ring. Gauges: car-style dials for progress, nozzle and bed |
+| `layout` | `stock`, `timer`, `twin`, `roomy`, `big`, `dense`, `focus`, `gauges` | Timer: the stock layout with an oven-clock Home, big digits that roll when the time changes. Twin: the stock layout with the printer itself on Home, its head moving and the print growing as it prints. Stock: the same layout as Snapmaker's own screen (a status bar on top, three square buttons on the left, a filament card and a big card with Start, a back arrow on every other page, tabs for Control, Toolheads, Movement and More). Roomy: cards. Big: huge numbers and two big buttons. Dense: every number in rows. Focus: one big progress ring. Gauges: car-style dials for progress, nozzle and bed |
 | `wall` | `gradient`, `grid`, `dots`, `stripes` | The background behind the panels: plain is one flat colour. Every look is flat on purpose: no glow, no shading, no frosted glass. (`glow` and `waves` still load and draw plain) |
 | `text_size` | `normal`, `large` | Large makes every word bigger |
 | `icons` | `full`, `nav`, `off` | Full: drawn icons on the tabs and on buttons. Nav: on the tabs only. Off: words only |

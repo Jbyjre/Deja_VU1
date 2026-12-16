@@ -126,6 +126,7 @@ def run(config_dir):
                 app.dirty = True
         for kind, x, y in events:
             corner.feed(kind, x, y, now)
+            app.touch_event(kind, x, y)
             if swallow:
                 if kind == "up":
                     swallow = False
@@ -161,6 +162,10 @@ def run(config_dir):
             light.level(st.get("brightness"))
             app.dirty = True
         app.tick(now)
+        fast = app.wants_fast()
+        if fast != poller.fast:
+            poller.fast = fast
+            poller.kick.set()
         if now - last_url_check > 30:
             app.phone_url = phone_url(st.get("phone_port")) or app.phone_url
             last_url_check = now

@@ -4,7 +4,11 @@ and for the pictures in the docs. The printer below is made up and is labelled a
 it never talks to a real printer.
 """
 
+import atexit
 import os
+import shutil
+import tempfile
+import time
 
 from . import canvas, looks, settings, ui
 
@@ -74,6 +78,78 @@ def _picture(colours):
     for i, col in enumerate(colours):
         cv.rrect(6 + i * 10, 16 - (i % 2) * 6, 9, 16 + (i % 2) * 6, 2, canvas.rgb(col))
     return rgba_from_canvas(cv)
+
+
+def fake_gcode(path, layers=60, height=0.2, size=40.0, centre=(135.0, 135.0), objects=2):
+    """Write a small sliced file the way Snapmaker's slicer writes one: layer changes, `;TYPE:` comments, absolute extrusion
+    and a tool change halfway. Two square parts side by side, each a ring of outer walls with infill inside. Returns the
+    list of (byte offset, x, y, z) of every outer-wall line, so a test can ask where the head is at a given byte."""
+    marks, out, offset = [], [], 0
+
+    def put(line):
+        nonlocal offset
+        out.append(line)
+        offset += len(line) + 1
+    put("; generated for the simulator")
+    put("M82")
+    put("G90")
+    put("T0")
+    e = 0.0
+    half = size / 2.0
+    for layer in range(1, layers + 1):
+        z = round(layer * height, 3)
+        put(";LAYER_CHANGE")
+        put(";Z:%g" % z)
+        put("G1 Z%g F600" % z)
+        if layer == layers // 2:
+            put("T1")
+        for k in range(objects):
+            cx = centre[0] + (k - (objects - 1) / 2.0) * (size + 20.0)
+            cy = centre[1]
+            corners = [(cx - half, cy - half), (cx + half, cy - half), (cx + half, cy + half), (cx - half, cy + half),
+                       (cx - half, cy - half)]
+            put(";TYPE:Outer wall")
+            put("G1 X%.3f Y%.3f F6000" % corners[0])
+            for (ax, ay), (bx, by) in zip(corners, corners[1:]):
+                marks.append((offset, ax, ay, z))
+                steps = 8
+                for j in range(1, steps + 1):
+                    x, y = ax + (bx - ax) * j / steps, ay + (by - ay) * j / steps
+                    e += 0.4
+                    marks.append((offset, x, y, z))
+                    put("G1 X%.3f Y%.3f E%.4f F3000" % (x, y, e))
+            put(";TYPE:Sparse infill")
+            for j in range(1, 5):
+                y = cy - half + j * size / 5.0
+                put("G1 X%.3f Y%.3f F6000" % (cx - half + 2, y))
+                e += 0.8
+                put("G1 X%.3f Y%.3f E%.4f F3000" % (cx + half - 2, y, e))
+    put("M104 S0")
+    with open(path, "w") as fh:
+        fh.write("\n".join(out) + "\n")
+    return marks
+
+
+_LIVE = {}
+
+
+def live_state(app, fraction):
+    """Put a sliced file in a temporary folder (once per run), point the screen at it and give it a reading with the head
+    `fraction` of the way through the file; the toolpath is read before this returns."""
+    if not _LIVE:
+        folder = tempfile.mkdtemp(prefix="dvlive")
+        atexit.register(shutil.rmtree, folder, True)
+        _LIVE.update(folder=folder, marks=fake_gcode(os.path.join(folder, DEMO["filename"]), layers=300, size=60,
+                                                    objects=2))
+    marks = _LIVE["marks"]
+    offset, x, y, z = marks[min(len(marks) - 1, int(len(marks) * fraction))]
+    app.gcode_dir = _LIVE["folder"]
+    reading = dict(app.state, pos=[x, y, z], file_position=offset + 3000)
+    app.update(reading)
+    track = app.track_for()
+    while track is not None and not track.done:
+        time.sleep(0.005)
+    app.update(dict(reading))
 
 
 def make(state=None, look="glass"):
@@ -154,6 +230,8 @@ def scenes():
                                                      ("fil_pick", 2)]),
         ("head-detail", idle, ("nav", "controls"), [("filament_open", None), ("head_open", 0)]),
         ("connections", idle, ("links_open", None), None),
+        ("live", dict(DEMO), ("live_sim", 0.55), None),
+        ("home-live", dict(DEMO), ("live_home_sim", 0.55), None),
     ]
 
 
@@ -174,6 +252,11 @@ def _step(app, step):
         app.job = {"key": "mesh", "started": app.clock() - 134, "done": None, "said": "", "heated": False,
                    "head": 0}
         app.overlay = "job"
+    elif step[0] == "live_sim":
+        live_state(app, step[1])
+        app.overlay = "live"
+    elif step[0] == "live_home_sim":
+        live_state(app, step[1])
     elif step[0] == "glance_sim":
         app.glance = True
     elif step[0] == "boot_sim":

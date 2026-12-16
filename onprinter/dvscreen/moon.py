@@ -10,11 +10,14 @@ import json
 import os
 import re
 import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
 
 from . import errors
+
+FAST_POLL_S = 0.25                  # one small query; Moonraker's own web pages ask far more often
 
 OBJECTS = {
     "webhooks": ["state", "state_message"],
@@ -24,6 +27,7 @@ OBJECTS = {
     "virtual_sdcard": ["progress", "is_active", "file_position", "file_size"],
     "display_status": ["progress", "message"],
     "toolhead": ["extruder", "homed_axes", "position"],
+    "motion_report": ["live_position"],       # where the head is now; toolhead.position runs ahead by the queued moves
     "fan": ["speed"],
     "gcode_move": ["speed_factor"],
     "heater_bed": ["temperature", "target"],
@@ -274,10 +278,13 @@ def normalise(status):
     if isinstance(led, list) and led and isinstance(led[0], list):
         light_on = any((_num(v, 0) or 0) > 0.01 for v in led[0][:4])
     chamber = next((v for k, v in status.items() if CHAMBER_RE.match(str(k)) and isinstance(v, dict)), None)
-    pos = (status.get("toolhead") or {}).get("position")
-    pos = [_num(v) for v in pos[:3]] if isinstance(pos, list) and len(pos) >= 3 else None
-    if pos is not None and None in pos:
-        pos = None
+    pos = None
+    for source, key in (("motion_report", "live_position"), ("toolhead", "position")):
+        got = (status.get(source) or {}).get(key)
+        got = [_num(v) for v in got[:3]] if isinstance(got, list) and len(got) >= 3 else None
+        if got is not None and None not in got:
+            pos = got
+            break
     return {
         "chamber": {"temp": _num(chamber.get("temperature")), "target": _num(chamber.get("target"), 0.0)}
         if chamber else None,
@@ -298,28 +305,58 @@ def normalise(status):
 class Poller(threading.Thread):
     """Keeps the latest normalised state fresh in the background, slower when idle or asleep."""
 
-    def __init__(self, client, on_change=None):
+    GRACE_S = 8.0          # a printer that misses answers for this long is shown as not answering; until then the last
+                           # reading stays, marked stale, so the screen never shows old numbers as if they were new
+
+    def __init__(self, client, on_change=None, clock=time.time):
         super().__init__(daemon=True)
         self.client = client
         self.on_change = on_change
+        self.clock = clock
         self.state = {"connected": False}
+        self.good = None             # (reading, when) of the last answer
         self.asleep = False
+        self.fast = False            # set while the screen draws the live twin: four readings a second
         self.stop_flag = threading.Event()
         self.kick = threading.Event()
+
+    @staticmethod
+    def moving(state):
+        """True while a heater is climbing, or a hot head or bed is cooling: the numbers change every second."""
+        bed = state.get("bed") or {}
+        readings = [bed] + list(state.get("heads") or [])
+        for r in readings:
+            t, target = r.get("temp"), r.get("target") or 0
+            if t is not None and ((target and abs(t - target) > 1.5) or (not target and t >= 50)):
+                return True
+        return False
 
     def interval(self):
         busy = self.state.get("state") in ("printing", "paused")
         if self.asleep:
             return 5.0 if busy else 10.0
-        return 1.0 if busy else 2.5
+        if self.fast:
+            return FAST_POLL_S
+        return 1.0 if busy or self.moving(self.state) else 2.5
+
+    def step(self):
+        """One reading: the printer's answer, or (for up to GRACE_S after the last good one) the last answer marked stale."""
+        raw = self.client.query()
+        now = self.clock()
+        new = normalise(raw)
+        if new.get("connected"):
+            self.good = (new, now)
+        elif self.good and now - self.good[1] < self.GRACE_S and not getattr(self.client, "needs_key", False):
+            new = dict(self.good[0], stale=round(now - self.good[1], 1))
+        changed = new != self.state
+        self.state = new
+        if changed and self.on_change:
+            self.on_change(new)
+        return new
 
     def run(self):
         while not self.stop_flag.is_set():
-            new = normalise(self.client.query())
-            changed = new != self.state
-            self.state = new
-            if changed and self.on_change:
-                self.on_change(new)
+            self.step()
             self.kick.wait(self.interval())
             self.kick.clear()
 

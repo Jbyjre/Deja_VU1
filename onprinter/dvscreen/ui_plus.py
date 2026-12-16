@@ -342,7 +342,7 @@ class Plus(Tools):
                          "computer or your phone open.",
                          "Prints, files, heaters, the light and the printer's own error codes in plain words are "
                          "all here, " + ("laid out like Snapmaker's own screen, with more on the Control page's More "
-                                         "tab." if self.layout == "stock" else "with five tabs along the bottom.")):
+                                         "tab." if self.stocky() else "with five tabs along the bottom.")):
                 yy = cv.paragraph(x, yy, line, self.c("text"), w, f["s"]) + 6
             room = self.h - 72 - yy
             if room > 50:
