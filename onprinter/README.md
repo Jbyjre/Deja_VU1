@@ -5,6 +5,8 @@ Deja Vu1 for the Snapmaker U1's own touchscreen. The guide for people is [docs/o
 - `dvscreen/`: the screen program, standard-library Python 3.7+ with no packages. `python3 -m dvscreen --sim out/`
   draws every page in every look into PNG files, without a printer.
 - `scripts/`: what runs on the printer (`install.sh`, `start.sh`, `stop.sh`, `gui-launcher.sh`, `phone-page.sh`).
+- `install-on-printer.py`: the phone-only install; runs on the printer from a downloaded release and unpacks only what
+  the printer needs.
 - `install-from-computer.py`: copies `onprinter/`, `backend/` and `frontend/` to `/userdata/dejavu1` over `ssh` and
   runs `install.sh`. The app's Install button (`backend/on_printer.py`, `open_installer`) opens it in a window of its
   own with the word `pause`, so the window waits for Enter before it closes.

@@ -457,6 +457,65 @@ class NextStopCase(unittest.TestCase):
         self.assertEqual(len(sent), 1)
 
 
+class PhoneOnlyInstallerCase(unittest.TestCase):
+    def setUp(self):
+        import importlib.util
+        import zipfile
+        spec = importlib.util.spec_from_file_location(
+            "install_on_printer", os.path.join(ROOT, "onprinter", "install-on-printer.py"))
+        self.mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.mod)
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.target = os.path.join(self.tmp, "dejavu1")
+        self.mod.TARGET = self.target
+        self.zip = os.path.join(self.tmp, "dv.zip")
+        with zipfile.ZipFile(self.zip, "w") as z:
+            with open(INSTALL_SH) as fh:
+                z.writestr("onprinter/scripts/install.sh", fh.read())
+            z.writestr("onprinter/dvscreen/__init__.py", "")
+            z.writestr("backend/app.py", "")
+            z.writestr("frontend/index.html", "")
+            z.writestr("frontend/media/film.mp4", "x" * 100)
+            z.writestr("frontend/demo/data.json", "{}")
+            z.writestr("backend/data/settings.json", "{}")
+            z.writestr("../outside.txt", "no")
+            z.writestr("README.md", "")
+
+    def test_only_what_the_printer_needs_is_unpacked_and_the_phone_choice_is_kept(self):
+        os.makedirs(self.target)
+        open(os.path.join(self.target, "phone-page.on"), "w").close()
+        open(os.path.join(self.target, "stale.txt"), "w").close()
+        self.assertEqual(self.mod.unpack(self.zip, self.target), 4)
+        self.assertTrue(os.path.isfile(os.path.join(self.target, "onprinter", "scripts", "install.sh")))
+        self.assertTrue(os.access(os.path.join(self.target, "onprinter", "scripts", "install.sh"), os.X_OK))
+        self.assertTrue(os.path.exists(os.path.join(self.target, "phone-page.on")))
+        for gone in ("stale.txt", os.path.join("frontend", "media"), os.path.join("frontend", "demo"),
+                     os.path.join("backend", "data"), "README.md"):
+            self.assertFalse(os.path.exists(os.path.join(self.target, gone)), gone)
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "outside.txt")))
+        self.assertFalse(self.mod.wanted("onprinter/../../etc/passwd"))
+
+    def test_a_download_that_is_not_a_release_changes_nothing(self):
+        import zipfile
+        other = os.path.join(self.tmp, "other.zip")
+        with zipfile.ZipFile(other, "w") as z:
+            z.writestr("backend/app.py", "")
+        os.makedirs(self.target)
+        with self.assertRaises(ValueError):
+            self.mod.unpack(other, self.target)
+        self.assertEqual(os.listdir(self.target), [])
+        self.assertEqual(self.mod.main(["try"]), 2)                        # no download given
+        self.assertEqual(self.mod.main(["--from", self.zip, "format"]), 2)
+
+    @unittest.skipIf(os.name == "nt" or not shutil.which("sh"), "install.sh is a printer shell script")
+    def test_check_runs_from_the_download_and_unpacks_nothing(self):
+        code = self.mod.main(["--from", self.zip, "check"])
+        self.assertIn(code, (0, 1))
+        self.assertFalse(os.path.exists(self.target))
+        self.assertFalse(os.path.exists(self.zip))                       # the download is removed afterwards
+
+
 class ComputerInstallerCase(unittest.TestCase):
     def setUp(self):
         import importlib.util

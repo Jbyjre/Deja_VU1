@@ -44,7 +44,8 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
   Root Access. Snapmaker added it in firmware V1.2.0; read the terms that screen shows before you accept them. No
   custom firmware and no extra packages are needed.
 - A computer once, to copy the files: Windows 10 or later, macOS or Linux, with Python 3 and `ssh` (Windows has an
-  OpenSSH Client under Settings › System › Optional features).
+  OpenSSH Client under Settings › System › Optional features). Without a computer, an ssh app on a phone does the same
+  ("With only a phone" below).
 - About 8 MB on the printer, in `/userdata/dejavu1`.
 
 ## Install
@@ -88,6 +89,17 @@ python3 onprinter/install-from-computer.py 192.168.1.60 remove
 
 Add `nophone` to any of them to leave the phone page out.
 
+**With only a phone.** Install any ssh app on the phone, connect to `root@` and the printer's address with the
+password from the Root Access screen, and paste this one line (it is long; paste it whole):
+
+```
+python3 -c "import urllib.request as r,zipfile;r.urlretrieve('https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip','/userdata/dv.zip');zipfile.ZipFile('/userdata/dv.zip').extract('onprinter/install-on-printer.py','/tmp/dv')" && python3 /tmp/dv/onprinter/install-on-printer.py --from /userdata/dv.zip try
+```
+
+The printer downloads the latest release once (about 90 MB, removed again afterwards), keeps only what it needs and
+runs the same `try` step. Change the last word to `check`, `keep`, `off` or `remove` for the other steps. It needs the
+printer on the internet and works from the first release that includes the printer screen.
+
 ## How it keeps the printer safe
 
 - **Nothing on the printer's system is replaced.** The screen program is swapped with two bind mounts, which live in
@@ -130,6 +142,8 @@ step can be undone.
 - That `/dev/fb0` draws once Snapmaker's screen program has stopped, and that touch is the right way round.
 - That the supervisor starts the swapped program again by itself, and that Root Access is still on firmware 2.1.2.
 - That the start-up file runs after a restart with Root Access kept on.
+- The phone-only install line: that the printer reaches GitHub and trusts its certificate (if it doesn't, Python
+  stops with a certificate error and nothing is changed; use a computer instead).
 - The heartbeat watchdog, the corner hold and the install's checks on the printer itself (each is tested on a computer
   with the printer's scripts and a stand-in screen).
 - How much processor time and memory the screen and the phone page use on the printer (about 46 MB for the phone page
