@@ -151,8 +151,11 @@ async function checkServer() {
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), 8000);
   try {
-    const response = await fetch('/api/health', { cache: 'no-store', signal: stop.signal });
-    here = response.status !== 404 && (response.headers.get('content-type') || '').includes('application/json');
+    // The public copy (theme-boot.js sets DVStaticHost) never has a server: asking would only wait for the host's 404.
+    if (!window.DVStaticHost) {
+      const response = await fetch('/api/health', { cache: 'no-store', signal: stop.signal });
+      here = response.status !== 404 && (response.headers.get('content-type') || '').includes('application/json');
+    }
   } catch (_) {
     here = false;
   } finally {
@@ -189,7 +192,10 @@ function tourOn() { return tour.on; }
 
 async function startTour() {
   try {
-    const r = await realFetch('demo/recording.json', { cache: 'no-cache' });
+    // theme-boot.js starts this download on the public copy, before the scripts load; a body can be read once.
+    const early = window.DVDemoRecording;
+    window.DVDemoRecording = null;
+    const r = await (early || realFetch('demo/recording.json', { cache: 'no-cache' }));
     if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) return false;
     tour.rec = await r.json();
   } catch (_) {

@@ -138,7 +138,7 @@ class TestAStartByHandLeavesTheComputerAlone(unittest.TestCase):
         self.assertIn("stops by itself", words)
 
     def test_an_entry_from_an_older_version_is_taken_away_even_one_the_owner_chose(self):
-        # The owner asked on 24 November 2026 for the option to go: nothing of Deja Vu1 runs while unused. A choice
+        # Since 24 November 2026 nothing of Deja Vu1 starts with the computer or runs while unused. A choice
         # file an older version wrote ({"on": true}) makes no difference.
         with open(os.path.join(self.data, "autostart-choice.json"), "w") as f:
             f.write('{"on": true}')

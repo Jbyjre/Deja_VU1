@@ -1,10 +1,12 @@
 """Resolve installed presets and write private working copies, without bundling engine data."""
 
+import copy
 import hashlib
 import json
 import math
 import re
 from pathlib import Path
+import threading
 import uuid
 
 import layer_planner
@@ -184,7 +186,43 @@ def scan(program, preset_folder=None):
     return entries, root
 
 
+_CATALOG = {"key": None, "value": None}
+_CATALOG_LOCK = threading.Lock()
+
+
+def _files_signature(program, preset_folder):
+    """Every preset file's path, time and size. Reading thousands of JSON files took seconds on Windows each time the
+    Slicer asked; a stat of each is quick, and any added, removed or changed file makes the next ask read them again."""
+    root = roots(program, preset_folder)
+    if root is None:
+        return None
+    sig = []
+    for p in sorted((root / 'Snapmaker').rglob('*.json')):
+        try:
+            st = p.stat()
+        except OSError:
+            continue
+        sig.append((str(p), st.st_mtime_ns, st.st_size))
+    return (str(program), str(preset_folder or ''), str(root), tuple(sig))
+
+
 def catalog(program, preset_folder=None):
+    """The U1 presets the engine carries, read again only when a preset file changed."""
+    try:
+        key = _files_signature(program, preset_folder)
+    except (OSError, ValueError):
+        key = None
+    with _CATALOG_LOCK:
+        if key is not None and _CATALOG["key"] == key:
+            return copy.deepcopy(_CATALOG["value"])
+    value = _catalog(program, preset_folder)
+    if key is not None:
+        with _CATALOG_LOCK:
+            _CATALOG.update(key=key, value=copy.deepcopy(value))
+    return value
+
+
+def _catalog(program, preset_folder=None):
     entries, root = scan(program, preset_folder)
     rows = []
     for key, e in entries.items():

@@ -17,6 +17,7 @@ import stat
 import sys
 import tempfile
 import textwrap
+import threading
 import time
 import unittest
 import unittest.mock
@@ -28,6 +29,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
 import file_library    # noqa: E402
 import plate_project   # noqa: E402
 import mock_moonraker  # noqa: E402
+import slicer_bridge_part1  # noqa: E402
 import print_queue     # noqa: E402
 import sample_files    # noqa: E402
 import slicer_bridge   # noqa: E402
@@ -448,6 +450,28 @@ class TestFindSlicers(SlicerBridgeTest):
             later = self.place("Downloads", "orca-slicer")
             self.assertEqual(slicer_bridge.found_elsewhere(fresh=True), later)
             self.assertEqual(look.call_count, 2)
+
+    def test_an_old_look_answers_at_once_and_looks_again_beside_it(self):
+        # A tester's Windows computer held the engine check about two seconds each time the look ran out of date.
+        places = [(os.path.join(self.tmp, "places", "Downloads"), "Downloads")]
+        with patch("slicer_bridge_part1._search_places", return_value=places):
+            self.assertEqual(slicer_bridge.found_elsewhere(fresh=True), "")
+            later = self.place("Downloads", "orca-slicer")
+            gate = threading.Event()
+            real = slicer_bridge_part1._look_again
+
+            def slow_look():
+                gate.wait(5)
+                return real()
+            with patch.object(slicer_bridge_part1, "_found", dict(slicer_bridge_part1._found, at=-1e9)), \
+                    patch.object(slicer_bridge_part1, "_look_again", slow_look):
+                self.assertEqual(slicer_bridge.found_elsewhere(), "")        # the old answer, without waiting
+                gate.set()
+                for _ in range(100):
+                    if slicer_bridge_part1._found["path"] == later:
+                        break
+                    time.sleep(0.05)
+                self.assertEqual(slicer_bridge.found_elsewhere(), later)
 
     def test_the_engine_deja_vu1_installed_is_not_called_your_own(self):
         with patch.object(slicer_bridge.engine_installer, "managed_program", return_value=self.orca):

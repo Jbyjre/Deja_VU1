@@ -703,7 +703,8 @@ class PostRoutes:
             try:
                 data, report = converter_3mf.convert(file_library.read_bytes(name), body.get("plan"))
             except converter_3mf.ConversionError as exc:
-                tester.note_convert(name, None, error=str(exc))
+                if exc.code != "CV-201":        # a project that is already a Snapmaker one did not fail
+                    tester.note_convert(name, None, error=str(exc))
                 return self._send_json(exc.as_dict(), status=400)
             tester.note_convert(name, report)
             new_name = converter_3mf.converted_name(file_library.clean_name(name))

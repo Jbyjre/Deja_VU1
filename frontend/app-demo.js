@@ -438,23 +438,122 @@ function tourFetch(input, init) {
   return Promise.resolve(method === 'GET' ? tourGet(url) : tourPost(url, init && init.body));
 }
 
+/* The online demo's own frame: an "Online demo" button in the toolbar on every screen (the full-window printer covered the old
+ * banner on the Printer screen), and a welcome panel that says what Deja Vu1 is, who it is for and what to try. The panel opens
+ * once, after the opening scene, and again from the button. Its version line is counted from versions.json, so it never
+ * goes stale. */
+const DEMO_WELCOMED = 'dejavu1.demo.welcomed';
+const DEMO_TRIES = [
+  ['printer', 'Watch a print in 3D', 'The twin moves with the printer, layer by layer.'],
+  ['overview', 'See what needs you', 'Faults, paused jobs and finished plates come first.'],
+  ['slice', 'Slice a plate', 'Give each object a head from T0 to T3, then slice.'],
+  ['files', 'Check a file before it prints', 'Confirm Print compares the file with the printer.'],
+  ['ai', 'Ask the assistant', 'It reads the printer and explains what an error means.'],
+  ['desk', 'Run several printers', 'The farm desk plans which printer takes which job.'],
+  ['maintenance', 'Keep each printer healthy', 'Upkeep, head care, filament and a logbook.'],
+  ['look', 'Make it yours', 'Ten languages, three looks and your own changes.']
+];
+
 function showTourBar() {
   if ($('tour-bar')) return;
-  const bar = document.createElement('section');
-  bar.id = 'tour-bar';
-  bar.className = 'server-banner tour-bar liquid-glass';
-  bar.setAttribute('aria-label', 'Online demo');
-  const r = tour.rec, minutes = Math.round(r.frames.length * (r.step || 1) / 6) / 10;
-  bar.innerHTML = `<span class="notice-mark" aria-hidden="true">i</span>
-    <div class="sbn-body">
-      <p><strong>Online demo.</strong> <span class="notice-long">A recording of ${r.printers.length} demo printers that loops every
-        ${minutes} minutes, and one jams halfway. Click anything: what would change something says so,
-        because nothing here reaches a printer.</span><span class="notice-short">${r.printers.length} demo printers, recorded. Nothing here reaches a printer.</span></p>
-      <p><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/getting-started.md">Run it with your own printer</a>
-        &middot; <a href="welcome.html">What Deja Vu1 is</a></p>
-    </div>`;
-  const anchor = $('server-banner');
-  if (anchor) anchor.before(bar); else document.body.prepend(bar);
+  const pill = document.createElement('button');
+  pill.id = 'tour-bar';
+  pill.type = 'button';
+  pill.className = 'demo-pill';
+  pill.setAttribute('aria-haspopup', 'dialog');
+  pill.innerHTML = '<span class="demo-pill-dot" aria-hidden="true"></span><span class="demo-pill-long">Online demo</span><span class="demo-pill-short">Demo</span>';
+  pill.addEventListener('click', () => openDemoWelcome());
+  const place = () => {
+    const right = document.querySelector('#topbar .topbar-right');
+    if (!right) return false;
+    right.insertBefore(pill, right.querySelector('.feature-finder'));
+    return true;
+  };
+  if (!place()) document.addEventListener('DOMContentLoaded', place, { once: true });
+  welcomeWhenReady();
+}
+
+// After the loading screen and the opening scene, once per browser.
+function welcomeWhenReady() {
+  let seen = false;
+  try { seen = localStorage.getItem(DEMO_WELCOMED) === '1'; } catch (_) { /* private window: show it this visit */ }
+  if (seen || /[?&]nowelcome\b/.test(location.search)) return;
+  // An automated browser (the checks in tools/) gets no welcome unless it asks with ?welcome, as the opening scene does.
+  if (navigator.webdriver && !/[?&]welcome\b/.test(location.search)) return;
+  const root = document.documentElement, t0 = Date.now();
+  const timer = setInterval(() => {
+    const busy = root.classList.contains('intro-pending') || root.classList.contains('demo-boot') || $('intro') || (window.Guide && Guide.active());
+    if (!busy || Date.now() - t0 > 20000) { clearInterval(timer); setTimeout(() => openDemoWelcome(), 450); }
+  }, 150);
+}
+
+async function demoPace() {
+  try {
+    const r = await realFetch('versions.json', { cache: 'no-cache' });
+    const list = (await r.json()).versions || [];
+    if (list.length < 2) return '';
+    const lang = document.documentElement.lang || undefined;
+    const day = d => new Date(`${d}T12:00:00`).toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' });
+    return I18n.t('{count} versions since {first}. The newest came out on {last}.',
+      { count: list.length, first: day(list[list.length - 1].date), last: day(list[0].date) });
+  } catch (_) {
+    return '';
+  }
+}
+
+function openDemoWelcome() {
+  if ($('demo-welcome')) return;
+  try { localStorage.setItem(DEMO_WELCOMED, '1'); } catch (_) { /* private window */ }
+  const back = document.activeElement;
+  const wrap = document.createElement('div');
+  wrap.id = 'demo-welcome';
+  wrap.className = 'dw-wrap';
+  const tries = DEMO_TRIES.map(([dest, title, line]) =>
+    `<li><a class="dw-try" href="#/${esc(dest)}" data-dw-go><strong>${esc(title)}</strong><span>${esc(line)}</span></a></li>`).join('');
+  wrap.innerHTML = `<div class="dw-scrim" data-dw-close></div>
+    <section class="dw liquid-glass deep" role="dialog" aria-modal="true" aria-labelledby="dw-title">
+      <button class="dw-x" type="button" data-dw-close aria-label="Close">&times;</button>
+      <p class="dw-eyebrow">Online demo</p>
+      <h2 class="dw-title" id="dw-title">You're looking at Deja Vu1</h2>
+      <p class="dw-lead">A free program for Snapmaker U1 owners. It runs on your own computer and puts your printers, your plates and
+        the checks before a print on one screen. This page plays a recording of three demo printers, so click anything you like.</p>
+      <ul class="dw-grid">${tries}</ul>
+      <p class="dw-pace" id="dw-pace" hidden></p>
+      <div class="dw-actions">
+        <button class="btn primary" type="button" data-dw-tour>Take the one-minute tour</button>
+        <button class="btn" type="button" data-dw-close>Look around</button>
+        <a class="dw-get" href="welcome.html#install">Get it for your U1</a>
+      </div>
+    </section>`;
+  document.body.append(wrap);
+  requestAnimationFrame(() => wrap.classList.add('is-in'));
+  const close = then => {
+    document.removeEventListener('keydown', onKey, true);
+    wrap.classList.remove('is-in');
+    setTimeout(() => wrap.remove(), 220);
+    if (typeof then === 'function') then();
+    else if (back && back.focus && document.contains(back)) back.focus();
+  };
+  const onKey = e => {
+    if (e.key === 'Escape') { e.preventDefault(); close(); }
+    if (e.key === 'Tab') {                                       // keep the keyboard inside the panel while it is open
+      const items = [...wrap.querySelectorAll('a[href], button')];
+      const first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  };
+  document.addEventListener('keydown', onKey, true);
+  wrap.addEventListener('click', e => {
+    if (e.target.closest('[data-dw-close]')) close();
+    else if (e.target.closest('[data-dw-go]')) close(() => {});     // the link itself changes the screen
+    else if (e.target.closest('[data-dw-tour]')) close(() => { if (window.Guide && Guide.everything) Guide.everything(); });
+  });
+  wrap.querySelector('[data-dw-tour]').focus();
+  demoPace().then(text => {
+    const el = $('dw-pace');
+    if (el && text) { el.textContent = text; el.hidden = false; }
+  });
 }
 
 function serverReady() {
@@ -500,10 +599,33 @@ async function getJSON(url) {
   }
   const response = await fetchRead(url);
   const body = await response.json().catch(() => ({}));
+  if (response.status === 404 && forgetGonePrinter(body, url)) return getJSON(withoutPrinter(url));
   if (response.status === 401 && body.pairing_required) showPairGate();
   if (response.status === 403 && body.this_computer_only) showOnlyHere();
   if (path === '/api/modules') noteModules(body);
   return body;
+}
+
+/* A printer that was removed, or added again under a new id, can stay remembered in this browser. Every read then
+ * answers "Unknown printer" and every screen stays empty, the printer list included, so nothing would ever correct
+ * it. The first such answer forgets the choice, the read is asked again for the default printer and the screens
+ * reload once. A read that names another printer on purpose (the farm desk asks each one) is left alone. */
+let goneReload = 0;
+function forgetGonePrinter(body, url) {
+  if (!currentPrinter || !body || body.error !== `Unknown printer: ${currentPrinter}`) return false;
+  if (!url.includes(`printer=${encodeURIComponent(currentPrinter)}`)) return false;
+  currentPrinter = '';
+  store.set(PRINTER_KEY, '');
+  window.dispatchEvent(new CustomEvent('dv-printer', { detail: { printer: '' } }));
+  clearTimeout(goneReload);
+  goneReload = setTimeout(() => {
+    if (typeof reconnect === 'function') reconnect();
+    if (typeof refreshAll === 'function') refreshAll();
+  }, 300);
+  return true;
+}
+function withoutPrinter(url) {
+  return url.replace(/([?&])printer=[^&]*(&|$)/, (m, lead, tail) => (tail ? lead : '')).replace(/[?&]$/, '');
 }
 
 /* The device lock (backend/pairing.py): an unpaired device is asked for a

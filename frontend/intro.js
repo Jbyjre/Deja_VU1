@@ -19,7 +19,13 @@
   const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let playing = false;
 
-  const lift = () => root.classList.remove('intro-pending');
+  const lift = () => root.classList.remove('intro-pending', 'demo-boot');
+  // The online demo (html.demo-boot, set in theme-boot.js) first downloads its recording behind a loading screen, so its
+  // countdown starts when the recording is in (app.js adds html.is-tour), with a hard stop so the page is never left covered.
+  const DEMO_CAP_MS = 11500, DEMO_SETTLE_MS = 600;
+  const demoBoot = () => root.classList.contains('demo-boot');
+  const touring = () => root.classList.contains('is-tour');
+  const noServer = () => typeof serverMissing === 'function' && serverMissing();
   const click = sel => { const b = document.querySelector(sel); if (b) b.click(); };
 
   /* A computer that draws 3D in software (no graphics acceleration) would stall for the whole scene, as drawing the printer full screen costs
@@ -126,12 +132,30 @@
   }
 
   function start() {
-    if (!root.classList.contains('intro-pending')) return;
+    if (!root.classList.contains('intro-pending')) { bootWatch(); return; }
     const t0 = performance.now();
+    const boot = demoBoot();
+    let since = boot ? 0 : t0;
     const poll = setInterval(() => {
-      if (twinReady()) { clearInterval(poll); setTimeout(() => play(), 120); }
-      else if (performance.now() - t0 > GIVE_UP_MS) { clearInterval(poll); lift(); }
+      const now = performance.now();
+      if (!since && touring()) since = now;
+      if (twinReady() && since && (!boot || now - since > DEMO_SETTLE_MS)) { clearInterval(poll); setTimeout(() => play(), 120); }
+      else if ((since && now - since > GIVE_UP_MS) || now - t0 > DEMO_CAP_MS || noServer()) { clearInterval(poll); lift(); }
     }, 80);
+  }
+
+  /* No opening scene this time (reduced motion, Settings, a reload) but the demo's loading screen is up: it goes once the demo
+   * printers are drawn. */
+  function bootWatch() {
+    if (!demoBoot()) return;
+    const t0 = performance.now();
+    let since = 0;
+    const poll = setInterval(() => {
+      const now = performance.now();
+      if (!since && touring()) since = now;
+      const drawn = since && now - since > DEMO_SETTLE_MS && (twinReady() || now - since > 2500);
+      if (drawn || noServer() || now - t0 > DEMO_CAP_MS) { clearInterval(poll); root.classList.remove('demo-boot'); }
+    }, 100);
   }
 
   window.DVIntro = {

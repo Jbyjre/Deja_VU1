@@ -67,6 +67,28 @@
 </head>
 <body>
 
+<!-- The online demo's loading screen (theme-boot.js sets html.demo-boot on the public copy with ?demo; intro.js lifts it once the
+     demo printers are drawn, straight into the opening scene). Hidden everywhere else. -->
+<div id="boot-cover" class="boot-cover" role="status" aria-live="polite">
+  <div class="boot-card">
+    <svg class="boot-printer" viewBox="0 0 200 170" aria-hidden="true">
+      <g class="boot-spool boot-spool-a"><circle cx="18" cy="70" r="15"/><path d="M18 55v30M3 70h30"/></g>
+      <g class="boot-spool boot-spool-b"><circle cx="18" cy="118" r="15"/><path d="M18 103v30M3 118h30"/></g>
+      <rect class="boot-frame" x="36" y="22" width="150" height="138" rx="10"/>
+      <rect class="boot-door" x="52" y="62" width="118" height="86" rx="4"/>
+      <g class="boot-dock"><rect x="58" y="30" width="12" height="16" rx="2" class="t0"/><rect x="76" y="30" width="12" height="16" rx="2" class="t1"/><rect x="94" y="30" width="12" height="16" rx="2" class="t2"/><rect x="112" y="30" width="12" height="16" rx="2" class="t3"/></g>
+      <path class="boot-rail" d="M52 100h118"/>
+      <g class="boot-head"><rect x="64" y="93" width="18" height="15" rx="3"/><path d="M73 108v5"/></g>
+      <g class="boot-part"><rect x="88" y="130" width="46" height="4" rx="1"/><rect x="90" y="125" width="42" height="4" rx="1"/><rect x="93" y="120" width="36" height="4" rx="1"/><rect x="97" y="115" width="28" height="4" rx="1"/></g>
+      <path class="boot-bed" d="M64 136h94"/>
+    </svg>
+    <p class="boot-brand">Deja Vu1</p>
+    <p class="boot-line">Loading three demo printers</p>
+    <div class="boot-bar" aria-hidden="true"><i></i></div>
+    <p class="boot-note">A recording of three Snapmaker U1s plays in your browser. Click anything: nothing here reaches a real printer.</p>
+  </div>
+</div>
+
 <!-- Edge-refraction filter for the glass material. Chromium applies it
      inside backdrop-filter; everywhere else the CSS falls back to plain
      blur, which still looks fine. -->
