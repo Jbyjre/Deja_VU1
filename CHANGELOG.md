@@ -318,6 +318,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.20.90 (16 December 2026): Printer screen: glass that reads as glass, twelve looks, Make it yours, a...
+
+- Printer screen: glass that reads as glass, twelve looks, Make it yours, a print queue, notes and alerts (#182)
+
 ## 0.20.89 (16 December 2026): Deja Vu1 on the U1 touchscreen: eleven looks you can mix, moving icons and...
 
 - Deja Vu1 on the U1 touchscreen: eleven looks you can mix, moving icons and sound, plain-word errors, Print anyway and prints that fit your day (#181)
