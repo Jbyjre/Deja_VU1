@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.92",
+      "date": "2026-12-16",
+      "name": "Printer screen: one colour set, a live top bar, working Filament...",
+      "published": true,
+      "summary": "Printer screen: one colour set, a live top bar, working Filament, Temperatures and Calibrate screens, and a 3D start-up (#184).",
+      "changes": [
+        "Printer screen: one colour set, a live top bar, working Filament, Temperatures and Calibrate screens, and a 3D start-up (#184)"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.91",
       "date": "2026-12-16",
       "name": "Printer screen: nine looks with readable, consistent colours",

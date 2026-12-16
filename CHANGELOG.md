@@ -329,6 +329,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.20.92 (16 December 2026): Printer screen: one colour set, a live top bar, working Filament...
+
+- Printer screen: one colour set, a live top bar, working Filament, Temperatures and Calibrate screens, and a 3D start-up (#184)
+
 ## 0.20.91 (16 December 2026): Printer screen: nine looks with readable, consistent colours
 
 - Printer screen: nine looks with readable, consistent colours
