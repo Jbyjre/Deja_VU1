@@ -188,7 +188,7 @@ runs them.
 - **Planned starts.** `GET /api/day-plan` only reads. `POST /api/day-plan/hours` saves two whole hours. A start time
   is accepted only within three days, and a planned start goes through the same gate as any queued start, never
   while the queue module is off, never on a printing printer, and never after another print ended there since
-  planning (the bed may hold a part).
+  planning (the bed may hold a part), and never more than half an hour after its time (it waits for you instead).
 - **Screen looks.** A look is a small JSON file of colours and numbers. `dvscreen/looks.py`'s `clean()` checks every
   field on the computer and again on the printer, so a shared file can set only colours, a layout and two numbers.
   Sending writes one file named after the look into `config/dejavu1/looks` through Moonraker's upload, and the

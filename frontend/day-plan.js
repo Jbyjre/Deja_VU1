@@ -58,6 +58,7 @@ const DayPlan = (() => {
     (plan.short_spools || []).forEach(s => notes.push(I18n.t('{head}’s spool may run out partway (it needs {need} g, about {left} g are left). The printer pauses for a new one at a time the file can’t tell.',
       { head: s.toolhead, need: Math.round(s.grams_needed), left: Math.round(s.grams_remaining) })));
     if (plan.options.length === 1 && plan.options[0].away) notes.push(I18n.t('No start in the next day and a half puts more of it in your hours.'));
+    if (plan.options.some(o => o.kind !== 'now')) notes.push(I18n.t('Deja Vu1 starts a planned print, so it has to be running then: on a computer, or on the printer with its phone page on.'));
     const opts = n => Array.from({ length: 24 }, (_, i) => `<option value="${i}"${i === n ? ' selected' : ''}>${esc(hourText(i))}</option>`).join('');
     return `<div class="gate-day" role="group" aria-labelledby="dp-h">
       <h3 class="fd-h" id="dp-h">Fit it to your day</h3>

@@ -154,6 +154,17 @@ class PlannedStartCase(_Setup):
         item = print_queue.get()["items"][0]
         self.assertIn(item["status"], ("queued", "held"))
 
+    def test_a_start_found_long_after_its_time_waits_for_the_person(self):
+        at = time.time() + 60
+        q = print_queue.add("change_half.gcode", start_at=at)
+        self.assertEqual(print_queue.start_due(now=at + print_queue.LATE_S + 60), [])
+        self.assertNotEqual(mock_moonraker.get_printer_state()["state"], "printing")
+        item = print_queue.get()["items"][0]
+        self.assertEqual(item["status"], "held")
+        self.assertIn("Start now", item["note"])
+        result = print_queue.start_next(confirmed=True, item_id=q["items"][0]["id"])
+        self.assertEqual(result["started"]["filename"], "change_half.gcode")
+
     def test_a_planned_file_can_be_started_early_by_hand(self):
         q = print_queue.add("change_half.gcode", start_at=time.time() + 3600)
         result = print_queue.start_next(confirmed=True, item_id=q["items"][0]["id"])

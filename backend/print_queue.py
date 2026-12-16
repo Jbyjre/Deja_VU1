@@ -26,7 +26,8 @@ the bed is in use again.
 Start at a time (day_plan.py, "Fit it to your day"). An item may carry start_at (seconds since 1970, UTC): it
 waits until then and is started by start_due(), with the decision the person made when they planned it (confirmed,
 and Print anyway if they chose it). A print that ended on this printer after they planned it is new to them, so its
-bed hold still applies. Start next and the queue's own advance pass over an item whose time hasn't come.
+bed hold still applies. Start next and the queue's own advance pass over an item whose time hasn't come. An item
+more than LATE_S past its time (Deja Vu1 or the printer wasn't running then) is held for the person instead.
 
 Stored per printer in backend/data/print_queue.json.
 """
@@ -361,6 +362,9 @@ def start_next(printer_id=None, confirmed=False, automatic=False, override=False
     return {"started": started, **get(printer_id)}
 
 
+LATE_S = 30 * 60                          # a planned start this late is not started by itself
+
+
 def start_due(now=None):
     """Start every planned item whose time has come, on a printer that isn't printing. Returns what happened."""
     import modules
@@ -378,6 +382,12 @@ def start_due(now=None):
         if printer_id in seen:
             continue                      # one start per printer per round
         seen.add(printer_id)
+        if now - item["start_at"] > LATE_S:
+            # Deja Vu1 or the printer wasn't ready at the time: a print that starts hours later than chosen could
+            # land in the night, which the plan was made to avoid. It waits for the person, who can press Start now.
+            _settle(printer_id, item_id, status="held", note="The planned time passed while Deja Vu1 or the printer "
+                                                             "wasn't ready, so this waits for you. Start now starts it.")
+            continue
         try:
             with mock_moonraker.use_printer(printer_id):
                 if mock_moonraker.get_printer_state().get("state") in ("printing", "paused"):
