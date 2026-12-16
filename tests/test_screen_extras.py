@@ -384,7 +384,7 @@ class ScreenExtrasCase(unittest.TestCase):
             app.act("settings_tab", tab)
             self._render(app)
             seen.update(h[4] for h in app.hits)
-        self.assertTrue({"sound_test", "mix", "animations", "glance"} <= seen, seen)
+        self.assertTrue({"sound_setup", "customise", "mix", "animations", "glance"} <= seen, seen)
 
     def test_sound_settings_buttons(self):
         app = sim.make(sim.DEMO, "glass")

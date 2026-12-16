@@ -8,10 +8,17 @@ Also the start-up picture: a wireframe U1 that turns on the spot while a small p
 
 import math
 
+from . import vec
 from .canvas import mix
 
 NAMES = ("home", "files", "controls", "help", "settings", "heat", "print", "pause", "play", "stop", "check",
-         "warn", "light", "fan", "speaker", "moon", "phone", "spool", "spark", "mix", "layers", "eye")
+         "warn", "light", "fan", "speaker", "moon", "phone", "spool", "spark", "mix", "layers", "eye", "queue", "note",
+         "palette", "axes", "bell", "sliders", "wifi")
+# Icons whose drawing changes with the phase; the rest are drawn once per size and colour and copied.
+MOVING = {"settings": 24, "heat": 24, "print": 32, "fan": 24, "speaker": 16, "spool": 24, "spark": 16, "layers": 24,
+          "light": 16, "warn": 16, "controls": 24, "eye": 24, "queue": 16, "bell": 16, "wifi": 16, "check": 1}
+_MASKS = {}
+TAU = 2 * math.pi
 
 
 def tri(cv, pts, c):
@@ -28,219 +35,295 @@ def tri(cv, pts, c):
         cv.hline(min(a, b), max(a, b) + 1, y, c)
 
 
+class _Pen:
+    """Draws on a mask in a 24-unit grid, so every icon shares one stroke weight and set of proportions."""
+
+    def __init__(self, m, size):
+        self.m = m
+        self.k = size / 24.0
+        self.o = 1.5
+        self.sw = max(1.5, 2.0 * self.k)
+
+    def p(self, x, y):
+        return self.o + x * self.k, self.o + y * self.k
+
+    def line(self, x0, y0, x1, y1, w=None):
+        a, b = self.p(x0, y0)
+        c, d = self.p(x1, y1)
+        self.m.line(a, b, c, d, self.sw if w is None else w * self.k)
+
+    def lines(self, pts, closed=False, w=None):
+        pts = list(pts)
+        if closed:
+            pts.append(pts[0])
+        for (a, b), (c, d) in zip(pts, pts[1:]):
+            self.line(a, b, c, d, w)
+
+    def ring(self, cx, cy, r, w=None):
+        a, b = self.p(cx, cy)
+        self.m.ring(a, b, r * self.k, self.sw if w is None else w * self.k)
+
+    def arc(self, cx, cy, r, a0, a1, w=None):
+        a, b = self.p(cx, cy)
+        self.m.arc(a, b, r * self.k, a0, a1, self.sw if w is None else w * self.k)
+
+    def disc(self, cx, cy, r):
+        a, b = self.p(cx, cy)
+        self.m.circle(a, b, r * self.k)
+
+    def box(self, x, y, w, h, r):
+        a, b = self.p(x, y)
+        self.m.rrect(a, b, w * self.k, h * self.k, r * self.k)
+
+    def poly(self, pts):
+        self.m.poly([self.p(x, y) for x, y in pts])
+
+
+def mask(name, size, phase=0.0):
+    """The cached coverage mask of an icon at a size and phase."""
+    steps = MOVING.get(name)
+    q = int(round((phase % 1.0) * steps)) % steps if steps and steps > 1 else 0
+    size = max(8, int(round(size)))
+    key = (name, size, q)
+    m = _MASKS.get(key)
+    if m is None:
+        fn = globals().get("_" + name)
+        m = vec.Mask(size + 3, size + 3)
+        if fn:
+            fn(_Pen(m, size), (q / steps) if steps and steps > 1 else 0.0)
+        m.runs()
+        if len(_MASKS) > 900:
+            _MASKS.clear()
+        _MASKS[key] = m
+    return m
+
+
 def draw(cv, name, cx, cy, size, c, phase=0.0, bg=None):
-    """Draw icon `name` centred on (cx, cy), about `size` pixels across."""
-    fn = globals().get("_" + name)
-    if fn:
-        fn(cv, cx, cy, size / 2.0, c, phase % 1.0, bg)
+    """Draw icon `name` centred on (cx, cy), about `size` pixels across, with soft edges. bg is no longer needed (the
+    edges blend with whatever is already drawn) and stays only so older callers keep working."""
+    m = mask(name, size, phase)
+    cv.blend_mask(m, int(round(cx - m.w / 2.0)), int(round(cy - m.h / 2.0)), c)
 
 
-def _t(s):
-    return max(2, int(round(s / 6)))
+def _ease(t):
+    return 0.5 - 0.5 * math.cos(t * TAU)
 
 
-def _home(cv, x, y, s, c, p, bg):
-    t = _t(s)
-    cv.line(x - s, y - s * 0.05, x, y - s * 0.9, c, t)
-    cv.line(x, y - s * 0.9, x + s, y - s * 0.05, c, t)
-    cv.line(x - s * 0.7, y - s * 0.25, x - s * 0.7, y + s * 0.8, c, t)
-    cv.line(x + s * 0.7, y - s * 0.25, x + s * 0.7, y + s * 0.8, c, t)
-    cv.line(x - s * 0.7, y + s * 0.8, x + s * 0.7, y + s * 0.8, c, t)
-    cv.fill(int(x - s * 0.2), int(y + s * 0.2), max(2, int(s * 0.4)), int(s * 0.6), c)
+# -- the icons, each on a 24 by 24 grid with the stroke two units wide ---------------------------------------------
+def _home(d, p):
+    d.lines([(3.5, 11.5), (12, 4), (20.5, 11.5)])
+    d.lines([(6, 10), (6, 20), (18, 20), (18, 10)])
+    d.box(10, 14, 4, 6, 1.2)
 
 
-def _files(cv, x, y, s, c, p, bg):
-    # a print: nozzle over a part, the same shape as the Print tab
-    _print(cv, x, y, s, c, p, bg)
+def _print(d, p):
+    # nozzle travelling over a part that grows layer by layer
+    nx = 12 + math.sin(p * TAU) * 5
+    d.poly([(nx - 4.5, 3), (nx + 4.5, 3), (nx + 4.5, 7), (nx + 1.6, 10.5), (nx - 1.6, 10.5), (nx - 4.5, 7)])
+    d.line(3, 20.5, 21, 20.5)
+    layers = 1 + int(p * 3) % 3 if p else 2
+    for i in range(layers):
+        d.line(7.5, 17.4 - i * 2.6, 16.5, 17.4 - i * 2.6, 1.8)
 
 
-def _controls(cv, x, y, s, c, p, bg):
-    t = _t(s)
-    for i, k in enumerate((0.35, 0.75, 0.5)):
-        yy = y - s * 0.6 + i * s * 0.6
-        cv.line(x - s * 0.9, yy, x + s * 0.9, yy, c, max(1, t - 1))
-        cv.circle(x - s * 0.9 + k * s * 1.8, yy, max(2, s * 0.22), c)
+def _files(d, p):
+    _print(d, 0.0)
 
 
-def _help(cv, x, y, s, c, p, bg):
-    t = _t(s)
-    cv.ring_outline(x, y, s * 0.85, c, t)
-    cv.line(x - s * 0.3, y - s * 0.3, x - s * 0.1, y - s * 0.5, c, t)
-    cv.line(x - s * 0.1, y - s * 0.5, x + s * 0.2, y - s * 0.45, c, t)
-    cv.line(x + s * 0.2, y - s * 0.45, x + s * 0.3, y - s * 0.2, c, t)
-    cv.line(x + s * 0.3, y - s * 0.2, x, y + s * 0.05, c, t)
-    cv.line(x, y + s * 0.05, x, y + s * 0.2, c, t)
-    cv.fill(int(x - t / 2), int(y + s * 0.4), t, t, c)
+def _controls(d, p):
+    for i, base in enumerate((0.3, 0.7, 0.45)):
+        y = 6 + i * 6
+        k = base + 0.12 * math.sin((p + i / 3.0) * TAU) if p else base
+        d.line(4, y, 20, y, 1.8)
+        x = 4 + 16 * k
+        d.disc(x, y, 2.6)
 
 
-def _settings(cv, x, y, s, c, p, bg):
-    t = _t(s)
-    spin = p * math.pi / 4
+_sliders = _controls
+
+
+def _help(d, p):
+    d.ring(12, 12, 8.6)
+    d.arc(12, 9.6, 3.0, math.pi * 1.0, math.pi * 0.35)
+    d.line(13.3, 12.3, 12, 13.6)
+    d.line(12, 13.6, 12, 14.4)
+    d.disc(12, 17.4, 1.35)
+
+
+def _settings(d, p):
+    spin = p * TAU / 8
     for i in range(8):
-        a = spin + i * math.pi / 4
-        cv.line(x + math.cos(a) * s * 0.55, y + math.sin(a) * s * 0.55, x + math.cos(a) * s * 0.95,
-                y + math.sin(a) * s * 0.95, c, t + 1)
-    cv.ring_outline(x, y, s * 0.6, c, t)
-    cv.ring_outline(x, y, s * 0.25, c, max(1, t - 1))
+        a = spin + i * TAU / 8
+        d.line(12 + math.cos(a) * 7.0, 12 + math.sin(a) * 7.0, 12 + math.cos(a) * 8.8, 12 + math.sin(a) * 8.8, 3.8)
+    d.ring(12, 12, 6.2, 2.4)
+    d.ring(12, 12, 2.6, 2.0)
 
 
-def _heat(cv, x, y, s, c, p, bg):
-    t = _t(s)
-    cv.fill(int(x - s), int(y + s * 0.65), int(2 * s), t, c)
-    for i in (-1, 0, 1):
-        bx = x + i * s * 0.55
-        for k in range(10):
-            f0, f1 = k / 10.0, (k + 1) / 10.0
-            y0, y1 = y + s * 0.45 - f0 * s * 1.35, y + s * 0.45 - f1 * s * 1.35
-            w0 = math.sin((f0 + p) * 2 * math.pi) * s * 0.16
-            w1 = math.sin((f1 + p) * 2 * math.pi) * s * 0.16
-            cv.line(bx + w0, y0, bx + w1, y1, c, max(1, t - 1))
+def _heat(d, p):
+    for i, x in enumerate((7, 12, 17)):
+        pts = []
+        for j in range(9):
+            yy = 18 - j * 1.6
+            off = math.sin((j / 8.0) * TAU * 0.9 - p * TAU + i * 0.6) * 1.6
+            pts.append((x + off, yy))
+        d.lines(pts)
+    d.line(4, 21, 20, 21)
 
 
-def _print(cv, x, y, s, c, p, bg):
-    t = _t(s)
-    # the hot end, gliding left and right while it lays a layer
-    hx = x + math.sin(p * 2 * math.pi) * s * 0.35
-    cv.fill(int(hx - s * 0.35), int(y - s), int(s * 0.7), int(s * 0.55), c)
-    tri(cv, [(hx - s * 0.22, y - s * 0.45), (hx + s * 0.22, y - s * 0.45), (hx, y - s * 0.15)], c)
-    layers = 1 + int(p * 3) % 3
+def _pause(d, p):
+    d.box(6.5, 5, 3.8, 14, 1.6)
+    d.box(13.7, 5, 3.8, 14, 1.6)
+
+
+def _play(d, p):
+    d.poly([(8, 5), (19, 12), (8, 19)])
+
+
+def _stop(d, p):
+    d.box(6, 6, 12, 12, 2.6)
+
+
+def _check(d, p):
+    d.ring(12, 12, 8.6)
+    d.lines([(7.8, 12.3), (10.8, 15.2), (16.4, 9.2)])
+
+
+def _warn(d, p):
+    d.lines([(12, 3.8), (21, 19.5), (3, 19.5)], closed=True)
+    grow = 1.0 + 0.12 * _ease(p) if p else 1.0
+    d.line(12, 9.5, 12, 13.8)
+    d.disc(12, 16.7, 1.3 * grow)
+
+
+def _light(d, p):
+    d.arc(12, 10, 5.6, math.pi * 0.72, math.pi * 0.28)
+    d.lines([(8.6, 14.4), (9.6, 17), (14.4, 17), (15.4, 14.4)])
+    d.line(10, 20, 14, 20)
+    reach = 1.2 + 1.0 * _ease(p) if p else 1.8
+    for a in (-90, -45, -135, 0, 180):
+        r = math.radians(a)
+        d.line(12 + math.cos(r) * 7.8, 10 + math.sin(r) * 7.8,
+               12 + math.cos(r) * (7.8 + reach), 10 + math.sin(r) * (7.8 + reach), 1.7)
+
+
+def _fan(d, p):
     for i in range(3):
-        yy = y + s * 0.75 - i * (t + 2)
-        w = s * (0.9 - i * 0.15)
-        cv.fill(int(x - w), int(yy), int(2 * w), t, c if i < layers else mix(c, bg or c, 0.65))
+        a = p * TAU + i * TAU / 3
+        cx, cy = 12 + math.cos(a) * 5.0, 12 + math.sin(a) * 5.0
+        pts = []
+        for j in range(16):
+            t = j * TAU / 16
+            ex, ey = math.cos(t) * 5.0, math.sin(t) * 2.6
+            r = a + 0.5
+            pts.append((cx + ex * math.cos(r) - ey * math.sin(r), cy + ex * math.sin(r) + ey * math.cos(r)))
+        d.poly(pts)
+    d.disc(12, 12, 2.6)
 
 
-def _pause(cv, x, y, s, c, p, bg):
-    w = max(2, s * 0.32)
-    cv.rrect(x - s * 0.55, y - s * 0.8, w, s * 1.6, 2, c)
-    cv.rrect(x + s * 0.55 - w, y - s * 0.8, w, s * 1.6, 2, c)
+def _speaker(d, p):
+    d.poly([(3.5, 9), (7.5, 9), (12.5, 4.5), (12.5, 19.5), (7.5, 15), (3.5, 15)])
+    for i, r in enumerate((4.2, 7.6)):
+        if p:
+            d.m.alpha = max(0.15, min(1.0, 1.0 - abs(((p * 2) % 2) - (i + 0.5))))
+        d.arc(13, 12, r, -math.pi * 0.28, math.pi * 0.28)
+        d.m.alpha = 1.0
 
 
-def _play(cv, x, y, s, c, p, bg):
-    tri(cv, [(x - s * 0.55, y - s * 0.85), (x - s * 0.55, y + s * 0.85), (x + s * 0.85, y)], c)
+def _moon(d, p):
+    d.disc(12, 12, 8)
+    d.m.sub = True
+    d.disc(16, 8.5, 7)
+    d.m.sub = False
 
 
-def _stop(cv, x, y, s, c, p, bg):
-    cv.rrect(x - s * 0.7, y - s * 0.7, s * 1.4, s * 1.4, 3, c)
+def _phone(d, p):
+    d.box(7, 2.5, 10, 19, 2.6)
+    d.m.sub = True
+    d.box(8.9, 4.4, 6.2, 15.2, 1.2)
+    d.m.sub = False
+    d.line(10.8, 18.2, 13.2, 18.2, 1.4)
 
 
-def _check(cv, x, y, s, c, p, bg):
-    t = _t(s) + 1
-    cv.line(x - s * 0.8, y, x - s * 0.25, y + s * 0.6, c, t)
-    cv.line(x - s * 0.25, y + s * 0.6, x + s * 0.85, y - s * 0.65, c, t)
-
-
-def _warn(cv, x, y, s, c, p, bg):
-    t = _t(s)
-    pts = [(x, y - s * 0.95), (x + s, y + s * 0.8), (x - s, y + s * 0.8)]
-    for a, b in zip(pts, pts[1:] + pts[:1]):
-        cv.line(a[0], a[1], b[0], b[1], c, t)
-    cv.line(x, y - s * 0.35, x, y + s * 0.25, c, t)
-    cv.fill(int(x - t / 2), int(y + s * 0.45), t, t, c)
-
-
-def _light(cv, x, y, s, c, p, bg):
-    t = _t(s)
-    cv.ring_outline(x, y - s * 0.2, s * 0.5, c, t)
-    cv.fill(int(x - s * 0.25), int(y + s * 0.4), int(s * 0.5), t, c)
-    cv.fill(int(x - s * 0.18), int(y + s * 0.6), int(s * 0.36), t, c)
-    glow = 0.55 + 0.45 * math.sin(p * 2 * math.pi)
-    for i in range(5):
-        a = math.pi + i * math.pi / 4
-        r0, r1 = s * 0.7, s * (0.7 + 0.3 * glow)
-        cv.line(x + math.cos(a) * r0, y - s * 0.2 + math.sin(a) * r0, x + math.cos(a) * r1,
-                y - s * 0.2 + math.sin(a) * r1, c, max(1, t - 1))
-
-
-def _fan(cv, x, y, s, c, p, bg):
-    t = _t(s)
+def _spool(d, p):
+    d.ring(12, 12, 8.6)
+    d.ring(12, 12, 2.5, 1.8)
     for i in range(3):
-        a = p * 2 * math.pi + i * 2 * math.pi / 3
-        tip = (x + math.cos(a) * s * 0.85, y + math.sin(a) * s * 0.85)
-        side = (x + math.cos(a + 0.9) * s * 0.45, y + math.sin(a + 0.9) * s * 0.45)
-        tri(cv, [(x, y), tip, side], c)
-    cv.circle(x, y, max(2, s * 0.16), bg or c)
-    cv.ring_outline(x, y, s * 0.98, c, max(1, t - 1))
+        a = p * TAU + i * TAU / 3
+        d.line(12 + math.cos(a) * 3.6, 12 + math.sin(a) * 3.6, 12 + math.cos(a) * 7.2, 12 + math.sin(a) * 7.2, 1.8)
 
 
-def _speaker(cv, x, y, s, c, p, bg):
-    t = _t(s)
-    cv.fill(int(x - s * 0.9), int(y - s * 0.3), int(s * 0.4), int(s * 0.6), c)
-    tri(cv, [(x - s * 0.5, y - s * 0.3), (x - s * 0.1, y - s * 0.8), (x - s * 0.1, y + s * 0.8)], c)
-    tri(cv, [(x - s * 0.5, y - s * 0.3), (x - s * 0.5, y + s * 0.3), (x - s * 0.1, y + s * 0.8)], c)
-    for i, r in enumerate((0.45, 0.8)):
-        if p and (p * 2) % 2 < i:
-            continue
-        for k in range(-3, 4):
-            a = k * 0.22
-            cv.fill(int(x + math.cos(a) * s * r), int(y + math.sin(a) * s * r), max(1, t - 1), max(1, t - 1), c)
+def _spark(d, p):
+    k = 1.0 - 0.18 * _ease(p) if p else 1.0
+    r, n = 9 * k, 2.2 * k
+    d.poly([(12, 12 - r), (12 + n, 12 - n), (12 + r, 12), (12 + n, 12 + n), (12, 12 + r), (12 - n, 12 + n),
+            (12 - r, 12), (12 - n, 12 - n)])
+    d.disc(19, 5, 1.4 * (2 - k))
 
 
-def _moon(cv, x, y, s, c, p, bg):
-    cv.circle(x, y, s * 0.85, c)
-    if bg is not None:
-        cv.circle(x + s * 0.4, y - s * 0.3, s * 0.7, bg)
+def _mix(d, p):
+    d.ring(9, 10, 5.6)
+    d.ring(15, 10, 5.6)
+    d.ring(12, 15, 5.6)
 
 
-def _phone(cv, x, y, s, c, p, bg):
-    t = _t(s)
-    pts = [(x - s * 0.5, y - s), (x + s * 0.5, y - s), (x + s * 0.5, y + s), (x - s * 0.5, y + s)]
-    for a, b in zip(pts, pts[1:] + pts[:1]):
-        cv.line(a[0], a[1], b[0], b[1], c, t)
-    cv.fill(int(x - t), int(y + s * 0.7), 2 * t, t, c)
+def _palette(d, p):
+    d.arc(12, 12, 8.6, math.pi * 0.62, math.pi * 0.38)
+    d.arc(15.5, 17.3, 2.3, math.pi * 1.25, math.pi * 0.45)
+    for x, y in ((8, 10), (11.5, 7), (15.5, 8.5)):
+        d.disc(x, y, 1.6)
 
 
-def _spool(cv, x, y, s, c, p, bg):
-    t = _t(s)
-    cv.ring_outline(x, y, s * 0.9, c, t)
-    cv.ring_outline(x, y, s * 0.55, c, max(1, t - 1))
-    cv.circle(x, y, s * 0.2, c)
-    a = p * 2 * math.pi
-    cv.line(x + math.cos(a) * s * 0.2, y + math.sin(a) * s * 0.2, x + math.cos(a) * s * 0.55,
-            y + math.sin(a) * s * 0.55, c, max(1, t - 1))
+def _layers(d, p):
+    lift = 1.6 * _ease(p) if p else 0.0
+    for i, y in enumerate((15.5, 11.5)):
+        d.lines([(4, y), (12, y + 4), (20, y)], w=1.8)
+    d.lines([(4, 8 - lift), (12, 4 - lift), (20, 8 - lift), (12, 12 - lift)], closed=True)
 
 
-def _spark(cv, x, y, s, c, p, bg):
-    """Your AI: a four-point star with a small one beside it that twinkles."""
-    t = _t(s)
-    k = 0.75 + 0.25 * math.sin(p * 2 * math.pi)
-    tri(cv, [(x - s * 0.2, y + s * 0.1), (x - s * 0.2 - s * 0.18, y + s * 0.1), (x - s * 0.2 - s * 0.09, y - s * 0.75)], c)
-    tri(cv, [(x - s * 0.2, y + s * 0.1), (x - s * 0.38, y + s * 0.1), (x - s * 0.29, y + s * 0.95)], c)
-    tri(cv, [(x - s * 0.29, y + s * 0.01), (x - s * 0.29, y + s * 0.19), (x - s * 1.0, y + s * 0.1)], c)
-    tri(cv, [(x - s * 0.29, y + s * 0.01), (x - s * 0.29, y + s * 0.19), (x + s * 0.42, y + s * 0.1)], c)
-    cv.line(x + s * 0.55, y - s * 0.9 * k, x + s * 0.55, y - s * 0.2 * k, c, max(1, t - 1))
-    cv.line(x + s * 0.2, y - s * 0.55, x + s * 0.9, y - s * 0.55, c, max(1, t - 1))
+def _eye(d, p):
+    d.arc(12, 19, 11, math.pi * 1.2, math.pi * 1.8)
+    d.arc(12, 5, 11, math.pi * 0.2, math.pi * 0.8)
+    dx = 1.6 * math.sin(p * TAU) if p else 0.0
+    d.disc(12 + dx, 12, 2.9)
 
 
-def _mix(cv, x, y, s, c, p, bg):
-    """Mix looks: three overlapping rounded cards, one sliding."""
-    off = math.sin(p * 2 * math.pi) * s * 0.12
-    for i, k in enumerate((-0.45, 0.0, 0.45)):
-        col = c if i == 1 else mix(c, bg or c, 0.45)
-        cv.rrect(x + k * s - s * 0.45 + (off if i == 2 else 0), y - s * 0.75 + abs(k) * s * 0.3, s * 0.9, s * 1.4, 3,
-                 col)
-
-
-def _layers(cv, x, y, s, c, p, bg):
-    t = _t(s)
+def _queue(d, p):
     for i in range(3):
-        yy = y + s * 0.6 - i * s * 0.55
-        cv.line(x - s * 0.9, yy, x, yy - s * 0.3, c, t)
-        cv.line(x, yy - s * 0.3, x + s * 0.9, yy, c, t)
+        d.line(4, 6 + i * 5, 13, 6 + i * 5)
+    shift = 1.2 * _ease(p) if p else 0.0
+    d.poly([(15.5 + shift, 12), (21 + shift, 15.5), (15.5 + shift, 19)])
 
 
-def _eye(cv, x, y, s, c, p, bg):
-    t = _t(s)
-    for k in range(12):
-        a0, a1 = math.pi * k / 12, math.pi * (k + 1) / 12
-        cv.line(x - s * math.cos(a0), y - s * 0.6 * math.sin(a0), x - s * math.cos(a1), y - s * 0.6 * math.sin(a1),
-                c, t)
-        cv.line(x - s * math.cos(a0), y + s * 0.6 * math.sin(a0), x - s * math.cos(a1), y + s * 0.6 * math.sin(a1),
-                c, t)
-    cv.circle(x + math.sin(p * 2 * math.pi) * s * 0.2, y, s * 0.3, c)
+def _note(d, p):
+    d.lines([(5, 4), (19, 4), (19, 14), (14, 20), (5, 20)], closed=True)
+    d.lines([(19, 14), (14, 14), (14, 20)], w=1.6)
+    d.line(8.5, 8.5, 15.5, 8.5, 1.7)
+    d.line(8.5, 12, 13, 12, 1.7)
 
 
-# -- the start-up picture ---------------------------------------------------------------------------------------
+def _axes(d, p):
+    d.ring(12, 12, 6.5)
+    d.disc(12, 12, 1.8)
+    for a, b, c2, e in ((12, 2.5, 12, 5.5), (12, 18.5, 12, 21.5), (2.5, 12, 5.5, 12), (18.5, 12, 21.5, 12)):
+        d.line(a, b, c2, e)
+
+
+def _bell(d, p):
+    sw = math.sin(p * TAU) * 0.18 if p else 0.0
+    cx = 12 + sw * 6
+    d.arc(cx, 11, 6, math.pi, 0)
+    d.lines([(cx - 6, 11), (cx - 6.5, 16.5), (4.5, 17.5), (19.5, 17.5), (cx + 6.5, 16.5), (cx + 6, 11)])
+    d.arc(12, 19, 2.2, 0, math.pi)
+
+
+def _wifi(d, p):
+    for i, r in enumerate((4.5, 8.5, 12.5)):
+        if p:
+            d.m.alpha = 1.0 if (p * 3) % 3 >= i else 0.3
+        d.arc(12, 19.5, r, math.pi * 1.25, math.pi * 1.75)
+        d.m.alpha = 1.0
+    d.disc(12, 19, 1.7)
+
 
 def _u1_model():
     """Points and edges of a simple U1: the cube frame, the bed, the gantry and four parked heads at the back."""

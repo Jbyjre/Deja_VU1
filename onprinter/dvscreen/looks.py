@@ -6,20 +6,24 @@ Whole looks for the printer screen. A look is more than colours: it also picks t
   big       Big and simple: huge numbers, two big buttons per row, read from across the room
   workshop  dense: all four heads with targets, speed and layer at a glance, small type, amber on charcoal
   daylight  light panels for a bright room or a window behind the printer
-  aurora    glass panels over a soft glow of teal and violet
   halo      one big progress ring you can read from the door
-  blueprint white lines on drafting blue, every number in rows
   night     dim amber on black, for a printer in a bedroom
   paper     warm off-white with a dot grid, like a notebook
+  neon      hot pink lines and cyan on deep purple
+  sunset    huge numbers on a warm orange to plum sky
+  carbon    every number at once, amber on carbon grey stripes
   contrast  black, white and yellow with larger text, the easiest to read
 
-Besides colours, a look picks a layout (roomy, big, dense or focus), a wall (gradient, glow, grid or dots, drawn in
+Each look also picks a material for its panels: glass (the wall shows through, blurred and bent at the edges, with
+a lit top edge and a soft shadow), solid (an opaque card with a shadow) or flat (plain fills, the clearest to read).
+
+Besides colours, a look picks a layout (roomy, big, dense or focus), a wall (gradient, glow, grid, dots, stripes or waves, drawn in
 the "glow" colour) and a text size (normal or large).
 
 Every look sits in one of four levels: Enhanced (the plain printer screen made smoother), Preset (the first four),
 New (made for this release) and Yours (made in the look maker, mixed on the screen, or written by your own AI).
 A look also says how icons show (full, nav or off), whether things move (motion on or off), its sound style
-(soft, bright or retro) and, if it likes, its own tunes ("sounds", see sound.py).
+(soft, bright, retro, chime or wood) and, if it likes, its own tunes ("sounds", see sound.py).
 
 Your own look: put a .json file with the same keys in the looks folder next to the screen's settings
 (see onprinter/README.md). Any key you leave out comes from the look you name in "base".
@@ -102,6 +106,30 @@ _NEW = {
         "text": "#2B241B", "muted": "#7A6D5C", "accent": "#C0532E", "accent_text": "#FFFFFF",
         "ok": "#3F7D45", "warn": "#9A5B00", "bad": "#B3261E", "track": "#E3D9C8", "radius": 10,
     },
+    "neon": {
+        "label": "Neon", "about": "Hot pink lines and cyan on deep purple",
+        "layout": "roomy", "wall": "grid", "glow": "#7A2D9C", "wall_top": "#170A30", "wall_bottom": "#07031A",
+        "panel": "#24104A", "panel_alpha": 0.78, "rim": "#FF5BE1", "border": None,
+        "text": "#F7EEFF", "muted": "#BBA3E0", "accent": "#22E4FF", "accent_text": "#04121A",
+        "ok": "#3DFFB0", "warn": "#FFD23F", "bad": "#FF4F7B", "track": "#34205E", "radius": 10,
+        "icons": "full", "sound_style": "retro",
+    },
+    "sunset": {
+        "label": "Sunset", "about": "Huge numbers on a warm orange to plum sky",
+        "layout": "big", "wall_top": "#E8733F", "wall_bottom": "#4A1850",
+        "panel": "#000000", "panel_alpha": 0.30, "rim": None, "border": None,
+        "text": "#FFFFFF", "muted": "#FFE2D2", "accent": "#FFE36E", "accent_text": "#2A1400",
+        "ok": "#B8FFB0", "warn": "#FFE36E", "bad": "#FF4D6D", "track": "#6E2C55", "radius": 16,
+        "sound_style": "chime",
+    },
+    "carbon": {
+        "label": "Carbon", "about": "Every number at once, amber on carbon grey",
+        "layout": "dense", "wall": "stripes", "glow": "#30343B", "wall_top": "#17191C", "wall_bottom": "#101113",
+        "panel": "#202327", "panel_alpha": 1.0, "rim": None, "border": "#353A41",
+        "text": "#F0F2F5", "muted": "#8F96A0", "accent": "#FF9F0A", "accent_text": "#1A1000",
+        "ok": "#30D158", "warn": "#FFD60A", "bad": "#FF453A", "track": "#2D3137", "radius": 4,
+        "icons": "full", "sound_style": "bright",
+    },
     "contrast": {
         "label": "High contrast", "about": "Black, white and yellow with larger text",
         "layout": "roomy", "text_size": "large", "wall_top": "#000000", "wall_bottom": "#000000",
@@ -119,6 +147,12 @@ for _look in BUILTIN.values():
     _look.setdefault("icons", "nav")
     _look.setdefault("motion", "on")
     _look.setdefault("sound_style", "soft")
+MATERIALS = ("glass", "solid", "flat")
+for _key, _mat in (("enhanced", "glass"), ("glass", "glass"), ("halo", "glass"), ("neon", "glass"), ("sunset", "glass"),
+                   ("daylight", "glass"), ("aurora", "glass"), ("big", "solid"), ("night", "solid"),
+                   ("workshop", "solid"), ("carbon", "solid"), ("paper", "solid"), ("blueprint", "solid"),
+                   ("contrast", "flat")):
+    BUILTIN[_key]["material"] = _mat
 BUILTIN["contrast"]["icons"] = "off"      # large text needs the whole tab for its word
 BUILTIN["night"]["motion"] = "off"        # nothing moving in a dark bedroom
 BUILTIN["night"]["sound_style"] = "soft"
@@ -129,13 +163,17 @@ for _key, _look in BUILTIN.items():
     _look["tier"] = TIERS.get(_key, "new")
 TIER_ORDER = ("enhanced", "preset", "new", "yours")
 TIER_WORDS = {"enhanced": "Enhanced", "preset": "Preset", "new": "New", "yours": "Yours"}
-ORDER = ["enhanced", "glass", "big", "workshop", "daylight", "aurora", "halo", "blueprint", "night", "paper", "contrast"]
+ORDER = ["enhanced", "glass", "halo", "neon", "sunset", "big", "night", "workshop", "carbon", "daylight", "paper",
+         "contrast"]
+# Looks taken out of the picker because another look does the same job better. A screen set to one of these shows
+# the look it points to; the old definitions stay so a mix or a home-made look built from them still works.
+RETIRED = {"aurora": "glass", "blueprint": "workshop"}
 COLOUR_KEYS = ("wall_top", "wall_bottom", "panel", "rim", "border", "text", "muted", "accent", "accent_text",
                "ok", "warn", "bad", "track", "glow", "glow2")
-WALLS = ("gradient", "glow", "grid", "dots")
+WALLS = ("gradient", "glow", "grid", "dots", "stripes", "waves")
 ICONS = ("full", "nav", "off")
 MOTION = ("on", "off")
-SOUND_STYLES = ("soft", "bright", "retro")
+SOUND_STYLES = ("soft", "bright", "retro", "chime", "wood")
 TEXT_SIZES = ("normal", "large")
 
 
@@ -165,6 +203,8 @@ def clean(data, fallback_label="My look"):
         look["text_size"] = data["text_size"]
     if data.get("icons") in ICONS:
         look["icons"] = data["icons"]
+    if data.get("material") in MATERIALS:
+        look["material"] = data["material"]
     if data.get("motion") in MOTION:
         look["motion"] = data["motion"]
     if data.get("sound_style") in SOUND_STYLES:
@@ -194,7 +234,7 @@ def clean(data, fallback_label="My look"):
 
 MIX_PARTS = {
     "layout": ("layout", "text_size", "radius"),
-    "colours": COLOUR_KEYS[:13] + ("panel_alpha",),
+    "colours": COLOUR_KEYS[:13] + ("panel_alpha", "material"),
     "wall": ("wall", "glow", "glow2"),     # the pattern only: the wall's own colours go with the text colours
     "extras": ("icons", "motion", "sound_style", "sounds"),
 }

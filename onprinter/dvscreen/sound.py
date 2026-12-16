@@ -19,7 +19,7 @@ import wave
 
 RATE = 22050
 EVENTS = ("start", "done", "needs", "problem", "file", "soon", "tap", "test")
-STYLES = ("soft", "bright", "retro")
+STYLES = ("soft", "bright", "retro", "chime", "wood")
 
 # A note is (frequency in Hz, length in ms); 0 Hz is a rest. Tunes are short so they never cover a person talking.
 TUNES = {
@@ -80,6 +80,14 @@ def samples(notes, style="soft", volume=0.6):
                 ph = (t * hz) % 1.0
                 if style == "retro":
                     v = 0.55 if ph < 0.5 else -0.55
+                elif style == "chime":
+                    # a small bell: the note, an off-key partial a bell has, and a long fade
+                    v = (math.sin(2 * math.pi * ph) * 0.6 + math.sin(2 * math.pi * ((t * hz * 2.76) % 1.0)) * 0.25 +
+                         math.sin(2 * math.pi * ((t * hz * 5.4) % 1.0)) * 0.08) * math.exp(-2.2 * i / max(n, 1))
+                elif style == "wood":
+                    # a struck wooden bar: the note and its fourth harmonic, both gone quickly
+                    v = (math.sin(2 * math.pi * ph) * 0.8 + math.sin(8 * math.pi * ph) * 0.2 *
+                         math.exp(-30.0 * t)) * math.exp(-9.0 * t)
                 elif style == "bright":
                     v = math.sin(2 * math.pi * ph) * 0.7 + math.sin(4 * math.pi * ph) * 0.2
                 else:
