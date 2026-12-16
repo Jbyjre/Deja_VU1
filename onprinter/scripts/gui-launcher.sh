@@ -8,6 +8,9 @@ FLAG=${DEJAVU_FLAG:-/tmp/dejavu1-use-stock}
 CRASHES=${DEJAVU_CRASHES:-/tmp/dejavu1-crashes}
 LOG=${DEJAVU_SCREEN_LOG:-/tmp/dejavu1-screen.log}
 CONFIG=${DEJAVU_SCREEN_CONFIG:-/home/lava/printer_data/config/dejavu1}
+HEART=${DEJAVU_HEARTBEAT:-/tmp/dejavu1-heartbeat}
+STALL=${DEJAVU_STALL_S:-90}     # seconds without a heartbeat before a screen counts as hung
+CHECK=${DEJAVU_CHECK_S:-15}
 
 stock() {
     exec "$STOCK" "$@"
@@ -30,9 +33,25 @@ if [ "$recent" -ge 3 ]; then
 fi
 
 cd "$DIR/onprinter" || stock "$@"
-PYTHONPATH="$DIR/onprinter" nice -n 5 python3 -m dvscreen --config "$CONFIG" >>"$LOG" 2>&1 &
+rm -f "$HEART"
+PYTHONPATH="$DIR/onprinter" DEJAVU_HEARTBEAT="$HEART" nice -n 5 python3 -m dvscreen --config "$CONFIG" >>"$LOG" 2>&1 &
 child=$!
-trap 'kill "$child" 2>/dev/null' TERM INT HUP
+# A screen that stops answering (its heartbeat goes quiet) is stopped, which counts as a crash below.
+(
+    while kill -0 "$child" 2>/dev/null; do
+        sleep "$CHECK"
+        beat=$(cat "$HEART" 2>/dev/null)
+        case "$beat" in ''|*[!0-9]*) beat=$now ;; esac
+        t=$(date +%s)
+        if [ $((t - beat)) -gt "$STALL" ] && kill -0 "$child" 2>/dev/null; then
+            echo "$(date) Deja Vu1's screen stopped answering for ${STALL}s, so it was stopped" >>"$LOG"
+            kill -9 "$child" 2>/dev/null
+            break
+        fi
+    done
+) &
+dog=$!
+trap 'kill "$child" "$dog" 2>/dev/null' TERM INT HUP
 wait "$child"
 code=$?
 # A signal ends the first wait early; the second one collects the real exit code.
@@ -40,6 +59,7 @@ if kill -0 "$child" 2>/dev/null; then
     wait "$child"
     code=$?
 fi
+kill "$dog" 2>/dev/null
 case "$code" in
     0) exit 0 ;;
     3) [ -s "$FLAG" ] || echo "asked for on Deja Vu1's screen" > "$FLAG"; stock "$@" ;;

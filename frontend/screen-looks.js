@@ -271,13 +271,16 @@ const ScreenLooks = (() => {
         <ol class="slk-steps">
           <li>On the printer, turn on Root Access (Settings, Maintenance, Root Access) and accept Snapmaker's terms there yourself. The screen shows the root password.</li>
           <li>Type the printer's address and press a button. A window opens on this computer and asks for that password.</li>
-          <li>Try once shows Deja Vu1's screen until the next restart. Keep starts it every time. Remove puts Snapmaker's screen back. Snapmaker's screen stays on the printer in every case.</li>
+          <li>Check first looks at the printer and changes nothing. Try once shows Deja Vu1's screen until the next restart. Keep starts it every time. Snapmaker's screen stays on the printer in every case.</li>
+          <li>To go back, hold any corner of the printer's screen for 8 seconds or restart the printer. Snapmaker's screen for good keeps it that way, and Remove also takes Deja Vu1's files off.</li>
         </ol>
         <label class="slk-field">Printer address <input type="text" id="slk-addr" inputmode="url" autocomplete="off" spellcheck="false" placeholder="192.168.1.60" value="${esc(got.address || '')}"></label>
         <label class="slk-check"><input type="checkbox" id="slk-phone" checked> Also put the phone page on the printer, so a phone works with no computer</label>
         <div class="slk-actions">
+          <button class="btn" type="button" data-slk-install="check"${here ? '' : ' disabled'}>Check first</button>
           <button class="btn primary" type="button" data-slk-install="try"${here ? '' : ' disabled'}>Try once</button>
           <button class="btn" type="button" data-slk-install="keep"${here ? '' : ' disabled'}>Keep it</button>
+          <button class="btn" type="button" data-slk-install="off"${here ? '' : ' disabled'}>Snapmaker's screen for good</button>
           <button class="btn" type="button" data-slk-install="remove"${here ? '' : ' disabled'}>Remove</button>
         </div>
         <p class="card-sub" id="slk-install-note">${here ? (got.ssh ? '' : esc(I18n.t('This computer has no ssh command, so copy the command below into a terminal on a computer that has it.'))) : esc(I18n.t('Use these buttons on the computer Deja Vu1 runs on.'))}</p>

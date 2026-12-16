@@ -20,9 +20,10 @@ sys.path.insert(0, os.path.join(ROOT, "onprinter"))
 import attention        # noqa: E402
 import on_printer       # noqa: E402
 import print_eta        # noqa: E402
-from dvscreen import canvas, errors, moon, qr, settings, sim, ui   # noqa: E402
+from dvscreen import canvas, errors, moon, qr, settings, sim, ui, watch   # noqa: E402
 
 LAUNCHER = os.path.join(ROOT, "onprinter", "scripts", "gui-launcher.sh")
+INSTALL_SH = os.path.join(ROOT, "onprinter", "scripts", "install.sh")
 
 
 def _png_size(path):
@@ -208,7 +209,13 @@ class LauncherCase(unittest.TestCase):
         os.makedirs(pkg)
         open(os.path.join(pkg, "__init__.py"), "w").close()
         with open(os.path.join(pkg, "__main__.py"), "w") as fh:
-            fh.write("import os, sys\nsys.exit(int(os.environ.get('FAKE_CODE', '0')))\n")
+            fh.write("import os, sys, time\n"
+                     "end = time.time() + float(os.environ.get('FAKE_HANG', '0'))\n"
+                     "while time.time() < end:\n"
+                     "    if os.environ.get('FAKE_BEAT'):\n"
+                     "        open(os.environ['DEJAVU_HEARTBEAT'], 'w').write('%d' % time.time())\n"
+                     "    time.sleep(0.3)\n"
+                     "sys.exit(int(os.environ.get('FAKE_CODE', '0')))\n")
         self.ran = os.path.join(self.tmp, "stock-ran")
         self.stock = os.path.join(self.tmp, "stock")
         with open(self.stock, "w") as fh:
@@ -217,11 +224,27 @@ class LauncherCase(unittest.TestCase):
         p = lambda name: os.path.join(self.tmp, name)   # noqa: E731
         self.flag, self.crashes = p("flag"), p("crashes")
         self.env = dict(os.environ, DEJAVU_DIR=p("dir"), DEJAVU_STOCK=self.stock, DEJAVU_FLAG=self.flag,
-                        DEJAVU_CRASHES=self.crashes, DEJAVU_SCREEN_LOG=p("log"), DEJAVU_SCREEN_CONFIG=p("cfg"))
+                        DEJAVU_CRASHES=self.crashes, DEJAVU_SCREEN_LOG=p("log"), DEJAVU_SCREEN_CONFIG=p("cfg"),
+                        DEJAVU_HEARTBEAT=p("heart"))
 
-    def run_launcher(self, code):
-        env = dict(self.env, FAKE_CODE=str(code))
+    def run_launcher(self, code, **extra):
+        env = dict(self.env, FAKE_CODE=str(code), **extra)
         return subprocess.run(["sh", LAUNCHER], env=env, timeout=30).returncode
+
+    def test_a_screen_that_stops_answering_is_stopped_and_counted(self):
+        started = time.time()
+        code = self.run_launcher(0, FAKE_HANG="20", DEJAVU_STALL_S="2", DEJAVU_CHECK_S="1")
+        self.assertNotEqual(code, 0)
+        self.assertLess(time.time() - started, 12)
+        with open(self.crashes) as fh:
+            self.assertEqual(len(fh.read().split()), 1)
+        with open(os.path.join(self.tmp, "log")) as fh:
+            self.assertIn("stopped answering", fh.read())
+
+    def test_a_screen_with_a_heartbeat_is_left_alone(self):
+        code = self.run_launcher(0, FAKE_HANG="4", FAKE_BEAT="1", DEJAVU_STALL_S="2", DEJAVU_CHECK_S="1")
+        self.assertEqual(code, 0)
+        self.assertFalse(os.path.exists(self.crashes))
 
     def test_a_clean_exit_stays_deja_vu1(self):
         self.assertEqual(self.run_launcher(0), 0)
@@ -244,6 +267,99 @@ class LauncherCase(unittest.TestCase):
         self.run_launcher(0)
         self.assertTrue(os.path.exists(self.ran))
         self.assertTrue(os.path.exists(self.flag))
+
+
+class WatchCase(unittest.TestCase):
+    def test_the_heartbeat_writes_the_time_every_few_seconds(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        heart = watch.Heartbeat(os.path.join(tmp, "beat"), every=5)
+        self.assertTrue(heart.beat(1000.0))
+        self.assertFalse(heart.beat(1003.0))
+        self.assertTrue(heart.beat(1006.0))
+        with open(os.path.join(tmp, "beat")) as fh:
+            self.assertEqual(fh.read().strip(), "1006")
+        self.assertFalse(watch.Heartbeat(os.path.join(tmp, "no", "such", "beat")).beat(1.0))
+
+    def test_holding_any_corner_asks_for_snapmakers_screen(self):
+        for x, y in ((5, 5), (475, 5), (5, 315), (475, 315)):
+            hold = watch.CornerHold(480, 320)
+            hold.feed("down", x, y, 100.0)
+            self.assertIsNone(hold.state(101.0))
+            self.assertEqual(hold.state(104.0), "hint")
+            self.assertEqual(hold.state(108.5), "go")
+
+    def test_a_tap_a_slide_or_the_middle_does_nothing(self):
+        hold = watch.CornerHold(480, 320)
+        hold.feed("down", 240, 160, 0.0)
+        self.assertIsNone(hold.state(20.0))
+        hold.feed("down", 5, 5, 0.0)
+        hold.feed("up", 5, 5, 1.0)
+        self.assertIsNone(hold.state(20.0))
+        hold.feed("down", 5, 5, 0.0)
+        hold.feed("move", 100, 5, 2.0)
+        self.assertIsNone(hold.state(20.0))
+
+
+@unittest.skipIf(os.name == "nt" or not shutil.which("sh"), "the installer is a printer shell script")
+class InstallScriptCase(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.dir = os.path.join(self.tmp, "dejavu1")
+        scripts = os.path.join(self.dir, "onprinter", "scripts")
+        os.makedirs(scripts)
+        self.ran = os.path.join(self.tmp, "ran")
+        for name in ("stop.sh", "start.sh", "phone-page.sh"):
+            with open(os.path.join(scripts, name), "w") as fh:
+                fh.write("echo %s >> '%s'\n" % (name, self.ran))
+        self.boot = os.path.join(self.tmp, "S99dejavu1")
+        self.env = dict(os.environ, DEJAVU_DIR=self.dir, DEJAVU_BOOT_FILE=self.boot,
+                        DEJAVU_FLAG=os.path.join(self.tmp, "flag"), DEJAVU_HEARTBEAT=os.path.join(self.tmp, "heart"))
+
+    def run_install(self, *args):
+        done = subprocess.run(["sh", INSTALL_SH] + list(args), env=self.env, timeout=60, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, universal_newlines=True)
+        return done.returncode, done.stdout
+
+    def ran_scripts(self):
+        if not os.path.exists(self.ran):
+            return []
+        with open(self.ran) as fh:
+            return fh.read().split()
+
+    def test_check_reports_and_changes_nothing(self):
+        code, out = self.run_install("check")
+        self.assertIn(code, (0, 1))
+        self.assertIn("Right now:", out)
+        self.assertIn("Nothing was changed", out)
+        self.assertEqual(self.ran_scripts(), [])
+        self.assertFalse(os.path.exists(self.boot))
+
+    @unittest.skipIf(os.path.exists("/usr/bin/gui") and os.path.exists("/dev/fb0"), "this looks like a real U1")
+    def test_try_on_a_machine_that_fails_a_check_changes_nothing(self):
+        code, out = self.run_install("keep")
+        self.assertEqual(code, 1)
+        self.assertIn("Nothing changed", out)
+        self.assertEqual(self.ran_scripts(), [])
+        self.assertFalse(os.path.exists(self.boot))
+
+    def test_off_gives_snapmakers_screen_back_for_good_and_keeps_the_files(self):
+        open(self.boot, "w").close()
+        code, out = self.run_install("off")
+        self.assertEqual(code, 0)
+        self.assertIn("stop.sh", self.ran_scripts())
+        self.assertFalse(os.path.exists(self.boot))
+        self.assertTrue(os.path.isdir(self.dir))
+
+    def test_remove_skips_the_checks_and_takes_the_files(self):
+        open(self.boot, "w").close()
+        code, out = self.run_install("remove")
+        self.assertEqual(code, 0)
+        self.assertNotIn("python3", out)                 # no checks: a printer that lost python3 can still go back
+        self.assertFalse(os.path.exists(self.boot))
+        self.assertFalse(os.path.exists(self.dir))
+        self.assertEqual(self.run_install("format")[0], 2)
 
 
 class PrinterModeCase(unittest.TestCase):
@@ -336,6 +452,11 @@ class ComputerInstallerCase(unittest.TestCase):
         self.assertLess(len(data), 40 * 1000 * 1000)
 
     def test_what_runs_on_the_printer(self):
+        self.assertEqual(self.mod.MODES, ("check", "try", "keep", "off", "remove"))
+        self.assertIn("sh -s check", self.mod.remote_command("check"))      # install.sh comes on stdin, nothing written
+        self.assertNotIn("extractall", self.mod.remote_command("check"))
+        self.assertNotIn("extractall", self.mod.remote_command("off"))
+        self.assertTrue(self.mod.remote_command("off").endswith("|| echo 'Deja Vu1 is not on this printer.'"))
         self.assertTrue(self.mod.remote_command("try").endswith("install.sh try"))
         self.assertTrue(self.mod.remote_command("keep", phone=False).endswith("install.sh keep nophone"))
         self.assertNotIn("extractall", self.mod.remote_command("remove"))
