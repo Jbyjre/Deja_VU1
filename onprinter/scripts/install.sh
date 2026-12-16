@@ -36,7 +36,9 @@ checks() {
     if [ -e /dev/fb0 ]; then ok "screen device /dev/fb0"; else bad "no /dev/fb0 screen device"; fi
     if [ -x /usr/bin/gui ]; then ok "Snapmaker's screen program /usr/bin/gui"; else bad "no /usr/bin/gui: not a U1 on its own firmware"; fi
     if ls /dev/input/event* >/dev/null 2>&1; then ok "touch input found"; else note "no touch input found: the screen would show but not respond"; fi
-    free_kb=$(df -k "$(dirname "$DIR")" 2>/dev/null | awk 'NR==2 {print $4}')
+    where=$DIR
+    while [ ! -d "$where" ] && [ "$where" != "/" ]; do where=$(dirname "$where"); done
+    free_kb=$(df -Pk "$where" 2>/dev/null | awk 'NR>1 {v=$4} END {print v}')
     case "$free_kb" in
         ''|*[!0-9]*) note "couldn't read the free space" ;;
         *) if [ "$free_kb" -gt 51200 ]; then ok "$((free_kb / 1024)) MB free"; else bad "only $((free_kb / 1024)) MB free, 50 MB needed"; fi ;;
@@ -104,12 +106,12 @@ case "$mode" in
         if [ "$phone" = on ]; then touch "$DIR/phone-page.on"; else rm -f "$DIR/phone-page.on"; fi
         if [ "$mode" = keep ]; then
             touch /oem/.debug
-            cat > "$BOOT" <<'EOS'
+            cat > "$BOOT" <<EOS
 #!/bin/sh
 # Deja Vu1's screen after a restart. Remove this file (or run install.sh off or remove) for Snapmaker's screen.
-case "$1" in
-    start) (sleep 20; sh /userdata/dejavu1/onprinter/scripts/start.sh) >/tmp/dejavu1-boot.log 2>&1 & ;;
-    stop) sh /userdata/dejavu1/onprinter/scripts/stop.sh ;;
+case "\$1" in
+    start) (sleep 20; sh "$DIR/onprinter/scripts/start.sh") >/tmp/dejavu1-boot.log 2>&1 & ;;
+    stop) sh "$DIR/onprinter/scripts/stop.sh" ;;
 esac
 EOS
             chmod 755 "$BOOT"

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Switch the printer's screen to Deja Vu1 until the next restart (and start the phone page if it was installed).
 # Run as root on the printer. Nothing on the printer's disk is changed: two bind mounts in memory, gone at restart.
-DIR=/userdata/dejavu1
+DIR=${DEJAVU_DIR:-/userdata/dejavu1}
 STOCK=/tmp/dejavu1-stock/gui    # named gui, so Snapmaker's screen keeps its usual process name
 
 if [ ! -x /usr/bin/gui ]; then
