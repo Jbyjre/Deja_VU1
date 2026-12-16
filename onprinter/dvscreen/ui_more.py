@@ -14,7 +14,7 @@ import os
 import shutil
 import time
 
-from . import colourcheck, errors, filemeta, firmware, looks, sound, startup, twin, walls
+from . import colourcheck, errors, filemeta, firmware, looks, sound, startup, twin, twin_pic, walls
 from .canvas import Canvas, font, luminance, mix, rgb
 from .ui_plus import Plus
 from .ui_style import FAST_FRAME, nice_name
@@ -101,6 +101,9 @@ class More(Plus):
             return "check"
         return "heat" if heating else None
 
+    def stock_animating(self):
+        return False
+
     def booting(self):
         """True while the start-up screen shows: until every start-up step is done and its bar has filled, or until
         boot_until, when a printer that never answered gets its own page."""
@@ -116,6 +119,7 @@ class More(Plus):
         self.boot_until = 0.0
         self.replay_boot = False
         twin.forget()
+        twin_pic.forget()
         return False
 
     def start_boot(self, now, longest=None):
@@ -130,7 +134,7 @@ class More(Plus):
         """True while something on screen moves, so the main loop draws frames for it."""
         if self.motion() == "off":
             return False
-        if self.transitioning():
+        if self.transitioning() or self.stock_animating():
             return True
         if self.booting() or not self.state.get("connected") or self.overlay == "welcome":
             return True

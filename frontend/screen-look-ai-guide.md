@@ -27,8 +27,8 @@ Every key is optional. A key you leave out comes from the look named in `base`.
 | `label` | text, 24 characters at most | The name shown under the look's tile |
 | `about` | text, 60 characters at most | One line about the look |
 | `made_with` | `ai` | Marks the tile "Your AI" on the screen |
-| `layout` | `roomy`, `big`, `dense`, `focus`, `gauges` | Roomy: cards. Big: huge numbers and two big buttons. Dense: every number in rows. Focus: one big progress ring. Gauges: car-style dials for progress, nozzle and bed |
-| `wall` | `gradient`, `glow`, `grid`, `dots`, `stripes`, `waves` | The background behind the panels |
+| `layout` | `stock`, `roomy`, `big`, `dense`, `focus`, `gauges` | Stock: the same layout as Snapmaker's own screen (a status bar on top, three square buttons on the left, a filament card and a big card with Start, a back arrow on every other page, tabs for Control, Toolheads, Movement and More). Roomy: cards. Big: huge numbers and two big buttons. Dense: every number in rows. Focus: one big progress ring. Gauges: car-style dials for progress, nozzle and bed |
+| `wall` | `gradient`, `glow`, `grid`, `dots`, `stripes`, `waves`, `twin` | The background behind the panels. Twin: the U1's 3D twin, out of focus, in graphite and light green, which gives glass something to frost |
 | `text_size` | `normal`, `large` | Large makes every word bigger |
 | `icons` | `full`, `nav`, `off` | Full: drawn icons on the tabs and on buttons. Nav: on the tabs only. Off: words only |
 | `motion` | `on`, `off` | Small animations: heater waves, the nozzle laying layers, the start-up printer turning |
