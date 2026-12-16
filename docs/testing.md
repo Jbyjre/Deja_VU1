@@ -321,11 +321,14 @@ The real Snapmaker Orca engine (v2.4.1 Linux AppImage, build 01.10.01.50, checks
 
 - **Deja Vu1 on the printer's own screen** (16 December 2026). Every page in all four looks is drawn into pictures at
   480 x 320 and checked by eye; the launcher runs against a stand-in screen program (a clean exit, a hand-over to
-  Snapmaker's screen, three crashes); the computer installer's archive and commands, the printer mode's screen switch
-  the next-stop forecast, the list of past problems kept after a restart, and the file sheet's "done about" time (marked when it would end during the night) run
-  in `tests/test_onprinter_screen.py`. Not run on a real U1: drawing on its `/dev/fb0`,
+  Snapmaker's screen, three crashes, a frozen screen stopped by its heartbeat); the installer's check, off and remove
+  steps against stand-in scripts; the corner hold; the computer installer's archive and commands, the printer mode's
+  screen switch, the next-stop forecast, the list of past problems kept after a restart (grouped, with counts), printer
+  messages with no code, Restart firmware after a shutdown, and the file sheet's "done about" time (marked when it would
+  end during the night) run in `tests/test_onprinter_screen.py`. Not run on a real U1: drawing on its `/dev/fb0`,
   its touch, the supervisor starting the swapped program, Root Access on 2.1.2, a start after a restart, and processor
-  and memory use on the printer. [On the printer's own screen](on-printer.md)
+  and memory use on the printer. [On the printer's own screen](on-printer.md);
+  [a 30-minute guide to trying it on a real U1](u1-test-guide.md)
 - **Print anyway and the next-stop heads-up.** Tested against the stand-in printer (`tests/test_print_anyway.py`,
   `tests/test_onprinter_screen.py`). Not seen on a real U1: a notification ten minutes before a real filament change.
 - **Looks of your own and the one-press install** (16 December 2026). `tests/test_screen_looks.py` (22 tests): a look

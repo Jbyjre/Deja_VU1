@@ -120,6 +120,9 @@ Add `nophone` to any of them to leave the phone page out.
 
 ## Not yet checked on a real U1
 
+[Trying it on a real U1 in 30 minutes](u1-test-guide.md) walks through each of these in an order where every
+step can be undone.
+
 - Sending a look through Moonraker's file upload into `config/dejavu1/looks` (checked against a stand-in Moonraker).
   If the printer's settings folder is read-only to Moonraker, the app says so in words; copy the file there by hand.
 - The one-press install window on Windows and macOS (it was tested on Linux and with the window launch faked).

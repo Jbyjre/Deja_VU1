@@ -1,0 +1,59 @@
+# Trying Deja Vu1's printer screen on a real U1 in 30 minutes
+
+This walks through every part of [Deja Vu1 on the printer's own screen](on-printer.md) that has not yet run on a real
+U1, in an order where each step can be undone. Write down what you see in the table at the end; a photo of the screen is
+the best record. Every step leaves Snapmaker's screen one restart away.
+
+## Before you start (5 minutes)
+
+- On the printer: Settings › Maintenance › Root Access. Switching it on asks you to accept Snapmaker's terms; read them
+  and decide for yourself. The screen then shows the printer's address and the root password.
+- On your computer: Deja Vu1, opened at Settings › Look › The printer's screen › Put Deja Vu1's screen on a U1.
+- A phone on the same network, and no print running.
+
+## The steps
+
+| # | Do this | You should see | Time |
+|---|---|---|---|
+| 1 | Press **Check first** and type the root password in the window | A list of `ok` lines, "Right now: Snapmaker's screen" and "This printer can run Deja Vu1's screen" | 2 min |
+| 2 | Press **Try once** | The printer's screen goes dark for a few seconds, then shows Deja Vu1. The window says "Checked: Deja Vu1's screen is drawing" | 3 min |
+| 3 | Tap each tab along the bottom | Each tap lands on the tab under your finger | 2 min |
+| 4 | Hold the top-left corner of the screen | After 3 seconds "Keep holding for Snapmaker's screen", after 8 Snapmaker's own screen | 1 min |
+| 5 | Press **Try once** again | Deja Vu1's screen is back | 2 min |
+| 6 | Settings on the printer: pick each of the four looks | Each look changes the layout, not only the colours | 2 min |
+| 7 | In the app, make a look and press **Send to the printer** | It appears under Settings › Look on the printer, without a restart | 3 min |
+| 8 | Settings on the printer: **Phone address**, then scan the QR code with the phone | Deja Vu1's dashboard opens on the phone, served by the printer | 3 min |
+| 9 | Print tab: pick a small file and start it; on Home, press Pause, then Resume | The file's time, grams, colours and finish time; Pause and Resume work; a refusal is shown in words | 5 min |
+| 10 | Restart the printer | Snapmaker's screen comes back (Try once lasts until a restart) | 3 min |
+
+If step 3 lands in the wrong place, change `swap_xy`, `invert_x` or `invert_y` in
+`/home/lava/printer_data/config/dejavu1/screen.json` (Mainsail and Fluidd show the folder as `config`), then press
+**Try once** again. If any step goes wrong, step 4 or step 10 always brings Snapmaker's screen back.
+
+## Optional: after a restart (5 more minutes)
+
+1. Press **Keep it**, then restart the printer. About 20 seconds after Snapmaker's start-up, Deja Vu1's screen should
+   take over.
+2. Press **Snapmaker's screen for good** and restart again. Snapmaker's screen should stay.
+
+## What to write down
+
+| Step | Worked? | What the screen or window said |
+|---|---|---|
+| 1 Check first | | |
+| 2 Try once | | |
+| 3 Touch in the right place | | |
+| 4 Corner hold | | |
+| 5 Back again | | |
+| 6 Looks | | |
+| 7 Look sent | | |
+| 8 Phone page | | |
+| 9 Print, pause, resume | | |
+| 10 Restart gives Snapmaker's screen | | |
+| Keep it after a restart | | |
+| Snapmaker's screen for good | | |
+
+If something failed, these files on the printer say why: `/tmp/dejavu1-use-stock` (why Snapmaker's screen took over)
+and `/tmp/dejavu1-screen.log` (the screen's own log). With `ssh root@<printer address>`, `cat` shows them, and
+`top -b -n 1 | grep -E "dvscreen|python3"` shows how much memory and processor time the screen uses. The results
+belong in [What has been tested](testing.md).
