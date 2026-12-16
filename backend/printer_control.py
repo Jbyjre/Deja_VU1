@@ -56,7 +56,7 @@ class PrintBlocked(Exception):
         self.gate = gate
 
 
-def start_print(filename, confirmed=False, bed_clear=False):
+def start_print(filename, confirmed=False, bed_clear=False, override=False):
     """
     Start a print from the file library - with the interlock in front of it.
 
@@ -67,6 +67,8 @@ def start_print(filename, confirmed=False, bed_clear=False):
         the dashboard only sends from the final confirm screen.
       - a print that ended here may still be on the bed: confirmed is not enough, bed_clear=True (the screen's tick that
         the bed was looked at and is clear) is needed as well.
+      - override=True (the screen's Print anyway, pressed by a person) starts past every "blocked" reason and the bed
+        tick, except the printer's own refusals (gate["hard"]: busy or in an error). Deja Vu1 advises; the person decides.
     Then the file is uploaded to the printer and the print is started, the
     same two calls a real Moonraker needs.
     """
@@ -79,20 +81,23 @@ def start_print(filename, confirmed=False, bed_clear=False):
     if not lock.acquire(blocking=False):
         raise ValueError("A print is being started on this printer right now - wait for it to finish starting")
     try:
-        return _start_locked(filename, confirmed, bed_clear)
+        return _start_locked(filename, confirmed, bed_clear, override)
     finally:
         lock.release()
 
 
-def _start_locked(filename, confirmed, bed_clear=False):
+def _start_locked(filename, confirmed, bed_clear=False, override=False):
     import mesh_measure          # here and not at the top: mesh_measure imports this module
     mesh_measure.refuse_if_running()
     import calibrate_jobs        # likewise: calibrate_jobs imports this module
     calibrate_jobs.refuse_if_running()
     gate = print_gate.summary(filename)
-    if gate["verdict"] == "blocked" or (gate["verdict"] == "confirm" and not confirmed):
+    if gate.get("hard"):
         raise PrintBlocked(gate)
-    if gate.get("bed_check") and not bed_clear:
+    overriding = bool(override and confirmed and gate.get("can_override"))
+    if (gate["verdict"] == "blocked" and not overriding) or (gate["verdict"] == "confirm" and not confirmed):
+        raise PrintBlocked(gate)
+    if gate.get("bed_check") and not bed_clear and not (override and confirmed):
         raise PrintBlocked({**gate, "blocking": [], "verdict": "confirm",
                             "warnings": gate["warnings"] + ["Tick that you looked at the bed and it is clear, then start"]})
     if not confirmed:
@@ -106,7 +111,7 @@ def _start_locked(filename, confirmed, bed_clear=False):
     printer_id = mock_moonraker.selected_printer_id()
     tester.note_start(filename, printer_id, demo=not mock_moonraker.is_real(printer_id))
     file_library.touch(filename, "last_printed")
-    if gate["verdict"] == "confirm":
+    if gate["verdict"] in ("confirm", "blocked"):
         try:
             color_check.record_override(filename, gate)      # went ahead against the colour sensor, if it said so
         except (OSError, ValueError, KeyError, TypeError):

@@ -55,6 +55,7 @@ import project_index
 import os
 import photo_studio
 import print_gate
+import attention
 import print_preview
 import print_queue
 import print_record
@@ -224,6 +225,7 @@ _DATA_ROUTES = {
     "/api/print/confirm": (None, lambda q: _confirm_print(_q(q, "file"))),
     "/api/print/preview": (None, lambda q: print_preview.for_current(_q(q, "file", ""))),
     "/api/print/colours": (None, lambda q: print_preview.colours(_q(q, "file", ""))),
+    "/api/print/next-stop": (None, lambda q: attention.for_selected()),
     "/api/insights": (None, lambda q: insights.current()),
     "/api/queue": ("print_queue", lambda q: print_queue.get()),
     "/api/timelapse": ("timelapse", lambda q: {
@@ -483,7 +485,8 @@ _CONTROL_ACTIONS = {
     "/api/printer/control/filament": lambda b: mock_moonraker.set_filament(b),
     "/api/printer/control/head-map": lambda b: mock_moonraker.set_head_map(b),
     "/api/printer/control/start": lambda body: printer_control.start_print(
-        body.get("filename"), confirmed=bool(body.get("confirmed")), bed_clear=bool(body.get("bed_clear"))),
+        body.get("filename"), confirmed=bool(body.get("confirmed")), bed_clear=bool(body.get("bed_clear")),
+        override=body.get("override") is True),
     "/api/printer/control/pause": lambda body: printer_control.pause_print(),
     "/api/printer/control/resume": lambda body: printer_control.resume_print(),
     "/api/printer/control/cancel": lambda body: printer_control.cancel_print(),
@@ -533,7 +536,8 @@ _QUEUE_ACTIONS = {
     "/api/queue/remove": lambda b: print_queue.remove(b.get("id")),
     "/api/queue/move": lambda b: print_queue.move(b.get("id"), b.get("direction")),
     "/api/queue/auto": lambda b: print_queue.set_auto_advance(b.get("enabled")),
-    "/api/queue/start-next": lambda b: print_queue.start_next(confirmed=bool(b.get("confirmed"))),
+    "/api/queue/start-next": lambda b: print_queue.start_next(confirmed=bool(b.get("confirmed")),
+                                                              override=b.get("override") is True),
     "/api/queue/clear-done": lambda b: print_queue.clear_done(),
     "/api/queue/bed-clear": lambda b: print_queue.confirm_bed_clear(job_key=b.get("job_key")),
 }

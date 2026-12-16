@@ -78,6 +78,7 @@ import tester
 import tester_study
 import watch_only
 import wled_bridge
+import on_printer
 import your_changes
 from app_part1 import (  # noqa: F401
     PORT, _CONTROL_ACTIONS, _QUEUE_ACTIONS, _loaded_heads, _printer_mesh, _q, _restart_soon,
@@ -1085,6 +1086,10 @@ class PostRoutes:
             device_id = route[len("/api/pairing/devices/"):-len("/unpair")]
             devices = pairing.unpair(device_id)
             return self._send_json({"devices": devices})
+
+        if route == "/api/on-printer/screen":
+            body = self._read_json_body()
+            return self._send_json(on_printer.switch_screen(str(body.get("screen") or "")))
 
         if route == "/api/your-changes":
             # The folder holds a script that runs in every page, so only someone at this computer may make it,

@@ -177,6 +177,11 @@ runs them.
 - **A burned pairing code.** Five wrong tries end a code, so a device on the network can keep a code from
   working. It cannot pair by guessing: that takes about a million tries and each code allows five.
 
+- **Deja Vu1 on the printer itself.** On the U1 (`docs/on-printer.md`), the phone page has the same protections
+  as on a computer, and the printer's root password is the one Snapmaker shows on the Root Access screen. Anyone who
+  knows it and can reach the printer can change what runs there, with or without Deja Vu1. `POST /api/on-printer/screen`
+  only answers when the server runs on the printer, and only switches which screen the touchscreen shows.
+
 ## What this round checked
 
 | What | How | Result |

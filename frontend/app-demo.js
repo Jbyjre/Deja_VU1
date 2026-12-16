@@ -219,7 +219,8 @@ async function tourControl(action, pid, body) {
     const name = String(body.filename || '');
     if (!['ready', 'complete', 'cancelled', 'standby'].includes(live.state)) return tourReply({ error: `The printer is busy (${live.state}${live.current_file ? ` ${live.current_file}` : ''})` }, 409);
     const gate = tourAnswer(tourKey('/api/print/confirm', new URLSearchParams({ file: name, printer: pid })));
-    if (gate && gate.body && gate.body.verdict === 'blocked') return tourReply({ error: 'Confirm Print blocked this file: ' + (gate.body.blocking || []).join('; ') }, 409);
+    const anyway = gate && gate.body && gate.body.can_override !== false && body.override === true;
+    if (gate && gate.body && gate.body.verdict === 'blocked' && !anyway) return tourReply({ error: 'Confirm Print blocked this file: ' + (gate.body.blocking || []).join('; ') }, 409);
     if (!body.confirmed) return tourReply({ error: 'Review Confirm Print first' }, 409);
     const an = await tourAnswerFull(tourKey('/api/files/analysis', new URLSearchParams({ name, printer: pid })));
     const a = an && an.body || {};

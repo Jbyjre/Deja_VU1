@@ -57,6 +57,8 @@ API endpoints
   POST /api/printers/test             try a Moonraker address before adding it {"moonraker_url", "api_key"}
   POST /api/printers/login            read a printer's API key with its web-page login {"moonraker_url", "username", "password"}
   POST /api/camera/find               find and save the selected printer's camera feed
+  GET  /api/on-printer                when Deja Vu1 runs on the U1 itself: which screen the touchscreen shows
+  POST /api/on-printer/screen         {"screen": "deja_vu1"|"snapmaker"} switch the touchscreen until the next restart
   GET  /api/app/watch-only            is watch-only mode on (no command reaches a real printer)?
   POST /api/app/watch-only            {"on": true|false}
   GET  /api/remote                    Tailscale on this computer: connected? shared address?
@@ -114,6 +116,7 @@ API endpoints
   GET  /api/print/confirm?file=...   the Confirm Print summary (gate)
   GET  /api/print/preview            the running print's visible walls per toolhead (3D twin); ?file= names a sample on a simulated printer
   GET  /api/print/colours?file=...    the colours a file prints, by layer, and the pauses it asks for
+  GET  /api/print/next-stop           when the running print next stops for you (a filament change or pause) and why
   GET  /api/insights                 findings from the printer's own print history
   GET  /api/app/memory               safety copies of the dashboard's records; repairs made
   POST /api/app/memory/snapshot      make a safety copy now
@@ -352,6 +355,8 @@ import fleet
 import handoff
 import idle_stop
 import static_files
+import attention
+import on_printer
 import your_changes
 import webrtc_camera
 import home_assistant_bridge
@@ -1299,6 +1304,7 @@ def main():
     server = _bind()
     live_feed.start()
     modules.apply_environment()
+    on_printer.setup()                     # on the U1 itself: the printer it runs on, added once
     tester.install_hooks()
     tester.note_update_result(readiness.last_update())
     your_changes.refresh_guide()           # the AI's guide in the person's folder matches this version
@@ -1307,6 +1313,8 @@ def main():
                      name="refind").start()
     threading.Thread(target=app_updates.watch, args=(lambda: _install_update(server),), daemon=True).start()
     threading.Thread(target=memory.watch, daemon=True).start()
+    # A heads-up on the phone a few minutes before a print stops for a filament change or pause (attention.py).
+    threading.Thread(target=attention.watch, name="attention", daemon=True).start()
     # AI keys saved before this computer's keyring was used move into it; a keyring can take a moment.
     threading.Thread(target=ai_providers.protect_saved_keys, name="ai-keys", daemon=True).start()
     threading.Thread(target=ai_assistant.watch_loop, name="ai-watch", daemon=True).start()

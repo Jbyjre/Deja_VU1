@@ -1,0 +1,282 @@
+"""
+Deja Vu1's own screen for the U1's touchscreen (onprinter/), the printer mode of the server (on_printer.py) and the
+next-stop heads-up (attention.py). Everything here runs without a printer: the screen draws into memory, the
+launcher runs against a stand-in screen program, and the printer state is made up.
+"""
+
+import os
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "backend"))
+sys.path.insert(0, os.path.join(ROOT, "onprinter"))
+
+import attention        # noqa: E402
+import on_printer       # noqa: E402
+import print_eta        # noqa: E402
+from dvscreen import canvas, errors, moon, qr, sim, ui   # noqa: E402
+
+LAUNCHER = os.path.join(ROOT, "onprinter", "scripts", "gui-launcher.sh")
+
+
+def _png_size(path):
+    with open(path, "rb") as fh:
+        head = fh.read(24)
+    assert head[:8] == b"\x89PNG\r\n\x1a\n", path
+    return struct.unpack(">II", head[16:24])
+
+
+class ErrorWordsCase(unittest.TestCase):
+    def test_known_code_has_plain_words_and_steps(self):
+        got = errors.explain("0002-0523-0000-0026")
+        self.assertTrue(got["known"])
+        self.assertEqual(got["head"], 1)
+        self.assertTrue(got["headline"])
+        self.assertTrue(got["happened"])
+
+    def test_unknown_code_still_says_something(self):
+        got = errors.explain("0001-0999-0007-0999")
+        self.assertFalse(got["known"])
+        self.assertTrue(got["effect_words"])
+        self.assertIsNone(errors.explain("no code here"))
+
+    def test_code_found_inside_a_message(self):
+        self.assertEqual(errors.find("Error 0002-0523-0000-0026: nozzle"), "0002-0523-0000-0026")
+
+
+class MoonrakerWordsCase(unittest.TestCase):
+    def test_status_becomes_the_screen_state(self):
+        status = {
+            "print_stats": {"state": "printing", "filename": "a.gcode", "print_duration": 600.0,
+                            "info": {"current_layer": 3, "total_layer": 10}},
+            "virtual_sdcard": {"progress": 0.25, "file_position": 100, "file_size": 400},
+            "webhooks": {"state": "ready"},
+            "toolhead": {"extruder": "extruder", "homed_axes": "xyz"},
+            "extruder": {"temperature": 219.0, "target": 220.0},
+            "extruder1": {"temperature": 30.0, "target": 0.0},
+            "print_task_config": {"filament_exist": [True, False], "filament_type": ["PLA", ""],
+                                  "filament_color_rgba": ["FF0000FF", "00000000"]},
+        }
+        s = moon.normalise(status)
+        self.assertEqual(s["state"], "printing")
+        self.assertEqual(len(s["heads"]), 2)
+        self.assertTrue(s["heads"][0]["active"])
+        self.assertEqual(s["heads"][0]["material"], "PLA")
+        self.assertAlmostEqual(s["left"], 1800.0)
+        self.assertEqual(moon.normalise(None), {"connected": False})
+
+    def test_firmware_shutdown_is_an_error_with_its_code(self):
+        s = moon.normalise({"webhooks": {"state": "shutdown", "state_message": "0002-0523-0000-0026 heater"}})
+        self.assertEqual(s["state"], "error")
+        self.assertEqual([p["code"] for p in s["problems"]], ["0002-0523-0000-0026"])
+
+
+class PauseScanCase(unittest.TestCase):
+    def test_next_pause_and_minutes_from_the_slicer_lines(self):
+        lines = ["M73 P0 R60", "G1 X1", "M73 P50 R30", "G1 X2", "; filament change to red", "M600",
+                 "M73 P80 R10", "G1 X3", "PAUSE"]
+        with tempfile.NamedTemporaryFile("w", suffix=".gcode", delete=False) as fh:
+            fh.write("\n".join(lines) + "\n")
+        self.addCleanup(os.remove, fh.name)
+        scan = moon.scan_pauses(fh.name)
+        self.assertEqual(len(scan["pauses"]), 2)
+        mins, note = moon.next_pause(scan, 0, now_minutes_left=60)
+        self.assertEqual(mins, 30)
+        self.assertIn("filament change", note)
+        self.assertIsNone(moon.next_pause(scan, 10 ** 6))
+
+
+class QrCase(unittest.TestCase):
+    def test_square_with_finder_corners(self):
+        m = qr.encode("http://192.168.1.50:8000/")
+        self.assertEqual(len(m), len(m[0]))
+        self.assertTrue(all(m[0][:7]))
+        self.assertIsNone(qr.encode("x" * 5000))
+
+
+class ScreenCase(unittest.TestCase):
+    def test_every_look_draws_every_page_at_the_printer_size(self):
+        out = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, out)
+        paths = sim.render_all(out)
+        self.assertEqual(len(paths), 4 * len(sim.scenes()))
+        for p in paths:
+            self.assertEqual(_png_size(p), (480, 320))
+
+    def test_notes_on_a_file_never_take_the_print_button_away(self):
+        app = sim.make(sim.scenes()[1][1])              # idle; the file's colours differ from the loaded heads
+        app.act("nav", "files")
+        app.act("file", "Gridfinity bins 4 colour.gcode")
+        app.render(canvas.Canvas(480, 320))
+        prints = [h for h in app.hits if h[4] == "print"]
+        self.assertEqual(len(prints), 1)
+        app.act("print", prints[0][5])
+        self.assertEqual(app.client.sent[-1][0], "start")
+
+    def test_a_temperature_wobble_does_not_redraw(self):
+        app = sim.make(sim.DEMO)
+        app.render(canvas.Canvas(480, 320))
+        app.dirty = False
+        heads = [dict(h, temp=h["temp"] - 0.03) for h in sim.DEMO["heads"]]
+        app.update(dict(sim.DEMO, heads=heads))
+        self.assertFalse(app.dirty)
+        app.update(dict(sim.DEMO, progress=0.5))
+        self.assertTrue(app.dirty)
+        self.assertNotEqual(ui.view_key(sim.DEMO), ui.view_key(dict(sim.DEMO, state="paused")))
+
+    def test_a_new_error_opens_its_card(self):
+        app = sim.make(sim.DEMO)
+        app.update(dict(sim.DEMO, problems=[{"code": "0002-0523-0000-0026", "message": ""}]))
+        self.assertEqual((app.overlay, app.overlay_arg), ("error", "0002-0523-0000-0026"))
+
+
+@unittest.skipIf(os.name == "nt" or not shutil.which("sh"), "the launcher is a printer shell script")
+class LauncherCase(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp)
+        pkg = os.path.join(self.tmp, "dir", "onprinter", "dvscreen")
+        os.makedirs(pkg)
+        open(os.path.join(pkg, "__init__.py"), "w").close()
+        with open(os.path.join(pkg, "__main__.py"), "w") as fh:
+            fh.write("import os, sys\nsys.exit(int(os.environ.get('FAKE_CODE', '0')))\n")
+        self.ran = os.path.join(self.tmp, "stock-ran")
+        self.stock = os.path.join(self.tmp, "stock")
+        with open(self.stock, "w") as fh:
+            fh.write("#!/bin/sh\necho stock > '%s'\n" % self.ran)
+        os.chmod(self.stock, 0o755)
+        p = lambda name: os.path.join(self.tmp, name)   # noqa: E731
+        self.flag, self.crashes = p("flag"), p("crashes")
+        self.env = dict(os.environ, DEJAVU_DIR=p("dir"), DEJAVU_STOCK=self.stock, DEJAVU_FLAG=self.flag,
+                        DEJAVU_CRASHES=self.crashes, DEJAVU_SCREEN_LOG=p("log"), DEJAVU_SCREEN_CONFIG=p("cfg"))
+
+    def run_launcher(self, code):
+        env = dict(self.env, FAKE_CODE=str(code))
+        return subprocess.run(["sh", LAUNCHER], env=env, timeout=30).returncode
+
+    def test_a_clean_exit_stays_deja_vu1(self):
+        self.assertEqual(self.run_launcher(0), 0)
+        self.assertFalse(os.path.exists(self.ran))
+
+    def test_asking_for_snapmakers_screen_hands_over(self):
+        self.run_launcher(3)
+        self.assertTrue(os.path.exists(self.ran))
+        self.assertTrue(os.path.exists(self.flag))
+        os.remove(self.ran)
+        self.run_launcher(0)                              # the flag holds until the next restart
+        self.assertTrue(os.path.exists(self.ran))
+
+    def test_three_crashes_give_the_printer_its_own_screen_back(self):
+        import time
+        with open(self.crashes, "w") as fh:
+            fh.write("%d\n%d\n" % (time.time(), time.time()))
+        self.assertEqual(self.run_launcher(1), 1)       # the third crash is counted
+        self.assertFalse(os.path.exists(self.ran))
+        self.run_launcher(0)
+        self.assertTrue(os.path.exists(self.ran))
+        self.assertTrue(os.path.exists(self.flag))
+
+
+class PrinterModeCase(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.mounts = os.path.join(self.tmp, "mounts")
+        with open(self.mounts, "w") as fh:
+            fh.write("/dev/x /usr/bin/gui ext4 ro 0 0\n")
+        old_flag, old_env = on_printer.FLAG, os.environ.get("DEJAVU_ON_PRINTER")
+        on_printer.FLAG = os.path.join(self.tmp, "flag")
+
+        def restore():
+            on_printer.FLAG = old_flag
+            if old_env is None:
+                os.environ.pop("DEJAVU_ON_PRINTER", None)
+            else:
+                os.environ["DEJAVU_ON_PRINTER"] = old_env
+        self.addCleanup(restore)
+
+    def test_off_the_printer_it_says_so_and_changes_nothing(self):
+        os.environ.pop("DEJAVU_ON_PRINTER", None)
+        self.assertEqual(on_printer.status(self.mounts), {"on_printer": False})
+        with self.assertRaises(ValueError):
+            on_printer.switch_screen("snapmaker", mounts_path=self.mounts)
+
+    def test_switching_between_the_two_screens(self):
+        os.environ["DEJAVU_ON_PRINTER"] = "1"
+        calls = []
+        self.assertEqual(on_printer.status(self.mounts)["screen"], "deja_vu1")
+        self.assertEqual(on_printer.switch_screen("snapmaker", mounts_path=self.mounts)["screen"], "snapmaker")
+        got = on_printer.switch_screen("deja_vu1", run=lambda *a, **k: calls.append(a[0]), mounts_path=self.mounts)
+        self.assertEqual(got["screen"], "deja_vu1")
+        self.assertEqual(calls, [["killall", "gui"]])
+        with self.assertRaises(ValueError):
+            on_printer.switch_screen("other", mounts_path=self.mounts)
+
+
+class NextStopCase(unittest.TestCase):
+    def setUp(self):
+        attention._sent.clear()
+        # A 1000-byte file that takes 100 s per 100 bytes: the stop at byte 800 is 60 % of the time after byte 200.
+        flat = []
+        for _ in range(10):
+            flat += [100, 100000, 0, 0, 0]
+        print_eta.remember("p1", "a.gcode", {"timeline": {"track": flat, "bytes": 1000, "seconds": 1000}})
+        self.addCleanup(print_eta.forget, "p1")
+        self.state = {"state": "printing", "current_file": "a.gcode",
+                      "sync": {"file_position": 200, "file_size": 1000}, "eta": {"remaining_hours": 0.2}}
+        self.colour = {"pauses": [{"command": "M600", "after_layer": 40, "byte": 800, "swap": None}]}
+
+    def test_minutes_to_the_next_stop(self):
+        stop = attention.next_stop(self.state, "p1", self.colour)
+        self.assertEqual(stop["minutes"], 9)               # 12 minutes left x (0.8 - 0.2) / (1 - 0.2)
+        self.assertIn("after layer 40", stop["words"])
+        self.assertIsNone(attention.next_stop(dict(self.state, state="standby"), "p1", self.colour))
+
+    def test_one_heads_up_per_stop_and_none_for_demo_printers(self):
+        sent = []
+        args = (lambda pid: self.state, lambda pid: self.colour)
+        attention.check_once(["p1"], *args, is_real=lambda pid: True, send=sent.append)
+        attention.check_once(["p1"], *args, is_real=lambda pid: True, send=sent.append)
+        self.assertEqual(len(sent), 1)
+        attention._sent.clear()
+        attention.check_once(["p1"], *args, is_real=lambda pid: False, send=sent.append)
+        self.assertEqual(len(sent), 1)
+
+
+class ComputerInstallerCase(unittest.TestCase):
+    def setUp(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "install_from_computer", os.path.join(ROOT, "onprinter", "install-from-computer.py"))
+        self.mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.mod)
+
+    def test_the_archive_holds_what_the_printer_needs_and_nothing_heavy(self):
+        import io
+        import tarfile
+        data, count = self.mod.build_archive()
+        tar = tarfile.open(fileobj=io.BytesIO(data))
+        names = tar.getnames()
+        self.assertEqual(len(names), count)
+        for needed in ("onprinter/dvscreen/__main__.py", "onprinter/scripts/gui-launcher.sh", "backend/app.py",
+                       "frontend/index.html"):
+            self.assertIn(needed, names)
+        self.assertFalse([n for n in names if n.startswith(("frontend/demo/", "frontend/media/")) or "__pycache__" in n])
+        if os.name != "nt":
+            self.assertTrue(tar.getmember("onprinter/scripts/gui-launcher.sh").mode & 0o100)
+        self.assertLess(len(data), 40 * 1000 * 1000)
+
+    def test_what_runs_on_the_printer(self):
+        self.assertTrue(self.mod.remote_command("try").endswith("install.sh try"))
+        self.assertTrue(self.mod.remote_command("keep", phone=False).endswith("install.sh keep nophone"))
+        self.assertNotIn("extractall", self.mod.remote_command("remove"))
+        self.assertEqual(self.mod.main(["192.168.1.60", "wipe"]), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
