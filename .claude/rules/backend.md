@@ -340,14 +340,15 @@ slicing and launcher files have their own notes in this folder.
 
 `tester_report_render.py` holds report.html, findings.md and the zip's README; `tester_report.py` imports them.
 
-- Module `tester` is always on in this build (`modules.TESTER_ALWAYS_ON = True`: kind `core`, enabled whatever the saved state
-  says, and `set_enabled("tester", False)` raises). `DEJAVU_TESTER=0` is the one way to keep a run out of the record: the module
-  reads off, every `/api/tester/*` route answers 403 (the module gate) and `tester.record` and `tester.ingest` write nothing.
-  With the flag False the module is a `setting`, off by default, and `DEJAVU_TESTER=1` or the Settings switch turns it on. The
+- Module `tester` is opt-in (`modules.TESTER_ALWAYS_ON = False`): a `setting`, off by default; the Settings switch, the last
+  setup step (`#setup-tester` in `launchpad.js`) or `DEJAVU_TESTER=1` turns it on. `DEJAVU_TESTER=0` keeps a run out of the
+  record: the module reads off with `locked_off` on its `/api/modules` row, every `/api/tester/*` route answers 403 (the module
+  gate) and `tester.record` and `tester.ingest` write nothing. Setting the flag True gives back the always-on build (kind `core`,
+  `set_enabled("tester", False)` raises). The
   switch is cached for a second; `tester.refresh()` after a change makes it immediate.
 - Events are JSON Lines under `<data>/tester/events-YYYY-MM-DD.jsonl` (`events-archive.jsonl` holds old days summed up).
   `backup.py` and `memory.py` skip the folder. Nothing is sent anywhere; the tester saves a zip
-  (`GET /api/tester/report.zip`) and attaches it to a message. `POST /api/tester/events` takes the browser's batch
+  (`GET /api/tester/report.zip`) and attaches it to a GitHub bug report themselves. `POST /api/tester/events` takes the browser's batch
   (at most 400 events; only the kinds and fields in `tester._BROWSER`, in the shapes it lists, so no field can carry
   typed text; every event may carry `q`, its order within the visit); `GET /api/tester/report.html?theme=` is the in-app
   viewer (CSP `default-src 'none'`). A note needs words or a tag.

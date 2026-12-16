@@ -144,16 +144,59 @@ class TestReadingCodes(unittest.TestCase):
         self.assertEqual(error_codes.search("zzzzqqqq")["total"], 0)
 
     def test_a_missing_table_gives_an_empty_answer_not_an_error(self):
-        original = error_codes._FILE
+        original, extra = error_codes._FILE, error_codes._EXTRA_FILE
         try:
             error_codes._FILE = os.path.join(os.path.dirname(original), "nothing.json")
+            error_codes._EXTRA_FILE = os.path.join(os.path.dirname(original), "nothing-either.json")
             error_codes.reload()
             got = error_codes.describe("0002-0523-0000-0000")
             self.assertFalse(got["known"])
             self.assertEqual(error_codes.search("filament")["total"], 0)
+            self.assertIsNone(error_codes.message_help("Timer too close"))
         finally:
-            error_codes._FILE = original
+            error_codes._FILE, error_codes._EXTRA_FILE = original, extra
             error_codes.reload()
+
+
+class TestBeyondTheTable(unittest.TestCase):
+    """backend/reference/u1_messages.json: a slicer page's code, a known cause, and messages with no code."""
+
+    def test_every_entry_names_where_it_came_from(self):
+        with open(error_codes._EXTRA_FILE, encoding="utf-8") as fh:
+            data = json.load(fh)
+        table = error_codes._table()["codes"]
+        for code, entry in data["codes"].items():
+            self.assertNotIn(code, table, "the reference table already lists %s" % code)
+        entries = list(data["codes"].values()) + list(data["known_causes"].values()) + data["messages"]
+        for entry in entries:
+            self.assertTrue(entry["source"], entry)
+            self.assertRegex(entry["read"], r"^2026-\d\d-\d\d$")
+            self.assertTrue(entry["url"].startswith("https://wiki.snapmaker.com/"), entry["url"])
+        for m in data["messages"]:
+            self.assertTrue(m["steps"] and m["headline"] and m["match"], m["id"])
+            self.assertTrue(all(w == w.lower() for w in m["match"]), m["id"])
+            if m.get("code"):
+                self.assertTrue(m["code"] in table or m["code"] in data["codes"], m["code"])
+
+    def test_a_slicer_page_code_and_a_known_cause(self):
+        got = error_codes.describe("0003-0529-0000-0014")
+        self.assertTrue(got["known"])
+        self.assertIn("nan", got["details"])
+        self.assertIn("snapmaker_orca", got["source"]["url"])
+        cause = error_codes.describe("0003-0529-0000-0001")
+        self.assertIn("2.1.2", cause["known_cause"])
+        self.assertIn("known_issues", cause["cause_source"]["url"])
+        self.assertEqual(error_codes.search("0003-0529-0000-0014")["total"], 1)
+
+    def test_firmware_messages_without_a_code(self):
+        self.assertEqual(error_codes.message_help("MCU 'mcu' shutdown: Timer too close")["id"], "timer-too-close")
+        self.assertEqual(error_codes.message_help("Move out of range: 300.000 1.000 0.200 [0.000]")["id"],
+                         "move-out-of-range")
+        self.assertEqual(error_codes.message_help("Heater extruder2 not heating at expected rate")["level"], 3)
+        self.assertEqual(error_codes.message_help("Must home axis first: 10.000 10.000 0.000 [0.000]")["id"],
+                         "must-home")
+        self.assertIsNone(error_codes.message_help("Printing layer 3"))
+        self.assertIsNone(error_codes.message_help(None))
 
 
 PAGE = """<html><head><title>U1 test guide 0002-0523-0000-0000 | Snapmaker Wiki</title></head><body>

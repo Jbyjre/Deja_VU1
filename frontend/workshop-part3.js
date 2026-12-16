@@ -100,9 +100,13 @@ function renderGate(gate) {
     if (gate.error) { $('confirm-body').innerHTML = `<p class="log-empty">${esc(gate.error)}</p>`; go.disabled = true; return; }
     const tint = { blocked: stateColour('bad', '#ff3b30'), confirm: stateColour('warn', '#ffcc00'), clear: stateColour('ok', '#34c759') }[gate.verdict];
     panel.style.setProperty('--glass-tint', tint);
-    const banner = { blocked: 'This print can\'t start', confirm: 'Read these before starting', clear: 'Everything checks out' }[gate.verdict];
-    go.disabled = gate.verdict === 'blocked';
-    go.textContent = gate.verdict === 'confirm' ? 'I\'ve read these, start print' : 'Start print';
+    // Only the printer's own refusals (busy, in an error) stop a start. Anything else is advice: one tap prints anyway.
+    const anyway = gate.verdict === 'blocked' && !!gate.can_override;
+    const banner = anyway ? 'Deja Vu1 found problems. You can still print.'
+      : { blocked: 'This print can\'t start', confirm: 'Read these before starting', clear: 'Everything checks out' }[gate.verdict];
+    go.disabled = gate.verdict === 'blocked' && !anyway;
+    go.dataset.override = anyway ? '1' : '';
+    go.textContent = anyway ? 'Print anyway' : gate.verdict === 'confirm' ? 'I\'ve read these, start print' : 'Start print';
     $('confirm-health').innerHTML = `<span class="gm-num">${gate.health.score}</span><span class="gm-lbl">health</span>`;
     $('confirm-health').style.setProperty('--gm', { good: 'var(--ok)', fair: 'var(--warn)', poor: 'var(--bad)', blocked: 'var(--bad)' }[gate.health.band]);
     $('confirm-health').title = gate.health.band === 'blocked' ? 'Health is held below fair while this print can\'t start' : '';
@@ -136,11 +140,18 @@ function renderGate(gate) {
       ${gate.spools ? `<h3 class="fd-h">Spool weight</h3>${gate.spools.map(s => `<p class="gate-spool ${s.status}">${esc(s.toolhead)}: ${s.status === 'no_spool' ? 'no matching spool in your inventory' : s.status === 'unknown_weight' ? `${esc(s.spool)}: weight unknown, so there's no check that ${Math.round(s.grams_needed)} g is left` : `${esc(s.spool)}: ${s.weight_source === 'weighed' ? '' : '≈ '}${s.grams_remaining} g now, about ${s.grams_after} g after this print`}</p>`).join('')}` : ''}`;
     if (window.HeadSwap) HeadSwap.into($('confirm-body'), gate);      // which head prints which colour (head-swap.js)
     if (window.ColourRuns) ColourRuns.into($('confirm-body'), gate);   // the colours by height and any pause the file asks for (colour-runs.js)
-    // A print that ended here may still be on the bed: the start waits for the tick.
+    if (window.DayPlan) DayPlan.into($('confirm-body'), gate);         // when its stops and its end fall in your day (day-plan.js)
+    // A print that ended here may still be on the bed: the tick is a reminder, never a lock. Without it the button
+    // says what it does, and starting sends the person's own decision (override) instead of the tick.
     const tick = $('confirm-bed-clear');
     if (tick) {
-      go.disabled = true;
-      tick.addEventListener('change', () => { go.disabled = gate.verdict === 'blocked' || !tick.checked; });
+      const label = () => {
+        if (gate.verdict === 'blocked' && !anyway) return;
+        go.textContent = tick.checked ? (anyway ? 'Print anyway' : 'Start print') : 'Print anyway';
+        go.dataset.override = anyway || !tick.checked ? '1' : '';
+      };
+      label();
+      tick.addEventListener('change', label);
     }
   }
 

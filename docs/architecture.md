@@ -335,13 +335,51 @@ name (`?file=`); the online demo's recording holds each sample's layers that way
 `printer_control.start_print()` re-runs it at the moment of starting and
 raises `PrintBlocked` when the verdict is "blocked", or "confirm" without
 an explicit confirmation. `print_queue.py` runs every queued start through
-the same gate. `sanity_check.py` now separates blocking reasons (dock
+the same gate. Since 16 December 2026 an item can carry `start_at` (a time
+planned by `day_plan.py`, "Fit it to your day"): `start_next` skips it until
+then, and the `planned-starts` thread runs `print_queue.start_due()` every 30
+seconds, which starts it through the gate with the Print anyway choice the
+person made, only while the queue module is on, only on a free printer, and
+holds it when a print ended there after it was planned or when it is found more
+than `LATE_S` (30 minutes) after its time. `day_plan.plan()`
+reads the length and the pauses from the file (the library's estimate, scaled
+pause times from `print_preview`), your hours (`day_plan.json`, else the
+hours outside notification quiet hours, else 8 to 23) and the printer's time
+left, and tries starts every 15 minutes for 36 hours (`GET /api/day-plan`,
+`POST /api/day-plan/hours`). `sanity_check.py` now separates blocking reasons (dock
 error, colour mismatch) from warnings (overdue maintenance, a close colour
 call), keeping its original `safe_to_print` / `reasons` fields. Since October
 2026 it also checks nozzles (`layer_planner.check_nozzles`): the file's
 `nozzle_diameter` per tool against what each toolhead reports, blocking a
 mismatch and naming mixed layer heights; a printer that doesn't report its
 nozzles is never guessed at.
+
+Since December 2026 the verdict advises and the person decides. `print_gate.summary()` also returns `hard` (the
+printer's own refusals: a print already running or paused, the printer in error) and `can_override`.
+`start_print(..., confirmed=True, override=True)` passes every other blocking reason and the bed tick; `hard` always
+stops it. Confirm Print shows **Print anyway** for a blocked verdict. The queue's automatic starts never override; a
+person's Start next can. `attention.py` reads the pauses `print_preview.py` finds (each with its byte and time),
+works out the minutes to the next one from `print_eta`'s byte-to-time track (`GET /api/print/next-stop`) and sends
+one notification per stop ten minutes ahead, for real printers only.
+
+### On the printer's own screen (`onprinter/`, `backend/on_printer.py`)
+`onprinter/dvscreen/` is a separate standard-library program for the U1's 480 x 320 touchscreen: `canvas.py` (an
+RGB buffer, blending, baked Inter bitmap fonts, PNG output), `device.py` (`/dev/fb0` by mmap, touch from
+`/dev/input/event*`, the backlight), `moon.py` (Moonraker on 127.0.0.1:7125, `normalise()` into one plain state, the
+pause scan), `errors.py` (codes from `backend/reference/` in plain words), `ui.py` and `ui_more.py` (pages, overlays, Settings, mixing, the clock face; the eleven looks in four levels of
+`looks.py`, drawn icons in `icons.py`, walls in `walls.py`, tunes in `sound.py`, slicer files and plates in
+`filemeta.py`, the firmware in `firmware.py`, the colour checker in `colourcheck.py`; a new frame only when `view_key()` changes), `qr.py`, `settings.py` and `sim.py` (every page in every
+look to PNG, for the tests and docs). `onprinter/scripts/` swaps it in with bind mounts (`start.sh`, `stop.sh`),
+stands in for `/usr/bin/gui` (`gui-launcher.sh`: Snapmaker's screen on exit code 3, after three crashes in ten
+minutes, or when `/tmp/dejavu1-use-stock` exists) and installs (`install.sh try|keep|remove`).
+`onprinter/install-from-computer.py` copies the files over `ssh`. With `DEJAVU_ON_PRINTER=1` the server adds the
+printer itself once and answers `GET /api/on-printer` and `POST /api/on-printer/screen`. On a computer,
+`on_printer.open_installer()` (`POST /api/on-printer/install`, this computer only) opens a terminal window that runs
+the installer with the address checked first; ssh asks for the password there. `backend/screen_looks.py` is the look
+maker: it imports `dvscreen` from `onprinter/`, checks a look with `looks.clean()`, draws previews with
+`sim.preview_png()`, keeps up to 12 looks in `screen-looks/` in the data folder (on the printer, straight in the
+screen's looks folder) and sends one with `moonraker_files.put_screen_look()` into `config/dejavu1/looks`.
+Guide: `docs/on-printer.md`.
 
 ### Mixed-nozzle planner (`backend/layer_planner.py`)
 A calculator behind `POST /api/tools/layer-plan`: each toolhead's nozzle and

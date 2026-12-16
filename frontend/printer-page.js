@@ -320,7 +320,65 @@ window.PrinterPage = (() => {
     paint(body, `<div class="ov-state" data-state="${esc(s.link_lost ? 'lost' : s.state)}">
         <span class="ov-dot" aria-hidden="true"></span><span class="ov-word">${esc(s.link_lost ? 'No live link' : WORD[s.state] || s.state)}</span>
         ${head ? `<span class="ov-head"><i style="background:${esc(head.filament_color_hex || '#ccc')}"></i>${esc(s.active_toolhead)}</span>` : ''}
-      </div>${lines}${s.problem && window.ErrorHelp ? ErrorHelp.strip(s.problem, s.printer_id) : ''}${resumeCard(s)}${nowFigures(s, head)}`);
+      </div>${lines}${s.problem && window.ErrorHelp ? ErrorHelp.strip(s.problem, s.printer_id) : ''}${resumeCard(s)}${nextStopLine(s)}${screenCard()}${nowFigures(s, head)}`);
+  }
+  /* When the running print next stops for you (a filament change or a pause in its file) and roughly when, from
+     GET /api/print/next-stop (backend/attention.py). Asked at most every 30 seconds, and again when the file changes. */
+  let stopAsk = { at: 0, file: '', words: '' };
+  function nextStopLine(s) {
+    if (s.link_lost || (s.state !== 'printing' && s.state !== 'paused')) {
+      stopAsk = { at: 0, file: '', words: '' };
+      return '';
+    }
+    if (s.current_file !== stopAsk.file || Date.now() - stopAsk.at > 30000) {
+      stopAsk.at = Date.now();
+      stopAsk.file = s.current_file;
+      fetch(api('/api/print/next-stop'))
+        .then(r => (r.ok ? r.json() : null))
+        .then(d => {
+          const words = (d && d.stop && d.stop.words) || '';
+          if (words !== stopAsk.words) {
+            stopAsk.words = words;
+            if (state) drawSafely('Right now', () => renderNow(state));
+          }
+        })
+        .catch(() => {});
+    }
+    return stopAsk.words ? `<p class="ov-stop">${esc(stopAsk.words)}</p>` : '';
+  }
+  /* Deja Vu1 running on the U1 itself (onprinter/): which screen the touchscreen shows, switched from the phone too. */
+  let onPrinter = null;
+  function screenCard() {
+    if (!onPrinter || !onPrinter.on_printer || !onPrinter.screen_installed) return '';
+    const mine = onPrinter.screen === 'deja_vu1';
+    const why = mine
+      ? 'It shows Deja Vu1. Snapmaker’s own screen comes back from here, from Settings on the printer, or at the next restart.'
+      : 'It shows Snapmaker’s own screen until you switch back or the printer restarts.';
+    const label = mine ? 'Show Snapmaker’s screen' : 'Show Deja Vu1’s screen';
+    return `<div class="eh-strip rs-card op-card" role="status"><span class="eh-strip-text"><b>The printer’s touchscreen</b>
+      <span class="rs-why">${esc(why)}</span></span>
+      <button class="btn small" type="button" data-screen-switch="${mine ? 'snapmaker' : 'deja_vu1'}">${esc(label)}</button></div>`;
+  }
+  async function readOnPrinter() {
+    try {
+      const r = await fetch('/api/on-printer');
+      onPrinter = r.ok ? await r.json() : null;
+    } catch (_) {
+      onPrinter = null;
+    }
+    if (state && onPrinter && onPrinter.on_printer) drawSafely('Right now', () => renderNow(state));
+  }
+  async function switchScreen(button) {
+    button.disabled = true;
+    const r = await postJSON('/api/on-printer/screen', { screen: button.dataset.screenSwitch });
+    if (r.ok) {
+      onPrinter = r.body;
+      toast(r.body.screen === 'deja_vu1' ? 'The printer is switching to Deja Vu1’s screen' : 'The printer is switching to Snapmaker’s screen');
+    } else {
+      toast((r.body && r.body.error) || 'The printer didn’t switch screens', 'bad');
+    }
+    button.disabled = false;
+    if (state) drawSafely('Right now', () => renderNow(state));
   }
   /* After a Halt or a power cut the U1 keeps the print it was on and can restart it by itself, onto whatever is on the bed now
      (seen on firmware 2.1.2). Confirm Print refuses another start until this is decided: discard it here, or restore it on the printer. */
@@ -746,6 +804,8 @@ window.PrinterPage = (() => {
     document.addEventListener('click', e => {
       const discard = e.target.closest('[data-resume-discard]');
       if (discard) { discardSaved(discard); return; }
+      const screen = e.target.closest('[data-screen-switch]');
+      if (screen) { switchScreen(screen); return; }
       const open = e.target.closest('[data-open-printer]');
       if (open) {
         if (window.Workshop && Workshop.selectPrinter && open.dataset.openPrinter !== currentPrinter) Workshop.selectPrinter(open.dataset.openPrinter);
@@ -781,6 +841,7 @@ window.PrinterPage = (() => {
     renderTemps(null);
     renderPrinters();
     renderPage(null);
+    readOnPrinter();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   /* A player somebody else made (the AI page's print watch). The caller keeps the node and puts it back after it redraws. */

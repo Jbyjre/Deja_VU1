@@ -1,0 +1,192 @@
+# Deja Vu1 on the printer's own screen
+
+Deja Vu1 can run on the Snapmaker U1 itself: on its 480 x 320 touchscreen, and as the phone page the printer serves to
+any phone or computer on your network. Nothing has to run on a computer afterwards. Restart the printer and Snapmaker's
+own screen is back, unless you chose to keep Deja Vu1.
+
+**Status:** built and tested against stand-ins (a simulated screen, a stand-in screen program and a stand-in printer
+state). It has not yet run on a real U1. The parts only a real printer can confirm are listed under
+[Not yet checked on a real U1](#not-yet-checked-on-a-real-u1).
+
+## What it gives you
+
+- **Eleven looks in four levels**, picked on the printer in Settings, Look. *Enhanced* keeps a plain dark printer
+  screen and makes it smoother, with drawn icons on every button. *Preset* holds Glass (the app's look), Big buttons
+  (for gloves and across the room), Workshop (dark, every head in one list) and Daylight (high contrast). *New* holds
+  looks that go further: Aurora, Halo (one big progress ring), Blueprint, Night, Paper and Contrast. *Yours* holds the
+  looks you make, mix or have your AI write. Each look can change layout, the wall behind the panels, the icons, the
+  motion and the sounds, not only colours.
+- **Mix looks on the printer.** Settings, Look, Mix looks: take the layout from one look, the colours from a second,
+  the wall from a third and the icons, motion and sound from a fourth. A small picture drawn by the screen shows the mix
+  before you save it, and the mix keeps the colours of its text and wall together so it stays readable.
+- **Looks of your own.** In the app, Settings, The printer's screen: start from any look, change its 13 colours, the
+  layout, the wall, the icons, the text size, the motion and the sound style, and watch a picture of the touchscreen
+  change as you go. The picture is drawn by the screen's own code, so it matches the printer. Keep up to 12 looks,
+  download one as a small file to share, open a file someone shared, and send a look to the printer. It appears on the
+  touchscreen under Settings, Look without a restart. Contrast notes say when text may be hard to read; they never stop
+  a save or a send.
+- **Have your own AI make one.** The same card offers a guide written for an AI
+  ([screen-look-ai-guide.md](../frontend/screen-look-ai-guide.md)): the screen's size, every key a look file takes,
+  the readability rules and a prompt to copy. Hand it to ChatGPT, Claude or any other assistant, describe the look you
+  want, and open the file it writes. A look can carry its own short tunes for the sounds.
+- **Drawn icons and small animations.** The buttons and tabs carry icons the screen draws itself. While printing, the
+  nozzle lays layers and heating icons shimmer. A turning U1 shows while the screen starts and while it looks for the
+  printer. Settings, Sound and motion sets motion to On, Light or Off, and replays the start.
+- **Sound with a USB speaker.** Nobody has confirmed a speaker on the U1's own board that a program can use, so plug in
+  a USB speaker. The screen plays a short
+  tune when a print starts, finishes, needs you or stops with a problem, and a heads-up when a print is nearly done.
+  Pick the look's own sound, Bright or Retro, a volume, and whether the night stays quiet (a problem still sounds).
+  Taps can click too. With no speaker everything else works the same.
+- **A clock face while printing.** When nobody has touched the screen for a while during a print, it dims to a large
+  progress ring with the time left, the layer and the heads. Settings, Screen can make it go dark instead.
+- **Error codes in plain words.** When the printer raises a code such as `0002-0523-0000-0026`, the screen opens a card
+  with what happened, which head, what to do in steps, and a QR code that opens Snapmaker's guide on your phone. The
+  codes and steps come from the same table the app uses ([Error codes](error-codes.md)). Help lists the last 20 codes
+  with the day and time each was seen, kept after a restart, so a problem from the night is still there in the morning.
+  A problem that keeps coming back shows once, with how many times it was seen.
+  Messages that come with no code ("Timer too close", "Move out of range" and nine more) get the same kind of card,
+  with the page each one's steps come from. After a shutdown, the card has a Restart firmware button, the usual way
+  back; if the printer refuses, the screen says so in its words.
+- **When the print stops for you.** Before a filament change or a pause the file asks for, the home page says roughly how
+  long until it, and a pause shows what to do in a card you can hide.
+- **Print from the screen.** Files lists what is on the printer, newest first, with time, grams and colours read
+  from files made by Snapmaker Orca, OrcaSlicer, Bambu Studio, PrusaSlicer, SuperSlicer or Cura, and the slicer's
+  picture when it saved one. A `.gcode.3mf` plate project asks which plate to print and unpacks only that one. A file
+  sliced for another printer gets a note, never a block. A note
+  about the file, such as a colour that differs from the loaded spool, is shown and never stops the print. A file's
+  sheet says when it would finish if you start it now, and says so plainly when that is between 11 PM and 7 AM.
+- **Find which part is at fault.** After a fault that follows a part (a feeder, a cutter), the card offers a swap
+  test: swap the part between two heads, print again, and next time the screen says whether the fault moved with the
+  part or stayed with the head. **It's fixed** remembers which step worked, and the next card for that code shows it
+  first.
+- **Firmware and colour checker.** Settings, This printer says whether the printer runs Snapmaker's firmware or the
+  Extended Firmware, which Klipper it has, whether another screen program is running and whether Moonraker asks for a
+  key. With the [colour checker](colour-checker.md) pointed at the printer's phone page, the home page says when the
+  colour it measured on a head differs from the colour the printer reports, with no computer switched on.
+- **Controls** for the light, pause, resume, cancel (with a confirm step), speed, homing and heating.
+- **Your phone without a computer.** With the phone page switched on, the printer runs Deja Vu1's dashboard itself.
+  The screen shows a QR code to open it. The phone page can switch the touchscreen between Deja Vu1 and Snapmaker.
+- **Snapmaker's screen whenever you want it**, from Settings on the printer: for calibration, the first-time wizard,
+  a firmware update or anything else only Snapmaker's screen does. A restart brings Deja Vu1 back, or not, as you chose.
+  Holding any corner for 8 seconds does the same, even when the screen has stopped responding.
+
+## What it needs
+
+- A Snapmaker U1 on Snapmaker's own firmware with **Root Access** switched on: on the printer, Settings › Maintenance ›
+  Root Access. Snapmaker added it in firmware V1.2.0; read the terms that screen shows before you accept them. No
+  custom firmware and no extra packages are needed.
+- A computer once, to copy the files: Windows 10 or later, macOS or Linux, with Python 3 and `ssh` (Windows has an
+  OpenSSH Client under Settings › System › Optional features). Without a computer, an ssh app on a phone does the same
+  ("With only a phone" below).
+- About 20 MB on the printer, in `/userdata/dejavu1` (an 8 MB download from a computer; the check asks for 50 MB free).
+
+## Install
+
+**With one press:** in the app, Settings › Look › The printer's screen › Put Deja Vu1's screen on a U1. Type the
+printer's address (the first printer you added is filled in) and press **Check first**, **Try once**, **Keep it**,
+**Snapmaker's screen for good** or **Remove**. A window
+opens on this computer and runs the installer below; `ssh` asks for the root password in that window, so the password
+never passes through Deja Vu1. The buttons work only on the computer Deja Vu1 runs on. Where no window can be opened
+(no `ssh`, or a Linux computer without a terminal program), the card shows the command to copy instead.
+
+**By hand**, from the Deja Vu1 folder on your computer, with the printer's address:
+
+```
+python3 onprinter/install-from-computer.py 192.168.1.60
+```
+
+`ssh` asks for the printer's root password once (the Root Access screen shows it). This is the **try** step: Deja Vu1's
+screen until the next restart. Before switching, the printer checks it has root, Python 3.7 or later, the screen device,
+Snapmaker's screen program and 50 MB free; after switching, it waits up to 40 seconds for the new screen to draw. If it
+doesn't, Snapmaker's screen comes back at once and the window shows the reason and the last lines of the screen's log.
+To run those checks alone, changing nothing and copying nothing:
+
+```
+python3 onprinter/install-from-computer.py 192.168.1.60 check
+```
+
+When you like the screen:
+
+```
+python3 onprinter/install-from-computer.py 192.168.1.60 keep
+```
+
+and it starts after every restart, about 20 seconds after the printer's own start-up. A firmware update removes the
+start-up file again; run `keep` once more afterwards. For Snapmaker's screen now and after every restart, with Deja
+Vu1's files kept for next time, use `off`. To take everything off the printer:
+
+```
+python3 onprinter/install-from-computer.py 192.168.1.60 remove
+```
+
+Add `nophone` to any of them to leave the phone page out.
+
+**With only a phone.** Install any ssh app on the phone, connect to `root@` and the printer's address with the
+password from the Root Access screen, and paste this one line (it is long; paste it whole):
+
+```
+python3 -c "import urllib.request as r,zipfile;r.urlretrieve('https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip','/userdata/dv.zip');zipfile.ZipFile('/userdata/dv.zip').extract('onprinter/install-on-printer.py','/tmp/dv')" && python3 /tmp/dv/onprinter/install-on-printer.py --from /userdata/dv.zip try
+```
+
+The printer downloads the latest release once (about 90 MB, removed again afterwards), keeps only what it needs and
+runs the same `try` step. Change the last word to `check`, `keep`, `off` or `remove` for the other steps. It needs the
+printer on the internet, about 110 MB free in `/userdata` while it runs, and works from the first release that
+includes the printer screen. If the download stops halfway, run `rm /userdata/dv.zip` and paste the line again.
+
+## How it keeps the printer safe
+
+- **Nothing on the printer's system is replaced.** The screen program is swapped with two bind mounts, which live in
+  memory until the next restart. Snapmaker's own supervisor starts Deja Vu1's screen exactly as it starts its own.
+- **Snapmaker's screen is the fallback.** If Python is missing, if Deja Vu1's screen stops three times within ten
+  minutes, or if you ask for it, the printer runs Snapmaker's screen until the next restart.
+- **A screen that freezes is stopped.** Deja Vu1's screen writes the time into `/tmp/dejavu1-heartbeat` every 5
+  seconds. If that goes quiet for 90 seconds, the launcher stops the screen and counts it as a crash, so a frozen screen
+  turns into Snapmaker's screen after three tries at most.
+- **Holding any corner for 8 seconds gives Snapmaker's screen back.** Any corner, so it still works when touch is set up
+  the wrong way round and no button can be reached. After 3 seconds the screen says to keep holding.
+- **Printing comes first.** The screen draws only when something it shows changes (or every 20 seconds), at a lower
+  priority than Klipper. The phone page runs at an even lower priority. Neither touches the print's own processes.
+- **No extra checks.** The screen sends the same commands Snapmaker's screen sends through Moonraker. The printer's own
+  rules still apply; Deja Vu1 adds none of its own that can stop a print.
+
+## If something looks wrong
+
+- **Touch lands in the wrong place.** The screen's settings file is
+  `/home/lava/printer_data/config/dejavu1/screen.json` (Mainsail and Fluidd show this folder as `config`). Set
+  `"swap_xy"`, `"invert_x"` or `"invert_y"` to `true`, then restart the printer or run the installer's `try` step again.
+- **The screen stays black or shows Snapmaker's screen.** Deja Vu1 handed over on purpose: the reason is in
+  `/tmp/dejavu1-use-stock` and the log in `/tmp/dejavu1-screen.log` on the printer. A restart tries again.
+- **The install window says the screen didn't start.** Snapmaker's screen is already back. The window shows the
+  reason and the log lines; `check` shows which part of the printer is missing.
+- **The screen stops responding.** Hold any corner for 8 seconds, or wait: after 90 seconds without a heartbeat it is
+  stopped by itself. Restarting the printer always works too.
+- **You want Snapmaker's screen back for good.** Press **Snapmaker's screen for good** or run the installer with
+  `off` (files kept) or `remove` (files deleted). By hand, delete `/etc/init.d/S99dejavu1` and restart.
+
+## Not yet checked on a real U1
+
+[Trying it on a real U1 in 30 minutes](u1-test-guide.md) walks through each of these in an order where every
+step can be undone.
+
+- Sending a look through Moonraker's file upload into `config/dejavu1/looks` (checked against a stand-in Moonraker).
+  If the printer's settings folder is read-only to Moonraker, the app says so in words; copy the file there by hand.
+- The one-press install window on Windows and macOS (it was tested on Linux and with the window launch faked).
+
+- That `/dev/fb0` draws once Snapmaker's screen program has stopped, and that touch is the right way round.
+- That the supervisor starts the swapped program again by itself, and that Root Access is still on firmware 2.1.2.
+- That the start-up file runs after a restart with Root Access kept on.
+- The phone-only install line: that the printer reaches GitHub and trusts its certificate (if it doesn't, Python
+  stops with a certificate error and nothing is changed; use a computer instead).
+- The heartbeat watchdog, the corner hold and the install's checks on the printer itself (each is tested on a computer
+  with the printer's scripts and a stand-in screen).
+- Sound through a USB speaker on the printer (the tunes are written as WAV files and played with `aplay`, checked
+  with a stand-in player).
+- That the animations keep the screen smooth on the printer's processor (Light or Off motion is there if they don't).
+- How much processor time and memory the screen and the phone page use on the printer (about 46 MB for the phone page
+  on a computer).
+
+## Closest existing projects
+
+Two open projects already replace the U1's screen program. Deja Vu1's screen is written from scratch in plain Python
+with no copied code, and differs in what it is for: it is the same app as the dashboard, it explains error codes in
+plain words on the printer, and it runs the phone dashboard from the printer with no computer.

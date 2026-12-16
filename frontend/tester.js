@@ -852,8 +852,14 @@
       return;
     }
     const running = wanted();
+    const known = ready && typeof modGate !== 'undefined' && modGate.at > 0;
+    const locked = known && modGate.locked.has('tester');
     if (live) live.hidden = !running;
-    if (offNote) offNote.hidden = running || !ready || (typeof modGate !== 'undefined' && modGate.at === 0);
+    if (offNote) offNote.hidden = running || !locked;
+    const offHint = $t('tester-off-hint');
+    if (offHint) offHint.hidden = running || !known || locked;
+    const toggle = $t('tester-setting');
+    if (toggle && locked) toggle.disabled = true;
     if (!running || !card.offsetParent) return;
     if (!force && Date.now() - statusAt < 4000) return;
     statusAt = Date.now();
@@ -913,7 +919,7 @@
     button.disabled = true;
     status('Building the report…');
     const done = await downloadReport();
-    status(done.ok ? 'Saved ' + done.name + ' (' + done.size + '). Attach it to your forum message.' : done.error);
+    status(done.ok ? 'Saved ' + done.name + ' (' + done.size + ') to your downloads. It goes nowhere unless you attach it to a GitHub bug report yourself.' : done.error);
     button.disabled = false;
   }
 

@@ -15,7 +15,7 @@
 .tester-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
 .tester-delete { margin-left: auto; }
 .tester-status { margin: 4px 0; }
-.tester-card.is-demo .tester-delete, .tester-card.is-demo #tester-save, .tester-card.is-demo #tester-answer, .tester-card.is-demo .tester-always { display: none; }
+.tester-card.is-demo .tester-delete, .tester-card.is-demo #tester-save, .tester-card.is-demo #tester-answer { display: none; }
 @media (max-width: 560px) {
   .tester-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tester-delete { margin-left: 0; }
@@ -124,3 +124,11 @@ html.guide-open .tester-dock { display: none; }
 .tester-frame-host { min-height: 0; height: 100%; }
 .tester-dialog iframe { display: block; width: 100%; height: 100%; min-height: 0; border: 1px solid var(--line, rgba(0, 0, 0, .15)); border-radius: 12px; background: #fff; }
 @media (max-width: 600px) { .glass-dialog.setup-dialog.tester-dialog:not(.is-morph-target) { padding: 12px; } }
+
+/* The promise above the numbers: a report leaves this computer only when the person attaches it themselves. */
+.tester-promise { margin: 4px 0 14px; padding: 14px 16px; }
+.tester-promise h3 { margin: 0 0 6px; font-size: 15px; }
+.tester-promise p { margin: 0 0 8px; font-size: 13.5px; line-height: 1.5; color: var(--text-dim); }
+.tester-steps { margin: 0 0 8px; padding-left: 20px; display: grid; gap: 4px; font-size: 13.5px; line-height: 1.45; color: var(--text); }
+.tester-steps a { color: var(--accent); }
+.tester-off-hint[hidden] { display: none; }

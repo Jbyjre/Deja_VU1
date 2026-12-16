@@ -43,7 +43,28 @@ such) and 140 have a video. 64 have neither, and the window says so and shows th
 
 The wiki also lists guides that name codes missing from its own table (`0003-0528-0000-0027` is one). The app
 finds those guides too. A code that neither the table nor a guide lists is reported as not listed, with what its
-four groups still say. Deja Vu1 never writes an explanation of its own.
+four groups still say. On the computer, Deja Vu1 never writes an explanation of its own for a code.
+
+### Beyond the table
+
+`backend/reference/u1_messages.json` holds what the table leaves out, each entry with the page it came from and
+the day it was checked (16 December 2026). On that day the table's page was last edited on 25 June 2026, so the
+413 codes above are still the whole table.
+
+- **One code only a slicer page lists:** `0003-0529-0000-0014` ("Unable to parse move 'G1 X-nan Y-nan'"), from
+  Snapmaker's [Snapmaker Orca page for it](https://wiki.snapmaker.com/en/snapmaker_orca/0003-0529-0000-0014),
+  quoted the way the table is.
+- **One known cause:** for `0003-0529-0000-0001`, Snapmaker's
+  [known issues page](https://wiki.snapmaker.com/en/snapmaker_u1/troubleshooting/known_issues_and_quick_fixes)
+  names multi-colour files from Snapmaker Orca before 2.1.2 set to Deutsch or Français. Both screens show it under
+  the table's words, with the page named.
+- **Eleven messages that carry no code:** "Timer too close", "Lost communication with MCU", "Heater ... not
+  heating at expected rate", "Extrude below minimum temp", "Extrude only move too long", "Move exceeds maximum
+  extrusion", "Move out of range", "Must home axis first", "MCU shutdown", "Unrecognized Gcode type" and "Unable to
+  parse move". The firmware the U1 builds on raises the first nine (the message is checked against its published
+  source), and two come from Snapmaker Orca's wiki pages. The printer's own screen explains each in Deja Vu1's
+  own plain words with the steps the named page gives, and links the closest Snapmaker guide. A code, when the
+  printer sends one, always wins over the message.
 
 Snapmaker's wiki carries its own caution, which the window repeats: the code on the screen may not be the real
 source of the fault. If a fix does not work, Snapmaker asks you to record the code and contact their support.

@@ -37,6 +37,7 @@ import app as dv_app       # noqa: E402
 import app_part1           # noqa: E402
 import backup              # noqa: E402
 import file_library        # noqa: E402
+import modules             # noqa: E402
 import pairing             # noqa: E402
 import safe_zip            # noqa: E402
 import security_headers    # noqa: E402
@@ -371,6 +372,8 @@ class PageHeaders(Served):
         self.assertEqual(security_headers.inline_hashes(os.path.join(FRONTEND, "index.html")), ())
 
     def test_files_that_are_not_pages_keep_their_own_stricter_rule(self):
+        modules.set_enabled("tester", True)                    # Tester mode is off until someone opts in
+        self.addCleanup(modules.reset_state)
         _, _, reply = self.call("/api/tester/report.html")
         policy = reply.getheader("Content-Security-Policy") or ""
         self.assertIn("default-src 'none'", policy)

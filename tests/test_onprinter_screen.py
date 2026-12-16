@@ -1,0 +1,563 @@
+"""
+Deja Vu1's own screen for the U1's touchscreen (onprinter/), the printer mode of the server (on_printer.py) and the
+next-stop heads-up (attention.py). Everything here runs without a printer: the screen draws into memory, the
+launcher runs against a stand-in screen program, and the printer state is made up.
+"""
+
+import os
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "backend"))
+sys.path.insert(0, os.path.join(ROOT, "onprinter"))
+
+import attention        # noqa: E402
+import on_printer       # noqa: E402
+import print_eta        # noqa: E402
+from dvscreen import canvas, device, errors, looks, moon, qr, settings, sim, ui, watch   # noqa: E402
+
+LAUNCHER = os.path.join(ROOT, "onprinter", "scripts", "gui-launcher.sh")
+INSTALL_SH = os.path.join(ROOT, "onprinter", "scripts", "install.sh")
+
+
+def _png_size(path):
+    with open(path, "rb") as fh:
+        head = fh.read(24)
+    assert head[:8] == b"\x89PNG\r\n\x1a\n", path
+    return struct.unpack(">II", head[16:24])
+
+
+class ErrorWordsCase(unittest.TestCase):
+    def test_known_code_has_plain_words_and_steps(self):
+        got = errors.explain("0002-0523-0000-0026")
+        self.assertTrue(got["known"])
+        self.assertEqual(got["head"], 1)
+        self.assertTrue(got["headline"])
+        self.assertTrue(got["happened"])
+
+    def test_unknown_code_still_says_something(self):
+        got = errors.explain("0001-0999-0007-0999")
+        self.assertFalse(got["known"])
+        self.assertTrue(got["effect_words"])
+        self.assertIsNone(errors.explain("no code here"))
+
+    def test_code_found_inside_a_message(self):
+        self.assertEqual(errors.find("Error 0002-0523-0000-0026: nozzle"), "0002-0523-0000-0026")
+
+    def test_a_message_without_a_code_still_gets_plain_words(self):
+        s = moon.normalise({"webhooks": {"state": "shutdown", "state_message": "MCU 'mcu' shutdown: Timer too close"}})
+        self.assertEqual([p["code"] for p in s["problems"]], ["msg:timer-too-close"])
+        got = errors.explain("msg:timer-too-close", "MCU 'mcu' shutdown: Timer too close")
+        self.assertEqual(got["level"], 3)
+        self.assertTrue(got["steps"] and got["source"] and got["guide"])
+        self.assertEqual(errors.label("msg:timer-too-close"), "")
+        self.assertEqual(errors.label("0002-0523-0000-0026"), "0002-0523-0000-0026")
+        paused = moon.normalise({"print_stats": {"state": "paused", "message": "Move out of range: 300 1 0.2 [0]"}})
+        self.assertEqual(paused["problems"][0]["code"], "msg:move-out-of-range")
+        coded = moon.normalise({"webhooks": {"state": "shutdown", "state_message": "0003-0522-0000-0016 Timer too close"}})
+        self.assertEqual([p["code"] for p in coded["problems"]], ["0003-0522-0000-0016"])   # a code wins
+        self.assertEqual(moon.normalise({"print_stats": {"state": "printing", "message": "layer 3"}})["problems"], [])
+
+    def test_a_slicer_page_code_and_a_known_cause_on_the_screen(self):
+        got = errors.explain("0003-0529-0000-0014")
+        self.assertTrue(got["known"])
+        self.assertGreaterEqual(len(got["steps"]), 3)
+        self.assertIn("snapmaker_orca", got["guide"])
+        self.assertIn("2.1.2", errors.explain("0003-0529-0000-0001")["known_cause"])
+
+
+class MoonrakerWordsCase(unittest.TestCase):
+    def test_status_becomes_the_screen_state(self):
+        status = {
+            "print_stats": {"state": "printing", "filename": "a.gcode", "print_duration": 600.0,
+                            "info": {"current_layer": 3, "total_layer": 10}},
+            "virtual_sdcard": {"progress": 0.25, "file_position": 100, "file_size": 400},
+            "webhooks": {"state": "ready"},
+            "toolhead": {"extruder": "extruder", "homed_axes": "xyz"},
+            "extruder": {"temperature": 219.0, "target": 220.0},
+            "extruder1": {"temperature": 30.0, "target": 0.0},
+            "print_task_config": {"filament_exist": [True, False], "filament_type": ["PLA", ""],
+                                  "filament_color_rgba": ["FF0000FF", "00000000"]},
+        }
+        s = moon.normalise(status)
+        self.assertEqual(s["state"], "printing")
+        self.assertEqual(len(s["heads"]), 2)
+        self.assertTrue(s["heads"][0]["active"])
+        self.assertEqual(s["heads"][0]["material"], "PLA")
+        self.assertAlmostEqual(s["left"], 1800.0)
+        self.assertEqual(moon.normalise(None), {"connected": False})
+
+    def test_firmware_shutdown_is_an_error_with_its_code(self):
+        s = moon.normalise({"webhooks": {"state": "shutdown", "state_message": "0002-0523-0000-0026 heater"}})
+        self.assertEqual(s["state"], "error")
+        self.assertEqual([p["code"] for p in s["problems"]], ["0002-0523-0000-0026"])
+
+
+class PauseScanCase(unittest.TestCase):
+    def test_next_pause_and_minutes_from_the_slicer_lines(self):
+        lines = ["M73 P0 R60", "G1 X1", "M73 P50 R30", "G1 X2", "; filament change to red", "M600",
+                 "M73 P80 R10", "G1 X3", "PAUSE"]
+        with tempfile.NamedTemporaryFile("w", suffix=".gcode", delete=False) as fh:
+            fh.write("\n".join(lines) + "\n")
+        self.addCleanup(os.remove, fh.name)
+        scan = moon.scan_pauses(fh.name)
+        self.assertEqual(len(scan["pauses"]), 2)
+        mins, note = moon.next_pause(scan, 0, now_minutes_left=60)
+        self.assertEqual(mins, 30)
+        self.assertIn("filament change", note)
+        self.assertIsNone(moon.next_pause(scan, 10 ** 6))
+
+
+class QrCase(unittest.TestCase):
+    def test_square_with_finder_corners(self):
+        m = qr.encode("http://192.168.1.50:8000/")
+        self.assertEqual(len(m), len(m[0]))
+        self.assertTrue(all(m[0][:7]))
+        self.assertIsNone(qr.encode("x" * 5000))
+
+
+class ScreenCase(unittest.TestCase):
+    def test_every_look_draws_every_page_at_the_printer_size(self):
+        out = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, out)
+        paths = sim.render_all(out)
+        self.assertEqual(len(paths), len(looks.ORDER) * len(sim.scenes()))
+        for p in paths:
+            self.assertEqual(_png_size(p), (480, 320))
+
+    def test_notes_on_a_file_never_take_the_print_button_away(self):
+        app = sim.make(sim.scenes()[1][1])              # idle; the file's colours differ from the loaded heads
+        app.act("nav", "files")
+        app.act("file", "Gridfinity bins 4 colour.gcode")
+        app.render(canvas.Canvas(480, 320))
+        prints = [h for h in app.hits if h[4] == "print"]
+        self.assertEqual(len(prints), 1)
+        app.act("print", prints[0][5])
+        self.assertEqual(app.client.sent[-1][0], "start")
+
+    def test_after_a_shutdown_the_error_card_offers_a_firmware_restart(self):
+        shutdown = next(sc[1] for sc in sim.scenes() if sc[0] == "error-message")
+        app = sim.make(shutdown)
+        app.render(canvas.Canvas(480, 320))
+        self.assertEqual(app.overlay, "error")
+        self.assertTrue([h for h in app.hits if h[4] == "fw_restart"])
+        app.act("fw_restart", None)
+        self.assertEqual(app.client.sent[-1][0], "firmware_restart")
+        paused = sim.make(next(sc[1] for sc in sim.scenes() if sc[0] == "error"))
+        paused.render(canvas.Canvas(480, 320))
+        self.assertFalse([h for h in paused.hits if h[4] == "fw_restart"])    # only after a shutdown
+
+    def test_the_file_sheet_says_when_a_print_started_now_would_end(self):
+        app = sim.make(sim.scenes()[1][1])              # idle
+        start = time.mktime((2026, 12, 16, 21, 0, 0, 0, 0, -1))
+        app.clock = lambda: start
+        late = app.finish_if_now({"estimated_time": 4 * 3600})
+        self.assertEqual(late, ("01:00", True))
+        app.act("nav", "files")
+        app.file_meta["late.gcode"] = {"estimated_time": 4 * 3600}
+        app.act("file", "late.gcode")
+        app.render(canvas.Canvas(480, 320))
+        self.assertEqual(len([h for h in app.hits if h[4] == "print"]), 1)     # a note, never a block
+        self.assertEqual(app.finish_if_now({"estimated_time": 3600}), ("22:00", False))
+        self.assertIsNone(app.finish_if_now({"estimated_time": "x"}))
+        app.update(dict(sim.DEMO))                       # printing: no start-now time
+        self.assertIsNone(app.finish_if_now({"estimated_time": 3600}))
+
+    def test_a_temperature_wobble_does_not_redraw(self):
+        app = sim.make(sim.DEMO)
+        app.render(canvas.Canvas(480, 320))
+        app.dirty = False
+        heads = [dict(h, temp=h["temp"] - 0.03) for h in sim.DEMO["heads"]]
+        app.update(dict(sim.DEMO, heads=heads))
+        self.assertFalse(app.dirty)
+        app.update(dict(sim.DEMO, progress=0.5))
+        self.assertTrue(app.dirty)
+        self.assertNotEqual(ui.view_key(sim.DEMO), ui.view_key(dict(sim.DEMO, state="paused")))
+
+    def test_past_problems_are_kept_after_a_restart_with_when_they_were_seen(self):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder)
+        path = os.path.join(folder, "screen.json")
+        now = [1797350000.0]
+        app = ui.App(sim.FakeClient(), settings.Settings(path), clock=lambda: now[0], run_async=False)
+        problem = {"code": "0002-0523-0000-0026", "message": "dirty bed"}
+        app.update(dict(sim.DEMO, problems=[problem]))
+        app.update(dict(sim.DEMO, problems=[problem]))          # still showing: one event
+        app.update(dict(sim.DEMO, problems=[]))
+        again = ui.App(sim.FakeClient(), settings.Settings(path), clock=lambda: now[0] + 60, run_async=False)
+        again.update(dict(sim.DEMO, problems=[problem]))         # this screen restarted with the problem showing
+        self.assertEqual([h["code"] for h in again.history], [problem["code"]])
+        self.assertEqual(again.history[0]["seen"], now[0])
+        again.update(dict(sim.DEMO, problems=[]))
+        again.clock = lambda: now[0] + 3600
+        again.update(dict(sim.DEMO, problems=[problem]))         # the next night: a new event
+        self.assertEqual(len(again.history), 2)
+        again.update(dict(sim.DEMO, problems=[]))
+        again.act("nav", "help")
+        again.render(canvas.Canvas(480, 320))
+        self.assertEqual(len([h for h in again.hits if h[4] == "error"]), 1)    # one row: the same problem, twice
+        rows = ui.grouped_history(again.history + [{"code": "B", "message": "", "seen": now[0] - 99}])
+        self.assertEqual([(r["code"], r["times"], r["first"]) for r in rows],
+                         [(problem["code"], 2, now[0]), ("B", 1, now[0] - 99)])
+        with open(path, "w") as fh:
+            fh.write('{"history": [{"code": 5}, "x", {"code": "A", "seen": 1}]}')
+        self.assertEqual([h["code"] for h in ui._clean_history(settings.Settings(path).get("history"))], ["A"])
+
+    def test_a_new_error_opens_its_card(self):
+        app = sim.make(sim.DEMO)
+        app.update(dict(sim.DEMO, problems=[{"code": "0002-0523-0000-0026", "message": ""}]))
+        self.assertEqual((app.overlay, app.overlay_arg), ("error", "0002-0523-0000-0026"))
+
+
+@unittest.skipIf(os.name == "nt" or not shutil.which("sh"), "the launcher is a printer shell script")
+class LauncherCase(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp)
+        pkg = os.path.join(self.tmp, "dir", "onprinter", "dvscreen")
+        os.makedirs(pkg)
+        open(os.path.join(pkg, "__init__.py"), "w").close()
+        with open(os.path.join(pkg, "__main__.py"), "w") as fh:
+            fh.write("import os, sys, time\n"
+                     "end = time.time() + float(os.environ.get('FAKE_HANG', '0'))\n"
+                     "while time.time() < end:\n"
+                     "    if os.environ.get('FAKE_BEAT'):\n"
+                     "        open(os.environ['DEJAVU_HEARTBEAT'], 'w').write('%d' % time.time())\n"
+                     "    time.sleep(0.3)\n"
+                     "sys.exit(int(os.environ.get('FAKE_CODE', '0')))\n")
+        self.ran = os.path.join(self.tmp, "stock-ran")
+        self.stock = os.path.join(self.tmp, "stock")
+        with open(self.stock, "w") as fh:
+            fh.write("#!/bin/sh\necho stock > '%s'\n" % self.ran)
+        os.chmod(self.stock, 0o755)
+        p = lambda name: os.path.join(self.tmp, name)   # noqa: E731
+        self.flag, self.crashes = p("flag"), p("crashes")
+        self.env = dict(os.environ, DEJAVU_DIR=p("dir"), DEJAVU_STOCK=self.stock, DEJAVU_FLAG=self.flag,
+                        DEJAVU_CRASHES=self.crashes, DEJAVU_SCREEN_LOG=p("log"), DEJAVU_SCREEN_CONFIG=p("cfg"),
+                        DEJAVU_HEARTBEAT=p("heart"))
+
+    def run_launcher(self, code, **extra):
+        env = dict(self.env, FAKE_CODE=str(code), **extra)
+        return subprocess.run(["sh", LAUNCHER], env=env, timeout=30).returncode
+
+    def test_a_screen_that_stops_answering_is_stopped_and_counted(self):
+        started = time.time()
+        code = self.run_launcher(0, FAKE_HANG="20", DEJAVU_STALL_S="2", DEJAVU_CHECK_S="1")
+        self.assertNotEqual(code, 0)
+        self.assertLess(time.time() - started, 12)
+        with open(self.crashes) as fh:
+            self.assertEqual(len(fh.read().split()), 1)
+        with open(os.path.join(self.tmp, "log")) as fh:
+            self.assertIn("stopped answering", fh.read())
+
+    def test_a_screen_with_a_heartbeat_is_left_alone(self):
+        code = self.run_launcher(0, FAKE_HANG="4", FAKE_BEAT="1", DEJAVU_STALL_S="2", DEJAVU_CHECK_S="1")
+        self.assertEqual(code, 0)
+        self.assertFalse(os.path.exists(self.crashes))
+
+    def test_a_clean_exit_stays_deja_vu1(self):
+        self.assertEqual(self.run_launcher(0), 0)
+        self.assertFalse(os.path.exists(self.ran))
+
+    def test_asking_for_snapmakers_screen_hands_over(self):
+        self.run_launcher(3)
+        self.assertTrue(os.path.exists(self.ran))
+        self.assertTrue(os.path.exists(self.flag))
+        os.remove(self.ran)
+        self.run_launcher(0)                              # the flag holds until the next restart
+        self.assertTrue(os.path.exists(self.ran))
+
+    def test_three_crashes_give_the_printer_its_own_screen_back(self):
+        import time
+        with open(self.crashes, "w") as fh:
+            fh.write("%d\n%d\n" % (time.time(), time.time()))
+        self.assertEqual(self.run_launcher(1), 1)       # the third crash is counted
+        self.assertFalse(os.path.exists(self.ran))
+        self.run_launcher(0)
+        self.assertTrue(os.path.exists(self.ran))
+        self.assertTrue(os.path.exists(self.flag))
+
+
+class SixteenBitPanelCase(unittest.TestCase):
+    def test_rgb565_matches_the_pixel_by_pixel_formula(self):
+        w, h, stride = 7, 3, 20                          # a padded line, as some panels have
+        buf = bytearray(os.urandom(w * h * 4))
+        want = bytearray(stride * h)
+        for y in range(h):
+            for x in range(w):
+                b, g, r = buf[(y * w + x) * 4:(y * w + x) * 4 + 3]
+                v = ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
+                want[y * stride + x * 2:y * stride + x * 2 + 2] = struct.pack("<H", v)
+        self.assertEqual(device.to_rgb565(buf, w, h, stride, h), want)
+        self.assertEqual(len(device.to_rgb565(buf, w, h, w * 2, h)), w * h * 2)
+
+
+class WatchCase(unittest.TestCase):
+    def test_the_heartbeat_writes_the_time_every_few_seconds(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        heart = watch.Heartbeat(os.path.join(tmp, "beat"), every=5)
+        self.assertTrue(heart.beat(1000.0))
+        self.assertFalse(heart.beat(1003.0))
+        self.assertTrue(heart.beat(1006.0))
+        with open(os.path.join(tmp, "beat")) as fh:
+            self.assertEqual(fh.read().strip(), "1006")
+        self.assertFalse(watch.Heartbeat(os.path.join(tmp, "no", "such", "beat")).beat(1.0))
+
+    def test_holding_any_corner_asks_for_snapmakers_screen(self):
+        for x, y in ((5, 5), (475, 5), (5, 315), (475, 315)):
+            hold = watch.CornerHold(480, 320)
+            hold.feed("down", x, y, 100.0)
+            self.assertIsNone(hold.state(101.0))
+            self.assertEqual(hold.state(104.0), "hint")
+            self.assertEqual(hold.state(108.5), "go")
+
+    def test_a_tap_a_slide_or_the_middle_does_nothing(self):
+        hold = watch.CornerHold(480, 320)
+        hold.feed("down", 240, 160, 0.0)
+        self.assertIsNone(hold.state(20.0))
+        hold.feed("down", 5, 5, 0.0)
+        hold.feed("up", 5, 5, 1.0)
+        self.assertIsNone(hold.state(20.0))
+        hold.feed("down", 5, 5, 0.0)
+        hold.feed("move", 100, 5, 2.0)
+        self.assertIsNone(hold.state(20.0))
+
+
+@unittest.skipIf(os.name == "nt" or not shutil.which("sh"), "the installer is a printer shell script")
+class InstallScriptCase(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.dir = os.path.join(self.tmp, "dejavu1")
+        scripts = os.path.join(self.dir, "onprinter", "scripts")
+        os.makedirs(scripts)
+        self.ran = os.path.join(self.tmp, "ran")
+        for name in ("stop.sh", "start.sh", "phone-page.sh"):
+            with open(os.path.join(scripts, name), "w") as fh:
+                fh.write("echo %s >> '%s'\n" % (name, self.ran))
+        self.boot = os.path.join(self.tmp, "S99dejavu1")
+        self.env = dict(os.environ, DEJAVU_DIR=self.dir, DEJAVU_BOOT_FILE=self.boot,
+                        DEJAVU_FLAG=os.path.join(self.tmp, "flag"), DEJAVU_HEARTBEAT=os.path.join(self.tmp, "heart"))
+
+    def run_install(self, *args):
+        done = subprocess.run(["sh", INSTALL_SH] + list(args), env=self.env, timeout=60, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, universal_newlines=True)
+        return done.returncode, done.stdout
+
+    def ran_scripts(self):
+        if not os.path.exists(self.ran):
+            return []
+        with open(self.ran) as fh:
+            return fh.read().split()
+
+    def test_check_reports_and_changes_nothing(self):
+        code, out = self.run_install("check")
+        self.assertIn(code, (0, 1))
+        self.assertIn("Right now:", out)
+        self.assertIn("Nothing was changed", out)
+        self.assertEqual(self.ran_scripts(), [])
+        self.assertFalse(os.path.exists(self.boot))
+        # Before the first install the folder isn't there yet; the free space is read from the nearest parent.
+        self.env["DEJAVU_DIR"] = os.path.join(self.tmp, "not", "made", "yet")
+        code, out = self.run_install("check")
+        self.assertIn("MB free", out)
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "not")))
+
+    @unittest.skipIf(os.path.exists("/usr/bin/gui") and os.path.exists("/dev/fb0"), "this looks like a real U1")
+    def test_try_on_a_machine_that_fails_a_check_changes_nothing(self):
+        code, out = self.run_install("keep")
+        self.assertEqual(code, 1)
+        self.assertIn("Nothing changed", out)
+        self.assertEqual(self.ran_scripts(), [])
+        self.assertFalse(os.path.exists(self.boot))
+
+    def test_off_gives_snapmakers_screen_back_for_good_and_keeps_the_files(self):
+        open(self.boot, "w").close()
+        code, out = self.run_install("off")
+        self.assertEqual(code, 0)
+        self.assertIn("stop.sh", self.ran_scripts())
+        self.assertFalse(os.path.exists(self.boot))
+        self.assertTrue(os.path.isdir(self.dir))
+
+    def test_remove_skips_the_checks_and_takes_the_files(self):
+        open(self.boot, "w").close()
+        code, out = self.run_install("remove")
+        self.assertEqual(code, 0)
+        self.assertNotIn("python3", out)                 # no checks: a printer that lost python3 can still go back
+        self.assertFalse(os.path.exists(self.boot))
+        self.assertFalse(os.path.exists(self.dir))
+        self.assertEqual(self.run_install("format")[0], 2)
+
+
+class PrinterModeCase(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.mounts = os.path.join(self.tmp, "mounts")
+        with open(self.mounts, "w") as fh:
+            fh.write("/dev/x /usr/bin/gui ext4 ro 0 0\n")
+        old_flag, old_env = on_printer.FLAG, os.environ.get("DEJAVU_ON_PRINTER")
+        on_printer.FLAG = os.path.join(self.tmp, "flag")
+
+        def restore():
+            on_printer.FLAG = old_flag
+            if old_env is None:
+                os.environ.pop("DEJAVU_ON_PRINTER", None)
+            else:
+                os.environ["DEJAVU_ON_PRINTER"] = old_env
+        self.addCleanup(restore)
+
+    def test_off_the_printer_it_says_so_and_changes_nothing(self):
+        os.environ.pop("DEJAVU_ON_PRINTER", None)
+        self.assertEqual(on_printer.status(self.mounts), {"on_printer": False})
+        with self.assertRaises(ValueError):
+            on_printer.switch_screen("snapmaker", mounts_path=self.mounts)
+
+    def test_switching_between_the_two_screens(self):
+        os.environ["DEJAVU_ON_PRINTER"] = "1"
+        calls = []
+        self.assertEqual(on_printer.status(self.mounts)["screen"], "deja_vu1")
+        self.assertEqual(on_printer.switch_screen("snapmaker", mounts_path=self.mounts)["screen"], "snapmaker")
+        got = on_printer.switch_screen("deja_vu1", run=lambda *a, **k: calls.append(a[0]), mounts_path=self.mounts)
+        self.assertEqual(got["screen"], "deja_vu1")
+        self.assertEqual(calls, [["killall", "gui"]])
+        with self.assertRaises(ValueError):
+            on_printer.switch_screen("other", mounts_path=self.mounts)
+
+
+class NextStopCase(unittest.TestCase):
+    def setUp(self):
+        attention._sent.clear()
+        # A 1000-byte file that takes 100 s per 100 bytes: the stop at byte 800 is 60 % of the time after byte 200.
+        flat = []
+        for _ in range(10):
+            flat += [100, 100000, 0, 0, 0]
+        print_eta.remember("p1", "a.gcode", {"timeline": {"track": flat, "bytes": 1000, "seconds": 1000}})
+        self.addCleanup(print_eta.forget, "p1")
+        self.state = {"state": "printing", "current_file": "a.gcode",
+                      "sync": {"file_position": 200, "file_size": 1000}, "eta": {"remaining_hours": 0.2}}
+        self.colour = {"pauses": [{"command": "M600", "after_layer": 40, "byte": 800, "swap": None}]}
+
+    def test_minutes_to_the_next_stop(self):
+        stop = attention.next_stop(self.state, "p1", self.colour)
+        self.assertEqual(stop["minutes"], 9)               # 12 minutes left x (0.8 - 0.2) / (1 - 0.2)
+        self.assertIn("after layer 40", stop["words"])
+        self.assertIsNone(attention.next_stop(dict(self.state, state="standby"), "p1", self.colour))
+
+    def test_one_heads_up_per_stop_and_none_for_demo_printers(self):
+        sent = []
+        args = (lambda pid: self.state, lambda pid: self.colour)
+        attention.check_once(["p1"], *args, is_real=lambda pid: True, send=sent.append)
+        attention.check_once(["p1"], *args, is_real=lambda pid: True, send=sent.append)
+        self.assertEqual(len(sent), 1)
+        attention._sent.clear()
+        attention.check_once(["p1"], *args, is_real=lambda pid: False, send=sent.append)
+        self.assertEqual(len(sent), 1)
+
+
+class PhoneOnlyInstallerCase(unittest.TestCase):
+    def setUp(self):
+        import importlib.util
+        import zipfile
+        spec = importlib.util.spec_from_file_location(
+            "install_on_printer", os.path.join(ROOT, "onprinter", "install-on-printer.py"))
+        self.mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.mod)
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.target = os.path.join(self.tmp, "dejavu1")
+        self.mod.TARGET = self.target
+        self.zip = os.path.join(self.tmp, "dv.zip")
+        with zipfile.ZipFile(self.zip, "w") as z:
+            with open(INSTALL_SH) as fh:
+                z.writestr("onprinter/scripts/install.sh", fh.read())
+            z.writestr("onprinter/dvscreen/__init__.py", "")
+            z.writestr("backend/app.py", "")
+            z.writestr("frontend/index.html", "")
+            z.writestr("frontend/media/film.mp4", "x" * 100)
+            z.writestr("frontend/demo/data.json", "{}")
+            z.writestr("backend/data/settings.json", "{}")
+            z.writestr("../outside.txt", "no")
+            z.writestr("README.md", "")
+
+    def test_only_what_the_printer_needs_is_unpacked_and_the_phone_choice_is_kept(self):
+        os.makedirs(self.target)
+        open(os.path.join(self.target, "phone-page.on"), "w").close()
+        open(os.path.join(self.target, "stale.txt"), "w").close()
+        self.assertEqual(self.mod.unpack(self.zip, self.target), 4)
+        self.assertTrue(os.path.isfile(os.path.join(self.target, "onprinter", "scripts", "install.sh")))
+        self.assertTrue(os.access(os.path.join(self.target, "onprinter", "scripts", "install.sh"), os.X_OK))
+        self.assertTrue(os.path.exists(os.path.join(self.target, "phone-page.on")))
+        for gone in ("stale.txt", os.path.join("frontend", "media"), os.path.join("frontend", "demo"),
+                     os.path.join("backend", "data"), "README.md"):
+            self.assertFalse(os.path.exists(os.path.join(self.target, gone)), gone)
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "outside.txt")))
+        self.assertFalse(self.mod.wanted("onprinter/../../etc/passwd"))
+
+    def test_a_download_that_is_not_a_release_changes_nothing(self):
+        import zipfile
+        other = os.path.join(self.tmp, "other.zip")
+        with zipfile.ZipFile(other, "w") as z:
+            z.writestr("backend/app.py", "")
+        os.makedirs(self.target)
+        with self.assertRaises(ValueError):
+            self.mod.unpack(other, self.target)
+        self.assertEqual(os.listdir(self.target), [])
+        self.assertEqual(self.mod.main(["--from", other, "try"]), 1)        # the failed download is removed
+        self.assertFalse(os.path.exists(other))
+        self.assertFalse(os.path.exists(self.target + ".new"))
+        self.assertEqual(self.mod.main(["try"]), 2)                        # no download given
+        self.assertEqual(self.mod.main(["--from", self.zip, "format"]), 2)
+
+    @unittest.skipIf(os.name == "nt" or not shutil.which("sh"), "install.sh is a printer shell script")
+    def test_check_runs_from_the_download_and_unpacks_nothing(self):
+        code = self.mod.main(["--from", self.zip, "check"])
+        self.assertIn(code, (0, 1))
+        self.assertFalse(os.path.exists(self.target))
+        self.assertFalse(os.path.exists(self.zip))                       # the download is removed afterwards
+
+
+class ComputerInstallerCase(unittest.TestCase):
+    def setUp(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "install_from_computer", os.path.join(ROOT, "onprinter", "install-from-computer.py"))
+        self.mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.mod)
+
+    def test_the_archive_holds_what_the_printer_needs_and_nothing_heavy(self):
+        import io
+        import tarfile
+        data, count = self.mod.build_archive()
+        tar = tarfile.open(fileobj=io.BytesIO(data))
+        names = tar.getnames()
+        self.assertEqual(len(names), count)
+        for needed in ("onprinter/dvscreen/__main__.py", "onprinter/scripts/gui-launcher.sh", "backend/app.py",
+                       "frontend/index.html"):
+            self.assertIn(needed, names)
+        self.assertFalse([n for n in names if n.startswith(("frontend/demo/", "frontend/media/")) or "__pycache__" in n])
+        if os.name != "nt":
+            self.assertTrue(tar.getmember("onprinter/scripts/gui-launcher.sh").mode & 0o100)
+        self.assertLess(len(data), 40 * 1000 * 1000)
+
+    def test_what_runs_on_the_printer(self):
+        self.assertEqual(self.mod.MODES, ("check", "try", "keep", "off", "remove"))
+        self.assertIn("sh -s check", self.mod.remote_command("check"))      # install.sh comes on stdin, nothing written
+        self.assertNotIn("extractall", self.mod.remote_command("check"))
+        self.assertNotIn("extractall", self.mod.remote_command("off"))
+        self.assertTrue(self.mod.remote_command("off").endswith("|| echo 'Deja Vu1 is not on this printer.'"))
+        self.assertTrue(self.mod.remote_command("try").endswith("install.sh try"))
+        self.assertTrue(self.mod.remote_command("keep", phone=False).endswith("install.sh keep nophone"))
+        self.assertNotIn("extractall", self.mod.remote_command("remove"))
+        self.assertEqual(self.mod.main(["192.168.1.60", "wipe"]), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

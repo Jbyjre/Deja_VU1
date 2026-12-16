@@ -443,7 +443,8 @@ function initConfirm() {
       const name = wsState.confirmFile;
       const where = printerName(currentPrinter) || 'the printer';
       const act = window.Activity && Activity.add({ text: `Starting ${name} on ${where}`, go: 'printer', label: 'Open the Printer page' });
-      const r = await runCommand(btn, '/api/printer/control/start', { filename: name, confirmed: true, bed_clear: !!($('confirm-bed-clear') && $('confirm-bed-clear').checked) }, {
+      const r = await runCommand(btn, '/api/printer/control/start', { filename: name, confirmed: true, bed_clear: !!($('confirm-bed-clear') && $('confirm-bed-clear').checked),
+        override: btn.dataset.override === '1' }, {
         sending: 'Starting…', done: `Started ${name}`, failed: 'Start refused',
         expect: s => s.state === 'printing' && s.current_file === name,
       });

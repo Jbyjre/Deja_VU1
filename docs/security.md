@@ -177,6 +177,23 @@ runs them.
 - **A burned pairing code.** Five wrong tries end a code, so a device on the network can keep a code from
   working. It cannot pair by guessing: that takes about a million tries and each code allows five.
 
+- **Deja Vu1 on the printer itself.** On the U1 (`docs/on-printer.md`), the phone page has the same protections
+  as on a computer, and the printer's root password is the one Snapmaker shows on the Root Access screen. Anyone who
+  knows it and can reach the printer can change what runs there, with or without Deja Vu1. `POST /api/on-printer/screen`
+  only answers when the server runs on the printer, and only switches which screen the touchscreen shows.
+- **Putting the screen on a printer from the app.** `POST /api/on-printer/install` answers only someone at the
+  computer Deja Vu1 runs on (`_this_computer()`). It checks the address against a strict pattern (no leading dash, no
+  spaces or shell characters), passes it as one argument with no shell, and opens a window that runs the installer;
+  `ssh` asks for the root password in that window, so the password never reaches the server or the page.
+- **Planned starts.** `GET /api/day-plan` only reads. `POST /api/day-plan/hours` saves two whole hours. A start time
+  is accepted only within three days, and a planned start goes through the same gate as any queued start, never
+  while the queue module is off, never on a printing printer, and never after another print ended there since
+  planning (the bed may hold a part), and never more than half an hour after its time (it waits for you instead).
+- **Screen looks.** A look is a small JSON file of colours and numbers. `dvscreen/looks.py`'s `clean()` checks every
+  field on the computer and again on the printer, so a shared file can set only colours, a layout and two numbers.
+  Sending writes one file named after the look into `config/dejavu1/looks` through Moonraker's upload, and the
+  delete route accepts only a `<name>.json` in that folder. Watch-only mode sends nothing.
+
 ## What this round checked
 
 | What | How | Result |

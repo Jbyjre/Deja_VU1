@@ -4,6 +4,7 @@ Split out of app.py's DejaVuHandler on 19 November 2026 so a session reads only 
 takes these methods on as a mixin (class PostRoutes), so self.<anything> works exactly as before.
 """
 
+import base64
 import os
 import threading
 import time
@@ -78,6 +79,9 @@ import tester
 import tester_study
 import watch_only
 import wled_bridge
+import on_printer
+import day_plan
+import screen_looks
 import your_changes
 from app_part1 import (  # noqa: F401
     PORT, _CONTROL_ACTIONS, _QUEUE_ACTIONS, _loaded_heads, _printer_mesh, _q, _restart_soon,
@@ -1085,6 +1089,46 @@ class PostRoutes:
             device_id = route[len("/api/pairing/devices/"):-len("/unpair")]
             devices = pairing.unpair(device_id)
             return self._send_json({"devices": devices})
+
+        if route.startswith("/api/screen-looks/"):
+            # The look maker for Deja Vu1's screen on the printer (screen_looks.py). Contrast notes are advice only.
+            body = self._read_json_body()
+            if route == "/api/screen-looks/preview":
+                png = screen_looks.preview(body.get("look"), body.get("scene"))
+                return self._send_json({"png": "data:image/png;base64," + base64.b64encode(png).decode("ascii"),
+                                        "advice": screen_looks.advice(body.get("look"))})
+            if route == "/api/screen-looks/save":
+                return self._send_json(screen_looks.save(body.get("look"), body.get("id") or None))
+            if route == "/api/screen-looks/delete":
+                return self._send_json(screen_looks.delete(body.get("id")))
+            if route in ("/api/screen-looks/send", "/api/screen-looks/printer-delete"):
+                if force_disconnected or (not connected and not self._wants_demo()):
+                    return self._send_json({"connected": False, "demo": False}, status=409)
+                if mock_moonraker.is_real(printer_id) and update_hold.active():
+                    raise update_hold.UpdateHold(update_hold.MESSAGE)
+                if route.endswith("/send"):
+                    name, data = screen_looks.file_for_printer(body.get("id"))
+                    return self._send_json(mock_moonraker.send_screen_look(name, data))
+                name = str(body.get("name") or "")
+                screen_looks.check_printer_name(name)
+                return self._send_json(mock_moonraker.remove_screen_look(name))
+
+        if route == "/api/on-printer/install":
+            # Opens a window on this computer that asks the printer's root password itself; the page never sees it.
+            body = self._read_json_body()
+            if not self._this_computer():
+                return self._send_json({"error": "Put the screen on a printer from the computer Deja Vu1 runs on.",
+                                        "this_computer_only": True}, status=403)
+            return self._send_json(on_printer.open_installer(body.get("address"), str(body.get("mode") or ""),
+                                                             body.get("phone") not in (False, 0, "0", "false")))
+
+        if route == "/api/on-printer/screen":
+            body = self._read_json_body()
+            return self._send_json(on_printer.switch_screen(str(body.get("screen") or "")))
+
+        if route == "/api/day-plan/hours":
+            body = self._read_json_body()
+            return self._send_json(day_plan.set_hours(body.get("from"), body.get("to")))
 
         if route == "/api/your-changes":
             # The folder holds a script that runs in every page, so only someone at this computer may make it,

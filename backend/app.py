@@ -57,6 +57,19 @@ API endpoints
   POST /api/printers/test             try a Moonraker address before adding it {"moonraker_url", "api_key"}
   POST /api/printers/login            read a printer's API key with its web-page login {"moonraker_url", "username", "password"}
   POST /api/camera/find               find and save the selected printer's camera feed
+  GET  /api/on-printer                when Deja Vu1 runs on the U1 itself: which screen the touchscreen shows
+  GET  /api/on-printer/install        the Install button's facts: a printer address added here, whether ssh is there
+  POST /api/on-printer/install        {"address", "mode": "try"|"keep"|"remove", "phone"} this computer only: open a
+                                      window that puts the screen on the printer (ssh asks the root password there)
+  POST /api/on-printer/screen         {"screen": "deja_vu1"|"snapmaker"} switch the touchscreen until the next restart
+  GET  /api/screen-looks              the printer screen's looks: built in, saved here, the colour names and scenes
+  GET  /api/screen-looks/printer      the look files the selected printer holds for Deja Vu1's screen
+  POST /api/screen-looks/preview      {"look", "scene"} the printer's screen drawn with a look, as a PNG data address, and
+                                      contrast advice
+  POST /api/screen-looks/save         {"look", "id"?} keep a look (on the printer: straight into the screen's looks folder)
+  POST /api/screen-looks/delete       {"id"} delete a kept look
+  POST /api/screen-looks/send         {"id"} put a kept look in the selected printer's looks folder (Moonraker upload)
+  POST /api/screen-looks/printer-delete {"name"} delete a look file from the printer
   GET  /api/app/watch-only            is watch-only mode on (no command reaches a real printer)?
   POST /api/app/watch-only            {"on": true|false}
   GET  /api/remote                    Tailscale on this computer: connected? shared address?
@@ -114,6 +127,7 @@ API endpoints
   GET  /api/print/confirm?file=...   the Confirm Print summary (gate)
   GET  /api/print/preview            the running print's visible walls per toolhead (3D twin); ?file= names a sample on a simulated printer
   GET  /api/print/colours?file=...    the colours a file prints, by layer, and the pauses it asks for
+  GET  /api/print/next-stop           when the running print next stops for you (a filament change or pause) and why
   GET  /api/insights                 findings from the printer's own print history
   GET  /api/app/memory               safety copies of the dashboard's records; repairs made
   POST /api/app/memory/snapshot      make a safety copy now
@@ -182,6 +196,9 @@ API endpoints
 
   GET  /api/queue                    this printer's print queue
   POST /api/queue/add | remove | move | auto | start-next | clear-done
+  GET  /api/day-plan?file=&tz=       when a print's stops and end fall if started now, and the earliest start that puts
+                                      them all in your hours (tz: the browser's minutes east of UTC)
+  POST /api/day-plan/hours           {"from", "to"} the hours you are usually around (whole hours, may wrap midnight)
   POST /api/queue/bed-clear          {"job_key"} "Part removed, bed clear" for the print that ended last
 
   GET  /api/automations              rules
@@ -352,6 +369,8 @@ import fleet
 import handoff
 import idle_stop
 import static_files
+import attention
+import on_printer
 import your_changes
 import webrtc_camera
 import home_assistant_bridge
@@ -1299,6 +1318,7 @@ def main():
     server = _bind()
     live_feed.start()
     modules.apply_environment()
+    on_printer.setup()                     # on the U1 itself: the printer it runs on, added once
     tester.install_hooks()
     tester.note_update_result(readiness.last_update())
     your_changes.refresh_guide()           # the AI's guide in the person's folder matches this version
@@ -1307,6 +1327,10 @@ def main():
                      name="refind").start()
     threading.Thread(target=app_updates.watch, args=(lambda: _install_update(server),), daemon=True).start()
     threading.Thread(target=memory.watch, daemon=True).start()
+    # A heads-up on the phone a few minutes before a print stops for a filament change or pause (attention.py).
+    threading.Thread(target=attention.watch, name="attention", daemon=True).start()
+    # A file planned for a time (Confirm Print, Start at ...) starts then (print_queue.start_due).
+    threading.Thread(target=print_queue.watch, name="planned-starts", daemon=True).start()
     # AI keys saved before this computer's keyring was used move into it; a keyring can take a moment.
     threading.Thread(target=ai_providers.protect_saved_keys, name="ai-keys", daemon=True).start()
     threading.Thread(target=ai_assistant.watch_loop, name="ai-watch", daemon=True).start()

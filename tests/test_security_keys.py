@@ -22,6 +22,7 @@ import backup            # noqa: E402
 import console           # noqa: E402
 import pairing           # noqa: E402
 import storage           # noqa: E402
+import modules           # noqa: E402
 import tester            # noqa: E402
 from test_security import OTHER, Served  # noqa: E402
 from test_security_printer import PlantedKeys  # noqa: E402
@@ -48,6 +49,8 @@ class KeysStayWhereTheyBelong(PlantedKeys, Served):
 
     def setUp(self):
         super().setUp()
+        modules.set_enabled("tester", True)                    # Tester mode is off until someone opts in
+        self.addCleanup(modules.reset_state)
         self._env = os.environ.pop("DEJAVU_TESTER", None)          # the shipped build records; this run must too
         tester.refresh()
         self.addCleanup(self._restore_tester)

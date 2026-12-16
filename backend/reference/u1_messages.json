@@ -1,0 +1,148 @@
+{
+ "schema": 1,
+ "about": "What the U1 can show besides the codes in u1_error_codes.json: codes that only Snapmaker's slicer pages list, known causes Snapmaker published for codes in the table, and printer messages that carry no code at all. Snapmaker's words are quoted from the page named in each entry; the rest is Deja Vu1's own plain wording of what the named source says. Checked by hand on the day in 'read'.",
+ "codes": {
+  "0003-0529-0000-0014": {
+   "title": "Gcode Error",
+   "details": "Unable to parse move 'G1 X-nan Y-nan'. In Snapmaker Orca, using more than four filaments may cause incorrect mapping to extruders, leading to slicing calculation errors and undefined behavior. Try moving the model and slice again. In the Multimaterial settings, change the Wipe tower from the default option to a specific Filament. Delete any filaments beyond the first four in the filament list, or merge them with one of the first four. If the issue persists, contact Snapmaker support and provide the .3mf file.",
+   "headline": "The file has a move the printer can't read",
+   "url": "https://wiki.snapmaker.com/en/snapmaker_orca/0003-0529-0000-0014",
+   "source": "Snapmaker Wiki, Snapmaker Orca: Unable to parse move 'G1 X-nan Y-nan' (last edited 12/14/2025)",
+   "read": "2026-12-16"
+  }
+ },
+ "known_causes": {
+  "0003-0529-0000-0001": {
+   "text": "Snapmaker lists one known cause: multi-colour files sliced in Snapmaker Orca before version 2.1.2 with the language set to Deutsch or Français, which writes commas in place of decimal points. Updating Snapmaker Orca fixes it.",
+   "url": "https://wiki.snapmaker.com/en/snapmaker_u1/troubleshooting/known_issues_and_quick_fixes",
+   "source": "Snapmaker Wiki, U1 Known issues and quick fixes (last edited 06/12/2026)",
+   "read": "2026-12-16"
+  }
+ },
+ "messages": [
+  {
+   "id": "unrecognized-gcode-type",
+   "match": ["unrecognized gcode type", "unrecognized g-code type"],
+   "level": 2,
+   "headline": "The printer doesn't recognise this print file",
+   "happened": "The filament settings in the file are ones the U1 won't accept: usually a filament type it doesn't support, or a Density of 0.",
+   "steps": ["Open the project in your slicer.", "Check the filament's Density. 0 isn't a valid value (Snapspeed PLA is 1.24 g/cm³).", "Slice again and send the new file."],
+   "url": "https://wiki.snapmaker.com/en/snapmaker_orca/unrecognized_gcode_type",
+   "source": "Snapmaker Wiki, Snapmaker Orca: Unrecognized Gcode Type (last edited 11/30/2025)",
+   "read": "2026-12-16"
+  },
+  {
+   "id": "parse-move-nan",
+   "match": ["unable to parse move", "x-nan", "y-nan"],
+   "level": 3,
+   "code": "0003-0529-0000-0014",
+   "headline": "The file has a move the printer can't read",
+   "happened": "The slicer wrote a move with no number in it. Snapmaker links this to files that use more than four filaments.",
+   "steps": ["Move the model a little and slice again.", "In the slicer's Multimaterial settings, set the Wipe tower to one specific filament.", "Keep four filaments in the list: delete or merge the rest.", "Still there? Send the project file to Snapmaker support."],
+   "url": "https://wiki.snapmaker.com/en/snapmaker_orca/0003-0529-0000-0014",
+   "source": "Snapmaker Wiki, Snapmaker Orca: Unable to parse move 'G1 X-nan Y-nan' (last edited 12/14/2025)",
+   "read": "2026-12-16"
+  },
+  {
+   "id": "timer-too-close",
+   "match": ["timer too close"],
+   "level": 3,
+   "code": "0003-0522-0000-0016",
+   "headline": "The printer stopped to protect itself",
+   "happened": "Its controller fell behind on timing, so it shut down every motor and heater on purpose.",
+   "steps": ["Turn the printer off, wait ten seconds and turn it on.", "If it happens again, write down what was running and contact Snapmaker support."],
+   "url": "https://wiki.snapmaker.com/en/snapmaker_u1/troubleshooting/timer_too_close",
+   "source": "Snapmaker Wiki, U1 timer too close (code 0003-0522-0000-0016)",
+   "read": "2026-12-16"
+  },
+  {
+   "id": "lost-communication",
+   "match": ["lost communication with mcu"],
+   "level": 3,
+   "code": "0003-0522-0001-0016",
+   "headline": "Part of the printer stopped answering",
+   "happened": "One of the printer's controllers (the mainboard or a toolhead) stopped talking to the rest, so the printer shut down.",
+   "steps": ["Turn the printer off.", "If the message names a toolhead, check that head's cable is plugged in firmly.", "Turn it on again. If it repeats, contact Snapmaker support."],
+   "url": "https://wiki.snapmaker.com/en/snapmaker_u1/troubleshooting/u1_mainboard_MCU_control_timeout",
+   "source": "Klipper, the firmware the U1 builds on: mcu.py raises \"Lost communication with MCU\"; its FAQ points at cables and power. Snapmaker Wiki: U1 mainboard MCU control timed out",
+   "read": "2026-12-16"
+  },
+  {
+   "id": "heater-not-heating",
+   "match": ["not heating at expected rate"],
+   "level": 3,
+   "headline": "A heater warmed up too slowly",
+   "happened": "The printer checks that a heater warms up when it's switched on. This one didn't, so the printer shut down to be safe.",
+   "steps": ["Let the printer cool and turn it off.", "Check the named head sits firmly in place and nothing blows cold air on it.", "Turn it on and heat it again. If it repeats, the heater or its sensor may need replacing: contact Snapmaker support."],
+   "url": "https://wiki.snapmaker.com/en/snapmaker_u1/troubleshooting/nozzle_temperature_anomaly",
+   "source": "Klipper, the firmware the U1 builds on: verify_heater.py raises \"Heater ... not heating at expected rate\". Snapmaker Wiki: nozzle temperature anomaly",
+   "read": "2026-12-16"
+  },
+  {
+   "id": "extrude-below-min-temp",
+   "match": ["extrude below minimum temp"],
+   "level": 1,
+   "headline": "The nozzle is too cold to push filament",
+   "happened": "The printer refuses to move filament through a cold nozzle, which protects the gears.",
+   "steps": ["Heat the head to the filament's temperature.", "Try again once it's hot."],
+   "url": "https://wiki.snapmaker.com/en/snapmaker_u1/troubleshooting",
+   "source": "Klipper, the firmware the U1 builds on: extruder.py raises \"Extrude below minimum temp\"",
+   "read": "2026-12-16"
+  },
+  {
+   "id": "extrude-only-too-long",
+   "match": ["extrude only move too long"],
+   "level": 1,
+   "headline": "That push of filament was too long",
+   "happened": "A single push of filament with no movement was longer than the printer allows.",
+   "steps": ["Use Load filament instead of a long Extrude.", "If a print file did it, slice it again with the U1 profile."],
+   "url": "https://wiki.snapmaker.com/en/snapmaker_u1/troubleshooting",
+   "source": "Klipper, the firmware the U1 builds on: extruder.py raises \"Extrude only move too long\"",
+   "read": "2026-12-16"
+  },
+  {
+   "id": "max-extrusion",
+   "match": ["move exceeds maximum extrusion"],
+   "level": 2,
+   "headline": "The file pushes too much plastic in one line",
+   "happened": "A line in the file needs more filament than the head allows, usually from a wrong filament diameter or a very wide line in the slicer.",
+   "steps": ["Check the filament diameter is 1.75 mm in the slicer.", "Slice again with the U1 profile and send the new file."],
+   "url": "https://wiki.snapmaker.com/en/snapmaker_u1/troubleshooting",
+   "source": "Klipper, the firmware the U1 builds on: extruder.py raises \"Move exceeds maximum extrusion\"",
+   "read": "2026-12-16"
+  },
+  {
+   "id": "move-out-of-range",
+   "match": ["move out of range"],
+   "level": 2,
+   "headline": "A move went past the edge of the printer",
+   "happened": "The printer refused a move that would go outside the space it can reach.",
+   "steps": ["Check the model fits on the bed and the file was sliced for the U1.", "Home the printer and try again."],
+   "url": "https://wiki.snapmaker.com/en/snapmaker_u1/troubleshooting/xy_movement_exceeded_travel_limit",
+   "source": "Klipper, the firmware the U1 builds on: toolhead.py raises \"Move out of range\". Snapmaker Wiki: U1 X/Y movement exceeded travel limit",
+   "read": "2026-12-16"
+  },
+  {
+   "id": "must-home",
+   "match": ["must home axis first", "must home"],
+   "level": 1,
+   "headline": "Home the printer first",
+   "happened": "The printer doesn't know where its parts are yet, so it won't move them.",
+   "steps": ["Tap Home, then try the move again."],
+   "url": "https://wiki.snapmaker.com/en/snapmaker_u1/troubleshooting/tap_home_first_then_move_the_x_y_z_axis",
+   "source": "Klipper, the firmware the U1 builds on: corexy.py raises \"Must home axis first\". Snapmaker Wiki: U1 Tap Home first, then move the X / Y / Z axis",
+   "read": "2026-12-16"
+  },
+  {
+   "id": "mcu-shutdown",
+   "match": ["mcu shutdown", "mcu 'mcu' shutdown"],
+   "level": 3,
+   "headline": "The printer's controller stopped",
+   "happened": "The printer's controller shut down every motor and heater to be safe.",
+   "steps": ["Turn the printer off, wait ten seconds and turn it on.", "If it repeats, write down what was running and contact Snapmaker support."],
+   "url": "https://wiki.snapmaker.com/en/snapmaker_u1/troubleshooting",
+   "source": "Klipper, the firmware the U1 builds on: mcu.py reports \"MCU shutdown\"",
+   "read": "2026-12-16"
+  }
+ ]
+}

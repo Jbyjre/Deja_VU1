@@ -83,7 +83,7 @@ paths:
   set `DEJAVU_NO_REGISTER=1`.
 - Don't `pkill -f 'backend/app.py'` from a shell whose own command line contains that text: it
   kills the shell. Kill by PID; stop and restart a server in two separate commands.
-- Tester mode: `tests/test_tester.py` (the optional-switch build: it sets `modules.TESTER_ALWAYS_ON = False`; masking, thinning of a
+- Tester mode: `tests/test_tester.py` (the opt-in build it ships as: it pins `modules.TESTER_ALWAYS_ON = False`; masking, thinning of a
   26 MB week, the zip, the demo sample, the guide's names), `tests/test_tester_study.py` (the always-on build, the 22 questions, answers,
   the study routes, the move from the 52-question file), `tests/test_tester_insights.py` (the wider record, how people pressed, paths,
   the first run, error kinds, the findings, `TestFixFirst`: stalls, the lost server, the ten, the whole engine output, nothing private
