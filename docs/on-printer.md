@@ -22,6 +22,7 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
   with what happened, which head, what to do in steps, and a QR code that opens Snapmaker's guide on your phone. The
   codes and steps come from the same table the app uses ([Error codes](error-codes.md)). Help lists the last 20 codes
   with the day and time each was seen, kept after a restart, so a problem from the night is still there in the morning.
+  A problem that keeps coming back shows once, with how many times it was seen.
   Messages that come with no code ("Timer too close", "Move out of range" and nine more) get the same kind of card,
   with the page each one's steps come from. After a shutdown, the card has a Restart firmware button, the usual way
   back; if the printer refuses, the screen says so in its words.

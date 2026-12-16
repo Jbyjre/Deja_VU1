@@ -69,6 +69,20 @@ def _clean_history(rows):
     return out[:HISTORY_KEEP]
 
 
+def grouped_history(rows):
+    """One row per code, newest first, with how many times it was seen and when first, so a problem that keeps coming
+    back stands out."""
+    out, by_code = [], {}
+    for r in rows:
+        g = by_code.get(r["code"])
+        if g is None:
+            g = by_code[r["code"]] = dict(r, times=0, first=r["seen"])
+            out.append(g)
+        g["times"] += 1
+        g["first"] = min(g["first"], r["seen"])
+    return out
+
+
 class App:
     def __init__(self, client, settings, w=480, h=320, phone_url="", custom_looks=None, clock=time.time,
                  gcode_dir="/home/lava/printer_data/gcodes", backlight=None, version="", run_async=True):
@@ -684,7 +698,7 @@ class App:
         now = self.state.get("problems") or []
         cv.text(14, y + 8, "Problems right now" if now else "No problems right now", self.c("text"), f["t"])
         yy = y + 14 + font(f["t"]).line
-        rows = now or self.history
+        rows = now or grouped_history(self.history)
         if not now and self.history:
             cv.text(14, yy, "Seen before (kept after a restart):", self.c("muted"), f["s"])
             yy += font(f["s"]).line + 4
@@ -699,8 +713,9 @@ class App:
             cv.text(40, yy + 6, info.get("headline", p["code"]), self.c("text"), f["b"], maxw=w - 70)
             if self.layout != "dense":
                 when = time.strftime("%a %H:%M", time.localtime(p["seen"])) if p.get("seen") else None
-                line = " · ".join(t for t in (info.get("level_name", ""), errors.label(p["code"]) or "printer message",
-                                              when) if t)
+                times = "%d times" % p["times"] if p.get("times", 1) > 1 else None
+                line = " · ".join(t for t in (info.get("level_name", ""), times,
+                                              errors.label(p["code"]) or "printer message", when) if t)
                 cv.text(40, yy + 6 + font(f["b"]).line, line, self.c("muted"), f["s"], maxw=w - 70)
             self.hits.append((10, yy, w - 20, row_h - 6, "error", p["code"]))
             yy += row_h
