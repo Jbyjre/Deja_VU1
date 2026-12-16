@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.88",
+      "date": "2026-12-16",
+      "name": "Try the online demo without the flicker, download one ZIP, and recover when...",
+      "published": true,
+      "summary": "Try the online demo without the flicker, download one ZIP, and recover when a removed printer is remembered.",
+      "changes": [
+        "Try the online demo without the flicker, download one ZIP, and recover when a removed printer is remembered"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.87",
       "date": "2026-12-15",
       "name": "Change Deja Vu1 with your own AI from Settings, Your changes, and see the...",
