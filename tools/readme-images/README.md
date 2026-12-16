@@ -120,7 +120,7 @@ named in text.
 - `setup-phone.png`, `launch-overview.png`, `launch-phone.png` and `native-*`:
   earlier setup/studio captures, retained as historical comparisons.
 
-The boards' page uses the **3791-test** suite count. The By the numbers picture was last rendered on 16 December 2026 with 3648; later that day the test count on it was changed to 3772 by copying the picture's own digits and then to 3791 by drawing them in the page's own number font (Bricolage Grotesque), because that session had no browser. Re-render it with `node tools/readme-images/render.js` in a session with a browser.
+The boards' page uses the **3796-test** suite count. The By the numbers picture was last rendered on 16 December 2026 with 3648; later that day the test count on it was changed to 3772 by copying the picture's own digits then to 3791 by drawing them in the page's own number font (Bricolage Grotesque), and then to 3796 by turning the picture's own 9 upside down into a 6, because those sessions had no browser. Re-render it with `node tools/readme-images/render.js` in a session with a browser.
 Historical engine screenshots keep their original provenance.
 
 [Workspace validation](../../docs/slicer-workspace-validation.md) records engine,
@@ -209,3 +209,10 @@ physical print or add-on.
 The 24 campaign cards, the marketing library and the launch films moved to the
 owner's private repository on 27 October 2026, with the script that copies
 these pictures into that library.
+
+## The printer's own screen (`docs/img/onprinter-*`)
+
+`onprinter.py` draws `onprinter-looks.jpg`, `onprinter-features.jpg`, `onprinter-moving-icons.gif` and
+`onprinter-start-up.gif` straight from the screen's code in `onprinter/dvscreen` with made-up printer states, so
+the pictures match what the printer shows. Run `python3 tools/readme-images/onprinter.py` after changing a look
+or a screen. It needs Pillow only to pack the pictures; nothing in it ran on a real U1.

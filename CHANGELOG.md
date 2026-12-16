@@ -10,6 +10,17 @@ the app's version history (Settings → Version & updates, from
 From 0.9.0 on, every merge to `main` publishes a release: a merge that does not
 raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`).
 
+**16 December 2026, evening: the printer's screen gets a colour pass, nine stronger looks**
+
+- **Nine looks, each built from one colour scale.** Every look now uses one tinted grey scale for the wall, cards, borders and words, one highlight colour and the same green, amber and red for ok, warning and problem. Glass has a mint highlight on a deep blue-teal wall, Enhanced has solid graphite cards with a blue highlight, Halo glows orange on a warm ember wall, Big is yellow on black, Workshop is amber on warm charcoal, Daylight and Paper use a deep blue on light cards, Night stays dim amber.
+- **Easier to read.** Words reach at least 7:1 contrast against their card and quieter words 4.5:1, checked by a new test on every look, including glass panels over the lightest part of their wall.
+- **Neon, Sunset and Carbon retired.** A printer set to one of them opens Glass, Halo or Workshop instead, so a saved choice keeps working.
+- **Calmer buttons.** A chosen button shows a light tint of the highlight with a thin ring instead of a heavy block, and Stop and Cancel use a deep red with white words on every dark look.
+- **Highlight picks that stay readable.** A highlight you pick in Make it yours takes a lighter shade on dark looks and a deeper one on light looks.
+- **Big buttons settings fit.** The Screen settings rows no longer run into the buttons below them in the Big layout.
+
+Checked with the screen simulator and the test suite. Nothing here has run on a real U1 yet.
+
 **16 December 2026, later: the printer's screen redrawn, with glass that reads as glass, Make it yours, a print queue, notes and alerts**
 
 - **Twelve redrawn looks.** Glass panels now blur and tint the wall behind them, bend it a little at the edges, catch light along the top and sit on a soft shadow. Panels inside panels stay flat so they never stack. Neon, Sunset and Carbon join; Aurora opens as Glass and Blueprint as Workshop, so a saved look keeps working.

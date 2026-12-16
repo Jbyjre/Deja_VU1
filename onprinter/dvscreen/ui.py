@@ -163,11 +163,9 @@ class App(More):
         if kind == "accent":
             fill, fg, alpha = self.c("accent"), self.c("accent_text"), 1.0
         elif kind == "danger":
-            fill, alpha = self.c("bad"), 1.0
-            fg = (20, 10, 10) if luminance(fill) > 0.55 else (255, 255, 255)
+            (fill, fg), alpha = self.danger_colours(), 1.0
         elif kind == "selected":
-            fill, alpha = mix(self.c("accent"), self.c("panel"), 0.55), 1.0
-            fg = (20, 22, 30) if luminance(fill) > 0.5 else (255, 255, 255)
+            (fill, fg), alpha = self.soft_selected(), 1.0
         else:
             fill, fg = self.c("panel"), self.c("text")
             alpha = min(1.0, float(lk["panel_alpha"]) + 0.08)
@@ -176,8 +174,10 @@ class App(More):
         if self.pressed and self.pressed[:2] == (action, arg):
             fill = mix(fill, self.c("text"), 0.25)
         r = min(lk["radius"], h // 2)
-        if not self.surface(cv, x, y, w, h, r, tint=None if kind == "normal" else fill,
-                            strength=None if kind == "normal" else 0.9, rim=kind == "normal"):
+        if kind == "selected":
+            cv.rrect(x, y, w, h, r, fill, border=self.c("accent"))
+        elif not self.surface(cv, x, y, w, h, r, tint=None if kind == "normal" else fill,
+                              strength=None if kind == "normal" else 0.9, rim=kind == "normal"):
             cv.rrect(x, y, w, h, r, fill, alpha=alpha,
                      rim=self.c("rim") if kind == "normal" else None,
                      border=self.c("border") if kind == "normal" else None)
@@ -534,8 +534,10 @@ class App(More):
         cw = (w - 8 * (n - 1)) / n
         for i, hd in enumerate(heads):
             cx = x + i * (cw + 8)
-            tint = mix(self.c("panel"), self.c("accent"), 0.30) if hd.get("active") else None
-            self.panel(cv, cx, y, cw, h, tint)
+            if hd.get("active"):          # the head in use: lightly tinted with a highlight ring, as a chosen option
+                cv.rrect(cx, y, cw, h, self.look["radius"], self.soft_selected()[0], border=self.c("accent"))
+            else:
+                self.panel(cv, cx, y, cw, h)
             col = rgb(hd["color"]) if hd.get("color") else self.c("track")
             if h < 64:
                 self.dot(cv, cx + 18, y + h // 2, 10, col)
@@ -655,7 +657,7 @@ class App(More):
             if ry + 20 > y + h - 44:
                 break
             if hd.get("active"):
-                cv.rrect(8, ry - 2, w - 16, 22, 4, mix(self.c("panel"), self.c("accent"), 0.25))
+                cv.rrect(8, ry - 2, w - 16, 22, 4, self.soft_selected()[0], border=self.c("accent"))
             self.dot(cv, 22, ry + 9, 7, rgb(hd["color"]) if hd.get("color") else self.c("track"))
             cv.text(36, ry + 1, hd["label"], self.c("text"), f["s"])
             cv.text(110, ry + 1, hd.get("material") or ("Empty" if hd.get("loaded") is False else "-"), self.c("muted"),
