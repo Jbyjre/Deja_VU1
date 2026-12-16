@@ -30,6 +30,34 @@ def _read(path, default=""):
         return default
 
 
+_B5 = bytes(v >> 3 for v in range(256))              # blue's top 5 bits, low byte bits 0-4
+_G_LO = bytes((v & 0x1C) << 3 for v in range(256))    # green's middle 3 bits, low byte bits 5-7
+_G_HI = bytes(v >> 5 for v in range(256))             # green's top 3 bits, high byte bits 0-2
+_R5 = bytes(v & 0xF8 for v in range(256))             # red's top 5 bits, high byte bits 3-7
+
+
+def _or(a, b):
+    return (int.from_bytes(a, "little") | int.from_bytes(b, "little")).to_bytes(len(a), "little")
+
+
+def to_rgb565(buf, w, rows, stride, height):
+    """A 32-bit BGRX picture as 16-bit RGB565 for a panel that wants it. Done with byte tables and whole-buffer
+    operations, so the per-pixel work happens in C: a pixel loop in Python takes most of a second on the printer."""
+    blue, green, red = bytes(buf[0::4]), bytes(buf[1::4]), bytes(buf[2::4])
+    lo = _or(blue.translate(_B5), green.translate(_G_LO))
+    hi = _or(red.translate(_R5), green.translate(_G_HI))
+    packed = bytearray(len(lo) * 2)
+    packed[0::2] = lo
+    packed[1::2] = hi
+    row = w * 2
+    if stride == row and rows == height:
+        return packed
+    out = bytearray(stride * height)
+    for y in range(rows):
+        out[y * stride:y * stride + row] = packed[y * row:(y + 1) * row]
+    return out
+
+
 class Framebuffer:
     def __init__(self, path="/dev/fb0"):
         name = os.path.basename(path)
@@ -62,18 +90,7 @@ class Framebuffer:
                 for y in range(min(self.h, canvas.h)):
                     self.map[y * self.stride:y * self.stride + row] = buf[y * row:(y + 1) * row]
             return
-        # 16-bit panels: slower, done once per frame.
-        out = bytearray(self.stride * self.h)
-        for y in range(min(self.h, canvas.h)):
-            src = buf[y * row:(y + 1) * row]
-            o = y * self.stride
-            for x in range(0, len(src), 4):
-                b, g, r = src[x], src[x + 1], src[x + 2]
-                v = ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
-                out[o] = v & 0xFF
-                out[o + 1] = v >> 8
-                o += 2
-        self.map[:] = out
+        self.map[:] = to_rgb565(buf, canvas.w, min(self.h, canvas.h), self.stride, self.h)
 
     def close(self):
         try:

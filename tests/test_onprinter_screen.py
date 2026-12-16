@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.join(ROOT, "onprinter"))
 import attention        # noqa: E402
 import on_printer       # noqa: E402
 import print_eta        # noqa: E402
-from dvscreen import canvas, errors, moon, qr, settings, sim, ui, watch   # noqa: E402
+from dvscreen import canvas, device, errors, moon, qr, settings, sim, ui, watch   # noqa: E402
 
 LAUNCHER = os.path.join(ROOT, "onprinter", "scripts", "gui-launcher.sh")
 INSTALL_SH = os.path.join(ROOT, "onprinter", "scripts", "install.sh")
@@ -282,6 +282,20 @@ class LauncherCase(unittest.TestCase):
         self.run_launcher(0)
         self.assertTrue(os.path.exists(self.ran))
         self.assertTrue(os.path.exists(self.flag))
+
+
+class SixteenBitPanelCase(unittest.TestCase):
+    def test_rgb565_matches_the_pixel_by_pixel_formula(self):
+        w, h, stride = 7, 3, 20                          # a padded line, as some panels have
+        buf = bytearray(os.urandom(w * h * 4))
+        want = bytearray(stride * h)
+        for y in range(h):
+            for x in range(w):
+                b, g, r = buf[(y * w + x) * 4:(y * w + x) * 4 + 3]
+                v = ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
+                want[y * stride + x * 2:y * stride + x * 2 + 2] = struct.pack("<H", v)
+        self.assertEqual(device.to_rgb565(buf, w, h, stride, h), want)
+        self.assertEqual(len(device.to_rgb565(buf, w, h, w * 2, h)), w * h * 2)
 
 
 class WatchCase(unittest.TestCase):
