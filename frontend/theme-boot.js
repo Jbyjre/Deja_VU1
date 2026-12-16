@@ -16,6 +16,27 @@
  * Status colours (data-states) and the Glass room's colour (data-room) are set here too, for the same reason.
  */
 (function () {
+  // The public copy of these files (Cloudflare, *.workers.dev or *.pages.dev) has no Deja Vu1 server behind it. There the
+  // bare address goes straight to the product page before anything is drawn, instead of showing an empty dashboard while
+  // app-start.js waits for the host's 404. ?demo starts the online demo: its recording starts downloading now, and a
+  // loading screen (html.demo-boot, the #boot-cover in index.html) covers the page until the demo printers are on it.
+  var staticHost = /(^|\.)(workers|pages)\.dev$/.test(location.hostname);
+  var search = location.search || '';
+  var wantsDemo = /[?&]demo(=|&|$)/.test(search);
+  var wantsApp = wantsDemo || /[?&]dashboard(=|&|$)/.test(search);
+  window.DVStaticHost = staticHost;
+  if (staticHost && !wantsApp && /\/(index\.html)?$/.test(location.pathname)) {
+    document.documentElement.style.visibility = 'hidden';
+    location.replace('welcome.html' + (location.hash || ''));
+    return;
+  }
+  if (staticHost && wantsDemo) {
+    try {
+      window.DVDemoRecording = fetch('demo/recording.json', { cache: 'no-cache' });
+      window.DVDemoRecording.catch(function () { /* app.js reads the failure and says so */ });
+    } catch (e) { /* app.js fetches it itself */ }
+    document.documentElement.classList.add('demo-boot');
+  }
   var KEY = 'dejavu1.pref.theme';
   var UI_KEY = 'dejavu1.pref.ui';
   var LOOKS = ['glass', 'workbench', 'control'];
@@ -110,7 +131,8 @@
     var skipped = /[?&]nointro(\b|=)/.test(location.search);
     if (fresh && !off && !still && !robot && !skipped) {
       document.documentElement.classList.add('intro-pending');
-      setTimeout(function () { document.documentElement.classList.remove('intro-pending'); }, 5200);
+      // The online demo first downloads its recording, behind its own loading screen, so its cover waits longer.
+      setTimeout(function () { document.documentElement.classList.remove('intro-pending'); }, staticHost && wantsDemo ? 12000 : 5200);
     }
   } catch (e) { /* no cover: the app simply opens */ }
   // Your experience (Settings › Preferences, and the setup's "Make it yours"): "new" keeps short hints for the first visits,
