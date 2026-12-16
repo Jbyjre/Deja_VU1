@@ -7,7 +7,7 @@ import threading
 DEFAULTS = {
     "look": "glass", "sleep_minutes": 5, "brightness": 0.8, "moonraker": "http://127.0.0.1:7125",
     "phone_port": 8000, "fb": "/dev/fb0", "touch": "/dev/input/event0", "swap_xy": False, "invert_x": False,
-    "invert_y": False, "gcode_dir": "/home/lava/printer_data/gcodes",
+    "invert_y": False, "gcode_dir": "/home/lava/printer_data/gcodes", "history": [],
 }
 
 

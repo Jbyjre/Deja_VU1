@@ -20,7 +20,8 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
   Look without a restart. Contrast notes say when text may be hard to read; they never stop a save or a send.
 - **Error codes in plain words.** When the printer raises a code such as `0002-0523-0000-0026`, the screen opens a card
   with what happened, which head, what to do in steps, and a QR code that opens Snapmaker's guide on your phone. The
-  codes and steps come from the same table the app uses ([Error codes](error-codes.md)). Help lists the last 20 codes.
+  codes and steps come from the same table the app uses ([Error codes](error-codes.md)). Help lists the last 20 codes
+  with the day and time each was seen, kept after a restart, so a problem from the night is still there in the morning.
 - **When the print stops for you.** Before a filament change or a pause the file asks for, the home page says roughly how
   long until it, and a pause shows what to do in a card you can hide.
 - **Print from the screen.** Files lists what is on the printer, newest first, with time, grams and colours. A note
