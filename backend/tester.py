@@ -4,8 +4,9 @@ tester.py
 
 Tester mode: a record of how Deja Vu1 behaves, kept on this computer only.
 
-This tester build records from the first start (modules.TESTER_ALWAYS_ON) and never stops. The tester uses the app as
-usual, answers the 22 questions when they like (tester_study.py) and saves one zip file to attach to a forum message. This module is the recording half: it takes events from the browser and from the
+It records only after the person switches Tester mode on (modules.TESTER_ALWAYS_ON is False). They use the app as usual,
+answer the 22 questions when they like (tester_study.py) and save one zip file, which they attach to a GitHub bug report
+themselves. This module is the recording half: it takes events from the browser and from the
 server, hides anything private, and appends them to JSON Lines files under <data>/tester/. tester_report.py
 reads them back and builds the report.
 
