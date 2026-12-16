@@ -183,7 +183,7 @@ const modesHTML = group => Object.entries(aiState.st.modes || {}).map(([id, text
     return `<label class="ai-mode"><input type="radio" name="${group}" value="${esc(id)}" ${id === aiState.st.mode ? 'checked' : ''}><span><b>${esc(name)}${id === aiState.st.default_mode ? ' <i>the usual choice</i>' : ''}</b>${esc(rest || '')}</span></label>`;
   }).join('');
 const limitsText = () => `These limits hold whatever you choose: heater limits, the printer’s own size, no moves before homing, the nozzle kept ${esc(String((aiState.st.limits || {}).z_floor_mm || 2))} mm off the bed, and a print starts only from Confirm Print.`;
-  // Said once, where keys are offered (the owner's request, 12 November).
+  // Said once, where keys are offered, so the connect view does not repeat it.
 const KEY_NOTE = 'Deja Vu1 runs entirely on your computer: no account, no cloud of ours and nothing opened to the internet, so there is nothing of ours online for a key to leak from. Keys are discouraged only as a precaution, because a key works like a password that can spend money wherever it ends up. A plan or a model on this computer means there is no key at all.';
 
   /* The model chooser: the list the service or program itself reports, newest first. */

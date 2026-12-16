@@ -72,7 +72,7 @@ Installing and updating must work every time, including while a print runs.
   instead of waiting `START_WAIT`.
 - The health check matches `DEJAVU_LAUNCH_ID` or the PID, never through a proxy, for up to
   `START_WAIT` (90 s), asking `/api/app/alive` first and falling back to `/api/app/info` on 404.
-- **Nothing starts with the computer (24 November 2026, the owner's request: an 8 GB computer is the standard and
+- **Nothing starts with the computer (24 November 2026: an 8 GB computer is the standard and
   nothing of Deja Vu1 runs while unused).** `autostart.py` now only finds and removes what older versions wrote
   (Windows Task Scheduler task "Deja Vu1" running `pythonw start.py --ensure`, else the Startup folder; macOS
   LaunchAgent; Linux XDG autostart): `autostart.retire()` runs at every start, `start.py --ensure` (what an old
