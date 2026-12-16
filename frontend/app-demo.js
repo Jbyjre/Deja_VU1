@@ -478,6 +478,8 @@ function welcomeWhenReady() {
   let seen = false;
   try { seen = localStorage.getItem(DEMO_WELCOMED) === '1'; } catch (_) { /* private window: show it this visit */ }
   if (seen || /[?&]nowelcome\b/.test(location.search)) return;
+  // An automated browser (the checks in tools/) gets no welcome unless it asks with ?welcome, as the opening scene does.
+  if (navigator.webdriver && !/[?&]welcome\b/.test(location.search)) return;
   const root = document.documentElement, t0 = Date.now();
   const timer = setInterval(() => {
     const busy = root.classList.contains('intro-pending') || root.classList.contains('demo-boot') || $('intro') || (window.Guide && Guide.active());
