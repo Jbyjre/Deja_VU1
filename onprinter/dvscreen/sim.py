@@ -66,11 +66,14 @@ def scenes():
     idle["heads"] = [dict(h, target=0.0, active=(h["index"] == 0)) for h in DEMO["heads"]]
     paused = dict(DEMO, state="paused", message="Change to the yellow spool on head 4")
     problem = dict(DEMO, state="paused", problems=[{"code": "0002-0523-0000-0026", "message": ""}])
+    shutdown = dict(DEMO, state="error", problems=[{"code": "msg:timer-too-close",
+                                                    "message": "MCU 'mcu' shutdown: Timer too close"}])
     return [
         ("home-printing", DEMO, None, None),
         ("home-idle", idle, None, None),
         ("pause-card", paused, None, None),
         ("error", problem, None, None),
+        ("error-message", shutdown, None, None),
         ("files", idle, ("nav", "files"), None),
         ("print-file", idle, ("nav", "files"), ("file", "Gridfinity bins 4 colour.gcode")),
         ("controls", DEMO, ("nav", "controls"), None),

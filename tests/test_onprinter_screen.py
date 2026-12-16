@@ -49,6 +49,27 @@ class ErrorWordsCase(unittest.TestCase):
     def test_code_found_inside_a_message(self):
         self.assertEqual(errors.find("Error 0002-0523-0000-0026: nozzle"), "0002-0523-0000-0026")
 
+    def test_a_message_without_a_code_still_gets_plain_words(self):
+        s = moon.normalise({"webhooks": {"state": "shutdown", "state_message": "MCU 'mcu' shutdown: Timer too close"}})
+        self.assertEqual([p["code"] for p in s["problems"]], ["msg:timer-too-close"])
+        got = errors.explain("msg:timer-too-close", "MCU 'mcu' shutdown: Timer too close")
+        self.assertEqual(got["level"], 3)
+        self.assertTrue(got["steps"] and got["source"] and got["guide"])
+        self.assertEqual(errors.label("msg:timer-too-close"), "")
+        self.assertEqual(errors.label("0002-0523-0000-0026"), "0002-0523-0000-0026")
+        paused = moon.normalise({"print_stats": {"state": "paused", "message": "Move out of range: 300 1 0.2 [0]"}})
+        self.assertEqual(paused["problems"][0]["code"], "msg:move-out-of-range")
+        coded = moon.normalise({"webhooks": {"state": "shutdown", "state_message": "0003-0522-0000-0016 Timer too close"}})
+        self.assertEqual([p["code"] for p in coded["problems"]], ["0003-0522-0000-0016"])   # a code wins
+        self.assertEqual(moon.normalise({"print_stats": {"state": "printing", "message": "layer 3"}})["problems"], [])
+
+    def test_a_slicer_page_code_and_a_known_cause_on_the_screen(self):
+        got = errors.explain("0003-0529-0000-0014")
+        self.assertTrue(got["known"])
+        self.assertGreaterEqual(len(got["steps"]), 3)
+        self.assertIn("snapmaker_orca", got["guide"])
+        self.assertIn("2.1.2", errors.explain("0003-0529-0000-0001")["known_cause"])
+
 
 class MoonrakerWordsCase(unittest.TestCase):
     def test_status_becomes_the_screen_state(self):

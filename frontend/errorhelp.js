@@ -194,7 +194,8 @@ window.ErrorHelp = (() => {
       ${segments(d)}
       <h3 class="eh-title" id="eh-title">${esc(d.title || (d.known ? 'Printer error' : 'Not in Snapmaker\'s table'))}</h3>
       ${d.known ? `<figure class="eh-said"><blockquote><p>${esc(d.details)}</p></blockquote>
-        <figcaption>Snapmaker's words, from the <a href="${esc(safeUrl(src.url))}" target="_blank" rel="noopener noreferrer">U1 error code reference table</a>${read ? `, read ${esc(read)}` : ''}.</figcaption></figure>` : unknown}
+        <figcaption>Snapmaker's words, from the <a href="${esc(safeUrl(src.url))}" target="_blank" rel="noopener noreferrer">${src.page ? esc(src.page) : 'U1 error code reference table'}</a>${read ? `, read ${esc(read)}` : ''}.</figcaption></figure>` : unknown}
+      ${d.known_cause ? `<p class="eh-printer">${esc(d.known_cause)} <a href="${esc(safeUrl((d.cause_source || {}).url))}" target="_blank" rel="noopener noreferrer">${esc((d.cause_source || {}).name || '')}</a></p>` : ''}
       ${said ? `<p class="eh-printer">The printer also said: <q>${esc(d.message)}</q></p>` : ''}
       ${clips.length ? `<div class="eh-clips"><h5 class="eh-h eh-h2">${clips.length > 1 ? 'Snapmaker\'s videos for this' : 'Snapmaker\'s video for this'}</h5>${clips.map(c => video(c.id, c.title, c.start)).join('')}</div>` : ''}
       ${d.guide ? `<section class="eh-guide" id="eh-guide" aria-live="polite">

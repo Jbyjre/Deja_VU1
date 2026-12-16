@@ -159,11 +159,20 @@ def normalise(status):
         if code and code not in seen:
             seen.add(code)
             problems.append({"code": code, "message": str(row.get("message") or "")[:300]})
-    for text in (wh.get("state_message") if state == "error" else None, ps.get("message")):
+    texts = [wh.get("state_message") if state == "error" else None, ps.get("message")]
+    for text in texts:
         code = errors.find(text)
         if code and code not in seen:
             seen.add(code)
             problems.append({"code": code, "message": str(text)[:300]})
+    if not problems:
+        # A message with no code ("Timer too close", "Move out of range") still gets its plain words.
+        for text in texts + [r.get("message") for r in raw_rows if isinstance(r, dict)]:
+            key = errors.match_message(text)
+            if key and key not in seen:
+                seen.add(key)
+                problems.append({"code": key, "message": str(text)[:300]})
+                break
     progress = _num(ds.get("progress"))
     if not progress:
         progress = _num(vs.get("progress"), 0.0)
