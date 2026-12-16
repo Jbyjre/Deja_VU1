@@ -86,8 +86,7 @@ def run(config_dir):
     client = moon.Moonraker(st.get("moonraker"), api_key=st.get("moonraker_key") or None)
     app = ui.App(client, st, fb.w, fb.h, phone_url(st.get("phone_port")), os.path.join(config_dir, "looks"),
                  gcode_dir=st.get("gcode_dir"), backlight=light, version=version())
-    app.boot_started = time.time()
-    app.boot_until = app.boot_started + (3.5 if st.get("animations") != "off" else 0)
+    app.start_boot(time.time())
     wake = {"now": False}
 
     def changed(new):
@@ -112,10 +111,10 @@ def run(config_dir):
     hinted = False
     while stop["code"] is None and app.exit_code is None:
         events = []
-        if touch and touch.wait(0.2):
+        if touch and touch.wait(app.wait_time()):
             events = touch.events()
         elif not touch:
-            time.sleep(0.2)
+            time.sleep(app.wait_time())
         now = time.time()
         if events:
             last_touch = now

@@ -17,9 +17,11 @@ Deja Vu1 for the Snapmaker U1's own touchscreen. The guide for people is [docs/o
 - `dvscreen/ui.py`, `ui_more.py`, `ui_style.py` (panels, tiles, the tab bar, page slides) and `ui_plus.py` (Make it
   yours, Speaker and alerts with the light flash, the queue, the note, the welcome): the pages; `glass.py` (frosted
   panels: the wall blurred once per look, then tiles with a bent edge, a lit rim and two shadows), `vec.py` (soft-edged
-  shapes), `icons.py` (drawn, animated icons and the turning U1), `walls.py`,
+  shapes), `icons.py` (drawn, animated icons), `startup.py` and `twin.py` (the start-up: a 3D drawing of the U1 from
+  the app twin's measurements and a progress bar that moves only on real steps), `ui_tools.py` (Filament,
+  Temperatures, Calibrate and the Dashboard dials), `phrases.py` (the home lines), `spool.py` (drawn spools), `walls.py`,
   `sound.py` (tunes written as WAV, played only when a sound card and a player are there), `filemeta.py` (time,
   grams, colours and pictures from slicer files, one plate of a `.gcode.3mf`), `firmware.py`, `colourcheck.py`.
 
-Tests: `python3 -m unittest tests.test_onprinter_screen tests.test_screen_looks tests.test_screen_extras tests.test_screen_round4`. Fonts: `tools/make-screen-fonts.py` bakes Inter (SIL Open
+Tests: `python3 -m unittest tests.test_onprinter_screen tests.test_screen_looks tests.test_screen_extras tests.test_screen_round4 tests.test_screen_colours tests.test_screen_motion tests.test_screen_tools tests.test_screen_startup`. Fonts: `tools/make-screen-fonts.py` bakes Inter (SIL Open
 Font License, `dvscreen/fonts/LICENSE-Inter.txt`).

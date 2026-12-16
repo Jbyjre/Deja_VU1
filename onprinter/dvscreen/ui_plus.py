@@ -7,7 +7,8 @@ press Start after you have cleared the plate.
 """
 
 from .canvas import font, luminance, mix, rgb
-from .ui_style import Style, nice_name
+from .ui_style import nice_name
+from .ui_tools import Tools
 
 # Your own changes to a look. "Look's" (None) keeps what the look says.
 ACCENTS = (None, "#0A84FF", "#30D158", "#FF9F0A", "#FF375F", "#BF5AF2", "#64D2FF")
@@ -67,7 +68,7 @@ def clean_tweaks(data):
     return out
 
 
-class Plus(Style):
+class Plus(Tools):
     # -- your own changes on top of a look -----------------------------------------------------------------------
     def tweaks(self):
         return clean_tweaks(self.settings.get("tweaks"))
@@ -346,14 +347,14 @@ class Plus(Style):
             room = self.h - 72 - yy
             if room > 50:
                 from . import icons
-                turn = self.anim_clock() * 0.9 if self.motion() != "off" else 0.6
-                icons.printer(cv, x + w / 2, yy + room / 2, min(room * 0.95, 110), turn,
-                              mix(self.c("text"), self.c("wall_bottom"), 0.3), self.c("accent"),
-                              grow=(self.anim_clock() / 4.0) % 1.0)
+                t = self.anim_clock() if self.motion() != "off" else icons.build_seconds() + 0.5
+                sc = min(0.85, room / 130.0)
+                icons.build_loop(cv, x + w / 2, int(yy + room / 2 + 50 * sc), sc, t,
+                                 (self.c("wall_bottom"), self.c("text"), self.c("accent")))
             nxt = "Next"
         elif step == 1:
             cv.text(x, y, "Pick a look to start", self.c("text"), f["t"], maxw=w - 50)
-            keys = [k for k in ("glass", "big", "daylight", "contrast") if k in self.looks]
+            keys = [k for k in ("enhanced", "big", "daylight", "contrast") if k in self.looks]
             tw = (w - 3 * 8) / 4
             for i, key in enumerate(keys):
                 self.look_tile(cv, key, x + i * (tw + 8), y + font(f["t"]).line + 12, tw, 84, "look")
@@ -401,6 +402,7 @@ class Plus(Style):
             self.settings.set("flash_light", bool(arg))
         elif action == "flash_now":
             self.flash_light()
+            self.say("Flashing the light", 2)
         elif action == "speaker_check":
             from . import sound
             self.sounds.speaker = sound.find_speaker()

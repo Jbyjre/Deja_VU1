@@ -28,7 +28,7 @@ def gcodes(app):
 
 class LooksAndDrawingCase(unittest.TestCase):
     def test_every_look_has_a_material_and_retired_looks_still_open(self):
-        self.assertEqual(len(looks.ORDER), 9)
+        self.assertEqual(len(looks.ORDER), 8)
         for key in looks.ORDER:
             self.assertIn(looks.BUILTIN[key]["material"], looks.MATERIALS, key)
         for old, new in looks.RETIRED.items():
