@@ -13,10 +13,11 @@ from .canvas import mix
 
 NAMES = ("home", "files", "controls", "help", "settings", "heat", "print", "pause", "play", "stop", "check",
          "warn", "light", "fan", "speaker", "moon", "phone", "spool", "spark", "mix", "layers", "eye", "queue", "note",
-         "palette", "axes", "bell", "sliders", "wifi")
+         "palette", "axes", "bell", "sliders", "wifi", "nozzle", "bed")
 # Icons whose drawing changes with the phase; the rest are drawn once per size and colour and copied.
 MOVING = {"settings": 24, "heat": 24, "print": 32, "fan": 24, "speaker": 16, "spool": 24, "spark": 16, "layers": 24,
-          "light": 16, "warn": 16, "controls": 24, "eye": 24, "queue": 16, "bell": 16, "wifi": 16, "check": 1}
+          "light": 16, "warn": 16, "controls": 24, "eye": 24, "queue": 16, "bell": 16, "wifi": 16, "check": 1,
+          "nozzle": 16, "bed": 24}
 _MASKS = {}
 TAU = 2 * math.pi
 
@@ -325,72 +326,134 @@ def _wifi(d, p):
     d.disc(12, 19, 1.7)
 
 
-def _u1_model():
-    """Points and edges of a simple U1: the cube frame, the bed, the gantry and four parked heads at the back."""
-    pts, edges = [], []
-
-    def box(x0, y0, z0, x1, y1, z1):
-        base = len(pts)
-        for z in (z0, z1):
-            for y in (y0, y1):
-                for x in (x0, x1):
-                    pts.append((x, y, z))
-        for a, b in ((0, 1), (2, 3), (4, 5), (6, 7), (0, 2), (1, 3), (4, 6), (5, 7), (0, 4), (1, 5), (2, 6), (3, 7)):
-            edges.append((base + a, base + b))
-    box(-1, -1, -1, 1, 1, 1)                     # frame
-    box(-0.8, 0.25, -0.8, 0.8, 0.3, 0.8)         # bed
-    box(-0.95, -0.55, -0.12, 0.95, -0.5, 0.12)   # gantry beam
-    box(-0.15, -0.62, -0.18, 0.15, -0.35, 0.18)  # the head in use
-    for i in range(4):                           # four heads parked at the back
-        x = -0.75 + i * 0.5
-        box(x - 0.12, -0.85, 0.82, x + 0.12, -0.6, 0.95)
-    return pts, edges
+def _nozzle(d, p):
+    # the heater block and nozzle; while it heats a drop of warmth slides down and fades at the tip
+    d.box(6.5, 3.5, 11, 7, 1.6)
+    d.lines([(8.5, 10.5), (10.6, 16), (13.4, 16), (15.5, 10.5)])
+    d.line(11, 18.2, 13, 18.2, 2.4)
+    if p:
+        y = 17 + 5 * _ease_out(p)
+        d.m.alpha = max(0.0, 1.0 - p)
+        d.disc(12, y + 1.2, 1.4)
+        d.m.alpha = 1.0
 
 
-_MODEL = _u1_model()
+def _bed(d, p):
+    # the build plate, with heat rising off it while the bed warms
+    d.box(2.5, 16.5, 19, 3.6, 1.4)
+    d.line(5, 22, 19, 22, 1.6)
+    for i, x in enumerate((7, 12, 17)):
+        pts = []
+        for j in range(6):
+            yy = 14 - j * 1.8
+            off = math.sin((j / 5.0) * TAU * 0.8 - p * TAU + i * 0.9) * (1.3 if p else 0.9)
+            pts.append((x + off, yy))
+        d.lines(pts, w=1.7)
 
 
-def printer(cv, cx, cy, size, angle, frame_colour, accent, grow=0.0, tilt=0.45):
-    """Draw the wireframe U1 turned by `angle` radians, with a part on its bed `grow` (0 to 1) printed."""
-    pts, edges = _MODEL
-    ca, sa, ct, st = math.cos(angle), math.sin(angle), math.cos(tilt), math.sin(tilt)
-    scale = size / 2.6
-
-    def proj(p):
-        x, y, z = p
-        x, z = x * ca - z * sa, x * sa + z * ca
-        y, z = y * ct - z * st, y * st + z * ct
-        f = 3.2 / (3.2 + z)
-        return cx + x * scale * f, cy + y * scale * f, z
-    scr = [proj(p) for p in pts]
-    for i, (a, b) in enumerate(edges):
-        depth = (scr[a][2] + scr[b][2]) / 2
-        col = accent if 12 <= i < 36 else frame_colour
-        col = mix(col, (0, 0, 0), max(0.0, min(0.5, depth * 0.25)))
-        cv.line(scr[a][0], scr[a][1], scr[b][0], scr[b][1], col, 2 if depth < 0.3 else 1)
-    # the part on the bed: a little vase drawn as stacked rings
-    rings = int(max(0.0, min(1.0, grow)) * 8)
-    for r in range(rings):
-        yy = 0.25 - (r + 1) * 0.06
-        rad = 0.22 + 0.06 * math.sin(r * 0.7)
-        prev = None
-        for k in range(17):
-            a = 2 * math.pi * k / 16
-            q = proj((math.cos(a) * rad, yy, math.sin(a) * rad))
-            if prev:
-                cv.line(prev[0], prev[1], q[0], q[1], accent, 1)
-            prev = q
+def ease_in_out(t):
+    t = max(0.0, min(1.0, t))
+    return t * t * (3.0 - 2.0 * t)
 
 
-def boot(cv, look_colours, t, version=""):
-    """One frame of the start-up screen at `t` seconds: the U1 turning, a part growing and the name."""
-    top, bottom, text, accent, muted = look_colours
-    cv.gradient(0, 0, cv.w, cv.h, top, bottom)
-    size = min(cv.w, cv.h) * 0.5
-    printer(cv, cv.w / 2, cv.h * 0.36, size, t * 1.1, mix(text, bottom, 0.25), accent, grow=(t / 3.0) % 1.0)
-    cv.text_center(cv.w / 2, cv.h - 70, "Deja Vu1", text, "title")
-    dots = "." * (1 + int(t * 2) % 3)
-    cv.text_center(cv.w / 2, cv.h - 40, "Starting" + dots, muted, "small")
-    if version:
-        cv.text_right(cv.w - 8, cv.h - 22, version, muted, "small")
+def _ease_out(t):
+    t = max(0.0, min(1.0, t))
+    return 1.0 - (1.0 - t) ** 3
 
+
+LAYERS = 11
+LAYER_SECONDS = 0.16
+BUILD_START = 0.25
+
+
+def build_seconds():
+    """How long one part takes to print in the start-up animation, from the empty plate to the last layer."""
+    return BUILD_START + LAYERS * LAYER_SECONDS
+
+
+def _width(i):
+    """A small vase: a wide foot, a waist and an open lip, as a share of the widest layer."""
+    return (70 + 16 * math.cos(2 * math.pi * i / (LAYERS - 1) * 0.75)) / 86.0
+
+
+def build(cv, cx, plate_y, scale, t, colours, nozzle=True):
+    """
+    A part printing layer by layer on a build plate, `t` seconds in: the nozzle sweeps each layer with an ease in and
+    out, the layer grows behind it, the newest layer shows in the highlight colour and settles to grey as the next one
+    starts. `colours` is (background, text, highlight). Returns how far the part is, 0 to 1.
+    """
+    bg, text, accent = colours
+    s = scale
+    plate_w = 200 * s
+    grow = _ease_out(t / BUILD_START)
+    pw = max(2, int(plate_w * grow))
+    cv.rrect(cx - pw / 2, plate_y, pw, max(3, int(6 * s)), max(1, int(3 * s)), mix(bg, text, 0.16))
+    cv.hline(int(cx - pw / 2 + 3), int(cx + pw / 2 - 3), int(plate_y), mix(bg, text, 0.30))
+    grey = mix(bg, text, 0.42)
+    lh, gap = max(3, int(round(7 * s))), max(1, int(round(s)))
+    widest = 86 * 1.05 * s
+    done_layers = (t - BUILD_START) / LAYER_SECONDS
+    top = plate_y
+    nozzle_at = None
+    for i in range(LAYERS):
+        if done_layers <= i:
+            break
+        y = plate_y - (i + 1) * (lh + gap)
+        w = widest * _width(i)
+        x0 = cx - w / 2
+        part = min(1.0, done_layers - i)
+        sweep = ease_in_out(part)
+        finished_at = BUILD_START + (i + 1) * LAYER_SECONDS
+        age = t - finished_at
+        col = accent if age < 0 else mix(accent, grey, _ease_out(age / 0.5))
+        if i % 2 == 0:
+            lx, lw = x0, w * sweep
+            tip = x0 + w * sweep
+        else:
+            lx, lw = x0 + w * (1 - sweep), w * sweep
+            tip = x0 + w * (1 - sweep)
+        if lw >= 2:
+            cv.rrect(lx, y, lw, lh, min(3, lh // 2), col)
+            cv.hline(int(lx + 2), int(lx + lw - 2), int(y), mix(col, text, 0.28))
+        top = y
+        if part < 1.0:
+            nozzle_at = (tip, y)
+    progress = max(0.0, min(1.0, done_layers / LAYERS))
+    if nozzle:
+        if nozzle_at is None and progress >= 1.0:
+            away = _ease_out((t - build_seconds()) / 0.35)
+            last = LAYERS - 1
+            end_x = cx + widest * _width(last) / 2 if last % 2 == 0 else cx - widest * _width(last) / 2
+            nozzle_at = (end_x, top - 26 * s * away)
+            fade = away
+        elif nozzle_at is None:
+            nozzle_at = (cx - widest * _width(0) / 2, plate_y - lh - gap)
+            fade = 1.0 - grow
+        else:
+            fade = 0.0
+        if fade < 0.98:
+            _hotend(cv, nozzle_at[0], nozzle_at[1] - 1, s, mix(mix(bg, text, 0.82), bg, fade),
+                    mix(mix(bg, text, 0.55), bg, fade), mix(accent, bg, fade), fade == 0.0)
+    return progress
+
+
+def build_loop(cv, cx, plate_y, scale, t, colours, hold=1.6):
+    """build() on a loop: the part prints, rests for `hold` seconds, fades away and prints again."""
+    bg, text, accent = colours
+    period = build_seconds() + hold + 0.4
+    tt = t % period
+    k = max(0.0, min(1.0, (tt - build_seconds() - hold) / 0.4))
+    return build(cv, cx, plate_y, scale, tt, (bg, mix(text, bg, k), mix(accent, bg, k)))
+
+
+def _hotend(cv, x, tip_y, s, body, shade, glow, hot):
+    """A hot end seen from the front: a block, a heat sink line and a tapered nozzle whose tip sits at (x, tip_y)."""
+    bw, bh = 24 * s, 14 * s
+    cv.rrect(x - bw / 2, tip_y - 7 * s - bh, bw, bh, max(2, int(3 * s)), body)
+    cv.hline(int(x - bw / 2 + 3), int(x + bw / 2 - 3), int(tip_y - 7 * s - bh + 4 * s), shade)
+    rows = max(3, int(7 * s))
+    for k in range(rows):
+        half = (5.0 - 3.6 * k / max(1, rows - 1)) * s
+        cv.hline(int(round(x - half)), int(round(x + half)) + 1, int(tip_y - rows + k), body)
+    if hot:
+        cv.disc(x, tip_y + 1, max(1.5, 2.2 * s), glow)

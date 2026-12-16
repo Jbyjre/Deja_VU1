@@ -9,7 +9,6 @@ so the printer's firmware stays in charge of what is allowed; this screen adds n
 import json
 import os
 import threading
-import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -47,7 +46,7 @@ class Moonraker:
         self.lock = threading.Lock()
         self.needs_key = False         # Moonraker answered 401: it was set to ask for a login or key
 
-    def _req(self, method, path, query=None, body=None):
+    def _req(self, method, path, query=None, body=None, timeout=None):
         url = self.base + path
         if query:
             url += "?" + urllib.parse.urlencode(query)
@@ -57,7 +56,7 @@ class Moonraker:
             req.add_header("Content-Type", "application/json")
         if self.api_key:
             req.add_header("X-Api-Key", self.api_key)
-        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+        with urllib.request.urlopen(req, timeout=timeout or self.timeout) as resp:
             got = json.loads(resp.read().decode("utf-8") or "{}")
         return got.get("result", got)
 
@@ -118,13 +117,14 @@ class Moonraker:
             out[n.split(" ", 1)[1]] = None if v is None else bool(v)
         return out
 
-    def command(self, what, **params):
-        """Send one command. Returns (ok, words): a refusal is shown in the printer's own words, never hidden."""
+    def command(self, what, wait=None, **params):
+        """Send one command. Returns (ok, words): a refusal is shown in the printer's own words, never hidden.
+        wait: seconds to wait for an answer, for a script that runs for minutes (Moonraker answers when it ends)."""
         paths = {"pause": "/printer/print/pause", "resume": "/printer/print/resume",
                  "cancel": "/printer/print/cancel", "start": "/printer/print/start",
                  "gcode": "/printer/gcode/script", "firmware_restart": "/printer/firmware_restart"}
         try:
-            self._req("POST", paths[what], params or None)
+            self._req("POST", paths[what], params or None, timeout=wait)
             return True, ""
         except urllib.error.HTTPError as exc:
             try:
@@ -135,8 +135,8 @@ class Moonraker:
         except (OSError, ValueError, urllib.error.URLError) as exc:
             return False, "The printer didn't answer: %s" % exc
 
-    def gcode(self, script):
-        return self.command("gcode", script=script)
+    def gcode(self, script, wait=None):
+        return self.command("gcode", wait=wait, script=script)
 
 
 def _num(v, default=None):

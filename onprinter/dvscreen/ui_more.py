@@ -14,10 +14,10 @@ import os
 import shutil
 import time
 
-from . import colourcheck, errors, filemeta, firmware, looks, sound, walls
+from . import colourcheck, errors, filemeta, firmware, looks, sound, startup, twin, walls
 from .canvas import Canvas, font, luminance, mix, rgb
 from .ui_plus import Plus
-from .ui_style import nice_name
+from .ui_style import FAST_FRAME, nice_name
 
 TONES = {"on": "Look's own", "soft": "Soft", "bright": "Bright", "chime": "Chime", "wood": "Wood", "retro": "Retro"}
 
@@ -58,8 +58,9 @@ class More(Plus):
         self._last = {"files": 0.0, "colour": 0.0, "sensors": 0.0}
         self._pending = set()
         self.sounds = sound.Sounds(self.settings, speaker=False if self.backlight is None else None)
-        self.boot_until = 0.0       # set by the main loop: the start-up picture shows until then or the printer answers
+        self.boot_until = 0.0       # set by the main loop: the latest the start-up screen may show
         self.boot_started = 0.0
+        self.boot_marks = {}        # start-up step -> when it was first seen done (startup.py)
         self.replay_boot = False
         self.glance = False         # the dim clock face shown instead of a dark screen during a print
         self._chimed = {}           # file name -> which heads-up tunes already played for it
@@ -101,10 +102,26 @@ class More(Plus):
         return "heat" if heating else None
 
     def booting(self):
-        if not self.boot_until or self.anim_clock() >= self.boot_until:
-            self.replay_boot = False
+        """True while the start-up screen shows: until every start-up step is done and its bar has filled, or until
+        boot_until, when a printer that never answered gets its own page."""
+        if not self.boot_until:
             return False
-        return self.replay_boot or not self.state.get("connected")
+        now = self.anim_clock()
+        moving = self.motion() != "off"
+        if now < self.boot_until:
+            startup.mark(self.boot_marks, self.state, now, self.boot_started, moving)
+            end = startup.finish_time(self.boot_marks, moving)
+            if end is None or now < end:
+                return True
+        self.boot_until = 0.0
+        self.replay_boot = False
+        twin.forget()
+        return False
+
+    def start_boot(self, now, longest=None):
+        self.boot_started = now
+        self.boot_until = now + (startup.LONGEST if longest is None else longest)
+        self.boot_marks = {}
 
     def boot_time(self):
         return max(0.0, self.anim_clock() - self.boot_started)
@@ -113,6 +130,8 @@ class More(Plus):
         """True while something on screen moves, so the main loop draws frames for it."""
         if self.motion() == "off":
             return False
+        if self.transitioning():
+            return True
         if self.booting() or not self.state.get("connected") or self.overlay == "welcome":
             return True
         if self.icon_mode() == "off":
@@ -120,7 +139,16 @@ class More(Plus):
         return self.status_icon() in ("print", "heat", "pause", "spool") or self.page == "settings"
 
     def frame_gap(self):
-        return 1.0 if self.motion() == "light" else 0.25
+        """Seconds between frames while something moves: quick for a slide, a sheet or the start-up, slow otherwise."""
+        if self.motion() == "light":
+            return 1.0
+        if self.booting() or self.transitioning():
+            return FAST_FRAME
+        return 0.25
+
+    def wait_time(self):
+        """How long the main loop waits for a touch before it looks again: short while frames come quickly."""
+        return min(0.2, self.frame_gap()) if self.animating() else 0.2
 
     # -- look picking ---------------------------------------------------------------------------------------------
     def at_night(self, hour=None):
@@ -445,18 +473,56 @@ class More(Plus):
         getattr(self, "settings_" + self.settings_tab)(cv, top, w, y + h - top)
 
     def look_tile(self, cv, key, tx, ty, tw, th, action="look"):
+        """A look's tile: a small drawing of the home page as that look lays it out, in its own colours."""
         lk = self.looks[key]
-        cv.rrect(tx, ty, tw, th, 10, rgb(lk["wall_top"]))
-        cv.gradient(tx + 3, ty + 3, tw - 6, th - 26, rgb(lk["wall_top"]), rgb(lk["wall_bottom"]))
-        if lk.get("wall") in ("glow", "grid", "dots") and lk.get("glow"):
-            cv.circle(tx + 12, ty + 12, 7, mix(rgb(lk["wall_top"]), rgb(lk["glow"]), 0.6))
-        if lk.get("layout") == "focus":
-            walls.ring(cv, tx + tw / 2 - 8, ty + (th - 22) / 2, min(16, (th - 30) // 2), 4, 0.6, rgb(lk["track"]),
-                       rgb(lk["accent"]))
+        top, bottom = rgb(lk["wall_top"]), rgb(lk["wall_bottom"])
+        panel, accent, track = rgb(lk["panel"]), rgb(lk["accent"]), rgb(lk["track"])
+        text = rgb(lk["text"])
+        glassy = lk.get("material") == "glass" or float(lk.get("panel_alpha", 1)) < 0.6
+        card = mix(top, panel, max(0.14, float(lk["panel_alpha"]))) if glassy else panel
+        rim = rgb(lk["rim"]) if glassy and lk.get("rim") else None
+        cv.rrect(tx, ty, tw, th, 10, top)
+        ph = th - 24
+        cv.gradient(tx + 2, ty + 2, tw - 4, ph, top, bottom)
+        x0, y0, iw = tx + 7, ty + 7, tw - 14
+        ih = ph - 10
+        r = 3 if lk.get("radius", 12) < 10 else 5
+        layout = lk.get("layout")
+        if layout == "gauges":
+            rr = int(min(15, ih / 1.8))
+            mid = int(tx + tw / 2)
+            walls.arc(cv, mid, int(y0 + rr + 1), rr, 4, 0.42, track, accent)
+            for side in (-1, 1):
+                walls.arc(cv, int(mid + side * (rr + 11)), int(y0 + 8), 6, 2, 0.7 if side < 0 else 0.55, track,
+                          accent)
+        elif layout == "focus":
+            rr = min(15, ih // 2)
+            walls.ring(cv, int(tx + tw / 2), int(y0 + ih / 2), int(rr), 4, 0.42, track, accent)
+        elif layout == "big":
+            cv.rrect(x0, y0, iw, ih * 0.62, r, card, rim=rim)
+            cv.fill(int(x0 + 5), int(y0 + ih * 0.62 - 8), int((iw - 10) * 0.42), 3, accent)
+            cv.fill(int(x0 + 5 + (iw - 10) * 0.42), int(y0 + ih * 0.62 - 8), int((iw - 10) * 0.58), 3, track)
+            bw2 = (iw - 4) / 2
+            cv.rrect(x0, y0 + ih * 0.62 + 4, bw2, ih * 0.38 - 4, r, card, rim=rim)
+            cv.rrect(x0 + bw2 + 4, y0 + ih * 0.62 + 4, bw2, ih * 0.38 - 4, r, mix(card, accent, 0.22))
+        elif layout == "dense":
+            cw2, chh = (iw - 4) / 3, (ih - 3) / 2
+            for k in range(6):
+                cx2, cy2 = x0 + (k % 3) * (cw2 + 2), y0 + (k // 3) * (chh + 3)
+                cv.rrect(cx2, cy2, cw2, chh, 2, card, rim=rim)
+                cv.fill(int(cx2 + 3), int(cy2 + chh - 5), int((cw2 - 6) * (0.3 + 0.12 * k)), 2,
+                        accent if k == 0 else mix(card, text, 0.35))
         else:
-            cv.rrect(tx + 8, ty + 8, tw - 34, th - 38, 5, mix(rgb(lk["wall_top"]), rgb(lk["panel"]),
-                                                               float(lk["panel_alpha"])))
-        cv.circle(tx + tw - 16, ty + 16, 6, rgb(lk["accent"]))
+            big_w = iw * 0.66
+            cv.rrect(x0, y0, big_w, ih * 0.6, r, card, rim=rim)
+            cv.fill(int(x0 + 5), int(y0 + 5), int(big_w * 0.36), 4, mix(card, text, 0.75))
+            cv.fill(int(x0 + 5), int(y0 + ih * 0.6 - 8), int((big_w - 10) * 0.42), 3, accent)
+            cv.fill(int(x0 + 5 + (big_w - 10) * 0.42), int(y0 + ih * 0.6 - 8), int((big_w - 10) * 0.58), 3, track)
+            cv.rrect(x0 + big_w + 4, y0, iw - big_w - 4, ih * 0.6, r, card, rim=rim)
+            hw = (iw - 6) / 4
+            for k in range(4):
+                cv.rrect(x0 + k * (hw + 2), y0 + ih * 0.6 + 4, hw, ih * 0.4 - 4, 2,
+                         mix(card, accent, 0.25) if k == 0 else card, rim=rim)
         tier = lk.get("tier")
         if tier and tier != "preset" and looks.TIER_WORDS.get(tier) != lk["label"]:
             word = looks.TIER_WORDS.get(tier, "")
@@ -465,12 +531,15 @@ class More(Plus):
             elif lk.get("made_with") == "mix":
                 word = "Mix"
             pw = font("small").width(word) + 10
-            cv.rrect(tx + 4, ty + 4, pw, 18, 9, mix(rgb(lk["accent"]), rgb(lk["wall_top"]), 0.15))
-            cv.text(tx + 9, ty + 4, word, rgb(lk["accent_text"]), "small")
+            base = rgb(lk["wall_top"])
+            cv.rrect(tx + tw - pw - 4, ty + ph - 18, pw, 18, 9, mix(base, accent, 0.24))
+            cv.text(tx + tw - pw + 1, ty + ph - 18, word, accent if luminance(base) < 0.4 else rgb(lk["text"]), "small")
         on = self.settings.get("look") == key
-        cv.rrect(tx, ty + th - 22, tw, 22, 6, self.c("accent") if on else self.c("track"))
-        cv.text_center(tx + tw / 2, ty + th - 21, lk["label"], self.c("accent_text") if on else self.c("text"),
-                       "small", maxw=tw - 6)
+        fill, fg = self.tinted(self.c("accent")) if on else (self.raised(), self.c("text"))
+        cv.rrect(tx, ty + th - 22, tw, 22, 6, fill)
+        cv.text_center(tx + tw / 2, ty + th - 21, lk["label"], fg, "small", maxw=tw - 6)
+        if on:
+            cv.outline(tx - 2, ty - 2, tw + 4, th + 4, 12, self.c("accent"))
         self.hits.append((tx, ty, tw, th, action, key))
 
     def settings_look(self, cv, y, w, h):
@@ -499,14 +568,14 @@ class More(Plus):
     def settings_screen(self, cv, y, w, h):
         f = self.fonts()
         label_w = 26 + max(font(f["s"]).width(t) for t in ("Screen off after", "Brightness", "At night",
-                                                            "While printing"))
+                                                            "While printing", "Home lines"))
         cw = (w - label_w - 10 - 3 * 6) / 4
         rows = [("Screen off after", "sleep", [("Never", 0), ("2 min", 2), ("5 min", 5), ("10 min", 10)],
                  self.settings.get("sleep_minutes")),
                 ("Brightness", "bright", [("30%", 0.3), ("55%", 0.55), ("80%", 0.8), ("100%", 1.0)],
                  float(self.settings.get("brightness") or 0.8))]
         by = y + h - 42
-        step = min(38, (by - 6 - (y + 4)) // 4)      # four rows always clear the buttons below, even in Big
+        step = min(38, (by - 6 - (y + 4)) // 5)      # five rows always clear the buttons below, even in Big
         bh = min(30, step - 6)
         yy = y + 4
         for label, action, choices, cur in rows:
@@ -530,6 +599,13 @@ class More(Plus):
                     "small")
         self.button(cv, label_w + 2 * (cw + 6), yy, 2 * cw + 6, bh, "Go dark", "glance", False,
                     "normal" if glance else "selected", "small")
+        yy += step
+        cv.text(14, yy + 6, "Home lines", self.c("muted"), f["s"])
+        fun = bool(self.settings.get("phrases"))
+        self.button(cv, label_w, yy, 2 * cw + 6, bh, "Fun lines", "phrases", True, "selected" if fun else "normal",
+                    "small")
+        self.button(cv, label_w + 2 * (cw + 6), yy, 2 * cw + 6, bh, "Facts only", "phrases", False,
+                    "normal" if fun else "selected", "small")
         self.button(cv, 10, by, 150, 36, "Phone address", "phone", None, fontname="small")
         self.button(cv, 168, by, 190, 36, "Snapmaker's screen", "snapmaker_ask", None, fontname="small")
         cv.text(366, by + 2, "Deja Vu1", self.c("muted"), "small")
@@ -897,10 +973,11 @@ class More(Plus):
                 self.settings.set("quiet_at_night", arg == "quiet")
             else:
                 self.settings.set("tap_sound", arg == "tap_on")
+        elif action == "phrases":
+            self.settings.set("phrases", bool(arg))
         elif action == "animations":
             if arg == "boot":
-                self.boot_started = self.anim_clock()
-                self.boot_until = self.boot_started + 3.5
+                self.start_boot(self.anim_clock())
                 self.replay_boot = True
             else:
                 self.settings.set("animations", arg)

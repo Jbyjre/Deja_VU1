@@ -23,11 +23,11 @@ Every key is optional. A key you leave out comes from the look named in `base`.
 
 | Key | Allowed values | What it does |
 |---|---|---|
-| `base` | `enhanced`, `glass`, `halo`, `big`, `night`, `workshop`, `daylight`, `paper`, `contrast` | The look to start from |
+| `base` | `enhanced`, `glass`, `dashboard`, `halo`, `big`, `daylight`, `night`, `contrast` | The look to start from. All eight share one colour set (greys, a light green highlight, amber, a light red), so keep `accent`, `ok`, `warn` and `bad` unless you want your own |
 | `label` | text, 24 characters at most | The name shown under the look's tile |
 | `about` | text, 60 characters at most | One line about the look |
 | `made_with` | `ai` | Marks the tile "Your AI" on the screen |
-| `layout` | `roomy`, `big`, `dense`, `focus` | Roomy: cards. Big: huge numbers and two big buttons. Dense: every number in rows. Focus: one big progress ring |
+| `layout` | `roomy`, `big`, `dense`, `focus`, `gauges` | Roomy: cards. Big: huge numbers and two big buttons. Dense: every number in rows. Focus: one big progress ring. Gauges: car-style dials for progress, nozzle and bed |
 | `wall` | `gradient`, `glow`, `grid`, `dots`, `stripes`, `waves` | The background behind the panels |
 | `text_size` | `normal`, `large` | Large makes every word bigger |
 | `icons` | `full`, `nav`, `off` | Full: drawn icons on the tabs and on buttons. Nav: on the tabs only. Off: words only |

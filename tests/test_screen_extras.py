@@ -252,9 +252,11 @@ class IconsCase(unittest.TestCase):
             self.assertNotEqual(bytes(a.buf), bytes(b.buf), name)
 
     def test_start_up_printer_turns(self):
+        from dvscreen import startup
         a, b = canvas.Canvas(480, 320), canvas.Canvas(480, 320)
-        icons.boot(a, ((0, 0, 0), (0, 0, 0), (255, 255, 255), (0, 128, 255), (128, 128, 128)), 0.0)
-        icons.boot(b, ((0, 0, 0), (0, 0, 0), (255, 255, 255), (0, 128, 255), (128, 128, 128)), 1.0)
+        colours = ((0, 0, 0), (0, 0, 0), (255, 255, 255), (0, 128, 255), (128, 128, 128))
+        startup.draw(a, colours, {"connected": False}, {"screen": 0.0}, 0.0, 0.0)
+        startup.draw(b, colours, {"connected": False}, {"screen": 0.0}, 1.0, 0.0)
         self.assertNotEqual(bytes(a.buf), bytes(b.buf))
 
 

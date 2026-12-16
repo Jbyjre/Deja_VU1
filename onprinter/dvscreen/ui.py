@@ -6,11 +6,12 @@ Nothing here blocks a print the printer would accept. Notes about colours or mat
 Print button is always there; Cancel asks once because it can't be undone, and that is the only question asked.
 """
 
+import math
 import os
 import threading
 import time
 
-from . import errors, filemeta, icons, looks, sound
+from . import device, errors, filemeta, icons, looks, phrases, sound, spool, startup
 from .canvas import font, luminance, mix, rgb
 from .ui_more import More
 from .ui_style import nice_name
@@ -120,6 +121,8 @@ class App(More):
         self.dismissed = set()
         self.history = _clean_history(settings.get("history"))
         self.pause_hidden_for = None
+        self.read_wifi = device.wifi_level     # the Wi-Fi signal, 0 to 1, or None (the picture maker sets its own)
+        self._wifi = (-99.0, None)
         self.scan = None
         self.scan_file = None
         self.exit_code = None
@@ -163,7 +166,7 @@ class App(More):
         if kind == "accent":
             fill, fg, alpha = self.c("accent"), self.c("accent_text"), 1.0
         elif kind == "danger":
-            (fill, fg), alpha = self.danger_colours(), 1.0
+            (fill, fg), alpha = self.danger_colours(final=action == "cancel_yes"), 1.0
         elif kind == "selected":
             (fill, fg), alpha = self.soft_selected(), 1.0
         else:
@@ -171,13 +174,15 @@ class App(More):
             alpha = min(1.0, float(lk["panel_alpha"]) + 0.08)
         if not enabled:
             fg = self.c("muted")
-        if self.pressed and self.pressed[:2] == (action, arg):
+        if self.pressed_on(action, arg):
             fill = mix(fill, self.c("text"), 0.25)
         r = min(lk["radius"], h // 2)
-        if kind == "selected":
-            cv.rrect(x, y, w, h, r, fill, border=self.c("accent"))
+        if kind == "selected" or (kind == "danger" and action != "cancel_yes"):
+            cv.rrect(x, y, w, h, r, fill, border=mix(fill, fg, 0.45) if kind == "selected" else None)
         elif not self.surface(cv, x, y, w, h, r, tint=None if kind == "normal" else fill,
                               strength=None if kind == "normal" else 0.9, rim=kind == "normal"):
+            if kind == "normal" and self.material() != "flat" and not self.pressed_on(action, arg):
+                fill = mix(fill, self.c("text"), 0.07)   # one step up from the card it sits on, so it reads as a key
             cv.rrect(x, y, w, h, r, fill, alpha=alpha,
                      rim=self.c("rim") if kind == "normal" else None,
                      border=self.c("border") if kind == "normal" else None)
@@ -198,6 +203,9 @@ class App(More):
             cv.text_center(x + w / 2, y + (h - fh) / 2, label, fg, f, maxw=w - 10)
         if enabled:
             self.hits.append((x, y, w, h, action, arg))
+
+    def pressed_on(self, action, arg):
+        return bool(self.pressed) and self.pressed[:2] == (action, arg)
 
     # -- state ------------------------------------------------------------------------------------------------
     def update(self, state):
@@ -278,7 +286,7 @@ class App(More):
 
     def gcode(self, script, done_words):
         def work():
-            ok, said = self.client.gcode(script)
+            ok, said = self.client.gcode(script, wait=120 if script.startswith("G28") else None)
             self.say(done_words if ok else "Refused: " + said, bad=not ok, seconds=3 if ok else 6)
         self._async(work)
 
@@ -317,7 +325,7 @@ class App(More):
     def act(self, action, arg=None):
         s = self.state
         self.dirty = True
-        if self.act_plus(action, arg) or self.act_more(action, arg):
+        if self.act_tools(action, arg) or self.act_plus(action, arg) or self.act_more(action, arg):
             return
         if action == "nav":
             self.begin_slide(self.page, arg)
@@ -330,8 +338,8 @@ class App(More):
         elif action == "close":
             if self.overlay == "error" and self.overlay_arg:
                 self.dismissed.add(self.overlay_arg)
-            if self.overlay == "pause":
-                self.pause_hidden_for = s.get("filename")
+            if self.overlay == "pause" or (self.overlay is None and s.get("state") == "paused"):
+                self.pause_hidden_for = s.get("filename")      # the pause card's Hide
             self.overlay = None
         elif action == "error":
             self.overlay, self.overlay_arg = "error", arg
@@ -412,8 +420,9 @@ class App(More):
             self.hits = []
             cv.set_clip()
             if self.booting():
-                icons.boot(cv, (self.c("wall_top"), self.c("wall_bottom"), self.c("text"), self.c("accent"),
-                                self.c("muted")), self.boot_time(), self.version or "")
+                startup.draw(cv, (self.c("wall_top"), self.c("wall_bottom"), self.c("text"), self.c("accent"),
+                                  self.c("muted")), self.state, self.boot_marks, self.anim_clock(), self.boot_started,
+                             self.version or "", self.motion() != "off")
                 self.dirty = False
                 return
             if self.glance and self.state.get("state") in ("printing", "paused"):
@@ -433,12 +442,17 @@ class App(More):
             cv.set_clip()
             self.nav_bar(cv, nav)
             cv.set_clip()
+            card = not self.overlay and self.state.get("state") == "paused" and self.page == "home" and \
+                self.pause_hidden_for != self.state.get("filename")
+            self.note_overlay(self.overlay or ("pause" if card else None))
+            under = bytes(cv.buf) if self.opening() is not None else None
             if self.overlay:
                 getattr(self, "overlay_" + self.overlay)(cv)
-            elif self.state.get("state") == "paused" and self.page == "home" and \
-                    self.pause_hidden_for != self.state.get("filename"):
+            elif card:
                 self.overlay_pause(cv)
+            self.apply_opening(cv, under)
             self.draw_toast(cv, nav)
+            self.last_frame = bytes(cv.buf)
             self.dirty = False
 
     def state_words(self):
@@ -458,6 +472,49 @@ class App(More):
             return "Cancelled", self.c("muted")
         return "Ready", self.c("ok")
 
+    def wifi(self):
+        """The Wi-Fi signal, read again at most every ten seconds."""
+        at, level = self._wifi
+        now = self.anim_clock()
+        if abs(now - at) >= 10:
+            try:
+                level = self.read_wifi()
+            except Exception:       # a reader that fails shows no Wi-Fi, never a wrong one
+                level = None
+            self._wifi = (now, level)
+        return level
+
+    def active_head(self):
+        heads = self.state.get("heads") or []
+        for hd in heads:
+            if hd.get("active"):
+                return hd
+        return heads[0] if heads else None
+
+    def top_temp(self, cv, rx, cy, name, reading, fnt):
+        """One reading on the top bar, drawn leftwards from rx: an icon, the temperature, and while it heats a thin
+        bar under the number that fills as it nears the set temperature. Returns where it ended on the left."""
+        reading = reading or {}
+        t, target = reading.get("temp"), reading.get("target") or 0
+        word = "%d°" % round(t) if t is not None else "-"
+        heating = bool(target) and t is not None and t < target - 2
+        hot = bool(target) or (t is not None and t >= 50)
+        colour = self.c("warn") if heating else (self.c("text") if hot else self.c("muted"))
+        tw = font(fnt).width(word)
+        x = rx - tw
+        ty = cy - font(fnt).line // 2
+        cv.text(x, ty, word, colour, fnt)
+        if heating:
+            start = min(t, target) if t is not None else 0
+            frac = max(0.0, min(1.0, (start - 25) / max(1.0, target - 25)))
+            by = ty + font(fnt).line
+            cv.rrect(x, by, tw, 2, 1, mix(self.c("wall_top"), self.c("text"), 0.18))
+            cv.rrect(x, by, max(2, int(tw * frac)), 2, 1, self.c("warn"))
+        moving = (heating or (name == "nozzle" and self.state.get("state") == "printing")) and \
+            self.icon_mode() != "off"
+        icons.draw(cv, name, x - 10, cy, 15, colour, self.phase(1.4 if name == "nozzle" else 2.2) if moving else 0.0)
+        return x - 20
+
     def top_bar(self, cv, h):
         f = self.fonts()
         words, colour = self.state_words()
@@ -467,9 +524,24 @@ class App(More):
         else:
             cv.circle(14, h // 2, 5, colour)
         left = 26 + cv.text(26, (h - font(f["b"]).line) // 2, words, self.c("text"), f["b"])
-        clock = time.strftime("%H:%M", time.localtime(self.clock()))
+        small = "body" if self.layout == "big" else "small"
+        now = self.clock()
+        clock = time.strftime("%H:%M", time.localtime(now))
         cv.text_right(self.w - 10, (h - font(f["b"]).line) // 2, clock, self.c("muted"), f["b"])
-        room = self.w - 10 - font(f["b"]).width(clock) - 12 - (left + 12)
+        x = self.w - 10 - font(f["b"]).width(clock) - 12
+        if self.state.get("connected"):
+            level = self.wifi()
+            if level is not None:
+                bars = 0 if level < 0.12 else 1 if level < 0.4 else 2 if level < 0.7 else 3
+                wc = self.c("muted") if bars else self.c("bad")
+                icons.draw(cv, "wifi", x - 8, h // 2, 15, wc, (0.1, 0.1, 0.4, 0.0)[bars])
+                if bars and self.motion() != "off":      # the dot breathes while the link is up
+                    a = 0.35 + 0.65 * (0.5 - 0.5 * math.cos(self.phase(2.6) * 6.2832))
+                    cv.circle(x - 8, h // 2 + 6, 1.6, mix(self.c("wall_top"), self.c("accent"), a))
+                x -= 24
+            x = self.top_temp(cv, x, h // 2, "bed", self.state.get("bed"), small) - 4
+            x = self.top_temp(cv, x, h // 2, "nozzle", self.active_head(), small)
+        room = x - 8 - (left + 12)
         if self.note() and room > 90:
             nh = font("small").line + 6
             self.draw_note(cv, left + 12, (h - nh) // 2, min(room, 260))
@@ -495,8 +567,8 @@ class App(More):
         f = self.fonts()
         self.panel(cv, 14, y + 14, w - 28, h - 28)
         if self.motion() != "off":
-            icons.printer(cv, 88, y + 84, 104, self.phase(8.0) * 6.283, mix(self.c("text"), self.c("panel"), 0.3),
-                          self.c("accent"), grow=self.phase(6.0))
+            icons.build_loop(cv, 86, y + 132, 0.62, self.anim_clock(),
+                             (self.surface_colour(), self.c("text"), self.c("accent")))
             cv.text(156, y + 30, "Waiting for the printer", self.c("text"), f["b"], maxw=w - 180)
             cv.paragraph(156, y + 58, "Klipper or Moonraker isn't answering yet. That's normal for a minute after "
                          "the printer starts.", self.c("muted"), w - 186, f["s"], max_lines=5)
@@ -511,6 +583,15 @@ class App(More):
     def page_home(self, cv, x, y, w, h):
         busy = self.state.get("state") in ("printing", "paused")
         getattr(self, "home_" + self.layout)(cv, x, y, w, h, busy)
+
+    def fun_line(self, kind, fact=None):
+        """A rotating home line. While printing it takes turns with `fact` (the layer): 7 s of fact, 5 s of fun."""
+        if not self.settings.get("phrases"):
+            return fact
+        now = self.anim_clock()
+        if fact and kind == "printing" and now % 12.0 < 7.0:
+            return fact
+        return phrases.pick(kind, now)
 
     def _job_lines(self):
         s = self.state
@@ -539,8 +620,12 @@ class App(More):
             else:
                 self.panel(cv, cx, y, cw, h)
             col = rgb(hd["color"]) if hd.get("color") else self.c("track")
+            empty = hd.get("loaded") is False
+            turning = hd.get("active") and self.state.get("state") == "printing" and self.motion() != "off"
+            self.hits.append((cx, y, cw, h, "filament_open", i))     # a head opens its filament
             if h < 64:
-                self.dot(cv, cx + 18, y + h // 2, 10, col)
+                spool.draw(cv, cx + 18, y + h // 2, 24, col, self.phase(3.0) if turning else 0.0, empty=empty,
+                           flange=self.flange_colour())
                 cv.text(cx + 34, y + 5, hd["label"].replace("Head ", "Head "), self.c("muted"), "small", maxw=cw - 38)
                 t = hd.get("temp")
                 cv.text(cx + 34, y + h - font(f["b"]).line - 4, "%d°" % round(t) if t is not None else "-",
@@ -550,7 +635,8 @@ class App(More):
                 icons.draw(cv, "heat", cx + cw - 16, y + 16, 16, self.c("warn"), self.phase(1.2),
                            bg=self.c("panel"))
             r = 9 if self.layout != "big" else 12
-            self.dot(cv, cx + 10 + r, y + 10 + r, r, col)
+            spool.draw(cv, cx + 10 + r, y + 10 + r, 2 * r + 6, col, self.phase(3.0) if turning else 0.0, empty=empty,
+                       flange=self.flange_colour())
             cv.text(cx + 16 + 2 * r, y + 8, hd["label"].replace("Head ", "H") if self.layout != "roomy" else hd["label"],
                     self.c("text"), f["b"], maxw=cw - 22 - 2 * r)
             t = hd.get("temp")
@@ -575,21 +661,28 @@ class App(More):
             cv.text(24, y + 18, nice_name(s.get("filename") or ""), self.c("text"), f["t"], maxw=284)
             pct = "%d%%" % round(s.get("progress", 0) * 100)
             cv.text(24, y + 48, pct, self.c("text"), "huge")
-            cv.text(170, y + 56, "%s left" % duration_words(left) if left else "Working out time left",
-                    self.c("text"), f["b"], maxw=144)
+            cv.text(170, y + 56, ("%s left" % duration_words(left)) if left else
+                    ("%s so far" % duration_words(s.get("duration") or 0)), self.c("text"), f["b"], maxw=144)
             if done_at:
                 cv.text(170, y + 78, "Done at %s" % done_at, self.c("muted"), f["b"])
             cv.bar(24, y + 112, 284, 10, s.get("progress", 0), self.c("track"), self.c("accent"))
             if self.hint():
                 self.draw_hint(cv, 24, y + 128, 284, lines=1)
-            elif layer or s.get("message"):
-                cv.text(24, y + 128, layer or s.get("message"), self.c("muted"), f["s"], maxw=284)
+            else:
+                line = self.fun_line("printing", layer or s.get("message"))
+                if line:
+                    cv.text(24, y + 128, line, self.c("muted"), f["s"], maxw=284)
         else:
             cv.text(24, y + 20, "Ready to print" if s.get("state") != "error" else "Needs a look", self.c("text"), f["t"])
             last = nice_name(s.get("filename") or "")
-            cv.text(24, y + 50, ("Last: " + last) if last else "Pick a file from the printer's storage.",
+            cv.text(24, y + 46, ("Last: " + last) if last else "Pick a file from the printer's storage.",
                     self.c("muted"), f["b"], maxw=284)
-            self.draw_hint(cv, 24, y + 76, 284, lines=1)
+            if self.hint():
+                self.draw_hint(cv, 24, y + 70, 284, lines=1)
+            else:
+                line = self.fun_line("done" if s.get("state") == "complete" else "idle")
+                if line:
+                    cv.text(24, y + 70, line, self.c("muted"), f["s"], maxw=284)
             self.button(cv, 24, y + main_h - 58, 140, 44, "Print a file", "nav", "files", "accent")
             self.button(cv, 172, y + main_h - 58, 136, 44, "Phone", "phone", None)
         # side panel
@@ -724,8 +817,11 @@ class App(More):
             if y <= ry and ry + row_h - 6 <= y + h:
                 self.hits.append((10, ry, list_w, row_h - 6, "file", name))
         cv.set_clip()
-        self.button(cv, w - 54, y + 8, 44, (h - 24) / 2, "↑", "scroll", -row_h * 3, fontname="title")
-        self.button(cv, w - 54, y + 16 + (h - 24) / 2, 44, (h - 24) / 2, "↓", "scroll", row_h * 3, fontname="title")
+        most = max(0, total - h + 12)
+        self.button(cv, w - 54, y + 8, 44, (h - 24) / 2, "↑", "scroll", -row_h * 3, fontname="title",
+                    enabled=self.scroll["files"] > 0)
+        self.button(cv, w - 54, y + 16 + (h - 24) / 2, 44, (h - 24) / 2, "↓", "scroll", row_h * 3, fontname="title",
+                    enabled=self.scroll["files"] < most)
 
     def page_help(self, cv, x, y, w, h):
         f = self.fonts()
@@ -770,7 +866,10 @@ class App(More):
 
     # -- overlays ---------------------------------------------------------------------------------------------
     def sheet(self, cv, pad=12):
+        self.hits = []                         # the page under a sheet takes no taps, not even at its edges
         cv.gradient(0, 0, self.w, self.h, mix(self.c("wall_top"), (0, 0, 0), 0.35), mix(self.c("wall_bottom"), (0, 0, 0), 0.35))
+        if getattr(self, "overlay_at", None) is not None:
+            self.backdrop = bytes(cv.buf)        # what the sheet rises in over (see apply_opening)
         cv.rrect(pad, pad, self.w - 2 * pad, self.h - 2 * pad, self.look["radius"] + 2,
                  mix(self.c("wall_top"), self.c("panel"), min(0.25, float(self.look["panel_alpha"]) * 1.5)),
                  rim=self.c("rim"), border=self.c("border") or self.c("track"))
@@ -792,7 +891,7 @@ class App(More):
         cv.set_clip(0, body_top, self.w, body_bottom - body_top)
         yy = body_top - self.scroll["error"]
         for line in self.memory_lines(code, info):
-            yy = cv.paragraph(x, yy, line, self.c("accent"), w, f["s"], cut=False) + 2
+            yy = cv.paragraph(x, yy, line, self.c("muted"), w, f["s"], cut=False) + 2
         if info.get("happened"):
             yy = cv.paragraph(x, yy, info["happened"], self.c("text"), w, f["b"], cut=False)
         for i, step in enumerate(info.get("steps", [])):
@@ -849,6 +948,14 @@ class App(More):
             cv.paragraph(x, yy + 2, stop.replace("Next stop", "After this, the next stop is"), self.c("muted"), w, f["s"],
                          max_lines=2)
         by = self.h - 24 - 54
+        if self.icon_mode() != "off":
+            icons.draw(cv, "pause", x + w - 14, y + font(f["t"]).line // 2, 20, self.c("warn"), 0.0)
+        bar_y = by - 20
+        if bar_y > yy + 34:
+            done = max(0.0, min(1.0, s.get("progress", 0) or 0))
+            cv.rrect(x, bar_y, w, 6, 3, self.c("track"))
+            if done > 0.01:
+                cv.rrect(x, bar_y, max(6, int(w * done)), 6, 3, self.c("warn"))
         bw = (w - 16) / 3
         self.button(cv, x, by, bw, 42, "Resume", "resume", None, "accent")
         self.button(cv, x + bw + 8, by, bw, 42, "Cancel print", "cancel_ask", None, "danger")
