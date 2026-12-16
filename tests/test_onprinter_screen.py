@@ -201,7 +201,10 @@ class ScreenCase(unittest.TestCase):
         again.update(dict(sim.DEMO, problems=[]))
         again.act("nav", "help")
         again.render(canvas.Canvas(480, 320))
-        self.assertEqual(len([h for h in again.hits if h[4] == "error"]), 2)
+        self.assertEqual(len([h for h in again.hits if h[4] == "error"]), 1)    # one row: the same problem, twice
+        rows = ui.grouped_history(again.history + [{"code": "B", "message": "", "seen": now[0] - 99}])
+        self.assertEqual([(r["code"], r["times"], r["first"]) for r in rows],
+                         [(problem["code"], 2, now[0]), ("B", 1, now[0] - 99)])
         with open(path, "w") as fh:
             fh.write('{"history": [{"code": 5}, "x", {"code": "A", "seen": 1}]}')
         self.assertEqual([h["code"] for h in ui._clean_history(settings.Settings(path).get("history"))], ["A"])
