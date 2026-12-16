@@ -505,29 +505,31 @@ class More(Plus):
                  self.settings.get("sleep_minutes")),
                 ("Brightness", "bright", [("30%", 0.3), ("55%", 0.55), ("80%", 0.8), ("100%", 1.0)],
                  float(self.settings.get("brightness") or 0.8))]
+        by = y + h - 42
+        step = min(38, (by - 6 - (y + 4)) // 4)      # four rows always clear the buttons below, even in Big
+        bh = min(30, step - 6)
         yy = y + 4
         for label, action, choices, cur in rows:
             cv.text(14, yy + 6, label, self.c("muted"), f["s"])
             for i, (text, v) in enumerate(choices):
                 on = abs(float(cur or 0) - float(v)) < 0.01
-                self.button(cv, label_w + i * (cw + 6), yy, cw, 30, text, action, v, "selected" if on else "normal",
+                self.button(cv, label_w + i * (cw + 6), yy, cw, bh, text, action, v, "selected" if on else "normal",
                             "small")
-            yy += 38
+            yy += step
         night = self.settings.get("night_look")
         cv.text(14, yy + 6, "At night", self.c("muted"), f["s"])
         name = self.looks[night]["label"] if night in self.looks else "Same look"
-        self.button(cv, label_w, yy, 2 * cw + 6, 30, name, "night_look", None, "selected" if night else "normal",
+        self.button(cv, label_w, yy, 2 * cw + 6, bh, name, "night_look", None, "selected" if night else "normal",
                     "small")
         hours = "%02d:00 to %02d:00" % (int(self.settings.get("night_from") or 22), int(self.settings.get("night_to") or 7))
-        self.button(cv, label_w + 2 * (cw + 6), yy, 2 * cw + 6, 30, hours, "night_hours", None, fontname="small")
-        yy += 38
+        self.button(cv, label_w + 2 * (cw + 6), yy, 2 * cw + 6, bh, hours, "night_hours", None, fontname="small")
+        yy += step
         cv.text(14, yy + 6, "While printing", self.c("muted"), f["s"])
         glance = bool(self.settings.get("glance"))
-        self.button(cv, label_w, yy, 2 * cw + 6, 30, "Clock face", "glance", True, "selected" if glance else "normal",
+        self.button(cv, label_w, yy, 2 * cw + 6, bh, "Clock face", "glance", True, "selected" if glance else "normal",
                     "small")
-        self.button(cv, label_w + 2 * (cw + 6), yy, 2 * cw + 6, 30, "Go dark", "glance", False,
+        self.button(cv, label_w + 2 * (cw + 6), yy, 2 * cw + 6, bh, "Go dark", "glance", False,
                     "normal" if glance else "selected", "small")
-        by = y + h - 42
         self.button(cv, 10, by, 150, 36, "Phone address", "phone", None, fontname="small")
         self.button(cv, 168, by, 190, 36, "Snapmaker's screen", "snapmaker_ask", None, fontname="small")
         cv.text(366, by + 2, "Deja Vu1", self.c("muted"), "small")

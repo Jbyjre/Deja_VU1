@@ -28,7 +28,7 @@ def gcodes(app):
 
 class LooksAndDrawingCase(unittest.TestCase):
     def test_every_look_has_a_material_and_retired_looks_still_open(self):
-        self.assertEqual(len(looks.ORDER), 12)
+        self.assertEqual(len(looks.ORDER), 9)
         for key in looks.ORDER:
             self.assertIn(looks.BUILTIN[key]["material"], looks.MATERIALS, key)
         for old, new in looks.RETIRED.items():
@@ -96,7 +96,7 @@ class TweaksCase(unittest.TestCase):
         app.act("tweak", ("accent", "#30D158"))
         app.act("tweak", ("radius", 4))
         app.act("tweak", ("panels", "glass"))
-        self.assertEqual(app.look["accent"], "#30D158")
+        self.assertEqual(app.look["accent"], ui_plus.accent_shade("#30D158", plain))   # the dark-wall shade of green
         self.assertEqual(app.look["accent_text"], "#000000")   # dark words on a light highlight
         self.assertEqual(app.look["radius"], 4)
         self.assertEqual(app.material(), "glass")
