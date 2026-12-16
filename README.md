@@ -173,8 +173,11 @@ changes. See [Your changes](docs/your-changes.md).
 Deja Vu1 can also run on the U1 itself, on its touchscreen, with four looks to pick from (Glass, Big buttons,
 Workshop and Daylight), error codes explained in plain words with a QR code to the guide, the next filament change
 counted down, and printing from the screen. The printer can serve the phone page too, so a phone is all you need.
-It uses Snapmaker's Root Access, needs no custom firmware, and a restart brings Snapmaker's screen back. It has not
-yet run on a real U1. See [On the printer's own screen](docs/on-printer.md).
+Design looks of your own in Settings, Look: change the colours, layout, panels and corners while a picture drawn by
+the screen's own code shows the result, then share the look as a small file or send it to the printer. It uses
+Snapmaker's Root Access, needs no custom firmware, installs with one press from Settings (a window asks for the
+printer's root password), and a restart brings Snapmaker's screen back. It has not yet run on a real U1. See
+[On the printer's own screen](docs/on-printer.md).
 
 **And the rest.** Ten languages: English, Spanish, German, French, Italian, Brazilian Portuguese, Simplified and Traditional Chinese, Japanese or Korean; Glass, Workbench or Control; light or dark; status
 colours that also work for people who tell red and green apart with difficulty. Rules send ntfy, Discord or Telegram

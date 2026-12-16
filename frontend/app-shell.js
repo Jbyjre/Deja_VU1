@@ -758,7 +758,7 @@ const SECTIONS = {
   // #fleet-add-card (find, test and add a printer) lives in All printers and settings.js lends it to this group while Settings is open.
   modules: [
     ['connection', 'Printers & connection', ['#fleet-add-card', '#watch-only-card', '#practice-card', '#halt-card', 'printer firmware']],
-    ['look', 'Look', ['#appearance-card']],
+    ['look', 'Look', ['#appearance-card', '#screen-look-card']],
     ['prefs', 'Preferences', ['#prefs-card', '#layout-card']],
     ['phone', 'Phone & away', ['#phone-install-card', 'paired devices', '#remote-card']],
     ['security', 'Security', ['#security-card']],

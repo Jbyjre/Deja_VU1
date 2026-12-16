@@ -14,14 +14,16 @@ Moonraker's own file API (docs/external_api/file_manager.md and file_manager.py,
 
 Nothing here was run against a real U1 yet; `tests/fake_moonraker.py` is built from the same source.
 """
+import hashlib
 import threading
 import time
 from urllib.parse import quote
 
 import printer_extras
-from moonraker_client_part1 import PrinterRefused
+from moonraker_client_part1 import PrinterRefused, multipart
 
 ROOT = "gcodes"
+SCREEN_LOOKS = "config/dejavu1/looks"
 MAX_PICTURE = 2 * 1024 * 1024
 PICTURE_KEPT_S = 300           # a picture is asked for again after this long (a replaced file shows its new picture)
 NO_PICTURE_KEPT_S = 90         # a file with none is asked about again sooner
@@ -62,6 +64,43 @@ class PrinterFiles:
         except PrinterRefused as exc:
             raise self._refusal(exc, "renamed") from None
         return new
+
+    # -- looks for Deja Vu1's own screen on the printer (config/dejavu1/looks, read by onprinter/dvscreen) ------------------
+    # Moonraker's "config" root is writable unless the printer's owner made it read-only; `path` makes the folder when missing.
+
+    def screen_look_names(self):
+        """The look files the printer holds for Deja Vu1's screen, or [] when it holds none (the folder isn't there yet)."""
+        try:
+            reply = self.http.request("GET", "/server/files/directory?path=" + quote(SCREEN_LOOKS) + "&extended=false")
+        except PrinterRefused:
+            return []
+        files = reply.get("files") if isinstance(reply, dict) else None
+        return sorted(str(f.get("filename")) for f in files or [] if isinstance(f, dict)
+                      and str(f.get("filename", "")).endswith(".json"))
+
+    def put_screen_look(self, filename, data):
+        """Write one look file where the printer's screen reads it. Moonraker checks the checksum."""
+        data = bytes(data)
+        body, ctype = multipart({"root": "config", "path": SCREEN_LOOKS[len("config/"):],
+                                 "checksum": hashlib.sha256(data).hexdigest()}, "file", filename, data)
+        self._log_command("upload", f"screen look {filename}")
+        try:
+            reply = self.http.request("POST", "/server/files/upload", raw_body=body, content_type=ctype, wrapped=False)
+        except PrinterRefused as exc:
+            if getattr(exc, "status", None) == 403:
+                raise PrinterRefused(f"{self.name} didn't take the look: its settings folder is read-only to Moonraker "
+                                     "(file update not permitted)") from None
+            raise
+        if not isinstance(reply, dict) or not isinstance(reply.get("item"), dict):
+            raise PrinterRefused(f"{self.name} didn't confirm it stored the look")
+        return filename
+
+    def delete_screen_look(self, filename):
+        try:
+            self.http.request("DELETE", f"/server/files/{SCREEN_LOOKS}/" + quote(filename))
+        except PrinterRefused as exc:
+            raise self._refusal(exc, "deleted") from None
+        return filename
 
     def delete_file(self, path):
         """Delete one G-code file from the printer."""

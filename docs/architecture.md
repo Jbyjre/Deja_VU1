@@ -361,7 +361,13 @@ look to PNG, for the tests and docs). `onprinter/scripts/` swaps it in with bind
 stands in for `/usr/bin/gui` (`gui-launcher.sh`: Snapmaker's screen on exit code 3, after three crashes in ten
 minutes, or when `/tmp/dejavu1-use-stock` exists) and installs (`install.sh try|keep|remove`).
 `onprinter/install-from-computer.py` copies the files over `ssh`. With `DEJAVU_ON_PRINTER=1` the server adds the
-printer itself once and answers `GET /api/on-printer` and `POST /api/on-printer/screen`. Guide: `docs/on-printer.md`.
+printer itself once and answers `GET /api/on-printer` and `POST /api/on-printer/screen`. On a computer,
+`on_printer.open_installer()` (`POST /api/on-printer/install`, this computer only) opens a terminal window that runs
+the installer with the address checked first; ssh asks for the password there. `backend/screen_looks.py` is the look
+maker: it imports `dvscreen` from `onprinter/`, checks a look with `looks.clean()`, draws previews with
+`sim.preview_png()`, keeps up to 12 looks in `screen-looks/` in the data folder (on the printer, straight in the
+screen's looks folder) and sends one with `moonraker_files.put_screen_look()` into `config/dejavu1/looks`.
+Guide: `docs/on-printer.md`.
 
 ### Mixed-nozzle planner (`backend/layer_planner.py`)
 A calculator behind `POST /api/tools/layer-plan`: each toolhead's nozzle and

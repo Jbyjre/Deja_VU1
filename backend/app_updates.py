@@ -568,7 +568,7 @@ def allowed_path(name):
     return (bool(name) and '\\' not in name and ':' not in name and not p.is_absolute()
             and all(x not in ('', '.', '..') and x == x.rstrip(' .') and
                     x.split('.')[0].casefold() not in reserved for x in parts)
-            and (name in ROOT_FILES or (p.parts[0] in ('backend', 'frontend', 'docs')
+            and (name in ROOT_FILES or (p.parts[0] in ('backend', 'frontend', 'docs', 'onprinter')
                  and len(p.parts) > 1 and p.parts[1].casefold() not in ('data', '__pycache__'))))
 
 

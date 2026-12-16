@@ -53,14 +53,42 @@ def _valid_colour(v):
     return v is None or (len(s) == 7 and s[0] == "#" and all(c in "0123456789abcdefABCDEF" for c in s[1:]))
 
 
+MAX_CUSTOM = 12
+LAYOUTS = ("roomy", "big", "dense")
+
+
+def clean(data, fallback_label="My look"):
+    """A look someone made, checked key by key: a bad value falls back to the base look's, never a crash."""
+    if not isinstance(data, dict):
+        data = {}
+    base_name = data.get("base") if data.get("base") in BUILTIN else "glass"
+    look = dict(BUILTIN[base_name])
+    for k in COLOUR_KEYS:
+        if k in data and _valid_colour(data[k]):
+            look[k] = data[k].upper() if data[k] else None
+    if data.get("layout") in LAYOUTS:
+        look["layout"] = data["layout"]
+    try:
+        look["panel_alpha"] = round(max(0.0, min(1.0, float(data.get("panel_alpha", look["panel_alpha"])))), 2)
+    except (TypeError, ValueError):
+        pass
+    try:
+        look["radius"] = int(max(0, min(24, int(data.get("radius", look["radius"])))))
+    except (TypeError, ValueError):
+        pass
+    look["label"] = " ".join(str(data.get("label") or fallback_label).split())[:24] or fallback_label
+    look["about"] = " ".join(str(data.get("about") or "Your own look").split())[:60]
+    look["base"] = base_name
+    return look
+
+
 def load_custom(folder):
     """Your own looks from folder/*.json. A bad file is skipped, never a crash on the printer's screen."""
     found = {}
     if not folder or not os.path.isdir(folder):
         return found
-    for name in sorted(os.listdir(folder))[:12]:
-        if not name.endswith(".json"):
-            continue
+    names = [n for n in sorted(os.listdir(folder)) if n.endswith(".json")]
+    for name in names[:MAX_CUSTOM]:
         try:
             with open(os.path.join(folder, name), encoding="utf-8") as fh:
                 data = json.load(fh)
@@ -68,21 +96,7 @@ def load_custom(folder):
             continue
         if not isinstance(data, dict):
             continue
-        base = dict(BUILTIN.get(data.get("base"), BUILTIN["glass"]))
-        for k, v in data.items():
-            if k in COLOUR_KEYS and not _valid_colour(v):
-                continue
-            if k == "layout" and v not in ("roomy", "big", "dense"):
-                continue
-            if k == "panel_alpha":
-                try:
-                    v = max(0.0, min(1.0, float(v)))
-                except (TypeError, ValueError):
-                    continue
-            base[k] = v
-        base["label"] = str(data.get("label") or name[:-5])[:24]
-        base["about"] = str(data.get("about") or "Your own look")[:60]
-        found["custom-" + name[:-5]] = base
+        found["custom-" + name[:-5]] = clean(data, name[:-5])
     return found
 
 
