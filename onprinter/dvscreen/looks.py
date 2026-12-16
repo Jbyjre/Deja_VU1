@@ -1,21 +1,25 @@
 """
 Whole looks for the printer screen. A look is more than colours: it also picks the layout.
 
-  enhanced  the plain dark printer screen, smoother: solid graphite cards, one blue highlight, icons on every button
-  glass     the default: a dark blue-teal wall with soft light, see-through panels and a mint highlight
-  halo      one big progress ring you can read from the door, on a warm ember wall with an orange highlight
-  big       Big and simple: huge numbers, two big buttons per row, yellow on black, read from across the room
-  night     dim amber on black, for a printer in a bedroom
-  workshop  dense: all four heads with targets, speed and layer at a glance, amber on warm charcoal stripes
-  daylight  light panels and a deep blue highlight for a bright room or a window behind the printer
-  paper     warm off-white with a dot grid and ink-blue highlight, like a notebook
-  contrast  black, white and yellow with larger text, the easiest to read
+Every look shares ONE colour set, so the screen reads the same whatever look is on: neutral greys for walls, cards,
+borders and words, one light green for the highlight and for "fine", amber for "needs a look" and a light red for
+"stop" or a problem. A look changes the layout, the material and how bright the greys sit, never what a colour means.
 
-How the colours are made: each look is one tinted grey scale (wall, cards, borders, words), one highlight colour
-and the same three status colours (green ok, amber warning, red problem), worked out in OKLCH so steps look even to
-the eye. Words reach at least 7:1 against their card, quieter words 4.5:1, and the highlight 3:1 against the card
-(tests/test_screen_colours.py checks every look). Retired looks (aurora, blueprint, neon, sunset, carbon) still open
-as the look that replaced them, so an old settings file never breaks.
+  enhanced  the default: the plain dark printer screen, smoother, with solid graphite cards and icons on every button
+  glass     frosted panels over a graphite wall with a faint green and slate light behind them
+  halo      one big progress ring you can read from the door
+  big       Big and simple: huge numbers and two big buttons per row, on black
+  workshop  dense: all four heads with targets, speed and layer at a glance
+  daylight  the same colours on white cards, for a bright room or a window behind the printer
+  night     dimmed greys on black with nothing moving, for a printer in a bedroom
+  contrast  black and white with larger text and the brightest green, the easiest to read
+
+How the colours are made: palette() builds four versions of the one set (dark, light, night and high contrast) in
+OKLCH, where equal lightness looks equally light. The greys carry a hint of cool tint; the green, amber and red keep
+the same hue in every version and only move in lightness, lighter on dark cards and deeper on white ones. Words reach
+at least 7:1 against their card, quieter words 4.5:1, the status colours 4.5:1 and the highlight 3:1
+(tests/test_screen_colours.py checks every look). Retired looks (aurora, blueprint, neon, sunset, carbon, paper) still
+open as the look that replaced them, so an old settings file never breaks.
 
 Each look also picks a material for its panels: glass (the wall shows through, blurred and bent at the edges, with
 a lit top edge and a soft shadow), solid (an opaque card with a shadow) or flat (plain fills, the clearest to read).
@@ -86,78 +90,76 @@ def _on(accent, dark, light):
     return dark if contrast(accent, dark) >= contrast(accent, light) else light
 
 
-def _dark(hue, tint, accent, **over):
-    """A dark look from one tinted neutral scale and one accent, built the way car and appliance screens are: from
-    near-black, with surfaces stepping up in lightness the higher they sit, text at three set strengths and colour
-    kept for the one highlight and the three states."""
-    n = lambda L, c=tint: _oklch(L, c, hue)
-    look = {"wall_top": n(0.215), "wall_bottom": n(0.150), "panel": n(0.265), "border": n(0.355),
-            "track": n(0.330), "rim": n(0.560), "text": n(0.965, tint * 0.3), "muted": n(0.760, tint * 0.7),
-            "accent": _oklch(*accent),
-            "ok": _oklch(0.790, 0.150, 152), "warn": _oklch(0.840, 0.135, 84), "bad": _oklch(0.740, 0.150, 24)}
-    look["accent_text"] = _on(look["accent"], n(0.170, tint), n(0.985, tint * 0.3))
-    look["danger"] = _oklch(0.555, 0.190, 27)       # fill for Stop and Cancel, with white words
-    look.update(over)
+# One colour set for every look. Every screen uses the same black, the same greys and the same three working
+# colours, so green always means go or done, red always means stop or a problem and amber always means wait or
+# careful. Looks change the layout, the size of the words and the panels, never what a colour means. The light,
+# night and high-contrast sets are the same colours tuned for a bright room, a dark bedroom and weaker eyesight.
+GREY_HUE, GREY_TINT = 260, 0.005          # a grey with the faintest cool cast, the way phone and car screens do it
+GREEN_HUE, RED_HUE, AMBER_HUE = 150, 24, 78
+
+
+def _grey(L, c=GREY_TINT):
+    return _oklch(L, c, GREY_HUE)
+
+
+def palette(kind="dark"):
+    """The shared colours for one of the four sets: dark (the default), light, night or contrast."""
+    if kind == "light":
+        p = {"wall_top": _grey(0.968), "wall_bottom": _grey(0.940), "panel": "#FFFFFF", "track": _grey(0.905),
+             "border": _grey(0.875), "rim": None, "text": _grey(0.205, 0.008), "muted": _grey(0.470, 0.010),
+             "accent": _oklch(0.560, 0.150, GREEN_HUE), "ok": _oklch(0.540, 0.140, GREEN_HUE),
+             "warn": _oklch(0.555, 0.125, 62), "bad": _oklch(0.560, 0.190, RED_HUE)}
+    elif kind == "night":
+        p = {"wall_top": "#000000", "wall_bottom": "#000000", "panel": _grey(0.165), "track": _grey(0.235),
+             "border": _grey(0.255), "rim": None, "text": _grey(0.800), "muted": _grey(0.620),
+             "accent": _oklch(0.680, 0.120, GREEN_HUE), "ok": _oklch(0.680, 0.120, GREEN_HUE),
+             "warn": _oklch(0.700, 0.110, AMBER_HUE), "bad": _oklch(0.640, 0.130, RED_HUE)}
+    elif kind == "contrast":
+        p = {"wall_top": "#000000", "wall_bottom": "#000000", "panel": "#000000", "track": _grey(0.420),
+             "border": "#FFFFFF", "rim": None, "text": "#FFFFFF", "muted": "#FFFFFF",
+             "accent": _oklch(0.880, 0.180, GREEN_HUE), "ok": _oklch(0.880, 0.180, GREEN_HUE),
+             "warn": _oklch(0.900, 0.160, AMBER_HUE), "bad": _oklch(0.780, 0.160, RED_HUE)}
+    else:
+        p = {"wall_top": _grey(0.150), "wall_bottom": _grey(0.120), "panel": _grey(0.215), "track": _grey(0.300),
+             "border": _grey(0.330), "rim": _grey(0.285), "text": _grey(0.970, 0.002), "muted": _grey(0.735),
+             "accent": _oklch(0.820, 0.160, GREEN_HUE), "ok": _oklch(0.820, 0.160, GREEN_HUE),
+             "warn": _oklch(0.840, 0.140, AMBER_HUE), "bad": _oklch(0.720, 0.165, RED_HUE)}
+    near_black = p["wall_bottom"] if luminance(p["wall_bottom"]) < 0.05 else _grey(0.150)
+    p["accent_text"] = _on(p["accent"], near_black, "#FFFFFF")
+    p["danger"] = p["bad"]                 # Stop and Cancel: the soft red, with whichever words read better on it
+    p["glow"] = None
+    p["glow2"] = None
+    return p
+
+
+def _look(kind, **extra):
+    look = palette(kind)
+    look.update(extra)
     return look
 
 
-def _light(hue, tint, accent, **over):
-    """The same, the other way up, for a bright room: a pale tinted wall, white panels, dark text, deeper states."""
-    n = lambda L, c=tint: _oklch(L, c, hue)
-    look = {"wall_top": n(0.965), "wall_bottom": n(0.920), "panel": n(0.995, tint * 0.3), "border": n(0.845),
-            "track": n(0.885), "rim": "#FFFFFF", "text": n(0.220, tint * 1.5), "muted": n(0.475, tint * 1.5),
-            "accent": _oklch(*accent),
-            "ok": _oklch(0.520, 0.125, 150), "warn": _oklch(0.535, 0.120, 62), "bad": _oklch(0.520, 0.185, 27)}
-    look["accent_text"] = _on(look["accent"], n(0.200, tint), "#FFFFFF")
-    look["danger"] = look["bad"]
-    look.update(over)
-    return look
-
-
-# Each look is one neutral scale tinted towards a hue, one highlight colour and the three states. Hues in degrees
-# round the colour wheel: 25 red, 50 orange, 75 amber, 100 yellow, 150 green, 180 aqua, 235 steel blue, 255 blue.
 BUILTIN = {
-    "glass": dict(_dark(235, 0.022, (0.840, 0.105, 178), wall_top=_oklch(0.235, 0.030, 238),
-                        wall_bottom=_oklch(0.140, 0.018, 250), glow=_oklch(0.340, 0.060, 218),
-                        glow2=_oklch(0.270, 0.040, 262), panel=_oklch(0.930, 0.012, 230), rim=_oklch(0.860, 0.030, 220),
-                        track=_oklch(0.380, 0.030, 235), bad=_oklch(0.790, 0.125, 22)),
-                  label="Glass", about="See-through panels on a deep gradient", layout="roomy", wall="glow",
-                  panel_alpha=0.11, border=None, radius=14),
-    "big": dict(_dark(260, 0.004, (0.890, 0.170, 98), wall_top="#000000", wall_bottom="#000000",
-                      panel=_oklch(0.225, 0.006, 260), border=_oklch(0.380, 0.006, 260), track=_oklch(0.340, 0.006, 260),
-                      text=_oklch(0.990, 0.0, 0), muted=_oklch(0.830, 0.004, 260)),
-                label="Big and simple", about="Huge numbers you can read from across the room", layout="big",
-                panel_alpha=1.0, rim=None, radius=12),
-    "workshop": dict(_dark(70, 0.008, (0.810, 0.150, 72), glow=_oklch(0.290, 0.008, 70),
-                           muted=_oklch(0.720, 0.012, 75)),
-                     label="Workshop", about="Every number at once, amber on charcoal", layout="dense", wall="stripes",
-                     panel_alpha=1.0, rim=None, radius=6, icons="full"),
-    "daylight": dict(_light(250, 0.012, (0.520, 0.175, 258)),
-                     label="Daylight", about="Light and calm for a bright room", layout="roomy",
-                     panel_alpha=0.86, radius=14),
+    "glass": _look("dark", label="Glass", about="Frosted panels over a soft dark wall", layout="roomy", wall="glow",
+                   glow=_oklch(0.340, 0.070, GREEN_HUE), glow2=_oklch(0.290, 0.030, 235), wall_top=_grey(0.170),
+                   wall_bottom=_grey(0.100),
+                   panel=_grey(0.960), rim=_grey(0.700), panel_alpha=0.10, border=None, radius=16,
+                   muted=_grey(0.780), bad=_oklch(0.760, 0.150, RED_HUE), danger=_oklch(0.760, 0.150, RED_HUE)),
+    "big": _look("dark", label="Big and simple", about="Huge numbers you can read from across the room", layout="big",
+                 wall_top=_grey(0.100), wall_bottom=_grey(0.100), panel_alpha=1.0, rim=None, radius=14),
+    "workshop": _look("dark", label="Workshop", about="Every number at once, packed tight", layout="dense",
+                      panel_alpha=1.0, rim=None, radius=8, icons="full"),
+    "daylight": _look("light", label="Light", about="The same colours on white, for a bright room", layout="roomy",
+                      panel_alpha=1.0, radius=14),
 }
 _NEW = {
-    "enhanced": dict(_dark(255, 0.007, (0.700, 0.140, 252), glow=_oklch(0.300, 0.045, 252),
-                           glow2=_oklch(0.220, 0.010, 255), panel=_oklch(0.285, 0.008, 255)),
-                     label="Enhanced", about="The plain dark printer screen you know, smoother, with moving icons",
-                     layout="roomy", wall="glow", panel_alpha=1.0, border=None, radius=12, icons="full",
-                     sound_style="soft"),
-    "halo": dict(_dark(45, 0.016, (0.765, 0.150, 52), glow=_oklch(0.360, 0.100, 42), glow2=_oklch(0.260, 0.055, 15),
-                       panel=_oklch(0.930, 0.015, 50), rim=_oklch(0.850, 0.050, 55), track=_oklch(0.360, 0.030, 40),
-                       bad=_oklch(0.790, 0.125, 22)),
-                 label="Halo", about="One big progress ring you can read from the door", layout="focus", wall="glow",
-                 panel_alpha=0.09, border=None, radius=18),
-    "night": dict(_dark(60, 0.020, (0.660, 0.130, 55), wall_top="#000000", wall_bottom="#000000",
-                        panel=_oklch(0.150, 0.020, 55), border=_oklch(0.250, 0.035, 55), track=_oklch(0.220, 0.030, 55),
-                        text=_oklch(0.760, 0.120, 66), muted=_oklch(0.610, 0.090, 62), ok=_oklch(0.680, 0.100, 118),
-                        warn=_oklch(0.720, 0.130, 72), bad=_oklch(0.600, 0.140, 32),
-                        danger=_oklch(0.600, 0.140, 32)),
-                  label="Night", about="Dim amber on black for a printer in a bedroom", layout="big", wall="gradient",
-                  panel_alpha=1.0, rim=None, radius=12),
-    "paper": dict(_light(85, 0.022, (0.430, 0.130, 266), glow=_oklch(0.800, 0.030, 80), wall_top=_oklch(0.960, 0.018, 88),
-                         wall_bottom=_oklch(0.930, 0.024, 84), panel=_oklch(0.990, 0.008, 90)),
-                  label="Paper", about="Warm off-white with a dot grid, like a notebook", layout="roomy", wall="dots",
-                  panel_alpha=0.92, rim=None, radius=10),
+    "enhanced": _look("dark", label="Enhanced", about="The printer screen you know, cleaner and smoother",
+                      layout="roomy", panel_alpha=1.0, border=None, radius=14, icons="full", sound_style="soft"),
+    "halo": _look("dark", label="Halo", about="One big progress ring you can read from the door", layout="focus",
+                  panel_alpha=1.0, border=None, radius=18),
+    "night": _look("night", label="Night", about="Dimmed, with nothing moving, for a printer in a bedroom",
+                   layout="big", panel_alpha=1.0, rim=None, radius=14),
+    "paper": _look("light", label="Paper", about="Light with a quiet dot grid", layout="roomy", wall="dots",
+                   glow=_grey(0.800), panel_alpha=1.0, rim=None, radius=12),
     "aurora": {
         "label": "Aurora", "about": "Glass panels over a soft teal and violet glow",
         "layout": "roomy", "wall": "glow", "glow": "#2DD4BF", "glow2": "#8B5CF6", "wall_top": "#0E1430",
@@ -196,13 +198,8 @@ _NEW = {
         "ok": "#30D158", "warn": "#FFD60A", "bad": "#FF453A", "track": "#2D3137", "radius": 4,
         "icons": "full", "sound_style": "bright",
     },
-    "contrast": {
-        "label": "High contrast", "about": "Black, white and yellow with larger text",
-        "layout": "roomy", "text_size": "large", "wall_top": "#000000", "wall_bottom": "#000000",
-        "panel": "#000000", "panel_alpha": 1.0, "rim": None, "border": "#FFFFFF",
-        "text": "#FFFFFF", "muted": "#FFFFFF", "accent": "#FFE600", "accent_text": "#000000",
-        "ok": "#00FF7F", "warn": "#FFE600", "bad": "#FF4D4D", "track": "#5C5C5C", "radius": 8,
-    },
+    "contrast": _look("contrast", label="High contrast", about="Black and white with larger words",
+                      layout="roomy", text_size="large", panel_alpha=1.0, radius=10),
 }
 BUILTIN.update(_NEW)
 for _look in BUILTIN.values():
@@ -214,12 +211,11 @@ for _look in BUILTIN.values():
     _look.setdefault("motion", "on")
     _look.setdefault("sound_style", "soft")
 MATERIALS = ("glass", "solid", "flat")
-for _key, _mat in (("enhanced", "solid"), ("glass", "glass"), ("halo", "glass"), ("neon", "glass"), ("sunset", "glass"),
-                   ("daylight", "glass"), ("aurora", "glass"), ("big", "solid"), ("night", "solid"),
+for _key, _mat in (("enhanced", "solid"), ("glass", "glass"), ("halo", "solid"), ("neon", "glass"), ("sunset", "glass"),
+                   ("daylight", "solid"), ("aurora", "glass"), ("big", "solid"), ("night", "solid"),
                    ("workshop", "solid"), ("carbon", "solid"), ("paper", "solid"), ("blueprint", "solid"),
                    ("contrast", "flat")):
     BUILTIN[_key]["material"] = _mat
-BUILTIN["contrast"]["danger"] = "#C8102E"   # deep red so Stop keeps white words
 BUILTIN["contrast"]["icons"] = "off"      # large text needs the whole tab for its word
 BUILTIN["night"]["motion"] = "off"        # nothing moving in a dark bedroom
 BUILTIN["night"]["sound_style"] = "soft"
@@ -230,10 +226,11 @@ for _key, _look in BUILTIN.items():
     _look["tier"] = TIERS.get(_key, "new")
 TIER_ORDER = ("enhanced", "preset", "new", "yours")
 TIER_WORDS = {"enhanced": "Enhanced", "preset": "Preset", "new": "New", "yours": "Yours"}
-ORDER = ["enhanced", "glass", "halo", "big", "night", "workshop", "daylight", "paper", "contrast"]
+ORDER = ["enhanced", "glass", "halo", "big", "workshop", "daylight", "night", "contrast"]
 # Looks taken out of the picker because another look does the same job better. A screen set to one of these shows
 # the look it points to; the old definitions stay so a mix or a home-made look built from them still works.
-RETIRED = {"aurora": "glass", "blueprint": "workshop", "neon": "glass", "sunset": "halo", "carbon": "workshop"}
+RETIRED = {"aurora": "glass", "blueprint": "workshop", "neon": "glass", "sunset": "halo", "carbon": "workshop",
+           "paper": "daylight"}
 COLOUR_KEYS = ("wall_top", "wall_bottom", "panel", "rim", "border", "text", "muted", "accent", "accent_text",
                "ok", "warn", "bad", "track", "glow", "glow2")
 WALLS = ("gradient", "glow", "grid", "dots", "stripes", "waves")

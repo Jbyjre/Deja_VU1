@@ -17,7 +17,7 @@ import time
 from . import colourcheck, errors, filemeta, firmware, looks, sound, walls
 from .canvas import Canvas, font, luminance, mix, rgb
 from .ui_plus import Plus
-from .ui_style import nice_name
+from .ui_style import FAST_FRAME, nice_name
 
 TONES = {"on": "Look's own", "soft": "Soft", "bright": "Bright", "chime": "Chime", "wood": "Wood", "retro": "Retro"}
 
@@ -113,6 +113,8 @@ class More(Plus):
         """True while something on screen moves, so the main loop draws frames for it."""
         if self.motion() == "off":
             return False
+        if self.transitioning():
+            return True
         if self.booting() or not self.state.get("connected") or self.overlay == "welcome":
             return True
         if self.icon_mode() == "off":
@@ -120,7 +122,16 @@ class More(Plus):
         return self.status_icon() in ("print", "heat", "pause", "spool") or self.page == "settings"
 
     def frame_gap(self):
-        return 1.0 if self.motion() == "light" else 0.25
+        """Seconds between frames while something moves: quick for a slide, a sheet or the start-up, slow otherwise."""
+        if self.motion() == "light":
+            return 1.0
+        if self.booting() or self.transitioning():
+            return FAST_FRAME
+        return 0.25
+
+    def wait_time(self):
+        """How long the main loop waits for a touch before it looks again: short while frames come quickly."""
+        return min(0.2, self.frame_gap()) if self.animating() else 0.2
 
     # -- look picking ---------------------------------------------------------------------------------------------
     def at_night(self, hour=None):
@@ -445,18 +456,49 @@ class More(Plus):
         getattr(self, "settings_" + self.settings_tab)(cv, top, w, y + h - top)
 
     def look_tile(self, cv, key, tx, ty, tw, th, action="look"):
+        """A look's tile: a small drawing of the home page as that look lays it out, in its own colours."""
         lk = self.looks[key]
-        cv.rrect(tx, ty, tw, th, 10, rgb(lk["wall_top"]))
-        cv.gradient(tx + 3, ty + 3, tw - 6, th - 26, rgb(lk["wall_top"]), rgb(lk["wall_bottom"]))
-        if lk.get("wall") in ("glow", "grid", "dots") and lk.get("glow"):
-            cv.circle(tx + 12, ty + 12, 7, mix(rgb(lk["wall_top"]), rgb(lk["glow"]), 0.6))
-        if lk.get("layout") == "focus":
-            walls.ring(cv, tx + tw / 2 - 8, ty + (th - 22) / 2, min(16, (th - 30) // 2), 4, 0.6, rgb(lk["track"]),
-                       rgb(lk["accent"]))
+        top, bottom = rgb(lk["wall_top"]), rgb(lk["wall_bottom"])
+        panel, accent, track = rgb(lk["panel"]), rgb(lk["accent"]), rgb(lk["track"])
+        text = rgb(lk["text"])
+        glassy = lk.get("material") == "glass" or float(lk.get("panel_alpha", 1)) < 0.6
+        card = mix(top, panel, max(0.14, float(lk["panel_alpha"]))) if glassy else panel
+        rim = rgb(lk["rim"]) if glassy and lk.get("rim") else None
+        cv.rrect(tx, ty, tw, th, 10, top)
+        ph = th - 24
+        cv.gradient(tx + 2, ty + 2, tw - 4, ph, top, bottom)
+        x0, y0, iw = tx + 7, ty + 7, tw - 14
+        ih = ph - 10
+        r = 3 if lk.get("radius", 12) < 10 else 5
+        layout = lk.get("layout")
+        if layout == "focus":
+            rr = min(15, ih // 2)
+            walls.ring(cv, int(tx + tw / 2), int(y0 + ih / 2), int(rr), 4, 0.42, track, accent)
+        elif layout == "big":
+            cv.rrect(x0, y0, iw, ih * 0.62, r, card, rim=rim)
+            cv.fill(int(x0 + 5), int(y0 + ih * 0.62 - 8), int((iw - 10) * 0.42), 3, accent)
+            cv.fill(int(x0 + 5 + (iw - 10) * 0.42), int(y0 + ih * 0.62 - 8), int((iw - 10) * 0.58), 3, track)
+            bw2 = (iw - 4) / 2
+            cv.rrect(x0, y0 + ih * 0.62 + 4, bw2, ih * 0.38 - 4, r, card, rim=rim)
+            cv.rrect(x0 + bw2 + 4, y0 + ih * 0.62 + 4, bw2, ih * 0.38 - 4, r, mix(card, accent, 0.22))
+        elif layout == "dense":
+            cw2, chh = (iw - 4) / 3, (ih - 3) / 2
+            for k in range(6):
+                cx2, cy2 = x0 + (k % 3) * (cw2 + 2), y0 + (k // 3) * (chh + 3)
+                cv.rrect(cx2, cy2, cw2, chh, 2, card, rim=rim)
+                cv.fill(int(cx2 + 3), int(cy2 + chh - 5), int((cw2 - 6) * (0.3 + 0.12 * k)), 2,
+                        accent if k == 0 else mix(card, text, 0.35))
         else:
-            cv.rrect(tx + 8, ty + 8, tw - 34, th - 38, 5, mix(rgb(lk["wall_top"]), rgb(lk["panel"]),
-                                                               float(lk["panel_alpha"])))
-        cv.circle(tx + tw - 16, ty + 16, 6, rgb(lk["accent"]))
+            big_w = iw * 0.66
+            cv.rrect(x0, y0, big_w, ih * 0.6, r, card, rim=rim)
+            cv.fill(int(x0 + 5), int(y0 + 5), int(big_w * 0.36), 4, mix(card, text, 0.75))
+            cv.fill(int(x0 + 5), int(y0 + ih * 0.6 - 8), int((big_w - 10) * 0.42), 3, accent)
+            cv.fill(int(x0 + 5 + (big_w - 10) * 0.42), int(y0 + ih * 0.6 - 8), int((big_w - 10) * 0.58), 3, track)
+            cv.rrect(x0 + big_w + 4, y0, iw - big_w - 4, ih * 0.6, r, card, rim=rim)
+            hw = (iw - 6) / 4
+            for k in range(4):
+                cv.rrect(x0 + k * (hw + 2), y0 + ih * 0.6 + 4, hw, ih * 0.4 - 4, 2,
+                         mix(card, accent, 0.25) if k == 0 else card, rim=rim)
         tier = lk.get("tier")
         if tier and tier != "preset" and looks.TIER_WORDS.get(tier) != lk["label"]:
             word = looks.TIER_WORDS.get(tier, "")
@@ -465,12 +507,15 @@ class More(Plus):
             elif lk.get("made_with") == "mix":
                 word = "Mix"
             pw = font("small").width(word) + 10
-            cv.rrect(tx + 4, ty + 4, pw, 18, 9, mix(rgb(lk["accent"]), rgb(lk["wall_top"]), 0.15))
-            cv.text(tx + 9, ty + 4, word, rgb(lk["accent_text"]), "small")
+            base = rgb(lk["wall_top"])
+            cv.rrect(tx + tw - pw - 4, ty + ph - 18, pw, 18, 9, mix(base, accent, 0.24))
+            cv.text(tx + tw - pw + 1, ty + ph - 18, word, accent if luminance(base) < 0.4 else rgb(lk["text"]), "small")
         on = self.settings.get("look") == key
-        cv.rrect(tx, ty + th - 22, tw, 22, 6, self.c("accent") if on else self.c("track"))
-        cv.text_center(tx + tw / 2, ty + th - 21, lk["label"], self.c("accent_text") if on else self.c("text"),
-                       "small", maxw=tw - 6)
+        fill, fg = self.tinted(self.c("accent")) if on else (self.raised(), self.c("text"))
+        cv.rrect(tx, ty + th - 22, tw, 22, 6, fill)
+        cv.text_center(tx + tw / 2, ty + th - 21, lk["label"], fg, "small", maxw=tw - 6)
+        if on:
+            cv.outline(tx - 2, ty - 2, tw + 4, th + 4, 12, self.c("accent"))
         self.hits.append((tx, ty, tw, th, action, key))
 
     def settings_look(self, cv, y, w, h):

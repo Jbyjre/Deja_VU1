@@ -163,7 +163,7 @@ class App(More):
         if kind == "accent":
             fill, fg, alpha = self.c("accent"), self.c("accent_text"), 1.0
         elif kind == "danger":
-            (fill, fg), alpha = self.danger_colours(), 1.0
+            (fill, fg), alpha = self.danger_colours(final=action == "cancel_yes"), 1.0
         elif kind == "selected":
             (fill, fg), alpha = self.soft_selected(), 1.0
         else:
@@ -174,8 +174,8 @@ class App(More):
         if self.pressed and self.pressed[:2] == (action, arg):
             fill = mix(fill, self.c("text"), 0.25)
         r = min(lk["radius"], h // 2)
-        if kind == "selected":
-            cv.rrect(x, y, w, h, r, fill, border=self.c("accent"))
+        if kind == "selected" or (kind == "danger" and action != "cancel_yes"):
+            cv.rrect(x, y, w, h, r, fill, border=mix(fill, fg, 0.45) if kind == "selected" else None)
         elif not self.surface(cv, x, y, w, h, r, tint=None if kind == "normal" else fill,
                               strength=None if kind == "normal" else 0.9, rim=kind == "normal"):
             cv.rrect(x, y, w, h, r, fill, alpha=alpha,
@@ -433,12 +433,17 @@ class App(More):
             cv.set_clip()
             self.nav_bar(cv, nav)
             cv.set_clip()
+            card = not self.overlay and self.state.get("state") == "paused" and self.page == "home" and \
+                self.pause_hidden_for != self.state.get("filename")
+            self.note_overlay(self.overlay or ("pause" if card else None))
+            under = bytes(cv.buf) if self.opening() is not None else None
             if self.overlay:
                 getattr(self, "overlay_" + self.overlay)(cv)
-            elif self.state.get("state") == "paused" and self.page == "home" and \
-                    self.pause_hidden_for != self.state.get("filename"):
+            elif card:
                 self.overlay_pause(cv)
+            self.apply_opening(cv, under)
             self.draw_toast(cv, nav)
+            self.last_frame = bytes(cv.buf)
             self.dirty = False
 
     def state_words(self):
@@ -495,8 +500,8 @@ class App(More):
         f = self.fonts()
         self.panel(cv, 14, y + 14, w - 28, h - 28)
         if self.motion() != "off":
-            icons.printer(cv, 88, y + 84, 104, self.phase(8.0) * 6.283, mix(self.c("text"), self.c("panel"), 0.3),
-                          self.c("accent"), grow=self.phase(6.0))
+            icons.build_loop(cv, 86, y + 132, 0.62, self.anim_clock(),
+                             (self.surface_colour(), self.c("text"), self.c("accent")))
             cv.text(156, y + 30, "Waiting for the printer", self.c("text"), f["b"], maxw=w - 180)
             cv.paragraph(156, y + 58, "Klipper or Moonraker isn't answering yet. That's normal for a minute after "
                          "the printer starts.", self.c("muted"), w - 186, f["s"], max_lines=5)
@@ -771,6 +776,8 @@ class App(More):
     # -- overlays ---------------------------------------------------------------------------------------------
     def sheet(self, cv, pad=12):
         cv.gradient(0, 0, self.w, self.h, mix(self.c("wall_top"), (0, 0, 0), 0.35), mix(self.c("wall_bottom"), (0, 0, 0), 0.35))
+        if getattr(self, "overlay_at", None) is not None:
+            self.backdrop = bytes(cv.buf)        # what the sheet rises in over (see apply_opening)
         cv.rrect(pad, pad, self.w - 2 * pad, self.h - 2 * pad, self.look["radius"] + 2,
                  mix(self.c("wall_top"), self.c("panel"), min(0.25, float(self.look["panel_alpha"]) * 1.5)),
                  rim=self.c("rim"), border=self.c("border") or self.c("track"))
@@ -792,7 +799,7 @@ class App(More):
         cv.set_clip(0, body_top, self.w, body_bottom - body_top)
         yy = body_top - self.scroll["error"]
         for line in self.memory_lines(code, info):
-            yy = cv.paragraph(x, yy, line, self.c("accent"), w, f["s"], cut=False) + 2
+            yy = cv.paragraph(x, yy, line, self.c("muted"), w, f["s"], cut=False) + 2
         if info.get("happened"):
             yy = cv.paragraph(x, yy, info["happened"], self.c("text"), w, f["b"], cut=False)
         for i, step in enumerate(info.get("steps", [])):
@@ -849,6 +856,14 @@ class App(More):
             cv.paragraph(x, yy + 2, stop.replace("Next stop", "After this, the next stop is"), self.c("muted"), w, f["s"],
                          max_lines=2)
         by = self.h - 24 - 54
+        if self.icon_mode() != "off":
+            icons.draw(cv, "pause", x + w - 14, y + font(f["t"]).line // 2, 20, self.c("warn"), 0.0)
+        bar_y = by - 20
+        if bar_y > yy + 34:
+            done = max(0.0, min(1.0, s.get("progress", 0) or 0))
+            cv.rrect(x, bar_y, w, 6, 3, self.c("track"))
+            if done > 0.01:
+                cv.rrect(x, bar_y, max(6, int(w * done)), 6, 3, self.c("warn"))
         bw = (w - 16) / 3
         self.button(cv, x, by, bw, 42, "Resume", "resume", None, "accent")
         self.button(cv, x + bw + 8, by, bw, 42, "Cancel print", "cancel_ask", None, "danger")

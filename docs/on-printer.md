@@ -10,22 +10,28 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
 
 ## What it gives you
 
-- **Nine looks in four levels**, picked on the printer in Settings, Look. *Enhanced* keeps a plain dark printer
-  screen and makes it smoother, with drawn icons on every button. *Preset* holds Glass (the app's look), Big buttons
-  (for gloves and across the room), Workshop (dark, every head in one list) and Daylight (high contrast). *New* holds
-  looks that go further: Halo (one big progress ring), Night, Paper and Contrast. *Yours* holds
-  the looks you make, mix or have your AI write. Each look can change layout, the wall behind the panels, the panel
-  material, the icons, the motion and the sounds, not only colours. Each look is built from one tinted grey scale and
-  one highlight colour, and words reach at least 7:1 contrast against their card (quieter words 4.5:1). A printer set
-  to a look from an earlier version (Aurora, Blueprint, Neon, Sunset or Carbon) opens the look that replaced it.
+- **Eight looks that share one colour set**, picked on the printer in Settings, Look. Every look uses the same
+  functional colours: neutral greys for walls, cards and words, a light green for the highlight and for "fine",
+  amber for "needs a look" and a light red for "stop" or a problem. What a look changes is the layout, the panels and
+  how bright the greys sit. *Enhanced* (the default) keeps a plain dark printer screen and makes it smoother, with
+  drawn icons on every button. Glass puts frosted panels over a graphite wall with a faint light behind them, Halo
+  shows one big progress ring, Big and simple suits gloves and the far side of the room, Workshop packs every head into
+  one list, Light uses white cards, Night dims everything for a bedroom and High contrast is black and white with
+  larger text. *Yours* holds the looks you make, mix or have your AI write. Words reach at least 7:1 contrast against
+  their card, quieter words and status colours 4.5:1. Each look's tile in Settings is a small drawing of its own
+  layout. A printer set to a look from an earlier version (Aurora, Blueprint, Neon, Sunset, Carbon or Paper) opens the
+  look that replaced it.
 - **Panels of frosted glass, solid or flat.** Glass panels show the wall behind them blurred, bent a little at the
   edges, with a lit rim on top and a soft shadow under them. Solid panels are opaque cards with a shadow; flat ones are
   plain. The blur is worked out once per look and size, so a frame still draws in a few milliseconds.
 - **Make it yours on the printer.** Settings, Look, Make it yours: a highlight colour from seven, panels, corners,
   text size, the wall and the icons, laid over whichever look is on. Undo all puts the look back. Your own AI is one
   press away from there, with a QR code to the guide.
-- **Smooth icons and page slides.** Icons are drawn from shapes with soft edges and kept once drawn, the bottom tabs
-  put a pill behind the chosen one, and a page slides in when you change tab (motion Off keeps it still).
+- **Smooth icons and motion.** Icons are drawn from shapes with soft edges and kept once drawn. When you change tab,
+  the pill behind it glides to the new tab while the old page fades out and the new one fades in as it slides; a
+  sheet such as Make it yours rises in over a dimmed page. These use quick, decelerating movements of about a quarter
+  of a second. The screen draws up to 30 frames a second only while something moves and goes back to a few a second
+  (or none) after, so Klipper keeps the printer's processor. Motion Off keeps everything still.
 - **Mix looks on the printer.** Settings, Look, Mix looks: take the layout from one look, the colours from a second,
   the wall from a third and the icons, motion and sound from a fourth. A small picture drawn by the screen shows the mix
   before you save it, and the mix keeps the colours of its text and wall together so it stays readable.
@@ -40,8 +46,9 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
   the readability rules and a prompt to copy. Hand it to ChatGPT, Claude or any other assistant, describe the look you
   want, and open the file it writes. A look can carry its own short tunes for the sounds.
 - **Drawn icons and small animations.** The buttons and tabs carry icons the screen draws itself. While printing, the
-  nozzle lays layers and heating icons shimmer. A turning U1 shows while the screen starts and while it looks for the
-  printer. Settings, Sound and motion sets motion to On, Light or Off, and replays the start.
+  nozzle lays layers and heating icons shimmer. While the screen starts, a small part prints layer by layer under a
+  sweeping nozzle, the newest layer green and settling to grey, then the name rises in; the same little print loops
+  while the screen looks for the printer. Settings, Sound and motion sets motion to On, Light or Off, and replays the start.
 - **Sound with a USB speaker.** The U1's published printer configuration has no beeper and its G-code list has no
   `M300`, so plug in a USB sound adapter (one that says it needs no drivers and is powered by USB) with a small speaker
   that has its own power. The screen plays a short tune when a print starts, finishes, needs you or stops with a

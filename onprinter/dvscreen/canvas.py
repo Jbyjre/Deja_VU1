@@ -211,6 +211,21 @@ class Canvas:
             if r > 2 and len(insets) > 1:
                 self.hline(x + insets[1][0] + 1, x + w - insets[1][0] - 1, y + 1, mix(rim, self.get(x + w // 2, y + 2), 0.6))
 
+    def outline(self, x, y, w, h, r, c, thick=2):
+        """A rounded outline `thick` pixels wide with nothing filled inside, for a chosen item's ring."""
+        for k in range(thick):
+            xx, yy, ww, hh = int(x) + k, int(y) + k, int(w) - 2 * k, int(h) - 2 * k
+            rr = max(0, min(int(r) - k, ww // 2, hh // 2))
+            insets = self._insets(rr, hh)
+            for i, (inset, _f) in enumerate(insets):
+                if i in (0, hh - 1):
+                    self.hline(xx + inset, xx + ww - inset, yy + i, c)
+                else:
+                    nxt = insets[i - 1][0] if i < hh // 2 else insets[min(hh - 1, i + 1)][0]
+                    span = max(1, nxt - inset + 1) if nxt > inset else 1
+                    self.hline(xx + inset, xx + inset + span, yy + i, c)
+                    self.hline(xx + ww - inset - span, xx + ww - inset, yy + i, c)
+
     def blend_mask(self, m, x, y, c):
         """Paint colour c through a vec.Mask whose top-left sits at (x, y): solid runs copied, edges blended."""
         full, edges = m.runs()
