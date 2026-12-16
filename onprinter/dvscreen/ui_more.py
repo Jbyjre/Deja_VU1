@@ -14,9 +14,10 @@ import os
 import shutil
 import time
 
-from . import clip, colourcheck, errors, filemeta, firmware, looks, sound, startup, twin, twin_pic, walls
+from . import clip, colourcheck, dotfield, errors, filemeta, firmware, looks, sound, startup, twin, twin_pic, walls
 from .canvas import Canvas, font, luminance, mix, rgb
 from .ui_plus import Plus
+from .ui_live_choices import CHOICES
 from .ui_style import FAST_FRAME, nice_name
 
 TONES = {"on": "Look's own", "soft": "Soft", "bright": "Bright", "chime": "Chime", "wood": "Wood", "retro": "Retro"}
@@ -66,6 +67,11 @@ class More(Plus):
         self._chimed = {}           # file name -> which heads-up tunes already played for it
         self._mix = None
         self.anim_clock = time.time
+        self.touched_at = self.anim_clock()     # the last touch: the live twin comes up after a quiet spell in a print
+        self.lives = {}                         # live twin renderers (live.py), one per window size
+        self.track = None                       # the toolpath of the file printing (gtrack.py)
+        self.track_file = None
+        self.field = None           # the dot field (dotfield.py), made when a look with a dot wall is shown
         self.clip_path = clip.default_path(os.path.dirname(self.custom_looks) if self.custom_looks else None)
         self.clip = None            # the clip playing now (clip.py), for filming: the screen plays a video you made
         self.clip_at = 0.0
@@ -107,6 +113,10 @@ class More(Plus):
     def stock_animating(self):
         return False
 
+    def stocky(self):
+        """True for the looks that use the stock screen's shell: a status bar, a back arrow on every page, tabs."""
+        return self.layout in looks.STOCK_LAYOUTS
+
     def booting(self):
         """True while the start-up screen shows: until every start-up step is done and its bar has filled, or until
         boot_until, when a printer that never answered gets its own page."""
@@ -135,11 +145,13 @@ class More(Plus):
 
     def animating(self):
         """True while something on screen moves, so the main loop draws frames for it."""
-        if self.overlay == "clip":
+        if self.overlay == "clip" or (self.overlay == "live" and self.motion() == "off"):
             return True
         if self.motion() == "off":
             return False
-        if self.transitioning() or self.stock_animating():
+        if self.transitioning() or self.stock_animating() or self.field_active():
+            return True
+        if self.live_moving():
             return True
         if self.booting() or not self.state.get("connected") or self.overlay == "welcome":
             return True
@@ -151,9 +163,11 @@ class More(Plus):
         """Seconds between frames while something moves: quick for a slide, a sheet or the start-up, slow otherwise."""
         if self.overlay == "clip" and self.clip is not None:
             return 1.0 / max(1, min(30, self.clip.fps))
-        if self.motion() == "light":
+        if self.motion() == "light" or (self.motion() == "off" and self.overlay == "live"):
             return 1.0
-        if self.booting() or self.transitioning():
+        if self.live_moving():
+            return 0.125
+        if self.booting() or self.transitioning() or self.field_active():
             return FAST_FRAME
         return 0.25
 
@@ -184,7 +198,29 @@ class More(Plus):
         return keep or every
 
     def wall(self, cv):
-        walls.paint(cv, self.look)
+        """The wall. A dot wall is a field that reacts to touch (dotfield.py): while it moves the dots are drawn live on
+        the plain wall, and once they are back in place the wall with its dots at rest is copied instead."""
+        lk = self.look
+        if lk.get("wall") == "dots" and self.field is not None and self.motion() != "off":
+            if self.field.step(self.anim_clock()):
+                walls.paint_plain(cv, lk)
+                quiet, lit = walls.dot_colours(lk)
+                self.field.draw(cv, quiet, lit)
+                return
+        walls.paint(cv, lk)
+
+    def touch_event(self, kind, x, y):
+        """Every touch the panel reports ('down', 'move', 'up'), so the dot field can follow a finger and a drag."""
+        self.touched_at = self.anim_clock()
+        if self.look.get("wall") == "dots" and self.motion() != "off":
+            if self.field is None:
+                self.field = dotfield.Field(self.w, self.h)
+            self.field.touch(kind, x, y, self.anim_clock())
+            self.dirty = True
+
+    def field_active(self):
+        return bool(self.field is not None and self.field.active() and self.look.get("wall") == "dots"
+                    and self.motion() != "off")
 
     # -- background work, one tick per loop of the screen ---------------------------------------------------------
     def tick(self, now):
@@ -360,6 +396,9 @@ class More(Plus):
     def hint(self):
         """The one most useful line for the home page: (text, colour key, action, arg) or None."""
         s = self.state
+        if s.get("stale"):
+            return ("No answer from the printer for %d s: these numbers may be old." % round(s["stale"]), "warn", None,
+                    None)
         busy = s.get("state") in ("printing", "paused")
         if busy:
             nxt = self.next_stop()
@@ -579,14 +618,14 @@ class More(Plus):
     def settings_screen(self, cv, y, w, h):
         f = self.fonts()
         label_w = 26 + max(font(f["s"]).width(t) for t in ("Screen off after", "Brightness", "At night",
-                                                            "While printing", "Home lines"))
+                                                            "While printing", "Live twin after", "Home lines"))
         cw = (w - label_w - 10 - 3 * 6) / 4
         rows = [("Screen off after", "sleep", [("Never", 0), ("2 min", 2), ("5 min", 5), ("10 min", 10)],
                  self.settings.get("sleep_minutes")),
                 ("Brightness", "bright", [("30%", 0.3), ("55%", 0.55), ("80%", 0.8), ("100%", 1.0)],
                  float(self.settings.get("brightness") or 0.8))]
         by = y + h - 42
-        step = min(38, (by - 6 - (y + 4)) // 5)      # five rows always clear the buttons below, even in Big
+        step = min(38, (by - 6 - (y + 4)) // 6)      # six rows always clear the buttons below, even in Big
         bh = min(30, step - 6)
         yy = y + 4
         for label, action, choices, cur in rows:
@@ -610,6 +649,13 @@ class More(Plus):
                     "small")
         self.button(cv, label_w + 2 * (cw + 6), yy, 2 * cw + 6, bh, "Go dark", "glance", False,
                     "normal" if glance else "selected", "small")
+        yy += step
+        cv.text(14, yy + 6, "Live twin after", self.c("muted"), f["s"])
+        after = self.settings.get("live_minutes")
+        after = 2 if after is None else after
+        for i, (text, v) in enumerate(CHOICES):
+            self.button(cv, label_w + i * (cw + 6), yy, cw, bh, text, "live_after", v, "selected" if after == v else "normal",
+                        "small")
         yy += step
         cv.text(14, yy + 6, "Home lines", self.c("muted"), f["s"])
         fun = bool(self.settings.get("phrases"))

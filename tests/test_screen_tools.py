@@ -20,7 +20,7 @@ IDLE = dict(sim.DEMO, state="standby", progress=0.0, left=None, layer=None, home
 # A press may change nothing when it picks the choice that is already picked (the page you are on, the tab that is
 # open, a setting already set). Any other press that changes nothing on screen and sends nothing is a dead button.
 CHOICES = {"nav", "settings_tab", "look", "sleep", "bright", "glance", "phrases", "sound_set", "night_sound",
-           "animations", "tweak"}
+           "animations", "tweak", "live_after"}
 
 
 def render(app):

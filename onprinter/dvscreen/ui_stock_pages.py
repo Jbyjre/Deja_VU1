@@ -31,6 +31,7 @@ JOG_SPEED = {"X": 100, "Y": 100, "Z": 10}      # mm a second
 EXTRUDE_MM, EXTRUDE_SPEED = 10, 5              # what Retract and Extrude move, and how fast (the app's default speed)
 MIN_EXTRUDE_C = 170                            # Klipper refuses to extrude colder; the screen says so before it asks
 TAB_SECONDS = 0.32
+ROLL_SECONDS = 0.36
 
 
 def back(t, c=1.9):
@@ -62,6 +63,27 @@ class StockPages(More):
     # -- small helpers ------------------------------------------------------------------------------------------
     def light_on(self):
         return bool(self.pending("light", 1.0 if self.state.get("light") else 0.0, 3.0) >= 0.5)
+
+    def light_known(self):
+        """False when the printer does not report its light: the screen then shows a dash, not a guess of Off."""
+        return self.state.get("light") is not None or "light" in (self._pend or {})
+
+    def heat_tag(self, reading, target=None):
+        """('Heating' | 'Cooling' | None, colour key) for a heater: the words that say what its number is doing now."""
+        t = reading.get("temp")
+        target = reading.get("target") or 0 if target is None else target
+        if t is None:
+            return None
+        if target and t < target - 2:
+            return "Heating"
+        if not target and t >= 50:
+            return "Cooling"
+        return None
+
+    def val_colour(self, colour=None):
+        """A reading's colour: the usual one, or dim while the printer has not answered for a few seconds (old numbers
+        must not look new)."""
+        return self.stock_dim() if self.state.get("stale") else (colour or self.c("text"))
 
     def stock_dim(self):
         """What a reading with nothing behind it looks like: the muted colour, one step into the wall."""
@@ -100,6 +122,56 @@ class StockPages(More):
             if 0 <= t < 0.7:
                 return amp * math.exp(-6.0 * t) * math.cos(16.0 * t)
         return 0.0
+
+    def roll(self, cv, key, x, y, text, colour, fontname="body", align="left", bleed=0):
+        """Text whose characters roll up like the drum of an old oven clock when they change: the old character slides up
+        and out while the new one rises in under it, only where they differ. Numbers line up from the right, so a
+        number that gains a digit keeps its units still. Returns the width of the text. `key` names the place, so each
+        place remembers what it showed last."""
+        text = str(text)
+        f = font(fontname)
+        width = f.width(text)
+        left = x if align == "left" else (x - width if align == "right" else x - width / 2.0)
+        rolls = self.__dict__.setdefault("_rolls", {})
+        now = self.anim_clock()
+        st = rolls.get(key)
+        live = self.motion() == "on" and getattr(self, "transitions", True)
+        if st is None:
+            st = rolls[key] = {"text": text, "old": text, "at": -99.0}
+        elif st["text"] != text:
+            st["old"], st["text"], st["at"] = st["text"], text, (now if live else -99.0)
+        t = (now - st["at"]) / ROLL_SECONDS
+        if t >= 1.0 or st["old"] == text:
+            cv.text(left, y, text, colour, fontname)
+            return width
+        e = back(t, 1.3)
+        n = max(len(st["old"]), len(text))
+        new_p, old_p = text.rjust(n), st["old"].rjust(n)
+        lead_new, lead_old = n - len(text), n - len(st["old"])
+        bg = cv.get(left + 2, y + f.line // 2)
+        line = f.line
+        saved = cv.clip
+        for p in range(n):
+            nc, oc = new_p[p], old_p[p]
+            cx = left + f.width(text[:p - lead_new]) if p >= lead_new else left - f.width(old_p[p:lead_new])
+            if nc == oc:
+                if nc != " ":
+                    cv.text(cx, y, nc, colour, fontname)
+                continue
+            cw = max(f.width(nc), f.width(oc), 4)
+            cv.clip = (max(saved[0], int(cx) - 1), max(saved[1], int(y) - bleed), min(saved[2], int(cx + cw) + 2),
+                       min(saved[3], int(y + line) + bleed))
+            if oc != " ":
+                cv.text(cx, y - e * (line + bleed), oc, mix(colour, bg, min(1.0, e)), fontname)
+            if nc != " ":
+                cv.text(cx, y + (1.0 - e) * (line + bleed), nc, mix(bg, colour, min(1.0, e)), fontname)
+            cv.clip = saved
+        return width
+
+    def rolling(self):
+        now = self.anim_clock()
+        return self.motion() == "on" and any(0 <= now - v["at"] < ROLL_SECONDS for v in
+                                              self.__dict__.get("_rolls", {}).values())
 
     def tapping(self):
         tp = getattr(self, "_tap", None)
@@ -269,22 +341,24 @@ class StockPages(More):
 
     # -- the Control page, one tab at a time ------------------------------------------------------------------
     def page_controls(self, cv, x, y, w, h):
-        if self.layout != "stock":
+        if not self.stocky():
             return super().page_controls(cv, x, y, w, h)
         if self.sel_head is None:
             self.sel_head = (self.active_head() or {"index": 0})["index"]
         getattr(self, "ctl_" + self.control_tab)(cv, x, y, w, h)
 
     def stat_card(self, cv, x, y, w, h, label, icon, value, action, arg=None, moving=False, chevron=True,
-                  colour=None, centred=False):
+                  colour=None, centred=False, tag=None):
         self.st_card(cv, x, y, w, h, action, arg)
         if centred:
             # a short card: the words and the number in the middle, a chevron to show it opens
             f = self.fit_font(value, w - 40, ("big", "title", "body"))
             block = font("small").line + 4 + font(f).line
             top = y + (h - block) / 2
-            cv.text_center(x + w / 2, top, label, self.c("muted"), "small", maxw=w - 40)
-            cv.text_center(x + w / 2, top + font("small").line + 4, value, colour or self.c("text"), f, maxw=w - 40)
+            cv.text_center(x + w / 2, top, label + ((" · " + tag) if tag else ""),
+                           self.c("warn") if tag else self.c("muted"), "small", maxw=w - 40)
+            self.roll(cv, "val:%s:%s" % (label, arg), x + w / 2, top + font("small").line + 4, value,
+                      self.val_colour(colour), f, "center")
             if chevron:
                 icons.draw(cv, "chev", x + w - 20, y + h / 2, 18, self.c("muted"))
             return
@@ -294,9 +368,11 @@ class StockPages(More):
         if chevron:
             icons.draw(cv, "chev", x + w - 22, y + 25, 18, self.c("muted"))
         sf = self.fonts()["s"]
-        cv.text(x + 14, y + h - 14 - 36 - font(sf).line, label, self.c("muted"), sf, maxw=w - 28)
+        lw = cv.text(x + 14, y + h - 14 - 36 - font(sf).line, label, self.c("muted"), sf, maxw=w - 28)
+        if tag and lw + font(sf).width(" · " + tag) < w - 28:
+            cv.text(x + 14 + lw, y + h - 14 - 36 - font(sf).line, " · " + tag, self.c("warn"), sf)
         f = self.fit_font(value, w - 28)
-        cv.text(x + 14, y + h - 14 - font(f).line, value, colour or self.c("text"), f, maxw=w - 28)
+        self.roll(cv, "val:%s:%s" % (label, arg), x + 14, y + h - 14 - font(f).line, value, self.val_colour(colour), f)
 
     def ctl_control(self, cv, x, y, w, h):
         s = self.state
@@ -309,8 +385,9 @@ class StockPages(More):
         fan = self.pending("fan", s.get("fan"))
         warm = self.c("warn")
         r0, r1, r2, r3 = (self.rise(i, 30) for i in range(4))
+        bed_tag = self.heat_tag(bed, btar)
         self.stat_card(cv, MARGIN, top + r0, cw, ch, "Heated Bed Temp", "bed", "%s/%s" % (deg(bt), deg(btar)), "adjust_open",
-                       "bed", heating, colour=warm if heating else None)
+                       "bed", heating, colour=warm if (heating or bed_tag) else None, tag=bed_tag)
         self.stat_card(cv, MARGIN + cw + GAP, top + r1, cw, ch, "Printing Speed", "gauge", "%d%%" % round(speed * 100),
                        "adjust_open", "speed", False)
         fan_words = "-" if fan is None else ("OFF" if fan < 0.01 else "%d%%" % round(fan * 100))
@@ -325,7 +402,7 @@ class StockPages(More):
         self.toggle(cv, lx + cw - 14 - 46, ly + 12, 46, 26, on)
         sf = self.fonts()["s"]
         cv.text(lx + 14, ly + ch - 14 - 36 - font(sf).line, "LED Strip", self.c("muted"), sf)
-        word = "ON" if on else "OFF"
+        word = ("ON" if on else "OFF") if self.light_known() else "-"
         f = self.fit_font(word, cw - 28)
         cv.text(lx + 14, ly + ch - 14 - font(f).line, word, self.c("accent") if on else self.c("text"), f)
 
@@ -382,8 +459,10 @@ class StockPages(More):
         t = hd.get("temp")
         target = self.target_of(heater_name(sel), hd) if hd.get("index") is not None else 0
         heating = bool(target) and t is not None and t < target - 2
+        tag = self.heat_tag(hd, target)
         self.stat_card(cv, mx, temp_y, mw, temp_h, "Nozzle Temp.", "nozzle", "%s/%s" % (deg(t), deg(target)),
-                       "adjust_open", ("nozzle", sel), heating, colour=self.c("warn") if heating else None, centred=True)
+                       "adjust_open", ("nozzle", sel), heating, colour=self.c("warn") if (heating or tag) else None,
+                       centred=True, tag=tag)
         ay = temp_y + temp_h + GAP
         attached = bool(hd.get("active"))
         self.st_card(cv, mx, ay, mw, bot - ay, None if attached else "head_pick", sel)
@@ -442,10 +521,15 @@ class StockPages(More):
         self.round_button(cv, zx, top + 42, 38, "tri_up", "jog", ("Z", 1))
         cv.text_center(zx, top + 94 - font("body").line // 2, "Z", self.c("text"), "body")
         self.round_button(cv, zx, top + 146, 38, "tri_down", "jog", ("Z", -1))
-        pos = s.get("pos")
-        words = "X:%.1f   Y:%.1f   Z:%.1f" % tuple(pos) if pos else "Position not reported"
+        pos, homed = s.get("pos"), (s.get("homed") or "").lower()
+        # an axis the printer has not homed has no known position: it shows a question mark, never an old number
+        words = "   ".join("%s:%s" % (a, ("%.1f" % v) if a.lower() in homed else "?") for a, v in zip("XYZ", pos)) \
+            if pos else "Position not reported"
         cv.text_right(self.w - MARGIN - 4, bot - font("small").line - 2, words, self.c("muted"), "small")
-        if s.get("state") in ("printing", "paused") and self.move_ok_for != s.get("filename"):
+        if len(set(homed) & set("xyz")) < 3:
+            cv.text(MARGIN + listw + GAP + 4, bot - font("small").line - 2, "Not homed: tap the house", self.c("warn"),
+                    "small")
+        elif s.get("state") in ("printing", "paused") and self.move_ok_for != s.get("filename"):
             cv.text(MARGIN + listw + GAP + 4, bot - font("small").line - 2, "A print is running", self.c("warn"), "small")
 
     # -- More: the tools the stock screen does not have ---------------------------------------------------------------
@@ -817,11 +901,11 @@ class StockPages(More):
             self.set_target(spec["heater"], value)
         elif kind == "speed":
             self.set_pending("speed", value / 100.0)
-            self.gcode("M220 S%d" % value, "Speed %d%%" % value)
+            self.gcode("M220 S%d" % value, "Speed %d%%" % value, on_fail=lambda: (self._pend or {}).pop("speed", None))
         else:
             self.set_pending("fan", value / 100.0)
             self.gcode("M107" if value == 0 else "M106 S%d" % round(value * 255 / 100.0),
-                       "Fan off" if value == 0 else "Fan %d%%" % value)
+                       "Fan off" if value == 0 else "Fan %d%%" % value, on_fail=lambda: (self._pend or {}).pop("fan", None))
 
     # -- taps -----------------------------------------------------------------------------------------------------
     def act_stock(self, action, arg):
@@ -867,7 +951,7 @@ class StockPages(More):
             self.overlay = "links"
         elif action == "head_open":
             self.overlay, self.overlay_arg = "head", int(arg)
-        elif action == "filament_open" and self.layout == "stock":
+        elif action == "filament_open" and self.stocky():
             self.read_macros()
             self.act("nav", "filament")
         elif action == "fil_mode":
@@ -883,12 +967,13 @@ class StockPages(More):
             if self.busy and self.busy["done"] is not None:
                 self.busy = None
             self.overlay = None
-        elif action == "light" and self.layout == "stock":
+        elif action == "light" and self.stocky():
             # a second tap before the printer reports the first one switches it back, as a person expects
             want = not self.light_on()
             self.set_pending("light", 1.0 if want else 0.0)
             self._toggle_at = (self.anim_clock(), want)
-            self.gcode("SET_LED LED=cavity_led WHITE=%d" % (1 if want else 0), "Light on" if want else "Light off")
+            self.gcode("SET_LED LED=cavity_led WHITE=%d" % (1 if want else 0), "Light on" if want else "Light off",
+                       on_fail=lambda: (self._pend or {}).pop("light", None))
         else:
             return False
         self.dirty = True

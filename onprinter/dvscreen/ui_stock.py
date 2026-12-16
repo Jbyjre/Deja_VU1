@@ -11,10 +11,12 @@ screen costs the printer nothing.
 """
 
 import math
+import time
 
 from . import device, icons, phrases, vec
 from .canvas import font, mix, rgb
-from .ui_stock_pages import (GAP, MARGIN, StockPages, TOP, back, deg, pretty_mm)
+from .ui_stock_pages import (GAP, MARGIN, TOP, back, deg, pretty_mm)
+from .ui_live import LiveTwin
 from .ui_style import nice_name
 
 # The three square buttons on the left of Home: (icon, page it opens, name). Snapmaker's own screen has no labels on
@@ -25,7 +27,7 @@ FADE_SECONDS = 0.6
 CAMERA_POLL_S = 60
 
 
-class Stock(StockPages):
+class Stock(LiveTwin):
     camera = None                      # True when the printer has a camera set up, False when none, None not read yet
     read_route = staticmethod(device.has_route)
     _route_at = (-99.0, None)
@@ -60,7 +62,7 @@ class Stock(StockPages):
 
     def tick(self, now):
         super().tick(now)
-        if self.layout == "stock" and self.state.get("connected") and now - self._cam_last > CAMERA_POLL_S:
+        if self.stocky() and self.state.get("connected") and now - self._cam_last > CAMERA_POLL_S:
             self._cam_last = now
             self._once("camera", self._read_camera)
 
@@ -92,16 +94,16 @@ class Stock(StockPages):
 
     def fading(self):
         """True while one home line gives way to the next."""
-        if self.layout != "stock" or self.page != "home" or self.overlay or not self.settings.get("phrases"):
+        if not self.stocky() or self.page != "home" or self.overlay or not self.settings.get("phrases"):
             return False
         if self.motion() == "off" or self.state.get("state") in ("printing", "paused"):
             return False
         return self.anim_clock() % phrases.PERIOD > phrases.PERIOD - FADE_SECONDS
 
     def stock_animating(self):
-        if self.layout != "stock":
+        if not self.stocky():
             return False
-        if self.tab_moving() or self.fading() or self.tapping() or self.rising() or self.gliding():
+        if self.tab_moving() or self.fading() or self.tapping() or self.rising() or self.gliding() or self.rolling():
             return True
         at = getattr(self, "_toggle_at", None)
         if at and self.anim_clock() - at[0] < 0.3:
@@ -113,13 +115,13 @@ class Stock(StockPages):
         return self.page == "controls" and self.control_tab in ("control", "heads") and self.heating_any()
 
     def transitioning(self):
-        return bool(super().transitioning() or (self.layout == "stock" and (
-            self.tab_moving() or self.fading() or self.tapping() or self.rising() or self.gliding())))
+        return bool(super().transitioning() or (self.stocky() and (
+            self.tab_moving() or self.fading() or self.tapping() or self.rising() or self.gliding() or self.rolling())))
 
     # -- slides between pages: deeper slides in from the right, back slides in from the left ---------------------------
     def begin_slide(self, old, new):
         """A new page does not slide: its cards rise into place one after another (see rise)."""
-        if self.layout != "stock":
+        if not self.stocky():
             return super().begin_slide(old, new)
         if old != new:
             self._rise_at = self.anim_clock()
@@ -138,6 +140,8 @@ class Stock(StockPages):
         fh = font(f).line
         warm, text, dim = self.c("warn"), self.c("text"), self.stock_dim()
         live = bool(s.get("connected"))
+        if s.get("stale"):            # the printer has not answered for a few seconds: dim, so old numbers do not look new
+            warm = text = dim
         hd = self.active_head() if live else None
         moving = self.icon_mode() != "off"
         t = (hd or {}).get("temp")
@@ -151,7 +155,7 @@ class Stock(StockPages):
         cv.text_center(26, cy - font("small").line // 2 - 1, str(hd["index"] + 1) if hd else "-", badge, "small")
         size = pretty_mm((hd or {}).get("nozzle"))
         word = ("%s | %s" % (size, deg(t))) if size and t is not None else deg(t)
-        end = 46 + cv.text(46, cy - fh // 2, word, nz_col, f)
+        end = 46 + self.roll(cv, "st_nozzle", 46, cy - fh // 2, word, nz_col, f)
         icons.draw(cv, "chev_down", end + 12, cy, 16, nz_col if hd else dim)
         if live:
             self.hits.append((0, 0, end + 26, TOP, "open_heads", None))
@@ -162,7 +166,7 @@ class Stock(StockPages):
         bed_col = warm if (bed_heat or (bt is not None and bt >= 50 and not btar)) else (text if live else dim)
         bx = end + 30
         icons.draw(cv, "bed", bx + 12, cy, 26, bed_col, self.phase(1.5) if bed_heat and moving else 0.0)
-        bend = bx + 28 + cv.text(bx + 28, cy - fh // 2, deg(bt), bed_col, f)
+        bend = bx + 28 + self.roll(cv, "st_bed", bx + 28, cy - fh // 2, deg(bt), bed_col, f)
         if live:
             self.hits.append((bx - 6, 0, bend - bx + 12, TOP, "adjust_open", "bed"))
         # the chamber
@@ -173,7 +177,7 @@ class Stock(StockPages):
             col = warm if warming else text
             cx0 = bend + 22
             icons.draw(cv, "chamber", cx0 + 12, cy, 26, col, self.phase(1.8) if warming and moving else 0.0)
-            right = cx0 + 28 + cv.text(cx0 + 28, cy - fh // 2, deg(ch["temp"]), col, f)
+            right = cx0 + 28 + self.roll(cv, "st_chamber", cx0 + 28, cy - fh // 2, deg(ch["temp"]), col, f)
             if live:
                 self.hits.append((cx0 - 6, 0, right - cx0 + 12, TOP, "temps_open", None))
         # the camera, the network and Wi-Fi, from the right
@@ -301,6 +305,14 @@ class Stock(StockPages):
         if self.phone_url:
             self.round_small(cv, x + pad + 22 + 54, by + 24, 22, "phone", "phone", None, False)
         self.st_pill(cv, x + w - pad - 124, by, 124, 48, "Start", "nav", "files", "accent", fontname=self.fonts()["t"])
+        left_edge = x + pad + 22 + 54 + 22 + (54 if not self.phone_url else 0)
+        mid = (left_edge + x + w - pad - 124) / 2.0
+        if mid - left_edge > 40:                  # the time, rolling over when a minute passes
+            self.roll(cv, "clock", mid, by + 24 - font(self.fonts()["t"]).line // 2, self.clock_text(),
+                      self.c("muted"), self.fonts()["t"], "center")
+
+    def clock_text(self):
+        return time.strftime("%H:%M", time.localtime(self.clock()))
 
     def round_small(self, cv, cx, cy, r, icon, action, arg, on):
         pressed = self.pressed_on(action, arg)
@@ -322,12 +334,13 @@ class Stock(StockPages):
         cv.text(x + pad, y + 10, name, self.c("warn") if paused else self.c("text"), f["t"], maxw=inner)
         frac = s.get("progress", 0)
         pct = "%d%%" % round(frac * 100)
-        cv.text(x + pad, y + 36, pct, self.c("text"), f["x"])
+        self.roll(cv, "job_pct", x + pad, y + 36, pct, self.c("text"), f["x"])
         rx = x + w - pad
-        cv.text_right(rx, y + 38, ("%s left" % duration_words(left)) if left else "%s so far" % duration_words(
-            s.get("duration") or 0), self.c("text"), f["b"])
+        self.roll(cv, "job_left", rx, y + 38, ("about %s left" % duration_words(left)) if left else "%s so far" %
+                  duration_words(s.get("duration") or 0), self.c("text"), f["b"], "right")
         if done_at:
-            cv.text_right(rx, y + 38 + font(f["b"]).line + 1, "Done at %s" % done_at, self.c("muted"), f["s"])
+            self.roll(cv, "job_done", rx, y + 38 + font(f["b"]).line + 1, "Done at %s" % done_at, self.c("muted"), f["s"],
+                      "right")
         by = max(y + 82, y + 62 + font(f["s"]).line + 6)
         bw = inner
         cv.rrect(x + pad, by, bw, 8, 4, self.c("track"))

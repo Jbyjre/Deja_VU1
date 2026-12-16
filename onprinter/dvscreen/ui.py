@@ -63,7 +63,7 @@ def view_key(s):
             round(bed.get("temp") or 0), round(bed.get("target") or 0), s.get("light"),
             tuple(p.get("code") for p in s.get("problems") or []), heads,
             round((s.get("chamber") or {}).get("temp") or 0), None if s.get("fan") is None else round(s["fan"] * 100),
-            tuple(round(v, 1) for v in s["pos"]) if s.get("pos") else None, s.get("homed"))
+            tuple(round(v, 1) for v in s["pos"]) if s.get("pos") else None, s.get("homed"), int((s.get("stale") or 0) // 2))
 
 
 HISTORY_KEEP = 20          # problems remembered on the printer, newest first
@@ -288,9 +288,15 @@ class App(Stock):
             self.say(done_words if ok else "Refused: " + said, bad=not ok, seconds=3 if ok else 6)
         self._async(work)
 
-    def gcode(self, script, done_words, wait=None):
+    def gcode(self, script, done_words, wait=None, on_fail=None):
+        """Send a script. When the printer refuses, `on_fail` takes back whatever the screen showed ahead of the answer, so a
+        refused 'heat to 80' never stays on screen as if the printer had agreed."""
         def work():
             ok, said = self.client.gcode(script, wait=wait or (120 if script.startswith("G28") else None))
+            if not ok and on_fail:
+                with self.lock:
+                    on_fail()
+                    self.dirty = True
             self.say(done_words if ok else "Refused: " + said, bad=not ok, seconds=3 if ok else 6)
         self._async(work)
 
@@ -437,7 +443,7 @@ class App(Stock):
                 self.dirty = False
                 return
             self.wall(cv)
-            stock = self.layout == "stock"
+            stock = self.stocky()
             top = TOP if stock else (34 if self.layout == "big" else 28)
             nav = 0 if stock else {"big": 58, "dense": 40}.get(self.layout, 50)
             if stock:

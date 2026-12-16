@@ -146,7 +146,7 @@ class Tools(Style):
     def target_of(self, heater, reading):
         pend = (self.pending_targets or {}).get(heater)
         if pend is not None:
-            if abs((reading.get("target") or 0) - pend[0]) < 0.5 or self.clock() - pend[1] > 8:
+            if abs((reading.get("target") or 0) - pend[0]) < 0.5 or self.clock() - pend[1] > 5:
                 self.pending_targets.pop(heater, None)
             else:
                 return pend[0]
@@ -207,7 +207,8 @@ class Tools(Style):
         name = "the bed" if heater == "heater_bed" else \
             "head %d" % (1 if heater == "extruder" else int(heater[len("extruder"):]) + 1)
         self.gcode("SET_HEATER_TEMPERATURE HEATER=%s TARGET=%d" % (heater, target),
-                   ("%s off" % name.capitalize()) if not target else "Heating %s to %d°" % (name, target))
+                   ("%s off" % name.capitalize()) if not target else "Heating %s to %d°" % (name, target),
+                   on_fail=lambda: (self.pending_targets or {}).pop(heater, None))
 
     # -- the dashboard layout: dials like a car's ----------------------------------------------------------------
     def dial(self, cv, cx, cy, r, thick, frac, colour, ticks=10, target=None, shine=None):
