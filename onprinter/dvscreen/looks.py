@@ -105,7 +105,7 @@ def _grey(L, c=GREY_TINT):
 def palette(kind="dark"):
     """The shared colours for one of the four sets: dark (the default), light, night or contrast."""
     if kind == "light":
-        p = {"wall_top": _grey(0.968), "wall_bottom": _grey(0.940), "panel": "#FFFFFF", "track": _grey(0.905),
+        p = {"wall_top": _grey(0.955), "wall_bottom": _grey(0.955), "panel": "#FFFFFF", "track": _grey(0.905),
              "border": _grey(0.875), "rim": None, "text": _grey(0.205, 0.008), "muted": _grey(0.470, 0.010),
              "accent": _oklch(0.560, 0.150, GREEN_HUE), "ok": _oklch(0.540, 0.140, GREEN_HUE),
              "warn": _oklch(0.555, 0.125, 62), "bad": _oklch(0.560, 0.190, RED_HUE)}
@@ -120,8 +120,8 @@ def palette(kind="dark"):
              "accent": _oklch(0.880, 0.180, GREEN_HUE), "ok": _oklch(0.880, 0.180, GREEN_HUE),
              "warn": _oklch(0.900, 0.160, AMBER_HUE), "bad": _oklch(0.780, 0.160, RED_HUE)}
     else:
-        p = {"wall_top": _grey(0.150), "wall_bottom": _grey(0.120), "panel": _grey(0.215), "track": _grey(0.300),
-             "border": _grey(0.330), "rim": _grey(0.285), "text": _grey(0.970, 0.002), "muted": _grey(0.735),
+        p = {"wall_top": _grey(0.140), "wall_bottom": _grey(0.140), "panel": _grey(0.220), "track": _grey(0.300),
+             "border": _grey(0.330), "rim": None, "text": _grey(0.970, 0.002), "muted": _grey(0.735),
              "accent": _oklch(0.820, 0.160, GREEN_HUE), "ok": _oklch(0.820, 0.160, GREEN_HUE),
              "warn": _oklch(0.840, 0.140, AMBER_HUE), "bad": _oklch(0.720, 0.165, RED_HUE)}
     near_black = p["wall_bottom"] if luminance(p["wall_bottom"]) < 0.05 else _grey(0.150)
@@ -139,11 +139,6 @@ def _look(kind, **extra):
 
 
 BUILTIN = {
-    "glass": _look("dark", label="Glass", about="Frosted panels over a soft dark wall", layout="stock", wall="twin",
-                   glow=_oklch(0.340, 0.070, GREEN_HUE), glow2=_oklch(0.290, 0.030, 235), wall_top=_grey(0.170),
-                   wall_bottom=_grey(0.100),
-                   panel=_grey(0.960), rim=_grey(0.700), panel_alpha=0.10, border=None, radius=16,
-                   muted=_grey(0.780), bad=_oklch(0.760, 0.150, RED_HUE), danger=_oklch(0.760, 0.150, RED_HUE)),
     "big": _look("dark", label="Big and simple", about="Huge numbers you can read from across the room", layout="big",
                  wall_top=_grey(0.100), wall_bottom=_grey(0.100), panel_alpha=1.0, rim=None, radius=14),
     "workshop": _look("dark", label="Workshop", about="Every number at once, packed tight", layout="dense",
@@ -154,9 +149,9 @@ BUILTIN = {
 _NEW = {
     "enhanced": _look("dark", label="Enhanced", about="The printer screen you know, cleaner and smoother",
                       layout="stock", panel_alpha=1.0, border=None, radius=14, icons="full", sound_style="soft",
-                      wall_top=_grey(0.120), wall_bottom=_grey(0.100), panel=_grey(0.215), rim=None),
+                      ),
     "dashboard": _look("dark", label="Dashboard", about="Dials like a car's for progress, nozzle and bed",
-                       layout="gauges", wall_top=_grey(0.125), wall_bottom=_grey(0.060), panel_alpha=1.0, rim=None,
+                       layout="gauges", panel_alpha=1.0, rim=None,
                        border=None, radius=12, icons="full"),
     "halo": _look("dark", label="Halo", about="One big progress ring you can read from the door", layout="focus",
                   panel_alpha=1.0, border=None, radius=18),
@@ -206,6 +201,7 @@ _NEW = {
                       layout="stock", text_size="large", panel_alpha=1.0, radius=10),
 }
 BUILTIN.update(_NEW)
+BUILTIN["glass"] = dict(BUILTIN["enhanced"], label="Glass", about="Retired: opens Enhanced")
 for _look in BUILTIN.values():
     _look.setdefault("wall", "gradient")
     _look.setdefault("glow", None)
@@ -215,9 +211,9 @@ for _look in BUILTIN.values():
     _look.setdefault("motion", "on")
     _look.setdefault("sound_style", "soft")
 MATERIALS = ("glass", "solid", "flat")
-for _key, _mat in (("enhanced", "solid"), ("dashboard", "solid"), ("glass", "glass"), ("halo", "solid"),
-                   ("neon", "glass"), ("sunset", "glass"),
-                   ("daylight", "solid"), ("aurora", "glass"), ("big", "solid"), ("night", "solid"),
+for _key, _mat in (("enhanced", "solid"), ("dashboard", "solid"), ("halo", "solid"),
+                   ("neon", "solid"), ("sunset", "solid"),
+                   ("daylight", "solid"), ("aurora", "solid"), ("big", "solid"), ("night", "solid"),
                    ("workshop", "solid"), ("carbon", "solid"), ("paper", "solid"), ("blueprint", "solid"),
                    ("contrast", "flat")):
     BUILTIN[_key]["material"] = _mat
@@ -226,19 +222,24 @@ BUILTIN["night"]["motion"] = "off"        # nothing moving in a dark bedroom
 BUILTIN["night"]["sound_style"] = "soft"
 BUILTIN["blueprint"]["sound_style"] = "retro"
 BUILTIN["workshop"]["sound_style"] = "bright"
-TIERS = {"enhanced": "enhanced", "glass": "preset", "big": "preset", "daylight": "preset"}
+for _look in BUILTIN.values():
+    # One flat surface everywhere: cards are plain fills on a plain wall, with no shading, glow or frosted glass.
+    _look["material"], _look["rim"] = "flat", None
+    if _look.get("wall") in (None, "gradient", "glow", "waves", "twin"):
+        _look["wall"], _look["wall_bottom"] = "gradient", _look["wall_top"]
+TIERS = {"enhanced": "enhanced", "big": "preset", "daylight": "preset"}
 for _key, _look in BUILTIN.items():
     _look["tier"] = TIERS.get(_key, "new")
 TIER_ORDER = ("enhanced", "preset", "new", "yours")
 TIER_WORDS = {"enhanced": "Enhanced", "preset": "Preset", "new": "New", "yours": "Yours"}
-ORDER = ["enhanced", "glass", "dashboard", "halo", "big", "daylight", "night", "contrast"]
+ORDER = ["enhanced", "dashboard", "halo", "big", "daylight", "night", "contrast"]
 # Looks taken out of the picker because another look does the same job better. A screen set to one of these shows
 # the look it points to; the old definitions stay so a mix or a home-made look built from them still works.
-RETIRED = {"aurora": "glass", "blueprint": "enhanced", "neon": "glass", "sunset": "halo", "carbon": "enhanced",
-           "paper": "daylight", "workshop": "enhanced"}
+RETIRED = {"glass": "enhanced", "aurora": "enhanced", "blueprint": "enhanced", "neon": "enhanced", "sunset": "halo",
+           "carbon": "enhanced", "paper": "daylight", "workshop": "enhanced"}
 COLOUR_KEYS = ("wall_top", "wall_bottom", "panel", "rim", "border", "text", "muted", "accent", "accent_text",
                "ok", "warn", "bad", "track", "glow", "glow2")
-WALLS = ("gradient", "glow", "grid", "dots", "stripes", "waves", "twin")
+WALLS = ("gradient", "glow", "grid", "dots", "stripes", "waves")      # glow and waves stay valid but draw plain
 ICONS = ("full", "nav", "off")
 MOTION = ("on", "off")
 SOUND_STYLES = ("soft", "bright", "retro", "chime", "wood")
@@ -258,7 +259,7 @@ def clean(data, fallback_label="My look"):
     """A look someone made, checked key by key: a bad value falls back to the base look's, never a crash."""
     if not isinstance(data, dict):
         data = {}
-    base_name = data.get("base") if data.get("base") in BUILTIN else "glass"
+    base_name = data.get("base") if data.get("base") in BUILTIN else "enhanced"
     look = dict(BUILTIN[base_name])
     for k in COLOUR_KEYS:
         if k in data and _valid_colour(data[k]):
@@ -266,13 +267,13 @@ def clean(data, fallback_label="My look"):
     if data.get("layout") in LAYOUTS:
         look["layout"] = data["layout"]
     if data.get("wall") in WALLS:
-        look["wall"] = data["wall"]
+        look["wall"] = data["wall"] if data["wall"] not in ("glow", "waves") else "gradient"
     if data.get("text_size") in TEXT_SIZES:
         look["text_size"] = data["text_size"]
     if data.get("icons") in ICONS:
         look["icons"] = data["icons"]
     if data.get("material") in MATERIALS:
-        look["material"] = data["material"]
+        look["material"] = "flat"                     # glass and solid panels are retired: every panel is a plain card
     if data.get("motion") in MOTION:
         look["motion"] = data["motion"]
     if data.get("sound_style") in SOUND_STYLES:

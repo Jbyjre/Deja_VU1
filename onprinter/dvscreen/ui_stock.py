@@ -12,9 +12,9 @@ screen costs the printer nothing.
 
 import math
 
-from . import device, icons, phrases
+from . import device, icons, phrases, vec
 from .canvas import font, mix, rgb
-from .ui_stock_pages import (GAP, MARGIN, StockPages, TOP, deg, pretty_mm)
+from .ui_stock_pages import (GAP, MARGIN, StockPages, TOP, back, deg, pretty_mm)
 from .ui_style import nice_name
 
 # The three square buttons on the left of Home: (icon, page it opens, name). Snapmaker's own screen has no labels on
@@ -31,6 +31,20 @@ class Stock(StockPages):
     _route_at = (-99.0, None)
     _chamber_log = None
     _cam_last = -999.0
+
+    def release(self, x, y):
+        p = self.pressed
+        if p:
+            self._tap = (p[0], p[1], self.anim_clock())
+        super().release(x, y)
+
+    def booting(self):
+        was = getattr(self, "_was_booting", False)
+        now = super().booting()
+        if was and not now:
+            self._rise_at = self.anim_clock()          # the start-up is over: Home's cards rise into place
+        self._was_booting = now
+        return now
 
     # -- readings that are not in the poller's state --------------------------------------------------------------------
     def route(self):
@@ -87,10 +101,10 @@ class Stock(StockPages):
     def stock_animating(self):
         if self.layout != "stock":
             return False
-        if self.tab_moving() or self.fading():
+        if self.tab_moving() or self.fading() or self.tapping() or self.rising() or self.gliding():
             return True
         at = getattr(self, "_toggle_at", None)
-        if at and self.anim_clock() - at[0] < 0.2:
+        if at and self.anim_clock() - at[0] < 0.3:
             return True
         if self.overlay in ("head", "busy") or self.page == "filament":
             return True
@@ -99,23 +113,16 @@ class Stock(StockPages):
         return self.page == "controls" and self.control_tab in ("control", "heads") and self.heating_any()
 
     def transitioning(self):
-        return bool(super().transitioning() or (self.layout == "stock" and (self.tab_moving() or self.fading())))
+        return bool(super().transitioning() or (self.layout == "stock" and (
+            self.tab_moving() or self.fading() or self.tapping() or self.rising() or self.gliding())))
 
     # -- slides between pages: deeper slides in from the right, back slides in from the left ---------------------------
     def begin_slide(self, old, new):
+        """A new page does not slide: its cards rise into place one after another (see rise)."""
         if self.layout != "stock":
             return super().begin_slide(old, new)
-        if not getattr(self, "transitions", True) or self.motion() != "on" or old == new:
-            return
-        a, b = DEPTH.get(old, 1), DEPTH.get(new, 1)
-        self.slide = (self.anim_clock(), -1 if new == "home" else 1, a if b >= a else b)
-        self.slide_from = getattr(self, "last_frame", None)
-
-    def begin_tab_slide(self, a, b):
-        if not getattr(self, "transitions", True) or self.motion() != "on" or a == b:
-            return
-        self.slide = (self.anim_clock(), 1 if b > a else -1, a)
-        self.slide_from = getattr(self, "last_frame", None)
+        if old != new:
+            self._rise_at = self.anim_clock()
 
     # -- the bar across the top: the status of Home, or the header of every other page ------------------------------------
     def stock_bar(self, cv):
@@ -196,17 +203,18 @@ class Stock(StockPages):
         lw = 104
         heights = (80, 76, 76)
         gy = top
+        lift = self.rise(0)
         for (icon, target, _name), th in zip(HOME_TILES, heights):
-            self.st_card(cv, MARGIN, gy, lw, th, "nav", target)
+            self.st_card(cv, MARGIN, gy + lift, lw, th, "nav", target)
             on = self.pressed_on("nav", target)
-            icons.draw(cv, icon, MARGIN + lw / 2, gy + th / 2, 34, self.c("accent") if on else self.c("text"))
+            icons.draw(cv, icon, MARGIN + lw / 2, gy + lift + th / 2, 34, self.c("accent") if on else self.c("text"))
             if target == "settings" and self.state.get("problems"):
-                cv.disc(MARGIN + lw - 14, gy + 14, 4.5, self.c("bad"))
+                cv.disc(MARGIN + lw - 14, gy + lift + 14, 4.5, self.c("bad"))
             gy += th + GAP
         rx = MARGIN + lw + GAP
         rw = self.w - MARGIN - rx
-        self.filament_card(cv, rx, top, rw, 80)
-        self.greeting_card(cv, rx, top + 88, rw, bot - top - 88, busy)
+        self.filament_card(cv, rx, top + self.rise(1), rw, 80)
+        self.greeting_card(cv, rx, top + 88 + self.rise(2), rw, bot - top - 88, busy)
 
     def filament_card(self, cv, x, y, w, h):
         s = self.state
@@ -222,9 +230,11 @@ class Stock(StockPages):
             mat = (hd or {}).get("material") or ("-" if empty else "")
             cv.text_center(mid, y + 8, mat, self.c("text") if not empty else self.c("muted"), "body", maxw=cw - 8)
             cy, r = y + 54, 16
-            if hd and hd.get("target") and (hd.get("temp") or 0) < hd["target"] - 3 and self.motion() != "off":
-                pulse = 0.5 - 0.5 * math.cos(self.phase(1.6) * 6.2832)
-                self.soft_ring(cv, mid, cy, r + 4, 2, mix(self.surface_colour(), self.c("warn"), 0.35 + 0.65 * pulse))
+            if hd and hd.get("target") and (hd.get("temp") or 0) < hd["target"] - 3:
+                # heating: a ring fills clockwise as the head nears its temperature (the reading, not a pulse)
+                frac = max(0.03, min(1.0, ((hd.get("temp") or 0) - 25) / max(1.0, hd["target"] - 25)))
+                self.soft_ring(cv, mid, cy, r + 4, 2, mix(self.surface_colour(), self.c("text"), 0.16))
+                self.soft_arc(cv, mid, cy, r + 4, 2.4, frac, self.c("warn"))
             elif hd and hd.get("active"):
                 self.soft_ring(cv, mid, cy, r + 4, 2, self.c("accent"))
             if empty:
@@ -264,9 +274,12 @@ class Stock(StockPages):
         if self.settings.get("phrases"):
             a, b, fade = self.fun_fade("done" if done else "idle")
             lines = len(font(f).wrap(a, inner)[:2])
-            cv.paragraph(x + pad, y + 14, a, mix(self.c("text"), card, fade), inner, f, max_lines=2)
+            cv.set_clip(x + 4, y + 4, w - 8, 2 * font(f).line + 20)         # a line sliding out stays inside the card
+            cv.paragraph(x + pad, y + 14 - int(fade * 14), a, mix(self.c("text"), card, fade), inner, f, max_lines=2)
             if fade:
-                cv.paragraph(x + pad, y + 14, b, mix(card, self.c("text"), fade), inner, f, max_lines=2)
+                cv.paragraph(x + pad, y + 14 + int((1 - fade) * 14), b, mix(card, self.c("text"), fade), inner, f,
+                             max_lines=2)
+            cv.set_clip()
         else:
             lines = 1
             cv.text(x + pad, y + 14, "Print finished" if done else ("Needs a look" if s.get("state") == "error" else
@@ -283,7 +296,7 @@ class Stock(StockPages):
         elif last:
             cv.text(x + pad, sy, "Last: " + last, self.c("muted"), "small", maxw=inner)
         # two small round buttons, then the one big pill
-        light_on = bool(s.get("light"))
+        light_on = self.light_on()
         self.round_small(cv, x + pad + 22, by + 24, 22, "bulb", "light", None, light_on)
         if self.phone_url:
             self.round_small(cv, x + pad + 22 + 54, by + 24, 22, "phone", "phone", None, False)
@@ -322,9 +335,17 @@ class Stock(StockPages):
         if fill >= 8:
             col = self.c("warn") if paused else self.c("accent")
             cv.rrect(x + pad, by, fill, 8, 4, col)
-            if not paused and self.motion() != "off" and fill > 40:
-                hx = x + pad + (fill - 28) * self.phase(2.2)
-                cv.rrect(hx, by, 28, 8, 4, mix(col, (255, 255, 255), 0.4))
+            if not paused and self.motion() != "off" and fill > 12:
+                # slanted stripes run along the filled part while the print runs: flat, and always moving
+                stripe, pitch = mix(col, (255, 255, 255), 0.22), 18
+                lo, hi = x + pad + 3, x + pad + fill - 3
+                shift = int(self.phase(1.0) * pitch)
+                for sx in range(x + pad - pitch + shift, hi, pitch):
+                    for row in range(8):
+                        x0 = max(lo, sx + (7 - row))
+                        x1 = min(hi, sx + (7 - row) + 7)
+                        if x1 > x0:
+                            cv.fill(x0, by + row, x1 - x0, 1, stripe)
         if self.hint():
             self.draw_hint(cv, x + pad, by + 12, inner, "small", lines=1)
         elif self.note():

@@ -12,10 +12,12 @@ Deja Vu1 for the Snapmaker U1's own touchscreen. The guide for people is [docs/o
   own with the word `pause`, so the window waits for Enter before it closes.
 - `dvscreen/watch.py`: the heartbeat the launcher watches and the corner hold that asks for Snapmaker's screen.
 - `dvscreen/ui_stock.py` and `ui_stock_pages.py`: the stock layout, which follows Snapmaker's own screen (status bar, Home,
-  Control with Toolheads, Movement and More, Filament with Loading and Unloading, and the sheets they open). Enhanced, Glass,
-  Light, Night and High contrast use it.
-- `dvscreen/twin_pic.py`, `twin_frames.bin` and `twin_wall.bin`: pictures of the app's 3D twin for the start-up and for
-  Glass's wall. `tools/bake-screen-twin.js` photographs the twin in a browser, `tools/make-screen-twin.py` packs the files.
+  Control with Toolheads, Movement and More, Filament with Loading and Unloading, and the sheets they open). Enhanced,
+  Light, Night and High contrast use it. Every look is flat: plain cards on a plain wall.
+- `dvscreen/twin_pic.py` and `twin_frames.bin`: pictures of the app's 3D twin for the start-up. `tools/bake-screen-twin.js`
+  photographs the twin in a browser, `tools/make-screen-twin.py` takes its gradient out and packs the file.
+- `dvscreen/clip.py` and `reel.py`: a video played on the screen for filming (`tools/make-screen-clip.py` makes the file from a
+  video; `python3 -m dvscreen --reel OUT` makes a reel of the screen's own pages).
 - `dvscreen/looks.py`: the nine built-in looks in four levels (five older ones kept so a printer set to them still opens), `mix()` and `clean()`, which checks a look file the
   same way here and in the app's look maker (`backend/screen_looks.py`). The guide for a person's own AI is
   `frontend/screen-look-ai-guide.md`; a test keeps its keys in step with `clean()`.
@@ -28,5 +30,5 @@ Deja Vu1 for the Snapmaker U1's own touchscreen. The guide for people is [docs/o
   `sound.py` (tunes written as WAV, played only when a sound card and a player are there), `filemeta.py` (time,
   grams, colours and pictures from slicer files, one plate of a `.gcode.3mf`), `firmware.py`, `colourcheck.py`.
 
-Tests: `python3 -m unittest tests.test_onprinter_screen tests.test_screen_looks tests.test_screen_extras tests.test_screen_round4 tests.test_screen_colours tests.test_screen_motion tests.test_screen_tools tests.test_screen_startup tests.test_screen_stock`. Fonts: `tools/make-screen-fonts.py` bakes Inter (SIL Open
+Tests: `python3 -m unittest tests.test_onprinter_screen tests.test_screen_looks tests.test_screen_extras tests.test_screen_round4 tests.test_screen_colours tests.test_screen_motion tests.test_screen_tools tests.test_screen_startup tests.test_screen_stock tests.test_screen_clip`. Fonts: `tools/make-screen-fonts.py` bakes Inter (SIL Open
 Font License, `dvscreen/fonts/LICENSE-Inter.txt`).

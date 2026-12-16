@@ -28,22 +28,21 @@ def gcodes(app):
 
 class LooksAndDrawingCase(unittest.TestCase):
     def test_every_look_has_a_material_and_retired_looks_still_open(self):
-        self.assertEqual(len(looks.ORDER), 8)
+        self.assertEqual(len(looks.ORDER), 7)
         for key in looks.ORDER:
-            self.assertIn(looks.BUILTIN[key]["material"], looks.MATERIALS, key)
+            self.assertEqual(looks.BUILTIN[key]["material"], "flat", key)      # one flat card everywhere
         for old, new in looks.RETIRED.items():
             self.assertNotIn(old, looks.ORDER)
             app = sim.make(IDLE, old)                     # a printer set to a retired look keeps working
             self.assertIs(app.look, app.looks[new])
 
-    def test_glass_panels_sample_the_wall(self):
-        app = sim.make(IDLE, "glass")
+    def test_glass_is_retired_and_every_panel_is_a_flat_card(self):
+        app = sim.make(IDLE, "glass")                     # a printer set to Glass opens Enhanced
+        self.assertIs(app.look, app.looks["enhanced"])
+        tiles = len(glass._TILES)
         cv = render(app)
-        self.assertEqual(app.material(), "glass")
-        self.assertTrue(glass._TILES)                     # panels were drawn as frosted glass
-        app.settings.set("clear_panels", True)
         self.assertEqual(app.material(), "flat")
-        render(app)
+        self.assertEqual(len(glass._TILES), tiles)        # no panel was drawn as frosted glass
         self.assertEqual(cv.w, 480)
 
     def test_icons_are_smooth_and_cached(self):
@@ -87,7 +86,7 @@ class TweaksCase(unittest.TestCase):
     def test_clean_keeps_only_allowed_values(self):
         got = ui_plus.clean_tweaks({"accent": "#30D158", "radius": 22, "wall": "lava", "panels": "glass",
                                     "text_size": "huge", "extra": 1})
-        self.assertEqual(got, {"accent": "#30D158", "radius": 22, "panels": "glass"})
+        self.assertEqual(got, {"accent": "#30D158", "radius": 22})       # the panels choice is gone: all are flat
         self.assertEqual(ui_plus.clean_tweaks("nonsense"), {})
 
     def test_tweaks_change_the_look_and_undo(self):
@@ -95,11 +94,9 @@ class TweaksCase(unittest.TestCase):
         plain = dict(app.look)
         app.act("tweak", ("accent", "#30D158"))
         app.act("tweak", ("radius", 4))
-        app.act("tweak", ("panels", "glass"))
         self.assertEqual(app.look["accent"], ui_plus.accent_shade("#30D158", plain))   # the dark-wall shade of green
         self.assertEqual(app.look["accent_text"], "#000000")   # dark words on a light highlight
         self.assertEqual(app.look["radius"], 4)
-        self.assertEqual(app.material(), "glass")
         render(app)
         app.act("tweak", ("accent", None))
         self.assertEqual(app.look["accent"], plain["accent"])
@@ -108,7 +105,7 @@ class TweaksCase(unittest.TestCase):
 
     def test_a_wall_without_glow_colours_gets_some(self):
         app = sim.make(IDLE, "big")
-        app.act("tweak", ("wall", "waves"))
+        app.act("tweak", ("wall", "dots"))
         self.assertTrue(app.look["glow"])
         render(app)
 

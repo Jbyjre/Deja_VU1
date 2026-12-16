@@ -23,17 +23,17 @@ Every key is optional. A key you leave out comes from the look named in `base`.
 
 | Key | Allowed values | What it does |
 |---|---|---|
-| `base` | `enhanced`, `glass`, `dashboard`, `halo`, `big`, `daylight`, `night`, `contrast` | The look to start from. All eight share one colour set (greys, a light green highlight, amber, a light red), so keep `accent`, `ok`, `warn` and `bad` unless you want your own |
+| `base` | `enhanced`, `dashboard`, `halo`, `big`, `daylight`, `night`, `contrast` | The look to start from. All seven share one colour set (greys, a light green highlight, amber, a light red), so keep `accent`, `ok`, `warn` and `bad` unless you want your own |
 | `label` | text, 24 characters at most | The name shown under the look's tile |
 | `about` | text, 60 characters at most | One line about the look |
 | `made_with` | `ai` | Marks the tile "Your AI" on the screen |
 | `layout` | `stock`, `roomy`, `big`, `dense`, `focus`, `gauges` | Stock: the same layout as Snapmaker's own screen (a status bar on top, three square buttons on the left, a filament card and a big card with Start, a back arrow on every other page, tabs for Control, Toolheads, Movement and More). Roomy: cards. Big: huge numbers and two big buttons. Dense: every number in rows. Focus: one big progress ring. Gauges: car-style dials for progress, nozzle and bed |
-| `wall` | `gradient`, `glow`, `grid`, `dots`, `stripes`, `waves`, `twin` | The background behind the panels. Twin: the U1's 3D twin, out of focus, in graphite and light green, which gives glass something to frost |
+| `wall` | `gradient`, `grid`, `dots`, `stripes` | The background behind the panels: plain is one flat colour. Every look is flat on purpose: no glow, no shading, no frosted glass. (`glow` and `waves` still load and draw plain) |
 | `text_size` | `normal`, `large` | Large makes every word bigger |
 | `icons` | `full`, `nav`, `off` | Full: drawn icons on the tabs and on buttons. Nav: on the tabs only. Off: words only |
 | `motion` | `on`, `off` | Small animations: heater waves, the nozzle laying layers, the start-up printer turning |
-| `material` | `glass`, `solid`, `flat` | Glass: frosted panels that show the wall through, with a lit edge and a soft shadow. Solid: opaque cards with a shadow. Flat: plain cards, nothing behind |
-| `panel_alpha` | 0 to 1 | How strongly the panel colour tints the card. Low for glass, 1 for solid |
+| `material` | `flat` | Every panel is a plain card. Older files that say `glass` or `solid` still load and draw flat |
+| `panel_alpha` | 0 to 1 | How strongly the panel colour covers the wall. Leave it at 1 |
 | `radius` | 0 to 24 | Corner roundness in pixels |
 | `sound_style` | `soft`, `bright`, `retro`, `chime`, `wood` | How the tunes sound, when a USB speaker is plugged in |
 | `sounds` | see below | Your own tunes |
@@ -52,14 +52,14 @@ Colour keys, each `"#RRGGBB"`:
 | `accent_text` | Words on the accent colour |
 | `ok`, `warn`, `bad` | Ready, needs a look, stopped |
 | `track` | The empty part of progress bars |
-| `glow`, `glow2` | The two glow colours of a `glow` wall, and the line colour of `grid`, `dots`, `stripes` and `waves` |
+| `glow`, `glow2` | `glow` is the line colour of a `grid`, `dots` or `stripes` wall. `glow2` is kept for older files and does nothing |
 
 ## Rules that keep it readable
 
 - `text` on the wall, and `accent_text` on `accent`, need a contrast ratio of 4.5 or more. Deja Vu1 checks
   this and says which pairs are too close, but the look still works if you keep it.
 - `bad` must stand out from `accent`: it marks a stopped print.
-- Keep `panel_alpha` at 0.5 or more on a busy `glow` wall.
+- Keep colours flat: a wall of one colour and plain cards read as Snapmaker's own screen; gradients and glows do not.
 
 ## Tunes
 
@@ -73,21 +73,19 @@ Events: `start` (a print started), `done` (finished), `needs` (paused, come and 
 
 ```json
 {
-  "base": "glass",
+  "base": "enhanced",
   "label": "Deep sea",
-  "about": "Dark blue water with a green glow",
+  "about": "Dark blue cards on a deep blue wall",
   "made_with": "ai",
-  "layout": "focus",
-  "wall": "glow",
+  "layout": "stock",
+  "wall": "gradient",
   "icons": "full",
   "motion": "on",
   "wall_top": "#041826",
-  "wall_bottom": "#01080F",
-  "glow": "#14B8A6",
-  "glow2": "#1E3A8A",
+  "wall_bottom": "#041826",
   "panel": "#0E2A3D",
-  "material": "glass",
-  "panel_alpha": 0.6,
+  "material": "flat",
+  "panel_alpha": 1.0,
   "text": "#E6FBFF",
   "muted": "#8FB3C4",
   "accent": "#2DD4BF",

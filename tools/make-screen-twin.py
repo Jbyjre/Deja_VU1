@@ -6,7 +6,7 @@ Run tools/bake-screen-twin.js first (it photographs the twin swinging, one PNG p
     python3 tools/make-screen-twin.py <folder with twin-000.png ...> [--out onprinter/dvscreen/twin_frames.bin]
 
 The screen program has no WebGL and no image library, so the file holds what it can copy fast: every picture shrunk
-to the screen's size (the twin's own studio backdrop is the start-up wall, so the picture has no edge to match) and
+to the screen's size (the twin's studio gradient is taken out and the printer sits on the screen's flat wall colour) and
 compressed on its own with zlib, so one picture opens without the rest.
 
 Layout (little-endian): b"DVT2", u16 width, u16 height, u16 pictures, pictures * u32 compressed sizes, then each
@@ -20,18 +20,39 @@ import struct
 import sys
 import zlib
 
-from PIL import Image, ImageFilter, ImageOps
+from PIL import Image, ImageChops
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "onprinter", "dvscreen", "twin_frames.bin")
 W, H = 480, 320
 
 
+sys.path.insert(0, os.path.join(HERE, "..", "onprinter"))
+from dvscreen import canvas, looks   # noqa: E402
+
+FLAT = canvas.rgb(looks.BUILTIN["enhanced"]["wall_top"])      # the screen's own wall colour: flat, no gradient
+EDGE_LOW, EDGE_HIGH = 3, 25          # how far a pixel must differ from the studio backdrop to count as printer
+
+
+def flatten(im):
+    """Take the twin's studio gradient away: the backdrop is a plain top-to-bottom ramp, so every pixel is compared with
+    its own row's backdrop colour, and whatever matches it is replaced by the screen's flat wall colour."""
+    w, h = im.size
+    rows = Image.new("RGB", (w, h))
+    px = im.load()
+    rows.putdata([px[2, y] for y in range(h) for _x in range(w)])
+    diff = ImageChops.difference(im, rows)
+    r, g, b = diff.split()
+    alpha = ImageChops.lighter(ImageChops.lighter(r, g), b).point(
+        lambda v: max(0, min(255, (v - EDGE_LOW) * 255 // (EDGE_HIGH - EDGE_LOW))))
+    return Image.composite(im, Image.new("RGB", (w, h), FLAT), alpha)
+
+
 def load(folder):
     files = sorted(glob.glob(os.path.join(folder, "twin-*.png")))
     if len(files) < 2:
         sys.exit("need at least two pictures named twin-000.png, twin-001.png ... in " + folder)
-    return [Image.open(f).convert("RGB").resize((W, H), Image.LANCZOS) for f in files]
+    return [flatten(Image.open(f).convert("RGB")).resize((W, H), Image.LANCZOS) for f in files]
 
 
 def pack(frames):
@@ -40,43 +61,17 @@ def pack(frames):
         b"".join(blobs)
 
 
-WALL = os.path.join(HERE, "..", "onprinter", "dvscreen", "twin_wall.bin")
-DARK, LIGHT = (12, 14, 16), (44, 82, 62)     # the wall's two ends: the graphite of every look, and its light green, dimmed
-
-
-def wall_picture(frame):
-    """The glass look's wall: the twin seen out of focus, in the screen's own graphite and light green, dim enough that
-    words on a frosted panel keep their contrast. Only luminance is kept, so no stray colour comes with it."""
-    big = frame.resize((int(W * 1.45), int(H * 1.45)), Image.LANCZOS)
-    left, top = int(W * 0.30), int(H * 0.06)
-    crop = big.crop((left, top, left + W, top + H))
-    grey = ImageOps.autocontrast(crop.convert("L").filter(ImageFilter.GaussianBlur(13)), cutoff=1)
-    grey = grey.point(lambda v: int(255 * (v / 255.0) ** 1.45))
-    return Image.merge("RGB", [grey.point(lambda v, a=a, b=b: int(a + (b - a) * v / 255.0)) for a, b in zip(DARK, LIGHT)])
-
-
-def pack_wall(img):
-    return b"DVW1" + struct.pack("<2H", W, H) + zlib.compress(img.tobytes(), 9)
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
     ap.add_argument("--out", default=OUT)
     ap.add_argument("--preview", help="write a PNG of the first, middle and last picture")
-    ap.add_argument("--wall", default=WALL, help="where to write the glass look's wall picture (twin_wall.bin)")
     a = ap.parse_args()
     frames = load(a.folder)
     data = pack(frames)
     with open(a.out, "wb") as fh:
         fh.write(data)
     print("%d pictures of %dx%d, %d KB" % (len(frames), W, H, len(data) // 1024))
-    wall = wall_picture(frames[len(frames) // 2])
-    with open(a.wall, "wb") as fh:
-        fh.write(pack_wall(wall))
-    print("wall picture written to %s" % a.wall)
-    if a.preview:
-        wall.save(a.preview.replace(".png", "-wall.png"))
     if a.preview:
         sheet = Image.new("RGB", (W * 3 + 16, H + 8), (40, 40, 40))
         for i, k in enumerate((0, len(frames) // 2, len(frames) - 1)):

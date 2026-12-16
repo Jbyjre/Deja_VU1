@@ -10,13 +10,14 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
 
 ## What it gives you
 
-- **Eight looks that share one colour set**, picked on the printer in Settings, Look. Every look uses the same
+- **Seven looks that share one colour set**, picked on the printer in Settings, Look. Every look uses the same
   functional colours: neutral greys for walls, cards and words, a light green for the highlight and for "fine",
   amber for "needs a look" and a light red for "stop" or a problem. What a look changes is the layout, the panels and
   how bright the greys sit. *Enhanced* (the default) follows the layout of Snapmaker's own screen and adds to it (see
-  "The stock layout" below). Glass, Light, Night and High contrast use that same layout with their own panels and
-  colours: Glass frosts a soft, out-of-focus picture of the U1's 3D twin, Light uses white cards, Night dims everything
-  for a bedroom and High contrast is black and white with larger text. Dashboard shows progress, nozzle and bed as
+  "The stock layout" below). Light, Night and High contrast use that same layout with their own colours: Light uses white
+  cards, Night dims everything for a bedroom and High contrast is black and white with larger text. Every look is flat on
+  purpose, like Snapmaker's own screen: plain cards on a plain wall, with no gradients, glow or frosted glass (the earlier
+  Glass look is retired: a printer set to it opens Enhanced). Dashboard shows progress, nozzle and bed as
   dials like a car's (amber while heating, green once held, with a mark at the target), Halo shows one big progress
   ring and Big and simple suits gloves and the far side of the room. *Yours* holds the looks you make, mix or have your AI write. Words reach at least 7:1 contrast against
   their card, quieter words and status colours 4.5:1. Each look's tile in Settings is a small drawing of its own
@@ -35,9 +36,8 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
 - **Lines to smile at.** When the printer is idle or printing, the home page now and then shows a short line ("Layer
   by layer, like slow lasagna."), taking turns with the layer count. Settings, Screen, Home lines picks Fun lines or
   Facts only.
-- **Panels of frosted glass, solid or flat.** Glass panels show the wall behind them blurred, bent a little at the
-  edges, with a lit rim on top and a soft shadow under them. Solid panels are opaque cards with a shadow; flat ones are
-  plain. The blur is worked out once per look and size, so a frame still draws in a few milliseconds.
+- **Flat panels.** Every panel is a plain card on a plain wall. Older look files that ask for glass or solid panels, or
+  for a glow or waves wall, still open and draw flat.
 - **Make it yours on the printer.** Settings, Look, Make it yours: a highlight colour from seven, panels, corners,
   text size, the wall and the icons, laid over whichever look is on. Undo all puts the look back. Your own AI is one
   press away from there, with a QR code to the guide.
@@ -63,14 +63,14 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
   nozzle lays layers and heating icons shimmer. Settings, Sound and motion sets motion to On, Light or Off, and
   replays the start.
 - **A start-up with a real progress bar.** While the screen starts, the app's own 3D twin of the U1 swings slowly from
-  side to side. The screen has no 3D graphics, so it plays 21 pictures of the real twin that were taken in a browser
+  side to side. The screen has no 3D graphics, so it plays 21 pictures of the real twin, taken in a browser and set on the screen's flat wall colour
   (`tools/bake-screen-twin.js` takes them, `tools/make-screen-twin.py` packs them into `twin_frames.bin`, 1.1 MB). The
   spools in the pictures carry the demo printer's colours. Under the twin a bar moves only when a real step is done:
   the screen ready, the printer found, its heads and heaters read, and the firmware ready. Each finished step slides
   its quarter in. If the printer does not answer, the words say so and count the seconds; after 20 seconds the screen
   shows its page for a printer that is not answering. Without the picture file the screen draws an older model of the
   printer in plain Python instead.
-- **The stock layout.** Enhanced, Glass, Light, Night and High contrast share it. Home has a status bar (the head in
+- **The stock layout.** Enhanced, Light, Night and High contrast share it. Home has a status bar (the head in
   use with its nozzle size and temperature, the bed, the chamber, then the camera, the network and Wi-Fi), a column of
   three square buttons on the left (Control, Settings, Files), a card with the four filament circles and a card with
   a line of words and the Start button. During a print the last card shows the file, the percentage, the time left,
@@ -91,6 +91,17 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
   printer's own objects. A reading the printer does not give shows dim, and the camera and network icons say what was
   read: a camera set up on the printer, a default route out of its network. Nothing moves on an idle screen; icons move
   only while a heater climbs, a print runs or a page changes.
+- **Motion with a bounce.** A pressed button sinks and springs back past its size before it settles. Cards rise into place
+  one after another when a page or a tab opens. The highlight on the head list and the step sizes glides to the new row,
+  the Control tab's underline and the LED switch overshoot and settle, a home line gives way to the next by sliding, a
+  heating head's ring fills with its real temperature and the print's bar carries moving stripes. All of it is flat
+  colour, and Settings, Sound and motion set to Off stops all of it.
+- **A clip on the screen, for filming.** The printer's screen can play a short video: Settings, This printer, Play clip
+  (a touch stops it). The screen has no video decoder, so `python3 tools/make-screen-clip.py my-video.mp4` turns a video
+  into `screen-clip.dvc` (480x320, 15 pictures a second; needs ffmpeg), and `scp screen-clip.dvc
+  root@PRINTER:/home/lava/printer_data/config/dejavu1/` puts it on the printer. `python3 -m dvscreen --reel OUT` plays the
+  screen's own pages against a made-up printer into `reel.mp4` (three times the screen's size, 30 pictures a second, for an
+  editor) and `reel.dvc` (for the screen to play).
   With motion Off the model stays still and the home page opens as soon as the steps are done.
 - **Sound with a USB speaker.** The U1's published printer configuration has no beeper and its G-code list has no
   `M300`, so plug in a USB sound adapter (one that says it needs no drivers and is powered by USB) with a small speaker

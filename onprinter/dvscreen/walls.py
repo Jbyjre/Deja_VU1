@@ -75,20 +75,7 @@ def _waves(cv, look):
                 cv.fill(x, y, 2, 1, mix(cv.get(x, y) if hasattr(cv, "get") else top, glow, strength * 0.25 * fade))
 
 
-def _twin(cv, look):
-    """The U1's twin, out of focus, in the screen's graphite and light green: something real for glass to frost. Without
-    the picture's file it is the soft glow."""
-    from . import twin_pic
-    pic = twin_pic.wall()
-    if not pic:
-        return _glow(cv, look)
-    w, h, _raw = pic
-    _base(cv, look)
-    cv.blit(pic, (cv.w - w) // 2, (cv.h - h) // 2)
-
-
-DRAW = {"gradient": _base, "glow": _glow, "grid": _grid, "dots": _dots, "stripes": _stripes, "waves": _waves,
-        "twin": _twin}
+DRAW = {"gradient": _base, "glow": _base, "grid": _grid, "dots": _dots, "stripes": _stripes, "waves": _base}   # no glow
 
 
 def paint(cv, look):
