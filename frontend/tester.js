@@ -431,6 +431,9 @@
   }, true);
   window.addEventListener('unhandledrejection', e => {
     const r = e.reason;
+    // The page's own "the server went away" (ServerLost, a lost network): app-demo.js handles it quietly and the
+    // lost requests are recorded as such, so it is not a script error.
+    if (r && r.quiet === true) return;
     pushError('promise', r && r.message ? r.message : String(r), undefined, undefined, undefined, frames(r && r.stack));
   });
   document.addEventListener('securitypolicyviolation', e => {

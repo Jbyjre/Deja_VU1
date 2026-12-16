@@ -537,7 +537,17 @@ async function convertFile(name, button, target) {
     button.textContent = label;
     const host = target || $('fd-convert-report');
     const copyBtn = '<button class="btn small" type="button" data-copy-report>Copy report</button>';
-    if (!r.ok) {
+    if (!r.ok && (r.body || {}).code === 'CV-201') {
+      // Already a Snapmaker project (its printer profile can say so even when another slicer saved it): nothing
+      // failed, so say it plainly and take the button away instead of showing an error each press.
+      button.hidden = true;
+      host.innerHTML = `
+        <div class="convert-report" role="status">
+          <h3 class="fd-h">Already set up for the U1</h3>
+          <p>${esc(r.body.error)}</p>
+        </div>`;
+      toast('Already set up for the U1', 'info');
+    } else if (!r.ok) {
       const b = r.body || {};
       host.innerHTML = `
         <div class="convert-fail" role="alert">

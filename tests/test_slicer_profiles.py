@@ -121,6 +121,27 @@ class InstalledProfiles(unittest.TestCase):
         self.assertNotIn(str(self.root), json.dumps(result))
         self.assertEqual(len(result['presets']), 3)
 
+    def test_the_catalogue_is_read_again_only_when_a_preset_changes(self):
+        # Reading every preset each time took about seven seconds on a tester's Windows computer (15 December 2026).
+        profiles._CATALOG.update(key=None, value=None)
+        real = profiles._read
+        reads = []
+
+        def counting(path):
+            reads.append(path)
+            return real(path)
+        with patch.object(profiles, '_read', counting):
+            first = profiles.catalog(str(self.program))
+            after_first = len(reads)
+            self.assertGreater(after_first, 0)
+            first['presets'].clear()                       # a caller changing its copy changes nothing kept
+            again = profiles.catalog(str(self.program))
+            self.assertEqual(len(reads), after_first)
+            self.assertEqual(len(again['presets']), 3)
+            self.write('extra', {'type': 'filament', 'name': 'Extra', 'from': 'system', 'instantiation': 'false'})
+            profiles.catalog(str(self.program))
+            self.assertGreater(len(reads), after_first)
+
     def test_resolve_keeps_parent_values_and_original_files(self):
         before = self.machine.read_bytes()
         result = profiles.prepare(str(self.program), self.body(), self.heads())

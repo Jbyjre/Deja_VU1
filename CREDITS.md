@@ -52,9 +52,9 @@ OrcaSlicer's AGPL 3.0 for that folder.
 - **AS7341 channel wavelengths** (eight visible bands from 415 to 680 nm), from the manufacturer's datasheet (ams OSRAM),
   used by the same file.
 
-## In the launch film
+## In the first launch film
 
-`frontend/media/` holds the launch film the product page plays. The app does not need it.
+`frontend/media/` holds the first launch film. The product page no longer plays it, and the app does not need it.
 
 - **Music** played from recorded instruments: the Salamander Grand Piano V3 by Alexander Holm (CC BY 3.0, so every post
   of a film credits it), the VSCO 2 CE solo contrabass, Virtuosity Drums, and the VCSL vibraphone and shaker (all CC0).
