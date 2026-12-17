@@ -731,6 +731,12 @@ details.oi-app[open] > summary { border-bottom: 1px solid rgba(0, 0, 0, .06); ma
 .slk-swatch i { position: absolute; right: 5px; top: 5px; width: 8px; height: 8px; border-radius: 50%; }
 @media (max-width: 860px) { .slk-grid { grid-template-columns: minmax(0, 1fr); } }
 
+.slk-ai { display: grid; gap: 10px; min-width: 0; }
+.slk-ai textarea { width: 100%; min-height: 96px; resize: vertical; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.slk-notes { margin: 0; padding-left: 18px; font-size: 12px; line-height: 1.5; color: var(--text-dim); }
+.slk-notes:empty { display: none; }
+.slk-more { margin: 4px 0 8px; }
+.slk-more summary { cursor: pointer; font-size: 12px; color: var(--text-dim); padding: 4px 0; }
 .slk-install { margin-bottom: 14px; }
 .slk-install-box summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
 .slk-steps { margin: 8px 0 10px 18px; padding: 0; line-height: 1.5; }

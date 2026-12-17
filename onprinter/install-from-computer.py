@@ -144,6 +144,8 @@ def run(argv):
         return done.returncode
     if mode == "try":
         print("Done. The printer shows Deja Vu1's screen now; a restart brings Snapmaker's screen back.")
+        print("Like it? Run this again with 'keep' on the end (or press Keep it after restarts in Deja Vu1) and it "
+              "starts after every restart.")
     elif mode == "keep":
         print("Done. Deja Vu1's screen starts after every restart, until a firmware update, 'off' or 'remove'.")
     if mode in ("try", "keep"):

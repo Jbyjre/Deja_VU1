@@ -10,14 +10,16 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
 
 ## What it gives you
 
-- **Seven looks that share one colour set**, picked on the printer in Settings, Look. Every look uses the same
+- **Ten looks that share one colour set**, picked on the printer in Settings, Look. Every look uses the same
   functional colours: neutral greys for walls, cards and words, a light green for the highlight and for "fine",
   amber for "needs a look" and a light red for "stop" or a problem. What a look changes is the layout, the panels and
   how bright the greys sit. *Enhanced* (the default) follows the layout of Snapmaker's own screen and adds to it (see
   "The stock layout" below). Light, Night and High contrast use that same layout with their own colours: Light uses white
   cards, Night dims everything for a bedroom and High contrast is black and white with larger text. Every look is flat on
   purpose, like Snapmaker's own screen: plain cards on a plain wall, with no gradients, glow or frosted glass (the earlier
-  Glass look is retired: a printer set to it opens Enhanced). Dashboard shows progress, nozzle and bed as
+  Glass look is retired: a printer set to it opens Enhanced). *Dots* puts the stock layout on a field of dots that
+  lean toward your finger and swing back when you let go (see "Dots that follow your finger"). *Timer* turns Home into
+  an oven clock and *Twin* shows the printer itself on Home (see below). Dashboard shows progress, nozzle and bed as
   dials like a car's (amber while heating, green once held, with a mark at the target), Halo shows one big progress
   ring and Big and simple suits gloves and the far side of the room. *Yours* holds the looks you make, mix or have your AI write. Words reach at least 7:1 contrast against
   their card, quieter words and status colours 4.5:1. Each look's tile in Settings is a small drawing of its own
@@ -50,15 +52,20 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
   the wall from a third and the icons, motion and sound from a fourth. A small picture drawn by the screen shows the mix
   before you save it, and the mix keeps the colours of its text and wall together so it stays readable.
 - **Looks of your own.** In the app, Settings, The printer's screen: start from any look, change its 13 colours, the
-  layout, the wall, the icons, the text size, the motion and the sound style, and watch a picture of the touchscreen
+  layout (eight to pick from), the wall, the icons, the text size, the motion and the sound style, and watch a picture of the touchscreen
   change as you go. The picture is drawn by the screen's own code, so it matches the printer. Keep up to 12 looks,
-  download one as a small file to share, open a file someone shared, and send a look to the printer. It appears on the
-  touchscreen under Settings, Look without a restart. Contrast notes say when text may be hard to read; they never stop
+  download one as a small file to share, open a file someone shared, and send a look to the printer. The printer's
+  screen asks to use it, and it is also under Settings, Look, with no restart. Contrast notes say when text may be hard to read; they never stop
   a save or a send.
-- **Have your own AI make one.** The same card offers a guide written for an AI
-  ([screen-look-ai-guide.md](../frontend/screen-look-ai-guide.md)): the screen's size, every key a look file takes,
-  the readability rules and a prompt to copy. Hand it to ChatGPT, Claude or any other assistant, describe the look you
-  want, and open the file it writes. A look can carry its own short tunes for the sounds.
+- **Have your own AI make one.** The same card has two buttons for it: **Copy instructions for my AI** puts a guide
+  written for an AI ([screen-look-ai-guide.md](../frontend/screen-look-ai-guide.md): the screen's size, every key a look
+  file takes, the readability rules and an example) on the clipboard, and a box takes what the AI writes back. Press
+  **Show it** and the printer's own drawing code draws the look. The server reads the answer forgivingly (chat words
+  or a code fence around it, curly quotes, a comma too many, a colour written `abc`), checks every value the way the
+  screen does, and lists in plain words what it changed: a setting the screen does not have, a colour that is not a
+  colour, a choice that is not one of the choices, a number out of range, a name that was too long, tunes that cannot
+  play. When something needed changing, **Copy a message back to my AI** copies a reply that names each change, so the
+  AI can send the file again. Nothing is kept until you press Keep. A look can carry its own short tunes for the sounds.
 - **Drawn icons and small animations.** The buttons and tabs carry icons the screen draws itself. While printing, the
   nozzle lays layers and heating icons shimmer. Settings, Sound and motion sets motion to On, Light or Off, and
   replays the start.
@@ -87,6 +94,34 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
   Unloading Mode let you pick heads and run them. Loading uses the printer's own AUTO_FEEDING. Unloading uses a macro
   the printer lists whose name says UNLOAD and the setting that names the head; when the printer lists none the
   screen says so and points to Snapmaker's screen instead of guessing a command.
+- **Dots that follow your finger.** The Dots look draws a field of dots behind every page. A touch pulls the dots near
+  it toward the finger, a drag drags them along, and they swing back and settle when you let go, like weights on springs.
+  The field is a few hundred points moved by plain arithmetic, redrawn only while a finger is on it or the dots are still
+  settling, so it costs nothing when the screen is still. Any look can use it by setting its wall to `dots`.
+- **An oven clock.** The Timer look puts big digits on Home: the time left while a print runs, the clock otherwise.
+  A digit that changes rolls up like a mechanical counter, with the old number leaving as the new one arrives.
+- **The live twin.** After two minutes without a touch during a print (Settings, Screen, Live twin after: 1 minute, 2,
+  5 or Never) the screen switches to a drawing of the printer in which the head is where the printer says the head is.
+  The screen reads the G-code file the printer is printing (from the printer's own `gcodes` folder, never from a path
+  anyone else supplies), lays the layers down as the file position advances, and places the head from the printer's
+  live position, so the nozzle sits on the line being drawn. The poll goes from once a second to four times a second
+  only while the twin shows. A touch closes it. The Twin look shows the same picture inside Home. Three styles: *Case*
+  (the machine as the app's twin draws it), *Open* (the case cut away) and *Drawing* (ink on paper, with the X, Y and Z
+  figures, a numbered balloon on each head with its filament colour and a title block). Four angles: corner, front,
+  side and top. Drag over the picture to turn it, and the Spin button turns it by itself. While it turns, the print is
+  drawn in longer strokes so the turning stays smooth, then in full a moment after you let go. Nothing here has run on a
+  real U1: the frame rate on the printer's own processor has not been measured.
+- **The screen says what the printer does.** A reading older than eight seconds is marked as stale instead of shown as
+  current. A command the printer refuses clears the pending state it showed and says so in words. A head that is heating or
+  cooling carries a tag with its real temperature and target. The head's position on the Movement page and in the live
+  twin comes from the printer's own report of where the head is now, which is not the same as where the queue of moves
+  will leave it.
+- **Edges without ridges.** Cards, buttons, rings and bars are drawn with smooth, sub-pixel edges, so a rounded corner
+  has no staircase and a bar's end is round.
+- **Looks that arrive by themselves.** Every four seconds the screen looks in its looks folder. A look file that was not
+  there at start-up, or that changed, is checked the way every look is and offered on the screen: its tile, its name,
+  a line about it, **Use it** and **Not now**. Nothing changes until a finger says so. This is what happens after
+  **Send to the printer** in the app, or after your own AI's look is kept on the printer.
 - **Readings that are not made up.** The chamber temperature, fan speed, head position and nozzle size come from the
   printer's own objects. A reading the printer does not give shows dim, and the camera and network icons say what was
   read: a camera set up on the printer, a default route out of its network. Nothing moves on an idle screen; icons move
@@ -163,11 +198,13 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
 ## Install
 
 **With one press:** in the app, Settings › Look › The printer's screen › Put Deja Vu1's screen on a U1. Type the
-printer's address (the first printer you added is filled in) and press **Check first**, **Try once**, **Keep it**,
-**Snapmaker's screen for good** or **Remove**. A window
-opens on this computer and runs the installer below; `ssh` asks for the root password in that window, so the password
-never passes through Deja Vu1. The buttons work only on the computer Deja Vu1 runs on. Where no window can be opened
-(no `ssh`, or a Linux computer without a terminal program), the card shows the command to copy instead.
+printer's address (the first printer you added is filled in) and press **Put it on my printer**. A window opens on
+this computer and runs the installer below; `ssh` asks for the root password in that window, so the password never
+passes through Deja Vu1. The installer checks the printer first, and if the new screen does not start, Snapmaker's
+screen comes back by itself. When you like it, press **Keep it after restarts**. Under **More choices** are **Check
+the printer first, change nothing**, **Snapmaker's screen for good** and **Take Deja Vu1's files off the printer**. The
+buttons work only on the computer Deja Vu1 runs on. Where no window can be opened (no `ssh`, or a Linux computer
+without a terminal program), the card shows the command to copy instead.
 
 **By hand**, from the Deja Vu1 folder on your computer, with the printer's address:
 
