@@ -17,17 +17,18 @@ from . import gtrack, live
 from .canvas import font, mix, rgb
 from .ui_stock_pages import GAP, MARGIN, TOP
 from .ui_style import nice_name
-from .ui_timer import TimerHome
+from .ui_inbox import Inbox
 
 LIVE_FRAME_S = 0.125                   # eight pictures a second while the head moves
 SIDE_W = 142                           # the column beside the machine on the full-screen view
 HOME_W = 262                           # the machine's window on the Twin look's Home
 SCENE = (14, 15, 17)
+SPIN_PX = 10                           # a finger moving less than this is a tap
 INK, DIM = (236, 238, 240), (150, 154, 160)
-ANGLES = {"corner": "Corner", "front": "Front", "side": "Side"}
+ANGLES = {"corner": "Corner", "front": "Front", "side": "Side", "top": "Top"}
 
 
-class LiveTwin(TimerHome):
+class LiveTwin(Inbox):
     # -- the file and the picture -----------------------------------------------------------------------------------
     def track_for(self):
         """The toolpath of the file being printed: read in the background the first time it is asked for, dropped when no
@@ -52,13 +53,19 @@ class LiveTwin(TimerHome):
         """Draw the machine into the box (x, y, w, h) and return the renderer. One renderer per box size."""
         order = getattr(cv, "order", "bgrx")
         key = (w, h, order)
+        view = self.settings.get("live_view")
+        view = view if view in live.VIEWS else "corner"
+        style = self.settings.get("live_style")
+        style = style if style in live.STYLES else "open"
         lv = self.lives.get(key)
         if lv is None:
-            lv = self.lives[key] = live.Live(w, h, self.settings.get("live_view"), order)
-        view = self.settings.get("live_view")
-        if view in live.VIEWS and view != lv.view:
-            lv.set_view(view)
+            lv = self.lives[key] = live.Live(w, h, view, order, style)
+        lv.set_style(style)
         now = self.anim_clock()
+        if self.settings.get("live_spin") and self.spin_from is None and self._spin_at is not None:
+            self.turn[0] = (self.turn[0] + live.AUTO_RATE * min(0.5, max(0.0, now - self._spin_at))) % (2 * 3.141592653589793)
+        self._spin_at = now
+        lv.look(view, self.turn[0], self.turn[1])
         lv.feed(self.state, self.track_for(), now)
         cv.blit_canvas(lv.render(now), x, y)
         return lv
@@ -69,15 +76,44 @@ class LiveTwin(TimerHome):
             return True
         return bool(self.layout == "twin" and self.page == "home" and not self.overlay and self.state.get("connected"))
 
-    def live_moving(self):
-        """True while the picture changes: the full-screen view always, the Twin look's Home during a print."""
+    def live_busy(self):
+        """True while the machine on screen has a print to follow, so the printer is asked four times a second."""
         if self.overlay == "live":
             return True
         return self.live_showing() and self.state.get("state") in ("printing", "paused")
 
+    def live_moving(self):
+        """True while the picture changes by itself: a print is followed, or Spin is on."""
+        return self.live_busy() or bool(self.live_showing() and self.settings.get("live_spin"))
+
     def wants_fast(self):
         """The main loop asks for four readings a second while this is true."""
-        return self.live_moving()
+        return self.live_busy()
+
+    def live_area(self):
+        """(x0, y0, x1, y1) of the machine on screen, or None."""
+        if self.overlay == "live":
+            return 0, 0, self.w - SIDE_W, self.h
+        if self.live_showing():
+            return 0, TOP, HOME_W, self.h
+        return None
+
+    def touch_event(self, kind, x, y):
+        """A finger on the machine turns it: left and right turn it round, up and down tip it. A tap does not."""
+        super().touch_event(kind, x, y)
+        area = self.live_area()
+        if kind == "down":
+            inside = area and area[0] <= x < area[2] and area[1] <= y < area[3]
+            self.spin_from = (x, y, self.turn[0], self.turn[1], False) if inside else None
+        elif kind == "move" and self.spin_from:
+            sx, sy, yaw0, pitch0, turning = self.spin_from
+            if turning or abs(x - sx) > SPIN_PX or abs(y - sy) > SPIN_PX:
+                self.spin_from = (sx, sy, yaw0, pitch0, True)
+                self.turn = [yaw0 + (x - sx) * 0.012, max(-1.3, min(1.3, pitch0 + (y - sy) * 0.008))]
+                self.pressed = None
+                self.dirty = True
+        elif kind == "up":
+            self.spin_from = None
 
     # -- the full-screen view ---------------------------------------------------------------------------------------
     def live_tick(self):
@@ -108,12 +144,20 @@ class LiveTwin(TimerHome):
         self.live_side(cv, self.w - side, side)
         self.angle_pill(cv, 8, 8)
 
-    def angle_pill(self, cv, x, y, w=86, h=28):
-        pressed = self.pressed_on("live_view", None)
-        cv.rrect(x, y, w, h, h // 2, mix(SCENE, INK, 0.22 if pressed else 0.12))
-        cv.text_center(x + w / 2.0, y + (h - font("small").line) // 2,
-                       ANGLES.get(self.settings.get("live_view"), "Corner"), INK, "small")
-        self.hits.append((x, y, w, h, "live_view", None))
+    def pill(self, cv, x, y, w, label, action, on=False, h=28):
+        pressed = self.pressed_on(action, None)
+        cv.rrect(x, y, w, h, h // 2, mix(SCENE, INK, 0.28 if pressed or on else 0.12))
+        cv.text_center(x + w / 2.0, y + (h - font("small").line) // 2, label, INK, "small")
+        self.hits.append((x, y, w, h, action, None))
+
+    def angle_pill(self, cv, x, y):
+        """The three buttons over the machine: its angle, its style and Spin."""
+        names = ANGLES
+        view = self.settings.get("live_view")
+        style = self.settings.get("live_style")
+        self.pill(cv, x, y, 72, names.get(view, "Corner"), "live_view")
+        self.pill(cv, x + 78, y, 80, {"open": "Open", "case": "Case", "drawing": "Drawing"}.get(style, "Open"), "live_style")
+        self.pill(cv, x + 164, y, 52, "Spin", "live_spin", bool(self.settings.get("live_spin")))
 
     def live_side(self, cv, x0, w):
         """The column beside the machine: how far, how long, which layer, how hot. Everything comes from the printer."""
@@ -238,6 +282,15 @@ class LiveTwin(TimerHome):
             cur = self.settings.get("live_view")
             nxt = order[(order.index(cur) + 1) % len(order)] if cur in order else order[0]
             self.settings.set("live_view", nxt)
+            self.turn = [0.0, 0.0]                     # a preset angle starts from its own place
+            return True
+        if action == "live_style":
+            order = list(live.STYLES)
+            cur = self.settings.get("live_style")
+            self.settings.set("live_style", order[(order.index(cur) + 1) % len(order)] if cur in order else order[1])
+            return True
+        if action == "live_spin":
+            self.settings.set("live_spin", not self.settings.get("live_spin"))
             return True
         if action == "live_after":
             self.settings.set("live_minutes", int(arg))

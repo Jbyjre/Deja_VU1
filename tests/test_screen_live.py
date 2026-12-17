@@ -322,6 +322,7 @@ class TestWhenTheScreenSwitches(unittest.TestCase):
         self.assertIsNone(app.overlay)                           # not straight away
 
     def test_the_angle_button_changes_the_angle_and_does_not_close_it(self):
+        # four angles: corner, front, side, top
         app, clock = _printing()
         clock["t"] += 130
         app.live_tick()
@@ -332,7 +333,7 @@ class TestWhenTheScreenSwitches(unittest.TestCase):
         app.release(30, 20)
         self.assertEqual(app.overlay, "live")
         self.assertEqual(app.settings.get("live_view"), "front")
-        for expected in ("side", "corner"):
+        for expected in ("side", "top", "corner"):
             app.render(cv)
             app.press(30, 20)
             app.release(30, 20)
@@ -519,6 +520,242 @@ class TestTheScenes(unittest.TestCase):
         self.assertIn("twin", looks.ORDER)
         self.assertIn("twin", looks.STOCK_LAYOUTS)
         self.assertEqual(looks.all_looks(None)["twin"]["layout"], "twin")
+
+
+class TestStylesAndTurning(Folder):
+    def setUp(self):
+        super().setUp()
+        self.path, self.marks = _file(self.dir, layers=120, size=60.0, objects=2)
+        self.tr = gtrack.Track(self.path).load()
+        offset, x, y, z = self.marks[36 * 150 + 17]
+        self.state = dict(sim.DEMO, pos=[x, y, z], file_position=offset + 3000)
+
+    def lv(self, style, view="corner", w=338, h=320):
+        lv = live.Live(w, h, view, "bgrx", style)
+        lv.feed(self.state, self.tr, 0.0)
+        return lv
+
+    def test_every_style_in_every_angle_draws_and_keeps_the_machine_inside(self):
+        for style in live.STYLES:
+            for view in live.VIEW_ORDER:
+                lv = self.lv(style, view)
+                pic = lv.render(0.0)
+                self.assertEqual(len(pic.buf), 338 * 320 * 4, (style, view))
+                x0, x1, y0, y1, z0, z1 = lv._frame()
+                for x in (x0, x1):
+                    for y in (y0, y1):
+                        for z in (z0, z1):
+                            px, py, _d = lv.project(x, y, z)
+                            self.assertTrue(0 <= px <= 338 and 0 <= py <= 320, (style, view, x, y, z, px, py))
+
+    def test_the_ink_drawing_is_ink_on_paper_with_a_sheet(self):
+        lv = self.lv("drawing")
+        pic = lv.render(0.0)
+        corner = (pic.buf[40 * 338 * 4 + 20 * 4 + 2], pic.buf[40 * 338 * 4 + 20 * 4 + 1], pic.buf[40 * 338 * 4 + 20 * 4])
+        self.assertGreater(sum(corner), 600)                              # paper: nearly white
+        dark = sum(1 for i in range(0, len(pic.buf), 4) if pic.buf[i] < 90 and pic.buf[i + 1] < 90 and pic.buf[i + 2] < 90)
+        self.assertGreater(dark, 800)                                     # ink lines, the border, figures
+        lit = self.lv("case")
+        shot = lit.render(0.0)
+        dark_bg = (shot.buf[0], shot.buf[1], shot.buf[2])
+        self.assertLess(sum(dark_bg), 150)                                # the solid styles keep a dark room
+
+    def test_the_drawing_writes_the_live_figures(self):
+        lv = self.lv("drawing", "top")
+        seen = []
+        real = canvas.Canvas.text
+
+        def spy(self, x, y, s, *a, **k):
+            seen.append(str(s))
+            return real(self, x, y, s, *a, **k)
+        canvas.Canvas.text = spy
+        try:
+            lv.render(0.0)
+        finally:
+            canvas.Canvas.text = real
+        hx, hy, _hz = self.state["pos"]
+        self.assertIn("X %.1f" % hx, seen)
+        self.assertIn("Y %.1f" % hy, seen)
+        self.assertIn("Top", seen)
+        self.assertTrue(any(t.startswith("Layer 118/280") for t in seen), seen)
+        for n in "1234":
+            self.assertIn(n, seen)
+
+    def test_a_turn_keeps_the_size_and_changes_the_picture(self):
+        lv = self.lv("case")
+        size = lv.scale
+        before = bytes(lv.render(0.0).buf)
+        for step in range(1, 12):
+            lv.look("corner", step * 0.5, 0.0)
+            self.assertAlmostEqual(lv.scale, size, places=6)
+        self.assertNotEqual(before, bytes(lv.render(0.1).buf))
+
+    def test_the_pitch_cannot_go_past_the_top_or_under_the_floor(self):
+        lv = self.lv("open")
+        lv.look("corner", 0.0, 5.0)
+        self.assertLessEqual(lv.pitch, live.PITCH_MAX)
+        lv.look("corner", 0.0, -5.0)
+        self.assertGreaterEqual(lv.pitch, live.PITCH_MIN)
+
+    def test_while_it_turns_the_print_is_drawn_whole_in_strokes_and_then_in_full(self):
+        lv = self.lv("open")
+        lv.render(0.0)
+        full = lv.drawn
+        lv.look("corner", 0.4, 0.0)
+        self.assertTrue(lv.coarse)
+        lv.render(0.2)
+        self.assertEqual(lv.drawn, full)                                   # all of it, at once, with longer strokes
+        coarse_pixels = sum(1 for i in range(0, len(lv.mask), 4) if lv.mask[i])
+        self.assertGreater(coarse_pixels, 200)
+        lv.look("corner", 0.41, 0.0)
+        lv.render(0.25)
+        self.assertTrue(lv.coarse)                                         # still turning
+        lv.render(1.0)
+        lv.render(1.1)
+        self.assertFalse(lv.coarse)
+        self.assertEqual(lv.drawn, full)
+        fine_pixels = sum(1 for i in range(0, len(lv.mask), 4) if lv.mask[i])
+        self.assertGreaterEqual(fine_pixels, coarse_pixels * 0.9)
+
+    def test_a_stroke_is_not_drawn_across_layers_or_colours(self):
+        lv = self.lv("open")
+        a, b = lv.track.piece(0), lv.track.piece(lv.track.count() - 1)
+        self.assertNotEqual((a[4], a[5]), (b[4], b[5]))
+        lv.clear_print()
+        lv._chord(0, lv.track.count() - 1)
+        pixels = sum(1 for i in range(0, len(lv.mask), 4) if lv.mask[i])
+        self.assertLess(pixels, 120)                                       # two short pieces, not one long diagonal
+
+
+class TestInkLines(unittest.TestCase):
+    def canvas(self):
+        cv = canvas.Canvas(120, 60, "bgrx")
+        cv.fill(0, 0, 120, 60, (0, 0, 0))
+        return cv
+
+    def lit(self, cv):
+        return sum(cv.buf[i] for i in range(0, len(cv.buf), 4)) / 255.0
+
+    def test_a_line_is_one_pixel_thick_with_smooth_edges(self):
+        for a, b, steps in (((5, 10.0), (105, 10.0), 100), ((5, 10.4), (105, 40.8), 100), ((10.2, 5), (60.2, 55), 50)):
+            cv = self.canvas()
+            live.ink_line(cv, a[0], a[1], b[0], b[1], (255, 255, 255))
+            self.assertAlmostEqual(self.lit(cv) / (steps + 1), 1.0, delta=0.08, msg=str((a, b)))
+
+    def test_a_dashed_line_covers_only_its_dashes(self):
+        cv = self.canvas()
+        live.ink_line(cv, 0, 20, 119, 20, (255, 255, 255), (8, 8))
+        share = self.lit(cv) / 120.0
+        self.assertAlmostEqual(share, 0.5, delta=0.08)
+
+    def test_nothing_to_draw_and_off_screen_do_not_raise(self):
+        cv = self.canvas()
+        live.ink_line(cv, 5, 5, 5, 5, (255, 255, 255))
+        live.ink_line(cv, -500, -500, 900, 700, (255, 255, 255))
+        live.ink_line(cv, 10, -50, 10, 500, (255, 255, 255), (3, 2, 1, 2))
+
+
+class TestTurningOnTheScreen(unittest.TestCase):
+    def showing(self, look="twin"):
+        app, clock = _printing(look)
+        return app, clock
+
+    def test_a_finger_dragged_over_the_machine_turns_it_and_a_tap_does_not(self):
+        app, clock = self.showing()
+        cv = canvas.Canvas(480, 320)
+        app.render(cv)
+        self.assertEqual(app.turn, [0.0, 0.0])
+        app.touch_event("down", 120, 160)
+        app.press(120, 160)
+        app.touch_event("move", 123, 162)
+        self.assertEqual(app.turn, [0.0, 0.0])                 # three pixels is a tap
+        app.touch_event("move", 190, 160)
+        self.assertGreater(app.turn[0], 0.5)
+        self.assertIsNone(app.pressed)                         # the press is not a tap any more
+        app.touch_event("up", 190, 160)
+        keep = list(app.turn)
+        app.touch_event("down", 120, 160)
+        app.touch_event("move", 120, 120)
+        self.assertEqual(app.turn[0], keep[0])
+        self.assertNotEqual(app.turn[1], keep[1])
+        app.touch_event("up", 120, 120)
+
+    def test_a_drag_that_starts_off_the_machine_turns_nothing(self):
+        app, clock = self.showing()
+        app.render(canvas.Canvas(480, 320))
+        app.touch_event("down", 400, 250)
+        app.touch_event("move", 460, 250)
+        app.touch_event("up", 460, 250)
+        self.assertEqual(app.turn, [0.0, 0.0])
+
+    def test_a_drag_on_the_full_screen_view_turns_it_and_does_not_close_it(self):
+        app, clock = _printing()
+        clock["t"] += 130
+        app.live_tick()
+        cv = canvas.Canvas(480, 320)
+        app.render(cv)
+        app.touch_event("down", 150, 200)
+        app.press(150, 200)
+        app.touch_event("move", 60, 200)
+        app.touch_event("up", 60, 200)
+        app.release(60, 200)
+        self.assertEqual(app.overlay, "live")
+        self.assertLess(app.turn[0], -0.5)
+
+    def test_the_buttons_cycle_the_style_toggle_spin_and_reset_the_turn(self):
+        app, clock = self.showing()
+        app.render(canvas.Canvas(480, 320))
+        self.assertEqual(app.settings.get("live_style"), "case")
+        for expected in ("drawing", "open", "case"):
+            app.act("live_style")
+            self.assertEqual(app.settings.get("live_style"), expected)
+        self.assertFalse(app.settings.get("live_spin"))
+        app.act("live_spin")
+        self.assertTrue(app.settings.get("live_spin"))
+        app.act("live_spin")
+        self.assertFalse(app.settings.get("live_spin"))
+        app.turn = [1.2, 0.3]
+        app.act("live_view")
+        self.assertEqual(app.turn, [0.0, 0.0])
+
+    def test_spin_turns_it_by_itself_and_a_finger_holds_it(self):
+        app, clock = self.showing()
+        app.settings.set("live_spin", True)
+        cv = canvas.Canvas(480, 320)
+        app.render(cv)
+        before = app.turn[0]
+        for _ in range(4):
+            clock["t"] += 0.25
+            app.render(cv)
+        self.assertAlmostEqual(app.turn[0] - before, live.AUTO_RATE * 1.0, delta=0.06)
+        pause = app.turn[0]
+        clock["t"] += 30.0                                      # a long gap (the screen was asleep) never jumps the picture
+        app.render(cv)
+        self.assertLess(app.turn[0] - pause, live.AUTO_RATE * 0.5 + 0.01)
+        app.touch_event("down", 120, 160)
+        held = app.turn[0]
+        clock["t"] += 1.0
+        app.render(cv)
+        self.assertEqual(app.turn[0], held)
+        app.touch_event("up", 120, 160)
+
+    def test_spin_keeps_the_screen_drawing_even_with_no_print(self):
+        app = sim.make(dict(sim.DEMO, state="standby", progress=0.0, left=None), "twin")
+        self.assertFalse(app.animating() and app.live_moving())
+        app.settings.set("live_spin", True)
+        self.assertTrue(app.live_moving())
+        self.assertTrue(app.animating())
+        self.assertFalse(app.wants_fast())                      # still no need to ask the printer four times a second
+
+    def test_the_machine_draws_in_every_style_on_both_screens(self):
+        for style in live.STYLES:
+            for look in ("twin", "enhanced"):
+                app, clock = _printing(look)
+                app.settings.set("live_style", style)
+                if look == "enhanced":
+                    app.overlay = "live"
+                cv = canvas.Canvas(480, 320)
+                app.render(cv)
 
 
 class TestTheSettingsRow(unittest.TestCase):
