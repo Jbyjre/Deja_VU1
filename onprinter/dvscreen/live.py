@@ -16,15 +16,23 @@ smooth edges. A frame costs a few milliseconds, so the screen can show it a few 
 """
 
 import math
+import time
 
 from . import twin
-from .canvas import Canvas, rgb
+from .canvas import Canvas, font, rgb
 
 NOZZLE_Z = 298.0                      # the nozzle tip's height above the floor; the bed comes up to it
 HEAD_BOTTOM = NOZZLE_Z + 12.0
-VIEWS = {"corner": (-0.55, 0.92), "front": (0.0, 0.80), "side": (-1.15, 0.86)}
+VIEWS = {"corner": (-0.55, 0.92), "front": (0.0, 0.80), "side": (-1.15, 0.86), "top": (0.0, 1.5)}
+STYLES = ("open", "case", "drawing")  # the machine cut open, the twin's own case, or the ink drawing
 FRAME_DOWN = 150.0                    # how far below the nozzle the picture reaches (the bed goes down as the print grows)
-VIEW_ORDER = ("corner", "front", "side")
+PITCH_MIN, PITCH_MAX = 0.25, 1.5      # how far a finger can tip it
+COARSE_PIECES = 1200                  # pieces drawn (as longer strokes) in a frame while it turns
+SETTLE_S = 0.35                       # quiet this long after a turn and the print is drawn in full again
+AUTO_RATE = 0.32                      # radians a second when Spin is on
+PAPER, INK, INK_DIM, PHANTOM = (244, 242, 236), (34, 38, 46), (128, 132, 140), (96, 104, 120)
+PAPER_PLATE = (236, 230, 218)
+VIEW_ORDER = ("corner", "front", "side", "top")
 SPEED = 14.0                          # how quickly the drawn head catches up with a reading (1 / seconds)
 CHUNK = 3500                          # pieces of print drawn in one frame, so a long print builds up over a second or two
 GREY = (150, 150, 156)
@@ -73,10 +81,46 @@ def fill_poly_aa(cv, pts, colour):
                 cv._blend(x, row, colour, min(1.0, cover))
 
 
+def ink_line(cv, x0, y0, x1, y1, col, dash=None):
+    """A one-pixel line with smooth edges (Wu's method), optionally dashed: `dash` is on, off, on, off... in pixels."""
+    dx, dy = x1 - x0, y1 - y0
+    if abs(dx) + abs(dy) < 0.5:
+        return
+    steep = abs(dy) > abs(dx)
+    if steep:
+        x0, y0, x1, y1, dx, dy = y0, x0, y1, x1, dy, dx
+    if x0 > x1:
+        x0, y0, x1, y1 = x1, y1, x0, y0
+        dx, dy = -dx, -dy
+    grad = dy / dx if dx else 0.0
+    along = math.sqrt(1.0 + grad * grad)
+    total = float(sum(dash)) if dash else 0.0
+    for x in range(int(round(x0)), int(round(x1)) + 1):
+        if dash:
+            p = ((x - x0) * along) % total
+            on = True
+            for length in dash:
+                if p < length:
+                    break
+                p -= length
+                on = not on
+            if not on:
+                continue
+        y = y0 + grad * (x - x0)
+        yi = int(math.floor(y))
+        f = y - yi
+        if steep:
+            cv._blend(yi, x, col, 1.0 - f)
+            cv._blend(yi + 1, x, col, f)
+        else:
+            cv._blend(x, yi, col, 1.0 - f)
+            cv._blend(x, yi + 1, col, f)
+
+
 class Live:
-    def __init__(self, w, h, view="corner", order="bgrx"):
+    def __init__(self, w, h, view="corner", order="bgrx", style="open"):
         self.w, self.h, self.order = w, h, order
-        self.view = view if view in VIEWS else "corner"
+        self.style = style if style in STYLES else "open"
         self.frame = Canvas(w, h, order)
         self.base = None
         self.base_key = None
@@ -91,27 +135,78 @@ class Live:
         self.colours = [GREY] * 4
         self.active = 0
         self.track = None
+        self.layer = (None, None)
         self._fed = None
         self._ready = False
-        self.set_view(self.view)
+        self.coarse = False             # turning: the print is drawn as longer strokes until the picture is still again
+        self.moved_at = None
+        self.cost = 0.02                # seconds a picture takes, smoothed, so a slow printer draws a coarser print
+        self.cam_key = None
+        self.view = view if view in VIEWS else "corner"
+        self.look(self.view)
 
     # -- the camera -------------------------------------------------------------------------------------------------
+    def look(self, view, dyaw=0.0, dpitch=0.0):
+        """Point the camera: a preset angle (corner, front, side or top), turned by (dyaw, dpitch) radians."""
+        view = view if view in VIEWS else "corner"
+        key = (view, round(dyaw, 4), round(dpitch, 4))
+        if key == self.cam_key:
+            return
+        self.cam_key, self.view = key, view
+        yaw, pitch = VIEWS[view]
+        self.set_camera(yaw + dyaw, pitch + dpitch, preset=not (dyaw or dpitch))
+
     def set_view(self, name):
-        self.view = name if name in VIEWS else "corner"
-        self.yaw, self.pitch = VIEWS[self.view]
+        self.look(name)
+
+    def set_camera(self, yaw, pitch, preset=False):
+        self.yaw, self.pitch = yaw, max(PITCH_MIN, min(PITCH_MAX, pitch))
         self.cy_, self.sy_ = math.cos(self.yaw), math.sin(self.yaw)
         self.cp, self.sp = math.cos(self.pitch), math.sin(self.pitch)
         self.viewer = twin._viewer(self.yaw, self.pitch)
-        p = twin.PLATE
-        x0, x1 = p["x"] - p["w"] / 2.0 - 22, p["x"] + p["w"] / 2.0 + 22
-        y0, y1 = p["y"] - p["d"] / 2.0 - 8, twin.DOCK_Y + twin.HEAD["d"] / 2.0 + 14
-        raw = [self._raw(x, y, z) for x in (x0, x1) for y in (y0, y1) for z in (NOZZLE_Z - FRAME_DOWN, twin.RAIL_Z + 8)]
-        xs, ups = [r[0] for r in raw], [r[1] for r in raw]
-        self.scale = min((self.w - 10) / (max(xs) - min(xs)), (self.h - 10) / (max(ups) - min(ups)))
-        self.ox = self.w / 2.0 - (min(xs) + max(xs)) / 2.0 * self.scale
-        self.oy = self.h / 2.0 + (min(ups) + max(ups)) / 2.0 * self.scale
+        self._fit()
         self.base_key = None
         self.clear_print()
+        if not preset:
+            self.coarse, self.moved_at = True, None
+
+    def set_style(self, name):
+        name = name if name in STYLES else "open"
+        if name != self.style:
+            self.style = name
+            self._fit()
+            self.base_key = None
+            self.clear_print()
+
+    def _frame(self):
+        """The box the picture is fitted to: the whole case for the twin's own case, else the bed and what moves over it."""
+        if self.style == "case":
+            b = twin.BODY
+            return b["x0"], b["x1"], b["y0"], b["y1"], b["z0"], b["z1"]
+        p = twin.PLATE
+        return (p["x"] - p["w"] / 2.0 - 22, p["x"] + p["w"] / 2.0 + 22, p["y"] - p["d"] / 2.0 - 8,
+                twin.DOCK_Y + twin.HEAD["d"] / 2.0 + 14, NOZZLE_Z - FRAME_DOWN, twin.RAIL_Z + 8)
+
+    def _fit(self):
+        """Scale so the box fits at every turn of the machine (a turning picture keeps one size), centred on the box."""
+        x0, x1, y0, y1, z0, z1 = self._frame()
+        centre = ((x0 + x1) / 2.0, (y0 + y1) / 2.0, (z0 + z1) / 2.0)
+        best = 1e9
+        for k in range(12):
+            ca, sa = math.cos(k * math.pi / 6.0), math.sin(k * math.pi / 6.0)
+            across = height = 1.0
+            for x in (x0, x1):
+                for y in (y0, y1):
+                    X, Y = x - centre[0], y - centre[1]
+                    xr, yr = X * ca - Y * sa, X * sa + Y * ca
+                    for z in (z0, z1):
+                        across = max(across, abs(xr))
+                        height = max(height, abs((z - centre[2]) * self.cp + yr * self.sp))
+            best = min(best, (self.w - 10) / 2.0 / across, (self.h - 10) / 2.0 / height)
+        self.scale = best
+        xr, up, _depth = self._raw(*centre)
+        self.ox = self.w / 2.0 - xr * self.scale
+        self.oy = self.h / 2.0 + up * self.scale
 
     def _raw(self, x, y, z):
         X, Y, Z = x - twin.CENTRE[0], y - twin.CENTRE[1], z - twin.CENTRE[2]
@@ -133,13 +228,29 @@ class Live:
             proj = [self.project(*p) for p in pts]
             lit = 0.55 + 0.45 * max(0.0, sum(normal[i] * light[i] for i in range(3)))
             out.append((sum(q[2] for q in proj) / len(proj), [(q[0], q[1]) for q in proj],
-                        tuple(min(255, int(c * lit)) for c in colour)))
+                        tuple(min(255, int(c * lit)) for c in colour), colour, lit))
         out.sort(key=lambda d: -d[0])
         return out
 
+    def _paper(self, colour, lit):
+        """A face in the ink drawing: paper a shade darker where the light is less. A filament marker keeps its colour."""
+        if colour in self.colours:
+            return tuple(min(255, int(c * lit)) for c in colour)
+        k = 0.90 + 0.10 * (lit - 0.55) / 0.45
+        base = PAPER_PLATE if colour == twin.PEI else PAPER
+        return tuple(int(c * k) for c in base)
+
     def _draw(self, cv, faces):
-        for _depth, pts, shade in self._polys(faces):
-            fill_poly_aa(cv, pts, shade)
+        drawing = self.style == "drawing"
+        for _depth, pts, shade, colour, lit in self._polys(faces):
+            if not drawing:
+                fill_poly_aa(cv, pts, shade)
+                continue
+            fill_poly_aa(cv, pts, self._paper(colour, lit))
+            ink = INK_DIM if colour in (twin.WHITE, twin.INSIDE, twin.LID) else INK
+            for i in range(len(pts)):
+                a, b = pts[i], pts[(i + 1) % len(pts)]
+                ink_line(cv, a[0], a[1], b[0], b[1], ink)
 
     def _shell(self):
         """The machine cut open: the floor, the back and the side wall behind the bed. The front, the near wall and the lid
@@ -156,7 +267,7 @@ class Live:
         return faces
 
     def _static(self, plate_z):
-        faces = self._shell()
+        faces = twin.shell_faces() if self.style == "case" else self._shell()
         b, W = twin.BODY, twin.WALL
         for sx0, sx1 in ((b["x0"] + W, b["x0"] + W + 16), (b["x1"] - W - 16, b["x1"] - W)):          # the rails along Y
             twin._box(faces, sx0, sx1, b["y0"] + W, b["y1"] - W, twin.RAIL_Z, twin.RAIL_Z + 12, twin.RAIL)
@@ -184,6 +295,89 @@ class Live:
                   self.colours[self.active % 4])
         return faces
 
+    # -- the drawing's sheet: what the app's engineering drawing adds to the lines -------------------------------------
+    def _line3(self, cv, a, b, col, dash=None):
+        p, q = self.project(*a), self.project(*b)
+        ink_line(cv, p[0], p[1], q[0], q[1], col, dash)
+
+    def _sheet_static(self, cv, plate_z):
+        """The border, the 270 mm build volume as a dash-dot line and the plate's centre lines."""
+        w, h = self.w, self.h
+        for x, y, ww, hh in ((3, 3, w - 6, 1), (3, h - 4, w - 6, 1), (3, 3, 1, h - 6), (w - 4, 3, 1, h - 6)):
+            cv.fill(x, y, ww, hh, INK)
+        top, low = NOZZLE_Z, NOZZLE_Z - 270.0
+        c = ((0, 0), (270, 0), (270, 270), (0, 270))
+        for i in range(4):
+            (ax, ay), (bx, by) = c[i], c[(i + 1) % 4]
+            self._line3(cv, (ax, ay, low), (bx, by, low), PHANTOM, (9, 3, 2, 3))
+            self._line3(cv, (ax, ay, top), (bx, by, top), PHANTOM, (9, 3, 2, 3))
+            self._line3(cv, (ax, ay, low), (ax, ay, top), PHANTOM, (9, 3, 2, 3))
+        self._line3(cv, (135, -12, plate_z), (135, 282, plate_z), INK_DIM, (12, 3, 2, 3))
+        self._line3(cv, (-12, 135, plate_z), (282, 135, plate_z), INK_DIM, (12, 3, 2, 3))
+
+    def _arrow(self, cv, tip, toward):
+        dx, dy = toward[0] - tip[0], toward[1] - tip[1]
+        n = math.hypot(dx, dy) or 1.0
+        dx, dy = dx / n, dy / n
+        bx, by = tip[0] + dx * 7, tip[1] + dy * 7
+        fill_poly_aa(cv, [tip, (bx - dy * 2.6, by + dx * 2.6), (bx + dy * 2.6, by - dx * 2.6)], INK)
+
+    def _dim(self, cv, a, b, off, label):
+        """A dimension: extension lines, a line with arrows and its figure, the way the app's drawing writes one."""
+        pa, pb = self.project(*a)[:2], self.project(*b)[:2]
+        da = self.project(a[0] + off[0], a[1] + off[1], a[2] + off[2])[:2]
+        db = self.project(b[0] + off[0], b[1] + off[1], b[2] + off[2])[:2]
+        ink_line(cv, pa[0], pa[1], da[0], da[1], INK_DIM)
+        ink_line(cv, pb[0], pb[1], db[0], db[1], INK_DIM)
+        ink_line(cv, da[0], da[1], db[0], db[1], INK)
+        self._arrow(cv, da, db)
+        self._arrow(cv, db, da)
+        mx, my = (da[0] + db[0]) / 2.0, (da[1] + db[1]) / 2.0
+        horizontal = abs(db[0] - da[0]) > abs(db[1] - da[1])
+        width = font("small").width(label)
+        cv.text(mx - width / 2.0 if horizontal else mx + 6, my - font("small").line - 1 if horizontal else my - 6,
+                label, INK, "small", PAPER)
+
+    def _sheet(self, cv, hx, hy, hz, plate_z):
+        """The parts of the sheet that follow the printer: the nozzle's place on the plate, the dimensions, a balloon on
+        each head with its colour, and the title block."""
+        px, py, _d = self.project(hx, hy, plate_z)
+        cv.ring_outline(px, py, 4, INK, 1)
+        ink_line(cv, px - 8, py, px + 8, py, INK)
+        ink_line(cv, px, py - 8, px, py + 8, INK)
+        if self.view == "top":
+            self._dim(cv, (0, -8, NOZZLE_Z), (hx, -8, NOZZLE_Z), (0, -40, 0), "X %.1f" % hx)
+            self._dim(cv, (0, 0, NOZZLE_Z), (0, hy, NOZZLE_Z), (-46, 0, 0), "Y %.1f" % hy)
+        else:
+            self._dim(cv, (-8, 0, plate_z), (-8, 0, NOZZLE_Z), (-40, 0, 0), "Z %.1f" % hz)
+            if self.view == "front":
+                self._dim(cv, (0, 0, plate_z), (hx, 0, plate_z), (0, 0, -34), "X %.1f" % hx)
+        small = font("small")
+        for i in range(4):
+            x, y = (hx, hy) if i == self.active else (twin.DOCK_XS[i], twin.DOCK_Y)
+            bx, by, _d = self.project(x, y, twin.RAIL_Z - 14)
+            cy = by - 17
+            ink_line(cv, bx, by, bx, cy + 8, INK)
+            cv.ring_outline(bx, cy, 8, INK, 1)
+            cv.text_center(bx, cy - small.line // 2, str(i + 1), INK, "small", PAPER)
+            cv.fill(int(bx) + 11, int(cy) - 3, 6, 6, self.colours[i])
+        bw = min(self.w - 16, 150)
+        rh = small.line + 4
+        bx, by = self.w - 8 - bw, self.h - 8 - rh * 2
+        cv.fill(bx, by, bw + 1, rh * 2 + 1, PAPER)
+        for y in (by, by + rh, by + 2 * rh):
+            cv.fill(bx, y, bw + 1, 1, INK)
+        for x in (bx, bx + bw):
+            cv.fill(x, by, 1, rh * 2 + 1, INK)
+        cut = min(56, bw // 2)
+        cv.fill(bx + cut, by + rh, 1, rh, INK)
+        cv.text(bx + 4, by + 2, "U1 drawing, live", INK, "small", PAPER, maxw=bw - 8)
+        layer, total = self.layer
+        names = {"corner": "Corner", "front": "Front", "side": "Side", "top": "Top"}
+        cv.text(bx + 4, by + rh + 2, names.get(self.view, "Turned"), INK, "small", PAPER, maxw=cut - 6)
+        cv.text(bx + cut + 4, by + rh + 2, ("Layer %s/%s" % (layer, total)) if layer and total else "mm", INK, "small",
+                PAPER, maxw=bw - cut - 8)
+
     # -- the print --------------------------------------------------------------------------------------------------
     def clear_print(self):
         self.sprite = bytearray(self.w * self.h * 4)
@@ -209,8 +403,7 @@ class Live:
                 if x > b[3]:
                     b[3] = x
 
-    def _piece(self, i):
-        x0, y0, x1, y1, z, tool = self.track.piece(i)
+    def _stroke(self, x0, y0, x1, y1, z, tool):
         ax, ay, _d = self.project(x0, y0, NOZZLE_Z + z)
         bx, by, _d = self.project(x1, y1, NOZZLE_Z + z)
         col = self.colours[tool % 4]
@@ -231,13 +424,40 @@ class Live:
                 err += dx
                 y += sy
 
+    def _piece(self, i):
+        x0, y0, x1, y1, z, tool = self.track.piece(i)
+        self._stroke(x0, y0, x1, y1, z, tool)
+
+    def _chord(self, i, j):
+        """Pieces i to j as one stroke when they lie on one layer in one colour; else the first and the last."""
+        a, b = self.track.piece(i), self.track.piece(j)
+        if abs(a[4] - b[4]) < 0.05 and a[5] == b[5]:
+            self._stroke(a[0], a[1], b[2], b[3], a[4], a[5])
+        else:
+            self._piece(i)
+            self._piece(j)
+
     def grow(self, index, limit=CHUNK):
-        """Draw the print up to piece `index`. A long stretch is drawn over several frames."""
+        """Draw the print up to piece `index`. A long stretch is drawn over several frames; while the machine turns the
+        whole stretch is drawn at once as longer strokes, and in full again when the picture has been still a moment."""
         if index is None or not self.track:
             return
         if index < self.drawn - 40:                 # the print went back (a new layer view or a restart): start again
             self.clear_print()
         self.want = index
+        if self.coarse:
+            start = self.drawn + 1
+            if index < start:
+                return
+            share = max(300, min(3000, int(COARSE_PIECES * 0.05 / max(self.cost, 0.01))))
+            stride = max(1, -(-(index - start + 1) // share))
+            i = start
+            while i <= index:
+                j = min(i + stride - 1, index)
+                self._chord(i, j) if j > i else self._piece(i)
+                i = j + 1
+            self.drawn = index
+            return
         stop = min(self.want, self.drawn + limit)
         for i in range(self.drawn + 1, stop + 1):
             self._piece(i)
@@ -258,6 +478,7 @@ class Live:
         if active != self.active:
             self.active, self.base_key = active, None
         self.track = track
+        self.layer = (state.get("layer"), state.get("layers"))
         pos = state.get("pos")
         if pos:
             self.goal = (float(pos[0]), float(pos[1]), float(pos[2]))
@@ -268,20 +489,33 @@ class Live:
                 if idx is not None:
                     self.grow(idx)
 
+    @property
+    def background(self):
+        return PAPER if self.style == "drawing" else (14, 15, 17)
+
     def render(self, now):
         """The picture for this moment (a Canvas the size of the view)."""
+        started = time.perf_counter()
         if self.goal is not None:
             dt = 0.0 if self.at is None else max(0.0, min(now - self.at, 0.5))
             k = 1.0 - math.exp(-SPEED * dt)
             self.pos = tuple(p + (g - p) * k for p, g in zip(self.pos or self.goal, self.goal))
         self.at = now
+        if self.coarse:
+            if self.moved_at is None:
+                self.moved_at = now
+            elif now - self.moved_at > SETTLE_S:
+                self.coarse = False
+                self.clear_print()
         hx, hy, hz = self.pos if self.pos else (twin.PLATE["x"], twin.PLATE["y"], 0.0)
         plate_z = round((NOZZLE_Z - hz) * 2) / 2.0
-        key = (plate_z, self.active, tuple(self.colours), self.w, self.h, self.view, self.order)
+        key = (plate_z, self.active, tuple(self.colours), self.w, self.h, self.cam_key, self.order, self.style)
         if self.base is None or key != self.base_key:
             self.base = Canvas(self.w, self.h, self.order)
             self.base.fill(0, 0, self.w, self.h, self.background)
             self._draw(self.base, self._static(plate_z))
+            if self.style == "drawing":
+                self._sheet_static(self.base, plate_z)
             self.base_key = key
         if self.want > self.drawn:
             self.grow(self.want)
@@ -290,9 +524,10 @@ class Live:
         if self.box:
             self._lay_print(cv, hz)
         self._draw(cv, self._moving(hx, hy))
+        if self.style == "drawing":
+            self._sheet(cv, hx, hy, hz, plate_z)
+        self.cost = 0.8 * self.cost + 0.2 * (time.perf_counter() - started)
         return cv
-
-    background = (14, 15, 17)
 
     def _lay_print(self, cv, z):
         """Copy the print over the picture, moved down by how far the bed has come down. A pixel is taken from the print

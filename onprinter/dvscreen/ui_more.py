@@ -14,7 +14,7 @@ import os
 import shutil
 import time
 
-from . import clip, colourcheck, dotfield, errors, filemeta, firmware, looks, sound, startup, twin, twin_pic, walls
+from . import clip, colourcheck, dotfield, errors, filemeta, firmware, live, looks, sound, startup, twin, twin_pic, walls
 from .canvas import Canvas, font, luminance, mix, rgb
 from .ui_plus import Plus
 from .ui_live_choices import CHOICES
@@ -69,6 +69,12 @@ class More(Plus):
         self.anim_clock = time.time
         self.touched_at = self.anim_clock()     # the last touch: the live twin comes up after a quiet spell in a print
         self.lives = {}                         # live twin renderers (live.py), one per window size
+        self.turn = [0.0, 0.0]                  # how far a finger has turned the live twin from its preset angle (radians)
+        self.spin_from = None
+        self._spin_at = None
+        self.look_seen = None                   # the looks folder as last seen; a new file in it is offered (ui_inbox.py)
+        self.look_inbox = []
+        self.look_poll = 0.0
         self.track = None                       # the toolpath of the file printing (gtrack.py)
         self.track_file = None
         self.field = None           # the dot field (dotfield.py), made when a look with a dot wall is shown
@@ -538,7 +544,37 @@ class More(Plus):
         ih = ph - 10
         r = 3 if lk.get("radius", 12) < 10 else 5
         layout = lk.get("layout")
-        if layout == "gauges":
+        if lk.get("wall") == "dots":                         # the wall's own dots, so the tile shows what the wall is
+            dot = mix(top, text, 0.22)
+            for gy in range(int(ty + 8), int(ty + ph), 9):
+                for gx in range(int(tx + 8), int(tx + tw - 4), 9):
+                    cv.disc(gx, gy, 1.1, dot)
+        if layout == "timer":
+            hero = ih * 0.58
+            cv.rrect(x0, y0, iw, hero, r, card, rim=rim, border=rgb(lk["border"]) if lk.get("border") else None)
+            win, ww_ = mix(card, top, 0.55), (iw - 12 - 9) / 4.0
+            for k in range(4):
+                wx = x0 + 6 + k * (ww_ + 3)
+                cv.rrect(wx, y0 + 5, ww_, hero - 10, 2, win)
+                cv.fill(int(wx), int(y0 + hero / 2), int(ww_), 1, card)
+            cv.rrect(x0, y0 + hero + 4, iw, ih - hero - 4, r, card)
+            cv.fill(int(x0 + 5), int(y0 + hero + 4 + (ih - hero - 4) / 2 - 1), int((iw - 10) * 0.42), 3, accent)
+        elif layout == "twin":
+            vw = iw * 0.56
+            cv.fill(int(x0), int(y0), int(vw), int(ih), mix(top, (0, 0, 0), 0.55))
+            cx, cy, s = x0 + vw / 2.0, y0 + ih / 2.0 + 2, min(vw, ih) / 3.0
+            live.fill_poly_aa(cv, [(cx - s, cy - s * 0.1), (cx, cy - s * 0.65), (cx + s, cy - s * 0.1), (cx, cy + s * 0.45)],
+                              mix(top, text, 0.55))
+            live.fill_poly_aa(cv, [(cx - s, cy - s * 0.1), (cx, cy + s * 0.45), (cx, cy + s * 1.0), (cx - s, cy + s * 0.45)],
+                              mix(top, text, 0.3))
+            live.fill_poly_aa(cv, [(cx + s, cy - s * 0.1), (cx, cy + s * 0.45), (cx, cy + s * 1.0), (cx + s, cy + s * 0.45)],
+                              mix(top, text, 0.18))
+            cv.fill(int(cx - 2), int(cy - s * 0.2), 5, 3, accent)
+            side = iw - vw - 4
+            cv.rrect(x0 + vw + 4, y0, side, ih * 0.58, r, card, rim=rim)
+            cv.fill(int(x0 + vw + 8), int(y0 + ih * 0.58 - 8), int((side - 8) * 0.42), 3, accent)
+            cv.rrect(x0 + vw + 4, y0 + ih * 0.58 + 4, side, ih * 0.42 - 4, r, card)
+        elif layout == "gauges":
             rr = int(min(15, ih / 1.8))
             mid = int(tx + tw / 2)
             walls.arc(cv, mid, int(y0 + rr + 1), rr, 4, 0.42, track, accent)
