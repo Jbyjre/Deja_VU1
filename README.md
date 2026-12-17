@@ -114,6 +114,11 @@ own page for the rest.
   moved with it.
 - **Files from any slicer.** Snapmaker Orca, OrcaSlicer, Bambu Studio, PrusaSlicer and Cura files show their time,
   grams and colours, with the slicer's picture when it saved one. A plate project prints the plate you pick.
+- **A live twin, three new looks and looks from your own AI.** After two minutes without a touch during a print, the
+  screen switches to a drawing of the printer: the head sits where the printer says it is and the print grows layer by
+  layer from the G-code file. It draws in three styles (the case, cut away, or an ink drawing with figures) from four
+  angles, and you can drag it round. Dots, Timer and Twin are new looks. Your own AI can write a look: copy the
+  instructions in the app, paste its answer back, and the printer's screen asks whether to use it.
 - **The colour checker on its own.** When the [colour checker](#coming-next-deja-vu1-sense) is built, the screen reads it
   straight from the printer and says when a head holds a different colour than the printer reports.
 

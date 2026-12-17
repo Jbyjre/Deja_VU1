@@ -1,13 +1,20 @@
 # Make a Deja Vu1 printer screen look with your own AI
 
 Give this whole file to your AI (ChatGPT, Claude, Gemini or any other), then tell it what you want.
-It answers with one JSON file. Open that file in Deja Vu1 (Printer screen, Open a file) to see it on a drawn
-screen, then keep it and send it to the printer.
+It answers with one JSON look. In Deja Vu1, open Settings, Look, press Paste what your AI wrote, paste the answer
+and press Show it. You see the printer's screen drawn with it. Keep it, then send it to the printer: the printer's
+screen asks "A new look has arrived" and one press on Use it switches to it.
+
+If the AI's answer has a slip in it (a made-up setting, a colour that isn't a colour), Deja Vu1 still shows the look
+with the slip fixed and lists what it changed in plain words. Press Copy a message back to my AI and paste that
+into your AI, and it fixes the file.
 
 ## Copy this to your AI
 
 > You are designing a look for a 3D printer's touchscreen. Read the rules below and answer with one JSON
-> object only, no other text. My idea: **[describe your look: a mood, colours you like, a theme, a room]**.
+> object only: start with `{` and end with `}`, no other words, no explanation. Use only the keys and values in
+> the tables below. Write every colour as `#RRGGBB`. My idea: **[describe your look: a mood, colours you like,
+> a theme, a room]**.
 
 ## The screen
 
