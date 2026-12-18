@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.97",
+      "date": "2026-12-18",
+      "name": "Printer screen: a flat stock-style layout, a live 3D twin of your print...",
+      "published": true,
+      "summary": "Printer screen: a flat stock-style layout, a live 3D twin of your print, three new looks and looks from your own AI (#185).",
+      "changes": [
+        "Printer screen: a flat stock-style layout, a live 3D twin of your print, three new looks and looks from your own AI (#185)"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.96",
       "date": "2026-12-18",
       "name": "Printer readings stay current when Deja Vu1 asks the printer directly (#189)",
