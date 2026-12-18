@@ -500,8 +500,9 @@ def supervise(ensure=False):
             return
         if result is True:
             now = app_updates.version()
-            say(f"Updated from {before} to {now}.")
-            readiness.record_update(DATA_DIR, True, now, before)
+            note = getattr(app_updates, "last_note", "")
+            say(f"Updated from {before} to {now}." + (f" {note}." if note else ""))
+            readiness.record_update(DATA_DIR, True, now, before, note)
         elif result is False:
             reason = getattr(app_updates, "last_error", "") or "it did not start"
             if health["why"]:
