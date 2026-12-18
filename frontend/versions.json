@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.100",
+      "date": "2026-12-18",
+      "name": "Watch the printer's screen and pick its look from your computer (#192)",
+      "published": true,
+      "summary": "Watch the printer's screen and pick its look from your computer (#192).",
+      "changes": [
+        "Watch the printer's screen and pick its look from your computer (#192)"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.99",
       "date": "2026-12-18",
       "name": "The printer's screen runs one copy at a time, and Back to Snapmaker's screen...",
