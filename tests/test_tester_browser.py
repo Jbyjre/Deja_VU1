@@ -2,14 +2,13 @@
 Tester mode in a real browser (tools/tester-walk.js): the walk, then the saved zip.
 
 The walk starts the servers and a stand-in printer (tests/fake_moonraker.py). It checks that a run kept off with DEJAVU_TESTER=0
-records nothing, then uses the tester build as shipped (always on): the first-run setup, no tester pop-up with it, every place,
+records nothing, then switches Tester mode on as a tester does in Settings: the first-run setup, no tester pop-up or button, every place,
 presses of every kind, a file checked and printed on the stand-in printer, and three things made to go wrong on purpose (a request
-held for 2.6 s, a button that freezes the page for 1.4 s, an error with a failed promise and an error toast). It writes a note right
-after the error, opens the 22 questions from Settings, Tester mode (no round to run out), answers some and saves the zip from the
+held for 2.6 s, a button that freezes the page for 1.4 s, an error with a failed promise and an error toast). It opens the 22 questions from Settings, Tester mode (no round to run out), answers some and saves the zip from the
 last step.
 
 This module reads that zip and checks that every section is there, with what the walk did on purpose, and that nothing private
-(an IP address typed into the deliberate error, the note and an answer) reached any file.
+(an IP address typed into the deliberate error and an answer) reached any file.
 
 It needs Node, Playwright for Node and a Chromium, so it is skipped where they are missing (GitHub's Python jobs).
 """
@@ -118,15 +117,6 @@ class TestTesterWalk(unittest.TestCase):
         self.assertTrue(js["controls"], "the control pressed just before the error")
         self.assertIn(js["area"], ("The 3D twin", "Printer page", "Printer page controls"))
 
-    def test_the_notes_carry_their_tag_and_the_error_that_came_just_before(self):
-        notes = self.report["notes"]
-        slow = next(n for n in notes if n["tag"] == "slow")
-        self.assertEqual(slow["text"].split(" (")[0], "Pause felt slow")
-        self.assertTrue(slow["after_error"])
-        self.assertIn("deliberate", slow["error"])
-        self.assertTrue(slow["last_actions"])
-        self.assertTrue(any(n["tag"] == "good" and n["text"] == "" for n in notes), "a note that is only a tag")
-
     def test_it_knows_how_the_first_run_went(self):
         ob = self.report["onboarding"]
         self.assertTrue(ob["first_run"])
@@ -137,7 +127,7 @@ class TestTesterWalk(unittest.TestCase):
         self.assertEqual(ob["tour"]["ended_early"], 1)
         self.assertGreaterEqual(ob["tour"]["steps_seen"], 2)
         ids = {m["id"] for m in self.report["milestones"]}
-        for needed in ("setup_opened", "setup_closed", "added_a_printer", "printer_connected", "first_print_started", "first_error", "first_note", "questions_opened"):
+        for needed in ("setup_opened", "setup_closed", "added_a_printer", "printer_connected", "first_print_started", "first_error", "questions_opened"):
             self.assertIn(needed, ids)
 
     def test_it_knows_how_the_controls_were_pressed(self):

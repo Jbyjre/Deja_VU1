@@ -342,68 +342,9 @@ const ScreenLooks = (() => {
     seen.observe(host);
   }
 
-  /* ---- putting the screen on a printer (backend/on_printer.py, open_installer) -----------------------------------
-   * One press opens a window on this computer; ssh asks for the printer's root password in that window, so the
-   * password never passes through this page. The command stays on screen as the way to do it by hand. */
-  async function drawInstall() {
-    const box = $('slk-install');
-    const got = await getJSON('/api/on-printer/install').catch(() => null);
-    if (!box || !got || got.on_printer || got.connected === false) return;
-    box.hidden = false;
-    const here = got.here !== false;
-    box.innerHTML = `
-      <details class="slk-install-box">
-        <summary>Put Deja Vu1's screen on a U1</summary>
-        <ol class="slk-steps">
-          <li>On the printer, turn on Root Access (Settings, Maintenance, Root Access) and accept Snapmaker's terms there yourself. The screen shows the root password.</li>
-          <li>Type the printer's address and press Put it on my printer. A window opens on this computer and asks for that password.</li>
-          <li>Deja Vu1 checks the printer first, and if the new screen doesn't start it puts Snapmaker's screen back by itself. Snapmaker's screen stays on the printer in every case.</li>
-          <li>Like it? Press Keep it after restarts. To go back, hold any corner of the printer's screen for 8 seconds or restart the printer.</li>
-        </ol>
-        <label class="slk-field">Printer address <input type="text" id="slk-addr" inputmode="url" autocomplete="off" spellcheck="false" placeholder="192.168.1.60" value="${esc(got.address || '')}"></label>
-        <label class="slk-check"><input type="checkbox" id="slk-phone" checked> Also put the phone page on the printer, so a phone works with no computer</label>
-        <div class="slk-actions">
-          <button class="btn primary" type="button" data-slk-install="try"${here ? '' : ' disabled'}>Put it on my printer</button>
-          <button class="btn" type="button" data-slk-install="keep"${here ? '' : ' disabled'}>Keep it after restarts</button>
-        </div>
-        <details class="slk-more">
-          <summary>More choices</summary>
-          <div class="slk-actions">
-            <button class="btn" type="button" data-slk-install="check"${here ? '' : ' disabled'}>Check the printer first, change nothing</button>
-            <button class="btn" type="button" data-slk-install="off"${here ? '' : ' disabled'}>Snapmaker's screen for good</button>
-            <button class="btn" type="button" data-slk-install="remove"${here ? '' : ' disabled'}>Take Deja Vu1's files off the printer</button>
-          </div>
-        </details>
-        <p class="card-sub" id="slk-install-note">${here ? (got.ssh ? '' : esc(I18n.t('This computer has no ssh command, so copy the command below into a terminal on a computer that has it.'))) : esc(I18n.t('Use these buttons on the computer Deja Vu1 runs on.'))}</p>
-        <p class="card-sub">Or type this in a terminal in the Deja Vu1 folder:</p>
-        <pre class="slk-cmd" id="slk-cmd"></pre>
-      </details>`;
-    const cmd = () => {
-      const addr = ($('slk-addr').value || '').trim() || '192.168.1.60';
-      return 'python3 onprinter/install-from-computer.py ' + addr + ' try' + ($('slk-phone').checked ? '' : ' nophone');
-    };
-    const showCmd = () => { $('slk-cmd').textContent = cmd(); };
-    showCmd();
-    box.addEventListener('input', showCmd);
-    box.addEventListener('click', async e => {
-      const b = e.target.closest('button[data-slk-install]');
-      if (!b) return;
-      const note = $('slk-install-note');
-      const address = ($('slk-addr').value || '').trim();
-      b.disabled = true;
-      const res = await postJSON('/api/on-printer/install', { address, mode: b.dataset.slkInstall, phone: $('slk-phone').checked });
-      b.disabled = false;
-      const r = res.body || {};
-      if (!res.ok) note.textContent = r.error || I18n.t('That didn\u2019t work. Check the address and try again.');
-      else if (r.opened) note.textContent = I18n.t('A window opened on this computer. Type the root password from the printer\u2019s Root Access screen there, then follow what it says.');
-      else {
-        note.textContent = I18n.t('No window could be opened here. Copy this command into a terminal in the Deja Vu1 folder:');
-        $('slk-cmd').textContent = r.command || cmd();
-      }
-    });
-  }
+  // Putting the screen on a printer has its own place now (screen-setup.js, #/screen); this card links to it.
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { wire(); drawInstall(); });
-  else { wire(); drawInstall(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
+  else wire();
   return { load };
 })();

@@ -709,10 +709,21 @@ class TestTheGuide(unittest.TestCase):
 
     def test_every_name_it_tells_the_tester_to_press_is_on_the_screen(self):
         for name in ("Answer the questions", "View report", "Save tester report", "Save my tester report", "Delete tester data",
-                     "Something felt off", "Something went wrong? Tell us", "Broken", "Slow", "Confusing", "Looks wrong", "Idea", "Works well",
                      "Didn't try it", "Use this", "Tester mode", "Watch-only mode"):
             self.assertIn(name, self.guide, name)
             self.assertIn(name, self.page if name != "Watch-only mode" else self.page + "Watch-only mode", name)
+
+    def test_no_tester_button_sits_on_the_other_screens(self):
+        # Tester mode is one switch in Settings: no note button on every screen, no tick in the setup steps.
+        page = self.page + self.read_more("frontend", "launchpad.js") + self.read_more("frontend", "finder.js")
+        for gone in ("Something felt off", "tester-felt", "tester-dock", "Alt + Shift + N", "setup-tester"):
+            self.assertNotIn(gone, page, gone)
+
+    @staticmethod
+    def read_more(*parts):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, *parts), encoding="utf-8") as f:
+            return f.read()
 
     def test_the_screen_names_are_the_sidebars(self):
         import re

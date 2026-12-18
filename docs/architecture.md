@@ -374,9 +374,13 @@ look to PNG, for the tests and docs). `onprinter/scripts/` swaps it in with bind
 stands in for `/usr/bin/gui` (`gui-launcher.sh`: Snapmaker's screen on exit code 3, after three crashes in ten
 minutes, or when `/tmp/dejavu1-use-stock` exists) and installs (`install.sh try|keep|remove`).
 `onprinter/install-from-computer.py` copies the files over `ssh`. With `DEJAVU_ON_PRINTER=1` the server adds the
-printer itself once and answers `GET /api/on-printer` and `POST /api/on-printer/screen`. On a computer,
-`on_printer.open_installer()` (`POST /api/on-printer/install`, this computer only) opens a terminal window that runs
-the installer with the address checked first; ssh asks for the password there. `backend/screen_looks.py` is the look
+printer itself once and answers `GET /api/on-printer` and `POST /api/on-printer/screen`. On a computer, the
+Printer screen place (`frontend/screen-setup.js`, `#/screen`) asks `backend/screen_setup.py`: `GET /api/printer-screen`
+for the four live checks (port 7125, port 22, the screen files, ssh), `POST /api/printer-screen/run` to start one step
+(check, try, keep, off, remove) in the background with the password handed to ssh through an askpass helper and never
+stored, `GET /api/printer-screen/job` for its stage and a percentage from real figures, and
+`POST /api/printer-screen/forget-key` after a firmware update. `on_printer.open_installer()` (`POST
+/api/on-printer/install`, this computer only) is the fallback: a terminal window where ssh asks for the password. `backend/screen_looks.py` is the look
 maker: it imports `dvscreen` from `onprinter/`, checks a look with `looks.clean()`, draws previews with
 `sim.preview_png()`, keeps up to 12 looks in `screen-looks/` in the data folder (on the printer, straight in the
 screen's looks folder) and sends one with `moonraker_files.put_screen_look()` into `config/dejavu1/looks`.

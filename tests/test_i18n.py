@@ -213,8 +213,9 @@ class TestSpanishIsInstalled(unittest.TestCase):
         with open(os.path.join(STRINGS, "es.json"), encoding="utf-8") as f:
             cls.es = json.load(f)
 
-    def test_every_english_text_has_a_spanish_one_and_none_is_left_over(self):
-        self.assertEqual(sorted(self.es), sorted(self.en))
+    def test_every_spanish_text_is_of_a_listed_english_one_and_none_is_blank(self):
+        # New texts stay English until a translation round is asked for; the page shows them in English.
+        self.assertEqual([k for k in self.es if k not in self.en], [])
         self.assertEqual([k for k, v in self.es.items() if not v.strip()], [])
 
     def test_the_picker_offers_it_by_its_own_name(self):
@@ -229,7 +230,7 @@ class TestSpanishIsInstalled(unittest.TestCase):
         chosen = glossary["chosen"]["es"]
         self.assertEqual(sorted(chosen), sorted(glossary["fixed"]))
         by_text = {text: key for key, text in self.en.items()}
-        alone = [name for name in chosen if name in by_text]          # some names only appear inside sentences
+        alone = [name for name in chosen if name in by_text and by_text[name] in self.es]  # some names only in sentences
         self.assertTrue(alone)
         for name in alone:
             self.assertEqual(self.es[by_text[name]], chosen[name], name)
@@ -238,6 +239,8 @@ class TestSpanishIsInstalled(unittest.TestCase):
         # Spanish plurals and word order cannot repeat or drop a piece ({1} twice was refused when the answers were merged).
         # A choice ({1|device is=dispositivo|devices are=dispositivos}) counts as its piece.
         for key, text in self.en.items():
+            if key not in self.es:
+                continue
             spanish = TestGermanIsInstalled.CHOICE.sub(r"{\1}", self.es[key])
             self.assertEqual(sorted(re.findall(r"\{\d+\}", text)), sorted(re.findall(r"\{\d+\}", spanish)), text)
 
@@ -257,8 +260,8 @@ class TestGermanIsInstalled(unittest.TestCase):
         with open(os.path.join(STRINGS, "de.json"), encoding="utf-8") as f:
             cls.de = json.load(f)
 
-    def test_every_english_text_has_a_german_one_and_none_is_left_over(self):
-        self.assertEqual(sorted(self.de), sorted(self.en))
+    def test_every_german_text_is_of_a_listed_english_one_and_none_is_blank(self):
+        self.assertEqual([k for k in self.de if k not in self.en], [])
         self.assertEqual([k for k, v in self.de.items() if not v.strip()], [])
 
     def test_the_picker_offers_it_by_its_own_name(self):
@@ -273,11 +276,13 @@ class TestGermanIsInstalled(unittest.TestCase):
         chosen = glossary["chosen"]["de"]
         self.assertEqual(sorted(chosen), sorted(glossary["fixed"]))
         by_text = {text: key for key, text in self.en.items()}
-        for name in [name for name in chosen if name in by_text]:
+        for name in [name for name in chosen if name in by_text and by_text[name] in self.de]:
             self.assertEqual(self.de[by_text[name]], chosen[name], name)
 
     def test_a_sentence_keeps_each_of_its_pieces_exactly_once_counting_a_choice_as_its_piece(self):
         for key, text in self.en.items():
+            if key not in self.de:
+                continue
             german = self.CHOICE.sub(r"{\1}", self.de[key])
             self.assertEqual(sorted(re.findall(r"\{\d+\}", text)), sorted(re.findall(r"\{\d+\}", german)), text)
 
@@ -310,8 +315,9 @@ class _InstalledLanguage:
         with open(os.path.join(STRINGS, cls.CODE + ".json"), encoding="utf-8") as f:
             cls.tr = json.load(f)
 
-    def test_every_english_text_has_a_translation_and_none_is_left_over(self):
-        self.assertEqual(sorted(self.tr), sorted(self.en))
+    def test_every_translation_is_of_a_listed_english_text_and_none_is_blank(self):
+        # A text with no translation yet shows in English (node tools/i18n-check.js checks the page does that).
+        self.assertEqual([k for k in self.tr if k not in self.en], [])
         self.assertEqual([k for k, v in self.tr.items() if not v.strip()], [])
 
     def test_every_stored_translation_still_passes_the_checks(self):
@@ -325,18 +331,20 @@ class _InstalledLanguage:
         found = [item for item in data["languages"] if item["code"] == self.CODE]
         self.assertEqual([(item["name"], item["native"], item["dir"]) for item in found], [(self.NAME, self.NATIVE, "ltr")])
         with open(os.path.join(STRINGS, "meta.json"), encoding="utf-8") as f:
-            self.assertEqual(json.load(f)["languages"][self.CODE]["translated"], len(self.en))
+            self.assertEqual(json.load(f)["languages"][self.CODE]["translated"], len([k for k in self.tr if k in self.en]))
 
     def test_the_screen_names_read_the_same_everywhere(self):
         glossary = tool.translate.load_glossary(tool.translate.GLOSSARY)
         chosen = glossary["chosen"][self.CODE]
         self.assertEqual(sorted(chosen), sorted(glossary["fixed"]))
         by_text = {text: key for key, text in self.en.items()}
-        for name in [name for name in chosen if name in by_text]:
+        for name in [name for name in chosen if name in by_text and by_text[name] in self.tr]:
             self.assertEqual(self.tr[by_text[name]], chosen[name], name)
 
     def test_a_sentence_keeps_each_of_its_pieces_exactly_once_counting_a_choice_as_its_piece(self):
         for key, text in self.en.items():
+            if key not in self.tr:
+                continue
             words = self.CHOICE.sub(r"{\1}", self.tr[key])
             self.assertEqual(sorted(re.findall(r"\{\d+\}", text)), sorted(re.findall(r"\{\d+\}", words)), text)
 

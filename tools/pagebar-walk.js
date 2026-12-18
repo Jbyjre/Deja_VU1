@@ -145,7 +145,7 @@ async function walk(browser, server, shots) {
 
   /* Every place opens and names itself in the toolbar edge. */
   for (const [dest, title] of [['overview', 'Overview'], ['printer', 'Printer'], ['slice', 'Slicer'], ['files', 'Files'], ['models', 'Models'], ['ai', 'AI'],
-    ['maintenance', 'Maintenance'], ['settings', 'Settings'], ['automations', 'Automations'], ['studio', 'Photo studio'], ['games', 'Games']]) {
+    ['maintenance', 'Maintenance'], ['screen', 'Printer screen'], ['settings', 'Settings'], ['automations', 'Automations'], ['studio', 'Photo studio'], ['games', 'Games']]) {
     await go(page, dest);
     const got = await page.evaluate(() => ({ t: document.getElementById('pb-title').textContent.trim(), cur: (document.querySelector('#rail [aria-current="page"] .rail-label') || {}).textContent }));
     check(got.t === title && got.cur === title, `#/${dest} opens ${title} and the sidebar marks it: ${JSON.stringify(got)}`);
