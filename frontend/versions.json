@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.94",
+      "date": "2026-12-18",
+      "name": "Update from a copy older than 0.20.89, and see why an update didn't start (#187)",
+      "published": true,
+      "summary": "Update from a copy older than 0.20.89, and see why an update didn't start (#187).",
+      "changes": [
+        "Update from a copy older than 0.20.89, and see why an update didn't start (#187)"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.93",
       "date": "2026-12-18",
       "name": "See what colour the colour checker reads, by name, everywhere it shows (#186)",
