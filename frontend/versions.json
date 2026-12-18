@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.98",
+      "date": "2026-12-18",
+      "name": "Put Deja Vu1 on the printer's own screen from its own sidebar place, in four...",
+      "published": true,
+      "summary": "Put Deja Vu1 on the printer's own screen from its own sidebar place, in four steps that check themselves; Tester mode stays off until you switch it on (#190).",
+      "changes": [
+        "Put Deja Vu1 on the printer's own screen from its own sidebar place, in four steps that check themselves; Tester mode stays off until you switch it on (#190)"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.97",
       "date": "2026-12-18",
       "name": "Printer screen: a flat stock-style layout, a live 3D twin of your print...",
