@@ -108,6 +108,7 @@ case "$mode" in
         exit 1
         ;;
     try|keep)
+        echo "  step  checks"
         checks >/tmp/dejavu1-check.txt 2>&1
         if [ "$problems" -ne 0 ]; then
             grep "^  NO" /tmp/dejavu1-check.txt
@@ -128,15 +129,19 @@ EOS
             chmod 755 "$BOOT"
         fi
         rm -f "$HEART"
+        echo "  step  starting"
         sh "$DIR/onprinter/scripts/start.sh" || exit 1
+        echo "  step  waiting"
         verify || exit 1
         echo "Checked: Deja Vu1's screen is drawing. Hold any corner of it for 8 seconds to get Snapmaker's screen back."
+        where_now
         ;;
     off)
         sh "$DIR/onprinter/scripts/phone-page.sh" stop 2>/dev/null
         sh "$DIR/onprinter/scripts/stop.sh"
         rm -f "$BOOT"
         echo "Snapmaker's screen stays on after restarts too. Deja Vu1's files are kept: 'install.sh try' brings it back."
+        where_now
         ;;
     remove)
         sh "$DIR/onprinter/scripts/phone-page.sh" stop 2>/dev/null
