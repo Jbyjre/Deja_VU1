@@ -10,6 +10,13 @@ the app's version history (Settings → Version & updates, from
 From 0.9.0 on, every merge to `main` publishes a release: a merge that does not
 raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`).
 
+**18 December 2026: a printer reading can no longer go stale after Deja Vu1 asks the printer directly**
+
+- **Fresher readings.** When Deja Vu1 asked a real printer for its status while the printer was sending an update, the older answer could land after the newer update and replace it. The printer sends only what changes, so that older value stayed: a bed that had reached its temperature could keep reading cold, and a guided bed measure would wait for it. A value the printer sent after the question now always stays.
+- **Steadier tests.** Two new tests hold the order of answers and updates, and the bed measure test that sometimes failed on a busy computer now passes every time.
+
+Checked against the Moonraker stand-in, 48 times in a row on a fully loaded computer. Not run on a real U1.
+
 **18 December 2026: the colour checker says what colour it sees, in words and pictures**
 
 - **The answer first.** Everywhere the colour checker shows, it now draws a strand of filament in the colour the sensor sees and says it in words, such as "Sees orange", with the hex code and how old the reading is.
