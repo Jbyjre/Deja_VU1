@@ -13,7 +13,7 @@ raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`)
 **18 December 2026: a printer reading can no longer go stale after Deja Vu1 asks the printer directly**
 
 - **Fresher readings.** When Deja Vu1 asked a real printer for its status while the printer was sending an update, the older answer could land after the newer update and replace it. The printer sends only what changes, so that older value stayed: a bed that had reached its temperature could keep reading cold, and a guided bed measure would wait for it. A value the printer sent after the question now always stays.
-- **Steadier tests.** Two new tests hold the order of answers and updates, and the bed measure test that sometimes failed on a busy computer now passes every time.
+- **Steadier tests.** Two new tests hold the order of answers and updates, and the bed measure test that sometimes failed on a busy computer now passes every time. The automatic checks on Python 3.8 now show their closing summary, so a failure there can be read.
 
 Checked against the Moonraker stand-in, 48 times in a row on a fully loaded computer. Not run on a real U1.
 
