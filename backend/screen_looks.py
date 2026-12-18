@@ -145,10 +145,12 @@ def advice(look):
 
 MAX_PASTE = 60000
 _SMART = {"\u201c": '"', "\u201d": '"', "\u201e": '"', "\u2018": "'", "\u2019": "'", "\u00a0": " "}
+# Read with getattr: a copy that an old updater left without onprinter/ must still start (it says MISSING instead).
 _KNOWN = set(("base", "label", "about", "layout", "panel_alpha", "radius", "material", "sounds")
-             + tuple(screen_looks.COLOUR_KEYS) + EXTRA_KEYS)
-_CHOICES = {"layout": screen_looks.LAYOUTS, "wall": screen_looks.WALLS, "text_size": screen_looks.TEXT_SIZES,
-            "icons": screen_looks.ICONS, "motion": screen_looks.MOTION, "sound_style": screen_looks.SOUND_STYLES}
+             + tuple(getattr(screen_looks, "COLOUR_KEYS", ())) + EXTRA_KEYS)
+_CHOICES = {key: getattr(screen_looks, name, ()) for key, name in (
+    ("layout", "LAYOUTS"), ("wall", "WALLS"), ("text_size", "TEXT_SIZES"), ("icons", "ICONS"), ("motion", "MOTION"),
+    ("sound_style", "SOUND_STYLES"))}
 
 
 def _first_object(text):
@@ -212,6 +214,7 @@ def read_pasted(text, source="paste"):
     value is checked the way the screen checks it, and each change is told in plain words. Nothing here is saved.
     A pasted look is marked as made with the person's AI; a file keeps the mark it carries.
     Returns {look, notes, advice, reply}; reply is a message to send back to the AI when something needed changing."""
+    _need()
     if not isinstance(text, str) or not text.strip():
         raise ValueError("Paste what your AI wrote first")
     if len(text) > MAX_PASTE:
