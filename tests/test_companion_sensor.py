@@ -54,6 +54,18 @@ class CompanionContract(unittest.TestCase):
     def current(self):
         return sensor.read("T0")
 
+    def test_a_reading_carries_the_colour_by_name_and_the_advice_says_it(self):
+        self.assertIsNone(self.current()["detected_name"])                 # no reading: no name invented
+        sensor.ingest(message(1000))
+        got = self.current()
+        self.assertEqual(got["detected_name"], color_check.colour_map.colour_name("#F26A1B"))
+        self.assertEqual(color_check.compare("#1F6FEB", "#F26A1B")["detected_name"], got["detected_name"])
+        seen = {"simulated": False, "status": "reading", "hex": "#F26A1B", "versus_file": "mismatch"}
+        tone, text = color_check.advice("T0", "#1F6FEB", None, seen)
+        self.assertEqual(tone, "warn")
+        self.assertIn("sees %s (#F26A1B)" % got["detected_name"], text)    # the name first, the code after it
+        self.assertIn("You can still print", text)                         # a warning, never a block
+
     def test_no_sample_is_not_a_measurement(self):
         self.assertEqual(self.current()["status"], "no_reading")
         self.assertIsNone(self.current()["detected_hex"])
