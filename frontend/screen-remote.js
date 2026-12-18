@@ -86,6 +86,10 @@ window.ScreenRemote = (() => {
   function paintState(s) {
     lastState = s;
     paintLooks(s);
+    if (s.error) {
+      say('off', s.error);
+      return;
+    }
     if (s.connected === false) {
       say('off', t('Connect your printer first. Its screen answers through Moonraker, the same way the rest of Deja Vu1 does.'));
       return;

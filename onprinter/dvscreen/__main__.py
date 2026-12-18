@@ -285,7 +285,8 @@ def run(config_dir):
         elif asks.live(now) and (not asks.frames or now - asks.last_frame > 10.0) and asks.wants_frame(now):
             asks.write_frame(cv, now)       # an idle screen: copy what it shows, so a new watcher sees it at once
             asks.write_note(now, remote.info(app, asleep), force=True)
-        asks.write_note(now, remote.info(app, asleep))
+        if asks.live(now) and now - asks.last_note >= remote.BEAT_S:
+            asks.write_note(now, remote.info(app, asleep))
     poller.stop_flag.set()
     fb.close()
     lock.close()
