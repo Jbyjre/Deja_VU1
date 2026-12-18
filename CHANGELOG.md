@@ -20,6 +20,7 @@ raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`)
 - **Clear answers when something is off.** A printer that doesn't answer, Root Access switched off, a wrong password, a changed printer key after a firmware update, a missing ssh on Windows or an old copy without the screen files each get a sentence and the button that fixes it.
 - **The way back on the same page.** Hold any corner of Deja Vu1's screen for 8 seconds, restart the printer, or press Snapmaker's screen for good or Take Deja Vu1 off the printer here.
 - **Settings › Look** keeps the look maker and now links to the new place.
+- **In English for now.** The new place's words show in English whichever language you picked; the rest of the app stays in your language.
 
 **18 December 2026: Tester mode is off until you switch it on**
 
