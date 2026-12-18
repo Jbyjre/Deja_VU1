@@ -374,25 +374,48 @@ def job_running():
         return _job.get('state') in ('working', 'restarting')
 
 
+# The release's packages. FULL_ASSET holds every app file. LEGACY_ASSET leaves out the folders that updaters from
+# before 0.20.89 refuse (they reject the whole package for one file outside the folders they know), so a copy that
+# old can still update; the version it installs then offers the missing folders as an Install of its own.
+FULL_ASSET = 'Deja_VU1.zip'
+LEGACY_ASSET = 'deja-vu1-update.zip'
+LEGACY_LEAVES_OUT = ('onprinter',)
+# A file that shows each folder is present, and its name in words.
+PARTS = {'onprinter/dvscreen/looks.py': 'the printer-screen files'}
+
+
+def missing_parts(root=ROOT):
+    """Words for the folders this copy lacks (an update from an older version skipped them)."""
+    return [words for path, words in PARTS.items() if not (Path(root) / path).is_file()]
+
+
 def release_info(data, repair=False):
     tag = data.get('tag_name', '')
     if data.get('draft') or data.get('prerelease') or '-' in tag:
         raise ValueError('Only stable published releases can be installed')
     newer = version_key(tag) > version_key(version())
-    if repair:
-        # Repair puts the published files back over this copy, so the same version counts.
-        newer = version_key(tag) >= version_key(version())
-    asset = next((a for a in data.get('assets', []) if a.get('name') == 'deja-vu1-update.zip'), None)
+    missing = missing_parts()
+    # Repair, or a copy missing a folder, puts the published files back over it, so the same version counts.
+    complete = (repair or bool(missing)) and version_key(tag) >= version_key(version())
+    assets = {a.get('name'): a for a in data.get('assets', []) if isinstance(a, dict)}
+    asset = assets.get(FULL_ASSET) or assets.get(LEGACY_ASSET)
     digest = (asset or {}).get('digest', '') or ''
     verified = bool(re.fullmatch(r'sha256:[0-9a-fA-F]{64}', digest))
-    return {'version': tag.lstrip('v'), 'available': newer, 'installable': newer and verified,
+    ready = newer or complete
+    if newer and not repair:
+        message = 'A newer version is ready.'
+    elif missing and complete and not repair:
+        message = f"This copy is missing {' and '.join(missing)}. Install puts them in place."
+    elif complete:
+        message = 'The published files are ready to go back over this copy.'
+    elif repair:
+        message = 'This copy is newer than the newest release, so there is nothing to repair it from.'
+    else:
+        message = 'You have the latest stable version.'
+    return {'version': tag.lstrip('v'), 'available': ready, 'installable': ready and verified,
             'url': (asset or {}).get('browser_download_url'), 'digest': digest,
-            'checked_at': int(time.time()),
-            'message': ('A newer version is ready.' if newer and not repair else
-                        'The published files are ready to go back over this copy.' if newer else
-                        'This copy is newer than the newest release, so there is nothing to repair it from.'
-                        if repair else 'You have the latest stable version.')
-                       + (' This release has no verified update package yet.' if newer and not verified else '')}
+            'asset': (asset or {}).get('name') or '', 'checked_at': int(time.time()),
+            'message': message + (' This release has no verified update package yet.' if ready and not verified else '')}
 
 
 def check():
@@ -659,7 +682,7 @@ def prepare(root=ROOT, before_commit=None, channel=None, repair=False, step=None
         step('verify', version=info['version'])
         if hashlib.sha256(data).hexdigest() != info['digest'][7:].lower():
             raise ValueError('The download checksum did not match. Nothing was installed')
-        _remember_origin({'channel': 'stable', 'version': info['version'], 'asset': 'deja-vu1-update.zip',
+        _remember_origin({'channel': 'stable', 'version': info['version'], 'asset': info['asset'] or LEGACY_ASSET,
                           'sha256': info['digest'][7:].lower()})
         base = root / '.dejavu-update'
         _clear_stale_stage(base)
