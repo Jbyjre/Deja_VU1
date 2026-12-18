@@ -171,7 +171,8 @@ const ScreenLooks = (() => {
     const host = $('slk-lists');
     if (!host || !cat) return;
     const swatch = lk => `<span class="slk-swatch" style="background:linear-gradient(${esc(lk.wall_top)},${esc(lk.wall_bottom)})"><i style="background:${esc(lk.accent)}"></i></span>`;
-    const send = cat.where === 'printer' ? '' : '<button type="button" class="btn" data-slk-do="send">Send to the printer</button>';
+    const send = cat.where === 'printer' ? '' : '<button type="button" class="btn" data-slk-do="send">Send to the printer</button>'
+      + (window.ScreenRemote ? '<button type="button" class="btn" data-slk-do="send-use">Send and use it now</button>' : '');
     const mine = cat.mine.length ? cat.mine.map(m => `<li data-slk-id="${esc(m.id)}">${swatch(m.look)}<b>${esc(m.look.label)}</b>
         <button type="button" class="btn" data-slk-do="edit">Change</button>${send}<button type="button" class="btn" data-slk-do="delete">Delete</button></li>`).join('')
       : '<li class="log-empty">No looks of your own yet. Change any colour above and keep it.</li>';
@@ -267,15 +268,24 @@ const ScreenLooks = (() => {
     toast(ok ? 'Copied. Paste it into your AI so it can fix the file.' : 'This page couldn’t copy', ok ? 'ok' : 'bad');
   }
 
-  async function sendOrRemove(kind, row) {
+  async function sendOrRemove(kind, row, quiet) {
     const r = kind === 'send'
       ? await postJSON(api('/api/screen-looks/send'), { id: row.dataset.slkId })
       : await postJSON(api('/api/screen-looks/printer-delete'), { name: row.dataset.slkFile });
-    if (r.ok && r.body.connected === false) { toast('Connect your printer first', 'bad'); return; }
-    if (!r.ok) { toast((r.body && r.body.error) || 'The printer didn’t take it', 'bad'); return; }
+    if (r.ok && r.body.connected === false) { toast('Connect your printer first', 'bad'); return false; }
+    if (!r.ok) { toast((r.body && r.body.error) || 'The printer didn’t take it', 'bad'); return false; }
     if (r.body.demo) toast('A demo printer keeps no looks; a real U1 would ask to use it');
-    else toast(kind === 'send' ? 'Sent. The printer’s screen asks to use it' : 'Removed from the printer');
+    else if (!quiet) toast(kind === 'send' ? 'Sent. The printer’s screen asks to use it' : 'Removed from the printer');
     readPrinter();
+    return true;
+  }
+
+  /* Send a look, then ask the printer's screen to switch to it straight away (screen-remote.js), and open the Printer
+   * screen place, where the live picture shows the change. */
+  async function sendAndUse(row) {
+    if (!row || !(await sendOrRemove('send', row, true))) return;
+    location.hash = '#/screen';
+    setTimeout(() => window.ScreenRemote && ScreenRemote.pick('custom-' + row.dataset.slkId), 300);
   }
 
   async function remove(id) {
@@ -333,6 +343,7 @@ const ScreenLooks = (() => {
         const found = cat.mine.find(m => m.id === row.dataset.slkId);
         if (found) { start(found.look, found.id); draw(); host.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
       } else if (what === 'send' || what === 'unsend') sendOrRemove(what, row);
+      else if (what === 'send-use') sendAndUse(row);
       else if (what === 'delete' && row) remove(row.dataset.slkId);
     });
     // Built the first time the card is on screen: Settings is not where most visits go.

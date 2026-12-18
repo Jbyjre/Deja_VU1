@@ -982,6 +982,38 @@ def delete_printer_files(paths):
     return {"deleted": deleted, "refused": refused}
 
 
+def screen_remote_state():
+    """What Deja Vu1's screen on the selected printer shows now (screen_remote.py); a simulated printer's is drawn here."""
+    import screen_remote
+    printer = _current()
+    if not printer.real:
+        return screen_remote.demo_state()
+    raw = printer.screen_live_file("dejavu1-screen.json", 64 * 1024)
+    return screen_remote.read_note(selected_printer_id(), raw)
+
+
+def screen_remote_picture():
+    """The PNG the screen last copied while watched, or None; a simulated printer's is drawn by the screen's own code."""
+    import screen_remote
+    printer = _current()
+    if not printer.real:
+        return screen_remote.demo_picture()
+    return printer.screen_live_file("dejavu1-screen.png", 2 * 1024 * 1024)
+
+
+def screen_remote_ask(look=None, seconds=None):
+    """Ask the selected printer's screen to switch look and/or to send its picture for a while."""
+    import screen_remote
+    seconds = screen_remote.WATCH_S if seconds is None else seconds
+    printer = _current()
+    if not printer.real:
+        return screen_remote.demo_ask(look, seconds)
+    if look:
+        screen_remote.check_look(look)
+    printer.put_screen_ask(screen_remote.ask_body(look, seconds))
+    return {"asked": True, "look": look, "watch_s": screen_remote._seconds(seconds)}
+
+
 def screen_looks_on_printer():
     """The look files the selected real printer holds for Deja Vu1's screen; a simulated printer holds none."""
     printer = _current()

@@ -78,6 +78,9 @@ API endpoints
   POST /api/screen-looks/delete       {"id"} delete a kept look
   POST /api/screen-looks/send         {"id"} put a kept look in the selected printer's looks folder (Moonraker upload)
   POST /api/screen-looks/printer-delete {"name"} delete a look file from the printer
+  GET  /api/screen-remote             what Deja Vu1's screen on the printer shows now: look, page, its looks, live or not
+  GET  /api/screen-remote/picture     the picture that screen last copied while watched (PNG)
+  POST /api/screen-remote/ask         {"look"?, "seconds"?} switch the screen's look and/or have it send its picture
   GET  /api/app/watch-only            is watch-only mode on (no command reaches a real printer)?
   POST /api/app/watch-only            {"on": true|false}
   GET  /api/remote                    Tailscale on this computer: connected? shared address?

@@ -10,6 +10,14 @@ the app's version history (Settings → Version & updates, from
 From 0.9.0 on, every merge to `main` publishes a release: a merge that does not
 raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`).
 
+**18 December 2026, later: watch the printer's screen and pick its look from your computer**
+
+- **Watch the screen.** The Printer screen place has a new card, Your printer's screen, from here. Press Watch the screen and it shows what the U1's touch screen shows right now. The picture comes from the printer's own screen, copied at most every 1.5 seconds for three minutes at a time while the card is open. When the screen stops answering, the card says so and greys the last picture instead of calling it live.
+- **Pick the screen's look from here.** The card lists every look the printer's screen has, its own and yours. Press one and the screen switches within a few seconds and says on the printer that Deja Vu1 switched it. In Settings, Look, Send and use it now sends a look you made and switches the printer to it in one go.
+- **How it reaches the printer.** Deja Vu1 writes one small file through Moonraker, the same way it sends a look, and the screen writes its picture to Moonraker's read-only logs folder. Nothing is copied unless someone asked in the last few minutes. Watch-only mode sends nothing; with demo data on, the picture is the screen's own drawing of a demo printer.
+- **Copying the screen's picture is about nine times faster**, for this and for the screen's own pictures.
+- **Checked:** 18 new tests, among them the screen's real main loop with a stand-in display and printer, the routes against a stand-in Moonraker and the card in Node. Not yet run on a real U1: a U1's own screen needs the screen from this version, put on the printer again from the Printer screen place.
+
 **18 December 2026: the printer's screen no longer flicks between pages, and the way back to Snapmaker's screen works**
 
 - **One copy of Deja Vu1's screen, always.** When the printer's supervisor stopped its screen program hard, version 0.20.98 and older could leave a copy of Deja Vu1's screen running, and each stop added one more. Several copies drawing at once take turns frame by frame: the screen flicks between pages and looks, the clock jumps back and forth, and the start-up plays again and again. Now Deja Vu1's screen runs under its own keeper, apart from the supervisor, one copy at a time, and a new copy stops any older one before it draws. A copy whose keeper is gone stops by itself.
