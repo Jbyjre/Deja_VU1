@@ -102,6 +102,34 @@ class PrinterFiles:
             raise self._refusal(exc, "deleted") from None
         return filename
 
+    # -- the screen from the computer (onprinter/dvscreen/remote.py): an ask in config/dejavu1, answers in logs ----------
+
+    def put_screen_ask(self, data):
+        """Write dejavu1/remote.json, the ask the printer's screen reads every two seconds."""
+        data = bytes(data)
+        body, ctype = multipart({"root": "config", "path": "dejavu1", "checksum": hashlib.sha256(data).hexdigest()},
+                                "file", "remote.json", data)
+        self._log_command("upload", "screen ask remote.json")
+        try:
+            reply = self.http.request("POST", "/server/files/upload", raw_body=body, content_type=ctype, wrapped=False)
+        except PrinterRefused as exc:
+            if getattr(exc, "status", None) == 403:
+                raise PrinterRefused(f"{self.name} didn't take the ask: its settings folder is read-only to Moonraker "
+                                     "(file update not permitted)") from None
+            raise
+        if not isinstance(reply, dict) or not isinstance(reply.get("item"), dict):
+            raise PrinterRefused(f"{self.name} didn't confirm it stored the ask")
+        return True
+
+    def screen_live_file(self, name, max_bytes):
+        """One of the two files the screen writes while watched (logs root), as bytes, or None when it isn't there."""
+        if name not in ("dejavu1-screen.png", "dejavu1-screen.json"):
+            raise ValueError("Not one of the screen's files")
+        try:
+            return self.http.request("GET", "/server/files/logs/" + name, raw=True, timeout=8.0, max_bytes=max_bytes)
+        except PrinterRefused:
+            return None
+
     def delete_file(self, path):
         """Delete one G-code file from the printer."""
         path = printer_extras.clean_path(path)

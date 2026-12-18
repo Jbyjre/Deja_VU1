@@ -20,7 +20,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, os.path.dirname(HERE))
     __package__ = "dvscreen"
 
-from dvscreen import canvas, device, moon, settings as settings_mod, ui, watch  # noqa: E402
+from dvscreen import canvas, device, moon, remote, settings as settings_mod, ui, watch  # noqa: E402
 
 VERSION_FILE = os.path.join(HERE, "VERSION")
 
@@ -168,6 +168,7 @@ def run(config_dir):
     app = ui.App(client, st, fb.w, fb.h, phone_url(st.get("phone_port")), os.path.join(config_dir, "looks"),
                  gcode_dir=st.get("gcode_dir"), backlight=light, version=version())
     app.start_boot(time.time())
+    asks = remote.Remote(config_dir, remote.logs_folder(config_dir, client.roots()))
     wake = {"now": False}
 
     def changed(new):
@@ -246,6 +247,9 @@ def run(config_dir):
             light.level(st.get("brightness"))
             app.dirty = True
         app.tick(now)
+        wanted = asks.poll(now)
+        if wanted:
+            remote.use_look(app, wanted)
         fast = app.wants_fast()
         if fast != poller.fast:
             poller.fast = fast
@@ -275,6 +279,13 @@ def run(config_dir):
             app.render(cv)
             fb.show(cv)
             last_frame = now
+            if asks.wants_frame(now):
+                asks.write_frame(cv, now)
+                asks.write_note(now, remote.info(app, asleep), force=True)
+        elif asks.live(now) and (not asks.frames or now - asks.last_frame > 10.0) and asks.wants_frame(now):
+            asks.write_frame(cv, now)       # an idle screen: copy what it shows, so a new watcher sees it at once
+            asks.write_note(now, remote.info(app, asleep), force=True)
+        asks.write_note(now, remote.info(app, asleep))
     poller.stop_flag.set()
     fb.close()
     lock.close()
