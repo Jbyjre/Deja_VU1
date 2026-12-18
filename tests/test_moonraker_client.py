@@ -392,6 +392,34 @@ class TestConnecting(WireTest):
         self.assertTrue(wait_for(self.printer.is_connected, 10))
 
 
+class TestNewerPushesWin(WireTest):
+    """A query's answer can be read before a push that arrives ahead of it. The pushed value is the newer one and stays:
+    Moonraker sends only changes, so an older value laid over it would stick until the field changed again."""
+
+    def test_an_answer_read_before_a_push_does_not_undo_it(self):
+        self.wait_connected()
+        asked = self.printer.http.request
+
+        def stale_answer(*args, **kwargs):
+            answer = asked(*args, **kwargs)                    # read while the bed is still cold
+            self.fake.set("heater_bed", temperature=60.0)      # then the push arrives first
+            self.assertTrue(wait_for(lambda: self.printer.snapshot()["bed_temperature"] == 60.0))
+            return answer
+        self.printer.http.request = stale_answer
+        self.addCleanup(setattr, self.printer.http, "request", asked)
+        self.assertEqual(self.printer._fresh_state()["bed_temperature"], 60.0)
+        self.assertEqual(self.printer.snapshot()["bed_temperature"], 60.0)
+
+    def test_fields_no_push_touched_still_come_from_the_answer(self):
+        self.wait_connected()
+        with self.printer.lock:
+            since = self.printer._push_seq
+            self.printer._merge_push({"heater_bed": {"temperature": 61.0}})
+            self.printer._merge_answer({"heater_bed": {"temperature": 24.0, "target": 61.0}}, since)
+        state = self.printer.snapshot()
+        self.assertEqual((state["bed_temperature"], state["bed_target"]), (61.0, 61.0))
+
+
 class TestCommands(WireTest):
     def setUp(self):
         super().setUp()
