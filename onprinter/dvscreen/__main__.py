@@ -4,7 +4,8 @@ Deja Vu1 Screen: run it on the printer, or draw it into pictures anywhere.
     python3 -m dvscreen --config /home/lava/printer_data/config/dejavu1      # on the printer (the launcher does this)
     python3 -m dvscreen --sim OUT_FOLDER                                      # pictures of every page and look
 
-Exit codes the launcher reads: 0 stopped, 3 switch to Snapmaker's screen until the printer restarts.
+Exit codes the keeper reads (scripts/screen-keeper.sh): 0 stopped, 3 switch to Snapmaker's screen until the printer
+restarts, 4 the screen couldn't be made the only copy.
 """
 
 import argparse
@@ -59,6 +60,77 @@ def phone_url(port):
 
 STOCK_FLAG = os.environ.get("DEJAVU_FLAG", "/tmp/dejavu1-use-stock")
 HEARTBEAT = os.environ.get("DEJAVU_HEARTBEAT", "/tmp/dejavu1-heartbeat")
+LOCK = os.environ.get("DEJAVU_SCREEN_LOCK", "/tmp/dejavu1-screen.lock")
+ONLY_COPY_FAILED = 4
+
+
+def _holder(fh):
+    fh.seek(0)
+    text = fh.read().strip()
+    return int(text) if text.isdigit() else 0
+
+
+def claim_screen(path=LOCK, wait=4.0, kill=os.kill, clock=time.monotonic, nap=time.sleep):
+    """Make this the only copy of the screen on the printer. Two copies drawing into the same screen take turns
+    frame by frame, so any earlier copy is asked to stop, then made to stop. Returns the open lock file, which
+    must stay open for as long as this copy runs, or None when the screen couldn't be claimed."""
+    try:
+        import fcntl
+    except ImportError:          # not on the printer (Windows): there is only ever one copy there
+        return open(os.devnull)
+    try:
+        fh = open(path, "a+")
+    except OSError:
+        return None
+
+    def take():
+        try:
+            fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return True
+        except OSError:
+            return False
+    if not take():
+        other = _holder(fh)
+        for sig in (signal.SIGTERM, signal.SIGKILL):
+            if other and other != os.getpid():
+                try:
+                    kill(other, sig)
+                except OSError:
+                    pass
+            end = clock() + wait
+            while clock() < end:
+                if take():
+                    break
+                nap(0.1)
+            else:
+                continue
+            break
+        else:
+            fh.close()
+            return None
+    fh.seek(0)
+    fh.truncate()
+    fh.write("%d\n" % os.getpid())
+    fh.flush()
+    return fh
+
+
+def stop_with_parent():
+    """Ask the kernel to stop this copy when the program that started it ends, so a copy can never be left drawing on
+    its own after its keeper is gone. Linux only; elsewhere the parent check in the main loop does the same."""
+    if not sys.platform.startswith("linux"):
+        return False
+    try:
+        import ctypes
+        libc = ctypes.CDLL(None, use_errno=True)
+        return libc.prctl(1, int(signal.SIGTERM), 0, 0, 0) == 0     # 1 is PR_SET_PDEATHSIG
+    except (OSError, AttributeError, ValueError):
+        return False
+
+
+def parent_gone(expected, getppid=os.getppid):
+    """True when the keeper that started this copy has ended (the copy now belongs to the system)."""
+    return bool(expected) and getppid() != expected
 
 
 def ask_for_stock(reason):
@@ -71,6 +143,15 @@ def ask_for_stock(reason):
 
 
 def run(config_dir):
+    parent = os.environ.get("DEJAVU_PARENT", "")
+    parent = int(parent) if parent.isdigit() else 0
+    stop_with_parent()
+    if parent_gone(parent):
+        return 0
+    lock = claim_screen()
+    if lock is None:
+        print("Another copy of Deja Vu1's screen wouldn't stop, so this one didn't start.", file=sys.stderr)
+        return ONLY_COPY_FAILED
     os.makedirs(config_dir, exist_ok=True)
     st = settings_mod.Settings(os.path.join(config_dir, "screen.json"))
     fb = device.Framebuffer(st.get("fb"))
@@ -110,6 +191,9 @@ def run(config_dir):
     corner = watch.CornerHold(fb.w, fb.h)
     hinted = False
     while stop["code"] is None and app.exit_code is None:
+        if parent_gone(parent):
+            stop["code"] = 0         # the keeper is gone: a copy on its own would fight the next one for the screen
+            break
         events = []
         if touch and touch.wait(app.wait_time()):
             events = touch.events()
@@ -193,6 +277,7 @@ def run(config_dir):
             last_frame = now
     poller.stop_flag.set()
     fb.close()
+    lock.close()
     return app.exit_code if app.exit_code is not None else (stop["code"] or 0)
 
 

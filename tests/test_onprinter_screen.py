@@ -215,73 +215,427 @@ class ScreenCase(unittest.TestCase):
         self.assertEqual((app.overlay, app.overlay_arg), ("error", "0002-0523-0000-0026"))
 
 
-@unittest.skipIf(os.name == "nt" or not shutil.which("sh"), "the launcher is a printer shell script")
-class LauncherCase(unittest.TestCase):
+KEEPER = os.path.join(ROOT, "onprinter", "scripts", "screen-keeper.sh")
+SCRIPTS = os.path.join(ROOT, "onprinter", "scripts")
+
+# A stand-in for Deja Vu1's screen program. Each run takes the next line of its plan: "hang N", "beat N" (answers
+# for N seconds, then stops cleanly) or "exit N". It notes who started it.
+FAKE_SCREEN = """import os, sys, time
+plan = os.environ['FAKE_PLAN']
+with open(plan) as fh:
+    lines = fh.read().split('\\n')
+step, rest = (lines[0] or 'exit 0').split(), lines[1:]
+with open(plan, 'w') as fh:
+    fh.write('\\n'.join(rest))
+with open(os.environ['FAKE_RUNS'], 'a') as fh:
+    fh.write('%s %s\\n' % (os.getpid(), os.environ.get('DEJAVU_PARENT', '')))
+if step[0] in ('hang', 'beat'):
+    end = time.time() + float(step[1])
+    while time.time() < end:
+        if step[0] == 'beat':
+            with open(os.environ['DEJAVU_HEARTBEAT'], 'w') as fh:
+                fh.write('%d' % time.time())
+        time.sleep(0.2)
+    sys.exit(0)
+sys.exit(int(step[1]))
+"""
+
+
+def _stop(proc):
+    if proc.poll() is None:
+        proc.kill()
+    proc.wait(timeout=10)
+    for pipe in (proc.stdout, proc.stderr):
+        if pipe:
+            pipe.close()
+
+
+def _fake_screen_package(base):
+    pkg = os.path.join(base, "onprinter", "dvscreen")
+    os.makedirs(pkg)
+    open(os.path.join(pkg, "__init__.py"), "w").close()
+    with open(os.path.join(pkg, "__main__.py"), "w") as fh:
+        fh.write(FAKE_SCREEN)
+
+
+@unittest.skipIf(os.name == "nt" or not shutil.which("sh"), "the keeper is a printer shell script")
+class KeeperCase(unittest.TestCase):
+    """screen-keeper.sh: runs one copy of Deja Vu1's screen at a time and gives the screen back when it should."""
+
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp)
-        pkg = os.path.join(self.tmp, "dir", "onprinter", "dvscreen")
-        os.makedirs(pkg)
-        open(os.path.join(pkg, "__init__.py"), "w").close()
-        with open(os.path.join(pkg, "__main__.py"), "w") as fh:
-            fh.write("import os, sys, time\n"
-                     "end = time.time() + float(os.environ.get('FAKE_HANG', '0'))\n"
-                     "while time.time() < end:\n"
-                     "    if os.environ.get('FAKE_BEAT'):\n"
-                     "        open(os.environ['DEJAVU_HEARTBEAT'], 'w').write('%d' % time.time())\n"
-                     "    time.sleep(0.3)\n"
-                     "sys.exit(int(os.environ.get('FAKE_CODE', '0')))\n")
-        self.ran = os.path.join(self.tmp, "stock-ran")
-        self.stock = os.path.join(self.tmp, "stock")
+        _fake_screen_package(os.path.join(self.tmp, "dir"))
+        p = lambda name: os.path.join(self.tmp, name)   # noqa: E731
+        self.flag, self.crashes, self.runs, self.plan, self.pid = p("flag"), p("crashes"), p("runs"), p("plan"), p("pid")
+        self.env = dict(os.environ, DEJAVU_DIR=p("dir"), DEJAVU_FLAG=self.flag, DEJAVU_CRASHES=self.crashes,
+                        DEJAVU_SCREEN_LOG=p("log"), DEJAVU_SCREEN_CONFIG=p("cfg"), DEJAVU_HEARTBEAT=p("heart"),
+                        DEJAVU_KEEPER_PID=self.pid, DEJAVU_FIRST_WAIT_S="0", FAKE_PLAN=self.plan, FAKE_RUNS=self.runs)
+
+    def keep(self, *plan, **extra):
+        with open(self.plan, "w") as fh:
+            fh.write("\n".join(plan))
+        started = time.time()
+        done = subprocess.run(["sh", KEEPER], env=dict(self.env, **extra), timeout=60, stdout=subprocess.PIPE,
+                              universal_newlines=True)
+        return done.returncode, time.time() - started, done.stdout
+
+    def read(self, path):
+        if not os.path.exists(path):
+            return ""
+        with open(path) as fh:
+            return fh.read()
+
+    def test_a_screen_that_stops_answering_is_stopped_counted_and_started_again(self):
+        code, took, _ = self.keep("hang 30", "exit 3", DEJAVU_STALL_S="2", DEJAVU_CHECK_S="1")
+        self.assertEqual(code, 0)
+        self.assertLess(took, 20)
+        self.assertEqual(len(self.read(self.crashes).split()), 1)
+        self.assertIn("stopped answering", self.read(os.path.join(self.tmp, "log")))
+        self.assertEqual(len(self.read(self.runs).splitlines()), 2)
+
+    def test_a_screen_with_a_heartbeat_is_left_alone(self):
+        code, _, _ = self.keep("beat 4", DEJAVU_STALL_S="2", DEJAVU_CHECK_S="1")
+        self.assertEqual(code, 0)
+        self.assertEqual(self.read(self.crashes), "")
+        self.assertEqual(len(self.read(self.runs).splitlines()), 1)
+
+    def test_asking_for_snapmakers_screen_writes_the_flag(self):
+        self.keep("exit 3")
+        self.assertIn("asked for", self.read(self.flag))
+        self.assertFalse(os.path.exists(self.pid))
+        self.keep("exit 0")                                # the flag holds: no new copy starts
+        self.assertEqual(len(self.read(self.runs).splitlines()), 1)
+
+    def test_a_screen_that_stops_by_itself_gives_the_screen_back(self):
+        self.keep("exit 0")
+        self.assertIn("was stopped", self.read(self.flag))
+
+    def test_three_crashes_give_the_printer_its_own_screen_back(self):
+        code, _, _ = self.keep("exit 1", "exit 4", "exit 1", "exit 0")
+        self.assertEqual(code, 0)
+        self.assertEqual(len(self.read(self.crashes).split()), 3)
+        self.assertEqual(len(self.read(self.runs).splitlines()), 3)
+        self.assertIn("3 times", self.read(self.flag))
+
+    def test_the_screen_knows_its_keeper(self):
+        with open(self.plan, "w") as fh:
+            fh.write("exit 3")
+        keeper = subprocess.Popen(["sh", KEEPER], env=self.env)
+        keeper.wait(timeout=30)
+        self.assertEqual(self.read(self.runs).split()[1], str(keeper.pid))
+
+    def test_only_one_keeper_runs(self):
+        with open(self.plan, "w") as fh:
+            fh.write("beat 30")
+        first = subprocess.Popen(["sh", KEEPER], env=self.env)
+        self.addCleanup(_stop, first)
+        end = time.time() + 10
+        while not self.read(self.runs) and time.time() < end:
+            time.sleep(0.1)
+        self.assertEqual(self.read(self.pid).strip(), str(first.pid))
+        code, took, out = self.keep("exit 0")
+        self.assertEqual(code, 0)
+        self.assertIn("already running", out)
+        self.assertEqual(len(self.read(self.runs).splitlines()), 1)
+        # Stopping the keeper stops its screen and leaves the flag alone: whoever stopped it decides what comes next.
+        first.terminate()
+        first.wait(timeout=10)
+        self.assertEqual(self.read(self.flag), "")
+        self.assertFalse(os.path.exists(self.pid))
+        screen = int(self.read(self.runs).split()[0])
+        end = time.time() + 5
+        while time.time() < end:
+            try:
+                os.kill(screen, 0)
+            except OSError:
+                break
+            time.sleep(0.1)
+        else:
+            self.fail("the screen kept running after its keeper stopped")
+
+    def test_a_flag_left_from_before_starts_nothing(self):
+        with open(self.flag, "w") as fh:
+            fh.write("asked for")
+        self.assertEqual(self.keep("beat 30")[0], 0)
+        self.assertEqual(self.read(self.runs), "")
+
+
+@unittest.skipIf(os.name == "nt" or not shutil.which("sh"), "the stand-in is a printer shell script")
+class StandInCase(unittest.TestCase):
+    """gui-launcher.sh: holds Snapmaker's screen's place, draws nothing, and starts Snapmaker's screen when it should."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp)
+        p = lambda name: os.path.join(self.tmp, name)   # noqa: E731
+        self.ran, self.flag, self.pid = p("stock-ran"), p("flag"), p("keeper.pid")
+        self.stock = p("stock")
         with open(self.stock, "w") as fh:
             fh.write("#!/bin/sh\necho stock > '%s'\n" % self.ran)
         os.chmod(self.stock, 0o755)
-        p = lambda name: os.path.join(self.tmp, name)   # noqa: E731
-        self.flag, self.crashes = p("flag"), p("crashes")
-        self.env = dict(os.environ, DEJAVU_DIR=p("dir"), DEJAVU_STOCK=self.stock, DEJAVU_FLAG=self.flag,
-                        DEJAVU_CRASHES=self.crashes, DEJAVU_SCREEN_LOG=p("log"), DEJAVU_SCREEN_CONFIG=p("cfg"),
-                        DEJAVU_HEARTBEAT=p("heart"))
+        self.env = dict(os.environ, DEJAVU_STOCK=self.stock, DEJAVU_FLAG=self.flag, DEJAVU_KEEPER_PID=self.pid,
+                        DEJAVU_GUI=p("gui"), DEJAVU_POLL_S="1", DEJAVU_KEEPER_GRACE_S="2")
 
-    def run_launcher(self, code, **extra):
-        env = dict(self.env, FAKE_CODE=str(code), **extra)
-        return subprocess.run(["sh", LAUNCHER], env=env, timeout=30).returncode
-
-    def test_a_screen_that_stops_answering_is_stopped_and_counted(self):
+    def stand_in(self, timeout=30):
         started = time.time()
-        code = self.run_launcher(0, FAKE_HANG="20", DEJAVU_STALL_S="2", DEJAVU_CHECK_S="1")
-        self.assertNotEqual(code, 0)
-        self.assertLess(time.time() - started, 12)
-        with open(self.crashes) as fh:
-            self.assertEqual(len(fh.read().split()), 1)
-        with open(os.path.join(self.tmp, "log")) as fh:
-            self.assertIn("stopped answering", fh.read())
+        code = subprocess.run(["sh", LAUNCHER], env=self.env, timeout=timeout).returncode
+        return code, time.time() - started
 
-    def test_a_screen_with_a_heartbeat_is_left_alone(self):
-        code = self.run_launcher(0, FAKE_HANG="4", FAKE_BEAT="1", DEJAVU_STALL_S="2", DEJAVU_CHECK_S="1")
+    def test_the_flag_starts_snapmakers_screen(self):
+        with open(self.flag, "w") as fh:
+            fh.write("asked for")
+        code, took = self.stand_in()
         self.assertEqual(code, 0)
-        self.assertFalse(os.path.exists(self.crashes))
+        self.assertTrue(os.path.exists(self.ran))
+        self.assertLess(took, 5)
 
-    def test_a_clean_exit_stays_deja_vu1(self):
-        self.assertEqual(self.run_launcher(0), 0)
+    def test_no_running_screen_brings_snapmakers_screen_back(self):
+        code, took = self.stand_in()
+        self.assertTrue(os.path.exists(self.ran))
+        with open(self.flag) as fh:
+            self.assertIn("wasn't running", fh.read())
+        self.assertLess(took, 10)
+
+    def test_it_waits_while_deja_vu1s_screen_runs(self):
+        # Something named like the keeper, sleeping: the stand-in only waits beside it.
+        fake_keeper = os.path.join(self.tmp, "screen-keeper.sh")
+        with open(fake_keeper, "w") as fh:
+            fh.write("sleep 30\n")
+        keeper = subprocess.Popen(["sh", fake_keeper])
+        self.addCleanup(_stop, keeper)
+        with open(self.pid, "w") as fh:
+            fh.write(str(keeper.pid))
+        stand_in = subprocess.Popen(["sh", LAUNCHER], env=self.env)
+        self.addCleanup(_stop, stand_in)
+        time.sleep(4)
+        self.assertIsNone(stand_in.poll())
         self.assertFalse(os.path.exists(self.ran))
-
-    def test_asking_for_snapmakers_screen_hands_over(self):
-        self.run_launcher(3)
-        self.assertTrue(os.path.exists(self.ran))
-        self.assertTrue(os.path.exists(self.flag))
-        os.remove(self.ran)
-        self.run_launcher(0)                              # the flag holds until the next restart
+        with open(self.flag, "w") as fh:                 # Snapmaker's screen asked for: the stand-in hands over
+            fh.write("asked for")
+        self.assertEqual(stand_in.wait(timeout=10), 0)
         self.assertTrue(os.path.exists(self.ran))
 
-    def test_three_crashes_give_the_printer_its_own_screen_back(self):
-        import time
-        with open(self.crashes, "w") as fh:
-            fh.write("%d\n%d\n" % (time.time(), time.time()))
-        self.assertEqual(self.run_launcher(1), 1)       # the third crash is counted
-        self.assertFalse(os.path.exists(self.ran))
-        self.run_launcher(0)
+    def test_a_number_reused_by_another_program_isnt_taken_for_the_keeper(self):
+        with open(self.pid, "w") as fh:
+            fh.write(str(os.getpid()))                   # this test runner, which isn't the keeper
+        self.stand_in()
         self.assertTrue(os.path.exists(self.ran))
-        self.assertTrue(os.path.exists(self.flag))
+
+    def test_a_missing_copy_of_snapmakers_program_is_said_plainly(self):
+        os.remove(self.stock)
+        with open(self.flag, "w") as fh:
+            fh.write("asked for")
+        done = subprocess.run(["sh", LAUNCHER], env=self.env, timeout=30, stderr=subprocess.PIPE,
+                              universal_newlines=True)
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("restart brings it back", done.stderr)
+
+
+def _can_fake_a_printer():
+    if os.name == "nt" or not hasattr(os, "geteuid") or os.geteuid() != 0 or not shutil.which("unshare") \
+            or not os.path.isdir("/mnt"):
+        return False
+    try:
+        return subprocess.run(["unshare", "-m", "-p", "-f", "--mount-proc", "true"], timeout=20).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+# The whole switch on a made-up printer: a private copy of the system where /usr/bin/gui is a stand-in for Snapmaker's
+# screen program and a loop plays the printer's supervisor, restarting it whenever it ends. Nothing outside changes.
+PRINTER = r"""
+set -u
+# The made-up printer's /tmp is its own, so the test's folder is reached through /mnt/w.
+mount -t tmpfs t /mnt
+mkdir /mnt/w
+mount --bind "$1" /mnt/w
+out=/mnt/w/out; src=/mnt/w/src
+say() { echo "$*" >> "$out"; }
+screens() { pgrep -f "python3 -m dvscreen" | wc -l | tr -d ' '; }
+mount -t tmpfs t /tmp
+mkdir -p /tmp/ov/u /tmp/ov/w /tmp/dir/onprinter
+mount -t overlay overlay -o lowerdir=/usr/bin,upperdir=/tmp/ov/u,workdir=/tmp/ov/w /usr/bin
+cat > /usr/bin/gui <<'EOF'
+#!/usr/bin/env python3
+import ctypes, time
+ctypes.CDLL(None).prctl(15, b'gui', 0, 0, 0)    # named gui, as Snapmaker's own program is (15 is PR_SET_NAME)
+open('/tmp/stock-starts', 'a').write('x\n')
+time.sleep(600)
+EOF
+chmod 755 /usr/bin/gui
+cp -r "$src/scripts" /tmp/dir/onprinter/
+cp -r "$src/fake/onprinter/dvscreen" /tmp/dir/onprinter/
+export DEJAVU_DIR=/tmp/dir DEJAVU_FIRST_WAIT_S=0 DEJAVU_POLL_S=1 DEJAVU_KEEPER_GRACE_S=4
+export FAKE_PLAN=/tmp/plan FAKE_RUNS=/tmp/runs DEJAVU_SCREEN_CONFIG=/tmp/cfg DEJAVU_HEARTBEAT=/tmp/heart
+for i in 1 2 3 4 5 6 7 8 9 10; do echo 'beat 600'; done > /tmp/plan
+( while :; do /usr/bin/gui; sleep 1; done ) &
+sleep 2
+"""
+
+SWITCH = r"""
+say "stock-before $(wc -l < /tmp/stock-starts | tr -d ' ')"
+say "start: $(sh /tmp/dir/onprinter/scripts/start.sh | tail -n 1)"
+sleep 5
+say "screens-after-start $(screens)"
+# The supervisor stops its screen program hard, again and again: never a second copy of Deja Vu1's screen.
+for i in 1 2 3 4; do pkill -9 -x gui; sleep 1.5; done
+sleep 2
+say "screens-after-kills $(screens)"
+say "again: $(sh /tmp/dir/onprinter/scripts/start.sh | tail -n 1)"
+sleep 4
+say "screens-after-second-start $(screens)"
+n=$(wc -l < /tmp/stock-starts | tr -d ' ')
+say "stop: $(sh /tmp/dir/onprinter/scripts/stop.sh | tail -n 1)"
+sleep 3
+say "screens-after-stop $(screens)"
+say "stock-started-again $(( $(wc -l < /tmp/stock-starts | tr -d ' ') > n ))"
+grep -q ' /usr/bin/gui ' /proc/mounts && say "gui-mounted yes" || say "gui-mounted no"
+pkill -9 -x gui; sleep 3
+say "screens-after-restart $(screens)"
+say "flag $(cat /tmp/dejavu1-use-stock 2>/dev/null)"
+"""
+
+# A copy switched on by an older version (up to 0.20.98): its stand-in ran the screen itself, so each hard restart
+# by the supervisor left one more copy drawing. Then the new files arrive and Back to Snapmaker's screen is pressed.
+OLDER = r"""
+printf '#!/bin/sh\n[ -f /tmp/dejavu1-use-stock ] && exec /tmp/dejavu1-stock/gui\n' > /tmp/old-launcher.sh
+printf 'cd "$DEJAVU_DIR/onprinter" && python3 -m dvscreen --config /tmp/cfg &\nwait\n' >> /tmp/old-launcher.sh
+chmod 755 /tmp/old-launcher.sh
+mkdir -p /tmp/dejavu1-stock && touch /tmp/dejavu1-stock/gui
+mount --bind /usr/bin/gui /tmp/dejavu1-stock/gui
+mount --bind /tmp/old-launcher.sh /usr/bin/gui
+pkill -x gui
+sleep 3
+for i in 1 2 3; do pkill -9 -x gui; sleep 2; done
+say "older-screens $(screens)"
+say "then: $(sh /tmp/dir/onprinter/scripts/$NEXT | tail -n 1)"
+sleep 4
+say "screens-after $(screens)"
+grep -q ' /usr/bin/gui ' /proc/mounts && say "gui-mounted yes" || say "gui-mounted no"
+pgrep -x gui >/dev/null && say "screen-program running" || say "screen-program none"
+"""
+
+
+def _fake_printer(case, phase, **env):
+    tmp = tempfile.mkdtemp()
+    case.addCleanup(shutil.rmtree, tmp)
+    src = os.path.join(tmp, "src")
+    shutil.copytree(SCRIPTS, os.path.join(src, "scripts"))
+    _fake_screen_package(os.path.join(src, "fake"))
+    script = os.path.join(tmp, "printer.sh")
+    with open(script, "w") as fh:
+        fh.write("".join("export %s='%s'\n" % kv for kv in env.items()) + PRINTER + phase)
+    done = subprocess.run(["unshare", "-m", "-p", "-f", "--mount-proc", "sh", script, tmp], timeout=180,
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+    path = os.path.join(tmp, "out")
+    text = ""
+    if os.path.exists(path):
+        with open(path) as fh:
+            text = fh.read()
+    got = dict(line.split(" ", 1) for line in text.splitlines() if " " in line)
+    return got, text + done.stdout
+
+
+@unittest.skipUnless(_can_fake_a_printer(), "needs root and a private copy of the system (unshare)")
+class WholeSwitchCase(unittest.TestCase):
+    def test_on_hard_restarts_and_back_to_snapmakers_screen(self):
+        got, log = _fake_printer(self, SWITCH)
+        want = {"stock-before": "1", "screens-after-start": "1", "screens-after-kills": "1",
+                "screens-after-second-start": "1", "stop:": "Snapmaker's screen is back.", "screens-after-stop": "0",
+                "stock-started-again": "1", "gui-mounted": "no", "screens-after-restart": "0"}
+        self.assertEqual({k: got.get(k) for k in want}, want, log)
+        self.assertIn("is on until the printer restarts", got["start:"], log)
+        self.assertIn("asked for", got["flag"], log)
+
+    def test_back_to_snapmakers_screen_from_an_older_versions_copies(self):
+        got, log = _fake_printer(self, OLDER, NEXT="stop.sh")
+        self.assertGreater(int(got["older-screens"]), 1, log)        # the fault from before, made again on purpose
+        want = {"then:": "Snapmaker's screen is back.", "screens-after": "0", "gui-mounted": "no",
+                "screen-program": "running"}
+        self.assertEqual({k: got.get(k) for k in want}, want, log)
+
+    def test_switching_on_again_over_an_older_versions_copies_leaves_one(self):
+        got, log = _fake_printer(self, OLDER, NEXT="start.sh")
+        self.assertGreater(int(got["older-screens"]), 1, log)
+        want = {"then:": "Deja Vu1's screen is on until the printer restarts.", "screens-after": "1",
+                "gui-mounted": "yes", "screen-program": "running"}
+        self.assertEqual({k: got.get(k) for k in want}, want, log)
+
+
+class OneCopyCase(unittest.TestCase):
+    """The screen program itself: only one copy draws, and a copy whose keeper is gone stops."""
+
+    def test_a_second_copy_takes_over_from_the_first(self):
+        try:
+            import fcntl   # noqa: F401
+        except ImportError:
+            self.skipTest("no file locks here")
+        from dvscreen import __main__ as main
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        lock = os.path.join(tmp, "lock")
+        holder = subprocess.Popen([sys.executable, "-c", (
+            "import fcntl, os, time\nfh = open(%r, 'a+')\nfcntl.flock(fh, fcntl.LOCK_EX)\n"
+            "fh.write('%%d\\n' %% os.getpid()); fh.flush()\nprint('ok', flush=True)\ntime.sleep(60)\n") % lock],
+            stdout=subprocess.PIPE, universal_newlines=True)
+        self.addCleanup(_stop, holder)
+        self.assertEqual(holder.stdout.readline().strip(), "ok")
+        got = main.claim_screen(lock, wait=4.0)
+        self.assertIsNotNone(got)
+        self.addCleanup(got.close)
+        self.assertEqual(holder.wait(timeout=10), -15)            # asked to stop first, not made to
+        with open(lock) as fh:
+            self.assertEqual(fh.read().strip(), str(os.getpid()))
+
+    def test_a_copy_that_wont_stop_is_made_to_and_one_that_cant_be_is_refused(self):
+        try:
+            import fcntl
+        except ImportError:
+            self.skipTest("no file locks here")
+        from dvscreen import __main__ as main
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        lock = os.path.join(tmp, "lock")
+        other = open(lock, "a+")
+        self.addCleanup(other.close)
+        fcntl.flock(other, fcntl.LOCK_EX)                          # another open file holds it in this process
+        other.write("424242\n")
+        other.flush()
+        sent, now = [], [0.0]
+
+        def kill(pid, sig):
+            sent.append((pid, sig))
+
+        def nap(s):
+            now[0] += s
+        got = main.claim_screen(lock, wait=1.0, kill=kill, clock=lambda: now[0], nap=nap)
+        self.assertIsNone(got)
+        import signal
+        self.assertEqual(sent, [(424242, signal.SIGTERM), (424242, signal.SIGKILL)])
+        fcntl.flock(other, fcntl.LOCK_UN)
+        got = main.claim_screen(lock, wait=1.0, kill=kill, clock=lambda: now[0], nap=nap)
+        self.assertIsNotNone(got)
+        got.close()
+
+    def test_a_copy_left_behind_by_its_keeper_stops(self):
+        from dvscreen import __main__ as main
+        self.assertFalse(main.parent_gone(0, getppid=lambda: 1))   # started by hand: no keeper to watch
+        self.assertFalse(main.parent_gone(500, getppid=lambda: 500))
+        self.assertTrue(main.parent_gone(500, getppid=lambda: 1))
+        if sys.platform.startswith("linux"):
+            self.assertIn(main.stop_with_parent(), (True, False))
+
+    def test_a_printer_that_doesnt_answer_is_asked_less_often(self):
+        poller = moon.Poller(object())
+        busy = poller.interval()
+        got = []
+        for misses in (1, 2, 3, 4, 9):
+            poller.misses = misses
+            got.append(poller.interval())
+        self.assertEqual(got, [2.5, 5.0, 10.0, 10.0, 10.0])
+        poller.misses = 0
+        self.assertEqual(poller.interval(), busy)
 
 
 class SixteenBitPanelCase(unittest.TestCase):
@@ -427,7 +781,8 @@ class PrinterModeCase(unittest.TestCase):
         self.assertEqual(on_printer.switch_screen("snapmaker", mounts_path=self.mounts)["screen"], "snapmaker")
         got = on_printer.switch_screen("deja_vu1", run=lambda *a, **k: calls.append(a[0]), mounts_path=self.mounts)
         self.assertEqual(got["screen"], "deja_vu1")
-        self.assertEqual(calls, [["killall", "gui"]])
+        self.assertEqual(calls, [["sh", on_printer.START_SCRIPT]])
+        self.assertTrue(os.path.isfile(on_printer.START_SCRIPT))
         with self.assertRaises(ValueError):
             on_printer.switch_screen("other", mounts_path=self.mounts)
 
@@ -539,13 +894,55 @@ class ComputerInstallerCase(unittest.TestCase):
         tar = tarfile.open(fileobj=io.BytesIO(data))
         names = tar.getnames()
         self.assertEqual(len(names), count)
-        for needed in ("onprinter/dvscreen/__main__.py", "onprinter/scripts/gui-launcher.sh", "backend/app.py",
-                       "frontend/index.html"):
+        for needed in ("onprinter/dvscreen/__main__.py", "onprinter/scripts/gui-launcher.sh",
+                       "onprinter/scripts/screen-keeper.sh", "backend/app.py", "frontend/index.html"):
             self.assertIn(needed, names)
         self.assertFalse([n for n in names if n.startswith(("frontend/demo/", "frontend/media/")) or "__pycache__" in n])
         if os.name != "nt":
             self.assertTrue(tar.getmember("onprinter/scripts/gui-launcher.sh").mode & 0o100)
+            self.assertTrue(tar.getmember("onprinter/scripts/screen-keeper.sh").mode & 0o100)
         self.assertLess(len(data), 40 * 1000 * 1000)
+
+    def test_files_are_swapped_whole_and_nothing_lands_outside_the_folder(self):
+        import io
+        import tarfile
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        root = os.path.join(tmp, "dejavu1")
+        os.makedirs(os.path.join(root, "onprinter", "scripts"))
+        old = os.path.join(root, "onprinter", "scripts", "gui-launcher.sh")
+        with open(old, "w") as fh:
+            fh.write("old\n")
+        running = open(old)                      # a script the printer is running right now keeps its own copy
+        self.addCleanup(running.close)
+        buf = io.BytesIO()
+        with tarfile.open(fileobj=buf, mode="w:gz") as tar:
+            def add(name, data, mode=0o644, kind=tarfile.REGTYPE):
+                info = tarfile.TarInfo(name)
+                info.size, info.mode, info.type = len(data), mode, kind
+                if kind == tarfile.SYMTYPE:
+                    info.size, info.linkname = 0, "/etc/passwd"
+                tar.addfile(info, io.BytesIO(data) if kind == tarfile.REGTYPE else None)
+            add("onprinter/scripts/gui-launcher.sh", b"new\n", 0o755)
+            add("onprinter/new/deep.txt", b"deep\n")
+            add("../evil.txt", b"evil\n")
+            add("/tmp/abs-evil-%d.txt" % os.getpid(), b"evil\n")
+            add("onprinter/link", b"", kind=tarfile.SYMTYPE)
+        done = subprocess.run([sys.executable, "-c", self.mod.UNPACK, root], input=buf.getvalue(), timeout=60)
+        self.assertEqual(done.returncode, 0)
+        with open(old) as fh:
+            self.assertEqual(fh.read(), "new\n")
+        self.assertEqual(running.read(), "old\n")
+        if os.name != "nt":
+            self.assertTrue(os.stat(old).st_mode & 0o100)
+        with open(os.path.join(root, "onprinter", "new", "deep.txt")) as fh:
+            self.assertEqual(fh.read(), "deep\n")
+        self.assertFalse(os.path.exists(os.path.join(tmp, "evil.txt")))
+        self.assertFalse(os.path.exists("/tmp/abs-evil-%d.txt" % os.getpid()))
+        self.assertFalse(os.path.lexists(os.path.join(root, "onprinter", "link")))
+        left = [n for _, _, files in os.walk(root) for n in files if n.endswith(".dvnew")]
+        self.assertEqual(left, [])
+        self.assertNotIn('"', self.mod.UNPACK)       # it travels inside double quotes on the printer's shell
 
     def test_what_runs_on_the_printer(self):
         self.assertEqual(self.mod.MODES, ("check", "try", "keep", "off", "remove"))
