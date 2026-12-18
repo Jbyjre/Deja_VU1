@@ -54,6 +54,9 @@ text that does not fit are found.
 A key is made from the words. The same words always give the same key, so a text that changed gets a
 new key and shows up as missing, and a text that is gone drops out of every language at the next merge.
 
+A text with no translation yet shows in English in every language, the rest of the page stays translated, and nothing breaks.
+New texts are written in English and stay English until a translation round is run on purpose.
+
 ### Sentences made of pieces
 
 A sentence the code builds from pieces (`Couldn't change ${name}: ${why}`) is listed as
