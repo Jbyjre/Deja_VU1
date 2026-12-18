@@ -19,7 +19,7 @@ UPDATE blocks (also the Repair blocks): stop the copy in Documents/Deja_VU1
 its server process and the launcher that would start it again), put the newest
 release over it and start it again. Saved data is never in the ZIP.
 """
-ASSET = 'https://github.com/Jbyjre/Deja_VU1/releases/latest/download/deja-vu1-update.zip'
+ASSET = 'https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip'
 
 UPDATE_POWERSHELL = '\n'.join([
     "$ProgressPreference = 'SilentlyContinue'",

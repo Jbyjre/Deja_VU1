@@ -102,7 +102,7 @@ const TwinTouch = (() => {
 
   /* What the colour checker sees on a head, in one line, beside what the printer reports. Advice: neither side is known to be right. */
   function checkerWords(s) {
-    const looks = (typeof colourWords === 'function' ? colourWords(s.detected_hex) : '') || s.detected_hex, hex = s.detected_hex;
+    const looks = (typeof ColourLook !== 'undefined' ? ColourLook.name(s.detected_hex, s.detected_name) : '') || s.detected_hex, hex = s.detected_hex;
     // One whole sentence for each answer, so a language can order the words its own way.
     return {
       match: `Looks ${looks} (${hex}), the same colour as the printer reports`,
@@ -124,6 +124,11 @@ const TwinTouch = (() => {
     if (st.current_file && ctx && ctx.job) facts.push(['This print', needs.length ? needs.map(r => `${r.expected_color_name || 'a colour'} ${r.expected_material || ''}`.trim()).join(', ') : 'Not used by this print']);
     const seen = ctx && ctx.colour && (ctx.colour.sensors || []).find(s => s.toolhead === name && s.status === 'reading' && s.detected_hex);
     if (seen) facts.push(['Colour checker', checkerWords(seen)]);
+    else {
+      // A checker on this head with no colour now still says what is going on, in words, never a blank.
+      const quiet = ctx && ctx.colour && (ctx.colour.sensors || []).find(s => s.toolhead === name);
+      if (quiet && typeof ColourLook !== 'undefined') facts.push(['Colour checker', ColourLook.state(quiet).title]);
+    }
     const controls = [btn('load', 'Load filament', { disabled: !!hold || run, why: hold || (run ? waitsForPrint('Loading filament') : ''),
       ask: `Feed filament into ${name}? The printer heats that head and pulls filament from its feeder.` })];
     controls.push({ kind: 'switch', id: 'runout', label: 'Stop when it runs out', on: !!(sensor && sensor.enabled), disabled: !!hold || !sensor, why: hold || (!sensor ? 'This printer does not list a runout sensor for it' : '') });

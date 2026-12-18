@@ -30,8 +30,10 @@ message; its changes are published with the next release.
 - `main` already tagged with a release (a re-run) publishes nothing; so does a
   `-dev` `VERSION`.
 
-Then it runs the test suite, builds `deja-vu1-update.zip` with
-`tools/package-update.py`, writes the notes with `tools/release-notes.py` and
+Then it runs the test suite, builds two packages with `tools/package-update.py`
+(`Deja_VU1.zip` with every app file, and `deja-vu1-update.zip` without the
+`onprinter` folder, the name updaters from before 0.20.89 look for and the only
+kind of package they accept), writes the notes with `tools/release-notes.py` and
 publishes release `v<version>`, marked latest, on that exact commit.
 
 For a release with its own name, summary and tour, raise `VERSION` by hand in

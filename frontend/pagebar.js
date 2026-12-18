@@ -49,7 +49,8 @@
   const ACTIONS = {
     printer: [{ key: 'pause', mirror: 'ctrl-pause-resume', cls: 'primary' }, { key: 'cancel', mirror: 'ctrl-cancel', cls: 'danger' }],
     printers: [{ key: 'add-printer', label: 'Add printer', cls: 'primary', run: openAddPrinter }],
-    filament: [{ key: 'colour-setup', label: 'Set up the colour checker', title: 'Connect the colour checker (a Pico W with a colour sensor) to this computer', cls: 'primary', run: () => { if (window.ColourSetup) ColourSetup.open(null); } }],
+    // The card's own button: its words follow the checker ("Set up the colour checker", then what each head sees).
+    filament: [{ key: 'colour-setup', mirror: 'colour-setup-open', cls: 'primary' }],
     files: [{ key: 'convert', label: 'Bambu to U1 profiles', title: 'Turn a Bambu Studio or other slicer project into Snapmaker U1 profiles', run: () => { const f = $('cv-file'); if (f) f.click(); } },
       { key: 'photo', label: 'Photo to print', title: 'Turn a photo into a colour print with the filaments you have loaded', run: () => showTab('studio') },
       { key: 'add-files', label: 'Add files', cls: 'primary', run: () => { const f = $('file-upload'); if (f) f.click(); } }]

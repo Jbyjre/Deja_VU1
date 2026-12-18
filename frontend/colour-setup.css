@@ -129,3 +129,93 @@ dialog.glass-dialog.colour-setup {
 .seen-vs .chip { flex: none; margin-top: 1px; }
 .seen-vs[data-versus="mismatch"], .seen-vs[data-versus="close"] { color: var(--text); }
 .seen-vs[data-versus="mismatch"] { font-weight: 600; }
+
+/* colour-look.js: the checker's answer, drawn the same way everywhere. The strand is the one raw colour (the reading
+ * itself); the sensor box is drawn in the text colour, like the black holder it sits in. */
+.cl-hero {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 16px;
+  padding: 12px 14px; border: 1px solid var(--hair); border-radius: 14px; background: var(--well); min-width: 0;
+}
+.cl-hero[data-size="big"] { padding: 16px 18px; gap: 6px 22px; }
+.cl-say { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+.cl-head { display: inline-flex; align-items: center; gap: 6px; font: 600 11.5px var(--font-mono); color: var(--text-dim); }
+.cl-head::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--text-faint); }
+.cl-hero[data-tone="ok"] .cl-head::before { background: var(--ok); }
+.cl-hero[data-tone="warn"] .cl-head::before { background: var(--warn); }
+.cl-title { font: 650 17px/1.2 var(--font-display); color: var(--text); overflow-wrap: anywhere; text-wrap: balance; }
+.cl-hero[data-size="big"] .cl-title { font-size: clamp(20px, 3.4vw, 26px); }
+.cl-hero[data-tone="ok"] .cl-title::first-letter { text-transform: uppercase; }
+.cl-code { display: inline-flex; align-items: center; gap: 6px; font: 500 12px var(--font-mono); color: var(--text-dim); }
+.cl-code i { width: 10px; height: 10px; border-radius: 3px; border: 1px solid var(--hair-strong, var(--hair)); }
+.cl-words { font-size: 12.5px; color: var(--text-dim); }
+.cl-hero[data-tone="warn"] .cl-words { color: var(--text); }
+.cl-say .btn { margin-top: 6px; }
+
+.cl-strand { display: block; width: 168px; height: auto; overflow: visible; }
+.cl-strand[data-size="big"] { width: clamp(180px, 34vw, 280px); }
+.cl-strand[data-size="small"] { width: 64px; }
+.cl-strand .cl-box { fill: var(--text); opacity: .88; }
+.cl-strand .cl-eye { fill: oklch(96% 0.04 90); }
+.cl-strand .cl-beam { fill: oklch(96% 0.06 92 / .5); }
+.cl-strand[data-has="0"] .cl-beam { opacity: .35; }
+.cl-strand .cl-none { stroke: var(--text-faint); stroke-width: 2; }
+.cl-strand .cl-fil { stroke: oklch(20% 0.01 265 / .18); stroke-width: 1; }
+.cl-hero[data-tone="ok"] .cl-sheen { animation: cl-sheen 3.6s cubic-bezier(.45, 0, .2, 1) infinite; }
+@keyframes cl-sheen { from { transform: translateX(0); } 70%, to { transform: translateX(330px); } }
+
+.cl-compare { margin: 6px 0 2px; }
+.cl-tiles { display: flex; align-items: stretch; gap: 0; flex-wrap: wrap; border: 1px solid var(--hair); border-radius: 12px; overflow: hidden; }
+.cl-tile { flex: 1 1 110px; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; min-width: 0; }
+.cl-vs { flex: none; width: 1px; background: var(--hair); }
+.cl-swatch { width: 100%; height: 30px; border-radius: 8px; margin-bottom: 4px; border: 1px solid var(--hair-strong, var(--hair)); }
+.cl-tile[data-has="0"] .cl-swatch { background: repeating-linear-gradient(135deg, transparent 0 6px, var(--hair) 6px 7px); }
+.cl-who { font-size: 11.5px; color: var(--text-dim); }
+.cl-tile strong { font-size: 14px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.cl-tile strong::first-letter { text-transform: uppercase; }
+.cl-tile code { font: 500 11.5px var(--font-mono); color: var(--text-faint); }
+.cl-verdict { margin: 8px 0 0; font-size: 12.5px; color: var(--text-dim); }
+.cl-verdict b { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-weight: 600; }
+.cl-verdict b::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--text-faint); }
+.cl-compare[data-verdict="match"] .cl-verdict b::before { background: var(--ok); }
+.cl-compare[data-verdict="close"] .cl-verdict b::before { background: var(--warn); }
+.cl-compare[data-verdict="mismatch"] .cl-verdict b::before { background: var(--bad); }
+
+.cl-bands { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; height: 132px; align-items: end; margin: 6px 0 4px; }
+.cl-band { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100%; gap: 5px; min-width: 0; }
+.cl-band-fill {
+  align-self: end; height: calc(var(--share) * 100%); min-height: 3px; border-radius: 7px 7px 3px 3px; background: var(--fill);
+  transition: height .4s cubic-bezier(.2, .7, .2, 1);
+}
+.cl-band-name { font-size: 10.5px; line-height: 1.15; text-align: center; color: var(--text-dim); overflow-wrap: anywhere; }
+.cl-best .cl-band-fill { box-shadow: 0 0 0 2px var(--surface-solid, #fff), 0 0 0 3.5px var(--text); }
+.cl-best .cl-band-name { color: var(--text); font-weight: 650; }
+.cl-spec-say { display: flex; gap: 8px; margin: 6px 0 4px; font-size: 13px; color: var(--text); }
+.cl-raw summary { cursor: pointer; font-size: 12px; color: var(--text-dim); min-height: 24px; }
+
+.cl-pill { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.cl-pill i { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 1px dashed var(--text-faint); }
+.cl-pill i[style] { border: 1px solid var(--hair-strong, var(--hair)); }
+
+#cs-hero { position: sticky; top: -1px; z-index: 2; margin: 0 0 10px; }
+#cs-hero .cl-hero { background: var(--surface-solid, var(--well)); box-shadow: 0 6px 18px -12px oklch(20% 0.02 265 / .5); }
+
+@media (max-width: 520px) {
+  .cl-hero { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+  .cl-strand[data-size="big"], .cl-strand[data-size="mid"] { width: min(240px, 100%); }
+  .cl-bands { gap: 3px; height: 116px; }
+  .cl-band-name { font-size: 9.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cl-hero[data-tone="ok"] .cl-sheen { animation: none; opacity: 0; }
+  .cl-band-fill { transition: none; }
+}
+@media (prefers-contrast: more) {
+  .cl-hero, .cl-tiles, .cl-swatch, .cl-code i { border-color: var(--text); }
+  .cl-words, .cl-who, .cl-band-name { color: var(--text); }
+}
+#colors .badge[data-tone] { border: 1px solid var(--hair-strong, var(--hair)); color: var(--text-dim); }
+#colors .badge[data-tone="ok"] { background: color-mix(in oklch, var(--ok) 16%, transparent); color: var(--ok-text, var(--text)); border-color: color-mix(in oklch, var(--ok) 40%, transparent); }
+#colors .badge[data-tone="warn"] { background: color-mix(in oklch, var(--warn) 18%, transparent); color: var(--warn-text, var(--text)); border-color: color-mix(in oklch, var(--warn) 42%, transparent); }
+#colors .crow .cl-hero { margin: 8px 0 6px; }
+#colour-setup-open, [data-pb="colour-setup"] { display: inline-flex; align-items: center; gap: 6px; }
+.cl-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 1px oklch(100% 0 0 / .7), 0 0 0 2px oklch(20% 0.01 265 / .25); }

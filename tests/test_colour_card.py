@@ -92,7 +92,9 @@ class TestCardSource(unittest.TestCase):
         self.assertIn("spool-color-hex", body)
 
     def test_the_job_check_names_the_detected_colour_in_words_not_only_a_swatch(self):
-        self.assertIn("detected ${esc(colourWords(check.detected_hex))}", _read("frontend/app-modules.js"))
+        text = _read("frontend/app-modules.js")
+        self.assertIn("{ who: 'The checker sees', hex: check.detected_hex, given: check.detected_name }", text)
+        self.assertIn("detected_name: check.detected_name", text)
 
     def test_the_card_does_not_promise_a_setup_time_nobody_measured(self):
         self.assertNotIn("ten minutes", _read("frontend/app-modules.js"))

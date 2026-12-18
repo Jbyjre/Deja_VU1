@@ -144,6 +144,8 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         self._calib_facts = None       # the few configuration facts the calibration card uses, read once per connection
 
         self._status = {}              # the merged subscription
+        self._push_seq = 0             # counts status pushes, so an answer to an older question never undoes a newer push
+        self._pushed_at = {}           # (object, field) -> the push that last set it
         self._objects = []             # what printer.objects.list said
         self._is_u1 = None             # print_task_config listed: Snapmaker's U1 Klipper
         self._machine_type = None      # product_info.machine_type from Snapmaker's Moonraker
@@ -401,6 +403,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         if first:
             self._note("status updates went quiet mid-print; reading the printer directly",
                        error=f"no update for {quiet:.0f} s")
+        since = self._push_mark()
         try:
             result = self._call("printer.objects.query", {"objects": subscription})
         except PrinterCommandError as exc:
@@ -409,7 +412,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         status = result.get("status") if isinstance(result, dict) else None
         if isinstance(status, dict):
             with self.lock:
-                self._merge(status)
+                self._merge_answer(status, since)
                 self._last_data_at = time.monotonic()
             self.on_change(self.id)
         return True
@@ -424,6 +427,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
                 self._filament_asked = now
         if not due:
             return False
+        since = self._push_mark()
         try:
             result = self._call("printer.objects.query", {"objects": {"print_task_config": fields}})
         except PrinterCommandError as exc:
@@ -432,7 +436,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         status = result.get("status") if isinstance(result, dict) else None
         if isinstance(status, dict) and isinstance(status.get("print_task_config"), dict):
             with self.lock:
-                self._merge({"print_task_config": status["print_task_config"]})
+                self._merge_answer({"print_task_config": status["print_task_config"]}, since)
             self.on_change(self.id)
             return True
         return False
@@ -522,6 +526,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         subscription.update({name: ["color_data"] for name in extras["leds"]})
         subscription.update({name: ["value"] for name in extras["pins"]})
         subscription.update({name: ["filament_detected", "enabled"] for name in extras["runout"]})
+        since = self._push_mark()
         result = self._call("printer.objects.subscribe", {"objects": subscription})
         full = result.get("status", {}) if isinstance(result, dict) else {}
         with self.lock:
@@ -543,7 +548,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
             # Merged into what was known before the link dropped, not
             # replacing it: a print that finished while the Wi-Fi was down
             # is still seen going printing -> complete, with its summary.
-            self._merge(full)
+            self._merge_answer(full, since)
             self._link_up = True
             self._link_lost_at = None
             self._connected_at = datetime.now().isoformat(timespec="seconds")
@@ -648,7 +653,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
             delta = params[0] if isinstance(params, list) and params else None
             if isinstance(delta, dict):
                 with self.lock:
-                    self._merge(delta)
+                    self._merge_push(delta)
                     self._last_status_at = self._last_data_at = time.monotonic()
                 self.on_change(self.id)
         elif method == "notify_klippy_ready":
@@ -738,6 +743,35 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         self.on_change(self.id)
 
     # -- the status, and noticing a print finish --------------------------------
+
+    def _push_mark(self):
+        """Where the pushes stand before a question is asked: see _merge_answer."""
+        with self.lock:
+            return self._push_seq
+
+    def _merge_push(self, delta):
+        """Apply a notify_status_update delta and note which fields it set. Call with the lock held."""
+        self._push_seq += 1
+        for obj, fields in delta.items():
+            if isinstance(fields, dict):
+                for key in fields:
+                    self._pushed_at[(obj, key)] = self._push_seq
+        self._merge(delta)
+
+    def _merge_answer(self, status, since):
+        """
+        Apply the answer to a query or subscribe asked when the pushes stood at `since`. A field a push set after the
+        question was asked keeps the pushed value: the answer may have been read before that push, and Moonraker sends only
+        changes, so an older value laid over it would stay until the field changed again (a bed that reached its target
+        would read cold for good). Call with the lock held.
+        """
+        fresh = {}
+        for obj, fields in status.items():
+            if isinstance(fields, dict):
+                fresh[obj] = {k: v for k, v in fields.items() if self._pushed_at.get((obj, k), 0) <= since}
+            else:
+                fresh[obj] = fields
+        self._merge(fresh)
 
     def _merge(self, delta):
         """Apply a status delta (or a full query answer). Call with the lock held."""
@@ -1131,12 +1165,13 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         """Ask the printer now (not the pushed copy) and fold the answer in."""
         self._require_link()
         objects = self._subscription or {k: None for k in ("webhooks", "print_stats", "virtual_sdcard")}
+        since = self._push_mark()
         result = self.http.request("POST", "/printer/objects/query", body={"objects": objects})
         status = result.get("status") if isinstance(result, dict) else None
         if not isinstance(status, dict):
             raise PrinterUnreachable(f"{self.name} answered the status query without a status")
         with self.lock:
-            self._merge(status)
+            self._merge_answer(status, since)
         self.on_change(self.id)
         return self.snapshot()
 

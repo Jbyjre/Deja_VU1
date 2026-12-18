@@ -237,22 +237,9 @@ const ColourSetup = (() => {
 
   /* -- steps 3 to 6 ------------------------------------------------------------------------------------------------- */
 
+  /* Step 4: the light the sensor sees, as colours people know (colour-look.js); the raw counts fold away underneath. */
   function barsHtml(sensor) {
-    const reading = sensor && sensor.reading;
-    if (!reading) return '<p class="field-hint">No reading yet.</p>';
-    const full = (reading.settings && reading.settings.full_scale) || 65535;
-    const flags = reading.quality_flags || [];
-    // Bars are drawn against the brightest band (but never against less than a tenth of the chip's range), so the
-    // shape of the spectrum shows even when the light is dim; the numbers underneath are the raw counts.
-    const top = Math.max(full * 0.1, ...BANDS.map(([name]) => Number(reading.raw[name] || 0)));
-    const bars = BANDS.map(([name, nm, hue]) => {
-      const value = Number(reading.raw[name] || 0);
-      const share = Math.max(0.015, Math.min(1, value / top));
-      return `<div class="cs-bar" title="${nm} nm: ${value}"><span class="cs-fill" style="height:${(share * 100).toFixed(1)}%;--hue:${hue}"></span><span class="cs-nm">${nm}</span><span class="cs-val">${value}</span></div>`;
-    }).join('');
-    const s = reading.settings || {};
-    return `<div class="cs-bars" role="img" aria-label="The eight colour bands of the latest reading">${bars}</div>
-      <p class="field-hint">Bars compare the bands with the brightest one; the numbers are raw counts (full scale ${esc(full)}). Clear ${Number(reading.raw.clear || 0)} · NIR ${Number(reading.raw.nir || 0)} · ${s.gain ? `gain ${esc(s.gain)}, ` : ''}${s.led_ma ? `light ${esc(s.led_ma)} mA` : ''}${flags.length ? ` · <strong>${esc(flags.join(', '))}</strong>` : ''}</p>`;
+    return ColourLook.spectrum(sensor && sensor.reading, { calibrated: !!(sensor && sensor.calibration && sensor.calibration.state === 'ready') });
   }
 
   function testHtml() {
@@ -305,17 +292,23 @@ const ColourSetup = (() => {
    * labelled as it is, so the card does not flash between a colour and an error. */
   const HOLD_MS = 10000; // st.holdMs overrides it (the browser check shortens it)
 
-  function doneHtml(sensor) {
+  /* The reading as it is shown: a steady colour, or for a few seconds after a wobble the last steady one, marked held. */
+  function steadyView(sensor) {
+    if (!sensor) return null;
+    const good = sensor.status === 'reading' && /^#[0-9a-f]{6}$/i.test(sensor.detected_hex || '');
+    if (good) st.lastGood = { head: sensor.toolhead, hex: sensor.detected_hex.toLowerCase(), name: sensor.detected_name, at: Date.now() };
+    const held = !good && st.lastGood && st.lastGood.head === sensor.toolhead && Date.now() - st.lastGood.at < (st.holdMs || HOLD_MS) && ['unreadable', 'low_confidence'].includes(sensor.status);
+    return held ? { ...sensor, status: 'reading', detected_hex: st.lastGood.hex, detected_name: st.lastGood.name, age_s: (Date.now() - st.lastGood.at) / 1000, held: true } : sensor;
+  }
+
+  function doneHtml(sensor, view) {
     if (!sensor) return '';
     const flags = (sensor.reading && sensor.reading.quality_flags) || [];
-    const good = sensor.status === 'reading' && /^#[0-9a-f]{6}$/i.test(sensor.detected_hex || '');
-    if (good) st.lastGood = { head: sensor.toolhead, hex: sensor.detected_hex, at: Date.now() };
-    const held = !good && st.lastGood && st.lastGood.head === sensor.toolhead && Date.now() - st.lastGood.at < (st.holdMs || HOLD_MS) && ['unreadable', 'low_confidence'].includes(sensor.status);
-    const shown = good ? sensor.detected_hex : (held ? st.lastGood.hex : '');
-    const chip = shown ? `<div class="sw"><span class="chip cs-big" style="background:${esc(shown)}"></span> <strong>${esc(shown)}</strong> ${held ? `last steady reading on head ${esc(sensor.toolhead)}, ${Math.round((Date.now() - st.lastGood.at) / 1000)} s ago` : `measured on head ${esc(sensor.toolhead)}`}</div>` : '';
+    const shown = view && view.status === 'reading' ? view.detected_hex : '';
+    const where = !shown ? '' : view.held ? `The colour is the last steady reading on head ${esc(sensor.toolhead)}, ${Math.round(view.age_s)} s ago.` : `The colour measured on head ${esc(sensor.toolhead)}.`;
     const why = sensor.status === 'unreadable' && flags.length ? ColourGuide.strandWords(flags)
       : (sensor.status === 'uncalibrated' && ['none', 'needs_white'].includes((sensor.calibration || {}).state) ? 'A colour needs the white reference first: record it in step 6.' : '');
-    return `${chip}<p class="field-hint">${esc(why || sensor.message || '')}</p>`;
+    return `${shown ? `${ColourLook.hero(view, { size: 'mid' })}<p class="field-hint cs-where">${where}</p>` : ''}<p class="field-hint">${esc(why || sensor.message || '')}</p>`;
   }
 
   function gainHtml(sensor) {
@@ -352,7 +345,9 @@ const ColourSetup = (() => {
     paint($('cs-cal-live'), calHtml(sensor));
     paint($('cs-cal-meter'), calMeterHtml(sensor));
     paint($('cs-cal-buttons'), calButtonsHtml(sensor));
-    paint($('cs-done-live'), doneHtml(sensor));
+    const view = steadyView(sensor);
+    paint($('cs-hero'), sensor ? ColourLook.hero(view, { size: 'big', head: sensor.toolhead, act: true }) : '');
+    paint($('cs-done-live'), doneHtml(sensor, view));
     const reached = !!(ColourBridge.state.hello || st.sensors.length || waiting().length);
     const calReady = !!(sensor && sensor.calibration && sensor.calibration.state === 'ready');
     const marks = { build: reached, connect: reached, find: st.sensors.length > 0,
@@ -615,6 +610,7 @@ const ColourSetup = (() => {
   function bodyHtml() {
     return `
     <div id="cs-module-live" class="cs-live" role="status"></div>
+    <div id="cs-hero" class="cs-live"></div>
     <div class="cs-intro">
       <p class="cs-lead">The checker reads the colour of the filament in a spool's tube. Confirm Print then shows it next to the colour your file needs and the printer's own report, and asks you to look at the spool when they disagree. It advises only: it never blocks a print.</p>
       <ul class="cs-need" aria-label="What you need">
@@ -723,9 +719,11 @@ const ColourSetup = (() => {
     </ol>`;
   }
 
-  function open(fromEl) {
+  /* where: { head, step } from a card's button (colour-look.js data-cl-step): that head, scrolled to that step. */
+  function open(fromEl, where) {
     const dialog = $('colour-setup');
-    if (dialog.open) return;
+    if (dialog.open) { if (where && where.step) goToStep(where.step); return; }
+    if (where && HEADS.includes(where.head)) st.head = where.head;
     if (!dialog.dataset.built) { $('colour-setup-body').innerHTML = bodyHtml(); dialog.dataset.built = '1'; bind(); }
     st.seenAt = Date.now();
     st.connection = null;
@@ -736,6 +734,7 @@ const ColourSetup = (() => {
     refresh();
     clearInterval(st.timer);
     st.timer = setInterval(refresh, 2000);
+    if (where && where.step) { st.landed = true; setTimeout(() => goToStep(where.step, true), 60); }
   }
 
   function bind() {
@@ -790,7 +789,7 @@ const ColourSetup = (() => {
       } else if (t.dataset.csTest) await channelTest(t.dataset.csTest);
       else if (t.dataset.csCal) await calibrate(t.dataset.csCal);
       else if (t.dataset.csGain) await autoBrightness();
-      else if (t.dataset.csGoto) goToStep(t.dataset.csGoto);
+      else if (t.dataset.csGoto || t.dataset.clStep) goToStep(t.dataset.csGoto || t.dataset.clStep);
       else if (t.dataset.csBenchRemove) {
         await postJSON(api('/api/colorcheck/bench/delete'), { spool: t.dataset.csBenchRemove });
         await loadBench();

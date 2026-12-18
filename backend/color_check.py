@@ -55,6 +55,7 @@ import threading
 import time
 
 import mock_moonraker
+import colour_map
 import companion_sensor
 import sensor_calibration
 import storage
@@ -138,6 +139,8 @@ def compare(expected_hex, detected_hex):
         "message": message,
         "expected_hex": expected_hex,
         "detected_hex": detected_hex,
+        "expected_name": colour_map.colour_name(expected_hex),
+        "detected_name": colour_map.colour_name(detected_hex),
     }
 
 
@@ -278,6 +281,7 @@ def read_sensor(toolhead_id):
     return {
         "toolhead": toolhead_id,
         "detected_hex": _rgb_to_hex(noisy),
+        "detected_name": colour_map.colour_name(_rgb_to_hex(noisy)),
         "simulated": True,
         "confidence": round(_RNG.uniform(0.82, 0.99), 2),
     }
@@ -311,6 +315,7 @@ def evidence(toolhead_id, state, expected_hex):
             return None
         item = {"status": "reading", "age_s": 0, "message": "Simulated reading.", "simulated": True,
                 "hex": "#f2f2f0" if toolhead_id in DEMO_MISMATCH_TOOLHEADS else loaded["filament_color_hex"]}
+    item["name"] = colour_map.colour_name(item["hex"]) if item["hex"] else None
     if item["hex"] and expected_hex:
         verdict = compare(expected_hex, item["hex"])
         item["versus_file"] = verdict["verdict"]
@@ -318,17 +323,23 @@ def evidence(toolhead_id, state, expected_hex):
     return item
 
 
+def _said(hex_colour):
+    """A colour as people say it, with the code after it: "orange (#f26a1b)"."""
+    return f"{colour_map.colour_name(hex_colour)} ({hex_colour})"
+
+
 def advice(where, expected_hex, printer_hex, seen):
     """
     One plain sentence for a sensor reading, as ("warn" | "info", text), or None when there is nothing to say.
     A warning asks for a look at the spool; it is never proof, because the sensor has not been checked
     against known colours. A simulated reading only ever gets a note, and only when it differs from the file,
-    so a demo can show what a mis-loaded spool looks like without changing any verdict.
+    so a demo can show what a mis-loaded spool looks like without changing any verdict. Colours are said by
+    name first, with the code after it, so the sentence reads without knowing colour codes.
     """
     if seen["simulated"]:
         if seen.get("versus_file") == "mismatch":
-            return "info", (f"{where}: the simulated colour sensor reads {seen['hex']}, far from the file's "
-                            f"{expected_hex}. This is demo data showing what a wrong spool looks like")
+            return "info", (f"{where}: the simulated colour sensor sees {_said(seen['hex'])}, but the file asks for "
+                            f"{_said(expected_hex)}. This is demo data showing what a wrong spool looks like")
         return None
     if seen["status"] != "reading":
         return "info", f"{where}: the colour sensor has no current colour. {seen['message']}"
@@ -336,14 +347,16 @@ def advice(where, expected_hex, printer_hex, seen):
         return None
     if seen["versus_file"] == "mismatch":
         if printer_hex and compare(expected_hex, printer_hex)["verdict"] == "match":
-            return "warn", (f"{where}: the printer reports the file's colour, but the colour sensor reads "
-                            f"{seen['hex']}. Look at the spool, and check this sensor is assigned to the right head")
-        return "warn", (f"{where}: the colour sensor reads {seen['hex']}, far from the file's {expected_hex}. "
-                        "The sensor has not been checked against known colours, so use this as a reason "
-                        "to look at the spool, not as proof")
+            return "warn", (f"{where}: the printer reports the file's colour, but the colour sensor sees "
+                            f"{_said(seen['hex'])}. Look at the spool, and check this sensor is assigned to the "
+                            "right head")
+        return "warn", (f"{where}: the colour sensor sees {_said(seen['hex'])}, but the file asks for "
+                        f"{_said(expected_hex)}. The sensor has not been checked against known colours, so use this "
+                        "as a reason to look at the spool, not as proof. You can still print")
     if seen["versus_file"] == "close":
-        return "info", f"{where}: the colour sensor reads {seen['hex']}, a close call against the file's {expected_hex}"
-    return "info", f"{where}: the colour sensor reads {seen['hex']}, which matches the file's colour"
+        return "info", (f"{where}: the colour sensor sees {_said(seen['hex'])}, close to the file's "
+                        f"{_said(expected_hex)}")
+    return "info", f"{where}: the colour sensor sees {_said(seen['hex'])}, which matches the file's colour"
 
 
 def record_override(filename, gate):

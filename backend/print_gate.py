@@ -71,6 +71,7 @@ def _filament_match(required, state):
         head = mapping.get(th, th)
         dock = state["toolheads"].get(head)
         row = {"toolhead": th, "expected_hex": req.get("expected_color_hex"),
+               "expected_name": req.get("expected_color_name"),
                "expected_material": req.get("expected_material"), "grams": req.get("grams")}
         if head != th:
             row["prints_on"] = head

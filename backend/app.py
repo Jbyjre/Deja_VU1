@@ -323,6 +323,23 @@ the same whether or not a printer is connected, because they aren't printer
 figures.
 """
 
+import os as _os
+import sys as _sys
+
+if __name__ == "__main__" and _os.environ.get("DEJAVU_START_ERROR"):
+    # The launcher is checking a freshly installed version: if this start fails before the server answers, leave the
+    # last line of the error where the launcher reads it, so "the update didn't start" can say why in words.
+    def _note_start_error(kind, value, tb, _first=_sys.excepthook):
+        try:
+            import traceback
+            last = "".join(traceback.format_exception_only(kind, value)).strip().splitlines()[-1:]
+            with open(_os.environ["DEJAVU_START_ERROR"], "w", encoding="utf-8") as note:
+                note.write((last[0] if last else kind.__name__)[:400])
+        except Exception:
+            pass
+        _first(kind, value, tb)
+    _sys.excepthook = _note_start_error
+
 import errno
 import gzip
 import ipaddress
