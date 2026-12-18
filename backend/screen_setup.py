@@ -36,6 +36,7 @@ MODES = ("check", "try", "keep", "off", "remove")
 MOONRAKER_PORT = 7125
 SSH_PORT = 22
 CHUNK = 64 * 1024
+SLACK = 256 * 1024                     # what a pipe and ssh can hold before the printer lets it in
 RUN_TIMEOUT_S = 600
 KEYS_PATH = os.path.join(storage.DATA_DIR, "printer-screen-keys")
 STATE_PATH = os.path.join(storage.DATA_DIR, "printer-screen.json")
@@ -217,6 +218,8 @@ def _line(current, text):
     if not text:
         return
     with _lock:
+        if current["percent"] < 72:                    # the printer is talking, so it let ssh in and has the bytes
+            current["percent"], current["stage"] = 72, "printer"
         if len(current["lines"]) < 120:
             current["lines"].append(text[:300])
         word, _, rest = text.strip().partition(" ")
@@ -315,15 +318,19 @@ def _run(current, installer, program, password, phone, popen):
         for t in readers:
             t.start()
         try:
-            # ssh reads what it sends only once the printer let it in, so bytes moving means signed in.
-            for at in range(0, len(payload), CHUNK):
+            # ssh reads what it sends only once the printer let it in. The first SLACK bytes fit in the pipe before
+            # that, so the bar moves only for bytes past them, and the printer's first line moves it on (_line).
+            total = len(payload)
+            for at in range(0, total, CHUNK):
                 proc.stdin.write(payload[at:at + CHUNK])
-                sent = min(len(payload), at + CHUNK)
-                _set(current, stage="sending", sent=sent, percent=5 + int(65 * sent / max(1, len(payload))))
+                sent = min(total, at + CHUNK)
+                if sent > SLACK:
+                    _set(current, stage="sending", sent=sent, percent=5 + int(65 * (sent - SLACK) / (total - SLACK)))
+                else:
+                    _set(current, sent=sent, percent=5)
             proc.stdin.close()
         except (OSError, ValueError):
             pass                                          # ssh stopped early; its own words say why
-        _set(current, stage="printer" if payload else current["stage"], percent=max(current["percent"], 72))
         try:
             code = proc.wait(timeout=RUN_TIMEOUT_S)
         except subprocess.TimeoutExpired:

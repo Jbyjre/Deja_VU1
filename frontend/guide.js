@@ -346,6 +346,10 @@ window.Guide = (() => {
       { target: '#module-list', closest: '.card', title: 'Optional extras', text: 'Add-ons that need a program, a device or another service: slicing, the low-latency camera, status lights and Home Assistant. Switch on only what you use.' },
       { target: '#memory-card', title: 'Your data is safe', text: 'Safety copies every six hours, at start-up and before each update; restore one with a click. Below: backups, phones and the device lock.' },
     ],
+    screen: [
+      { target: '#ps-steps', title: 'Four steps, each with a tick', text: 'Each step turns green by itself when Deja Vu1 sees it is done. Only the password is typed here, and it is never saved.' },
+      { target: '#ps-try', title: 'Try it first', text: 'Shows Deja Vu1 on the printer until the next restart. Keep it is offered once you like it.' },
+    ],
     games: [
       { target: '#game-picker', title: 'Games', text: 'Pac-Man, Tetris, Snake and Sky Dash, for while a print runs. Nothing here reads or controls a printer.' },
     ],

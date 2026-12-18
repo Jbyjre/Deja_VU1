@@ -119,7 +119,7 @@ HIGH_STAKES = {"cancel_print", "skip_object"}
 
 
 PLACES = ("overview", "printers", "printer", "files", "slice", "queue", "filament", "maintenance", "ai", "settings",
-          "prefs", "look", "automations", "desk", "layers", "studio", "sandbox", "games")
+          "prefs", "look", "automations", "desk", "layers", "studio", "sandbox", "games", "screen")
 
 
 OLD_PLACES = {"library": "files", "prepare": "slice", "jobs": "queue", "materials": "filament", "care": "maintenance",
@@ -166,6 +166,7 @@ JUMPS = {
     "practice_farm": ("sandbox", "", "a practice farm of simulated printers"),
     "photo_studio": ("studio", "", "turning a photo into a printable tile"),
     "games": ("games", "", "games to play while a print runs"),
+    "printer_screen": ("screen", "", "Deja Vu1 on the printer's own touch screen, and Snapmaker's screen back"),
 }
 
 

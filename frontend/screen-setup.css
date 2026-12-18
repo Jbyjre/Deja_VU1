@@ -1,0 +1,105 @@
+/* screen-setup.css: the Printer screen place (screen-setup.js). Built from the shared tokens, so light, dark, the looks and
+ * the accessibility fallbacks in theme.css apply. Green is a step that is done, red one that needs a fix, amber one that waits
+ * for the person, grey one that waits for an earlier step. */
+.ps-page { display: flex; flex-direction: column; gap: 14px; max-width: 880px; margin: 0 auto; }
+.ps-page [hidden] { display: none !important; }
+
+.ps-hero { display: flex; align-items: center; gap: 20px; }
+.ps-hero h2 { margin: 0 0 6px; font-size: 22px; }
+.ps-hero-text { flex: 1; min-width: 0; }
+.ps-now { margin: 8px 0 0; font-size: 13px; color: var(--text-dim); }
+.ps-ring {
+  flex: none; width: 92px; height: 92px; border-radius: 50%; display: grid; place-content: center; text-align: center;
+  border: 6px solid color-mix(in oklch, var(--text) 12%, transparent); color: var(--text);
+}
+.ps-ring span { font: 700 28px/1 var(--font-display, var(--font-sans)); }
+.ps-ring span b { font: inherit; }
+.ps-ring small { font-size: 11px; color: var(--text-dim); }
+.ps-ring[data-full="yes"] { border-color: var(--ok); }
+
+.ps-banner {
+  margin: 0; padding: 12px 14px; border-radius: 12px; font-size: 13.5px; line-height: 1.45; color: var(--text);
+  background: color-mix(in oklch, var(--warn) 16%, transparent); border: 1px solid color-mix(in oklch, var(--warn) 50%, transparent);
+}
+
+.ps-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; counter-reset: psstep; }
+.ps-step { counter-increment: psstep; display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; }
+.ps-body { flex: 1; min-width: 0; }
+.ps-body h3 { margin: 2px 0 4px; font-size: 16px; }
+.ps-say { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--text); }
+.ps-hint, .ps-fix { margin: 6px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--text-dim); }
+.ps-fix { color: var(--text); }
+.ps-taps { margin: 4px 0 0; padding-left: 20px; font-size: 13.5px; line-height: 1.6; }
+
+/* The mark: the step's number while it waits, a tick when it is done, an exclamation mark when it needs a fix. */
+.ps-mark {
+  flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  border: 2px solid var(--hair-strong, color-mix(in oklch, var(--text) 25%, transparent)); color: var(--text-dim);
+  font: 700 14px var(--font-mono); transition: background-color .25s ease, border-color .25s ease, transform .25s ease;
+}
+.ps-mark::before { content: counter(psstep); }
+.ps-step[data-state="ok"] .ps-mark { background: var(--ok); border-color: var(--ok); color: var(--surface-solid, #fff); }
+.ps-step[data-state="ok"] .ps-mark::before { content: "\2713"; }
+.ps-step[data-state="bad"] .ps-mark { background: var(--bad); border-color: var(--bad); color: var(--surface-solid, #fff); }
+.ps-step[data-state="bad"] .ps-mark::before { content: "!"; }
+.ps-step[data-state="todo"] .ps-mark { border-color: var(--warn); color: var(--text); }
+.ps-step[data-state="wait"] .ps-mark { animation: ps-wait 1.6s ease-in-out infinite; }
+.ps-step[data-state="ok"] .ps-say { color: var(--ok-text, var(--text)); }
+.ps-step[data-state="bad"] .ps-say { color: var(--bad-text, var(--text)); }
+.ps-step[data-state="ok"] .ps-taps, .ps-step[data-state="ok"] .ps-hint { display: none; }
+@keyframes ps-wait { 50% { opacity: .45; } }
+
+.ps-field { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 0; font-size: 12.5px; color: var(--text-dim); max-width: 360px; }
+.ps-field input { min-height: 40px; font-size: 15px; }
+.ps-pass { display: flex; gap: 8px; align-items: center; }
+.ps-pass input { flex: 1; min-width: 0; }
+.ps-check { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0 0; font-size: 13px; color: var(--text); }
+.ps-check input { flex: none; margin-top: 2px; width: 16px; height: 16px; }
+
+.ps-go h3, .ps-back h3 { margin: 0 0 6px; font-size: 17px; }
+.ps-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+.ps-big { min-height: 48px; padding: 0 26px; font-size: 16px; }
+
+.ps-progress { margin-top: 16px; }
+.ps-bar { height: 10px; border-radius: 99px; overflow: hidden; background: color-mix(in oklch, var(--text) 10%, transparent); }
+.ps-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--ok); transition: width .4s ease; }
+.ps-stage { display: flex; justify-content: space-between; gap: 10px; margin: 6px 0 0; font-size: 13px; color: var(--text-dim); }
+.ps-stage b { color: var(--text); font-variant-numeric: tabular-nums; }
+
+.ps-result { margin-top: 16px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--hair); }
+.ps-result[data-result="ok"] { background: color-mix(in oklch, var(--ok) 12%, transparent); border-color: color-mix(in oklch, var(--ok) 45%, transparent); }
+.ps-result[data-result="bad"] { background: color-mix(in oklch, var(--bad) 10%, transparent); border-color: color-mix(in oklch, var(--bad) 45%, transparent); }
+.ps-result-text { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text); font-weight: 600; }
+.ps-result .ps-actions { margin-top: 10px; }
+.ps-lines { margin: 8px 0 0; padding-left: 20px; font-size: 13px; line-height: 1.5; }
+.ps-words { margin-top: 10px; font-size: 12.5px; }
+.ps-words summary { cursor: pointer; min-height: 24px; color: var(--text-dim); }
+.ps-words pre { margin: 6px 0 0; padding: 10px; border-radius: 8px; background: var(--well, color-mix(in oklch, var(--text) 6%, transparent));
+  font: 12px/1.5 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 220px; overflow: auto; }
+
+.ps-ways { margin: 4px 0 0; padding-left: 20px; font-size: 13.5px; line-height: 1.7; }
+.ps-ways .btn { margin: 2px 0; }
+.ps-ways .ps-actions { margin-top: 6px; }
+
+.ps-offer { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.ps-offer h2 { margin: 0 0 4px; font-size: 17px; }
+.ps-offer .ps-actions { margin-top: 0; flex: none; }
+
+@media (max-width: 720px) {
+  .ps-hero { flex-direction: column-reverse; align-items: flex-start; gap: 12px; }
+  .ps-ring { width: 72px; height: 72px; border-width: 5px; }
+  .ps-ring span { font-size: 22px; }
+  .ps-step { padding: 14px; gap: 12px; }
+  .ps-mark { width: 30px; height: 30px; }
+  .ps-field { max-width: none; }
+  .ps-actions .btn { flex: 1 1 100%; }
+  .ps-offer { flex-direction: column; align-items: stretch; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ps-mark, .ps-bar i { transition: none; }
+  .ps-step[data-state="wait"] .ps-mark { animation: none; }
+}
+@media (prefers-contrast: more) {
+  .ps-step, .ps-result, .ps-banner { border: 1.5px solid var(--text); }
+  .ps-mark { border-color: var(--text); }
+}

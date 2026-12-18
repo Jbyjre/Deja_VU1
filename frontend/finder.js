@@ -89,6 +89,8 @@ window.Finder = (() => {
     ['Away from home', 'Settings', 'remote access tunnel tailscale anywhere mobile data outside internet different wifi network phone', 'Away from home'],
     ['Demo controls', 'Settings', 'demo data simulated sample', 'Demo controls'],
     ['Games', 'Games', 'games tetris pacman pac-man snake sky dash play bored', 'tab:games'],
+    ['Deja Vu1 on the printer\'s screen · set it up', 'Printer screen', 'printer screen touch screen touchscreen u1 display custom ui interface install put on printer root access ssh password snapmaker screen back undo remove', 'tab:screen'],
+    ['Design the printer\'s screen', 'Settings › Look', 'printer screen look design colours layout panels corners touchscreen custom theme', '#screen-look-card'],
   ];
   const ACTIONS = [
     ['Halt the selected printer', 'Do', 'halt stop emergency estop e-stop m112 kill motors heaters', () => window.Strip && Strip.halt(), 'H H'],
