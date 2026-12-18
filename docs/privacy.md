@@ -94,6 +94,14 @@ Deja Vu1 never sends:
 - **How to stop it:** Remove the address in Settings.
 - **Code:** `backend/wled_bridge.py`
 
+### Putting Deja Vu1 on the printer's own screen
+
+- **Where:** your printer, at the address you added
+- **When:** While the Printer screen place is open it tests whether the printer answers (Moonraker's port and the root access port). Files and commands go to the printer only when you press Put it on my printer, Only check the printer, Keep it or Back to Snapmaker’s screen.
+- **What is sent:** Short connection tests, then the printer screen's files and the install commands over SSH, signed in with the root password you type. The password goes only to the printer and is never saved. The printer's key is kept in a file of its own in Deja Vu1's data folder.
+- **How to stop it:** Leave the Printer screen place closed and do not press its buttons. The printer's kept key is removed when you press Trust the printer’s new key, or with the data folder.
+- **Code:** `backend/screen_setup.py`
+
 ### Finding a printer on your network
 
 - **Where:** addresses on your own network
@@ -110,4 +118,4 @@ Deja Vu1 never sends:
 - **How to stop it:** Press Stop sharing, or wait ten minutes. Restarting Deja Vu1 also ends every link.
 - **Code:** `backend/share_links.py`
 
-List last updated 2026-11-29.
+List last updated 2026-12-18.
