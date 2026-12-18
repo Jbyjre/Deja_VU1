@@ -59,7 +59,11 @@ class VersionHistory(unittest.TestCase):
     def test_release_workflow_publishes_the_package_the_updater_wants(self):
         workflow = (ROOT / '.github/workflows/release.yml').read_text(encoding='utf-8')
         self.assertIn('deja-vu1-update.zip', workflow)
-        self.assertIn("a.get('name') == 'deja-vu1-update.zip'", (ROOT / 'backend/app_updates.py').read_text())
+        updater = (ROOT / 'backend/app_updates.py').read_text()
+        self.assertIn("LEGACY_ASSET = 'deja-vu1-update.zip'", updater)
+        self.assertIn("FULL_ASSET = 'Deja_VU1.zip'", updater)
+        self.assertIn('Deja_VU1.zip', workflow)
+        self.assertIn('--legacy', workflow)
         self.assertIn('tools/package-update.py', workflow)
         self.assertIn('tools/release-notes.py', workflow)
 

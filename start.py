@@ -47,6 +47,9 @@ CRASH_LIMIT = 5                # restarts after a crash allowed within CRASH_WIN
 CRASH_WINDOW = 600
 START_WAIT = 90                # seconds a new version gets to answer before the old one is put back
 HELPER_QUIT_GRACE = 10         # seconds the window still waits after the helper that starts the server has quit
+# Said after an update that didn't start: what to do next.
+UPDATE_NEXT = (". Press Check for updates and Install to try again. If it stops again, Settings, Version & updates "
+               "has a block to paste that puts fresh app files in place")
 HEALTH_EVERY = 20              # seconds between the launcher's checks that the server still answers
 HEALTH_MISSES = 5              # unanswered checks in a row (about 2 minutes) before a stuck server is restarted
 HEARTBEAT_EVERY = 5            # seconds between the launcher's "I am here" notes
@@ -369,7 +372,7 @@ def supervise(ensure=False):
     beating = threading.Event()
     threading.Thread(target=keep_heartbeat, args=(beating,), daemon=True).start()
     threading.Thread(target=register_starters, daemon=True).start()
-    health = {"restart": False}
+    health = {"restart": False, "why": ""}
 
     def launch():
         env["DEJAVU_LAUNCH_ID"] = uuid.uuid4().hex
@@ -389,11 +392,28 @@ def supervise(ensure=False):
     def healthy(expected):
         nonlocal child
         say(f"Starting version {expected}...")
-        child = launch()
+        # A new app.py leaves the last line of a start-up error here, so the failure can be told in words.
+        note = os.path.join(DATA_DIR, "start-error.txt")
+        try:
+            os.remove(note)
+        except OSError:
+            pass
+        env["DEJAVU_START_ERROR"] = note
+        try:
+            child = launch()
+        finally:
+            env.pop("DEJAVU_START_ERROR", None)
         started = time.monotonic()
         told = 0
+        health["why"] = ""
         while time.monotonic() - started < START_WAIT:
             if child.poll() is not None:
+                try:
+                    with open(note, encoding="utf-8") as found:
+                        reason = readiness.start_error_words(found.read())
+                except OSError:
+                    reason = ""
+                health["why"] = reason or f"it stopped as it started (exit code {child.returncode})"
                 say(f"Version {expected} stopped as it started (exit code {child.returncode}). "
                     "The reason is printed above.")
                 return False
@@ -405,6 +425,10 @@ def supervise(ensure=False):
                 print(f"  Still starting ({waited} s). The first start after an update can take a moment.", flush=True)
             time.sleep(0.3)
         say(f"Version {expected} didn't answer within {START_WAIT} s.")
+        found = info(timeout=2)
+        other = found.get("version") if isinstance(found, dict) else None
+        health["why"] = (f"version {other} answered instead, so this copy's files are mixed" if other and other != expected
+                         else f"it didn't answer within {START_WAIT} seconds")
         stop(child)
         return False
 
@@ -480,8 +504,11 @@ def supervise(ensure=False):
             readiness.record_update(DATA_DIR, True, now, before)
         elif result is False:
             reason = getattr(app_updates, "last_error", "") or "it did not start"
+            if health["why"]:
+                reason = f"{reason}: {health['why']}"
+            health["why"] = ""
             say(f"The update could not start ({reason}). Your previous version {before} has been put back.")
-            readiness.record_update(DATA_DIR, False, "the new version", before, reason)
+            readiness.record_update(DATA_DIR, False, "the new version", before, reason + UPDATE_NEXT)
 
     try:
         while True:

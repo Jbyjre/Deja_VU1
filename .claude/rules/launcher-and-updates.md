@@ -54,7 +54,12 @@ Installing and updating must work every time, including while a print runs.
   (`tools/update_blocks.py` re-exports it). Copies: README, `docs/getting-started.md`,
   `frontend/index.html` (`data-start-block`, `data-os-block`), `frontend/offline.html`
   (`data-block`) and `frontend/welcome.html`. Keep every copy identical
-  (`tests/test_install_blocks.py`). They use `releases/latest/download/deja-vu1-update.zip`.
+  (`tests/test_install_blocks.py`). They use `releases/latest/download/Deja_VU1.zip`.
+- Two release packages (`tools/package-update.py`): `Deja_VU1.zip` holds every app file and is what updaters from
+  0.20.94 on install; `deja-vu1-update.zip` (`--legacy`) leaves out `LEGACY_LEAVES_OUT` (`onprinter`), because updaters
+  from before 0.20.89 reject a whole package for one folder they don't know and skip it in Newest files. A new top-level
+  app folder therefore goes in `LEGACY_LEAVES_OUT` and `PARTS` in `app_updates.py`, and the backend must start without
+  it (`screen_looks.py` shows how); `tests/test_old_copy_updates.py` runs a 0.20.64 updater against the current tree.
 - `offline.html` is cached by `sw.js`: bump `OFFLINE_CACHE` when it changes.
 - Never change the first lines of `start-windows.bat`: a running batch file is re-read from its old
   position after an update.

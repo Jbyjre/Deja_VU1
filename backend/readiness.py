@@ -51,6 +51,21 @@ def record_update(data_dir, ok, version, previous, message=''):
         pass                         # the note is a courtesy; it never stops the dashboard starting
 
 
+def start_error_words(line):
+    """The last line of a Python error from a version that stopped as it started, in words a person can act on."""
+    line = str(line or '').strip()
+    if not line:
+        return ''
+    missing = re.match(r"(?:ModuleNotFoundError|ImportError): No module named '([\w.]+)'", line)
+    if missing:
+        return f"a file it needs was missing ({missing.group(1)})"
+    if line.startswith(('SyntaxError', 'IndentationError', 'TabError')):
+        return f"one of its files could not be read by this Python ({line[:160]})"
+    if line.startswith(('PermissionError', 'OSError')):
+        return f"Windows or another program kept it from opening a file ({line[:160]})"
+    return f"it reported: {line[:200]}"
+
+
 def last_update(data_dir=None):
     path = Path(data_dir or storage.DATA_DIR) / RESULT_FILE
     try:
