@@ -1081,6 +1081,31 @@
         </div>
       </section>
 
+      <section class="card liquid-glass ps-live" id="ps-live" aria-labelledby="ps-live-title">
+        <div class="ps-live-head">
+          <div>
+            <h3 id="ps-live-title">Your printer's screen, from here</h3>
+            <p class="card-sub">See what the U1's touch screen shows right now and pick its look. The picture is copied from the printer's own screen every couple of seconds while you watch, for three minutes at a time.</p>
+          </div>
+          <button class="btn" type="button" id="ps-live-watch" aria-pressed="false">Watch the screen</button>
+        </div>
+        <div class="ps-live-body">
+          <figure class="ps-bezel" id="ps-bezel" data-state="idle">
+            <div class="ps-glass">
+              <img id="ps-live-img" alt="What the printer's screen shows right now" width="480" height="320" hidden>
+              <p class="ps-live-empty" id="ps-live-empty">Press Watch the screen to see it here.</p>
+            </div>
+            <figcaption><span class="ps-live-dot" aria-hidden="true"></span><span id="ps-live-say" role="status">Not watching</span></figcaption>
+          </figure>
+          <div class="ps-live-looks">
+            <h4 id="ps-looks-title">Look on the printer</h4>
+            <div class="ps-look-list" id="ps-look-list" role="group" aria-labelledby="ps-looks-title"><p class="ps-hint">The printer's screen lists its looks here once you watch it.</p></div>
+            <p class="ps-hint" id="ps-look-note" aria-live="polite"></p>
+            <p class="ps-live-edit"><a class="btn small" href="#/settings" id="ps-live-edit">Make or change a look</a> <span class="ps-hint">In Settings, Look. Send a look there and it shows up in this list.</span></p>
+          </div>
+        </div>
+      </section>
+
       <section class="card liquid-glass ps-back" aria-labelledby="ps-back-title">
         <h3 id="ps-back-title">How to get Snapmaker's screen back</h3>
         <ul class="ps-ways">
@@ -2277,6 +2302,7 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
 <script src="your-changes.js"></script>
 <script src="screen-looks.js"></script>
 <script src="screen-setup.js"></script>
+<script src="screen-remote.js"></script>
 <script src="models.js"></script>
 <script src="printroom.js"></script>
 <script src="gcode-view.js"></script>

@@ -63,6 +63,8 @@ NOT_RECORDED = {"/api/files/raw", "/api/files/thumb", "/api/projects/thumb", "/a
                 "/api/security",
                 # A plugin pane's own page: the demo holds only the built-in Print cost plugin, which has no pane.
                 "/api/plugins/pane-frame",
+                # The picture Deja Vu1's screen on a printer copied: the demo keeps one, frontend/demo/screen-now.png.
+                "/api/screen-remote/picture",
                 # Bench readings of a real sensor's spools: the demo has no sensor.
                 "/api/colorcheck/bench",
                 # Your changes live in a folder on the computer that runs Deja Vu1; the card says the demo has none.
@@ -315,6 +317,13 @@ def record():
                 with open(os.path.join(OUT, "thumbs", name + ".png"), "wb") as f:
                     f.write(raw)
                 thumbs.append(name)
+
+        # The printer's screen as the Printer screen place shows it while watched: the screen's own drawing of a demo
+        # printer (screen_remote.demo_picture), kept as one picture the online demo shows (screen-remote.js).
+        status, kind, raw = srv._open("/api/screen-remote/picture?demo=1")
+        if status == 200 and isinstance(raw, bytes) and raw.startswith(b"\x89PNG"):
+            with open(os.path.join(OUT, "screen-now.png"), "wb") as f:
+                f.write(raw)
 
         # The live feed, once a second.
         frames, events, seen = [], [], 0

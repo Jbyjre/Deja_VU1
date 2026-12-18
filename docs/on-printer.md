@@ -294,6 +294,30 @@ includes the printer screen. If the download stops halfway, run `rm /userdata/dv
 - **No extra checks.** The screen sends the same commands Snapmaker's screen sends through Moonraker. The printer's own
   rules still apply; Deja Vu1 adds none of its own that can stop a print.
 
+## The printer's screen from your computer
+
+The Printer screen place has a card, **Your printer's screen, from here**, for a printer that already runs Deja Vu1's
+screen:
+
+- **Watch the screen** shows what the U1's touch screen shows right now. The picture comes from the printer itself:
+  for three minutes after you press it (asked again while the card stays open, ten minutes at most per ask), the
+  screen copies what it draws, at most once every 1.5 seconds, to `dejavu1-screen.png` in Moonraker's `logs` folder,
+  with a small note, `dejavu1-screen.json`, beside it. Deja Vu1 reads both through Moonraker. The note has a count that
+  goes up every 3 seconds; when it stops moving for 12 seconds, the card says the screen stopped answering and greys
+  the old picture instead of calling it live. **Stop watching**, or leaving the place, ends the copying.
+- **Look on the printer** lists the looks the screen has, the built-in ones and your own. Press one and the screen
+  switches to it within a few seconds and says on the screen that Deja Vu1 switched it. A look file that was already
+  there when the screen started never switches anything by itself.
+- **Make or change a look** opens the look maker in Settings, Look. **Send and use it now** there sends a look and
+  switches the screen to it in one go, then opens the live picture.
+
+How it reaches the printer: Deja Vu1 uploads one small file, `dejavu1/remote.json`, to Moonraker's `config` folder,
+the same way it sends a look. The screen looks at that file every 2 seconds, and counts the three minutes on the
+printer's own clock from the time the file was written, so a computer with a wrong clock still works. Moonraker's
+`logs` folder is read-only to everything on the network, and nothing is written there unless someone asked in the last
+few minutes. Watch-only mode sends nothing. With demo data on, the picture is the screen's own drawing of a demo
+printer, and nothing is sent anywhere.
+
 ## If something looks wrong
 
 - **Touch lands in the wrong place.** The screen's settings file is
@@ -310,6 +334,8 @@ includes the printer screen. If the download stops halfway, run `rm /userdata/dv
   on: Snapmaker's screen comes back, and Deja Vu1's screen too after about half a minute if it was kept on. Then update
   the app, and press **Put it on my printer** or **Snapmaker's screen for good** on the Printer screen place: either one
   stops every old copy.
+- **Watch the screen says the screen isn't answering.** The printer is showing Snapmaker's screen, or a Deja Vu1
+  screen older than the app (released before the screen could be watched). Press **Put it on my printer** to bring the screen up to date, then watch again.
 - **You want Snapmaker's screen back for good.** Press **Snapmaker's screen for good** or run the installer with
   `off` (files kept) or `remove` (files deleted). By hand, delete `/etc/init.d/S99dejavu1` and restart.
 
@@ -321,6 +347,10 @@ step can be undone.
 - Sending a look through Moonraker's file upload into `config/dejavu1/looks` (checked against a stand-in Moonraker).
   If the printer's settings folder is read-only to Moonraker, the app says so in words; copy the file there by hand.
 - The one-press install window on Windows and macOS (it was tested on Linux and with the window launch faked).
+- Watching the screen and picking its look from the computer: that Moonraker on the U1 has a `logs` folder and serves
+  files from it, that copying the picture costs little on the printer's processor (about 2 ms on a computer for a
+  480 x 320 picture), and that the U1's Moonraker doesn't announce each change to that folder to every screen and app
+  that listens. Checked with a stand-in Moonraker and the screen's real main loop with a stand-in display.
 
 - That `/dev/fb0` draws once Snapmaker's screen program has stopped, and that touch is the right way round.
 - That the supervisor starts the swapped program again by itself, and that Root Access is still on firmware 2.1.2.
