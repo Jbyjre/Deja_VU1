@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.96",
+      "date": "2026-12-18",
+      "name": "Printer readings stay current when Deja Vu1 asks the printer directly (#189)",
+      "published": true,
+      "summary": "Printer readings stay current when Deja Vu1 asks the printer directly (#189).",
+      "changes": [
+        "Printer readings stay current when Deja Vu1 asks the printer directly (#189)"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.95",
       "date": "2026-12-18",
       "name": "A release with one odd file installs the rest and names what was left out (#188)",
