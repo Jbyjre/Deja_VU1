@@ -13,6 +13,7 @@ import struct
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 import zlib
 
@@ -329,6 +330,30 @@ class ScreenExtrasCase(unittest.TestCase):
         text, tone = app.hint()[:2]
         self.assertIn("colour checker sees", text)
         self.assertEqual(tone, "warn")
+
+    def test_filament_sheet_names_what_the_colour_checker_sees_per_head(self):
+        app = sim.make(sim.DEMO, "enhanced")
+        heads = app.state["heads"]
+        app.overlay = "filament"
+        said = []
+        real = canvas.Canvas.text
+
+        def spy(cv, x, y, s, fg, *a, **k):
+            said.append((s, fg))
+            return real(cv, x, y, s, fg, *a, **k)
+
+        app.colours = {heads[0]["index"]: "#FF6A00", heads[1]["index"]: heads[1]["color"]}
+        with mock.patch.object(canvas.Canvas, "text", spy):
+            app.render(canvas.Canvas(480, 320))
+        got = dict(said)
+        self.assertIn("Orange", got)                     # the head whose spool the checker disagrees with
+        self.assertEqual(got["Orange"], app.c("warn"))                     # in amber, a note only
+        self.assertEqual(got["White"], app.c("text"))
+        app.colours = None                                                 # no checker heard: no line, nothing invented
+        said.clear()
+        with mock.patch.object(canvas.Canvas, "text", spy):
+            app.render(canvas.Canvas(480, 320))
+        self.assertNotIn("Orange", dict(said))
 
     def test_swap_test_verdicts(self):
         app = sim.make(sim.DEMO, "glass")

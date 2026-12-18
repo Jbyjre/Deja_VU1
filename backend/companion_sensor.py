@@ -13,6 +13,7 @@ import re
 import threading
 import time
 
+import colour_map
 import mock_moonraker
 import sensor_calibration
 import storage
@@ -301,7 +302,7 @@ def _deliver(pid, head, result):
 
 
 def _view(binding, entry):
-    result = {**binding, "status": "no_reading", "age_s": None, "detected_hex": None,
+    result = {**binding, "status": "no_reading", "age_s": None, "detected_hex": None, "detected_name": None,
               "simulated": False, "message": "No reading received. Check the colour checker's power and connection."}
     if not entry or any(entry["reading"][key] != binding[key] for key in
                         ("device_id", "channel_id", "sensor_id", "sensor_model")):
@@ -323,6 +324,7 @@ def _view(binding, entry):
         result.update(status="low_confidence", message="Couldn't read this colour with enough confidence. Try another sample.")
     else:
         result.update(status="reading", detected_hex=calibrated["hex"],
+                      detected_name=colour_map.colour_name(calibrated["hex"]),
                       message="Colour reported by the sensor. It does not confirm the material or approve a print.")
     return result
 
