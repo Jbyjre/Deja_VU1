@@ -5,8 +5,9 @@ onprinter/scripts/phone-page.sh starts the server on the U1 with DEJAVU_ON_PRINT
   - the printer it runs on is added by itself as "This printer" (Moonraker on 127.0.0.1:7125), once;
   - the phone page can switch the printer's touchscreen between Deja Vu1's screen and Snapmaker's own.
 
-The switch is two small files in /tmp that the screen and its launcher read (onprinter/scripts/gui-launcher.sh):
-/tmp/dejavu1-use-stock means Snapmaker's screen until the next restart. Nothing here touches the printer's disk.
+The switch is a small file in /tmp that the screen and its stand-in read (onprinter/scripts/gui-launcher.sh):
+/tmp/dejavu1-use-stock means Snapmaker's screen until the next restart; onprinter/scripts/start.sh switches back.
+Nothing here touches the printer's disk.
 On a computer every answer is {"on_printer": false} and nothing can be switched.
 """
 
@@ -26,6 +27,7 @@ LAUNCHER_MOUNT = "/usr/bin/gui"
 INSTALLER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "onprinter",
                          "install-from-computer.py")
 INSTALL_MODES = ("check", "try", "keep", "off", "remove")
+START_SCRIPT = os.path.join(os.path.dirname(INSTALLER), "scripts", "start.sh")
 
 
 def active():
@@ -81,8 +83,8 @@ def switch_screen(which, run=subprocess.run, mounts_path="/proc/mounts"):
         os.remove(FLAG)
     except OSError:
         pass
-    # Snapmaker's screen is running; once it stops, the printer starts its screen program again, now Deja Vu1's.
-    run(["killall", "gui"], capture_output=True, timeout=10)
+    # start.sh stops anything left of an earlier copy, starts one copy of Deja Vu1's screen and stops Snapmaker's.
+    run(["sh", START_SCRIPT], capture_output=True, timeout=60)
     return status(mounts_path)
 
 

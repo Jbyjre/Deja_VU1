@@ -70,10 +70,33 @@ def build_archive(root=ROOT):
     return buf.getvalue(), count
 
 
+# Unpacks on the printer. Each file is written beside its old copy and then put in its place in one step, so a script
+# or screen that is running at that moment keeps its own copy to the end instead of reading a half-written new one.
+# Only plain files and folders inside the target folder are unpacked. (No double quotes: it travels inside them.)
+UNPACK = ("import os,sys,tarfile\n"
+          "root=sys.argv[1]\n"
+          "t=tarfile.open(fileobj=sys.stdin.buffer,mode='r|gz')\n"
+          "for m in t:\n"
+          "    n=os.path.normpath(m.name)\n"
+          "    if os.path.isabs(n) or n.split(os.sep)[0]=='..':\n"
+          "        continue\n"
+          "    d=os.path.join(root,n)\n"
+          "    if m.isdir():\n"
+          "        os.makedirs(d,exist_ok=True)\n"
+          "        continue\n"
+          "    if not m.isfile():\n"
+          "        continue\n"
+          "    os.makedirs(os.path.dirname(d),exist_ok=True)\n"
+          "    tmp=d+'.dvnew'\n"
+          "    with open(tmp,'wb') as f:\n"
+          "        f.write(t.extractfile(m).read())\n"
+          "    os.chmod(tmp,m.mode&0o777)\n"
+          "    os.replace(tmp,d)\n")
+
+
 def remote_command(mode, phone=True):
     """What runs on the printer. The printer's own python3 unpacks the files, so nothing else is needed there."""
-    unpack = ("python3 -c \"import sys,tarfile; tarfile.open(fileobj=sys.stdin.buffer, mode='r|gz')"
-              ".extractall('%s')\"" % TARGET)
+    unpack = 'python3 -c "%s" %s' % (UNPACK, TARGET)
     run = "sh %s/onprinter/scripts/install.sh %s%s" % (TARGET, mode, "" if phone else " nophone")
     if mode == "check":
         return "DEJAVU_DIR=%s sh -s check" % TARGET     # install.sh arrives on stdin, so nothing is written
