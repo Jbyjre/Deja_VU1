@@ -72,6 +72,8 @@ API endpoints
   GET  /api/screen-looks/printer      the look files the selected printer holds for Deja Vu1's screen
   POST /api/screen-looks/preview      {"look", "scene"} the printer's screen drawn with a look, as a PNG data address, and
                                       contrast advice
+  POST /api/screen-looks/read         {"text"} what a person's own AI wrote, read forgivingly: the look, notes in words
+                                      and a reply to send back to the AI
   POST /api/screen-looks/save         {"look", "id"?} keep a look (on the printer: straight into the screen's looks folder)
   POST /api/screen-looks/delete       {"id"} delete a kept look
   POST /api/screen-looks/send         {"id"} put a kept look in the selected printer's looks folder (Moonraker upload)

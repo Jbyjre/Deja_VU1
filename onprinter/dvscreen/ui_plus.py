@@ -30,11 +30,10 @@ def accent_shade(value, look):
     light = luminance(rgb(look.get("wall_bottom") or "#000000")) > 0.5
     return ACCENT_SHADES[value][1 if light else 0]
 TWEAK_ROWS = (
-    ("panels", "Panels", ((None, "Look's"), ("glass", "Glass"), ("solid", "Solid"), ("flat", "Flat"))),
     ("radius", "Corners", ((None, "Look's"), (4, "Square"), (14, "Round"), (22, "Rounder"))),
     ("text_size", "Text", ((None, "Look's"), ("normal", "Normal"), ("large", "Large"))),
-    ("wall", "Wall", ((None, "Look's"), ("gradient", "Plain"), ("glow", "Glow"), ("waves", "Waves"),
-                      ("dots", "Dots"))),
+    ("wall", "Wall", ((None, "Look's"), ("gradient", "Plain"), ("grid", "Grid"), ("dots", "Dots"),
+                      ("stripes", "Stripes"))),
     ("icons", "Icons", ((None, "Look's"), ("full", "All"), ("nav", "Tabs"), ("off", "Off"))),
 )
 TWEAK_KEYS = ("accent",) + tuple(k for k, _l, _c in TWEAK_ROWS)
@@ -342,7 +341,8 @@ class Plus(Tools):
             for line in ("This is a new screen for your U1. It runs on the printer itself, so you don't need a "
                          "computer or your phone open.",
                          "Prints, files, heaters, the light and the printer's own error codes in plain words are "
-                         "all here, with five tabs along the bottom."):
+                         "all here, " + ("laid out like Snapmaker's own screen, with more on the Control page's More "
+                                         "tab." if self.stocky() else "with five tabs along the bottom.")):
                 yy = cv.paragraph(x, yy, line, self.c("text"), w, f["s"]) + 6
             room = self.h - 72 - yy
             if room > 50:

@@ -13,11 +13,13 @@ from .canvas import mix
 
 NAMES = ("home", "files", "controls", "help", "settings", "heat", "print", "pause", "play", "stop", "check",
          "warn", "light", "fan", "speaker", "moon", "phone", "spool", "spark", "mix", "layers", "eye", "queue", "note",
-         "palette", "axes", "bell", "sliders", "wifi", "nozzle", "bed")
+         "palette", "axes", "bell", "sliders", "wifi", "nozzle", "bed", "back", "chev", "chev_down", "badge", "chamber",
+         "camera", "cloud", "cloud_off", "hex", "tray", "pencil", "arrow_up", "arrow_down", "tri_up", "tri_down",
+         "tri_left", "tri_right", "gauge", "bulb", "plus", "minus", "wifi0", "wifi1", "wifi2", "wifi3", "target")
 # Icons whose drawing changes with the phase; the rest are drawn once per size and colour and copied.
 MOVING = {"settings": 24, "heat": 24, "print": 32, "fan": 24, "speaker": 16, "spool": 24, "spark": 16, "layers": 24,
           "light": 16, "warn": 16, "controls": 24, "eye": 24, "queue": 16, "bell": 16, "wifi": 16, "check": 1,
-          "nozzle": 16, "bed": 24}
+          "nozzle": 16, "bed": 24, "chamber": 24, "wifi1": 16, "wifi2": 16, "wifi3": 16, "gauge": 24, "bulb": 16}
 _MASKS = {}
 TAU = 2 * math.pi
 
@@ -349,6 +351,179 @@ def _bed(d, p):
             off = math.sin((j / 5.0) * TAU * 0.8 - p * TAU + i * 0.9) * (1.3 if p else 0.9)
             pts.append((x + off, yy))
         d.lines(pts, w=1.7)
+
+
+# -- the stock screen's icons: lines on the same 24 grid, drawn the way Snapmaker's own are (thin, round, plain) -------
+def _frame(d, x, y, w, h, r, t):
+    """A rounded outline: the box, then the same box a stroke smaller cut out of it."""
+    d.box(x, y, w, h, r)
+    d.m.sub = True
+    d.box(x + t, y + t, w - 2 * t, h - 2 * t, max(0.4, r - t))
+    d.m.sub = False
+
+
+def _back(d, p):
+    d.lines([(15, 5), (8, 12), (15, 19)], w=2.2)
+
+
+def _chev(d, p):
+    d.lines([(9, 5), (16, 12), (9, 19)], w=2.0)
+
+
+def _chev_down(d, p):
+    d.lines([(5, 9), (12, 16), (19, 9)], w=2.0)
+
+
+def _badge(d, p):
+    # the toolhead badge: a shield, flat on top, with the head's number written over it by the caller
+    d.lines([(5.5, 3.8), (18.5, 3.8), (18.5, 13), (12, 20.2), (5.5, 13)], closed=True, w=1.9)
+
+
+def _chamber(d, p):
+    # the enclosure: a rounded box with heat rising inside it while it warms
+    _frame(d, 2.8, 2.8, 18.4, 18.4, 4.4, 1.9)
+    for i, x in enumerate((8.2, 12, 15.8)):
+        pts = []
+        for j in range(5):
+            yy = 16.4 - j * 2.1
+            off = math.sin((j / 4.0) * TAU * 0.7 - p * TAU + i * 0.9) * (1.1 if p else 0.8)
+            pts.append((x + off, yy))
+        d.lines(pts, w=1.6)
+
+
+def _camera(d, p):
+    d.ring(12, 9.4, 6.8, 1.9)
+    d.ring(12, 9.4, 2.5, 1.7)
+    d.lines([(12, 16.4), (12, 19.4)])
+    d.line(7.6, 20.7, 16.4, 20.7)
+
+
+def _cloud(d, p):
+    d.arc(7.4, 14.4, 4.0, math.pi * 0.5, math.pi * 1.5, 1.9)
+    d.arc(12.2, 10.2, 5.4, math.pi * 1.05, math.pi * 1.9, 1.9)
+    d.arc(17.0, 14.4, 4.0, math.pi * 1.5, math.pi * 2.5, 1.9)
+    d.line(7.4, 18.4, 17.0, 18.4, 1.9)
+
+
+def _cloud_off(d, p):
+    _cloud(d, p)
+    d.m.sub = True
+    d.line(4.6, 21.2, 19.4, 3.4, 4.2)
+    d.m.sub = False
+    d.line(4.6, 21.2, 19.4, 3.4, 1.9)
+
+
+def _hex(d, p):
+    d.lines([(12 + 9.4 * math.cos(math.radians(60 * i)), 12 + 9.4 * math.sin(math.radians(60 * i)))
+             for i in range(6)], closed=True, w=1.9)
+    d.disc(12, 12, 2.0)
+
+
+def _tray(d, p):
+    _frame(d, 2.8, 4.2, 18.4, 15.6, 4.0, 1.9)
+    d.lines([(8.4, 10.2), (12, 13.4), (15.6, 10.2)], w=1.8)
+
+
+def _pencil(d, p):
+    d.lines([(4.8, 19.4), (5.8, 15.0), (16.4, 4.4), (19.6, 7.6), (9.0, 18.2)], closed=True, w=1.7)
+    d.line(13.8, 7.0, 17.0, 10.2, 1.6)
+
+
+def _arrow_up(d, p):
+    d.line(12, 19.5, 12, 5.2, 2.2)
+    d.lines([(6, 11), (12, 5), (18, 11)], w=2.2)
+
+
+def _arrow_down(d, p):
+    d.line(12, 4.5, 12, 18.8, 2.2)
+    d.lines([(6, 13), (12, 19), (18, 13)], w=2.2)
+
+
+def _tri(d, pts):
+    d.poly(pts)
+    d.lines(pts, closed=True, w=2.4)
+
+
+def _tri_up(d, p):
+    _tri(d, [(12, 5.4), (20, 18.4), (4, 18.4)])
+
+
+def _tri_down(d, p):
+    _tri(d, [(12, 18.6), (20, 5.6), (4, 5.6)])
+
+
+def _tri_left(d, p):
+    _tri(d, [(5.4, 12), (18.4, 4), (18.4, 20)])
+
+
+def _tri_right(d, p):
+    _tri(d, [(18.6, 12), (5.6, 4), (5.6, 20)])
+
+
+def _gauge(d, p):
+    d.arc(12, 13, 8.8, math.pi * 0.78, math.pi * 0.22, 1.9)
+    sway = math.sin(p * TAU) * 0.35 if p else 0.0
+    a = -math.pi * 0.28 + sway
+    d.line(12, 13, 12 + math.cos(a) * 6.4, 13 + math.sin(a) * 6.4, 1.9)
+    d.disc(12, 13, 1.6)
+
+
+def _bulb(d, p):
+    d.arc(12, 10, 6.0, math.pi * 0.72, math.pi * 0.28, 1.9)
+    d.lines([(8.4, 14.6), (9.4, 17.4), (14.6, 17.4), (15.6, 14.6)], w=1.9)
+    d.line(10, 20.4, 14, 20.4, 1.9)
+    if p:
+        d.m.alpha = 0.55 + 0.45 * _ease(p)
+        d.disc(12, 10, 2.2)
+        d.m.alpha = 1.0
+
+
+def _plus(d, p):
+    d.line(12, 5, 12, 19, 2.2)
+    d.line(5, 12, 19, 12, 2.2)
+
+
+def _minus(d, p):
+    d.line(5, 12, 19, 12, 2.2)
+
+
+def _target(d, p):
+    d.ring(12, 12, 8.4, 1.9)
+    d.ring(12, 12, 3.6, 1.9)
+    d.disc(12, 12, 0.9)
+
+
+def _signal(level, d, p):
+    """The Wi-Fi fan with `level` of its three arcs lit; the lit ones take turns to glow while the link is up."""
+    d.disc(12, 19, 1.7)
+    for i, r in enumerate((4.5, 8.5, 12.5)):
+        lit = i < level
+        base = 1.0 if lit else 0.28
+        if lit and p:
+            base = 0.62 + 0.38 * max(0.0, 1.0 - abs(((p * (level + 1)) % (level + 1)) - i - 0.5))
+        d.m.alpha = base
+        d.arc(12, 19.5, r, math.pi * 1.25, math.pi * 1.75)
+        d.m.alpha = 1.0
+
+
+def _wifi0(d, p):
+    _signal(0, d, 0.0)
+    d.m.sub = True
+    d.line(3.6, 3.8, 20.4, 21.0, 4.2)
+    d.m.sub = False
+    d.line(3.6, 3.8, 20.4, 21.0, 1.9)
+
+
+def _wifi1(d, p):
+    _signal(1, d, p)
+
+
+def _wifi2(d, p):
+    _signal(2, d, p)
+
+
+def _wifi3(d, p):
+    _signal(3, d, p)
 
 
 def ease_in_out(t):

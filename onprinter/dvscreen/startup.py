@@ -7,7 +7,7 @@ it. If the printer does not answer, the words say so and count the seconds, then
 a printer that is not answering.
 """
 
-from . import twin
+from . import twin, twin_pic
 from .canvas import mix, rgb
 from .icons import _ease_out
 
@@ -90,12 +90,43 @@ def head_colours(state):
     return out[:4] or None
 
 
+LIGHT_TEXT, LIGHT_MUTED = (244, 246, 250), (160, 170, 186)    # the twin's studio is dark in every look, so the words are light
+
+
 def draw(cv, colours, state, marks, now, start, version="", moving=True):
-    """One frame of the start-up screen. `colours` is (wall top, wall bottom, text, accent, muted)."""
+    """One frame of the start-up screen. `colours` is (wall top, wall bottom, text, accent, muted). With the app twin's
+    pictures present (twin_frames.bin) the twin's own studio is the wall and the words are light; without them the
+    older Python model is drawn on the look's wall."""
+    t = max(0.0, now - start)
+    p = progress(marks, now, moving)
+    words = doing(marks)
+    if words == "Looking for the printer" and t >= 4:
+        words = "Looking for the printer (%d s)" % int(t)
+    if twin_pic.available() and twin_pic.draw(cv, t, moving) is not None:
+        accent = colours[3]
+        text, muted = LIGHT_TEXT, LIGHT_MUTED
+        bw, bh = min(300, cv.w - 80), 6
+        bx = (cv.w - bw) // 2
+        title_y = int(cv.h * 0.735)
+        cv.text_center(cv.w / 2, title_y, "Deja Vu1", text, "title")
+        by = int(cv.h * 0.915)
+        cv.text(bx, by - 21, words, muted, "small", maxw=bw - 48)
+        cv.text_right(bx + bw, by - 21, "%d%%" % int(round(p * 100)), text, "small")
+        under = cv.get(bx + 4, by + 3)
+        cv.rrect(bx, by, bw, bh, bh // 2, mix(under, (255, 255, 255), 0.18))
+        fill = int(round(bw * p))
+        if fill >= bh:
+            cv.rrect(bx, by, fill, bh, bh // 2, accent)
+        if version:
+            cv.text_right(cv.w - 8, cv.h - 18, version, mix(muted, under, 0.35), "small")
+        return
+    _draw_python(cv, colours, state, marks, now, start, version, moving, p, words)
+
+
+def _draw_python(cv, colours, state, marks, now, start, version, moving, p, words):
     top, bottom, text, accent, muted = colours
     cv.gradient(0, 0, cv.w, cv.h, top, bottom)
     t = max(0.0, now - start)
-    p = progress(marks, now, moving)
     # The twin, over the same gradient so its picture has no edge.
     tw, th = int(cv.w * 0.50), int(cv.h * 0.56)
     tx, ty = (cv.w - tw) // 2, int(cv.h * 0.04)
@@ -107,9 +138,6 @@ def draw(cv, colours, state, marks, now, start, version="", moving=True):
     cv.text_center(cv.w / 2, int(cv.h * 0.62), "Deja Vu1", text, "title", bg=bg)
     bw, bh = min(300, cv.w - 80), 6
     bx, by = (cv.w - bw) // 2, int(cv.h * 0.82)
-    words = doing(marks)
-    if words == "Looking for the printer" and t >= 4:
-        words = "Looking for the printer (%d s)" % int(t)
     cv.text(bx, by - 22, words, muted, "small", maxw=bw - 48)
     cv.text_right(bx + bw, by - 22, "%d%%" % int(round(p * 100)), text, "small")
     cv.rrect(bx, by, bw, bh, bh // 2, mix(bg, text, 0.16))

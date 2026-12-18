@@ -54,7 +54,7 @@ def moving(look, scene, count, secs, out, ms):
 
 
 def main():
-    grid([(look, "home-printing") for look in ("enhanced", "glass", "dashboard", "halo", "big", "daylight")],
+    grid([(look, "home-printing") for look in ("enhanced", "daylight", "night", "dashboard", "halo", "big")],
          "onprinter-looks.jpg")
     grid([("enhanced", "start-up"), ("enhanced", "filament"), ("enhanced", "temperatures"),
           ("enhanced", "calibrating"), ("enhanced", "error-message"), ("enhanced", "up-next")], "onprinter-features.jpg")

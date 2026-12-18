@@ -11,7 +11,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "onprinter"))
 
-from dvscreen import canvas, looks, sim, startup, twin, walls   # noqa: E402
+from dvscreen import canvas, looks, sim, startup, twin, twin_pic, walls   # noqa: E402
 
 READY = dict(sim.DEMO, state="standby", progress=0.0, left=None, klippy="ready")
 
@@ -127,7 +127,7 @@ class TestStartup(unittest.TestCase):
         cv = render(app)
         self.assertEqual(app.hits, [])
         # The bar's track and its filled quarter, in the look's highlight colour.
-        row = int(cv.h * 0.82) + 3
+        row = int(cv.h * (0.915 if twin_pic.available() else 0.82)) + 3
         px = [tuple(cv.buf[(row * cv.w + x) * 4:(row * cv.w + x) * 4 + 3]) for x in range(cv.w)]
         accent = app.c("accent")
         if cv.order == "bgrx":
@@ -189,9 +189,7 @@ class TestDashboard(unittest.TestCase):
         self.assertIn("nav", [h[4] for h in idle.hits])
         for scene in sim.scenes():
             app = sim.make(scene[1], "dashboard")
-            for step in (scene[2], scene[3]):
-                if step:
-                    sim._step(app, step)
+            sim._run(app, scene[2], scene[3])
             render(app)
 
 
