@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.93",
+      "date": "2026-12-18",
+      "name": "See what colour the colour checker reads, by name, everywhere it shows (#186)",
+      "published": true,
+      "summary": "See what colour the colour checker reads, by name, everywhere it shows (#186).",
+      "changes": [
+        "See what colour the colour checker reads, by name, everywhere it shows (#186)"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.92",
       "date": "2026-12-16",
       "name": "Printer screen: one colour set, a live top bar, working Filament...",
