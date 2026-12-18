@@ -141,6 +141,164 @@ def advice(look):
     return notes
 
 
+# -- reading what a person's own AI wrote ----------------------------------------------------------------------------
+
+MAX_PASTE = 60000
+_SMART = {"\u201c": '"', "\u201d": '"', "\u201e": '"', "\u2018": "'", "\u2019": "'", "\u00a0": " "}
+# Read with getattr: a copy that an old updater left without onprinter/ must still start (it says MISSING instead).
+_KNOWN = set(("base", "label", "about", "layout", "panel_alpha", "radius", "material", "sounds")
+             + tuple(getattr(screen_looks, "COLOUR_KEYS", ())) + EXTRA_KEYS)
+_CHOICES = {key: getattr(screen_looks, name, ()) for key, name in (
+    ("layout", "LAYOUTS"), ("wall", "WALLS"), ("text_size", "TEXT_SIZES"), ("icons", "ICONS"), ("motion", "MOTION"),
+    ("sound_style", "SOUND_STYLES"))}
+
+
+def _first_object(text):
+    """The first {...} in text, found by counting braces outside of quoted words, so words after it cannot spoil it.
+    A reply that stops before its last brace gives everything from the first one."""
+    start = text.find("{")
+    if start < 0:
+        return None
+    depth, quoted, skip = 0, False, False
+    for i in range(start, len(text)):
+        c = text[i]
+        if skip:
+            skip = False
+        elif quoted:
+            if c == "\\":
+                skip = True
+            elif c == '"':
+                quoted = False
+        elif c == '"':
+            quoted = True
+        elif c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+            if depth == 0:
+                return text[start:i + 1]
+    return text[start:]
+
+
+def _mend(text):
+    """Small typing slips an AI makes: curly quotes, a comma before a closing brace, // lines, a missing closing brace."""
+    out = "".join(_SMART.get(c, c) for c in text)
+    out = re.sub(r"(?m)^\s*//.*$", "", out)
+    out = re.sub(r",\s*([}\]])", r"\1", out)
+    out = re.sub(r"(?<![\w\"])'([^'\"]*)'(?=\s*[:,}\]])", r'"\1"', out)
+    out += "}" * max(0, out.count("{") - out.count("}"))
+    return out
+
+
+def _as_hex(value):
+    """#abc, abc, #AABBCC, aabbcc and rgb(1, 2, 3) become #AABBCC; anything else is None."""
+    v = str(value).strip()
+    m = re.fullmatch(r"rgba?\(\s*(\d{1,3})\s*[, ]\s*(\d{1,3})\s*[, ]\s*(\d{1,3})\s*(?:[,/]\s*[\d.]+\s*)?\)", v, re.I)
+    if m and all(int(g) <= 255 for g in m.groups()):
+        return "#%02X%02X%02X" % tuple(int(g) for g in m.groups())
+    v = v.lstrip("#")
+    if re.fullmatch(r"[0-9a-fA-F]{3}", v):
+        v = "".join(c * 2 for c in v)
+    if re.fullmatch(r"[0-9a-fA-F]{6}", v):
+        return "#" + v.upper()
+    return None
+
+
+def _note(notes, note_id, text, **args):
+    notes.append({"id": note_id, "text": text, "args": args})
+
+
+def read_pasted(text, source="paste"):
+    """A look as a person's own AI wrote it, read forgivingly. The AI may wrap it in chat words or a code fence, use
+    curly quotes, leave a comma at the end or write a colour as abc. Whatever is not a look setting is left out, every
+    value is checked the way the screen checks it, and each change is told in plain words. Nothing here is saved.
+    A pasted look is marked as made with the person's AI; a file keeps the mark it carries.
+    Returns {look, notes, advice, reply}; reply is a message to send back to the AI when something needed changing."""
+    _need()
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError("Paste what your AI wrote first")
+    if len(text) > MAX_PASTE:
+        raise ValueError("That is too long to be a look. Paste only the look your AI wrote")
+    found = _first_object(text)
+    if found is None:
+        raise ValueError("I couldn't find a look in that text. Ask your AI to answer with only the look file, "
+                         "starting with { and ending with }")
+    notes = []
+    data = None
+    for attempt in (found, _mend(found)):
+        try:
+            data = json.loads(attempt)
+            if attempt is not found:
+                _note(notes, "mended", "I fixed small typing slips in what your AI wrote (curly quotes, a comma at the end "
+                                       "or a missing closing brace).")
+            break
+        except ValueError:
+            continue
+    if not isinstance(data, dict):
+        raise ValueError("I found something between braces but couldn't read it as a look. Ask your AI to send the look "
+                         "again as plain JSON")
+    around = text.replace(found, "", 1)
+    around = re.sub(r"```[a-zA-Z]*", "", around).strip()
+    if around:
+        _note(notes, "words_around", "Your AI added words around the look. I used only the look itself.")
+    given = dict(data)
+    if "base" in given and given["base"] not in screen_looks.BUILTIN:
+        _note(notes, "base", "The starting look \"%s\" isn't one the screen has, so I started from Enhanced."
+              % str(given["base"])[:30], value=str(given["base"])[:30])
+    for key in screen_looks.COLOUR_KEYS:
+        if key not in given or given[key] is None:
+            continue
+        hexed = _as_hex(given[key])
+        if hexed is None:
+            _note(notes, "colour", '"%s" is "%s", which isn\'t a colour like #3AA0FF, so the starting look\'s colour stays.'
+                  % (key, str(given[key])[:20]), key=key, name=NAMES.get(key, key), value=str(given[key])[:20])
+            given.pop(key)
+        else:
+            given[key] = hexed                       # abc, #abc and rgb(1, 2, 3) are read the way they were meant
+    for key, allowed in _CHOICES.items():
+        if key in given and given[key] not in allowed:
+            _note(notes, "choice", '"%s" can\'t be "%s". The choices are %s, so I kept the starting look\'s.'
+                  % (key, str(given[key])[:20], ", ".join(allowed)), key=key, value=str(given[key])[:20],
+                  choices=", ".join(allowed))
+    for key, low, high in (("panel_alpha", 0.0, 1.0), ("radius", 0, 24)):
+        if key in given:
+            try:
+                num = float(given[key])
+            except (TypeError, ValueError):
+                _note(notes, "number", '"%s" must be a number, so I kept the starting look\'s.' % key, key=key)
+                continue
+            if num < low or num > high:
+                _note(notes, "range", '"%s" must be between %s and %s, so I brought it into range.' % (key, low, high),
+                      key=key, low=low, high=high)
+    if len(" ".join(str(given.get("label") or "").split())) > 24:
+        _note(notes, "label", "The name was longer than 24 letters, so I shortened it.")
+    if len(" ".join(str(given.get("about") or "").split())) > 60:
+        _note(notes, "about", "The one-line description was longer than 60 letters, so I shortened it.")
+    extra = sorted(str(k)[:24] for k in given if k not in _KNOWN)
+    if extra:
+        _note(notes, "unknown", "The screen has no setting called %s, so I left %s out."
+              % (", ".join('"%s"' % k for k in extra[:6]), "it" if len(extra) == 1 else "them"),
+              names=", ".join(extra[:6]), count=len(extra))
+    lk = screen_looks.clean(given, "My look")
+    if isinstance(given.get("sounds"), dict):
+        kept = lk.get("sounds") or {}
+        lost = sorted(str(k)[:20] for k in given["sounds"] if k not in kept)
+        if lost:
+            _note(notes, "tunes", "I left out the tunes for %s: they were not notes the speaker can play."
+                  % ", ".join(lost[:6]), names=", ".join(lost[:6]), count=len(lost))
+    elif "sounds" in given:
+        _note(notes, "tunes_shape", "The tunes weren't written the way the guide shows, so I left them out.")
+    if source != "file":
+        lk["made_with"] = "ai"
+    reply = None
+    if notes:
+        reply = ("Thanks, I tried your look. I could use it, but the screen needed to change a few things:\n- "
+                 + "\n- ".join(n["text"] for n in notes)
+                 + "\nPlease send the whole look again as one JSON file with only the settings and choices from the guide, "
+                   "and no other words around it.")
+    return {"look": lk, "notes": notes, "advice": advice(lk), "reply": reply}
+
+
 # -- keeping and sending --------------------------------------------------------------------------------------------
 
 def _file_body(look):

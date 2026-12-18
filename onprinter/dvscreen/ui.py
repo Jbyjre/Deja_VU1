@@ -13,7 +13,8 @@ import time
 
 from . import device, errors, filemeta, icons, looks, phrases, sound, spool, startup
 from .canvas import font, luminance, mix, rgb
-from .ui_more import More
+from .ui_stock import Stock
+from .ui_stock_pages import TOP
 from .ui_style import nice_name
 
 BUTTON_ICONS = {"pause": "pause", "resume": "play", "cancel_ask": "stop", "cancel_yes": "stop", "light": "light",
@@ -60,7 +61,9 @@ def view_key(s):
     return (s.get("connected"), s.get("state"), s.get("filename"), round((s.get("progress") or 0) * 100),
             round(left / 60) if left else None, s.get("message"), s.get("layer"), s.get("layers"), s.get("speed"),
             round(bed.get("temp") or 0), round(bed.get("target") or 0), s.get("light"),
-            tuple(p.get("code") for p in s.get("problems") or []), heads)
+            tuple(p.get("code") for p in s.get("problems") or []), heads,
+            round((s.get("chamber") or {}).get("temp") or 0), None if s.get("fan") is None else round(s["fan"] * 100),
+            tuple(round(v, 1) for v in s["pos"]) if s.get("pos") else None, s.get("homed"), int((s.get("stale") or 0) // 2))
 
 
 HISTORY_KEEP = 20          # problems remembered on the printer, newest first
@@ -95,7 +98,7 @@ def grouped_history(rows):
     return out
 
 
-class App(More):
+class App(Stock):
     def __init__(self, client, settings, w=480, h=320, phone_url="", custom_looks=None, clock=time.time,
                  gcode_dir="/home/lava/printer_data/gcodes", backlight=None, version="", run_async=True):
         self.client = client
@@ -212,6 +215,7 @@ class App(More):
         with self.lock:
             old = self.state
             self.state = state
+            self.note_chamber(state)
             before = set(p["code"] for p in old.get("problems", []))
             added = False
             for p in state.get("problems", []):
@@ -284,9 +288,15 @@ class App(More):
             self.say(done_words if ok else "Refused: " + said, bad=not ok, seconds=3 if ok else 6)
         self._async(work)
 
-    def gcode(self, script, done_words):
+    def gcode(self, script, done_words, wait=None, on_fail=None):
+        """Send a script. When the printer refuses, `on_fail` takes back whatever the screen showed ahead of the answer, so a
+        refused 'heat to 80' never stays on screen as if the printer had agreed."""
         def work():
-            ok, said = self.client.gcode(script, wait=120 if script.startswith("G28") else None)
+            ok, said = self.client.gcode(script, wait=wait or (120 if script.startswith("G28") else None))
+            if not ok and on_fail:
+                with self.lock:
+                    on_fail()
+                    self.dirty = True
             self.say(done_words if ok else "Refused: " + said, bad=not ok, seconds=3 if ok else 6)
         self._async(work)
 
@@ -325,9 +335,12 @@ class App(More):
     def act(self, action, arg=None):
         s = self.state
         self.dirty = True
-        if self.act_tools(action, arg) or self.act_plus(action, arg) or self.act_more(action, arg):
+        if self.act_stock(action, arg) or self.act_tools(action, arg) or self.act_plus(action, arg) \
+                or self.act_more(action, arg):
             return
         if action == "nav":
+            if arg == "controls" and not getattr(self, "_keep_tab", False):
+                self.control_tab, self._tab_from = "control", None
             self.begin_slide(self.page, arg)
             self.page, self.overlay = arg, None
             if arg == "files":
@@ -430,17 +443,26 @@ class App(More):
                 self.dirty = False
                 return
             self.wall(cv)
-            top = 34 if self.layout == "big" else 28
-            nav = {"big": 58, "dense": 40}.get(self.layout, 50)
-            self.top_bar(cv, top)
+            stock = self.stocky()
+            top = TOP if stock else (34 if self.layout == "big" else 28)
+            nav = 0 if stock else {"big": 58, "dense": 40}.get(self.layout, 50)
+            if stock:
+                self.stock_bar(cv)
+            else:
+                self.top_bar(cv, top)
             area = (0, top, self.w, self.h - top - nav)
             if not self.state.get("connected"):
                 self.page_offline(cv, *area)
             else:
-                getattr(self, "page_" + self.page)(cv, *area)
+                lift = self.rise(0) if stock and not (self.page == "home" or (self.page == "controls" and
+                                                                                 self.control_tab == "control")) else 0
+                if lift:
+                    cv.set_clip(0, top, self.w, self.h - top)
+                getattr(self, "page_" + self.page)(cv, area[0], area[1] + lift, area[2], area[3])
                 self.apply_slide(cv, top, self.h - nav)
             cv.set_clip()
-            self.nav_bar(cv, nav)
+            if not stock:
+                self.nav_bar(cv, nav)
             cv.set_clip()
             card = not self.overlay and self.state.get("state") == "paused" and self.page == "home" and \
                 self.pause_hidden_for != self.state.get("filename")
@@ -557,8 +579,8 @@ class App(More):
         lines = font(f).wrap(text, self.w - 60)[:3]
         th = len(lines) * (font(f).line + 2) + 16
         y = self.h - nav - th - 6
-        cv.rrect(20, y, self.w - 40, th, 12, self.c("bad") if bad else mix(self.c("wall_bottom"), self.c("text"), 0.85))
-        fg = (255, 255, 255) if bad else self.c("wall_bottom")
+        cv.rrect(20, y, self.w - 40, th, 12, self.c("bad") if bad else mix(self.surface_colour(), self.c("text"), 0.14))
+        fg = (255, 255, 255) if bad else self.c("text")
         for i, line in enumerate(lines):
             cv.text_center(self.w / 2, y + 8 + i * (font(f).line + 2), line, fg, f)
 
