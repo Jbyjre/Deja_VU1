@@ -371,8 +371,11 @@ pause scan), `errors.py` (codes from `backend/reference/` in plain words), `ui.p
 `startup.py`, Filament, Temperatures, Calibrate and the Dashboard dials in `ui_tools.py`, the home lines in `phrases.py`, walls in `walls.py`, tunes in `sound.py`, slicer files and plates in
 `filemeta.py`, the firmware in `firmware.py`, the colour checker in `colourcheck.py`; a new frame only when `view_key()` changes), `qr.py`, `settings.py` and `sim.py` (every page in every
 look to PNG, for the tests and docs). `onprinter/scripts/` swaps it in with bind mounts (`start.sh`, `stop.sh`),
-stands in for `/usr/bin/gui` (`gui-launcher.sh`: Snapmaker's screen on exit code 3, after three crashes in ten
-minutes, or when `/tmp/dejavu1-use-stock` exists) and installs (`install.sh try|keep|remove`).
+stands in for `/usr/bin/gui` with `gui-launcher.sh`, which draws nothing and starts Snapmaker's screen when
+`/tmp/dejavu1-use-stock` exists or no keeper runs, and runs the screen itself under `screen-keeper.sh` (one keeper, one
+copy: Snapmaker's screen on exit code 3, after three crashes in ten minutes, or when the screen stops; the screen holds
+`/tmp/dejavu1-screen.lock`, stops an older copy before it draws and stops when its keeper ends) and installs
+(`install.sh try|keep|remove`; the files arrive whole, each written beside the old one and swapped in).
 `onprinter/install-from-computer.py` copies the files over `ssh`. With `DEJAVU_ON_PRINTER=1` the server adds the
 printer itself once and answers `GET /api/on-printer` and `POST /api/on-printer/screen`. On a computer, the
 Printer screen place (`frontend/screen-setup.js`, `#/screen`) asks `backend/screen_setup.py`: `GET /api/printer-screen`

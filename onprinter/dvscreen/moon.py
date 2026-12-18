@@ -317,6 +317,7 @@ class Poller(threading.Thread):
         self.good = None             # (reading, when) of the last answer
         self.asleep = False
         self.fast = False            # set while the screen draws the live twin: four readings a second
+        self.misses = 0              # readings in a row the printer didn't answer
         self.stop_flag = threading.Event()
         self.kick = threading.Event()
 
@@ -332,6 +333,10 @@ class Poller(threading.Thread):
         return False
 
     def interval(self):
+        if self.misses:
+            # A printer that doesn't answer is asked less and less often (2.5, 5, then every 10 seconds), so a busy or
+            # restarting Moonraker isn't kept busier by the screen; the first answer brings the usual pace back.
+            return min(10.0, 2.5 * 2 ** min(self.misses - 1, 2))
         busy = self.state.get("state") in ("printing", "paused")
         if self.asleep:
             return 5.0 if busy else 10.0
@@ -346,8 +351,11 @@ class Poller(threading.Thread):
         new = normalise(raw)
         if new.get("connected"):
             self.good = (new, now)
-        elif self.good and now - self.good[1] < self.GRACE_S and not getattr(self.client, "needs_key", False):
-            new = dict(self.good[0], stale=round(now - self.good[1], 1))
+            self.misses = 0
+        else:
+            self.misses += 1
+            if self.good and now - self.good[1] < self.GRACE_S and not getattr(self.client, "needs_key", False):
+                new = dict(self.good[0], stale=round(now - self.good[1], 1))
         changed = new != self.state
         self.state = new
         if changed and self.on_change:

@@ -269,12 +269,24 @@ includes the printer screen. If the download stops halfway, run `rm /userdata/dv
 ## How it keeps the printer safe
 
 - **Nothing on the printer's system is replaced.** The screen program is swapped with two bind mounts, which live in
-  memory until the next restart. Snapmaker's own supervisor starts Deja Vu1's screen exactly as it starts its own.
+  memory until the next restart. Snapmaker's own supervisor then starts a small stand-in where it would start its own
+  screen program. The stand-in draws nothing and starts nothing: Deja Vu1's screen runs beside it under its own keeper
+  (`scripts/screen-keeper.sh`).
+- **Only one copy of Deja Vu1's screen ever draws.** The keeper runs one copy at a time, a second keeper stops at once,
+  and the screen program itself takes a lock: a new copy stops any older one before it draws. A copy whose keeper has
+  gone stops by itself. Two copies drawing into the same screen take turns frame by frame, which looks like the screen
+  flicking between pages and replaying the start-up; versions up to 0.20.98 could get there when the supervisor
+  stopped its screen program hard. Switching on again, or Back to Snapmaker's screen, stops every copy an older
+  version left running.
 - **Snapmaker's screen is the fallback.** If Python is missing, if Deja Vu1's screen stops three times within ten
   minutes, or if you ask for it, the printer runs Snapmaker's screen until the next restart.
 - **A screen that freezes is stopped.** Deja Vu1's screen writes the time into `/tmp/dejavu1-heartbeat` every 5
-  seconds. If that goes quiet for 90 seconds, the launcher stops the screen and counts it as a crash, so a frozen screen
-  turns into Snapmaker's screen after three tries at most.
+  seconds. If that goes quiet for 90 seconds, the keeper stops the screen and counts it as a crash, so a frozen screen
+  turns into Snapmaker's screen after three tries at most. If the keeper itself isn't running, the stand-in starts
+  Snapmaker's screen within about 20 seconds.
+- **A printer that doesn't answer is asked less often.** When Moonraker misses an answer, the screen waits 2.5, then 5,
+  then 10 seconds before it asks again, so a busy or restarting printer isn't kept busier. The first answer brings the
+  usual pace back.
 - **Holding any corner for 8 seconds gives Snapmaker's screen back.** Any corner, so it still works when touch is set up
   the wrong way round and no button can be reached. After 3 seconds the screen says to keep holding.
 - **Printing comes first.** The screen draws only when something it shows changes (or every 20 seconds), at a lower
@@ -293,6 +305,11 @@ includes the printer screen. If the download stops halfway, run `rm /userdata/dv
   reason and the log lines; `check` shows which part of the printer is missing.
 - **The screen stops responding.** Hold any corner for 8 seconds, or wait: after 90 seconds without a heartbeat it is
   stopped by itself. Restarting the printer always works too.
+- **The screen flicks between pages or replays the start-up by itself.** More than one copy of Deja Vu1's screen is
+  drawing, left by version 0.20.98 or older. Switch the printer off at its power switch, wait 10 seconds and switch it
+  on: Snapmaker's screen comes back, and Deja Vu1's screen too after about half a minute if it was kept on. Then update
+  the app, and press **Put it on my printer** or **Snapmaker's screen for good** on the Printer screen place: either one
+  stops every old copy.
 - **You want Snapmaker's screen back for good.** Press **Snapmaker's screen for good** or run the installer with
   `off` (files kept) or `remove` (files deleted). By hand, delete `/etc/init.d/S99dejavu1` and restart.
 
@@ -310,8 +327,9 @@ step can be undone.
 - That the start-up file runs after a restart with Root Access kept on.
 - The phone-only install line: that the printer reaches GitHub and trusts its certificate (if it doesn't, Python
   stops with a certificate error and nothing is changed; use a computer instead).
-- The heartbeat watchdog, the corner hold and the install's checks on the printer itself (each is tested on a computer
-  with the printer's scripts and a stand-in screen).
+- The heartbeat watchdog, the corner hold, the one-copy rule and the install's checks on the printer itself (each is
+  tested on a computer with the printer's scripts and a stand-in screen; the switch on, hard restarts and the way back
+  also run on a made-up printer where a loop plays the supervisor).
 - Sound through a USB speaker on the printer (the tunes are written as WAV files and played with `aplay`, checked
   with a stand-in player).
 - That the animations keep the screen smooth on the printer's processor (Light or Off motion is there if they don't).

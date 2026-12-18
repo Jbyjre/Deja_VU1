@@ -10,6 +10,16 @@ the app's version history (Settings → Version & updates, from
 From 0.9.0 on, every merge to `main` publishes a release: a merge that does not
 raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`).
 
+**18 December 2026: the printer's screen no longer flicks between pages, and the way back to Snapmaker's screen works**
+
+- **One copy of Deja Vu1's screen, always.** When the printer's supervisor stopped its screen program hard, version 0.20.98 and older could leave a copy of Deja Vu1's screen running, and each stop added one more. Several copies drawing at once take turns frame by frame: the screen flicks between pages and looks, the clock jumps back and forth, and the start-up plays again and again. Now Deja Vu1's screen runs under its own keeper, apart from the supervisor, one copy at a time, and a new copy stops any older one before it draws. A copy whose keeper is gone stops by itself.
+- **Snapmaker's screen comes back when you ask.** Back to Snapmaker's screen first tells every part to stop, then stops every copy, then takes Deja Vu1 off the screen program's place even while it is busy. Before, the switch-back could fail halfway and the printer started Deja Vu1's screen again, so the screen kept reloading. Holding a corner for 8 seconds and three crashes in ten minutes use the same way back.
+- **Switching on again cleans up.** Put it on my printer stops every copy an older version left running, then starts one.
+- **Gentler on a busy printer.** When the printer doesn't answer, the screen now waits 2.5, then 5, then 10 seconds before it asks again, instead of asking up to four times a second, so a busy or restarting Moonraker gets room to answer. The first answer brings the usual pace back.
+- **Safer file updates on the printer.** Each file is written beside the old one and swapped in whole, so a script the printer is running is never changed under it. A file aimed outside the Deja Vu1 folder is skipped.
+- **A restart is the sure way back.** Switching the printer off and on always brings Snapmaker's screen first. The guide now says what to do if the screen flicks by itself.
+- **Checked on a made-up printer:** a private copy of the system where a loop plays the printer's supervisor. The fault from 0.20.98 was made again on purpose (more than one copy drawing after hard stops), then both Back to Snapmaker's screen and switching on again were run over it: none and exactly one copy were left. Not yet run on a real U1.
+
 **18 December 2026: putting Deja Vu1's screen on the printer has its own place, in four checked steps**
 
 - **Easy to find.** Printer screen is now a place of its own in the sidebar (Alt+3, or More on a phone), the finder knows it, and the assistant can open it. When a U1 is connected for the first time, the Overview offers it once.
