@@ -118,8 +118,10 @@ own page for the rest.
 
 <img src="docs/img/onprinter-start-up.gif" width="360" alt="The start-up: a 3D drawing of the U1 turns while a progress bar fills as the printer answers, its heads are read and its firmware is ready, then the home page"> <img src="docs/img/onprinter-moving-icons.gif" width="360" alt="The Enhanced look printing, with the moving print and heat icons">
 
-It runs on Snapmaker's firmware with Root Access or on the Extended Firmware, and says which one it found. One press
-in Settings installs it; a restart brings Snapmaker's screen back, and holding a corner for 8 seconds does the same. It
+It runs on Snapmaker's firmware with Root Access or on the Extended Firmware, and says which one it found. **Printer
+screen** in the sidebar puts it on the printer in four steps, each with a tick that checks itself (the printer
+answers, Root Access is on, the files are here, the password), and one button, **Put it on my printer**. The password
+is typed in the app and never saved. A restart brings Snapmaker's screen back, and holding a corner for 8 seconds does the same. It
 has not run on a real U1 yet. [On the printer's own screen](docs/on-printer.md) ·
 [Test it on your U1](docs/u1-test-guide.md)
 

@@ -128,12 +128,30 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
 
 ## Install
 
-**With one press:** in the app, Settings › Look › The printer's screen › Put Deja Vu1's screen on a U1. Type the
-printer's address (the first printer you added is filled in) and press **Check first**, **Try once**, **Keep it**,
-**Snapmaker's screen for good** or **Remove**. A window
-opens on this computer and runs the installer below; `ssh` asks for the root password in that window, so the password
-never passes through Deja Vu1. The buttons work only on the computer Deja Vu1 runs on. Where no window can be opened
-(no `ssh`, or a Linux computer without a terminal program), the card shows the command to copy instead.
+**From the app, in four steps:** open **Printer screen** in the sidebar (on a phone, More › Printer screen). When a U1
+is connected for the first time, the Overview also offers it once. The page shows four steps, each with a tick it
+checks by itself every few seconds:
+
+1. **Find the printer:** the address of the first printer you added is filled in, and the tick turns green when the
+   printer answers there.
+2. **Turn on Root Access on the printer:** the three taps on the printer's screen are written out; the tick turns green
+   when the printer's `ssh` answers.
+3. **Screen files on this computer:** this copy of Deja Vu1 has them. If an old copy lacks them, the step names the
+   update to install first, with a button that opens it.
+4. **The printer's password:** Snapmaker's standard root password, `snapmaker`, is filled in. Change it only if you
+   changed it on the printer.
+
+Then press **Put it on my printer**. That is the try step: Deja Vu1's screen until the next restart. The bar follows the
+real work (the files the printer took, then each step the printer reports), and the result says what happened in
+words, with **Keep it** to have the screen after every restart and **Back to Snapmaker's screen**. **Only check the
+printer** runs the printer's checks and changes nothing. The same page keeps **Snapmaker's screen for good** and **Take
+Deja Vu1 off the printer**, and says how to get Snapmaker's screen back on the printer itself.
+
+The password is typed on that page and handed to this computer's own `ssh` for that one run. It is never saved, logged
+or sent back to the page. The buttons work only on the computer Deja Vu1 runs on. Where this computer's `ssh` does not
+take the password that way, the page offers a terminal window that runs the installer below, where `ssh` asks for the
+password itself. Windows needs the OpenSSH Client (Settings › System › Optional features); the page says so when it is
+missing.
 
 **By hand**, from the Deja Vu1 folder on your computer, with the printer's address:
 

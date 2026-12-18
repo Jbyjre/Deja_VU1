@@ -702,7 +702,7 @@ const TAB_KEY = 'dejavu1.tab';
    visitor knows what each section is for before reading it. */
 const TAB_NAMES = { overview: 'Overview', fleet: 'Printers', control: 'Printer', files: 'Files', studio: 'Photo studio',
   models: 'Models', ai: 'AI', automations: 'Automations', maintenance: 'Maintenance', prefs: 'Preferences', modules: 'Settings',
-  games: 'Games', slicer: 'Slicer' };
+  games: 'Games', slicer: 'Slicer', screen: 'Printer screen' };
 const TAB_INTROS = {
   ai: 'What your own AI can do here: watch prints through the camera, diagnose a print from a photo, add a spool from a photo and more. Deja Vu1 works fully without one.',
   overview: 'What is happening now: what needs you, the selected printer, its camera and temperatures, and your printers.',
@@ -717,6 +717,7 @@ const TAB_INTROS = {
   prefs: 'How the dashboard looks and behaves on this device: units, warm-up buttons, cameras, the background and more.',
   modules: 'Updates, which features are on, your phone, messages and your data.',
   games: 'Something to play while a print runs. Nothing here touches a printer.',
+  screen: 'Put Deja Vu1\'s screen on the U1\'s own touch screen in four steps, and get Snapmaker\'s screen back whenever you like.',
 };
 
 /* ---- sections: one part of a busy screen at a time -------------------------

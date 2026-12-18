@@ -8,31 +8,31 @@ the best record. Every step leaves Snapmaker's screen one restart away.
 
 - On the printer: Settings › Maintenance › Root Access. Switching it on asks you to accept Snapmaker's terms; read them
   and decide for yourself. The screen then shows the printer's address and the root password.
-- On your computer: Deja Vu1, opened at Settings › Look › The printer's screen › Put Deja Vu1's screen on a U1.
+- On your computer: Deja Vu1, opened at **Printer screen** in the sidebar, with a green tick on all four steps.
 - A phone on the same network, and no print running.
 
 ## The steps
 
 | # | Do this | You should see | Time |
 |---|---|---|---|
-| 1 | Press **Check first** and type the root password in the window | A list of `ok` lines, "Right now: Snapmaker's screen" and "This printer can run Deja Vu1's screen" | 2 min |
-| 2 | Press **Try once** | The printer's screen goes dark for a few seconds, then shows Deja Vu1. The window says "Checked: Deja Vu1's screen is drawing" | 3 min |
+| 1 | Press **Only check the printer** | The printer's own lines under the bar and "The printer is ready for Deja Vu1's screen. Nothing was changed." | 2 min |
+| 2 | Press **Put it on my printer** | The bar fills with the real steps; the printer's screen goes dark for a few seconds, then shows Deja Vu1, and the page offers **Keep it** | 3 min |
 | 3 | Tap each tab along the bottom | Each tap lands on the tab under your finger | 2 min |
 | 4 | Hold the top-left corner of the screen | After 3 seconds "Keep holding for Snapmaker's screen", after 8 Snapmaker's own screen | 1 min |
-| 5 | Press **Try once** again | Deja Vu1's screen is back | 2 min |
+| 5 | Press **Put it on my printer** again | Deja Vu1's screen is back | 2 min |
 | 6 | Settings on the printer: pick a few of the eight looks, then **Mix looks** and save a mix | Each look changes the layout, not only the colours; the mix shows before you save it | 3 min |
 | 7 | In the app, make a look and press **Send to the printer** | It appears under Settings › Look on the printer, without a restart | 3 min |
 | 8 | Settings on the printer: **Phone address**, then scan the QR code with the phone | Deja Vu1's dashboard opens on the phone, served by the printer | 3 min |
 | 9 | Print tab: pick a small file and start it; on Home, press Pause, then Resume | The file's time, grams, colours and finish time; Pause and Resume work; a refusal is shown in words | 5 min |
-| 10 | Restart the printer | Snapmaker's screen comes back (Try once lasts until a restart) | 3 min |
+| 10 | Restart the printer | Snapmaker's screen comes back (the try step lasts until a restart) | 3 min |
 
 If step 3 lands in the wrong place, change `swap_xy`, `invert_x` or `invert_y` in
 `/home/lava/printer_data/config/dejavu1/screen.json` (Mainsail and Fluidd show the folder as `config`), then press
-**Try once** again. If any step goes wrong, step 4 or step 10 always brings Snapmaker's screen back.
+**Put it on my printer** again. If any step goes wrong, step 4 or step 10 always brings Snapmaker's screen back.
 
 ## Optional: sound, motion, the clock face and the Controls sheets (13 more minutes)
 
-1. Plug a USB speaker into the printer, then press **Try once** again so the screen finds it. Settings, Sound and
+1. Plug a USB speaker into the printer, then press **Put it on my printer** again so the screen finds it. Settings, Sound and
    motion, **Test sound** should play a short tune. If nothing plays, `cat /proc/asound/cards` over `ssh` shows whether
    the printer saw the speaker.
 2. On the same page, set **Moving parts** to On and press **Replay start**: the 3D printer should turn smoothly while
@@ -52,8 +52,8 @@ If step 3 lands in the wrong place, change `swap_xy`, `invert_x` or `invert_y` i
 
 | Step | Worked? | What the screen or window said |
 |---|---|---|
-| 1 Check first | | |
-| 2 Try once | | |
+| 1 Only check the printer | | |
+| 2 Put it on my printer | | |
 | 3 Touch in the right place | | |
 | 4 Corner hold | | |
 | 5 Back again | | |

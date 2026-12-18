@@ -186,10 +186,17 @@ runs them.
   as on a computer, and the printer's root password is the one Snapmaker shows on the Root Access screen. Anyone who
   knows it and can reach the printer can change what runs there, with or without Deja Vu1. `POST /api/on-printer/screen`
   only answers when the server runs on the printer, and only switches which screen the touchscreen shows.
-- **Putting the screen on a printer from the app.** `POST /api/on-printer/install` answers only someone at the
-  computer Deja Vu1 runs on (`_this_computer()`). It checks the address against a strict pattern (no leading dash, no
-  spaces or shell characters), passes it as one argument with no shell, and opens a window that runs the installer;
-  `ssh` asks for the root password in that window, so the password never reaches the server or the page.
+- **Putting the screen on a printer from the app.** `GET /api/printer-screen` only reads: it tries ports 7125 and 22 on
+  the address, looks for the screen files and reads what the last run found. `POST /api/printer-screen/run`,
+  `POST /api/printer-screen/forget-key` and the older `POST /api/on-printer/install` answer only someone at the
+  computer Deja Vu1 runs on (`_this_computer()`), and every other device gets 403. The address must match a strict
+  pattern (no leading dash, no spaces or shell characters) and goes to `ssh` as one argument with no shell. The root
+  password typed on the page stays in the server's memory for that one run: it is handed to this computer's own `ssh`
+  through a small askpass helper in a private temporary folder that is deleted afterwards, and it is never written to a
+  file, the data folder, a log, the job's answer or a tester report. The printer's key goes into Deja Vu1's own
+  `printer-screen-keys` list on first use; a changed key stops the run until the person chooses **Trust the printer's
+  new key** (a firmware update changes it). With the older terminal window, `ssh` asks for the password in that
+  window instead.
 - **Planned starts.** `GET /api/day-plan` only reads. `POST /api/day-plan/hours` saves two whole hours. A start time
   is accepted only within three days, and a planned start goes through the same gate as any queued start, never
   while the queue module is off, never on a printing printer, and never after another print ended there since

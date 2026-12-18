@@ -29,7 +29,7 @@ const args = process.argv.slice(2);
 const flag = n => args.includes(n);
 const option = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
 const PLACES = ['overview', 'printer', 'readings', 'camera', 'history', 'printers', 'desk', 'slice', 'preview', 'files', 'library', 'queue',
-  'models', 'ai', 'maintenance', 'filament', 'settings', 'automations', 'studio', 'games'];
+  'models', 'ai', 'maintenance', 'filament', 'screen', 'settings', 'automations', 'studio', 'games'];
 
 function findChromium(playwright) {
   const candidates = [process.env.DEJAVU_BROWSER, '/usr/bin/chromium', '/opt/pw-browsers/chromium', '/usr/bin/chromium-browser'];

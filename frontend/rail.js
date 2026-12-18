@@ -1,4 +1,4 @@
-/* rail.js: the sidebar of eight places and the page links behind it.
+/* rail.js: the sidebar of nine places and the page links behind it.
  *
  * A place is what the sidebar lists: Overview, Printer, Slicer, Files, Models, AI, Maintenance, Settings, and a small
  * "More" group (Automations, Photo studio, Games). A place is one or more screens (data-tab panels) and, where a screen
@@ -9,7 +9,7 @@
  * Page links: every destination has its own address (#/slice, #/printer/<id> and so on). Moving around adds a step to
  * the browser's history, so Back and Forward move between screens, a refresh opens the same one, and a copied link
  * opens it on another browser. Old names (#/library, #/care, #/prepare) still resolve. G then a letter goes to a
- * destination, Alt+1 to 8 to the eight places, and ? lists every shortcut.
+ * destination, Alt+1 to 9 to the nine places, and ? lists every shortcut.
  *
  * Width: 60 px with icons only at rest, in every place. The pointer or the keyboard opens it to 212 px with labels over the
  * page, without moving anything, and it closes by itself after the pointer or the focus leaves it (see the timings below). The fold
@@ -24,6 +24,7 @@
   const ICON = {
     overview: 'M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z',
     printer: 'M6 3h12v6H6zM4 9h16v8H4zM7 17h10v4H7zM16 12.5h.01',
+    screen: 'M4 4h16v12H4zM9 20h6M12 16v4M7.5 8h5M7.5 11.5h8',
     slicer: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5',
     files: 'M4 4h5v16H4zM10 4h4v16h-4zM15.5 5l3.8-1 2.6 15.4-3.8 1z',
     models: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5M16 5.2l-8 4.6',
@@ -40,6 +41,7 @@
   const PLACES = [
     { id: 'overview', label: 'Overview', group: 'main' },
     { id: 'printer', label: 'Printer', group: 'main' },
+    { id: 'screen', label: 'Printer screen', group: 'main' },
     { id: 'slicer', label: 'Slicer', group: 'main' },
     { id: 'files', label: 'Files', group: 'main' },
     { id: 'models', label: 'Models', group: 'main' },
@@ -63,6 +65,7 @@
     ['desk', 'Farm', 'printer', 'fleet', 'desk'],
     ['farmhistory', 'Farm history', 'printer', 'fleet', 'farmhistory'],
     ['sandbox', 'Practice printers', 'printer', 'fleet', 'sandbox'],
+    ['screen', 'Printer screen', 'screen', 'screen', null],
     ['slice', 'Prepare', 'slicer', 'slicer', 'prepare'],
     ['preview', 'Preview', 'slicer', 'slicer', 'preview'],
     ['layers', 'Layer heights', 'slicer', 'slicer', 'prepare', false, true],
@@ -90,10 +93,10 @@
   const practiceOn = () => store.get(PRACTICE_KEY) === 'on';
   const shownDest = d => !(d.id === 'sandbox' && !practiceOn());
   const partsOf = place => DEST.filter(d => d.place === place && !d.hide && shownDest(d));
-  // Keyboard: G then a letter goes to a destination; Alt+1 to Alt+8 go to the eight places; ? lists them all.
+  // Keyboard: G then a letter goes to a destination; Alt+1 to Alt+9 go to the nine places; ? lists them all.
   const GO_KEYS = { o: 'overview', r: 'printer', i: 'readings', p: 'printers', s: 'slice', h: 'layers', f: 'files', q: 'queue',
     w: 'models', v: 'preview', a: 'ai', m: 'maintenance', l: 'filament', ',': 'settings', e: 'prefs', t: 'automations', d: 'desk',
-    u: 'studio', g: 'games' };
+    u: 'studio', g: 'games', n: 'screen' };
   const keyFor = id => Object.keys(GO_KEYS).find(k => GO_KEYS[k] === id);
   // Old screen names in links and remembered values.
   const OLD = { fleet: 'printers', control: 'printer', library: 'files', care: 'maintenance', modules: 'settings',
@@ -499,9 +502,9 @@
     });
     function onPageKey(e) {
       if (e.altKey) {
-        const n = /^Digit([1-8])$/.exec(e.code || '');
-        const eight = PLACES.filter(p => p.group !== 'more');
-        if (n && eight[+n[1] - 1]) { e.preventDefault(); location.hash = routeFor(homeOf(eight[+n[1] - 1].id)); }
+        const n = /^Digit([1-9])$/.exec(e.code || '');
+        const nine = PLACES.filter(p => p.group !== 'more');
+        if (n && nine[+n[1] - 1]) { e.preventDefault(); location.hash = routeFor(homeOf(nine[+n[1] - 1].id)); }
         return;
       }
       if (leader && Date.now() - leader < 1200) {
@@ -534,7 +537,7 @@
           <li><span>Find anything</span><span><kbd>${mod}</kbd> <kbd>K</kbd> or <kbd>/</kbd></span></li>
           <li><span>Halt the selected printer</span><span><kbd>H</kbd> <kbd>H</kbd></span></li>
           <li><span>Ask your AI</span><span><kbd>${mod}</kbd> <kbd>J</kbd></span></li>
-          <li><span>The eight places</span><span><kbd>Alt</kbd> <kbd>1</kbd>–<kbd>8</kbd></span></li>
+          <li><span>The nine places</span><span><kbd>Alt</kbd> <kbd>1</kbd>–<kbd>9</kbd></span></li>
           <li><span>Back and forward</span><span><kbd>Alt</kbd> <kbd>←</kbd> <kbd>→</kbd></span></li>
           <li><span>Narrow or widen the sidebar</span><span><kbd>[</kbd></span></li>
           <li><span>This list</span><span><kbd>?</kbd></span></li></ul></section></div>

@@ -163,6 +163,13 @@ class SetupStepCase(unittest.TestCase):
         self.assertEqual(job["reason"], "no_askpass")
         self.assertIn("terminal window", job["message"])
 
+    def test_the_bar_moves_only_for_what_the_printer_really_took(self):
+        """A wrong password: the small check script fits in the pipe, so the bar must not jump ahead of the printer."""
+        job = self.run_step("check", password="wrong")
+        self.assertEqual((job["reason"], job["percent"]), ("wrong_password", 5))
+        job = self.run_step("check")
+        self.assertEqual(job["percent"], 100)
+
     def test_one_step_at_a_time_and_bad_input_is_refused_in_words(self):
         for address, mode, password in (("a;b", "try", "x"), ("192.168.1.60", "wipe", "x"),
                                         ("192.168.1.60", "try", ""), ("192.168.1.60", "try", "a\nb")):

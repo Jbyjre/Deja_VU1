@@ -8,8 +8,10 @@ Deja Vu1 for the Snapmaker U1's own touchscreen. The guide for people is [docs/o
 - `install-on-printer.py`: the phone-only install; runs on the printer from a downloaded release and unpacks only what
   the printer needs.
 - `install-from-computer.py`: copies `onprinter/`, `backend/` and `frontend/` to `/userdata/dejavu1` over `ssh` and
-  runs `install.sh`. The app's Install button (`backend/on_printer.py`, `open_installer`) opens it in a window of its
-  own with the word `pause`, so the window waits for Enter before it closes.
+  runs `install.sh`. The app's Printer screen place runs the same steps itself (`backend/screen_setup.py`), with the
+  password typed on the page; its fallback (`backend/on_printer.py`, `open_installer`) opens this script in a window of
+  its own with the word `pause`, so the window waits for Enter before it closes. `install.sh` prints a `  step <name>`
+  line before its checks, the switch and the wait, which the app turns into its progress bar.
 - `dvscreen/watch.py`: the heartbeat the launcher watches and the corner hold that asks for Snapmaker's screen.
 - `dvscreen/looks.py`: the nine built-in looks in four levels (five older ones kept so a printer set to them still opens), `mix()` and `clean()`, which checks a look file the
   same way here and in the app's look maker (`backend/screen_looks.py`). The guide for a person's own AI is
