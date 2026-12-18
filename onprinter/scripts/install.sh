@@ -90,8 +90,8 @@ verify() {
         echo "The last lines of the screen's log ($LOG):"
         tail -n 8 "$LOG" | sed 's/^/    /'
     fi
-    sh "$DIR/onprinter/scripts/stop.sh" >/dev/null 2>&1
     rm -f "$BOOT"
+    sh "$DIR/onprinter/scripts/stop.sh" >/dev/null 2>&1
     return 1
 }
 
@@ -137,16 +137,16 @@ EOS
         where_now
         ;;
     off)
+        rm -f "$BOOT"          # first, so a restart brings Snapmaker's screen even if the rest is cut short
         sh "$DIR/onprinter/scripts/phone-page.sh" stop 2>/dev/null
         sh "$DIR/onprinter/scripts/stop.sh"
-        rm -f "$BOOT"
         echo "Snapmaker's screen stays on after restarts too. Deja Vu1's files are kept: 'install.sh try' brings it back."
         where_now
         ;;
     remove)
+        rm -f "$BOOT"
         sh "$DIR/onprinter/scripts/phone-page.sh" stop 2>/dev/null
         sh "$DIR/onprinter/scripts/stop.sh"
-        rm -f "$BOOT"
         rm -rf "$DIR"
         echo "Deja Vu1 is off the printer. Its settings in /home/lava/printer_data/config/dejavu1 stay unless you delete them."
         ;;

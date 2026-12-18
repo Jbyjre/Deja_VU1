@@ -1,67 +1,52 @@
 #!/bin/sh
 # Stands in for Snapmaker's screen program (/usr/bin/gui) while Deja Vu1's screen is switched on. The printer's own
-# supervisor starts it exactly as it starts Snapmaker's screen. Whenever Deja Vu1's screen can't run, or asks for
-# it, Snapmaker's own screen is started instead, so the printer always has a working screen.
-DIR=${DEJAVU_DIR:-/userdata/dejavu1}
+# supervisor starts it exactly as it starts Snapmaker's screen, and it only holds that place: it draws nothing and
+# starts nothing. Deja Vu1's screen runs on its own (scripts/screen-keeper.sh), so the supervisor stopping or
+# restarting this program can never leave a second copy of the screen drawing.
+# As soon as Deja Vu1's screen asks for it, is stopped or isn't running, this starts Snapmaker's own screen in its
+# place, so the printer always has a working screen.
 STOCK=${DEJAVU_STOCK:-/tmp/dejavu1-stock/gui}
 FLAG=${DEJAVU_FLAG:-/tmp/dejavu1-use-stock}
-CRASHES=${DEJAVU_CRASHES:-/tmp/dejavu1-crashes}
-LOG=${DEJAVU_SCREEN_LOG:-/tmp/dejavu1-screen.log}
-CONFIG=${DEJAVU_SCREEN_CONFIG:-/home/lava/printer_data/config/dejavu1}
-HEART=${DEJAVU_HEARTBEAT:-/tmp/dejavu1-heartbeat}
-STALL=${DEJAVU_STALL_S:-90}     # seconds without a heartbeat before a screen counts as hung
-CHECK=${DEJAVU_CHECK_S:-15}
+KEEPER=${DEJAVU_KEEPER_PID:-/tmp/dejavu1-keeper.pid}
+GUI=${DEJAVU_GUI:-/usr/bin/gui}
+POLL=${DEJAVU_POLL_S:-2}
+GRACE=${DEJAVU_KEEPER_GRACE_S:-20}   # seconds with no keeper before Snapmaker's screen comes back by itself
 
 stock() {
-    exec "$STOCK" "$@"
+    if [ -s "$STOCK" ] && [ -x "$STOCK" ]; then
+        exec "$STOCK" "$@"
+    fi
+    # The kept copy of Snapmaker's program is gone: take this stand-in off its place and start the real one.
+    umount "$GUI" 2>/dev/null || umount -l "$GUI" 2>/dev/null
+    if ! grep -q " $GUI " /proc/mounts 2>/dev/null && [ -s "$GUI" ]; then
+        exec "$GUI" "$@"
+    fi
+    echo "Snapmaker's screen program couldn't be found; a restart brings it back" >&2
+    exit 1
 }
 
-[ -f "$FLAG" ] && stock "$@"
-command -v python3 >/dev/null 2>&1 || { echo "no python3" > "$FLAG"; stock "$@"; }
+keeper_alive() {
+    pid=$(cat "$KEEPER" 2>/dev/null)
+    case "$pid" in ''|*[!0-9]*) return 1 ;; esac
+    kill -0 "$pid" 2>/dev/null || return 1
+    # A number can be reused by another program after the keeper ends.
+    if [ -r "/proc/$pid/cmdline" ]; then
+        tr '\0' ' ' < "/proc/$pid/cmdline" | grep -q "screen-keeper" || return 1
+    fi
+    return 0
+}
 
-# Three crashes within ten minutes: Snapmaker's screen until the next restart.
-now=$(date +%s)
-recent=0
-if [ -f "$CRASHES" ]; then
-    for t in $(cat "$CRASHES"); do
-        [ $((now - t)) -lt 600 ] && recent=$((recent + 1))
-    done
-fi
-if [ "$recent" -ge 3 ]; then
-    echo "Deja Vu1's screen stopped 3 times in 10 minutes" > "$FLAG"
-    stock "$@"
-fi
-
-cd "$DIR/onprinter" || stock "$@"
-rm -f "$HEART"
-PYTHONPATH="$DIR/onprinter" DEJAVU_HEARTBEAT="$HEART" nice -n 5 python3 -m dvscreen --config "$CONFIG" >>"$LOG" 2>&1 &
-child=$!
-# A screen that stops answering (its heartbeat goes quiet) is stopped, which counts as a crash below.
-(
-    while kill -0 "$child" 2>/dev/null; do
-        sleep "$CHECK"
-        beat=$(cat "$HEART" 2>/dev/null)
-        case "$beat" in ''|*[!0-9]*) beat=$now ;; esac
-        t=$(date +%s)
-        if [ $((t - beat)) -gt "$STALL" ] && kill -0 "$child" 2>/dev/null; then
-            echo "$(date) Deja Vu1's screen stopped answering for ${STALL}s, so it was stopped" >>"$LOG"
-            kill -9 "$child" 2>/dev/null
-            break
+missing=0
+while :; do
+    [ -f "$FLAG" ] && stock "$@"
+    if keeper_alive; then
+        missing=0
+    else
+        missing=$((missing + POLL))
+        if [ "$missing" -ge "$GRACE" ]; then
+            echo "Deja Vu1's screen wasn't running" > "$FLAG"
+            stock "$@"
         fi
-    done
-) &
-dog=$!
-trap 'kill "$child" "$dog" 2>/dev/null' TERM INT HUP
-wait "$child"
-code=$?
-# A signal ends the first wait early; the second one collects the real exit code.
-if kill -0 "$child" 2>/dev/null; then
-    wait "$child"
-    code=$?
-fi
-kill "$dog" 2>/dev/null
-case "$code" in
-    0) exit 0 ;;
-    3) [ -s "$FLAG" ] || echo "asked for on Deja Vu1's screen" > "$FLAG"; stock "$@" ;;
-    *) echo "$now" >> "$CRASHES"; sleep 2; exit "$code" ;;
-esac
+    fi
+    sleep "$POLL"
+done
