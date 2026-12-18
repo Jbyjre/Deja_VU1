@@ -397,6 +397,17 @@ class GetRoutes:
             data, ctype = print_record.picture(_q(query, "id"))
             return self._send_bytes(data, ctype, cache=True)
 
+        if route == "/api/screen-remote/picture":
+            # The picture Deja Vu1's screen on the printer copied while someone watched it (screen_remote.py).
+            if force_disconnected or not self._gate(connected):
+                if force_disconnected:
+                    self._send_json({"connected": False, "demo": False})
+                return None
+            data = mock_moonraker.screen_remote_picture()
+            if not data:
+                return self._send_json({"error": "The printer's screen hasn't sent a picture yet"}, status=404)
+            return self._send_bytes(data, "image/png")
+
         if route == "/api/timelapse/frame":
             if self._module_blocked("timelapse"):
                 return None

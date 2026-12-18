@@ -70,6 +70,14 @@ class Moonraker:
             got = json.loads(resp.read().decode("utf-8") or "{}")
         return got.get("result", got)
 
+    def roots(self):
+        """Moonraker's folders ([{name, path}]), or [] when it doesn't say; the screen's live picture goes in the logs one."""
+        try:
+            rows = self._req("GET", "/server/files/roots")
+        except (OSError, ValueError, urllib.error.URLError):
+            return []
+        return [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
+
     def find_chamber(self):
         """Read the printer's object list once and remember its chamber sensor, if it has one."""
         if self._listed:
