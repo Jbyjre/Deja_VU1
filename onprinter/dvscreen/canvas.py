@@ -511,16 +511,19 @@ class Canvas:
 
     def png_bytes(self):
         """The frame as PNG bytes."""
+        # Channels are moved with slices, a row at a time: fast enough to copy the screen every second or two on the
+        # printer (Deja Vu1's live picture, remote.py) where a loop over every pixel would not be.
+        w = self.w
+        rgb = bytearray(w * 3)
+        first, last = (0, 2) if self.order == "rgbx" else (2, 0)
         raw = bytearray()
         for yy in range(self.h):
+            row = self.buf[yy * w * 4:(yy + 1) * w * 4]
+            rgb[0::3] = row[first::4]
+            rgb[1::3] = row[1::4]
+            rgb[2::3] = row[last::4]
             raw.append(0)
-            row = self.buf[yy * self.w * 4:(yy + 1) * self.w * 4]
-            if self.order == "rgbx":
-                for i in range(0, len(row), 4):
-                    raw += row[i:i + 3]
-            else:
-                for i in range(0, len(row), 4):
-                    raw += bytes((row[i + 2], row[i + 1], row[i]))
+            raw += rgb
 
         def chunk(tag, data):
             body = tag + data

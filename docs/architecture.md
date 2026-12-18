@@ -387,6 +387,10 @@ stored, `GET /api/printer-screen/job` for its stage and a percentage from real f
 maker: it imports `dvscreen` from `onprinter/`, checks a look with `looks.clean()`, draws previews with
 `sim.preview_png()`, keeps up to 12 looks in `screen-looks/` in the data folder (on the printer, straight in the
 screen's looks folder) and sends one with `moonraker_files.put_screen_look()` into `config/dejavu1/looks`.
+`backend/screen_remote.py` (with `frontend/screen-remote.js`, the card in the Printer screen place) watches the screen
+and picks its look: `moonraker_files.put_screen_ask()` writes `config/dejavu1/remote.json`, `onprinter/dvscreen/remote.py`
+reads it in the screen's main loop and, while watched, writes `dejavu1-screen.png` and `dejavu1-screen.json` to
+Moonraker's logs folder, which `screen_live_file()` reads back. The note's beat decides whether the picture is live.
 Guide: `docs/on-printer.md`.
 
 ### Mixed-nozzle planner (`backend/layer_planner.py`)
