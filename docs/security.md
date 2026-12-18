@@ -205,6 +205,13 @@ runs them.
   field on the computer and again on the printer, so a shared file can set only colours, a layout and two numbers.
   Sending writes one file named after the look into `config/dejavu1/looks` through Moonraker's upload, and the
   delete route accepts only a `<name>.json` in that folder. Watch-only mode sends nothing.
+- **The printer's screen from the computer.** `GET /api/screen-remote` and `GET /api/screen-remote/picture` only read
+  two fixed file names in Moonraker's read-only `logs` folder. `POST /api/screen-remote/ask` writes one fixed file,
+  `config/dejavu1/remote.json`, through Moonraker's upload: a random id, a number of seconds (ten minutes at most) and
+  a look name that must be a built-in look or `custom-` followed by a look file name the look maker allows. The screen
+  reads at most 4 KB of that file, ignores anything it can't read, only ever switches its look and copies its own
+  picture, and runs no command from it. A file that was there when the screen started switches nothing. Watch-only mode
+  and an update in progress send nothing.
 
 ## What this round checked
 
