@@ -144,11 +144,21 @@ class AppUpdates(unittest.TestCase):
         self.assertEqual((self.root / 'backend/app.py').read_text(), '# old')
         self.assertFalse((self.root / '.dejavu-update').exists())
 
-    def test_unsafe_archive_cannot_write_user_data_or_escape(self):
-        for name in ('../escape.py', 'backend/data/fleet.json', '/absolute.py', 'backend/../data/x', 'frontend\\x',
-                     'backend/DATA/private.json', 'frontend/CON.txt', 'frontend/file. ', 'frontend/x:stream'):
-            with self.subTest(name=name), self.assertRaises(ValueError):
+    def test_unsafe_archive_cannot_escape(self):
+        for name in ('../escape.py', '/absolute.py', 'backend/../data/x', 'frontend\\x', 'frontend/x:stream'):
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'outside the app folder'):
                 updates.unpack(package({name: 'bad'}), self.root / 'stage', '0.2.0')
+            self.assertFalse((self.root / 'stage').exists())
+        self.assertEqual((self.root / 'backend/data/fleet.json').read_text(), 'private settings')
+
+    def test_archive_never_writes_user_data_or_names_windows_cannot_use(self):
+        for name in ('backend/data/fleet.json', 'backend/DATA/private.json', 'frontend/CON.txt', 'frontend/file. '):
+            with self.subTest(name=name):
+                left = []
+                files = updates.unpack(package({name: 'bad'}), self.root / 'stage', '0.2.0', left)
+                self.assertNotIn(name, files)
+                self.assertEqual([n for n, _ in left], [name])
+                self.assertFalse((self.root / 'stage' / name).exists())
         self.assertEqual((self.root / 'backend/data/fleet.json').read_text(), 'private settings')
 
     def test_custom_data_folder_is_never_replaced(self):

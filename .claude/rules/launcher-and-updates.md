@@ -60,6 +60,10 @@ Installing and updating must work every time, including while a print runs.
   from before 0.20.89 reject a whole package for one folder they don't know and skip it in Newest files. A new top-level
   app folder therefore goes in `LEGACY_LEAVES_OUT` and `PARTS` in `app_updates.py`, and the backend must start without
   it (`screen_looks.py` shows how); `tests/test_old_copy_updates.py` runs a 0.20.64 updater against the current tree.
+- Receiving a release (`unpack`, in versions after 0.20.94) takes any safe name (`release_path`), so a later top-level folder
+  installs by itself; `allowed_path` stays the narrower list a package is built from and Newest files downloads. Only a
+  name that `escapes()` stops the update; any other odd file is left out and named (`left_out_words`, shown once by
+  `versions.js` after the restart). `tests/test_release_left_out.py`.
 - `offline.html` is cached by `sw.js`: bump `OFFLINE_CACHE` when it changes.
 - Never change the first lines of `start-windows.bat`: a running batch file is re-read from its old
   position after an update.

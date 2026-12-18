@@ -582,17 +582,45 @@ def git_update(root=ROOT):
     return {'updated': 'Already up to date' not in (pulled.stdout or ''), 'version': version(root)}
 
 
+_RESERVED = {'con', 'prn', 'aux', 'nul'} | {f'{prefix}{i}' for prefix in ('com', 'lpt') for i in range(1, 10)}
+
+
+def escapes(name):
+    """True for a name that could land outside the app folder on any computer. These stop a whole update."""
+    if not isinstance(name, str) or not name:
+        return True
+    return ('\\' in name or ':' in name or PurePosixPath(name).is_absolute()
+            or any(x in ('', '.', '..') for x in name.split('/')))
+
+
+def _name_problem(name):
+    """Why one file of a release can't be written here, in words, or '' when it can."""
+    parts = name.split('/')
+    if any(x != x.rstrip(' .') or x.split('.')[0].casefold() in _RESERVED for x in parts):
+        return "Windows can't use its name"
+    if parts[0].startswith('.') or '__pycache__' in (x.casefold() for x in parts):
+        return 'it belongs to git or a cache, not the app'
+    if len(parts) > 1 and parts[0].casefold() == 'backend' and parts[1].casefold() == 'data':
+        return 'it would replace your saved data'
+    return ''
+
+
 def allowed_path(name):
-    if not isinstance(name, str):
+    """The files the app is made of: what the release package holds and Newest files downloads."""
+    if escapes(name) or _name_problem(name):
         return False
     p = PurePosixPath(name)
-    parts = name.split('/')
-    reserved = {'con', 'prn', 'aux', 'nul'} | {f'{prefix}{i}' for prefix in ('com', 'lpt') for i in range(1, 10)}
-    return (bool(name) and '\\' not in name and ':' not in name and not p.is_absolute()
-            and all(x not in ('', '.', '..') and x == x.rstrip(' .') and
-                    x.split('.')[0].casefold() not in reserved for x in parts)
-            and (name in ROOT_FILES or (p.parts[0] in ('backend', 'frontend', 'docs', 'onprinter')
-                 and len(p.parts) > 1 and p.parts[1].casefold() not in ('data', '__pycache__'))))
+    return (name in ROOT_FILES or (p.parts[0] in ('backend', 'frontend', 'docs', 'onprinter')
+            and len(p.parts) > 1 and p.parts[1].casefold() not in ('data', '__pycache__')))
+
+
+def release_path(name):
+    """
+    What this copy accepts from a checked release package: any file the app folder
+    can hold, so a folder a later version adds installs too. allowed_path is the
+    narrower list a package is built from.
+    """
+    return not escapes(name) and not _name_problem(name)
 
 
 def _protect_data(root, files):
@@ -603,32 +631,65 @@ def _protect_data(root, files):
             raise ValueError('This update would overlap your custom data folder. Nothing was installed')
 
 
-def unpack(data, target, expected_version):
-    """Validate every entry before writing any file. Data and links are never accepted."""
+def unpack(data, target, expected_version, left_out=None):
+    """
+    Check every entry before writing any file. A name that could land outside the
+    app folder stops the whole update. Any other file this computer can't take (a
+    link, a name Windows can't use, your saved data, a second copy of one name) is
+    left out and named in left_out as (name, why), so one odd file never blocks the rest.
+    """
     target = Path(target)
+    left = []
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         entries = archive.infolist()
         if len(entries) > 12000 or sum(x.file_size for x in entries) > MAX_UNPACKED:
             raise ValueError('The unpacked release is too large')
         names = set()
+        keep = []
         for entry in entries:
             name = entry.filename
-            if (not allowed_path(name) or name.casefold() in names or entry.is_dir()
-                    or stat.S_ISLNK(entry.external_attr >> 16)):
-                raise ValueError('The release contains an unsafe or duplicate file')
+            if entry.is_dir():
+                continue
+            if escapes(name):
+                raise ValueError(f'The release has a file that would be written outside the app folder ({name[:80]}). '
+                                 'Nothing was changed. Choose Newest files and press Install instead')
+            why = ('it is a link' if stat.S_ISLNK(entry.external_attr >> 16)
+                   else _name_problem(name)
+                   or ('a file with the same name, apart from capitals, came first' if name.casefold() in names else ''))
+            if why:
+                left.append((name, why))
+                continue
             names.add(name.casefold())
+            keep.append(entry)
         for needed in ('VERSION', 'start.py', 'backend/app.py', 'frontend/index.html'):
             if needed.casefold() not in names:
                 raise ValueError('The release is missing required application files')
         if archive.read('VERSION').decode().strip() != expected_version:
             raise ValueError('The package version does not match the release')
-        for entry in entries:
+        for entry in keep:
             dest = target / entry.filename
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes(archive.read(entry))  # zipfile also verifies each CRC
             if entry.filename.endswith(('.sh', '.command')):
                 dest.chmod(0o755)
-    return [e.filename for e in entries]
+    if left_out is not None:
+        left_out.extend(left)
+    return [e.filename for e in keep]
+
+
+def left_out_words(left):
+    """One sentence naming what a release install left out, or '' when nothing was."""
+    if not left:
+        return ''
+    shown = '; '.join(f'{name} ({why})' for name, why in left[:5])
+    after = ('Everything else was installed. If something looks missing, choose Newest files and press Install, '
+             'or press Repair files')
+    if len(left) == 1:
+        return f'One file in the release could not be put on this computer and was left out: {shown}. {after}'
+    if len(left) <= 5:
+        return f'{len(left)} files in the release could not be put on this computer and were left out: {shown}. {after}'
+    return (f'{len(left)} files in the release could not be put on this computer and were left out, '
+            f'among them {shown}. {after}')
 
 
 def _clear_stale_stage(base):
@@ -689,15 +750,17 @@ def prepare(root=ROOT, before_commit=None, channel=None, repair=False, step=None
         stage = base / 'stage'
         step('unpack', version=info['version'])
         try:
-            files = unpack(data, stage, info['version'])
+            left = []
+            files = unpack(data, stage, info['version'], left)
             _protect_data(root, files)
             if before_commit:
                 before_commit()
-            storage.save_json(str(base / 'pending.json'), {'version': info['version'], 'files': files})
+            storage.save_json(str(base / 'pending.json'), {'version': info['version'], 'files': files,
+                                                           'left_out': [list(x) for x in left[:50]]})
         except Exception:
             shutil.rmtree(base, ignore_errors=True)
             raise
-        return {'ready': True, 'version': info['version']}
+        return {'ready': True, 'version': info['version'], 'left_out': len(left)}
     finally:
         _busy = False
 
@@ -726,6 +789,7 @@ def _discard(base):
 
 
 last_error = ''
+last_note = ''
 
 
 def apply_pending(root, health_check):
@@ -736,8 +800,8 @@ def apply_pending(root, health_check):
     returns False, last_error says why in words. It raises only when the previous
     files could not be put back; the journal is then kept for the next start.
     """
-    global last_error
-    last_error = ''
+    global last_error, last_note
+    last_error = last_note = ''
     root = Path(root)
     base = root / '.dejavu-update'
     for old in root.glob('.dejavu-update-old-*'):
@@ -763,7 +827,7 @@ def apply_pending(root, health_check):
         return None
     plan = json.loads(pending.read_text())
     files = plan['files']
-    if not files or any(not allowed_path(n) for n in files):
+    if not files or any(not release_path(n) for n in files):
         raise ValueError('Invalid update recovery plan')
     _protect_data(root, files)
     backup = base / 'backup'
@@ -812,6 +876,8 @@ def apply_pending(root, health_check):
             raise ValueError(last_error) from None
         _discard(base)
         return False
+    left = plan.get('left_out') or []
+    last_note = left_out_words([(str(x[0]), str(x[1])) for x in left if isinstance(x, list) and len(x) == 2])
     _discard(base)
     return True
 
