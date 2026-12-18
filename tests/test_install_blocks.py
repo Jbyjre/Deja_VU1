@@ -8,7 +8,7 @@ import unittest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import update_blocks  # noqa: E402
-ASSET = 'https://github.com/Jbyjre/Deja_VU1/releases/latest/download/deja-vu1-update.zip'
+ASSET = 'https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip'
 STOP = 'api/app/stop'          # only the update blocks stop a running copy first
 
 
@@ -61,7 +61,7 @@ class InstallBlocks(unittest.TestCase):
 
     def test_blocks_fetch_the_asset_the_release_workflow_publishes(self):
         workflow = (ROOT / '.github/workflows/release.yml').read_text(encoding='utf-8')
-        self.assertIn('deja-vu1-update.zip', workflow)
+        self.assertIn('Deja_VU1.zip', workflow)
         for block in markdown_blocks('README.md').values():
             self.assertIn(ASSET, block)
 

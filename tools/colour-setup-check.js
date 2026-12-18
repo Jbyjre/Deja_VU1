@@ -354,7 +354,7 @@ async function main() {
       check(true, 'the white reference is recorded from the Wi-Fi sensor');
       wifiPico.spool('orange');
       await page.waitForFunction(() => /measured on head T0/.test(document.getElementById('cs-done-live').innerText), null, { timeout: 40000 });
-      const hex = (await page.locator('#cs-done-live strong').first().innerText()).trim();
+      const hex = await page.locator('#cs-done-live [data-hex]').first().getAttribute('data-hex');
       const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
       check(/^#[0-9a-f]{6}$/.test(hex) && r > b + 80 && r > g, `an orange spool reads as an orange (${hex})`);
       if (shots) await page.screenshot({ path: path.join(shots, 'colour-setup-1366-measured.png') });
@@ -469,10 +469,10 @@ async function main() {
       /* The colour in step 6 does not flash to an error when a reading wobbles. */
       wifiPico.spool('orange');
       await page.waitForFunction(() => /measured on head T0/.test(document.getElementById('cs-done-live').innerText), null, { timeout: 60000 });
-      const steady = (await page.locator('#cs-done-live strong').first().innerText()).trim();
+      const steady = await page.locator('#cs-done-live [data-hex]').first().getAttribute('data-hex');
       rewrite = body => { const s = body.sensors && body.sensors[0]; if (s && s.reading) { s.reading.quality_flags = ['unstable']; s.status = 'unreadable'; s.detected_hex = null; } };
       await page.waitForFunction(() => /last steady reading on head T0/.test(document.getElementById('cs-done-live').innerText), null, { timeout: 15000 });
-      check((await page.locator('#cs-done-live strong').first().innerText()).trim() === steady, 'a wobbling reading keeps the last steady colour on screen, labelled as that');
+      check(await page.locator('#cs-done-live [data-hex]').first().getAttribute('data-hex') === steady, 'a wobbling reading keeps the last steady colour on screen, labelled as that');
       await page.waitForFunction(() => /hold the strand still/i.test(document.getElementById('cs-done-live').innerText) && !/last steady/.test(document.getElementById('cs-done-live').innerText), null, { timeout: 15000 });
       check(true, 'after a few seconds the held colour goes and the reason is in plain words');
       rewrite = null;

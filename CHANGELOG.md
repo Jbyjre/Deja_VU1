@@ -10,6 +10,26 @@ the app's version history (Settings → Version & updates, from
 From 0.9.0 on, every merge to `main` publishes a release: a merge that does not
 raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`).
 
+**18 December 2026: a printer reading can no longer go stale after Deja Vu1 asks the printer directly**
+
+- **Fresher readings.** When Deja Vu1 asked a real printer for its status while the printer was sending an update, the older answer could land after the newer update and replace it. The printer sends only what changes, so that older value stayed: a bed that had reached its temperature could keep reading cold, and a guided bed measure would wait for it. A value the printer sent after the question now always stays.
+- **Steadier tests.** Two new tests hold the order of answers and updates, and the bed measure test that sometimes failed on a busy computer now passes every time.
+
+Checked against the Moonraker stand-in, 48 times in a row on a fully loaded computer. Not run on a real U1.
+
+**18 December 2026: the colour checker says what colour it sees, in words and pictures**
+
+- **The answer first.** Everywhere the colour checker shows, it now draws a strand of filament in the colour the sensor sees and says it in words, such as "Sees orange", with the hex code and how old the reading is.
+- **Never an empty box.** A head with no colour says why (no reading yet, the reading is old, the filament is hard to see, the white card is missing, the brightness changed) and has one button that opens the setup step that fixes it.
+- **The setup window keeps the answer on top.** The head you are setting up shows its live answer at the top of the window while you work through the steps.
+- **A strip of light instead of bars.** Step 4 shows the eight bands as the colours of light they stand for, marks the strongest and says in a sentence what comes back most. Until the white card is recorded it says this is light, not yet a colour. The raw numbers are one press away.
+- **Side by side.** The Filament card and Confirm Print show the file's colour, the printer's report and the checker's view as swatches with names, and say "Same colour", "Close, worth a look" or "Different colour". A different colour is a warning: you can still print.
+- **On the Filament screen's top bar.** The Colour checker button shows a dot and the colour for each head.
+- **On the U1's own screen.** With the Deja Vu1 screen installed on the printer, the Filament sheet shows an eye, a dot in the measured colour and its name under each head, in amber when it differs from the printer's report.
+- **The same colour name everywhere.** The server now sends the colour's name with each reading, so a sentence and a swatch never call one colour two names. Warnings name the colour first, with the code after it.
+
+Checked with new tests in Node and Python and with the screen simulator. The browser screens were not looked at in a browser this time, and nothing here has run with a real sensor.
+
 **17 December 2026: the printer's screen shows a live 3D twin of your print, three new looks, and takes looks from your own AI**
 
 - **A live twin after a quiet moment.** During a print, with no touch for 2 minutes, the screen switches to the app's 3D twin drawing your print layer by layer from the print's own G-code and the head's real position. A touch, a pause, a problem or the end of the print brings the usual screen back. Settings, Screen, Live twin after picks 1, 2 or 5 minutes, or Never.
@@ -355,6 +375,14 @@ on Linux against a stand-in printer, with the switch off (the browser sends noth
 recording cost on the Printer page with the 3D twin, measured over 24 alternating pairs: press to next paint +2.5 %,
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
+
+## 0.20.94 (18 December 2026): Update from a copy older than 0.20.89, and see why an update didn't start (#187)
+
+- Update from a copy older than 0.20.89, and see why an update didn't start (#187)
+
+## 0.20.93 (18 December 2026): See what colour the colour checker reads, by name, everywhere it shows (#186)
+
+- See what colour the colour checker reads, by name, everywhere it shows (#186)
 
 ## 0.20.92 (16 December 2026): Printer screen: one colour set, a live top bar, working Filament...
 

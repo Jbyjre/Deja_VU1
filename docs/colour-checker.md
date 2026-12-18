@@ -10,10 +10,12 @@ The checker gives advice. It never blocks a print and it never says which materi
 
 | Where | What it shows |
 |---|---|
-| **Maintenance, Filament, Right colour loaded?** | For each head with a reading: the colour the sensor sees (a swatch, its name in words, its hex code and how old the reading is) and whether the printer reports the same colour for that head. A mismatch asks you to look at the spool and to check the sensor is assigned to the right head. |
+| **Maintenance, Filament, Right colour loaded?** | For each head: a strand of filament drawn in the colour the sensor sees, the answer in words ("Sees orange"), its hex code and how old the reading is. Below it, the printer's report and the checker's view side by side, with "Same colour", "Close, worth a look" or "Different colour". A head with no colour yet says why and has one button that opens the setup step that fixes it, so the card is never empty. |
 | **Use this colour for a new spool** | One press on that card fills the colour and a starting name in the spool form on the same screen. You add the material and press **Add spool**. Nothing goes to the printer. |
-| **Confirm Print** | The file's colour, the printer's report and the sensor's reading side by side. When they disagree it asks you to look at the spool. |
-| **Printer screen** | Press a spool in the 3D view. Its card gets a **Colour checker** line with the colour and how it compares with the printer's report. |
+| **Confirm Print** | The file's colour, the printer's report and the sensor's reading as three swatches with their names. When they disagree it asks you to look at the spool and says you can still print: the checker's reading is a warning and never stops a print. |
+| **Printer screen** | Press a spool in the 3D view. Its card gets a **Colour checker** line with the colour and how it compares with the printer's report, or what the checker is waiting for. |
+| **Top bar of the Filament screen** | The **Colour checker** button shows a coloured dot and the colour for each head ("Colour checker: T0 orange, T1 blue"), or "Finish the colour checker setup" while a head has no colour. |
+| **The U1's own screen** | With the Deja Vu1 screen installed on the printer, the Filament sheet shows an eye, a dot in the measured colour and its name under each head. The name turns amber when it differs from what the printer reports. |
 | **Colours to heads** | Where a head has a fresh reading, the fit of a colour to that head uses the measured colour and says so. |
 
 With the module off, or with demo data on, the setup is still easy to find: the blue **Set up the colour checker** button is in the toolbar of the Filament screen, on the Right colour loaded? card, under **Set up** in Settings, Optional extras, and in the search bar (Ctrl+K, then type colour checker).
@@ -171,7 +173,7 @@ Power the Pico. Within a minute the window lists a colour checker with its signa
 
 ## Step 4: test the channels
 
-The window draws the eight bands. Point the sensor into open space, then hold white paper 5 mm from it. Every band should jump, and the window names any that did not.
+The window draws the eight bands as a strip of the colours of light they stand for (violet, deep blue, blue, cyan, green, yellow, orange, red), marks the strongest one and says in a sentence which colour of light comes back most and how much of the sensor's range it uses. Until the white card is recorded, a line under the strip says this is light, not yet a colour. The raw numbers are under **Numbers for each band**. Point the sensor into open space, then hold white paper 5 mm from it. Every band should jump, and the window names any that did not.
 
 ## Step 5: set the brightness
 
@@ -187,7 +189,7 @@ A reference belongs to the sensor settings it was recorded at. When the gain or 
 
 ## Step 7: check a colour
 
-Put in a strand. The measured colour appears in the window and on the card. When a reading wobbles, the last steady colour stays for 10 seconds, labelled as that, so the card does not flash between a colour and an error.
+Put in a strand. The measured colour appears in the window and on the card. While the window is open, the top of it always shows the answer for the head you are setting up: the strand in the colour the sensor sees and its name, or why there is no colour yet and a button for the step that fixes it. When a reading wobbles, the last steady colour stays for 10 seconds, labelled as that, so the card does not flash between a colour and an error.
 
 The line at the top of the window always says what to do next ("Next, step 6") and has a button that scrolls to that step. Opening the window part way through setup lands on the step you are on. When the Pico has sent nothing for 12 seconds, the line says so and what to check first.
 
@@ -264,5 +266,6 @@ Open the setup window, step 3 (Find the sensor), **If nothing works: copy a repo
 | Reading in the app | A stand-in Pico's reading shown in words on the Filament card beside a stand-in printer's report, the "Use this colour" button filling the spool form without adding a spool, and the Printer screen's spool card building its Colour checker line from that reading (the card's text was checked; a spool was not pressed with a real pointer). | A real sensor on a real spool, and pressing a spool on the Printer screen. |
 | Holder | Closed meshes, a strand channel that runs straight through, a chimney between chip and LEDs, walls over 0.8 mm. | Printing it, fitting a real board, light leaks. |
 | Bench report | Hand-made data and the tool's own synthetic data. | Any real spool. |
+| Easy-to-read view (18 December 2026) | Every state of a head's checker (no checker, no reading, old reading, unreadable, no white card, settings changed, unsure, a colour, a demo) gives a title, words and a tone in Node; the fix button opens the right step; text from a sensor or a file is escaped; the colour's name matches the server's. The U1 screen's Filament sheet was drawn by the screen simulator and looked at. | The setup window, the Filament card, Confirm Print and the top-bar button were not looked at in a browser: the sandbox they were built in has no Chromium. A real sensor. |
 
-The tests are `tests/test_colour_firmware.py`, `tests/test_colour_wifi.py`, `tests/test_colour_lan.py` (skips on a computer with no network address besides loopback), `tests/test_colour_micropython.py` (skips without the `micropython` program, `sudo apt install micropython`), `tests/test_colour_library_contract.py` (skips without the Adafruit library's source, see its docstring), `tests/test_sensor_settings.py`, `tests/test_sensor_wifi.py`, `tests/test_colour_holder.py`, `tests/test_colour_bench.py`, `tests/test_colour_guide.py`, `tests/test_colour_checker_files.py` and `tests/test_colour_setup_browser.py` (which runs `node tools/colour-setup-check.js`). [docs/testing.md](testing.md) holds the dated record and the [API](colour-sensor-api.md) describes the messages.
+The tests are `tests/test_colour_firmware.py`, `tests/test_colour_wifi.py`, `tests/test_colour_lan.py` (skips on a computer with no network address besides loopback), `tests/test_colour_micropython.py` (skips without the `micropython` program, `sudo apt install micropython`), `tests/test_colour_library_contract.py` (skips without the Adafruit library's source, see its docstring), `tests/test_sensor_settings.py`, `tests/test_sensor_wifi.py`, `tests/test_colour_holder.py`, `tests/test_colour_bench.py`, `tests/test_colour_guide.py`, `tests/test_colour_look.py`, `tests/test_colour_checker_files.py` and `tests/test_colour_setup_browser.py` (which runs `node tools/colour-setup-check.js`). [docs/testing.md](testing.md) holds the dated record and the [API](colour-sensor-api.md) describes the messages.
