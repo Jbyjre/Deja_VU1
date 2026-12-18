@@ -30,6 +30,13 @@ raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`)
 
 Checked with new tests (the four steps, the password never stored, the bar that moves only for what the printer took, nothing asked at start-up) and with a real ssh server on this computer standing in for the printer: a wrong password stopped at the start, and the right one sent all the files and ran the printer's checks. The new screens were not looked at in a browser, and nothing here has run on a real U1.
 
+**18 December 2026: a printer reading can no longer go stale after Deja Vu1 asks the printer directly**
+
+- **Fresher readings.** When Deja Vu1 asked a real printer for its status while the printer was sending an update, the older answer could land after the newer update and replace it. The printer sends only what changes, so that older value stayed: a bed that had reached its temperature could keep reading cold, and a guided bed measure would wait for it. A value the printer sent after the question now always stays.
+- **Steadier tests.** Two new tests hold the order of answers and updates, and the bed measure test that sometimes failed on a busy computer now passes every time. The automatic checks on Python 3.8 now show their closing summary, so a failure there can be read.
+
+Checked against the Moonraker stand-in, 48 times in a row on a fully loaded computer. Not run on a real U1.
+
 **18 December 2026: the colour checker says what colour it sees, in words and pictures**
 
 - **The answer first.** Everywhere the colour checker shows, it now draws a strand of filament in the colour the sensor sees and says it in words, such as "Sees orange", with the hex code and how old the reading is.
@@ -386,6 +393,10 @@ on Linux against a stand-in printer, with the switch off (the browser sends noth
 recording cost on the Printer page with the 3D twin, measured over 24 alternating pairs: press to next paint +2.5 %,
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
+
+## 0.20.96 (18 December 2026): Printer readings stay current when Deja Vu1 asks the printer directly (#189)
+
+- Printer readings stay current when Deja Vu1 asks the printer directly (#189)
 
 ## 0.20.95 (18 December 2026): A release with one odd file installs the rest and names what was left out (#188)
 
