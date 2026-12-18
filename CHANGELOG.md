@@ -361,6 +361,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.20.95 (18 December 2026): A release with one odd file installs the rest and names what was left out (#188)
+
+- A release with one odd file installs the rest and names what was left out (#188)
+
 ## 0.20.94 (18 December 2026): Update from a copy older than 0.20.89, and see why an update didn't start (#187)
 
 - Update from a copy older than 0.20.89, and see why an update didn't start (#187)
