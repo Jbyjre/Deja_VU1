@@ -145,15 +145,12 @@ def advice(look):
 
 MAX_PASTE = 60000
 _SMART = {"\u201c": '"', "\u201d": '"', "\u201e": '"', "\u2018": "'", "\u2019": "'", "\u00a0": " "}
-# Built from the screen's own lists when they are here. A copy updated by an old updater can lack onprinter/, and the
-# server must still start then (tests/test_old_copy_updates.py), so nothing here reads screen_looks while importing.
-_KNOWN = set()
-_CHOICES = {}
-if screen_looks is not None:
-    _KNOWN = set(("base", "label", "about", "layout", "panel_alpha", "radius", "material", "sounds")
-                 + tuple(screen_looks.COLOUR_KEYS) + EXTRA_KEYS)
-    _CHOICES = {"layout": screen_looks.LAYOUTS, "wall": screen_looks.WALLS, "text_size": screen_looks.TEXT_SIZES,
-                "icons": screen_looks.ICONS, "motion": screen_looks.MOTION, "sound_style": screen_looks.SOUND_STYLES}
+# Read with getattr: a copy that an old updater left without onprinter/ must still start (it says MISSING instead).
+_KNOWN = set(("base", "label", "about", "layout", "panel_alpha", "radius", "material", "sounds")
+             + tuple(getattr(screen_looks, "COLOUR_KEYS", ())) + EXTRA_KEYS)
+_CHOICES = {key: getattr(screen_looks, name, ()) for key, name in (
+    ("layout", "LAYOUTS"), ("wall", "WALLS"), ("text_size", "TEXT_SIZES"), ("icons", "ICONS"), ("motion", "MOTION"),
+    ("sound_style", "SOUND_STYLES"))}
 
 
 def _first_object(text):
