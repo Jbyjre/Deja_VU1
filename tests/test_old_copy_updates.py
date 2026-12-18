@@ -219,6 +219,51 @@ class TheFailureIsToldInWords(unittest.TestCase):
                     stop(proc)
 
 
+
+class TheLauncherNamesWhatWasLeftOut(unittest.TestCase):
+    def test_an_update_with_a_file_left_out_installs_and_says_which(self):
+        """A release whose one odd file was left out still installs, and the note names that file."""
+        launcher = ('app_updates.py', 'storage.py', 'readiness.py', 'paste_blocks.py', 'console.py', 'autostart.py',
+                    'launch_link.py')
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / 'backend/data').mkdir(parents=True)
+            shutil.copy2(ROOT / 'start.py', root / 'start.py')
+            for name in launcher:
+                shutil.copy2(ROOT / 'backend' / name, root / 'backend' / name)
+            (root / 'VERSION').write_text('0.1.0')
+            (root / 'backend/app.py').write_text(SERVER)
+            stage = root / '.dejavu-update/stage'
+            (stage / 'newpart').mkdir(parents=True)
+            (stage / 'VERSION').write_text('0.2.0')
+            (stage / 'newpart/thing.py').write_text('# a folder a later version adds')
+            (stage.parent / 'pending.json').write_text(json.dumps({
+                'version': '0.2.0', 'files': ['VERSION', 'newpart/thing.py'],
+                'left_out': [['frontend/CON.txt', "Windows can't use its name"]]}))
+            port = free_port()
+            env = dict(os.environ, PORT=str(port), DEJAVU_NO_BROWSER='1', DEJAVU_NO_REGISTER='1',
+                       DEJAVU_DATA_DIR=str(root / 'backend/data'))
+            with tempfile.TemporaryFile() as output:
+                proc = subprocess.Popen([sys.executable, 'start.py', '--foreground'], cwd=root, env=env, stdout=output,
+                                        stderr=output, start_new_session=True)
+                try:
+                    note, deadline = None, time.monotonic() + 20
+                    path = root / 'backend/data' / readiness.RESULT_FILE
+                    while time.monotonic() < deadline and note is None:
+                        if path.exists() and not stage.parent.exists():
+                            note = json.loads(path.read_text())
+                        time.sleep(.1)
+                    output.seek(0)
+                    self.assertIsNotNone(note, output.read().decode('utf-8', 'replace')[-2000:])
+                    self.assertTrue(note['ok'])
+                    self.assertEqual((root / 'VERSION').read_text(), '0.2.0')
+                    self.assertTrue((root / 'newpart/thing.py').exists())
+                    self.assertIn("One file in the release could not be put on this computer and was left out: "
+                                  "frontend/CON.txt (Windows can't use its name)", note['message'])
+                    self.assertIn('Everything else was installed', note['message'])
+                finally:
+                    stop(proc)
+
 SERVER = '''
 import json, os
 from pathlib import Path

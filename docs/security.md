@@ -127,6 +127,11 @@ runs them.
   newer version, or the same version to repair this copy. Settings, Updates says where this copy came from and what
   it was checked against: for a release, the digest GitHub published; for a newest build, GitHub's own record of
   each file. A copy that was not installed by the updater says so. None of it is signed.
+  Before any file is written, every name in a release package is checked. A name that could land outside the app
+  folder (`..`, a drive letter, a full path, a backslash) stops the whole update and changes nothing. A link, a name
+  Windows can't use, a file inside the data folder, a git or cache file, or a second name that differs only in
+  capitals is left out on its own, and the note after the restart names each one; the rest installs
+  (`tests/test_release_left_out.py`).
 - **Reading changes nothing.** A web page can make your browser ask for an address, and the Origin check covers
   only `POST`. So no `GET` route changes what you set. `python3 tools/security-audit.py` asks all 128 of them twice
   in an empty data folder and fails if the second round changes a file. The first round only creates files with

@@ -5,6 +5,7 @@
 'use strict';
 window.Versions = (() => {
   const SEEN = 'dejavu1.seen-version';
+  const LEFT_OUT = 'dejavu1.update-left-out';
   let history = [], info = null, told = '';
   const loaded = fetch('versions.json', { cache: 'no-cache' })
     .then(r => (r.ok ? r.json() : { versions: [] }))
@@ -171,6 +172,12 @@ window.Versions = (() => {
       toldUndone = last.at;
       toast(`The update didn’t start, so version ${last.previous} was put back. Your settings and files are safe. ${sentence(last.message)}`, 'bad', 15000,
         { action: { label: 'Show me', run: openCard } });
+    }
+    // An update that went in with a file or two left out says which, once.
+    if (last && last.ok === true && last.message && Date.now() / 1000 - (last.at || 0) < 172800 &&
+        store.get(LEFT_OUT) !== String(last.at)) {
+      store.set(LEFT_OUT, String(last.at));
+      toast(sentence(last.message), 'info', 15000, { action: { label: 'Show me', run: openCard } });
     }
     const latest = current();
     if (latest && latest.available && told !== readyKey(latest) && window.Orb) {
