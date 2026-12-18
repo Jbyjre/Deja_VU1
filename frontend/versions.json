@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.95",
+      "date": "2026-12-18",
+      "name": "A release with one odd file installs the rest and names what was left out (#188)",
+      "published": true,
+      "summary": "A release with one odd file installs the rest and names what was left out (#188).",
+      "changes": [
+        "A release with one odd file installs the rest and names what was left out (#188)"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.94",
       "date": "2026-12-18",
       "name": "Update from a copy older than 0.20.89, and see why an update didn't start (#187)",
