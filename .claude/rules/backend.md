@@ -340,8 +340,9 @@ slicing and launcher files have their own notes in this folder.
 
 `tester_report_render.py` holds report.html, findings.md and the zip's README; `tester_report.py` imports them.
 
-- Module `tester` is opt-in (`modules.TESTER_ALWAYS_ON = False`): a `setting`, off by default; the Settings switch, the last
-  setup step (`#setup-tester` in `launchpad.js`) or `DEJAVU_TESTER=1` turns it on. `DEJAVU_TESTER=0` keeps a run out of the
+- Module `tester` is opt-in (`modules.TESTER_ALWAYS_ON = False`): a `setting`, off by default; only the Settings switch or
+  `DEJAVU_TESTER=1` turns it on (18 December 2026: the setup tick and the "Something felt off" button are gone; module state
+  version 4 switches off a saved "on" that a tester build wrote by itself, unless `_tester_chosen` says the person chose it). `DEJAVU_TESTER=0` keeps a run out of the
   record: the module reads off with `locked_off` on its `/api/modules` row, every `/api/tester/*` route answers 403 (the module
   gate) and `tester.record` and `tester.ingest` write nothing. Setting the flag True gives back the always-on build (kind `core`,
   `set_enabled("tester", False)` raises). The

@@ -121,16 +121,32 @@ def installer_command(address, mode, phone=True):
     return " ".join(shlex.quote(a) for a in argv)
 
 
-def open_installer(address, mode, phone=True, platform=None, popen=subprocess.Popen, which=shutil.which):
-    """Open a window that puts Deja Vu1's screen on the printer at `address` (or takes it off). Returns what happened."""
+MISSING_FILES = ("This copy doesn't have the printer-screen files yet. Open Settings, Version & updates and press "
+                 "Check for updates, then Install: the update puts them in place")
+
+
+def files_present():
+    """True when this copy holds what the printer needs: the installer, its script and the screen program."""
+    folder = os.path.dirname(INSTALLER)
+    return (os.path.isfile(INSTALLER) and os.path.isfile(os.path.join(folder, "scripts", "install.sh"))
+            and os.path.isfile(os.path.join(folder, "dvscreen", "__init__.py")))
+
+
+def load_installer():
+    """onprinter/install-from-computer.py as a module, or ValueError when this copy has no printer-screen files."""
     import importlib.util
-    if not os.path.isfile(INSTALLER):
+    if not files_present():
         # A copy updated by a version from before 0.20.89 gets the onprinter folder with its next update.
-        raise ValueError("This copy doesn't have the printer-screen files yet. Open Settings, Version & updates and press "
-                         "Check for updates, then Install: the update puts them in place")
+        raise ValueError(MISSING_FILES)
     spec = importlib.util.spec_from_file_location("dv_install", INSTALLER)
     installer = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(installer)
+    return installer
+
+
+def open_installer(address, mode, phone=True, platform=None, popen=subprocess.Popen, which=shutil.which):
+    """Open a window that puts Deja Vu1's screen on the printer at `address` (or takes it off). Returns what happened."""
+    installer = load_installer()
     address = str(address or "").strip()
     if active():
         raise ValueError("Deja Vu1 is already running on this printer.")

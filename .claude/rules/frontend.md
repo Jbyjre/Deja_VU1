@@ -106,7 +106,7 @@ code can sit in more than one part: search the family (`grep -n "function render
 ## Places and screens
 
 - The frame (`#shell`, a grid of sidebar and working surface; `html.has-shell` is set in `theme-boot.js` before paint). There is no top bar and no bottom bar.
-  `rail.js` (loaded second to last) is the sidebar of eight places: Overview, Printer, Slicer, Files, Models, AI, Maintenance, Settings, plus a "More" group
+  `rail.js` (loaded second to last) is the sidebar of nine places: Overview, Printer, Printer screen, Slicer, Files, Models, AI, Maintenance, Settings, plus a "More" group
   (Automations, Photo studio, Games). A place is one or more screens (`data-tab` panels) and the parts of them (`SECTIONS`); `DEST` lists every
   address a link can name (`#/<dest>`, `#/printer/<id>`) with its place, and `OLD` maps old names. **The sidebar rests as icons (60 px) in every place** and
   opens to 212 px over the page, never moving it, and above a sheet (z-index 40). `wireOpen` opens it when the pointer rests on the icons 110 ms (`INTENT_MS`) or on
@@ -165,6 +165,7 @@ code can sit in more than one part: search the family (`grep -n "function render
   `--sl-plates-w` on `#sl-prepare` and sets `.sl-plates-up` when the tabs do not fit beside the view bar clear of the floating dock's corner (280 px, `CORNER`, the same in `slicer.css`); the
   limits name `#sl-views` and `#sl-plates` by id because glass.css's panel spacing rule outranks any class. `.sl` clips sideways overflow (a toolbar hover label made the page scroll at 1024 px).
   Block names (`.sl-bt`) never wrap or hyphenate; `.sl-bh` wraps what sits beside them. The connection orb sits under the left dock there (`linkorb.css`, `slicer.css`).
+- The Printer screen place (`screen-setup.js`, `screen-setup.css`, `#tab-screen`, `#/screen`; 18 December 2026) puts Deja Vu1's screen on the U1's touch screen. It loads nothing at start-up: it asks `GET /api/printer-screen` only when the place opens and every 4 s while it is shown, and the Overview offers it once (`#ps-offer`, `dejavu1.screen.prompt`) for a real, connected printer. Four steps (`li.ps-step` with `data-state` ok, wait, bad), one primary button (`#ps-try`, Put it on my printer), a bar from `GET /api/printer-screen/job`, and the way back on the same page. The password field is never put in `store`. Settings › Look's card only links here (`#slk-setup`). Not the same as the Printer tab below (`cockpit.js`).
 - Printer screen (`cockpit.js`, `cockpit.css`, `deck.js`): **the printer is the room.** The 3D scene (`#p-stage`, no card, no head) is a fixed layer the size of the window,
   behind the sidebar and the toolbar, and everything else floats over it as glass. The twin frames itself from three CSS values read where it sits (`--twin-fit`,
   `--twin-dx`, `--twin-dy`; `fit` in twin3d.js `resize()` and `matrices()`), so the printer sits in the free area and a sheet or the opening scene gets the same framing by
@@ -417,7 +418,7 @@ code can sit in more than one part: search the family (`grep -n "function render
   (the idle one gets a PLA and a PETG spool through the app's own filament route first), and the recorder seeds the same two spools on `u1-garage` so the online demo shows the suggestion.
 - `app.js` `Familiar`: after four opens and three screens used, `html.familiar` hides the "Show me this
   screen" buttons and the intro line (Preferences → Beginner tips, or Ctrl+K "tips", brings them back).
-- `rail.js` keyboard: `GO_KEYS` (G then a letter), Alt+1 to 8 (the eight places), `[` keeps the sidebar open or lets it close by itself, `H H` is Halt (`strip.js`), `?` opens
+- `rail.js` keyboard: `GO_KEYS` (G then a letter), Alt+1 to 9 (the nine places), `[` keeps the sidebar open or lets it close by itself, `H H` is Halt (`strip.js`), `?` opens
   `#kb-sheet`; `typing()` skips text fields but not switches. `OLD` maps fleet, control, library, care, modules, autoprint, prepare, jobs and materials.
 
 ## Glass and text systems (21 November 2026)

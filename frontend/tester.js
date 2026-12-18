@@ -1,15 +1,15 @@
 /* tester.js: Tester mode in the browser.
  *
- * Two jobs. This build records from the first start (the server decides: with it off, /api/tester answers 403 and
- * this file stops, and in the online demo or without a server it never starts):
+ * Two jobs, and only while the person has switched Tester mode on in Settings (it is off until then; the server decides:
+ * with it off, /api/tester answers 403 and this file stops, and in the online demo or without a server it never starts):
  *
  *   1. The recorder. It watches how the app is used (screens, every press and how it was made, what was changed,
  *      the setup and the tour, requests, errors, slow spots, how fast the app opens, how smoothly the 3D twin and
  *      the G-code preview draw) and sends small batches to POST /api/tester/events. Everything stays on this
  *      computer: the server keeps it in its data folder and nothing leaves unless the tester saves the zip and
  *      attaches it to a message.
- *   2. The Settings card (counts, View report, Save tester report, Delete tester data) and a "Something felt off"
- *      button on every screen. tester-study.js adds the 22 questions on top of it.
+ *   2. The Settings card (counts, View report, Save tester report, Delete tester data). Nothing of Tester mode shows on
+ *      any other screen. tester-study.js adds the 22 questions on top of it.
  *
  * It never records what is typed into a field, a file's name, a picture, or an address. A control is named by its
  * id or an action word (data-tab, data-act...); a button's own words are used only when it has neither, and
@@ -49,7 +49,6 @@
     const want = wanted();
     if (want && !on) start();
     else if (!want && on) stop();
-    paintFelt();
   }
 
   function start() {
@@ -170,7 +169,7 @@
     sending = true;
     try {
       const res = await nativeFetch(EVENTS_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: body.length < 60000 });
-      if (res.status === 403) { stop(); paintFelt(); refreshCard(true); }      // the server has Tester mode off for this run
+      if (res.status === 403) { stop(); refreshCard(true); }      // the server has Tester mode off for this run
     } catch (_) {
       queue.unshift(...batch.slice(0, 200));                    // the server is busy or restarting: try again next time
     } finally {
@@ -222,7 +221,7 @@
     'data-merge-direction', 'data-hold', 'data-case', 'data-material', 'data-sr-act', 'data-tag', 'data-length'];
   const SAFE_WORD = /^[A-Za-z0-9:_-]{1,32}$/;
   const FILE_WORD = /\S+\.(gcode|gco|bgcode|3mf|stl|obj|step|stp|amf|ufp|ply|zip|png|jpe?g|gif|webp|mp4|webm|mov)\b/gi;
-  const OWN_UI = '#tester-felt, #tester-note, .tester-ui';       // the tester's own panels are not part of what is recorded
+  const OWN_UI = '.tester-ui';       // the tester's own panels are not part of what is recorded
 
   function roleOf(el) {
     const tag = el.tagName.toLowerCase();
@@ -345,7 +344,6 @@
     if (method !== 'GET' || status >= 400 || status === 0 || ms > SLOW_REQ) {
       push({ k: 'req', route, method, status, ms, err: words || undefined, screen: screenNow(), slow: ms > SLOW_REQ || undefined });
       if (status >= 400 || status === 0) remember('failed ' + method + ' ' + route);
-      if (status >= 500) alertNote('Server error ' + status + ' on ' + route);
       return;
     }
     const bucket = Math.floor(Date.now() / AGG_MS), key = method + ' ' + route + ' ' + bucket;
@@ -415,7 +413,6 @@
     push({ k: 'err', kind, msg, file: file ? base(file) : undefined, line, col, screen: screenNow(), last: actions.slice(), stack: stack && stack.length ? stack : undefined,
       ctl: control, pstate: printerState || undefined, online: navigator.onLine === false ? false : undefined, age: Math.round(performance.now() / 1000) });
     // A lost server is recorded (the report groups it) but is not something to tell the tester about: the page reconnects by itself.
-    if ((kind === 'js' || kind === 'promise' || kind === 'toast') && !/failed to fetch|networkerror|network error|load failed|network connection was lost|did not answer/i.test(msg)) alertNote(msg);
   }
 
   window.addEventListener('error', e => {
@@ -705,115 +702,6 @@
     }
     wizardTick();
     tourTick();
-  }
-
-  /* ---- Something felt off ------------------------------------------------------------------------------ */
-
-  let felt = null, dock = null, panel = null, alertUntil = 0, alertTimer = 0, alertWords = '', chosenTag = '';
-  const TAGS = [['broken', 'Broken'], ['slow', 'Slow'], ['confusing', 'Confusing'], ['wrong', 'Looks wrong'], ['idea', 'Idea'], ['good', 'Works well']];
-
-  // After an error, the button says so for a while: one press and the note already knows what just went wrong.
-  function alertNote(words) {
-    if (!felt) return;
-    alertUntil = Date.now() + 20000;
-    alertWords = String(words || '').slice(0, 200);
-    felt.classList.add('is-alert');
-    feltWords('Something went wrong? Tell us');
-    clearTimeout(alertTimer);
-    alertTimer = setTimeout(() => { if (felt) { felt.classList.remove('is-alert'); feltWords('Something felt off'); } }, 20000);
-  }
-
-  // The button is a small flag and its words. In the strip a narrow window shows only the flag, so the words are also its name.
-  function feltWords(words) {
-    felt.setAttribute('aria-label', words);
-    const t = felt.querySelector('.tester-felt-text');
-    if (t) t.textContent = words;
-  }
-
-  function paintFelt() {
-    if (!on) {
-      if (dock) { dock.remove(); dock = null; }
-      felt = null;
-      if (panel) { panel.remove(); panel = null; }
-      return;
-    }
-    if (felt) return;
-    // The note button lives in the instrument strip, so it never sits over the page; without a strip it floats at the bottom right.
-    dock = document.createElement('div');
-    dock.id = 'tester-dock';
-    dock.className = 'tester-dock tester-ui';
-    felt = document.createElement('button');
-    felt.type = 'button';
-    felt.id = 'tester-felt';
-    felt.className = 'tester-felt tester-ui';          // a flat pill: glass behind a moving 3D view costs frames on every screen
-    felt.innerHTML = '<svg class="tester-felt-ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">'
-      + '<path d="M3.5 14V2.5M3.5 3h8l-2 3 2 3h-8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-      + '<span class="tester-felt-text"></span>';
-    feltWords('Something felt off');
-    felt.title = 'Something felt off (Alt + Shift + N)';
-    felt.setAttribute('aria-haspopup', 'dialog');
-    felt.addEventListener('click', openNote);
-    dock.appendChild(felt);
-    const end = document.querySelector('#strip .strip-end');
-    if (end) {
-      dock.classList.add('in-strip');
-      end.insertBefore(dock, document.getElementById('strip-cmd') || end.firstChild);
-    } else document.body.appendChild(dock);
-  }
-
-  document.addEventListener('keydown', e => {
-    if (on && e.altKey && e.shiftKey && e.code === 'KeyN' && !e.repeat) { e.preventDefault(); openNote(); }
-  });
-
-  function openNote() {
-    if (panel) { closeNote(); return; }
-    const after = Date.now() < alertUntil;
-    const error = after ? alertWords : '';
-    chosenTag = '';
-    panel = document.createElement('div');
-    panel.id = 'tester-note';
-    panel.className = 'tester-note liquid-glass deep tester-ui';
-    panel.setAttribute('role', 'dialog');
-    panel.setAttribute('aria-label', 'Something felt off');
-    const where = screenNow();
-    panel.innerHTML = '<h2 class="tester-note-title">Something felt off</h2>'
-      + '<p class="tester-note-hint">Pick what it was, add a few words if you like. The screen you are on, your last few actions and any error that just happened are saved with it. '
-      + 'It is one of the two places your own words are kept, so leave out anything private.</p>'
-      + (error ? '<p class="tester-note-error" id="tester-note-error"></p>' : '')
-      + '<div class="tester-tags" role="group" aria-label="What was it">' + TAGS.map(([id, label]) => '<button type="button" class="tester-tag" data-tag="' + id + '" aria-pressed="false">' + label + '</button>').join('') + '</div>'
-      + '<label class="sr-only" for="tester-note-text">What felt off</label>'
-      + '<textarea id="tester-note-text" maxlength="600" rows="3" placeholder="For example: Pause took a few seconds to react"></textarea>'
-      + '<div class="tester-note-row"><span class="tester-note-where" id="tester-note-where"></span>'
-      + '<button type="button" class="btn" id="tester-note-cancel">Cancel</button>'
-      + '<button type="button" class="btn primary" id="tester-note-save">Save note</button></div>';
-    document.body.appendChild(panel);
-    panel.querySelector('#tester-note-where').textContent = 'On: ' + where;
-    const errorLine = panel.querySelector('#tester-note-error');
-    if (errorLine) errorLine.textContent = 'Just now: ' + error;
-    const text = panel.querySelector('#tester-note-text');
-    text.focus();
-    panel.querySelectorAll('.tester-tag').forEach(btn => btn.addEventListener('click', () => {
-      const id = btn.getAttribute('data-tag');
-      chosenTag = chosenTag === id ? '' : id;
-      panel.querySelectorAll('.tester-tag').forEach(b => b.setAttribute('aria-pressed', String(b.getAttribute('data-tag') === chosenTag)));
-      text.focus();
-    }));
-    panel.querySelector('#tester-note-cancel').addEventListener('click', closeNote);
-    panel.querySelector('#tester-note-save').addEventListener('click', () => {
-      const words = text.value.trim();
-      if (!words && !chosenTag) { text.focus(); return; }
-      push({ k: 'note', text: words.slice(0, 600) || undefined, tag: chosenTag || undefined, screen: where, last: actions.slice(), after_err: after || undefined,
-        err: error || undefined, pstate: printerState || undefined });
-      flush(false);
-      closeNote();
-      if (typeof toast === 'function') toast('Saved your note in the tester report', 'ok', 2600);
-    });
-    panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closeNote(); } });
-  }
-
-  function closeNote() {
-    if (panel) { panel.remove(); panel = null; }
-    if (felt) felt.focus();
   }
 
   /* ---- the Settings card ------------------------------------------------------------------------------- */

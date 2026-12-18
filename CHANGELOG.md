@@ -10,6 +10,26 @@ the app's version history (Settings → Version & updates, from
 From 0.9.0 on, every merge to `main` publishes a release: a merge that does not
 raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`).
 
+**18 December 2026: putting Deja Vu1's screen on the printer has its own place, in four checked steps**
+
+- **Easy to find.** Printer screen is now a place of its own in the sidebar (Alt+3, or More on a phone), the finder knows it, and the assistant can open it. When a U1 is connected for the first time, the Overview offers it once.
+- **Four steps that check themselves.** Find the printer, turn on Root Access on the printer, the screen files on this computer and the printer's password. Each step gets a green tick when Deja Vu1 sees it done, checked again every few seconds while the page is open. The Root Access step writes out the three taps on the printer's own screen.
+- **One button.** Put it on my printer tries the screen until the next restart. When it works, Keep it has it start after every restart. Only check the printer changes nothing.
+- **The password is typed in the app.** Snapmaker's standard password is filled in. It goes to this computer's ssh for that one run and is never saved or logged. No terminal window is needed, though one is still offered when a computer's ssh will not take the password from the app.
+- **A bar that follows the real work.** It moves as the printer takes the files and as it reports each step: the checks, the switch and the wait for the new screen to draw. A wrong password stops it at the start, in words.
+- **Clear answers when something is off.** A printer that doesn't answer, Root Access switched off, a wrong password, a changed printer key after a firmware update, a missing ssh on Windows or an old copy without the screen files each get a sentence and the button that fixes it.
+- **The way back on the same page.** Hold any corner of Deja Vu1's screen for 8 seconds, restart the printer, or press Snapmaker's screen for good or Take Deja Vu1 off the printer here.
+- **Settings › Look** keeps the look maker and now links to the new place.
+- **In English for now.** The new place's words show in English whichever language you picked; the rest of the app stays in your language.
+
+**18 December 2026: Tester mode is off until you switch it on**
+
+- **Off by default.** Tester mode now starts off on every copy, including copies that turned it on by themselves earlier. A copy where someone switched it on keeps it on.
+- **One switch, in Settings.** The setup screen no longer has a tester tick, and no other screen has a tester button. The Something felt off button is gone: the questions in Tester mode ask what went wrong instead.
+- Tester mode still keeps everything on this computer and sends nothing anywhere.
+
+Checked with new tests (the four steps, the password never stored, the bar that moves only for what the printer took, nothing asked at start-up) and with a real ssh server on this computer standing in for the printer: a wrong password stopped at the start, and the right one sent all the files and ran the printer's checks. The new screens were not looked at in a browser, and nothing here has run on a real U1.
+
 **18 December 2026: a printer reading can no longer go stale after Deja Vu1 asks the printer directly**
 
 - **Fresher readings.** When Deja Vu1 asked a real printer for its status while the printer was sending an update, the older answer could land after the newer update and replace it. The printer sends only what changes, so that older value stayed: a bed that had reached its temperature could keep reading cold, and a guided bed measure would wait for it. A value the printer sent after the question now always stays.
@@ -29,7 +49,6 @@ Checked against the Moonraker stand-in, 48 times in a row on a fully loaded comp
 - **The same colour name everywhere.** The server now sends the colour's name with each reading, so a sentence and a swatch never call one colour two names. Warnings name the colour first, with the code after it.
 
 Checked with new tests in Node and Python and with the screen simulator. The browser screens were not looked at in a browser this time, and nothing here has run with a real sensor.
-
 **17 December 2026: the printer's screen shows a live 3D twin of your print, three new looks, and takes looks from your own AI**
 
 - **A live twin after a quiet moment.** During a print, with no touch for 2 minutes, the screen switches to the app's 3D twin drawing your print layer by layer from the print's own G-code and the head's real position. A touch, a pause, a problem or the end of the print brings the usual screen back. Settings, Screen, Live twin after picks 1, 2 or 5 minutes, or Never.
@@ -39,7 +58,6 @@ Checked with new tests in Node and Python and with the screen simulator. The bro
 - **The screen says what the printer does.** A reading that stops arriving shows as old after 8 seconds and then as not answering, never as a fresh number. A command the printer refuses shows as refused, in words. Each heater shows Heating or Cooling beside its number. The head's position comes from the printer's report.
 - **New looks arrive by themselves.** A look you save into the printer's looks folder appears on the screen as an offer: Use it or Not now.
 - **Looks from your own AI, in one paste.** Settings, Look, Paste what your AI wrote, Show it. The page reads the answer, mends the usual slips (curly quotes, comments, a trailing comma, a missing bracket), shows a preview, and lists what it changed in plain words. Copy a message back to my AI sends the notes back to your AI so it can fix them. The look maker now offers all eight layouts.
-- **A simpler install card.** Put it on my printer is the main button. Keep it after restarts and the rarer choices sit under More choices.
 - **47 new texts in nine languages.** An AI wrote the translations and no native speaker has read them.
 
 Checked with the screen simulator, a real browser on the look maker at 1366 and 390 px, and the test suite: 4062 tests in three parts, all passed except 13 browser checks of pages this work did not touch (see `docs/testing.md`). Not run on a real U1: the frame rate on the printer's own processor, the live twin on a real print, and the install changes.

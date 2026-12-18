@@ -1,4 +1,4 @@
-"""The sidebar of eight places (frontend/rail.js): every destination opens a screen and part that exist."""
+"""The sidebar of nine places (frontend/rail.js): every destination opens a screen and part that exist."""
 
 import os
 import re
@@ -38,13 +38,13 @@ def sections():
 
 
 class TestPlaces(unittest.TestCase):
-    def test_the_eight_places_and_the_more_group(self):
+    def test_the_nine_places_and_the_more_group(self):
         ids = [p[0] for p in PLACES]
         self.assertEqual([p[0] for p in PLACES if p[2] == "main"],
-                         ["overview", "printer", "slicer", "files", "models", "ai", "maintenance"])
+                         ["overview", "printer", "screen", "slicer", "files", "models", "ai", "maintenance"])
         self.assertEqual([p[0] for p in PLACES if p[2] == "foot"], ["settings"])
         self.assertEqual([p[0] for p in PLACES if p[2] == "more"], ["automations", "studio", "games"])
-        self.assertEqual(len(ids), 11)
+        self.assertEqual(len(ids), 12)
         labels = dict((p[0], p[1]) for p in PLACES)
         self.assertEqual(labels["studio"], "Photo studio")
 
@@ -92,7 +92,7 @@ class TestPlaces(unittest.TestCase):
         letters = [k.strip("'") for k, _ in keys]
         self.assertEqual(len(letters), len(set(letters)), "two destinations share a key")
         self.assertIn("Alt", RAIL)
-        self.assertIn("/^Digit([1-8])$/", RAIL)       # Alt+1 to 8 are the eight places
+        self.assertIn("/^Digit([1-9])$/", RAIL)       # Alt+1 to 9 are the nine places
 
     def test_the_sidebar_loads_last_and_keeps_the_phone_layout(self):
         scripts = re.findall(r'<script src="([^"]+)"', INDEX)
@@ -108,7 +108,7 @@ class TestPlaces(unittest.TestCase):
         dock = re.findall(r'<button data-tab="[a-z]+" data-dest="([a-z]+)">', INDEX[INDEX.index('<nav class="bottom-nav'):])
         self.assertEqual(dock[:4], ["overview", "printer", "slice", "files"])
         more = re.findall(r'data-dest="([a-z]+)"', INDEX[INDEX.index('<div class="ms-grid"'):INDEX.index('<div class="ms-tools"')])
-        self.assertEqual(more, ["models", "ai", "maintenance", "automations", "studio", "games", "settings"])
+        self.assertEqual(more, ["models", "ai", "maintenance", "screen", "automations", "studio", "games", "settings"])
         ids = {d[0] for d in DEST}
         for dest in dock + more:
             self.assertIn(dest, ids)

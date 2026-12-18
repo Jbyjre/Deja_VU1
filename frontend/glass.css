@@ -151,8 +151,7 @@ html.has-shell .rail-menu { border-radius: 14px; background: color-mix(in oklch,
   -webkit-backdrop-filter: blur(22px) saturate(1.7); backdrop-filter: blur(22px) saturate(1.7); }
 
 /* ---- the floating dock: the orb, Ask, the tester flag, the link words (tier 3) ------------------------------------------------ */
-html.has-shell .strip .conn, html.has-shell .strip .ai-launch, html.has-shell .strip .wo-pill, html.has-shell .tester-flag,
-html.has-shell #tester-felt {
+html.has-shell .strip .conn, html.has-shell .strip .ai-launch, html.has-shell .strip .wo-pill, html.has-shell .tester-flag {
   background: color-mix(in oklch, var(--m-tint-solid) 60%, transparent); border: 0; box-shadow: var(--g-sh-3);
   -webkit-backdrop-filter: blur(18px) saturate(1.7); backdrop-filter: blur(18px) saturate(1.7);
 }
@@ -168,7 +167,7 @@ html.has-shell .cp-x { border: 0; background: color-mix(in oklch, var(--text) 8%
 /* ---- accessibility: the three settings every approximation has to honour ------------------------------------------------------- */
 @media (prefers-reduced-transparency: reduce) {
   html.has-shell .topbar, html.has-shell .rail-card, html.has-shell .rail-menu, html.has-shell .cp-sheet, html.has-shell .strip .conn, html.has-shell .strip .ai-launch,
-  html.has-shell #tester-felt, html.has-shell .wrap .tab-panel :is(.card, .stats, .fleet-card, .notice, .divider-row, .pane-block) {
+  html.has-shell .wrap .tab-panel :is(.card, .stats, .fleet-card, .notice, .divider-row, .pane-block) {
     -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--m-tint-solid);
   }
 }

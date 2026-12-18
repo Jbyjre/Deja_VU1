@@ -273,13 +273,13 @@ class ThePage(unittest.TestCase):
         self.assertIn("/api/screen-looks/read", show)
         self.assertNotIn("/api/screen-looks/save", show)
 
-    def test_the_install_card_leads_with_two_buttons_and_tucks_the_rest_away(self):
-        box = self.js.split("<summary>Put Deja Vu1's screen on a U1</summary>", 1)[1]
-        first = box.index('data-slk-install="try"')
-        self.assertLess(first, box.index('data-slk-install="keep"'))
-        self.assertLess(box.index('data-slk-install="keep"'), box.index('<details class="slk-more">'))
-        for mode in ("check", "off", "remove"):
-            self.assertGreater(box.index('data-slk-install="%s"' % mode), box.index('<details class="slk-more">'), mode)
+    def test_the_look_card_sends_installs_to_the_printer_screen_place(self):
+        # Putting the screen on a printer moved to its own place (screen-setup.js); this card only links there.
+        self.assertNotIn("data-slk-install", self.js)
+        with open(os.path.join(ROOT, "frontend", "index.html"), encoding="utf-8") as fh:
+            page = fh.read()
+        self.assertIn('id="slk-setup"', page)
+        self.assertIn('href="#/screen"', page.split('id="slk-setup"', 1)[0].rsplit("<a ", 1)[1])
 
 
 if __name__ == "__main__":

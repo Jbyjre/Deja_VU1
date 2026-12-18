@@ -3,7 +3,7 @@
 Writes frontend/tester-report-sample.html (not in frontend/demo/, which the demo recorder empties): the page "View sample report" opens in the online demo.
 
     python3 tools/tester-sample-report.py
-    python3 tools/tester-sample-report.py --real some/folder/report.html     the same figures on the real page (no sample note), for layout checks
+    python3 tools/tester-sample-report.py --real some/folder/report.html     the same figures on the real page, for layout checks
 
 Every figure is invented here, in this file, to show the layout of a real report, and the page says so at the
 top. It is built with the same code that builds a real report (backend/tester_report.py) from a fixed set of
@@ -101,8 +101,6 @@ def events():
          "report": '{"outcome": {"status": "failed", "message": "Orca hit an error while slicing (Orca\'s code -100)", "cause": "orca_-100"}, "stage": "slice"}',
          "t": stamp(DAYS[2], 19, 20)},
         {"k": "convert", "source": "Bambu Studio", "ok": True, "plates": 2, "colours": 3, "warnings": ["Check the nozzle size"], "t": stamp(DAYS[3], 19, 40)},
-        {"k": "note", "s": "sample02", "text": "Pause took a few seconds to react.", "screen": "printer", "last": ["click #ctrl-pause-resume", "open printer"],
-         "t": stamp(DAYS[2], 20, 13)},
         {"k": "update", "from": "0.20.15", "to": "0.20.16", "ok": True, "words": "", "t": stamp(DAYS[3], 18, 5)},
         {"k": "feature", "s": "sample00", "name": "needs_you", "t": stamp(DAYS[0], 18, 20)},
         {"k": "feature", "s": "sample00", "name": "camera", "t": stamp(DAYS[0], 18, 21)},
@@ -159,9 +157,6 @@ def events():
             e.update(ctl="[data-dest=files] in #rail", pstate="printing", stack=["renderFiles app.js:1204:17", "onTab app.js:3102:9"])
         elif e["k"] == "err":
             e.update(ctl="#ctrl-pause-resume", pstate="printing")
-    out.append({"k": "note", "s": "sample02", "text": "The pause button looked pressed but nothing changed for a while.", "tag": "slow", "screen": "printer",
-                "after_err": True, "err": "Pause failed: the printer reported a failure: Unknown command", "pstate": "printing",
-                "last": ["click #ctrl-pause-resume", "open printer"], "t": stamp(DAYS[2], 20, 15)})
     return [{k: v for k, v in e.items() if v is not None} for e in out]
 
 

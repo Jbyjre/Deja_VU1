@@ -77,7 +77,7 @@ window.Finder = (() => {
     ['About Deja Vu1 · check it yourself', 'Settings', 'about version credits licence check it yourself self test verify proof', 'About Deja Vu1'],
     ['Preferences', 'Settings › Preferences', 'units celsius fahrenheit accent preferences warm up preheat presets pla petg tpu start screen camera celebrate step', 'Preferences'],
     ['Notifications', 'Settings', 'ntfy discord telegram push email notify alerts', 'Notifications'],
-    ['Tester mode · save a tester report', 'Settings', 'tester mode report beta testing record bugs slow lag log zip forum something felt off questions answers', 'Tester mode'],
+    ['Tester mode · save a tester report', 'Settings', 'tester mode report beta testing record bugs slow lag log zip forum questions answers', 'Tester mode'],
     ['Backup, firmware & recovery', 'Settings', 'backup restore recovery firmware update snapshot', 'Printer firmware & app recovery'],
     ['App updates', 'Settings', 'update upgrade new version newest build latest automatic install github command paste powershell terminal', '#version-card'],
     ['Restart, repair or stop the app', 'Settings', 'restart repair reinstall fix broken files stop quit close shut down manage app', '#vc-manage'],
@@ -89,6 +89,8 @@ window.Finder = (() => {
     ['Away from home', 'Settings', 'remote access tunnel tailscale anywhere mobile data outside internet different wifi network phone', 'Away from home'],
     ['Demo controls', 'Settings', 'demo data simulated sample', 'Demo controls'],
     ['Games', 'Games', 'games tetris pacman pac-man snake sky dash play bored', 'tab:games'],
+    ['Deja Vu1 on the printer\'s screen · set it up', 'Printer screen', 'printer screen touch screen touchscreen u1 display custom ui interface install put on printer root access ssh password snapmaker screen back undo remove', 'tab:screen'],
+    ['Design the printer\'s screen', 'Settings › Look', 'printer screen look design colours layout panels corners touchscreen custom theme', '#screen-look-card'],
   ];
   const ACTIONS = [
     ['Halt the selected printer', 'Do', 'halt stop emergency estop e-stop m112 kill motors heaters', () => window.Strip && Strip.halt(), 'H H'],

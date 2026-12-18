@@ -110,6 +110,21 @@ class TestKinds(unittest.TestCase):
         modules.set_enabled("backup", False)
         self.assertFalse(modules.is_enabled("backup"))
 
+    def test_tester_mode_saved_on_by_a_tester_build_is_off_now_unless_the_person_chose_it(self):
+        # The tester builds saved "tester": true by themselves; the opt-in build kept that saved value.
+        old = {m["id"]: m["default_enabled"] for m in modules.REGISTRY}
+        old.update({"tester": True, "_defaults": 3})
+        modules._save_state(old)
+        self.assertFalse(modules.is_enabled("tester"))
+        # Switched on in Settings afterwards, it stays on, including when the state is read again.
+        modules.set_enabled("tester", True)
+        self.assertTrue(modules.is_enabled("tester"))
+        self.assertTrue(modules._load_state()["_tester_chosen"])
+        # A copy where the person had switched it on themselves (recorded) keeps it on.
+        chosen = dict(old, _tester_chosen=True)
+        modules._save_state(chosen)
+        self.assertTrue(modules.is_enabled("tester"))
+
     def test_the_page_lists_only_extras_and_gives_each_setting_its_own_switch(self):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         with open(os.path.join(root, "frontend", "index.html"), encoding="utf-8") as f:

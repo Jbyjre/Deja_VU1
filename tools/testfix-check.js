@@ -295,15 +295,15 @@ async function camera(browser, base) {
 async function lost(browser, base) {
   const { page, errors, context } = await openPage(browser, base);
   const strip = () => page.evaluate(() => { const el = document.querySelector('.server-lost'); return !!el && !el.hidden; });
-  const felt = () => page.evaluate(() => (document.getElementById('tester-felt') || {}).textContent || '');
-  check(await felt() === 'Something felt off', 'lost: the note button starts as "Something felt off"');
+  const testerButtons = () => page.locator('#tester-felt, #tester-dock, #tester-note').count();
+  check((await testerButtons()) === 0, 'lost: no tester button is on the screen');
   // The server stops answering for six seconds (a restart, a wake-up from sleep).
   let down = true;
   await page.route('**/api/**', route => (down ? route.abort('connectionrefused') : route.continue()));
   await page.evaluate(() => { for (const u of ['/api/printer', '/api/files', '/api/queue', '/api/health']) getJSON(u); });      // reads with no catch of their own
   await sleep(6000);
   check(!(await strip()), 'lost: after six seconds the page has said nothing on screen');
-  check(await felt() === 'Something felt off', 'lost: the note button did not change to "Something went wrong"');
+  check((await testerButtons()) === 0, 'lost: no tester button appeared when the server stopped answering');
   down = false;
   await sleep(9000);
   check(!(await strip()), 'lost: it reconnected by itself and still shows no strip');
@@ -312,7 +312,7 @@ async function lost(browser, base) {
   down = true;
   await sleep(17000);
   check(await strip(), 'lost: when it lasts more than ten seconds the page says Deja Vu1 stopped answering');
-  check(await felt() === 'Something felt off', 'lost: even then the note button is not an error alert');
+  check((await testerButtons()) === 0, 'lost: even then no tester button or alert appears');
   down = false;
   await sleep(6000);
   check(!(await strip()), 'lost: the strip goes away by itself when the server answers again');

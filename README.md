@@ -126,8 +126,10 @@ own page for the rest.
 
 <img src="docs/img/onprinter-start-up.gif" width="360" alt="The start-up: a 3D drawing of the U1 turns while a progress bar fills as the printer answers, its heads are read and its firmware is ready, then the home page"> <img src="docs/img/onprinter-moving-icons.gif" width="360" alt="The Enhanced look printing, with the moving print and heat icons">
 
-It runs on Snapmaker's firmware with Root Access or on the Extended Firmware, and says which one it found. One press
-in Settings installs it; a restart brings Snapmaker's screen back, and holding a corner for 8 seconds does the same. It
+It runs on Snapmaker's firmware with Root Access or on the Extended Firmware, and says which one it found. **Printer
+screen** in the sidebar puts it on the printer in four steps, each with a tick that checks itself (the printer
+answers, Root Access is on, the files are here, the password), and one button, **Put it on my printer**. The password
+is typed in the app and never saved. A restart brings Snapmaker's screen back, and holding a corner for 8 seconds does the same. It
 has not run on a real U1 yet. [On the printer's own screen](docs/on-printer.md) ·
 [Test it on your U1](docs/u1-test-guide.md)
 
@@ -265,7 +267,7 @@ cd ~/Documents/Deja_VU1 && python3 start.py --background
 ## Tester mode is yours to switch on
 
 Tester mode keeps a private record of what went wrong while you use Deja Vu1, so a bug report can say more than "it
-broke". It stays off until you turn it on in Settings or on the last setup step. The record lives on your computer.
+broke". It stays off until you turn it on in Settings, Tester mode, and it adds no buttons to the other screens. The record lives on your computer.
 Nobody gets it unless you save the report and attach it to a GitHub bug report yourself.
 [Test it and send a report](docs/beta-testing.md)
 
@@ -284,7 +286,7 @@ Security. [Security](docs/security.md)
 - **On a real U1** (stock firmware 2.1.2, 22 November 2026): live readings and the twin, slicing on Windows, a
   two-colour print run to the end through Confirm Print, pause, resume, skipping an object, cancel, Halt, Restart
   firmware, Watch-only mode, the camera and time-lapses, and the AI assistant.
-- **Automated:** 4089 tests passed on 18 December 2026, run with stand-in printers. GitHub Actions runs them on
+- **Automated:** 4108 tests passed on 18 December 2026, run with stand-in printers. GitHub Actions runs them on
   Python 3.8, 3.10, 3.12 and 3.13.
 - **Not yet on real hardware:** the printer's own screen and its install, sound through a speaker, the colour checker,
   and Windows and macOS start-up, which ran with stand-ins.
@@ -321,7 +323,7 @@ Python's standard library and plain HTML, CSS and JavaScript. No packages, no fr
 from a CDN. The printer's screen draws every pixel itself in Python. Deja Vu1 is written with the help of an AI coding
 assistant, [Claude Code](https://claude.com/claude-code), and every change is in the public history.
 
-![By the numbers: 4089 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
+![By the numbers: 4108 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
 
 **Guides:** [Getting started](docs/getting-started.md) · [Connecting a printer](docs/real-printer.md) ·
 [Printer screen](docs/on-printer.md) · [Error codes](docs/error-codes.md) · [AI assistant](docs/ai-assistant.md) ·

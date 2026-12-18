@@ -83,7 +83,7 @@ FEATURES = [
 NEVER = ["file names or model contents (a file is shown as \"file 3, .3mf, 2.4 MB\")",
          "camera pictures or time-lapse frames", "IP addresses, host names or printer serial numbers",
          "Wi-Fi names", "API keys or AI sign-ins", "AI chat text",
-         "anything typed into a field, except the notes you write with \"Something felt off\" and your answers to the questions",
+         "anything typed into a field, except your answers to the questions",
          "the contents of the printer's G-code"]
 
 

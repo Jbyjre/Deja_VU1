@@ -11,9 +11,10 @@ No schedule.
 
 ## Before you start
 
-- **Tester mode is off until you switch it on.** The switch is in **Settings ›
-  Tester mode**, and the last setup step offers it too. While it's on it works in
-  the background. Everything it notes stays on your computer. Deja Vu1 can't send
+- **Tester mode is off until you switch it on.** The one switch is in
+  **Settings › Tester mode**; nothing else in the app turns it on. A copy that a
+  tester build had switched on by itself starts with it off again. While it's on
+  it works in the background and adds no buttons to the other screens. Everything it notes stays on your computer. Deja Vu1 can't send
   it: you would have to save it and attach it to a GitHub bug report yourself.
   [What it records](#what-tester-mode-records) is listed below, and so is
   [what it never records](#what-it-never-records).
@@ -59,8 +60,9 @@ Then open **Printer**, choose **All printers**, press **Find printers**, pick yo
 1. **Setup opens by itself** the first time. Go through it, or skip it. The
    report notes how it went, so do whichever you would do anyway. Nothing else
    appears with it: no pop-up, no panel.
-2. **Use Deja Vu1 the way you would anyway.** One button sits at the bottom
-   right on every screen: **Something felt off** saves a note.
+2. **Use Deja Vu1 the way you would anyway.** Tester mode adds nothing to the
+   other screens. When something looks wrong, feels slow or confuses you, say
+   so in the questions (question 19 asks for exactly that).
 3. **Answer the questions whenever you like.** Open **Settings › Tester mode**
    and press **Answer the questions**. You can answer a few, leave, and come back
    later. There is no deadline and no number of days to pick.
@@ -69,17 +71,6 @@ Then open **Printer**, choose **All printers**, press **Find printers**, pick yo
    Tester mode**. You can save it again later.
 
 If you quit Deja Vu1 and start it again, everything carries on where it was.
-
-## Something felt off
-
-Press **Something felt off** (or Alt + Shift + N) whenever something looks
-wrong, feels slow or confuses you. Pick **Broken**, **Slow**, **Confusing**,
-**Looks wrong**, **Idea** or **Works well**, and add a few words if you like. A
-tag alone is enough.
-
-The note saves with the screen you were on and your last ten actions. When it
-comes right after an error, the button reads **Something went wrong? Tell us**
-for 20 seconds, and the note carries that error with it.
 
 ## The questions
 
@@ -183,8 +174,9 @@ report shows which features nobody opened.
 - How many frames per second the 3D twin and the G-code preview drew while they
   were on screen, and how large the model was.
 - Which of the main features you tried.
-- The notes you write with **Something felt off**, and your answers to the
-  questions. They are the only places your own typing is kept.
+- Your answers to the questions. They are the only place your own typing is
+  kept (notes written with the note button of earlier versions stay in the
+  report until you delete the tester data).
 - Every update Deja Vu1 installed: from which version to which, and whether it
   worked.
 

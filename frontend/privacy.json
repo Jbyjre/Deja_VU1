@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-29",
+  "updated": "2026-12-18",
   "summary": "Deja Vu1 sends no usage counts, no analytics and no crash reports, and it needs no account. Everything that leaves your computer is on this list, and each item starts with something you did.",
   "never": [
     "Usage counts or analytics",
@@ -173,6 +173,20 @@
       "stop": "Remove the address in Settings.",
       "code": [
         "wled_bridge.py"
+      ]
+    },
+    {
+      "id": "printer_screen",
+      "title": "Putting Deja Vu1 on the printer's own screen",
+      "scope": "your network",
+      "hosts": [
+        "your printer, at the address you added"
+      ],
+      "when": "While the Printer screen place is open it tests whether the printer answers (Moonraker's port and the root access port). Files and commands go to the printer only when you press Put it on my printer, Only check the printer, Keep it or Back to Snapmaker’s screen.",
+      "sends": "Short connection tests, then the printer screen's files and the install commands over SSH, signed in with the root password you type. The password goes only to the printer and is never saved. The printer's key is kept in a file of its own in Deja Vu1's data folder.",
+      "stop": "Leave the Printer screen place closed and do not press its buttons. The printer's kept key is removed when you press Trust the printer’s new key, or with the data folder.",
+      "code": [
+        "screen_setup.py"
       ]
     },
     {
