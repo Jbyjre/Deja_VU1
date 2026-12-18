@@ -412,6 +412,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.20.100 (18 December 2026): Watch the printer's screen and pick its look from your computer (#192)
+
+- Watch the printer's screen and pick its look from your computer (#192)
+
 ## 0.20.99 (18 December 2026): The printer's screen runs one copy at a time, and Back to Snapmaker's screen...
 
 - The printer's screen runs one copy at a time, and Back to Snapmaker's screen works (#191)
