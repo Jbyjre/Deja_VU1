@@ -80,6 +80,7 @@ import tester_study
 import watch_only
 import wled_bridge
 import on_printer
+import screen_setup
 import day_plan
 import screen_looks
 import your_changes
@@ -1121,6 +1122,19 @@ class PostRoutes:
                                         "this_computer_only": True}, status=403)
             return self._send_json(on_printer.open_installer(body.get("address"), str(body.get("mode") or ""),
                                                              body.get("phone") not in (False, 0, "0", "false")))
+
+        if route.startswith("/api/printer-screen/"):
+            # The root password arrives here and goes only to this computer's ssh, in memory; it is never logged.
+            body = self._read_json_body()
+            if not self._this_computer():
+                return self._send_json({"error": "Set up the printer's screen from the computer Deja Vu1 runs on.",
+                                        "this_computer_only": True}, status=403)
+            if route == "/api/printer-screen/run":
+                return self._send_json({"job": screen_setup.start(body.get("address"), str(body.get("mode") or ""),
+                                                                  body.get("password"),
+                                                                  body.get("phone") not in (False, 0, "0", "false"))})
+            if route == "/api/printer-screen/forget-key":
+                return self._send_json(screen_setup.forget_key(body.get("address")))
 
         if route == "/api/on-printer/screen":
             body = self._read_json_body()

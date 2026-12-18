@@ -39,6 +39,7 @@ import tester_report
 import watch_only
 import websocket
 import on_printer
+import screen_setup
 import screen_looks
 import your_changes
 from app_part1 import (  # noqa: F401
@@ -306,6 +307,13 @@ class GetRoutes:
 
         if route == "/api/on-printer":
             return self._send_json(on_printer.status())
+        if route in ("/api/printer-screen", "/api/printer-screen/job"):
+            if not self._this_computer():
+                return self._send_json({"this_computer": False, "on_printer": on_printer.active()})
+            if route.endswith("/job"):
+                return self._send_json({"job": screen_setup.job()})
+            address = (query.get("address") or [""])[0][:255]
+            return self._send_json(dict(screen_setup.status(address), this_computer=True))
         if route == "/api/on-printer/install":
             return self._send_json(dict(on_printer.install_info(), here=self._this_computer()))
         if route == "/api/screen-looks":

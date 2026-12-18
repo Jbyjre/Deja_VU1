@@ -61,6 +61,12 @@ API endpoints
   GET  /api/on-printer/install        the Install button's facts: a printer address added here, whether ssh is there
   POST /api/on-printer/install        {"address", "mode": "try"|"keep"|"remove", "phone"} this computer only: open a
                                       window that puts the screen on the printer (ssh asks the root password there)
+  GET  /api/printer-screen?address=   this computer only: the Printer screen place's live checks (printer answers,
+                                    Root Access on, screen files here, ssh here, the last run). Changes nothing
+  GET  /api/printer-screen/job      this computer only: the running or last setup step, its stage and percentage
+  POST /api/printer-screen/run      {"address", "mode", "password", "phone"} this computer only: one step on the
+                                    printer (check, try, keep, off, remove); the password stays in memory
+  POST /api/printer-screen/forget-key {"address"} this computer only: trust the printer's new key after an update
   POST /api/on-printer/screen         {"screen": "deja_vu1"|"snapmaker"} switch the touchscreen until the next restart
   GET  /api/screen-looks              the printer screen's looks: built in, saved here, the colour names and scenes
   GET  /api/screen-looks/printer      the look files the selected printer holds for Deja Vu1's screen
