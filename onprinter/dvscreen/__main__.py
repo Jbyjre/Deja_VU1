@@ -126,6 +126,7 @@ def run(config_dir):
                 app.dirty = True
         for kind, x, y in events:
             corner.feed(kind, x, y, now)
+            app.touch_event(kind, x, y)
             if swallow:
                 if kind == "up":
                     swallow = False
@@ -147,7 +148,7 @@ def run(config_dir):
                 poller.asleep = False
         minutes = st.get("sleep_minutes") or 0
         busy = app.state.get("state") in ("printing", "paused")
-        if not asleep and not app.glance and minutes and now - last_touch > minutes * 60 and app.overlay != "error":
+        if not asleep and not app.glance and minutes and now - last_touch > minutes * 60 and app.overlay not in ("error", "clip"):
             if busy and st.get("glance"):
                 app.glance = True           # a dim clock face instead of a dark screen while a print runs
                 light.level(0.25)
@@ -161,6 +162,10 @@ def run(config_dir):
             light.level(st.get("brightness"))
             app.dirty = True
         app.tick(now)
+        fast = app.wants_fast()
+        if fast != poller.fast:
+            poller.fast = fast
+            poller.kick.set()
         if now - last_url_check > 30:
             app.phone_url = phone_url(st.get("phone_port")) or app.phone_url
             last_url_check = now
@@ -195,10 +200,16 @@ def main(argv=None):
     p = argparse.ArgumentParser(prog="dvscreen")
     p.add_argument("--config", default="/home/lava/printer_data/config/dejavu1")
     p.add_argument("--sim", metavar="OUT", help="draw every page and look into PNG files, then stop")
+    p.add_argument("--reel", metavar="OUT", help="play the screen's pages against a made-up printer into reel.mp4 and reel.dvc, then stop")
     a = p.parse_args(argv)
     if a.sim:
         from dvscreen import sim
         for path in sim.render_all(a.sim):
+            print(path)
+        return 0
+    if a.reel:
+        from dvscreen import reel
+        for path in reel.make(a.reel, progress=lambda f, n: print("%d%%" % (100 * f // n), flush=True)):
             print(path)
         return 0
     return run(a.config)

@@ -4,7 +4,11 @@ and for the pictures in the docs. The printer below is made up and is labelled a
 it never talks to a real printer.
 """
 
+import atexit
 import os
+import shutil
+import tempfile
+import time
 
 from . import canvas, looks, settings, ui
 
@@ -13,15 +17,16 @@ DEMO = {
     "filename": "Gridfinity bins 4 colour.gcode", "progress": 0.42, "duration": 5400.0, "left": 7400.0,
     "message": "", "layer": 118, "layers": 280, "file_position": 1000, "file_size": 9000000, "speed": 1.0,
     "bed": {"temp": 60.2, "target": 60.0}, "light": True, "homed": "xyz",
+    "chamber": {"temp": 38.4, "target": 0.0}, "fan": 0.35, "pos": [118.2, 142.6, 23.4],
     "heads": [
         {"index": 0, "name": "T0", "label": "Head 1", "temp": 219.6, "target": 220.0, "active": True, "loaded": True,
-         "material": "PLA", "color": "#1F6FEB"},
+         "material": "PLA", "color": "#1F6FEB", "nozzle": 0.4},
         {"index": 1, "name": "T1", "label": "Head 2", "temp": 150.1, "target": 150.0, "active": False, "loaded": True,
-         "material": "PLA", "color": "#F2F2F2"},
+         "material": "PLA", "color": "#F2F2F2", "nozzle": 0.4},
         {"index": 2, "name": "T2", "label": "Head 3", "temp": 31.0, "target": 0.0, "active": False, "loaded": True,
-         "material": "PETG", "color": "#E5382C"},
+         "material": "PETG", "color": "#E5382C", "nozzle": 0.4},
         {"index": 3, "name": "T3", "label": "Head 4", "temp": 30.5, "target": 0.0, "active": False, "loaded": False,
-         "material": "", "color": None},
+         "material": "", "color": None, "nozzle": 0.4},
     ],
     "problems": [],
 }
@@ -57,6 +62,12 @@ class FakeClient:
     def info(self):
         return {"klipper": "v0.12.0-simulated", "moonraker": "v0.9.3-simulated"}
 
+    def webcams(self):
+        return [{"name": "u1cam", "enabled": True}]
+
+    def macros(self):
+        return {"AUTO_FEEDING": "", "UNLOAD_FILAMENT": "{% set e = params.EXTRUDER|default(0)|int %}"}
+
 
 def _picture(colours):
     """A made-up preview: a few coloured bins on a plate, so the file pictures can be seen in the simulator."""
@@ -69,6 +80,78 @@ def _picture(colours):
     return rgba_from_canvas(cv)
 
 
+def fake_gcode(path, layers=60, height=0.2, size=40.0, centre=(135.0, 135.0), objects=2):
+    """Write a small sliced file the way Snapmaker's slicer writes one: layer changes, `;TYPE:` comments, absolute extrusion
+    and a tool change halfway. Two square parts side by side, each a ring of outer walls with infill inside. Returns the
+    list of (byte offset, x, y, z) of every outer-wall line, so a test can ask where the head is at a given byte."""
+    marks, out, offset = [], [], 0
+
+    def put(line):
+        nonlocal offset
+        out.append(line)
+        offset += len(line) + 1
+    put("; generated for the simulator")
+    put("M82")
+    put("G90")
+    put("T0")
+    e = 0.0
+    half = size / 2.0
+    for layer in range(1, layers + 1):
+        z = round(layer * height, 3)
+        put(";LAYER_CHANGE")
+        put(";Z:%g" % z)
+        put("G1 Z%g F600" % z)
+        if layer == layers // 2:
+            put("T1")
+        for k in range(objects):
+            cx = centre[0] + (k - (objects - 1) / 2.0) * (size + 20.0)
+            cy = centre[1]
+            corners = [(cx - half, cy - half), (cx + half, cy - half), (cx + half, cy + half), (cx - half, cy + half),
+                       (cx - half, cy - half)]
+            put(";TYPE:Outer wall")
+            put("G1 X%.3f Y%.3f F6000" % corners[0])
+            for (ax, ay), (bx, by) in zip(corners, corners[1:]):
+                marks.append((offset, ax, ay, z))
+                steps = 8
+                for j in range(1, steps + 1):
+                    x, y = ax + (bx - ax) * j / steps, ay + (by - ay) * j / steps
+                    e += 0.4
+                    marks.append((offset, x, y, z))
+                    put("G1 X%.3f Y%.3f E%.4f F3000" % (x, y, e))
+            put(";TYPE:Sparse infill")
+            for j in range(1, 5):
+                y = cy - half + j * size / 5.0
+                put("G1 X%.3f Y%.3f F6000" % (cx - half + 2, y))
+                e += 0.8
+                put("G1 X%.3f Y%.3f E%.4f F3000" % (cx + half - 2, y, e))
+    put("M104 S0")
+    with open(path, "w") as fh:
+        fh.write("\n".join(out) + "\n")
+    return marks
+
+
+_LIVE = {}
+
+
+def live_state(app, fraction):
+    """Put a sliced file in a temporary folder (once per run), point the screen at it and give it a reading with the head
+    `fraction` of the way through the file; the toolpath is read before this returns."""
+    if not _LIVE:
+        folder = tempfile.mkdtemp(prefix="dvlive")
+        atexit.register(shutil.rmtree, folder, True)
+        _LIVE.update(folder=folder, marks=fake_gcode(os.path.join(folder, DEMO["filename"]), layers=300, size=60,
+                                                    objects=2))
+    marks = _LIVE["marks"]
+    offset, x, y, z = marks[min(len(marks) - 1, int(len(marks) * fraction))]
+    app.gcode_dir = _LIVE["folder"]
+    reading = dict(app.state, pos=[x, y, z], file_position=offset + 3000)
+    app.update(reading)
+    track = app.track_for()
+    while track is not None and not track.done:
+        time.sleep(0.005)
+    app.update(dict(reading))
+
+
 def make(state=None, look="glass"):
     st = settings.Settings(None)
     st.set("look", look)
@@ -77,6 +160,8 @@ def make(state=None, look="glass"):
                  run_async=False, version="0.21.0 (simulator)")
     app.anim_clock = lambda: 1.3          # every picture shows the same moment of each animation
     app.read_wifi = lambda: 0.8           # a good Wi-Fi signal (the computer making pictures has none to read)
+    app.read_route = lambda: True         # and a way out of the network
+    app.camera = True
     app.transitions = False               # and no picture catches a page halfway through its slide
     app.update(dict(state or DEMO))
     pics = [["#1F6FEB", "#F2F2F2", "#E5382C", "#FFD400"], ["#2E8B57"], ["#B0B0B0"], ["#8B5A2B", "#F2F2F2"], ["#222222"]]
@@ -90,6 +175,9 @@ def make(state=None, look="glass"):
 def scenes():
     idle = dict(DEMO, state="standby", progress=0.0, left=None, layer=None)
     idle["heads"] = [dict(h, target=0.0, active=(h["index"] == 0)) for h in DEMO["heads"]]
+    idle.update(bed={"temp": 24.0, "target": 0.0}, chamber={"temp": 24.6, "target": 0.0}, fan=0.0, light=False)
+    for h in idle["heads"]:
+        h["temp"] = 24.5
     paused = dict(DEMO, state="paused", message="Change to the yellow spool on head 4")
     problem = dict(DEMO, state="paused", problems=[{"code": "0002-0523-0000-0026", "message": ""}])
     feeder = dict(DEMO, state="paused", problems=[{"code": "0002-0525-0001-0002", "message": ""}])
@@ -134,6 +222,16 @@ def scenes():
         ("calibrate", idle, ("nav", "controls"), ("calibrate_open", None)),
         ("calibrate-start", idle, ("nav", "controls"), ("calib_ask", "mesh")),
         ("calibrating", idle, ("nav", "controls"), ("job_sim", None)),
+        ("control-heads", idle, ("nav", "controls"), ("tab", "heads")),
+        ("control-move", idle, ("nav", "controls"), ("tab", "move")),
+        ("control-more", idle, ("nav", "controls"), ("tab", "more")),
+        ("adjust-bed", warming, ("nav", "controls"), ("adjust_open", "bed")),
+        ("filament-load", idle, ("nav", "controls"), [("filament_open", None), ("fil_mode", "load"), ("fil_pick", 0),
+                                                     ("fil_pick", 2)]),
+        ("head-detail", idle, ("nav", "controls"), [("filament_open", None), ("head_open", 0)]),
+        ("connections", idle, ("links_open", None), None),
+        ("live", dict(DEMO), ("live_sim", 0.55), None),
+        ("home-live", dict(DEMO), ("live_home_sim", 0.55), None),
     ]
 
 
@@ -154,6 +252,11 @@ def _step(app, step):
         app.job = {"key": "mesh", "started": app.clock() - 134, "done": None, "said": "", "heated": False,
                    "head": 0}
         app.overlay = "job"
+    elif step[0] == "live_sim":
+        live_state(app, step[1])
+        app.overlay = "live"
+    elif step[0] == "live_home_sim":
+        live_state(app, step[1])
     elif step[0] == "glance_sim":
         app.glance = True
     elif step[0] == "boot_sim":
@@ -175,15 +278,20 @@ def _step(app, step):
         app.act(*step)
 
 
+def _run(app, first, second):
+    """A scene's steps: a first one, then a second, which may be a list of several."""
+    for step in [first] + (second if isinstance(second, list) else [second]):
+        if step:
+            _step(app, step)
+
+
 def render_all(out, which_looks=None):
     os.makedirs(out, exist_ok=True)
     paths = []
     for look in which_looks or looks.ORDER:
         for name, state, first, second in scenes():
             app = make(state, look)
-            for step in (first, second):
-                if step:
-                    _step(app, step)
+            _run(app, first, second)
             cv = canvas.Canvas(480, 320)
             app.render(cv)
             path = os.path.join(out, "%s-%s.png" % (look, name))
@@ -204,9 +312,7 @@ def frames(look, scene, count=16, seconds=4.0):
     """The same scene at `count` moments across `seconds`, for an animated picture of the motion."""
     name, state, first, second = next(sc for sc in scenes() if sc[0] == scene)
     app = make(state, look)
-    for step in (first, second):
-        if step:
-            _step(app, step)
+    _run(app, first, second)
     out = []
     for i in range(count):
         t = seconds * i / count
