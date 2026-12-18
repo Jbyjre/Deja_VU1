@@ -394,6 +394,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.20.98 (18 December 2026): Put Deja Vu1 on the printer's own screen from its own sidebar place, in four...
+
+- Put Deja Vu1 on the printer's own screen from its own sidebar place, in four steps that check themselves; Tester mode stays off until you switch it on (#190)
+
 ## 0.20.97 (18 December 2026): Printer screen: a flat stock-style layout, a live 3D twin of your print...
 
 - Printer screen: a flat stock-style layout, a live 3D twin of your print, three new looks and looks from your own AI (#185)
