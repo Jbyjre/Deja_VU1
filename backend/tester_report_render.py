@@ -221,7 +221,7 @@ def render_html(report, theme=None, sample=False):
             add("</details>")
     add("</section>")
 
-    add("<section aria-labelledby=\"nt\"><h2 id=\"nt\">Their notes</h2><p class=\"small\">Written with the \"Something felt off\" button. "
+    add("<section aria-labelledby=\"nt\"><h2 id=\"nt\">Their notes</h2><p class=\"small\">Written with the note button that earlier versions had. "
         "Each carries the screen, the last actions and, when it was written right after one, the error.</p>")
     for n in report["notes"]:
         add("<div class=\"note\"><b>%s</b>%s <small>%s &middot; on %s%s</small>" % (
@@ -531,8 +531,8 @@ did things in, how long the screen took to change, the switches and sliders you 
 and the tour went), every error with what you pressed just before it, every slow request, the printer's
 connects, drops, refused commands and print results, Confirm Print results, slices and conversions (engine,
 worked or not, how long), how smoothly the 3D twin and the G-code preview drew, how quickly the app opened,
-how much memory the page and the server used, which features were tried, any notes you wrote with
-"Something felt off", your answers to the 22 questions (only the ones you answered), and any self-update.
+how much memory the page and the server used, which features were tried, your answers to the 22
+questions (only the ones you answered), and any self-update.
 
 What is never recorded:
 %s

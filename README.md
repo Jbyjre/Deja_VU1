@@ -257,7 +257,7 @@ cd ~/Documents/Deja_VU1 && python3 start.py --background
 ## Tester mode is yours to switch on
 
 Tester mode keeps a private record of what went wrong while you use Deja Vu1, so a bug report can say more than "it
-broke". It stays off until you turn it on in Settings or on the last setup step. The record lives on your computer.
+broke". It stays off until you turn it on in Settings, Tester mode, and it adds no buttons to the other screens. The record lives on your computer.
 Nobody gets it unless you save the report and attach it to a GitHub bug report yourself.
 [Test it and send a report](docs/beta-testing.md)
 
