@@ -44,12 +44,19 @@ def _grid(cv, look, step=24):
         cv.fill(x, 0, 1, cv.h, major if i % 4 == 0 else line)
 
 
-def _dots(cv, look, step=20):
+def dot_colours(look):
+    """(quiet dot, lit dot) for a look: the wall nudged toward its quiet words, and toward its highlight."""
+    wall = rgb(look["wall_top"])
+    return mix(wall, rgb(look["muted"]), 0.30), rgb(look["accent"])
+
+
+def _dots(cv, look):
+    """The dot field at rest (dotfield.py): the same dots, in the same places, the live field draws."""
+    from . import dotfield
     _base(cv, look)
-    dot = mix(rgb(look["wall_top"]), rgb(look.get("glow") or look["muted"]), 0.7)
-    for y in range(step // 2, cv.h, step):
-        for x in range(step // 2, cv.w, step):
-            cv.fill(x, y, 2, 2, dot)
+    quiet, _lit = dot_colours(look)
+    for x, y in dotfield.rest_points(cv.w, cv.h):
+        dotfield.draw_dot(cv, x, y, dotfield.BASE_R, quiet)
 
 
 def _stripes(cv, look, step=12):
@@ -75,12 +82,23 @@ def _waves(cv, look):
                 cv.fill(x, y, 2, 1, mix(cv.get(x, y) if hasattr(cv, "get") else top, glow, strength * 0.25 * fade))
 
 
-DRAW = {"gradient": _base, "glow": _glow, "grid": _grid, "dots": _dots, "stripes": _stripes, "waves": _waves}
+DRAW = {"gradient": _base, "glow": _base, "grid": _grid, "dots": _dots, "stripes": _stripes, "waves": _base}   # no glow
 
 
 def paint(cv, look):
     """Fill the whole canvas with the look's wall, from the cache after the first time."""
     key, buf = current(cv, look)
+    cv.buf[:] = buf
+
+
+def paint_plain(cv, look):
+    """The wall without its dots (the dot field draws them itself while it moves)."""
+    key = (cv.w, cv.h, cv.order, "plain", look["wall_top"])
+    buf = _CACHE.get(key)
+    if buf is None:
+        tmp = Canvas(cv.w, cv.h, cv.order)
+        _base(tmp, look)
+        buf = _CACHE[key] = bytes(tmp.buf)
     cv.buf[:] = buf
 
 

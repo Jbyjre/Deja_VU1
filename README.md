@@ -66,13 +66,16 @@ Settings when you say so.
 Deja Vu1 can run on the U1's 480 by 320 touchscreen with no computer switched on. A phone can open the printer's
 own page for the rest.
 
-![Six looks on the printer's screen during the same print: Enhanced, Glass, Dashboard with dials, Halo with one big ring, Big and simple and Light](docs/img/onprinter-looks.jpg)
+![Six looks on the printer's screen during the same print: Enhanced, Light, Night, Dashboard with dials, Halo with one big ring and Big and simple](docs/img/onprinter-looks.jpg)
 
-- **Eight looks, one colour set.** Every look uses the same calm colours: neutral greys, a light green for the
+- **Seven looks, one colour set.** Every look uses the same calm colours: neutral greys, a light green for the
   highlight and for "fine", amber for "needs a look" and a light red for "stop". The looks change the layout instead:
-  *Enhanced* (the default) keeps the layout of a stock printer screen and adds to it; others give frosted glass panels,
-  car-style dials for progress, nozzle and bed (*Dashboard*), one big progress ring, huge buttons, white cards, a dim
-  night mode or high contrast. A test checks that every word stays readable. *Yours* holds the ones you make.
+  *Enhanced* (the default) follows the layout of Snapmaker's own screen (status bar, three square buttons, the filament
+  circles, a Start card, and Control with Toolheads and Movement) and adds animation that follows real readings, number
+  sheets with presets and a few tools the stock screen lacks; *Light*, *Night* and *High contrast* use that
+  layout too, in white cards, a dim night mode or black and white. Every look is flat on purpose: plain cards on a plain
+  wall, with no gradients, glow or frosted glass. Others give car-style dials for
+  progress, nozzle and bed (*Dashboard*), one big progress ring or huge buttons. A test checks that every word stays readable. *Yours* holds the ones you make.
 - **A top bar that stays true.** The nozzle and bed temperatures are read from the printer, turn amber while heating
   and move while they warm; the Wi-Fi bars come from the printer's own signal reading, and the print icon moves while
   a print runs.
@@ -82,15 +85,15 @@ own page for the rest.
   presses every button on every screen.
 - **A few lines to smile at.** When the printer is idle or printing, the home page now and then shows a short line
   like "Layer by layer, like slow lasagna." Settings, Screen, Home lines switches to facts only.
-- **Make it yours.** Change any look's highlight colour, panels (frosted glass, solid or flat), corners, text size,
+- **Make it yours.** Change any look's highlight colour, corners, text size,
   wall and icons from the printer itself, and undo it all with one press.
 - **Mix your own.** Take the layout from one look, colours from a second, the wall from a third and the icons, motion
   and sound from a fourth. The screen draws the mix before you save it.
 - **Let your AI shape it.** The printer's screen card in Settings gives you a guide to hand your AI (ChatGPT, Claude
   or any other). Your AI writes a small look file with colours, layout and even its own tunes, and one press sends it
   to the printer.
-- **A start-up you can read.** While the screen starts, a 3D drawing of the U1 turns slowly, built from the same
-  measurements as the app's 3D twin, with your heads' colours. Under it a progress bar moves only when a real step is
+- **A start-up you can read.** While the screen starts, the app's own 3D twin of the U1 swings slowly from side to side
+  (pictures of the real twin, played back on the printer). Under it a progress bar moves only when a real step is
   done: the screen ready, the printer found, its heads and heaters read, the firmware ready. If the printer does not
   answer, the words say so and count the seconds.
 - **Smooth motion.** A new tab
@@ -111,10 +114,15 @@ own page for the rest.
   moved with it.
 - **Files from any slicer.** Snapmaker Orca, OrcaSlicer, Bambu Studio, PrusaSlicer and Cura files show their time,
   grams and colours, with the slicer's picture when it saved one. A plate project prints the plate you pick.
+- **A live twin, three new looks and looks from your own AI.** After two minutes without a touch during a print, the
+  screen switches to a drawing of the printer: the head sits where the printer says it is and the print grows layer by
+  layer from the G-code file. It draws in three styles (the case, cut away, or an ink drawing with figures) from four
+  angles, and you can drag it round. Dots, Timer and Twin are new looks. Your own AI can write a look: copy the
+  instructions in the app, paste its answer back, and the printer's screen asks whether to use it.
 - **The colour checker on its own.** When the [colour checker](#coming-next-deja-vu1-sense) is built, the screen reads it
   straight from the printer and says when a head holds a different colour than the printer reports.
 
-![The same printer screen showing the start-up with the turning 3D printer and its progress bar, the Filament sheet with drawn spools, Temperatures with presets, a bed map with its steps ticked, an error explained in plain words and the next print in the queue](docs/img/onprinter-features.jpg)
+![The same printer screen showing the start-up with the swinging 3D twin and its progress bar, the Filament sheet with drawn spools, Temperatures with presets, a bed map with its steps ticked, an error explained in plain words and the next print in the queue](docs/img/onprinter-features.jpg)
 
 <img src="docs/img/onprinter-start-up.gif" width="360" alt="The start-up: a 3D drawing of the U1 turns while a progress bar fills as the printer answers, its heads are read and its firmware is ready, then the home page"> <img src="docs/img/onprinter-moving-icons.gif" width="360" alt="The Enhanced look printing, with the moving print and heat icons">
 
@@ -276,7 +284,7 @@ Security. [Security](docs/security.md)
 - **On a real U1** (stock firmware 2.1.2, 22 November 2026): live readings and the twin, slicing on Windows, a
   two-colour print run to the end through Confirm Print, pause, resume, skipping an object, cancel, Halt, Restart
   firmware, Watch-only mode, the camera and time-lapses, and the AI assistant.
-- **Automated:** 3859 tests passed on 18 December 2026, run with stand-in printers. GitHub Actions runs them on
+- **Automated:** 4089 tests passed on 18 December 2026, run with stand-in printers. GitHub Actions runs them on
   Python 3.8, 3.10, 3.12 and 3.13.
 - **Not yet on real hardware:** the printer's own screen and its install, sound through a speaker, the colour checker,
   and Windows and macOS start-up, which ran with stand-ins.
@@ -313,7 +321,7 @@ Python's standard library and plain HTML, CSS and JavaScript. No packages, no fr
 from a CDN. The printer's screen draws every pixel itself in Python. Deja Vu1 is written with the help of an AI coding
 assistant, [Claude Code](https://claude.com/claude-code), and every change is in the public history.
 
-![By the numbers: 3859 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
+![By the numbers: 4089 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
 
 **Guides:** [Getting started](docs/getting-started.md) · [Connecting a printer](docs/real-printer.md) ·
 [Printer screen](docs/on-printer.md) · [Error codes](docs/error-codes.md) · [AI assistant](docs/ai-assistant.md) ·

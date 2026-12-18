@@ -274,7 +274,7 @@ class LookLevelsCase(unittest.TestCase):
         self.assertEqual((lk["icons"], lk["motion"], lk["sound_style"], lk["wall"], lk["layout"]),
                          ("full", "off", "retro", "dots", "focus"))
         bad = looks.clean({"icons": "loud", "motion": 3, "sound_style": None, "wall": "x"})
-        self.assertEqual(bad["icons"], "nav")
+        self.assertEqual(bad["icons"], "full")          # a bad value falls back to the base look's (Enhanced draws icons)
         self.assertEqual(bad["motion"], "on")
 
     def test_mix_takes_each_part_from_its_look(self):
@@ -284,7 +284,7 @@ class LookLevelsCase(unittest.TestCase):
         self.assertEqual(lk["layout"], "focus")
         self.assertEqual(lk["accent"], looks.BUILTIN["paper"]["accent"])
         self.assertEqual(lk["wall_top"], looks.BUILTIN["paper"]["wall_top"])   # the wall's colours stay with the text
-        self.assertEqual(lk["wall"], "glow")
+        self.assertEqual(lk["wall"], "gradient")         # the glow wall is retired: it draws plain
         self.assertEqual(lk["icons"], "full")
         self.assertEqual(lk["made_with"], "mix")
         self.assertLessEqual(len(lk["label"]), 24)

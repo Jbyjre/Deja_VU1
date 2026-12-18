@@ -9,6 +9,7 @@ wallpapers are vertical gradients, so a see-through panel is one blended colour 
 
 import os
 import struct
+import math
 import zlib
 
 FONT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts")
@@ -117,6 +118,82 @@ def _px(c, order):
     return (c[2], c[1], c[0], 255)
 
 
+_CORNERS = {}
+_RINGS = {}
+
+
+def _split(v):
+    """A position as a whole pixel and a fraction in quarters (0, 0.25, 0.5 or 0.75), so the tables below stay few."""
+    whole = int(math.floor(v))
+    q = round((v - whole) * 4) / 4.0
+    if q >= 1.0:
+        whole, q = whole + 1, 0.0
+    return whole, q
+
+
+def _cover(px, py, qx, qy, r):
+    """How much of the pixel centred at (px, py) a box with its left edge at qx, top edge at qy and corner radius r covers
+    (the box runs on to the right and down)."""
+    cx, cy = qx + r, qy + r
+    dx, dy = cx - px, cy - py
+    if dx > 0 and dy > 0:
+        sd = math.hypot(dx, dy) - r
+    elif dx > 0:
+        sd = qx - px
+    elif dy > 0:
+        sd = qy - py
+    else:
+        sd = -1.0
+    v = 0.5 - sd
+    return 0.0 if v <= 0.0 else (1.0 if v >= 1.0 else v)
+
+
+def _corner_rows(r, qx, qy):
+    """The top-left corner square (r + 1 pixels each way) as rows of (first fully covered column, [(column, share), ...]),
+    worked out once per radius and fraction."""
+    key = (r, round(qx * 4), round(qy * 4))
+    got = _CORNERS.get(key)
+    if got is None:
+        size = r + 1
+        got = []
+        for j in range(size):
+            partial, full = [], size
+            for i in range(size):
+                v = _cover(i + 0.5, j + 0.5, qx, qy, r)
+                if v >= 0.999:
+                    full = i
+                    break
+                if v > 0.0:
+                    partial.append((i, v))
+            got.append((full, partial))
+        _CORNERS[key] = got
+    return got
+
+
+def _band(i, q, t):
+    """How much of pixel i a band of thickness t that starts q pixels in covers."""
+    return max(0.0, min(i + 1.0, q + t) - max(float(i), q))
+
+
+def _ring_corner(r, t, qx, qy):
+    """The ring's corner square: the outer shape's coverage minus the inner shape's, as rows of shares."""
+    key = (r, t, round(qx * 4), round(qy * 4))
+    got = _RINGS.get(key)
+    if got is None:
+        size = r + 1
+        got = []
+        for j in range(size):
+            row = []
+            for i in range(size):
+                outer = _cover(i + 0.5, j + 0.5, qx, qy, r)
+                inner = _cover(i + 0.5, j + 0.5, qx + t, qy + t, max(0, r - t)) if r > 0 else \
+                    _cover(i + 0.5, j + 0.5, qx + t, qy + t, 0)
+                row.append(max(0.0, outer - inner))
+            got.append(row)
+        _RINGS[key] = got
+    return got
+
+
 class Canvas:
     def __init__(self, width, height, order="bgrx"):
         self.w, self.h, self.order = width, height, order
@@ -176,55 +253,135 @@ class Canvas:
             out.append((int(edge), edge - int(edge)))
         return out
 
+    # -- smooth rounded shapes: every edge pixel takes the exact share of it the shape covers ---------------------
+    def _blend(self, x, y, col, v):
+        """One pixel moved toward col by v (0 to 1), inside the clip."""
+        cx0, cy0, cx1, cy1 = self.clip
+        if x < cx0 or x >= cx1 or y < cy0 or y >= cy1 or v <= 0.0:
+            return
+        i = (y * self.w + x) * 4
+        b = self.buf
+        inv = 1.0 - v
+        o = (2, 1, 0) if self.order == "bgrx" else (0, 1, 2)
+        b[i] = int(b[i] * inv + col[o[0]] * v + 0.5)
+        b[i + 1] = int(b[i + 1] * inv + col[o[1]] * v + 0.5)
+        b[i + 2] = int(b[i + 2] * inv + col[o[2]] * v + 0.5)
+
+    def _blend_span(self, x0, x1, y, col, v):
+        """A row of pixels moved toward col by v. One mixed colour when what is under it is one colour (a plain wall or
+        card), pixel by pixel when it is not."""
+        a, m, b = self.get(x0, y), self.get((x0 + x1) // 2, y), self.get(x1 - 1, y)
+        if a == m == b:
+            self.hline(x0, x1, y, mix(a, col, v))
+        else:
+            for px in range(x0, x1):
+                self._blend(px, y, col, v)
+
     def rrect(self, x, y, w, h, r, c, alpha=1.0, rim=None, border=None):
         """
-        A rounded box. alpha < 1 blends it over what is already drawn, one colour per row (see the module note).
-        rim lights the top edge (glass); border draws a one-pixel outline in that colour.
+        A rounded box with smooth edges. x and y may be fractions of a pixel (a card gliding in lands between pixels,
+        so it moves smoothly); w and h are whole pixels. alpha < 1 blends it over what is already drawn, one colour per
+        row. border draws a smooth one-pixel outline in that colour; rim lights the top edge.
         """
-        x, y, w, h = int(x), int(y), int(w), int(h)
-        r = max(0, min(int(r), w // 2, h // 2))
-        insets = self._insets(r, h)
-        for i, (inset, frac) in enumerate(insets):
-            yy = y + i
-            if alpha < 1.0:
-                under = self.get(x + w // 2, yy)
-                col = mix(under, c, alpha)
+        w, h = int(round(w)), int(round(h))
+        if w < 1 or h < 1:
+            return
+        r = max(0, min(int(r), (w - 1) // 2, (h - 1) // 2))
+        x0, qx = _split(x)
+        y0, qy = _split(y)
+        rows = h + 1
+        R = r + 1
+        tl, tr = _corner_rows(r, qx, qy), _corner_rows(r, 1.0 - qx, qy)
+        bl, br = _corner_rows(r, qx, 1.0 - qy), _corner_rows(r, 1.0 - qx, 1.0 - qy)
+        left, right = 1.0 - qx, qx                      # the share of the first and last column the box covers
+        top, bottom = 1.0 - qy, qy
+        for j in range(rows):
+            yy = y0 + j
+            if yy < self.clip[1] or yy >= self.clip[3]:
+                continue
+            # between the corners the row is covered fully, except the first and last, which take their fractional share
+            vm = top if j == 0 else (bottom if j == rows - 1 else 1.0)
+            if j < R:
+                lrow, rrow = tl[j], tr[j]
+            elif j > rows - 1 - R:
+                lrow, rrow = bl[rows - 1 - j], br[rows - 1 - j]
             else:
-                col = c
-            self.hline(x + inset, x + w - inset, yy, col)
-            if frac > 0.05 and w - 2 * inset > 2:
-                # Soften the curve: the edge pixel takes part of the colour.
-                for ex in (x + inset, x + w - inset - 1):
-                    if self._span(ex, ex + 1, yy):
-                        self.hline(ex, ex + 1, yy, mix(col, self.get(ex - 1 if ex == x + inset else ex + 1, yy), frac))
-        if border is not None:
-            for i, (inset, _f) in enumerate(insets):
-                yy = y + i
-                if i in (0, h - 1):
-                    self.hline(x + inset, x + w - inset, yy, border)
+                lrow = rrow = None
+            if lrow is None:
+                lo, hi = x0 + 1, x0 + w
+                partial = ((x0, left), (x0 + w, right))
+            else:
+                lo, hi = x0 + lrow[0], x0 + w + 1 - rrow[0]
+                partial = [(x0 + i, v) for i, v in lrow[1]] + [(x0 + w - i, v) for i, v in rrow[1]]
+            col = c
+            if alpha < 1.0:
+                col = mix(self.get(x0 + w // 2, yy), c, alpha)
+            if alpha < 0.12:                 # an outlined card: no fill at all, so what is behind it stays (the dot field)
+                continue
+            if hi > lo and vm > 0.0:
+                if vm >= 0.999:
+                    self.hline(lo, hi, yy, col)
                 else:
-                    self.hline(x + inset, x + inset + 1, yy, border)
-                    self.hline(x + w - inset - 1, x + w - inset, yy, border)
+                    self._blend_span(lo, hi, yy, col, vm)
+            for px, v in partial:
+                self._blend(px, yy, col, v)
+        if border is not None:
+            self.outline(x, y, w, h, r, border, 1)
         if rim is not None and h > 2:
-            inset = insets[0][0] if insets else 0
-            self.hline(x + inset + 1, x + w - inset - 1, y, rim)
-            if r > 2 and len(insets) > 1:
-                self.hline(x + insets[1][0] + 1, x + w - insets[1][0] - 1, y + 1, mix(rim, self.get(x + w // 2, y + 2), 0.6))
+            xi, yi = int(round(x)), int(round(y))
+            inset = max(0, r - 1)
+            self.hline(xi + inset + 1, xi + w - inset - 1, yi, rim)
 
     def outline(self, x, y, w, h, r, c, thick=2):
-        """A rounded outline `thick` pixels wide with nothing filled inside, for a chosen item's ring."""
-        for k in range(thick):
-            xx, yy, ww, hh = int(x) + k, int(y) + k, int(w) - 2 * k, int(h) - 2 * k
-            rr = max(0, min(int(r) - k, ww // 2, hh // 2))
-            insets = self._insets(rr, hh)
-            for i, (inset, _f) in enumerate(insets):
-                if i in (0, hh - 1):
-                    self.hline(xx + inset, xx + ww - inset, yy + i, c)
-                else:
-                    nxt = insets[i - 1][0] if i < hh // 2 else insets[min(hh - 1, i + 1)][0]
-                    span = max(1, nxt - inset + 1) if nxt > inset else 1
-                    self.hline(xx + inset, xx + inset + span, yy + i, c)
-                    self.hline(xx + ww - inset - span, xx + ww - inset, yy + i, c)
+        """A rounded outline `thick` pixels wide with nothing filled inside, for a chosen item's ring. Smooth edges."""
+        w, h = int(round(w)), int(round(h))
+        t = max(1, int(thick))
+        if w < 2 * t + 1 or h < 2 * t + 1:
+            return
+        r = max(0, min(int(r), (w - 1) // 2, (h - 1) // 2))
+        if t > max(1, r):                       # a band thicker than the corner: draw it as thin rings, one inside another
+            for k in range(t):
+                self.outline(x + k, y + k, w - 2 * k, h - 2 * k, max(0, r - k), c, 1)
+            return
+        x0, qx = _split(x)
+        y0, qy = _split(y)
+        rows, R = h + 1, r + 1
+        for j in range(rows):
+            yy = y0 + j
+            if yy < self.clip[1] or yy >= self.clip[3]:
+                continue
+            top_zone, bottom_zone = j < R, j > rows - 1 - R
+            if top_zone or bottom_zone:
+                vt = _band(j, qy, t) if top_zone else 0.0
+                vb = _band(rows - 1 - j, 1.0 - qy, t) if bottom_zone else 0.0
+                v = max(vt, vb)
+                if v > 0.0:
+                    for px in range(x0 + R, x0 + w + 1 - R):          # between the corners: the straight top or bottom
+                        self._blend(px, yy, c, v)
+                jj, qyy = (j, qy) if top_zone else (rows - 1 - j, 1.0 - qy)
+                for left in (True, False):
+                    tab = _ring_corner(r, t, qx if left else 1.0 - qx, qyy)
+                    for i, share in enumerate(tab[jj]):
+                        if share > 0.0:
+                            self._blend(x0 + i if left else x0 + w - i, yy, c, share)
+            else:                                                       # the straight sides
+                for i in range(t + 1):
+                    for left in (True, False):
+                        share = _band(i, qx if left else 1.0 - qx, t)
+                        if share > 0.0:
+                            self._blend(x0 + i if left else x0 + w - i, yy, c, share)
+
+    def blit_canvas(self, src, x, y):
+        """Copy a whole canvas of the same pixel order onto this one with its top-left at (x, y), cut to the clip."""
+        cx0, cy0, cx1, cy1 = self.clip
+        x, y = int(x), int(y)
+        x0, x1 = max(cx0, x), min(cx1, x + src.w)
+        if x1 <= x0:
+            return
+        for yy in range(max(cy0, y), min(cy1, y + src.h)):
+            a = ((yy - y) * src.w + (x0 - x)) * 4
+            o = (yy * self.w + x0) * 4
+            self.buf[o:o + (x1 - x0) * 4] = src.buf[a:a + (x1 - x0) * 4]
 
     def blend_mask(self, m, x, y, c):
         """Paint colour c through a vec.Mask whose top-left sits at (x, y): solid runs copied, edges blended."""
@@ -245,29 +402,22 @@ class Canvas:
         self.blend_mask(m, int(round(cx - m.w / 2.0)), int(round(cy - m.h / 2.0)), c)
 
     def circle(self, cx, cy, r, c):
-        cx, cy, r = int(cx), int(cy), int(r)
-        for dy in range(-r, r + 1):
-            dx = int((max(0, r * r - dy * dy)) ** 0.5)
-            self.hline(cx - dx, cx + dx + 1, cy + dy, c)
+        self.disc(cx, cy, r, c)
 
     def line(self, x0, y0, x1, y1, c, thick=2):
-        """A straight line `thick` pixels wide, stamped as small squares along its length."""
-        dx, dy = x1 - x0, y1 - y0
-        steps = max(1, int(max(abs(dx), abs(dy))))
-        half = thick / 2.0
-        for i in range(steps + 1):
-            t = i / steps
-            x, y = x0 + dx * t - half, y0 + dy * t - half
-            self.fill(int(round(x)), int(round(y)), max(1, int(thick)), max(1, int(thick)), c)
+        """A straight line `thick` pixels wide with round ends and smooth edges."""
+        from .vec import Mask
+        pad = thick + 2
+        left, top = int(min(x0, x1) - pad), int(min(y0, y1) - pad)
+        m = Mask(int(abs(x1 - x0)) + 2 * pad + 1, int(abs(y1 - y0)) + 2 * pad + 1)
+        m.line(x0 - left, y0 - top, x1 - left, y1 - top, thick)
+        self.blend_mask(m, left, top, c)
 
     def ring_outline(self, cx, cy, r, c, thick=2):
-        """A circle drawn as an outline."""
-        import math
-        n = max(12, int(r * 4))
-        for i in range(n):
-            a = 2 * math.pi * i / n
-            self.fill(int(round(cx + math.cos(a) * r - thick / 2)), int(round(cy + math.sin(a) * r - thick / 2)),
-                      thick, thick, c)
+        """A circle drawn as a smooth outline."""
+        from .vec import ring_mask
+        m = ring_mask(r, thick)
+        self.blend_mask(m, int(round(cx - m.w / 2.0)), int(round(cy - m.h / 2.0)), c)
 
     def bar(self, x, y, w, h, frac, track, fillc, r=None):
         r = h // 2 if r is None else r

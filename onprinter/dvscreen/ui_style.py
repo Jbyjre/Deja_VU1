@@ -77,6 +77,7 @@ def blend_frames(a, b, share):
 class Style:
     # -- material ----------------------------------------------------------------------------------------------------
     def material(self):
+        return "flat"          # every panel is a plain card: no shading, glow or frosted glass
         if self.settings.get("clear_panels"):
             return "flat"
         tw = getattr(self, "tweaks", lambda: {})()

@@ -1097,6 +1097,10 @@ class PostRoutes:
                 png = screen_looks.preview(body.get("look"), body.get("scene"))
                 return self._send_json({"png": "data:image/png;base64," + base64.b64encode(png).decode("ascii"),
                                         "advice": screen_looks.advice(body.get("look"))})
+            if route == "/api/screen-looks/read":
+                # What a person's own AI wrote, read forgivingly and checked the way the screen checks it. Saves nothing.
+                source = "file" if body.get("source") == "file" else "paste"
+                return self._send_json(screen_looks.read_pasted(body.get("text"), source))
             if route == "/api/screen-looks/save":
                 return self._send_json(screen_looks.save(body.get("look"), body.get("id") or None))
             if route == "/api/screen-looks/delete":

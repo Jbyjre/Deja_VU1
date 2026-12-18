@@ -30,6 +30,33 @@ Checked against the Moonraker stand-in, 48 times in a row on a fully loaded comp
 
 Checked with new tests in Node and Python and with the screen simulator. The browser screens were not looked at in a browser this time, and nothing here has run with a real sensor.
 
+**17 December 2026: the printer's screen shows a live 3D twin of your print, three new looks, and takes looks from your own AI**
+
+- **A live twin after a quiet moment.** During a print, with no touch for 2 minutes, the screen switches to the app's 3D twin drawing your print layer by layer from the print's own G-code and the head's real position. A touch, a pause, a problem or the end of the print brings the usual screen back. Settings, Screen, Live twin after picks 1, 2 or 5 minutes, or Never.
+- **Three ways to see it, four angles, and you can turn it.** Case shows the printer as a solid, Open shows the inside, Drawing shows an engineering drawing with a title block. The angle button steps through Corner, Front, Side and Top. Drag a finger to turn the printer by hand, or press Spin and it turns slowly by itself.
+- **Three new looks.** Timer puts the time left in big digits that roll over like an oven clock. Twin makes the 3D printer the home screen. Dots is a quiet field of dots that pulls toward your finger like gravity and swings back when you let go.
+- **Smoother edges.** Rounded cards, circles and bars are drawn with soft edges, so curves have no steps.
+- **The screen says what the printer does.** A reading that stops arriving shows as old after 8 seconds and then as not answering, never as a fresh number. A command the printer refuses shows as refused, in words. Each heater shows Heating or Cooling beside its number. The head's position comes from the printer's report.
+- **New looks arrive by themselves.** A look you save into the printer's looks folder appears on the screen as an offer: Use it or Not now.
+- **Looks from your own AI, in one paste.** Settings, Look, Paste what your AI wrote, Show it. The page reads the answer, mends the usual slips (curly quotes, comments, a trailing comma, a missing bracket), shows a preview, and lists what it changed in plain words. Copy a message back to my AI sends the notes back to your AI so it can fix them. The look maker now offers all eight layouts.
+- **A simpler install card.** Put it on my printer is the main button. Keep it after restarts and the rarer choices sit under More choices.
+- **47 new texts in nine languages.** An AI wrote the translations and no native speaker has read them.
+
+Checked with the screen simulator, a real browser on the look maker at 1366 and 390 px, and the test suite: 4062 tests in three parts, all passed except 13 browser checks of pages this work did not touch (see `docs/testing.md`). Not run on a real U1: the frame rate on the printer's own processor, the live twin on a real print, and the install changes.
+
+**16 December 2026, night: the printer's screen follows Snapmaker's own layout, flat, with the app's 3D twin on start-up**
+
+- **Enhanced looks like the screen you know.** A status bar shows the head in use with its nozzle size and temperature, the bed, the chamber, the camera, the network and Wi-Fi. Three square buttons sit on the left, then the four filament circles and a card with the Start button. Light, Night and High contrast use the same layout.
+- **Flat, like Snapmaker's own screen.** Plain cards on a plain wall: no gradients, no glow, no shading. The Glass look is retired (a printer set to it opens Enhanced), and the glow and waves walls draw plain.
+- **Control, Toolheads, Movement and More.** Every page has a back arrow. Control has cards for the bed, speed, fan and LED strip, each opening a sheet with minus, plus and presets. Toolheads attaches a head, sets its temperature and retracts or extrudes 10 mm. Movement has step sizes, a ring of arrows for X and Y, Z up and down, home and the head's live position; it asks once before it moves the head during a print, and it will not move an axis the printer has not homed. More holds Temps, Calibrate, Queue, notes, Phone, Connections, Help and the filament sensor test.
+- **Filament page with Loading and Unloading.** Pick heads, then load them with the printer's own feeding, or unload them with an unload macro the printer lists. When it lists none, the screen says so and points to Snapmaker's screen instead of guessing a command. Tap a spool to see it turning, with Feed, Use and Heat.
+- **Motion with a bounce.** A pressed button sinks and springs back past its size. Cards rise into place one after another, the highlight glides between rows, switches and the tab underline overshoot, home lines slide into each other, a heating head's ring fills with its real temperature and the print's bar carries moving stripes. Everything moves only while a reading changes or you touch the screen.
+- **The 3D twin from the app on start-up.** The start-up plays pictures of the app's real twin swinging from side to side on the screen's flat wall colour, with the progress bar that moves only on real steps.
+- **A clip on the screen, for filming.** Settings, This printer, Play clip plays a short video on the printer's screen. `tools/make-screen-clip.py` turns a video into the file, and `python3 -m dvscreen --reel` makes a reel of the screen's own pages in motion.
+- **Readings the printer gives.** Chamber temperature, fan speed, head position and nozzle size are read from the printer. What it does not report shows dim, never as a made-up number.
+
+Checked with the screen simulator and the test suite. Nothing here has run on a real U1 yet. The meanings of the three square buttons on Snapmaker's home screen are not documented anywhere found, so Enhanced uses Control, Settings and Files.
+
 **16 December 2026, evening: the printer's screen gets a colour pass, nine stronger looks**
 
 - **Nine looks, each built from one colour scale.** Every look now uses one tinted grey scale for the wall, cards, borders and words, one highlight colour and the same green, amber and red for ok, warning and problem. Glass has a mint highlight on a deep blue-teal wall, Enhanced has solid graphite cards with a blue highlight, Halo glows orange on a warm ember wall, Big is yellow on black, Workshop is amber on warm charcoal, Daylight and Paper use a deep blue on light cards, Night stays dim amber.
