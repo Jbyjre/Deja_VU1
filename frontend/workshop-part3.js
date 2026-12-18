@@ -71,15 +71,18 @@ function localLines(entry, offset, q) {
     return { total: lines.length, offset, lines: lines.slice(offset, offset + 200).map((text, i) => ({ n: offset + i + 1, text })) };
   }
 
-  /* What the colour sensor reads, apart from the file's colour and the printer's report. Advice only. */
-function sensorLine(m) {
-    const chip = /^#[0-9a-f]{6}$/i.test(m.hex || '')
-      ? `<span class="chip" style="background:${esc(m.hex)}" title="What the colour sensor reads"></span>` : '';
-    const against = { match: 'matches the file', close: 'close to the file', mismatch: 'far from the file' }[m.versus_file];
-    const words = m.hex
-      ? `Colour sensor reads ${esc(m.hex)}${m.simulated ? ' (simulated)' : ''}${against ? `, ${against}` : ''}`
-      : 'Colour sensor: no current colour';
-    return `<span class="gf-sensor">${chip}<span>${words}</span></span>`;
+  /* The colour checker's view beside the file's colour and the printer's report, as three swatches with names
+   (colour-look.js). Advice only: a different colour asks for a look at the spool, and Print anyway still starts. */
+function sensorLine(m, f) {
+    const say = { match: 'The checker agrees with the file.', close: 'The checker sees a close colour. Worth a look at the spool.',
+      mismatch: 'The checker sees a different colour. Look at the spool, or print anyway if it is what you want.' };
+    const look = ColourLook.state({ ...m, detected_hex: m.hex, detected_name: m.name });
+    const rows = [
+      { who: 'The file asks for', hex: f.expected_hex, name: f.expected_name || '', none: 'No colour in the file' },
+      { who: 'The printer says', hex: f.loaded_hex, name: f.loaded_name || '', none: 'Not reported' },
+      { who: m.simulated ? 'The checker sees (demo)' : 'The checker sees', hex: m.hex, given: m.name, none: look.title }
+    ];
+    return `<div class="gf-sensor">${ColourLook.compare(rows, m.hex ? m.versus_file || '' : '', m.hex ? say[m.versus_file] || '' : look.words)}</div>`;
   }
 
 /* A print that ended on this bed may still be there. A small map of the plate shows where it sat (the sliced file's own extent, known only
@@ -118,7 +121,7 @@ function renderGate(gate) {
         <span class="chip" style="background:${esc(f.loaded_hex || 'transparent')}" title="Loaded"></span>
         <span class="gf-text">${esc(f.loaded_name || 'nothing loaded')} ${f.material_mismatch ? `· ${esc(f.loaded_material || '')} loaded, the file needs ${esc(f.expected_material)}` : f.expected_material ? `· ${esc(f.expected_material)}` : ''}</span>
         <span class="gf-status">${f.material_mismatch ? 'Wrong material' : ({ match: 'Match', close: 'Close call', mismatch: 'Wrong colour', not_loaded: 'Not loaded', missing_toolhead: 'No such toolhead', no_colour_in_file: 'No colour in file', unknown: 'Not reported', unknown_colour: 'Colour not reported' }[f.status] || esc(f.status))}</span>
-        ${f.measured ? sensorLine(f.measured) : ''}
+        ${f.measured ? sensorLine(f.measured, f) : ''}
       </div>`).join('');
     $('confirm-body').innerHTML = `
       <div class="gate-banner ${gate.verdict}">${banner}</div>

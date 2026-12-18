@@ -221,6 +221,8 @@ function bindCalibration() {
   host.addEventListener('click', async e => {
     const use = e.target.closest('[data-use-colour]');
     if (use) { useMeasuredColour(use.dataset.useColour); return; }
+    const fix = e.target.closest('[data-cl-step]');
+    if (fix && typeof ColourSetup !== 'undefined') { ColourSetup.open(fix, { head: fix.dataset.clHead, step: fix.dataset.clStep }); return; }
     const button = e.target.closest('[data-cal]');
     if (!button) return;
     const step = button.dataset.cal;
@@ -283,28 +285,43 @@ function colourWords(hex) {
   return NAMES[name][l < 0.28 ? 0 : l > 0.74 ? 2 : 1];
 }
 
-/* What the colour checker sees on one head, in plain words, next to what the printer itself reports for that head.
- * Advice only: neither side is known to be right, and the card says to look at the spool when they disagree. */
+/* What the colour checker sees on one head, in plain words (colour-look.js), then beside it what the printer itself
+ * reports for that head. Every state gets words and the button that fixes it, never an empty row. Advice only: neither
+ * side is known to be right, and the card says to look at the spool when they disagree. */
 function measuredBlock(sensor) {
   const HEX = /^#[0-9a-f]{6}$/i;
-  if (sensor.status !== 'reading' || !HEX.test(sensor.detected_hex || '')) return '';
+  const look = ColourLook.hero(sensor, { act: true });
+  if (sensor.status !== 'reading' || !HEX.test(sensor.detected_hex || '')) return look;
   const seen = sensor.detected_hex.toLowerCase();
-  const printerSays = HEX.test(sensor.printer_hex || '') ? (sensor.printer_name || sensor.printer_hex) : '';
-  const chip = hex => `<span class="chip" style="background:${esc(hex)}"></span>`;
-  const says = esc(printerSays);
-  const sentence = {
+  const printerHex = HEX.test(sensor.printer_hex || '') ? sensor.printer_hex.toLowerCase() : '';
+  const says = sensor.printer_name || ColourLook.name(printerHex);
+  const sentence = !printerHex ? 'The printer reports no colour for this head.' : {
     match: `The printer reports ${says}: the same colour.`,
     close: `The printer reports ${says}: close, but not the same. Look at the spool.`,
     mismatch: `The printer reports ${says}: a different colour. Look at the spool, and check this sensor is assigned to the right head.`
   }[sensor.versus_printer] || `The printer reports ${says}.`;
-  const versus = !printerSays
-    ? '<p class="crow-msg">The printer reports no colour for this head.</p>'
-    : `<p class="crow-msg seen-vs" data-versus="${esc(sensor.versus_printer || '')}">${chip(sensor.printer_hex)} ${sentence}</p>`;
-  const age = sensor.age_s == null ? '' : `, ${Math.floor(sensor.age_s)} s ago`;
-  return `<div class="seen">${chip(seen).replace('class="chip"', 'class="chip seen-chip"')}
-      <div class="seen-text"><strong>Looks ${esc(colourWords(seen))}</strong><span>${esc(seen)}${esc(age)}</span></div></div>
-    ${versus}
+  const versus = ColourLook.compare([
+    { who: 'The printer says', hex: printerHex, name: sensor.printer_name || '', none: 'No colour reported' },
+    { who: 'The checker sees', hex: seen, given: sensor.detected_name }
+  ], printerHex ? sensor.versus_printer || '' : '', sentence);
+  return `${look}${versus}
     <div class="cal-actions"><button class="btn small" type="button" data-use-colour="${esc(seen)}" title="Fills the new spool form on this screen with this colour. Nothing is sent to the printer.">Use this colour for a new spool</button></div>`;
+}
+
+/* The card's Set up button (the Filament toolbar copies it) says what the checker sees once there is one, so the
+ * colour is in view on the screen's top bar too. Still opens the setup window. */
+function colourButton(sensors) {
+  const button = $('colour-setup-open');
+  if (!button) return;
+  const list = sensors || [];
+  const seen = list.filter(s => ColourLook.state(s).tone === 'ok').slice(0, 2);
+  const words = seen.length
+    ? `Colour checker: ${seen.map(s => `${s.toolhead} ${ColourLook.state(s).name}`).join(', ')}`
+    : list.length ? 'Finish the colour checker setup' : 'Set up the colour checker';
+  const dots = seen.map(s => `<i class="cl-dot" style="background:${ColourLook.state(s).hex}"></i>`).join('');
+  const html = `${dots}<span>${esc(words)}</span>`;
+  if (button.innerHTML !== html) button.innerHTML = html;
+  button.title = list.length ? 'Open the colour checker window: its readings, the brightness and the white card' : 'Connect the colour checker (a Pico W with a colour sensor) to this computer';
 }
 
 async function loadColorCheck() {
@@ -322,6 +339,7 @@ async function loadColorCheck() {
   // Always shown: the window itself says what is missing (the module off, a demo printer) and turns the module on.
   $('colour-setup-bar').hidden = false;
   if (typeof ColourSetup !== 'undefined') ColourSetup.bindCard();
+  colourButton(data.overall === 'sensor_readings' && !isModuleDisabled(data) ? data.sensors : []);
 
   if (isModuleDisabled(data)) {
     $('colour-sensor-state').textContent = 'Off';
@@ -359,9 +377,9 @@ async function loadColorCheck() {
         : `<p class="crow-msg">${esc(cal.message)}</p>`;
       return `<div class="crow">
         <div class="crow-top"><span class="crow-head">Head ${head}</span>
-          <span class="badge">${esc(labels[sensor.status] || 'No reading')}</span></div>
+          <span class="badge" data-tone="${ColourLook.state(sensor).tone}">${esc(labels[sensor.status] || 'No reading')}</span></div>
         ${colour}
-        <p class="crow-msg">${esc(sensor.message)}</p>
+        <p class="field-hint">${esc(sensor.message)}</p>
         ${calibration}
         <details class="sensor-details" data-head="${esc(sensor.toolhead)}"${expanded.has(sensor.toolhead) ? ' open' : ''}><summary>Reading details${esc(age)}</summary>
           <p>${esc(sensor.sensor_model)} · Hub ${esc(sensor.device_id)} · Channel ${esc(sensor.channel_id)} · Sensor ${esc(sensor.sensor_id)}</p>
@@ -403,18 +421,20 @@ async function loadColorCheck() {
   $('colorfile').textContent = data.filename;
   $('colorfile').hidden = false;
 
+  const verdictLabel = { match: 'Match', close: 'Close call', mismatch: 'Wrong colour' };
+  const verdictWords = { match: 'The spool matches the file.', close: 'Close, but not the same. Look at the spool before you print.',
+    mismatch: 'A different colour from the file. Look at the spool. You can still print if it is what you want.' };
   const firstPaint = paint($('colors'), data.checks.map(check => `
     <div class="crow">
       <div class="crow-top">
         <span class="crow-head">Toolhead ${esc(check.toolhead)}</span>
-        <span class="verdict ${check.verdict}">${esc({ match: 'Match', close: 'Close call', mismatch: 'Wrong colour' }[check.verdict] || check.verdict)}</span>
+        <span class="verdict ${check.verdict}">${esc(verdictLabel[check.verdict] || check.verdict)}</span>
       </div>
-      <div class="swatches">
-        <div class="sw"><span class="chip" style="background:${esc(check.expected_hex)}"></span> expected ${esc(check.expected_color_name)}</div>
-        <span class="arrow" aria-hidden="true">→</span>
-        <div class="sw"><span class="chip" style="background:${esc(check.detected_hex)}"></span> detected ${esc(colourWords(check.detected_hex))}</div>
-      </div>
-      <div class="crow-msg">${esc(check.message)}</div>
+      ${ColourLook.hero({ status: 'reading', detected_hex: check.detected_hex, detected_name: check.detected_name, simulated: true }, { size: 'mid' })}
+      ${ColourLook.compare([
+        { who: 'The file asks for', hex: check.expected_hex, name: check.expected_color_name },
+        { who: 'The checker sees', hex: check.detected_hex, given: check.detected_name }
+      ], check.verdict, verdictWords[check.verdict] || check.message)}
     </div>`).join(''));
 
   if (firstPaint) stagger([...document.querySelectorAll('#colors .crow')], 70);
