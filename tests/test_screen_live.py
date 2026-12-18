@@ -458,10 +458,10 @@ class TestTheFileBeingPrinted(Folder):
 
     def test_a_name_that_leaves_the_printers_folder_is_never_opened(self):
         app, _clock = _printing()
-        app.gcode_dir = self.dir
-        with open(os.path.join(os.path.dirname(self.dir), "secret.txt"), "w") as fh:
+        app.gcode_dir = os.path.join(self.dir, "gcodes")                  # the file sits beside it, in this test's own folder
+        os.makedirs(app.gcode_dir)
+        with open(os.path.join(self.dir, "secret.txt"), "w") as fh:
             fh.write("G1 X1 Y1 E1\n")
-        self.addCleanup(os.remove, os.path.join(os.path.dirname(self.dir), "secret.txt"))
         app.update(dict(sim.DEMO, filename="../secret.txt"))
         self.assertIsNone(app.track_for())
 
@@ -597,7 +597,17 @@ class TestStylesAndTurning(Folder):
         lv.look("corner", 0.0, -5.0)
         self.assertGreaterEqual(lv.pitch, live.PITCH_MIN)
 
+    def steady_clock(self, seconds):
+        """Every picture takes exactly `seconds` to draw, so how coarse the strokes are while it turns depends on the
+        printer this stands for and not on how busy the computer running the tests is."""
+        ticks = iter(range(10 ** 9))
+        clock = type("Clock", (), {"perf_counter": staticmethod(lambda: next(ticks) * seconds / 2.0)})
+        saved = live.time
+        live.time = clock
+        self.addCleanup(setattr, live, "time", saved)
+
     def test_while_it_turns_the_print_is_drawn_whole_in_strokes_and_then_in_full(self):
+        self.steady_clock(0.02)
         lv = self.lv("open")
         lv.render(0.0)
         full = lv.drawn
@@ -616,6 +626,23 @@ class TestStylesAndTurning(Folder):
         self.assertEqual(lv.drawn, full)
         fine_pixels = sum(1 for i in range(0, len(lv.mask), 4) if lv.mask[i])
         self.assertGreaterEqual(fine_pixels, coarse_pixels * 0.9)
+
+    def test_a_slow_printer_still_draws_the_whole_print_while_it_turns_and_after(self):
+        self.steady_clock(0.25)                                            # a quarter of a second a picture
+        lv = self.lv("open")
+        lv.render(0.0)
+        full = lv.drawn
+        lv.look("corner", 0.4, 0.0)
+        for t in (0.2, 0.25, 0.3):
+            lv.render(t)
+            self.assertTrue(lv.coarse)
+            self.assertEqual(lv.drawn, full)                               # fewer, longer strokes, but all of it
+        self.assertGreater(sum(1 for i in range(0, len(lv.mask), 4) if lv.mask[i]), 200)
+        lv.render(1.0)
+        lv.render(1.1)
+        self.assertFalse(lv.coarse)
+        self.assertEqual(lv.drawn, full)
+        self.assertGreater(sum(1 for i in range(0, len(lv.mask), 4) if lv.mask[i]), 200)
 
     def test_a_stroke_is_not_drawn_across_layers_or_colours(self):
         lv = self.lv("open")
