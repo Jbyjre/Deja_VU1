@@ -603,6 +603,9 @@ class TestStylesAndTurning(Folder):
         full = lv.drawn
         lv.look("corner", 0.4, 0.0)
         self.assertTrue(lv.coarse)
+        # How long strokes get follows how long the last picture took (a slow printer draws coarser), so the measured
+        # time is set to the usual one: on a slow test machine the first picture alone made the strokes far longer.
+        lv.cost = 0.02
         lv.render(0.2)
         self.assertEqual(lv.drawn, full)                                   # all of it, at once, with longer strokes
         coarse_pixels = sum(1 for i in range(0, len(lv.mask), 4) if lv.mask[i])
@@ -616,6 +619,17 @@ class TestStylesAndTurning(Folder):
         self.assertEqual(lv.drawn, full)
         fine_pixels = sum(1 for i in range(0, len(lv.mask), 4) if lv.mask[i])
         self.assertGreaterEqual(fine_pixels, coarse_pixels * 0.9)
+
+    def test_a_slow_printer_still_draws_the_whole_print_while_it_turns(self):
+        lv = self.lv("open")
+        lv.render(0.0)
+        full = lv.drawn
+        lv.look("corner", 0.4, 0.0)
+        lv.cost = 0.5                                                      # half a second a picture: the slowest case
+        lv.render(0.2)
+        self.assertTrue(lv.coarse)
+        self.assertEqual(lv.drawn, full)
+        self.assertGreater(sum(1 for i in range(0, len(lv.mask), 4) if lv.mask[i]), 200)
 
     def test_a_stroke_is_not_drawn_across_layers_or_colours(self):
         lv = self.lv("open")
