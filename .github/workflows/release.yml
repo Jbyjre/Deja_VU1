@@ -89,9 +89,11 @@ jobs:
       - name: Build the update package and notes
         if: steps.version.outputs.publish == 'true'
         run: |
-          python tools/package-update.py "$RUNNER_TEMP/deja-vu1-update.zip"
-          # The same file under a plain name for a first download (README and the product page link to it); the app updates from deja-vu1-update.zip.
-          cp "$RUNNER_TEMP/deja-vu1-update.zip" "$RUNNER_TEMP/Deja_VU1.zip"
+          # Deja_VU1.zip holds every app file: first downloads, the paste blocks and updaters from 0.20.94 on use it.
+          python tools/package-update.py "$RUNNER_TEMP/Deja_VU1.zip"
+          # deja-vu1-update.zip is the name older updaters look for. It leaves out the folders updaters from before
+          # 0.20.89 refuse, so those copies can still update; the new version then offers the rest as an Install.
+          python tools/package-update.py --legacy "$RUNNER_TEMP/deja-vu1-update.zip"
           python tools/release-notes.py "${{ steps.version.outputs.version }}" > "$RUNNER_TEMP/notes.md"
 
       - name: Publish the release
