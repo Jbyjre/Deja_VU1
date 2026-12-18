@@ -1,51 +1,51 @@
 {
- "strings": 8921,
+ "strings": 8962,
  "languages": {
   "es": {
-   "translated": 8921,
-   "updated": "2026-12-16",
-   "app_version": "0.20.89"
+   "translated": 8962,
+   "updated": "2026-12-18",
+   "app_version": "0.20.92"
   },
   "de": {
-   "translated": 8921,
-   "updated": "2026-12-16",
-   "app_version": "0.20.89"
+   "translated": 8962,
+   "updated": "2026-12-18",
+   "app_version": "0.20.92"
   },
   "fr": {
-   "translated": 8921,
-   "updated": "2026-12-16",
-   "app_version": "0.20.89"
+   "translated": 8962,
+   "updated": "2026-12-18",
+   "app_version": "0.20.92"
   },
   "zh-CN": {
-   "translated": 8921,
-   "updated": "2026-12-16",
-   "app_version": "0.20.89"
+   "translated": 8962,
+   "updated": "2026-12-18",
+   "app_version": "0.20.92"
   },
   "zh-TW": {
-   "translated": 8921,
-   "updated": "2026-12-16",
-   "app_version": "0.20.89"
+   "translated": 8962,
+   "updated": "2026-12-18",
+   "app_version": "0.20.92"
   },
   "it": {
-   "translated": 8921,
-   "updated": "2026-12-16",
-   "app_version": "0.20.89"
+   "translated": 8962,
+   "updated": "2026-12-18",
+   "app_version": "0.20.92"
   },
   "pt-BR": {
-   "translated": 8921,
-   "updated": "2026-12-16",
-   "app_version": "0.20.89"
+   "translated": 8962,
+   "updated": "2026-12-18",
+   "app_version": "0.20.92"
   },
   "ja": {
-   "translated": 8921,
-   "updated": "2026-12-16",
-   "app_version": "0.20.89"
+   "translated": 8962,
+   "updated": "2026-12-18",
+   "app_version": "0.20.92"
   },
   "ko": {
-   "translated": 8921,
-   "updated": "2026-12-16",
-   "app_version": "0.20.89"
+   "translated": 8962,
+   "updated": "2026-12-18",
+   "app_version": "0.20.92"
   }
  },
- "baseline": "a8a5b66bc11213a2fa78d4bc58979ead8b34476b"
+ "baseline": "c0063e5f5d52399a02fcf014ca4624f5a9a30549"
 }

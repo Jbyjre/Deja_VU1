@@ -97,7 +97,8 @@ class Tools(Style):
         top = y + font(f["t"]).line + 8
         bottom = self.h - 70
         bh = 30
-        lines_h = font(f["b"]).line + font(f["s"]).line
+        seen_by = getattr(self, "colours", None) or {}      # {head index: '#RRGGBB'} from the colour checker
+        lines_h = font(f["b"]).line + font(f["s"]).line * (2 if seen_by else 1)
         size = int(max(26, min(cw - 18, 66, bottom - top - 26 - lines_h - bh - 14)))
         for i, hd in enumerate(heads):
             cx = x + i * (cw + gap)
@@ -120,6 +121,7 @@ class Tools(Style):
             if t is not None:
                 mat += " · %d°" % round(t)
             cv.text_center(cx + cw / 2, ty, mat, self.c("muted"), f["s"], maxw=cw - 8)
+            self.checker_line(cv, cx, cw, ty + font(f["s"]).line, hd, seen_by.get(hd.get("index", i)), f["s"])
             by = bottom - bh - 8
             half = (cw - 16) / 2
             self.button(cv, cx + 6, by, half, bh, "Feed", "feed", i, enabled=not busy, fontname="small")
@@ -133,6 +135,25 @@ class Tools(Style):
             "Unloading and reading a spool's tag are on Snapmaker's screen."
         cv.paragraph(x, self.h - 58, note, self.c("muted"), w - 140, f["s"], max_lines=2)
         self.button(cv, self.w - 24 - 120, self.h - 62, 120, 40, "Close", "close")
+
+    def checker_line(self, cv, cx, cw, y, hd, seen, fontname):
+        """What the colour checker sees on this head: a dot in that colour and its name, amber when it differs from
+        what the printer reports. A note only: nothing here stops a print."""
+        if not seen:
+            return
+        from .ui import colour_name
+        from . import colourcheck
+        words = colour_name(seen).capitalize()
+        differs = hd.get("color") and colourcheck.verdict(seen, hd["color"]) == "different"
+        ink = self.c("warn") if differs else self.c("text")
+        fh = font(fontname).line
+        tw = min(cw - 44, font(fontname).width(words))
+        left = cx + (cw - tw - 36) / 2
+        mid = y + fh / 2
+        icons.draw(cv, "eye", left + 7, mid, 14, self.c("muted"))      # the checker's eye, then what it sees
+        cv.disc(left + 23, mid, 6, self.c("muted"))
+        cv.disc(left + 23, mid, 5, rgb(seen))
+        cv.text(left + 34, y, words, ink, fontname, maxw=cw - 44)
 
     # -- temperatures ---------------------------------------------------------------------------------------------
     def heater_rows(self):

@@ -10,6 +10,19 @@ the app's version history (Settings → Version & updates, from
 From 0.9.0 on, every merge to `main` publishes a release: a merge that does not
 raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`).
 
+**18 December 2026: the colour checker says what colour it sees, in words and pictures**
+
+- **The answer first.** Everywhere the colour checker shows, it now draws a strand of filament in the colour the sensor sees and says it in words, such as "Sees orange", with the hex code and how old the reading is.
+- **Never an empty box.** A head with no colour says why (no reading yet, the reading is old, the filament is hard to see, the white card is missing, the brightness changed) and has one button that opens the setup step that fixes it.
+- **The setup window keeps the answer on top.** The head you are setting up shows its live answer at the top of the window while you work through the steps.
+- **A strip of light instead of bars.** Step 4 shows the eight bands as the colours of light they stand for, marks the strongest and says in a sentence what comes back most. Until the white card is recorded it says this is light, not yet a colour. The raw numbers are one press away.
+- **Side by side.** The Filament card and Confirm Print show the file's colour, the printer's report and the checker's view as swatches with names, and say "Same colour", "Close, worth a look" or "Different colour". A different colour is a warning: you can still print.
+- **On the Filament screen's top bar.** The Colour checker button shows a dot and the colour for each head.
+- **On the U1's own screen.** With the Deja Vu1 screen installed on the printer, the Filament sheet shows an eye, a dot in the measured colour and its name under each head, in amber when it differs from the printer's report.
+- **The same colour name everywhere.** The server now sends the colour's name with each reading, so a sentence and a swatch never call one colour two names. Warnings name the colour first, with the code after it.
+
+Checked with new tests in Node and Python and with the screen simulator. The browser screens were not looked at in a browser this time, and nothing here has run with a real sensor.
+
 **16 December 2026, evening: the printer's screen gets a colour pass, nine stronger looks**
 
 - **Nine looks, each built from one colour scale.** Every look now uses one tinted grey scale for the wall, cards, borders and words, one highlight colour and the same green, amber and red for ok, warning and problem. Glass has a mint highlight on a deep blue-teal wall, Enhanced has solid graphite cards with a blue highlight, Halo glows orange on a warm ember wall, Big is yellow on black, Workshop is amber on warm charcoal, Daylight and Paper use a deep blue on light cards, Night stays dim amber.
