@@ -29,12 +29,19 @@ _ONPRINTER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file
 if _ONPRINTER not in sys.path:
     sys.path.append(_ONPRINTER)
 
-from dvscreen import looks as screen_looks  # noqa: E402
-from dvscreen import sim as screen_sim  # noqa: E402
+# A copy updated by a version from before 0.20.89 has no onprinter folder until its next update brings it (that
+# version's updater skipped the folder). The dashboard must still start, so only the look maker waits for it.
+try:
+    from dvscreen import looks as screen_looks  # noqa: E402
+    from dvscreen import sim as screen_sim  # noqa: E402
+except ImportError:
+    screen_looks = screen_sim = None
+MISSING = ("This copy doesn't have the printer-screen files yet. Open Settings, Version & updates and press "
+           "Check for updates, then Install: the update puts them in place")
 
 PRINTER_FOLDER = os.environ.get("DEJAVU_SCREEN_LOOKS", "/home/lava/printer_data/config/dejavu1/looks")
 FOLDER = "screen-looks"
-MAX = screen_looks.MAX_CUSTOM
+MAX = getattr(screen_looks, "MAX_CUSTOM", 12)
 # Settings of a look beyond its colours, kept in the file as they are (clean() checks each on the screen too).
 EXTRA_KEYS = ("wall", "text_size", "icons", "motion", "sound_style", "made_with")
 MAX_BYTES = 16384      # room for a look's own tunes
@@ -46,6 +53,11 @@ NAMES = {"wall_top": "Background, top", "wall_bottom": "Background, bottom", "pa
          "border": "Panel border", "text": "Text", "muted": "Quiet text", "accent": "Highlight",
          "accent_text": "Text on the highlight", "ok": "Good", "warn": "Needs a look", "bad": "Problem",
          "track": "Bars and tracks"}
+
+
+def _need():
+    if screen_looks is None or screen_sim is None:
+        raise ValueError(MISSING)
 
 
 def folder():
@@ -69,11 +81,13 @@ def _file_for(look_id):
 
 def mine():
     """The looks saved here, newest name order, each checked the way the screen checks it."""
+    _need()
     found = screen_looks.load_custom(folder())
     return [{"id": key[len("custom-"):], "look": look} for key, look in found.items()]
 
 
 def catalogue():
+    _need()
     builtin = [{"id": key, "look": dict(screen_looks.BUILTIN[key], base=key)} for key in screen_looks.ORDER]
     return {"builtin": builtin, "mine": mine(), "where": where(), "max": MAX, "keys": list(screen_looks.COLOUR_KEYS),
             "names": NAMES, "scenes": [{"id": i, "label": label} for i, label in SCENES], "layouts": list(screen_looks.LAYOUTS),
@@ -85,6 +99,7 @@ def catalogue():
 
 def preview(look, scene="home-printing"):
     """PNG bytes of the printer's screen drawn with `look` (not saved anywhere)."""
+    _need()
     return screen_sim.preview_png(look if isinstance(look, dict) else {}, str(scene or ""))
 
 
@@ -109,6 +124,7 @@ def _blend(under, over, alpha):
 
 def advice(look):
     """Plain-word notes on text that may be hard to read on the printer's small screen. Advice only."""
+    _need()
     lk = screen_looks.clean(look)
     panel = _blend(lk["wall_top"], lk["panel"], float(lk["panel_alpha"]))
     pairs = [("text-panel", "text", panel, "The text", "the panels", 4.5),
@@ -128,6 +144,7 @@ def advice(look):
 # -- keeping and sending --------------------------------------------------------------------------------------------
 
 def _file_body(look):
+    _need()
     lk = screen_looks.clean(look)
     body = {"base": lk["base"], "label": lk["label"], "about": lk["about"], "layout": lk["layout"],
             "panel_alpha": lk["panel_alpha"], "radius": lk["radius"]}

@@ -38,7 +38,7 @@ You need a computer on the same network as the U1 with Python 3.8 or newer
 (get it from [python.org](https://www.python.org/downloads/) if you do not have
 it; on Windows, let the installer add Python to PATH).
 
-1. Download **deja-vu1-update.zip** from the
+1. Download **Deja_VU1.zip** from the
    [newest release](https://github.com/Jbyjre/Deja_VU1/releases/latest).
 2. Extract it to a folder in your Documents. Keep the folder: your settings and
    the tester record live inside it, in `backend/data/`.

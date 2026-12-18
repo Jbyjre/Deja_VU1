@@ -124,6 +124,10 @@ def installer_command(address, mode, phone=True):
 def open_installer(address, mode, phone=True, platform=None, popen=subprocess.Popen, which=shutil.which):
     """Open a window that puts Deja Vu1's screen on the printer at `address` (or takes it off). Returns what happened."""
     import importlib.util
+    if not os.path.isfile(INSTALLER):
+        # A copy updated by a version from before 0.20.89 gets the onprinter folder with its next update.
+        raise ValueError("This copy doesn't have the printer-screen files yet. Open Settings, Version & updates and press "
+                         "Check for updates, then Install: the update puts them in place")
     spec = importlib.util.spec_from_file_location("dv_install", INSTALLER)
     installer = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(installer)
