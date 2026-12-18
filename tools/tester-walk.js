@@ -10,12 +10,12 @@
  * The walk starts its own servers and a stand-in printer (tests/fake_moonraker.py, a pretend printer, not a real one).
  *   1. A run started with DEJAVU_TESTER=0 (a developer's off): the pages are used, the browser sends nothing to /api/tester and
  *      the routes answer 403.
- *   2. The tester build as shipped (always on, no switch): the first-run setup is clicked through, and no tester pop-up, chip or panel
- *      appears with it; every place is opened, controls are pressed (also double and right presses, a list choice, keys,
+ *   2. Tester mode switched on, as a tester does in Settings: the first-run setup is clicked through, and no tester pop-up, chip,
+ *      panel or button appears with it or on any screen; every place is opened, controls are pressed (also double and right presses, a list choice, keys,
  *      the tour), a file is checked and printed on the stand-in printer, paused and cancelled, and three things go wrong on
  *      purpose: a request held back for 2.6 s, a button that freezes the page for 1.4 s, and an error, a failed promise and an
- *      error toast. "Something felt off" saves a tagged note, with the error that just happened.
- *   3. Settings > Tester mode is checked (no switch, no days to pick, the 22 questions' progress, View report, Save tester report), the
+ *      error toast.
+ *   3. Settings > Tester mode is checked (its one switch is on, no days to pick, the 22 questions' progress, View report, Save tester report), the
  *      questions are opened from there with no round to run out, some of the 22 are answered (only 16 and 17 have a "Didn't try it") and
  *      the zip is saved from the last step (kept at --zip).
  *   4. A phone-sized touch browser taps something, and the server's record says it was a touch.
@@ -223,7 +223,7 @@ async function walkOff(browser, offServer, width) {
   const statusOff = await getJson(off.page, '/api/tester/status');
   check(statusOff.status === 403, 'DEJAVU_TESTER=0: /api/tester/status answers 403 (got ' + statusOff.status + ')');
   check(!fs.existsSync(path.join(offServer.data, 'tester')), 'DEJAVU_TESTER=0: no tester folder was written');
-  check((await off.page.locator('#tester-felt, #tester-dock').count()) === 0, 'DEJAVU_TESTER=0: no tester buttons are on the screen');
+  check((await off.page.locator('#tester-felt, #tester-dock, #tester-note').count()) === 0, 'DEJAVU_TESTER=0: no tester buttons are on the screen');
   await off.context.close();
 }
 
@@ -244,16 +244,10 @@ async function walk(browser, server, standIn, width) {
   await sleep(500);
   await page.click('#setup-skip');
   await sleep(800);
-  check((await page.locator('#tester-felt').count()) === 1, 'Recording is on with no switch: "Something felt off" is on the screen');
+  check(await page.evaluate(() => !!(window.Tester && window.Tester.isOn())), 'Tester mode is on after the person switched it on');
   await sleep(4000);
-  check((await page.locator('#tester-chip, #tester-hub, #tester-panel').count()) === 0, 'No tester pop-up, chip or panel appears on the first start (setup closed, 4 s later)');
-  check((await page.locator('#tester-dock > *').count()) === 1, 'The only tester control on the screen is "Something felt off"');
-  const feltBox = await page.evaluate(() => {
-    const f = document.getElementById('tester-felt'), dock = document.getElementById('strip');
-    const r = f.getBoundingClientRect(), a = dock.getBoundingClientRect();
-    return { inDock: dock.contains(f), fixed: getComputedStyle(dock).position === 'fixed', corner: r.bottom <= innerHeight && r.top > innerHeight - 90 && r.left > innerWidth / 2, within: r.left >= a.left - 1 && r.right <= a.right + 1, w: Math.round(r.width) };
-  });
-  check(feltBox.inDock && feltBox.fixed && feltBox.corner && feltBox.within && feltBox.w >= 24, 'The note button sits in the floating dock in the corner, away from the middle of the page: ' + JSON.stringify(feltBox));
+  check((await page.locator('#tester-chip, #tester-hub, #tester-panel, #tester-felt, #tester-dock, #tester-note').count()) === 0,
+    'No tester pop-up, chip, panel or button appears on the screen (setup closed, 4 s later)');
   if (option('--shots')) await page.screenshot({ path: path.join(option('--shots'), 'first-start-' + width + '.png') });
 
   await post(page, '/api/fleet/registry', { name: 'Walk stand-in', moonraker_url: standIn.url });
@@ -357,22 +351,7 @@ async function walk(browser, server, standIn, width) {
     if (typeof toast === 'function') toast('Walk: Emergency stop sent (123 ms)', 'ok', 2000);
   });
   await sleep(1200);
-  check(await page.locator('#tester-felt.is-alert').count() === 1, 'After an error the note button says "Something went wrong? Tell us"');
-
-  // A tagged note, written right after the error: the note carries the error.
-  await page.locator('#tester-felt').click();
-  check((await page.locator('#tester-note-error').count()) === 1, 'The note shows the error that just happened');
-  await page.locator('[data-tag="slow"]').click();
-  await page.locator('#tester-note-text').fill('Pause felt slow (walk note about 192.168.7.7)');
-  if (option('--shots')) await page.screenshot({ path: path.join(option('--shots'), 'note-' + width + '.png') });
-  await page.locator('#tester-note-save').click();
-  await sleep(800);
-  check((await page.locator('#tester-note').count()) === 0, 'Saving a note closes the note panel');
-  // A note that is only a tag, one tap.
-  await page.keyboard.press('Alt+Shift+N');
-  await page.locator('[data-tag="good"]').click();
-  await page.locator('#tester-note-save').click();
-  await sleep(600);
+  check((await page.locator('#tester-felt, #tester-note').count()) === 0, 'After an error no tester button or note panel appears');
   await page.evaluate(() => window.Tester && window.Tester.flush());
   await sleep(1500);
   check(seen.tester.some(r => r.startsWith('POST /api/tester/events')), 'Tester mode on: the browser sent events');
@@ -386,10 +365,10 @@ async function walk(browser, server, standIn, width) {
   check(/"ev":"wizard_open"/.test(sentText) && /"ev":"wizard_end"/.test(sentText) && /"ev":"tour_start"/.test(sentText) && /"ev":"tour_end"/.test(sentText),
     'The setup and the tour were recorded step by step');
 
-  // 3. Settings > Tester mode: always on, the plan, the numbers.
+  // 3. Settings > Tester mode: its one switch, the plan, the numbers.
   await openTesterCard(page, width);
   await sleep(1500);
-  check((await page.locator('#tester-setting').count()) === 0 && (await page.locator('#tester-always').isVisible()), 'The Tester mode card says "Always on" and has no switch');
+  check(await page.locator('#tester-setting').isChecked(), 'The Tester mode card has its one switch, and it is on');
   check((await page.locator('[data-length], #tester-plan').count()) === 0, 'The card has no days to pick and no round');
   check(/^0 of 22 questions answered/.test((await page.locator('#tester-progress').innerText()).trim()), 'The card says how many of the 22 questions are answered');
   const counts = await page.evaluate(() => ['days', 'actions', 'errors', 'slow'].map(k => +document.getElementById('tester-' + k).textContent));
@@ -582,7 +561,6 @@ async function oneStretch(browser, servers, mode, secs) {
   });
   // A steady workload: the twin turning slowly draws every frame the same way, so a small cost shows above the noise.
   if (flag('--spin')) await page.locator('#twin-spin').click();
-  if (flag('--hide-felt')) await page.addStyleTag({ content: '#tester-dock, #tester-note, #tester-panel { display: none !important; }' });   // to see whether the glass pills cost frames
   await sleep(6000);
   await page.evaluate(() => {
     window.__paints = [];
@@ -726,6 +704,8 @@ async function profile(browser, server) {
   const shotDir = option('--shots');
   if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   const server = await startServer();
+  // Tester mode is off until the person switches it on in Settings; the walk switches it on the same way (the same route).
+  check((await postServer(server.base, '/api/modules/tester/toggle', { enabled: true })) === 200, 'Tester mode switched on, as from Settings');
   const offServer = flag('--profile') || flag('--same-server') ? null : await startServer({ DEJAVU_TESTER: '0' });
   let standIn = null;
   const browser = await playwright.chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });

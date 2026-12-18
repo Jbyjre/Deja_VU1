@@ -318,28 +318,6 @@ html.has-shell .rail-badge::after { content: attr(data-count); }
 html.has-shell .halt kbd::after { content: attr(data-keys); }
 html.has-shell :is(.tab-panel, .pane, .set-body):focus-visible { outline-offset: -3px; }
 
-/* Tester mode's note button sits in the strip (tester.js moves it there), so it never covers the page; narrow windows and phones show
-   only its flag. Its panel floats above the strip. Without a strip the button floats at the bottom right as before. */
-html.has-shell .tester-dock.in-strip { position: static; display: flex; flex: none; flex-wrap: nowrap; gap: 0; max-width: none; z-index: auto; }
-html.has-shell .tester-dock.in-strip .tester-felt { display: inline-flex; align-items: center; gap: 7px; height: 30px; min-height: 30px; padding: 0 11px 0 9px; border-radius: 8px; border: 1px solid var(--hair-strong); background: var(--surface-solid); box-shadow: none; color: var(--text-dim); font: 550 12.5px var(--font-sans); white-space: nowrap; }
-html.has-shell .tester-dock.in-strip .tester-felt:hover { transform: none; color: var(--text); }
-html.has-shell .tester-dock.in-strip .tester-felt.is-alert { color: var(--text); outline: 2px solid var(--accent); outline-offset: 0; }
-html.has-shell .tester-dock.in-strip .tester-felt-ico { flex: none; }
-@media (max-width: 1340px) {
-  html.has-shell .tester-dock.in-strip .tester-felt:not(.is-alert) { width: 30px; padding: 0; justify-content: center; }
-  html.has-shell .tester-dock.in-strip .tester-felt:not(.is-alert) .tester-felt-text { display: none; }
-}
-@media (max-width: 720px) {
-  html.has-shell .tester-dock.in-strip .tester-felt.is-alert { width: 30px; padding: 0; justify-content: center; }
-  html.has-shell .tester-dock.in-strip .tester-felt.is-alert .tester-felt-text { display: none; }
-}
-@media (prefers-contrast: more) { html.has-shell .tester-dock.in-strip .tester-felt { border: 1.5px solid var(--text); color: var(--text); } }
-/* Tester mode's note panel opens above the dock (the button itself sits in the dock's row, tester.js moves it there). */
-html.has-shell .tester-note { right: 14px; bottom: 70px; }
-@media (max-width: 720px) {
-  html.has-shell .tester-note { right: 12px; bottom: calc(var(--dock-h, 150px) + 66px); }
-}
-
 /* The telemetry status pills were light in every theme; in dark their light text needs a dark ground (4.5:1). */
 html[data-theme="dark"] .tm-status { background: color-mix(in oklch, var(--text) 12%, transparent); }
 html[data-theme="dark"] .tm-status.is-active { background: color-mix(in oklch, var(--ok) 24%, var(--paper-solid)); }

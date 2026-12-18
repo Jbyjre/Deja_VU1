@@ -26,7 +26,7 @@ most of them parts of Deja Vu1 itself, and nobody could tell what a switch was f
                (tests do), but no screen offers a switch, and a copy saved with one off is switched
                back on once (see DEFAULTS_VERSION).
 
-Tester mode is a "setting": off until the person switches it on in Settings (or in the last setup step).
+Tester mode is a "setting": off until the person switches it on in Settings, its one switch.
 While on it keeps a report on this computer only; nothing sends it anywhere. Setting TESTER_ALWAYS_ON to True
 gives back the old tester build, which recorded from the first start with no switch. A developer can still
 start with DEJAVU_TESTER=0 to keep a run out of the record; nothing in the app offers that.
@@ -323,7 +323,7 @@ for _module in REGISTRY:
 _BY_ID = {m["id"]: m for m in REGISTRY}
 
 
-DEFAULTS_VERSION = 3
+DEFAULTS_VERSION = 4
 DEFAULTS_ON = ("filament_inventory", "sanity_check", "compare", "auto_print")
 
 
@@ -348,7 +348,8 @@ def _load_state():
     # November 2026: four features people need from day one start switched on
     # (DEFAULTS_ON). A copy saved before then still holds the old "off" default
     # for them, so they are switched on once; anything turned off afterwards stays off.
-    if state.get("_defaults", 1) < DEFAULTS_VERSION:
+    version = state.get("_defaults", 1)
+    if version < 3:
         for module_id in DEFAULTS_ON:
             state[module_id] = True
         # Version 3: the parts of Deja Vu1 itself lost their switches. One that an earlier copy had
@@ -356,6 +357,12 @@ def _load_state():
         for module in REGISTRY:
             if module["kind"] == "core":
                 state[module["id"]] = True
+    if version < 4:
+        # Version 4 (18 December 2026): the tester builds saved Tester mode as on by themselves, and the opt-in
+        # build kept that saved "on". It is off now unless the person switched it on (_tester_chosen).
+        if not state.get("_tester_chosen"):
+            state["tester"] = False
+    if version < DEFAULTS_VERSION:
         state["_defaults"] = DEFAULTS_VERSION
         _save_state(state)
     return state
@@ -425,6 +432,8 @@ def set_enabled(module_id, enabled):
     with _lock:                      # two devices switching two modules at once both stick
         state = _load_state()
         state[module_id] = bool(enabled)
+        if module_id == "tester":
+            state["_tester_chosen"] = True       # the person's own choice, kept over the version 4 reset
         _save_state(state)
     return get_all()
 
