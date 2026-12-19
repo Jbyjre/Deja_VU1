@@ -190,13 +190,25 @@ class App(Stock):
                      rim=self.c("rim") if kind == "normal" else None,
                      border=self.c("border") if kind == "normal" else None)
         f = fontname or self.fonts()["b"]
-        for smaller in ("body", "small"):
-            if font(f).width(label) <= w - 12 or f == smaller or f == "small":
+        icon = BUTTON_ICONS.get(action) if self.icon_mode() == "full" and w >= 64 and h >= 26 else None
+
+        def room(name, with_icon):
+            return w - 22 - int(font(name).line * 0.8) if with_icon else w - 12
+
+        # Step down a size until the words fit beside the icon; if even the small size can't, the words win over the icon.
+        sizes = [f] + [n for n in ("body", "small") if n != f and (n == "small" or f not in ("small",))]
+        for name in sizes:
+            f = name
+            if font(f).width(label) <= room(f, icon):
                 break
-            f = smaller
+        if icon and font(f).width(label) > room(f, icon):
+            icon = None
+            for name in sizes:
+                f = name
+                if font(f).width(label) <= room(f, None):
+                    break
         fh = font(f).line
-        icon = BUTTON_ICONS.get(action) if self.icon_mode() == "full" else None
-        if icon and w >= 64 and h >= 26:
+        if icon:
             isz = int(fh * 0.8)
             lw = min(font(f).width(label), w - 22 - isz)
             left = x + (w - (isz + 6 + lw)) / 2
@@ -894,10 +906,19 @@ class App(Stock):
         cv.gradient(0, 0, self.w, self.h, mix(self.c("wall_top"), (0, 0, 0), 0.35), mix(self.c("wall_bottom"), (0, 0, 0), 0.35))
         if getattr(self, "overlay_at", None) is not None:
             self.backdrop = bytes(cv.buf)        # what the sheet rises in over (see apply_opening)
-        cv.rrect(pad, pad, self.w - 2 * pad, self.h - 2 * pad, self.look["radius"] + 2,
-                 mix(self.c("wall_top"), self.c("panel"), min(0.25, float(self.look["panel_alpha"]) * 1.5)),
+        self.sheet_fill = mix(self.c("wall_top"), self.c("panel"), min(0.25, float(self.look["panel_alpha"]) * 1.5))
+        cv.rrect(pad, pad, self.w - 2 * pad, self.h - 2 * pad, self.look["radius"] + 2, self.sheet_fill,
                  rim=self.c("rim"), border=self.c("border") or self.c("track"))
         return pad + 12, pad + 10, self.w - 2 * pad - 24
+
+    def fade_edges(self, cv, x, w, top, bottom, more_above, more_below, colour, depth=14):
+        """Words that run on past a scrolling area's edge fade into the sheet instead of ending in a cut line."""
+        for i in range(depth):
+            a = (i + 1) / float(depth)
+            if more_below:
+                cv.blend_row(x, x + w, bottom - depth + i, colour, a)
+            if more_above:
+                cv.blend_row(x, x + w, top + depth - 1 - i, colour, a)
 
     def overlay_error(self, cv):
         f = self.fonts()
@@ -930,6 +951,8 @@ class App(Stock):
         if info.get("source"):
             yy = cv.paragraph(x, yy + 2, "From: " + info["source"], self.c("muted"), w, f["s"], cut=False)
         overflow = yy + self.scroll["error"] - body_bottom
+        self.fade_edges(cv, x - 2, w + 4, body_top, body_bottom, self.scroll["error"] > 0,
+                        overflow - self.scroll["error"] > 0, self.sheet_fill)
         cv.set_clip()
         if overflow > 0:
             self.scroll["error"] = min(self.scroll["error"], overflow + 10)
@@ -1062,6 +1085,8 @@ class App(Stock):
             self.scroll["file"] = min(self.scroll["file"], overflow + 10)
         else:
             self.scroll["file"] = 0
+        self.fade_edges(cv, x - 2, w + 4, top, bottom, self.scroll["file"] > 0, overflow - self.scroll["file"] > 0,
+                        self.sheet_fill)
         cv.set_clip()
         if overflow > 0:
             self.more_below(cv, x, self.h - 70 - font("small").line - 2, x + w)
