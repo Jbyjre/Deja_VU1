@@ -80,6 +80,7 @@ API endpoints
   POST /api/screen-looks/printer-delete {"name"} delete a look file from the printer
   GET  /api/screen-remote             what Deja Vu1's screen on the printer shows now: look, page, its looks, live or not
   GET  /api/screen-remote/picture     the picture that screen last copied while watched (PNG)
+  GET  /api/screen-remote/network-log the printer's connection log in words, newest first (Wi-Fi, SSH, memory)
   POST /api/screen-remote/ask         {"look"?, "seconds"?} switch the screen's look and/or have it send its picture
   POST /api/screen-remote/back        bring Deja Vu1's screen back after a visit to Snapmaker's screen
   GET  /api/app/watch-only            is watch-only mode on (no command reaches a real printer)?

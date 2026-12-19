@@ -347,6 +347,17 @@ class RoutesCase(RealPrinterAPI):
         self.assertEqual(status, 400, body)
         self.assertNotIn("dejavu1", self.fake.database)
 
+    def test_the_connection_log_comes_from_the_logs_folder_newest_first(self):
+        status, body = self.request("/api/screen-remote/network-log?printer=" + self.pid)
+        self.assertEqual((status, body["found"], body["lines"]), (200, False, []))
+        self.fake.logs_files["dejavu1-network.log"] = (b"2026-12-19 09:00:00 On Wi-Fi at 192.168.1.5.\n\n"
+                                                       b"2026-12-19 09:05:00 Wi-Fi dropped (the service says SCANNING).\n")
+        status, body = self.request("/api/screen-remote/network-log?printer=" + self.pid)
+        self.assertEqual(status, 200, body)
+        self.assertEqual([r["words"] for r in body["lines"]],
+                         ["Wi-Fi dropped (the service says SCANNING).", "On Wi-Fi at 192.168.1.5."])
+        self.assertEqual(body["lines"][0]["at"], "2026-12-19 09:05:00")
+
     def test_watch_only_sends_nothing(self):
         watch_only.set_on(True)
         status, _ = self.request("/api/screen-remote/ask?printer=" + self.pid, {"seconds": 180})
@@ -451,6 +462,25 @@ class WholeLoopCase(unittest.TestCase):
 
 
 @unittest.skipUnless(shutil.which("node"), "Node is not installed")
+class NetworkLogCase(unittest.TestCase):
+    def test_lines_are_read_newest_first_capped_and_cut(self):
+        raw = "".join("2026-12-19 10:%02d:00 line %d\n" % (i % 60, i) for i in range(300)) + "no stamp here\n" + "x" * 900
+        got = screen_remote.read_network_log(raw.encode())
+        self.assertEqual(len(got["lines"]), screen_remote.MAX_LOG_LINES)
+        self.assertEqual(got["lines"][0], {"at": None, "words": "x" * screen_remote.MAX_LOG_WORDS})
+        self.assertEqual(got["lines"][1], {"at": None, "words": "no stamp here"})
+        self.assertEqual(got["lines"][2]["words"], "line 299")
+        self.assertEqual(screen_remote.read_network_log(None), {"found": False, "lines": []})
+        self.assertEqual(screen_remote.read_network_log(b"\xff\xfe bad bytes")["lines"][0]["at"], None)
+
+    def test_a_demo_printer_gets_a_labelled_log(self):
+        mock_moonraker.reset_all()
+        self.addCleanup(mock_moonraker.reset_all)
+        got = mock_moonraker.screen_network_log()
+        self.assertTrue(got["demo"])
+        self.assertTrue(got["lines"] and all(r["at"] for r in got["lines"]))
+
+
 class PageCase(unittest.TestCase):
     """The card in the Printer screen place, run in Node with a tiny stand-in page."""
 
@@ -515,8 +545,10 @@ const tick = () => new Promise(r => setImmediate(r));
                               script], stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, timeout=60)
         self.assertEqual(got.returncode, 0, got.stderr)
         out = json.loads(got.stdout.strip().splitlines()[-1])
-        self.assertEqual(out["atStart"], [])
-        self.assertEqual(out["afterWatch"][:2], ['POST /api/screen-remote/ask {"seconds":180}', "GET /api/screen-remote"])
+        # Opening the place reads the connection log once (a file read, nothing asked of the screen); the screen is
+        # asked for nothing until Watch
+        self.assertEqual(out["atStart"], ["GET /api/screen-remote/network-log"])
+        self.assertEqual(out["afterWatch"][1:3], ['POST /api/screen-remote/ask {"seconds":180}', "GET /api/screen-remote"])
         self.assertEqual(out["sayChecking"], "Asking the printer\u2019s screen\u2026")
         self.assertEqual(out["pressed"], "true")
         self.assertEqual(out["picture"], "/api/screen-remote/picture?n=1")

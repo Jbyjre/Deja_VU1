@@ -229,6 +229,7 @@ _DATA_ROUTES = {
     "/api/print/next-stop": (None, lambda q: attention.for_selected()),
     "/api/screen-looks/printer": (None, lambda q: mock_moonraker.screen_looks_on_printer()),
     "/api/screen-remote": (None, lambda q: mock_moonraker.screen_remote_state()),
+    "/api/screen-remote/network-log": (None, lambda q: mock_moonraker.screen_network_log()),
     "/api/insights": (None, lambda q: insights.current()),
     "/api/queue": ("print_queue", lambda q: print_queue.get()),
     "/api/day-plan": (None, lambda q: day_plan.plan(_q(q, "file", ""), offset_min=_q(q, "tz", "0"))),
