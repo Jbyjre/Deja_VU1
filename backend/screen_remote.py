@@ -2,8 +2,9 @@
 screen_remote.py: pick the look Deja Vu1's screen on the printer uses, from the computer, and watch what that screen shows.
 
 How it reaches the printer (onprinter/dvscreen/remote.py is the other end):
-  - Deja Vu1 uploads `dejavu1/remote.json` to Moonraker's config root with a new "id", "live_for" (seconds, at most ten
-    minutes) and, to switch looks, "look". The screen looks at that file every two seconds.
+  - Deja Vu1 keeps an ask in Moonraker's database (namespace "dejavu1", key "remote") with a new "id", "live_for" (seconds,
+    at most ten minutes) and, to switch looks, "look". The screen reads it every two seconds. (A stock U1 answers an upload
+    to its config root with 400 "Invalid root request", which is why an earlier upload-based ask failed there.)
   - While "live_for" lasts, the screen copies what it shows into Moonraker's logs root: `dejavu1-screen.png` and a small
     note, `dejavu1-screen.json`, whose "beat" goes up every few seconds. Deja Vu1 reads both through Moonraker.
 
