@@ -16,7 +16,7 @@ import time
 
 from . import clip, colourcheck, dotfield, errors, filemeta, firmware, live, looks, sound, startup, twin, twin_pic, walls
 from .canvas import Canvas, font, luminance, mix, rgb
-from .ui_plus import Plus
+from .ui_settings import SettingsPages
 from .ui_live_choices import CHOICES
 from .ui_style import FAST_FRAME, nice_name
 
@@ -39,11 +39,11 @@ def _clean_dict(d, keys):
     return {k: d[k] for k in keys if isinstance(d, dict) and k in d}
 
 
-class More(Plus):
+class More(SettingsPages):
     """Mixed into ui.App."""
 
     def more_init(self):
-        self.settings_tab = "look"
+        self.settings_init()
         self.look_page = 0
         self.choose_page = 0
         self.pictures = {}          # file path -> (w, h, rgba) | False, filled in the background
@@ -252,6 +252,7 @@ class More(Plus):
         if self.phone_url and now - self._last["colour"] > COLOUR_POLL_S:
             self._last["colour"] = now
             self._once("colour", self._read_colours)
+        self.settings_tick(now)
 
     def _once(self, name, fn):
         if name in self._pending:
@@ -518,16 +519,6 @@ class More(Plus):
             self.button(cv, rx + rw * 0.6 + 8, by, rw * 0.4 - 8, 42, "Phone", "phone", None)
         self.heads_strip(cv, 10, y + h - strip, w - 20, strip - 4, show_target=False)
 
-    # -- Settings, in three tabs ----------------------------------------------------------------------------------
-    def page_settings(self, cv, x, y, w, h):
-        tabs = [("look", "Look"), ("screen", "Screen"), ("sound", "Sound & motion"), ("printer", "This printer")]
-        tw = (w - 20 - 3 * 6) / len(tabs)
-        for i, (key, label) in enumerate(tabs):
-            self.button(cv, 10 + i * (tw + 6), y + 4, tw, 30, label, "settings_tab", key,
-                        "selected" if self.settings_tab == key else "normal", "small")
-        top = y + 40
-        getattr(self, "settings_" + self.settings_tab)(cv, top, w, y + h - top)
-
     def look_tile(self, cv, key, tx, ty, tw, th, action="look"):
         """A look's tile: a small drawing of the home page as that look lays it out, in its own colours."""
         lk = self.looks[key]
@@ -708,6 +699,13 @@ class More(Plus):
         f = self.fonts()
         info = self.printer_info
         rows = firmware.words(info) if info else [("Firmware", "Reading")]
+        net = self.wifi_state or {}
+        if net.get("connected"):
+            rows.append(("Wi-Fi", "%s, address %s" % (net.get("ssid") or "joined", net.get("ip") or "not given yet")))
+        if net.get("mac"):
+            rows.append(("Wi-Fi MAC", net["mac"]))
+        if self.version:
+            rows.append(("Deja Vu1", self.version))
         if self.colours:
             rows.append(("Colour checker", "readings for %s" % ", ".join("head %d" % (i + 1) for i in sorted(self.colours))))
         else:
@@ -722,7 +720,7 @@ class More(Plus):
             cv.text(14, yy, k, self.c("muted"), f["s"])
             yy = cv.paragraph(14 + key_w, yy, v, self.c("text"), w - 28 - key_w, f["s"], max_lines=2) + 4
         by = y + h - 42
-        self.button(cv, 10, by, 170, 36, "Filament sensor test", "sensors", None, fontname="small")
+        self.button(cv, 10, by, 170, 36, "Firmware update", "snapmaker_ask", None, fontname="small")
         self.button(cv, 188, by, 150, 36, "Phone address", "phone", None, fontname="small")
         if os.path.isfile(self.clip_path):
             self.button(cv, 346, by, 124, 36, "Play clip", "clip_play", None, fontname="small")
@@ -1043,11 +1041,7 @@ class More(Plus):
         if action == "clip_stop":
             self.overlay, self.clip = None, None
             return True
-        if action == "settings_tab":
-            self.settings_tab = arg
-            if arg == "printer" and self.printer_info is None:
-                self.read_printer_info()
-        elif action == "look_page":
+        if action == "look_page":
             self.look_page = max(0, self.look_page + arg)
         elif action == "choose":
             self.overlay, self.choose_page = "choose", 0
