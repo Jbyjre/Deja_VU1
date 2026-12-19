@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * The frame walk: the SHELL frame (sidebar of eight places, toolbar edge, instrument strip, docked panes) in a real Chromium.
+ * The frame walk: the SHELL frame (sidebar of nine places, toolbar edge, instrument strip, docked panes) in a real Chromium.
  * (The file keeps its old name, pagebar-walk.js, because tests and notes point at it.)
  *
  *   node tools/pagebar-walk.js            runs the walk and prints one line per check
@@ -8,7 +8,7 @@
  *   node tools/pagebar-walk.js --shots DIR   also saves a screenshot of each place into DIR
  *
  * It starts its own server on an empty data folder, with demo data on. It checks that nothing sits across the top of the page,
- * that the eight places and their parts open the right screens (old links included), that the sidebar narrows by itself in a
+ * that the nine places and their parts open the right screens (old links included), that the sidebar narrows by itself in a
  * working place, that the strip shows every printer and Halt stops the selected one in words (with the two-press setting, the
  * H H shortcut and Restart firmware), that the command bar lists places and actions with their shortcuts, that the dividers move
  * by keyboard and are remembered, that the one twin is docked in the stage of the open place, that Settings searches, that
@@ -134,13 +134,13 @@ async function walk(browser, server, shots) {
   });
   check(top.inSurface && top.barTop === top.surfaceTop && !/topbar|brand|pb-/.test(String(top.at)), 'No bar across the top; the toolbar edge is the surface\'s first row: ' + JSON.stringify(top));
 
-  /* The eight places, in order, and the More group. */
+  /* The nine places, in order, and the More group. */
   const names = await page.evaluate(() => ({
     main: [...document.querySelectorAll('#rail .rail-list:not(#rail-tools) .rail-item, #rail .rail-foot .rail-item')].map(a => a.querySelector('.rail-label').textContent.trim()),
     more: [...document.querySelectorAll('#rail-tools .rail-item')].map(a => a.querySelector('.rail-label').textContent.trim())
   }));
-  check(JSON.stringify(names.main) === JSON.stringify(['Overview', 'Printer', 'Slicer', 'Files', 'Models', 'AI', 'Maintenance', 'Settings']),
-    'The sidebar lists the eight places: ' + names.main.join(', '));
+  check(JSON.stringify(names.main) === JSON.stringify(['Overview', 'Printer', 'Printer screen', 'Slicer', 'Files', 'Models', 'AI', 'Maintenance', 'Settings']),
+    'The sidebar lists the nine places: ' + names.main.join(', '));
   check(JSON.stringify(names.more) === JSON.stringify(['Automations', 'Photo studio', 'Games']), 'The More group holds Automations, Photo studio and Games: ' + names.more.join(', '));
 
   /* Every place opens and names itself in the toolbar edge. */
@@ -330,7 +330,7 @@ async function walk(browser, server, shots) {
   await page.keyboard.type('slicer');
   await page.waitForTimeout(300);
   bar = await page.evaluate(() => [...document.querySelectorAll('#feature-results .fx-item')].map(li => li.textContent.replace(/\s+/g, ' ').trim()));
-  check(bar.some(r => /^Slicer.*Alt\s*3/.test(r)) && bar.some(r => /Slicer › Preview/.test(r)), 'The command bar lists the place with its keys and its parts: ' + JSON.stringify(bar.slice(0, 4)));
+  check(bar.some(r => /^Slicer.*Alt\s*4/.test(r)) && bar.some(r => /Slicer › Preview/.test(r)), 'The command bar lists the place with its keys and its parts: ' + JSON.stringify(bar.slice(0, 4)));
   await page.keyboard.press('Enter');
   await page.waitForTimeout(600);
   st = await text(page, '#pb-title');
@@ -420,7 +420,7 @@ async function walk(browser, server, shots) {
     if (shots) await page.screenshot({ path: path.join(shots, `phone-${d}.png`) });
   }
   const dockNames = await page.evaluate(() => ({ dock: [...document.querySelectorAll('.bottom-nav button')].map(b => b.textContent.trim()), more: [...document.querySelectorAll('#more-sheet .ms-grid button')].map(b => b.querySelector('b').textContent.trim()) }));
-  check(JSON.stringify(dockNames.dock) === JSON.stringify(['Overview', 'Printer', 'Slicer', 'Files', 'More']) && dockNames.more.length === 7, 'The phone dock names the places and More holds the rest: ' + JSON.stringify(dockNames));
+  check(JSON.stringify(dockNames.dock) === JSON.stringify(['Overview', 'Printer', 'Slicer', 'Files', 'More']) && JSON.stringify(dockNames.more) === JSON.stringify(['Models', 'AI', 'Maintenance', 'Printer screen', 'Automations', 'Photo studio', 'Games', 'Settings']), 'The phone dock names the places and More holds the rest: ' + JSON.stringify(dockNames));
   check(page.errors.length === 0, 'The page raised no error on a phone: ' + page.errors.slice(0, 2).join(' | '));
   await page.context().close();
 
