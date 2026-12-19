@@ -116,6 +116,8 @@ API endpoints
   POST /api/colorcheck/readings      one version 1 companion observation
   POST /api/colorcheck/calibration   {"toolhead", "step": "white"|"dark"|"clear"} record or forget a reference
   POST /api/colorcheck/command       {"toolhead", "cmd": "set"|"autogain"|"new_sensor", ...} queued for the sensor's next reply
+  GET  /api/colorcheck/prefs         the colour checker's options: sensitivity, steadiness, on the printer's screen, names
+  POST /api/colorcheck/prefs         {"sensitivity", "smoothing", "on_screen", "names"} change any of them
   GET  /api/colorcheck/connection    this computer's network addresses and the printer id, for setting up a Wi-Fi sensor
   GET  /api/colorcheck/bench         bench readings of known spools (?full=1 adds the raw counts, for the report)
   POST /api/colorcheck/bench         {"toolhead", "spool": {brand, material, name, hex}, "blind", "insertion", "mode"} keep the latest reading

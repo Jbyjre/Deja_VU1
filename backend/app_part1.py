@@ -14,6 +14,7 @@ import automations
 import camera
 import color_check
 import colour_bench
+import colour_prefs
 import colour_map
 import colour_split
 import mesh_tools
@@ -248,6 +249,7 @@ _DATA_ROUTES = {
 # Routes that answer from this dashboard's own settings, not printer figures.
 # Not gated by connected/demo; some are still gated by their module toggle.
 _APP_ROUTES = {
+    "/api/colorcheck/prefs": ("color_check", lambda q: colour_prefs.get()),
     "/api/errors/reference": ("error_help", lambda q: error_codes.reference()),
     "/api/errors/search": ("error_help", lambda q: error_codes.search(_q(q, "q", ""))),
     "/api/errors/code": ("error_help", lambda q: error_guides.explain(_q(q, "code", ""))),

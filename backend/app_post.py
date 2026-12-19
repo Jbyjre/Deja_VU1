@@ -19,6 +19,7 @@ import print_record
 import camera
 import color_check
 import colour_bench
+import colour_prefs
 import companion_sensor
 import access_log
 import forget_keys
@@ -138,6 +139,11 @@ class PostRoutes:
                 return None
             action = colour_bench.record if route == "/api/colorcheck/bench" else colour_bench.delete
             return self._send_json(action(self._read_json_body()))
+
+        if route == "/api/colorcheck/prefs":
+            if self._module_blocked("color_check"):
+                return None
+            return self._send_json(colour_prefs.update(self._read_json_body()))
 
         if route == "/api/colorcheck/command":
             if self._module_blocked("color_check"):

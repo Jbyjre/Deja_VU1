@@ -29,6 +29,14 @@ def distance(a, b):
     return sum((x - y) ** 2 for x, y in zip(ra, rb)) ** 0.5
 
 
+def _follow(prefs):
+    """Use the sensitivity chosen in Deja Vu1 (its match and close distances), when it sends sensible ones."""
+    global MATCH, WARN
+    match, close = prefs.get("match"), prefs.get("close")
+    if isinstance(match, (int, float)) and isinstance(close, (int, float)) and 0 < match <= close <= 442:
+        MATCH, WARN = match, close
+
+
 def verdict(seen, want):
     """'match', 'close' or 'different' for two #RRGGBB colours, or None if either is missing."""
     d = distance(seen, want)
@@ -46,6 +54,10 @@ def read(port=8000, timeout=1.5):
             got = json.loads(resp.read().decode("utf-8") or "{}")
     except (OSError, ValueError):
         return None
+    prefs = got.get("prefs") if isinstance(got, dict) and isinstance(got.get("prefs"), dict) else {}
+    if prefs.get("on_screen") is False:
+        return {}           # the owner chose not to show the checker's colours on this screen
+    _follow(prefs)
     out = {}
     for row in got.get("sensors") or [] if isinstance(got, dict) else []:
         head = str(row.get("toolhead") or "")
