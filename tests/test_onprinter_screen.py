@@ -270,7 +270,8 @@ class KeeperCase(unittest.TestCase):
         self.flag, self.crashes, self.runs, self.plan, self.pid = p("flag"), p("crashes"), p("runs"), p("plan"), p("pid")
         self.env = dict(os.environ, DEJAVU_DIR=p("dir"), DEJAVU_FLAG=self.flag, DEJAVU_CRASHES=self.crashes,
                         DEJAVU_SCREEN_LOG=p("log"), DEJAVU_SCREEN_CONFIG=p("cfg"), DEJAVU_HEARTBEAT=p("heart"),
-                        DEJAVU_KEEPER_PID=self.pid, DEJAVU_FIRST_WAIT_S="0", FAKE_PLAN=self.plan, FAKE_RUNS=self.runs)
+                        DEJAVU_KEEPER_PID=self.pid, DEJAVU_FIRST_WAIT_S="0", FAKE_PLAN=self.plan, FAKE_RUNS=self.runs,
+                        DEJAVU_CGROUP_ROOT=p("no-cgroups"))
 
     def keep(self, *plan, **extra):
         with open(self.plan, "w") as fh:
@@ -293,6 +294,17 @@ class KeeperCase(unittest.TestCase):
         self.assertEqual(len(self.read(self.crashes).split()), 1)
         self.assertIn("stopped answering", self.read(os.path.join(self.tmp, "log")))
         self.assertEqual(len(self.read(self.runs).splitlines()), 2)
+
+    def test_the_screen_gets_a_memory_group_of_its_own_apart_from_moonraker(self):
+        cg = os.path.join(self.tmp, "cgroups")
+        os.makedirs(os.path.join(cg, "dejavu1"))
+        for name in ("cgroup.procs", os.path.join("dejavu1", "cgroup.procs"), os.path.join("dejavu1", "memory.max")):
+            open(os.path.join(cg, name), "w").close()
+        code, _, _ = self.keep("exit 3", DEJAVU_CGROUP_ROOT=cg)
+        self.assertEqual(code, 0)
+        self.assertRegex(self.read(os.path.join(cg, "dejavu1", "cgroup.procs")), r"^\d+\s*$")
+        self.assertEqual(self.read(os.path.join(cg, "dejavu1", "memory.max")).strip(), "192M")
+        self.assertIn("its own memory group (ceiling 192M)", self.read(os.path.join(self.tmp, "log")))
 
     def test_a_screen_with_a_heartbeat_is_left_alone(self):
         code, _, _ = self.keep("beat 4", DEJAVU_STALL_S="2", DEJAVU_CHECK_S="1")
@@ -468,6 +480,7 @@ cp -r "$src/scripts" /tmp/dir/onprinter/
 cp -r "$src/fake/onprinter/dvscreen" /tmp/dir/onprinter/
 export DEJAVU_DIR=/tmp/dir DEJAVU_FIRST_WAIT_S=0 DEJAVU_POLL_S=1 DEJAVU_KEEPER_GRACE_S=4
 export FAKE_PLAN=/tmp/plan FAKE_RUNS=/tmp/runs DEJAVU_SCREEN_CONFIG=/tmp/cfg DEJAVU_HEARTBEAT=/tmp/heart
+export DEJAVU_LOGS=/tmp/logs DEJAVU_CGROUP_ROOT=/tmp/no-cgroups DEJAVU_GUI_CONFIG=/tmp/no-gui-config DEJAVU_NET_SYS=/tmp/no-net
 for i in 1 2 3 4 5 6 7 8 9 10; do echo 'beat 600'; done > /tmp/plan
 ( while :; do /usr/bin/gui; sleep 1; done ) &
 sleep 2
