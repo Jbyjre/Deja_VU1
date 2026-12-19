@@ -67,6 +67,20 @@ const ScreenLooks = (() => {
   }
   const body = () => $('slk-body');
   const copy = obj => JSON.parse(JSON.stringify(obj));
+  /* The look being made stays in this browser until it is kept or another start is picked, so a reload or a closed tab
+     never loses it. Only the look's own settings are kept: no file, no printer, nothing private. */
+  const DRAFT = 'dejavu1.screenlook.draft';
+  function saveDraft() {
+    if (look) try { store.set(DRAFT, JSON.stringify({ look, editing, scene })); } catch (e) { /* no room: this visit only */ }
+  }
+  function readDraft() {
+    try {
+      const d = JSON.parse(store.get(DRAFT) || 'null');
+      if (!d || typeof d.look !== 'object' || !d.look || typeof d.look.layout !== 'string') return null;
+      if (d.editing && !(cat.mine || []).some(m => m.id === d.editing)) d.editing = null;   // that kept look is gone
+      return d;
+    } catch (e) { return null; }
+  }
 
   async function load() {
     const got = await getJSON('/api/screen-looks').catch(() => null);
@@ -75,6 +89,8 @@ const ScreenLooks = (() => {
       return;
     }
     cat = got;
+    const draft = look ? null : readDraft();
+    if (draft) { look = copy(draft.look); editing = draft.editing || null; if ((cat.scenes || []).some(s => s.id === draft.scene)) scene = draft.scene; }
     if (!look) start(cat.builtin[0].look, null);
     readPrinter();
     draw();
@@ -182,6 +198,7 @@ const ScreenLooks = (() => {
   }
 
   function preview() {
+    saveDraft();
     clearTimeout(timer);
     timer = setTimeout(async () => {
       const ask = ++asked;
@@ -304,7 +321,7 @@ const ScreenLooks = (() => {
       if (!look) return;
       if (t.id === 'slk-paste') { pasted = t.value; return; }
       if (t.dataset.slkColour) look[t.dataset.slkColour] = t.value.toUpperCase();
-      else if (t.id === 'slk-name') { look.label = t.value; return; }
+      else if (t.id === 'slk-name') { look.label = t.value; saveDraft(); return; }
       else if (t.id === 'slk-alpha') look.panel_alpha = Number(t.value) / 100;
       else if (t.id === 'slk-radius') look.radius = Number(t.value);
       else return;
