@@ -19,6 +19,11 @@ code ("Timer too close", "Move out of range"). Such a message is shown under the
 import json
 import os
 import re
+try:
+    from urllib.parse import quote_plus
+except ImportError:  # a very small Python without urllib: spaces are enough for a search address
+    def quote_plus(text):
+        return "+".join(text.split())
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 _CANDIDATES = [os.path.join(HERE, "u1_error_codes.json"),
@@ -28,6 +33,8 @@ _EXTRA = [os.path.join(HERE, "u1_messages.json"),
 MSG_PREFIX = "msg:"
 CODE_RE = re.compile(r"\b(\d{4})-(\d{4})-(\d{4})-(\d{4})\b")
 WIKI = "https://wiki.snapmaker.com/en/snapmaker_u1/"
+WATCH = "https://www.youtube.com/watch?v="
+SEARCH = "https://www.youtube.com/results?search_query="
 
 PLAIN = {
     "Axis Movement Anomaly": "Something got in the way of a moving part",
@@ -199,8 +206,10 @@ def explain(code, message=None):
         out["steps"] = said[1:]
         if entry.get("article"):
             out["guide"] = WIKI + entry["article"]
-        if entry.get("video"):
-            out["video"] = "https://www.youtube.com/watch?v=" + entry["video"]
+        clip = _clip(entry)
+        if clip:
+            out["video"] = WATCH + clip
+            out["video_title"] = (t.get("videos", {}).get(clip) or {}).get("title", "")
     elif more:
         said = _sentences(more.get("details"))
         out["title"] = more.get("title", "")
@@ -222,4 +231,29 @@ def explain(code, message=None):
         out["cause_source"] = cause.get("source", "")
     if message and not out["steps"]:
         out["printer_said"] = str(message)[:240]
+    if not out["video"]:
+        # No video from Snapmaker for this code: a search, labelled as one, never a guessed link.
+        out["search"] = SEARCH + quote_plus(" ".join(w for w in ("Snapmaker U1", code, out["title"]) if w))
     return out
+
+
+def _clip(entry):
+    """The code's own video, else the first video in the guide it points to: only links Snapmaker's wiki gives."""
+    if entry.get("video"):
+        return entry["video"]
+    for clip in (table().get("articles", {}).get(entry.get("article") or "") or {}).get("videos", []):
+        if isinstance(clip, dict) and clip.get("id"):
+            return clip["id"]
+    return None
+
+
+def help_links(info):
+    """What the phone sheet can open for a problem, best first: (kind, button word, address, what it is)."""
+    links = []
+    if info.get("video"):
+        links.append(("video", "Video", info["video"], info.get("video_title") or "Snapmaker's video"))
+    if info.get("guide"):
+        links.append(("guide", "Guide", info["guide"], "Snapmaker's guide"))
+    if info.get("search"):
+        links.append(("search", "Search", info["search"], "A YouTube search for this code"))
+    return links

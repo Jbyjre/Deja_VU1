@@ -10,7 +10,7 @@ import shutil
 import tempfile
 import time
 
-from . import canvas, looks, settings, ui
+from . import canvas, errors, looks, settings, ui
 
 DEMO = {
     "connected": True, "state": "printing", "klippy": "ready", "state_message": "",
@@ -269,6 +269,9 @@ def scenes():
         ("settings-detection", idle, ("nav", "settings"), [("settings_tab", "detect"), ("stock_sim", None)]),
         ("settings-log", idle, ("nav", "settings"), [("settings_tab", "log"), ("log_sim", None)]),
         ("phone", idle, ("phone", None), None),
+        ("help-video", problem, ("phone", errors.help_links(errors.explain("0001-0523-0000-0037"))), None),
+        ("help-search", feeder, ("phone", errors.help_links(errors.explain(feeder["problems"][0]["code"]))),
+         ("phone_pick", 1)),
         ("new-file", idle, ("new_file_sim", None), None),
         ("sensor-test", idle, ("sensors_sim", None), None),
         ("swap-test", feeder, ("swap", feeder["problems"][0]["code"]), None),

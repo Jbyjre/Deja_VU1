@@ -11,6 +11,12 @@ import os
 import threading
 import time
 
+try:
+    from urllib.parse import unquote_plus
+except ImportError:  # a very small Python without urllib
+    def unquote_plus(text):
+        return text.replace("+", " ")
+
 from . import device, errors, filemeta, icons, looks, phrases, sound, spool, startup
 from .canvas import font, luminance, mix, rgb
 from .ui_stock import Stock
@@ -116,6 +122,7 @@ class App(Stock):
         self.page = "home"
         self.overlay = None if settings.get("welcomed") else "welcome"   # the first start says hello
         self.overlay_arg = None
+        self.phone_pick = 0         # which of a problem's help links the phone sheet shows (errors.help_links)
         self.hits = []
         self.toast = None
         self.files = None
@@ -426,6 +433,9 @@ class App(Stock):
                 self.backlight.level(arg)
         elif action == "phone":
             self.overlay, self.overlay_arg = "phone", arg
+            self.phone_pick = 0
+        elif action == "phone_pick":
+            self.phone_pick = arg
         elif action == "snapmaker_ask":
             self.overlay = "snapmaker"
         elif action == "snapmaker_yes":
@@ -969,7 +979,7 @@ class App(Stock):
             self.button(cv, x, by, bw, 40, "Restart firmware", "fw_restart", None, "accent", fontname="small")
         else:
             self.button(cv, x, by, bw, 40, "All problems", "nav", "help")
-        self.button(cv, x + bw + 8, by, bw, 40, "Help on phone", "phone", info.get("guide") or info.get("video"))
+        self.button(cv, x + bw + 8, by, bw, 40, "Help on phone", "phone", errors.help_links(info) or None)
         self.button(cv, x + 2 * (bw + 8), by, bw, 40, "Got it", "close")
 
     def overlay_pause(self, cv):
@@ -1169,9 +1179,17 @@ class App(Stock):
         from . import qr
         f = self.fonts()
         x, y, w = self.sheet(cv)
-        target = self.overlay_arg or self.phone_url
-        title = "Help on your phone" if self.overlay_arg else "Deja Vu1 on your phone"
-        cv.text(x, y, title, self.c("text"), f["t"])
+        links = self.overlay_arg if isinstance(self.overlay_arg, list) else []
+        if links:
+            # A problem's help: the video first, then the guide, or a search when Snapmaker has no video for it.
+            kind, _word, target, what = links[max(0, min(self.phone_pick, len(links) - 1))]
+            title = {"video": "Watch it on your phone", "guide": "Read the guide on your phone",
+                     "search": "Find a video on your phone"}.get(kind, "Help on your phone")
+        else:
+            kind, what = None, ""
+            target = self.overlay_arg or self.phone_url
+            title = "Help on your phone" if self.overlay_arg else "Deja Vu1 on your phone"
+        cv.text(x, y, title, self.c("text"), f["t"], maxw=w)
         size = self.h - 2 * 12 - 80
         if target:
             matrix = qr.encode(target)
@@ -1189,12 +1207,41 @@ class App(Stock):
                 tx = qx + side + 14
             else:
                 tx = x
-            yy = cv.paragraph(tx, y + font(f["t"]).line + 8, "Point your phone's camera at the code, or type:",
-                              self.c("muted"), self.w - tx - 24, f["s"])
-            cv.paragraph(tx, yy + 4, target, self.c("text"), self.w - tx - 24, f["s"], max_lines=4)
+            tw = self.w - tx - 24
+            line = font(f["s"]).line
+            limit = self.h - 62 - 6
+
+            def say(text, colour, most):
+                # Every line stops above the buttons, whatever the look's text size.
+                room = int((limit - yy) // line)
+                return cv.paragraph(tx, yy, text, colour, tw, f["s"], max_lines=min(most, room)) if room > 0 else yy
+
+            yy = y + font(f["t"]).line + 8
+            if kind == "search":
+                # A long search address is no use to type: give the words to search for instead.
+                words = target.split("search_query=", 1)[-1]
+                words = " ".join(unquote_plus(words).split())
+                yy = say("Snapmaker has no video for this code. The videos a search finds are other people's.",
+                         self.c("muted"), 4) + 2
+                yy = say("Scan the code, or search YouTube for:", self.c("muted"), 2) + 2
+                say(words, self.c("text"), 3)
+            else:
+                if what:
+                    yy = say(what, self.c("text"), 3) + 2
+                yy = say("Point your phone's camera at the code, or type:", self.c("muted"), 2) + 4
+                say(target, self.c("text"), 4)
         else:
             cv.paragraph(x, y + 40, "Deja Vu1's phone page isn't running on this printer right now. It comes with the "
                          "install: run the installer again with the phone page switched on.", self.c("muted"), w, f["b"])
+        if len(links) > 1:
+            # Switch between what there is: Video, Guide, Search.
+            bx = self.w - 24 - 120 - 8
+            for i, (k, word, _t, _w) in reversed(list(enumerate(links))):
+                bw = 96
+                bx -= bw
+                self.button(cv, bx, self.h - 62, bw, 42, word, "phone_pick", i,
+                            "accent" if i == self.phone_pick else "normal")
+                bx -= 8
         self.button(cv, self.w - 24 - 120, self.h - 62, 120, 42, "Close", "close")
 
     def overlay_snapmaker(self, cv):
