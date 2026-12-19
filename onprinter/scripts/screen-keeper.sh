@@ -44,6 +44,29 @@ give_back() {
     finish
     exit 0
 }
+# The printer keeps Moonraker, its web server, the camera service and Wi-Fi in one memory group with a shared limit.
+# Started over SSH, this keeper and the screen would land in that group too and squeeze Moonraker when memory runs short,
+# which the computer sees as a lost printer. So the screen gets a group of its own with a ceiling (the screen uses about
+# 70 MB): if it ever grows past it, the screen stops and comes back, and Moonraker is never the one that gives way.
+CGROUPS=${DEJAVU_CGROUP_ROOT:-/sys/fs/cgroup}
+SCREEN_MEMORY=${DEJAVU_SCREEN_MEMORY:-192M}
+own_group() {
+    [ -f "$CGROUPS/cgroup.procs" ] || return 0                      # no cgroup v2 here: nothing to move out of
+    was=$(sed -n 's/^0:://p' /proc/$$/cgroup 2>/dev/null)
+    group="$CGROUPS/dejavu1"
+    if mkdir -p "$group" 2>/dev/null && [ -f "$group/cgroup.procs" ]; then
+        [ -f "$group/memory.max" ] && echo "$SCREEN_MEMORY" > "$group/memory.max" 2>/dev/null
+        if echo $$ > "$group/cgroup.procs" 2>/dev/null; then
+            echo "$(date) the screen runs in its own memory group (ceiling $SCREEN_MEMORY), apart from ${was:-/}" >>"$LOG"
+            return 0
+        fi
+    fi
+    if echo $$ > "$CGROUPS/cgroup.procs" 2>/dev/null; then
+        echo "$(date) the screen left the memory group ${was:-/} for the printer's main one" >>"$LOG"
+    fi
+}
+own_group
+
 # Whoever stops the keeper decides which screen comes next (stop.sh writes the flag, start.sh starts a new keeper).
 trap 'finish; exit 0' TERM INT HUP
 
