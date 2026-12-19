@@ -44,6 +44,23 @@ give_back() {
     finish
     exit 0
 }
+# Snapmaker's screen asked for on Deja Vu1's screen is a visit: a watcher (dvscreen/visit.py) runs on its own while it
+# lasts and brings Deja Vu1's screen back when the app asks or a finger is held in the bottom left corner.
+visit() {
+    echo "Visiting Snapmaker's screen (asked for on Deja Vu1's screen)" > "$FLAG"
+    if command -v python3 >/dev/null 2>&1 && [ -f "$DIR/onprinter/dvscreen/visit.py" ]; then
+        if command -v setsid >/dev/null 2>&1; then
+            (cd "$DIR/onprinter" && PYTHONPATH="$DIR/onprinter" setsid python3 -m dvscreen.visit --config "$CONFIG" \
+                --start "$DIR/onprinter/scripts/start.sh" --log "$LOG" </dev/null >>"$LOG" 2>&1 &)
+        else
+            (cd "$DIR/onprinter" && PYTHONPATH="$DIR/onprinter" nohup python3 -m dvscreen.visit --config "$CONFIG" \
+                --start "$DIR/onprinter/scripts/start.sh" --log "$LOG" </dev/null >>"$LOG" 2>&1 &)
+        fi
+    fi
+    echo "$(date) Snapmaker's screen for a visit: the app or a 5 s hold in the bottom left corner brings Deja Vu1's back" >>"$LOG"
+    finish
+    exit 0
+}
 # The printer keeps Moonraker, its web server, the camera service and Wi-Fi in one memory group with a shared limit.
 # Started over SSH, this keeper and the screen would land in that group too and squeeze Moonraker when memory runs short,
 # which the computer sees as a lost printer. So the screen gets a group of its own with a ceiling (the screen uses about
@@ -112,7 +129,7 @@ while :; do
     dog=""
     case "$code" in
         0) give_back "Deja Vu1's screen was stopped" ;;
-        3) give_back "asked for on Deja Vu1's screen" ;;
+        3) visit ;;
         *) echo "$now" >> "$CRASHES"; echo "$(date) Deja Vu1's screen ended with code $code" >>"$LOG"; sleep 2 ;;
     esac
 done

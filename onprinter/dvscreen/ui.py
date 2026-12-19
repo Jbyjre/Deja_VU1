@@ -1175,10 +1175,11 @@ class App(Stock):
         x, y, w = self.sheet(cv, 30)
         cv.text(x, y, "Use Snapmaker's screen?", self.c("text"), f["t"], maxw=w)
         by = self.h - 30 - 54
-        end = cv.paragraph(x, y + 36, "Snapmaker's own screen comes back right away, until the printer restarts. Deja "
-                           "Vu1 on your phone or computer can switch back at any time.", self.c("muted"), w, f["b"])
+        end = cv.paragraph(x, y + 36, "Snapmaker's own screen comes up for its settings, updates and wizards. To come "
+                           "back, hold the bottom left corner for 5 seconds or press Bring it back in Deja Vu1's Printer "
+                           "screen page. A restart brings it back too.", self.c("muted"), w, f["b"])
         if end + 2 * font(f["s"]).line + 6 <= by:
-            cv.paragraph(x, end + 4, "Holding any corner for 8 seconds does this too, even if the screen stops "
+            cv.paragraph(x, end + 4, "Holding any corner for 8 seconds switches too, even if this screen stops "
                          "responding.", self.c("muted"), w, f["s"])
         self.button(cv, x, by, (w - 8) / 2, 44, "Stay here", "close")
         self.button(cv, x + (w - 8) / 2 + 8, by, (w - 8) / 2, 44, "Switch", "snapmaker_yes", None, "accent")

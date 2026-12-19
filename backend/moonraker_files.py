@@ -17,6 +17,7 @@ Nothing here was run against a real U1 yet; `tests/fake_moonraker.py` is built f
 import json
 import threading
 import time
+import uuid
 from urllib.parse import quote
 
 import printer_extras
@@ -136,6 +137,12 @@ class PrinterFiles:
         ask = json.loads(bytes(data).decode("utf-8"))
         self._log_command("ask", "screen ask")
         self._db_put("remote", ask, "ask")
+        return True
+
+    def put_screen_back(self):
+        """Ask the watcher that runs while Snapmaker's screen is up to bring Deja Vu1's screen back (a fresh id)."""
+        self._log_command("back", "screen back")
+        self._db_put("back", {"id": uuid.uuid4().hex[:16]}, "ask")
         return True
 
     def screen_live_file(self, name, max_bytes):

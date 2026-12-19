@@ -203,15 +203,19 @@ runs them.
   planning (the bed may hold a part), and never more than half an hour after its time (it waits for you instead).
 - **Screen looks.** A look is a small JSON file of colours and numbers. `dvscreen/looks.py`'s `clean()` checks every
   field on the computer and again on the printer, so a shared file can set only colours, a layout and two numbers.
-  Sending writes one file named after the look into `config/dejavu1/looks` through Moonraker's upload, and the
-  delete route accepts only a `<name>.json` in that folder. Watch-only mode sends nothing.
+  Sending keeps the look's text in Moonraker's database (namespace `dejavu1`, key `looks`, at most 40 looks), because a
+  stock U1 refuses uploads to its config folder; the screen copies a look into `config/dejavu1/looks` only when its name
+  is a plain `<name>.json`, it is under 64 KB and it reads as JSON. The delete route accepts only a `<name>.json`.
+  Watch-only mode sends nothing.
 - **The printer's screen from the computer.** `GET /api/screen-remote` and `GET /api/screen-remote/picture` only read
-  two fixed file names in Moonraker's read-only `logs` folder. `POST /api/screen-remote/ask` writes one fixed file,
-  `config/dejavu1/remote.json`, through Moonraker's upload: a random id, a number of seconds (ten minutes at most) and
+  two fixed file names in Moonraker's read-only `logs` folder. `POST /api/screen-remote/ask` writes one fixed key in
+  Moonraker's database (namespace `dejavu1`, key `remote`): a random id, a number of seconds (ten minutes at most) and
   a look name that must be a built-in look or `custom-` followed by a look file name the look maker allows. The screen
-  reads at most 4 KB of that file, ignores anything it can't read, only ever switches its look and copies its own
-  picture, and runs no command from it. A file that was there when the screen started switches nothing. Watch-only mode
-  and an update in progress send nothing.
+  ignores anything it can't read, only ever switches its look and copies its own picture, and runs no command from it.
+  An ask that was there when the screen started switches nothing. `POST /api/screen-remote/back` writes a random id under
+  the key `back`; the watcher that runs while Snapmaker's screen is up (`onprinter/dvscreen/visit.py`) answers a new id by
+  running the same `start.sh` that put the screen on, and nothing else. Watch-only mode and an update in progress send
+  nothing.
 
 ## What this round checked
 

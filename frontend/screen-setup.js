@@ -242,6 +242,17 @@ window.ScreenSetup = (() => {
   async function act(what) {
     if (['try', 'keep', 'off', 'remove', 'check'].includes(what)) return run(what);
     if (what === 'again') return run(lastMode || job?.mode || 'try');
+    if (what === 'back') {
+      // After a visit to Snapmaker's screen, the watcher on the printer runs the same steps that put Deja Vu1's screen on.
+      const said = el('ps-back-said');
+      said.textContent = t('Asking the printer…');
+      const res = await postJSON(api('/api/screen-remote/back'), {});
+      const r = res.body || {};
+      said.textContent = res.ok
+        ? (r.demo ? t('A practice printer has no screen to bring back.') : t('Asked. Deja Vu1’s screen comes back within a few seconds if Snapmaker’s screen was opened from it.'))
+        : r.error || t('The printer didn’t take the ask. Hold the bottom left corner of its screen for 5 seconds instead.');
+      return;
+    }
     if (what === 'password') { el('ps-password').focus(); el('ps-password').select(); return; }
     if (what === 'address') { el('ps-address').focus(); return; }
     if (what === 'root') { el('ps-step-root').scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }

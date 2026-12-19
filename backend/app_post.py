@@ -1127,6 +1127,14 @@ class PostRoutes:
                 raise update_hold.UpdateHold(update_hold.MESSAGE)
             return self._send_json(mock_moonraker.screen_remote_ask(body.get("look") or None, body.get("seconds")))
 
+        if route == "/api/screen-remote/back":
+            # After a visit to Snapmaker's screen, the watcher on the printer brings Deja Vu1's screen back.
+            if force_disconnected or (not connected and not self._wants_demo()):
+                return self._send_json({"connected": False, "demo": False}, status=409)
+            if mock_moonraker.is_real(printer_id) and update_hold.active():
+                raise update_hold.UpdateHold(update_hold.MESSAGE)
+            return self._send_json(mock_moonraker.screen_remote_back())
+
         if route == "/api/on-printer/install":
             # Opens a window on this computer that asks the printer's root password itself; the page never sees it.
             body = self._read_json_body()

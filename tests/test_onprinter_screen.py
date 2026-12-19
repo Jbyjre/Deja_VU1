@@ -319,6 +319,29 @@ class KeeperCase(unittest.TestCase):
         self.keep("exit 0")                                # the flag holds: no new copy starts
         self.assertEqual(len(self.read(self.runs).splitlines()), 1)
 
+    def test_a_visit_to_snapmakers_screen_starts_the_watcher_that_brings_deja_vu1_back(self):
+        watcher = os.path.join(self.tmp, "dir", "onprinter", "dvscreen", "visit.py")
+        said = os.path.join(self.tmp, "watcher-args")
+        with open(watcher, "w") as fh:
+            fh.write("import sys\nopen(%r, 'w').write(' '.join(sys.argv[1:]))\n" % said)
+        self.keep("exit 3")
+        self.assertIn("Visiting Snapmaker's screen", self.read(self.flag))
+        end = time.time() + 10
+        while not os.path.exists(said) and time.time() < end:
+            time.sleep(0.1)
+        args = self.read(said)
+        self.assertIn("--start " + os.path.join(self.tmp, "dir", "onprinter", "scripts", "start.sh"), args)
+        self.assertIn("--config " + os.path.join(self.tmp, "cfg"), args)
+
+    def test_a_crash_gives_the_screen_back_without_a_watcher(self):
+        watcher = os.path.join(self.tmp, "dir", "onprinter", "dvscreen", "visit.py")
+        said = os.path.join(self.tmp, "watcher-args")
+        with open(watcher, "w") as fh:
+            fh.write("import sys\nopen(%r, 'w').write('ran')\n" % said)
+        self.keep("exit 0")
+        time.sleep(1)
+        self.assertFalse(os.path.exists(said))
+
     def test_a_screen_that_stops_by_itself_gives_the_screen_back(self):
         self.keep("exit 0")
         self.assertIn("was stopped", self.read(self.flag))
