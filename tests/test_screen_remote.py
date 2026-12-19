@@ -157,6 +157,122 @@ class PrinterSideCase(unittest.TestCase):
         self.assertEqual(remote.logs_folder("/x/printer_data/config/dejavu1", []), "/x/printer_data/config/logs")
 
 
+class DatabaseCase(unittest.TestCase):
+    """A stock U1 refuses uploads to its config root, so the computer's asks and looks reach the screen through
+    Moonraker's database; the screen reads them on a thread of its own (db_step is that thread's one step)."""
+
+    class Client:
+        def __init__(self):
+            self.kept = {}
+            self.down = False
+
+        def db_get(self, namespace, key):
+            if self.down:
+                return None, None
+            if key in self.kept.get(namespace, {}):
+                return True, self.kept[namespace][key]
+            return False, None
+
+    def setUp(self):
+        self.config = tempfile.mkdtemp(prefix="dvremote-config-")
+        self.logs = tempfile.mkdtemp(prefix="dvremote-logs-")
+        for d in (self.config, self.logs):
+            self.addCleanup(shutil.rmtree, d, True)
+        self.looks = os.path.join(self.config, "looks")
+        self.client = self.Client()
+        self.asks = remote.Remote(self.config, self.logs)
+        self.asks.attach(self.client, self.looks, start=False)
+
+    def ask(self, **fields):
+        self.client.kept.setdefault("dejavu1", {})["remote"] = fields
+
+    def test_an_ask_waiting_at_start_up_is_not_news_and_a_new_id_switches_once(self):
+        self.ask(id="old", look="dots", live_for=60)
+        self.asks.db_step(100.0)
+        self.assertIsNone(self.asks.poll(100.0))
+        self.assertFalse(self.asks.live(101.0))
+        self.ask(id="new", look="timer", live_for=60)
+        self.asks.db_step(110.0)
+        self.assertEqual(self.asks.poll(110.0), "timer")
+        self.assertTrue(self.asks.live(169.0))                   # counted on the printer's clock from when it was seen
+        self.assertFalse(self.asks.live(171.0))
+        self.asks.db_step(120.0)
+        self.assertIsNone(self.asks.poll(120.0))                 # the same id read again is not a second ask
+
+    def test_nothing_kept_yet_then_a_first_ask_counts(self):
+        self.asks.db_step(10.0)
+        self.assertIsNone(self.asks.poll(10.0))
+        self.ask(id="a", live_for=99999)
+        self.asks.db_step(20.0)
+        self.asks.poll(20.0)
+        self.assertTrue(self.asks.live(20.0 + remote.LIVE_MAX_S - 1))
+        self.assertFalse(self.asks.live(20.0 + remote.LIVE_MAX_S + 1))
+        self.ask(id="b", live_for=0)                              # Stop watching
+        self.asks.db_step(30.0)
+        self.asks.poll(30.0)
+        self.assertFalse(self.asks.live(30.0))
+
+    def test_a_silent_moonraker_keeps_what_was_read_and_a_strange_answer_is_ignored(self):
+        self.asks.db_step(10.0)
+        self.asks.poll(10.0)
+        self.client.down = True
+        self.asks.db_step(20.0)
+        self.assertIsNone(self.asks.poll(20.0))
+        self.client.down = False
+        self.client.kept["dejavu1"] = {"remote": ["not", "an", "ask"]}
+        self.asks.db_step(30.0)
+        self.assertIsNone(self.asks.poll(30.0))
+        self.ask(id="z", look="x" * 81, live_for="soon")
+        self.asks.db_step(40.0)
+        self.assertIsNone(self.asks.poll(40.0))                  # a look name too long to be one switches nothing
+        self.assertFalse(self.asks.live(40.0))
+
+    def test_a_client_without_a_database_changes_nothing(self):
+        asks = remote.Remote(self.config, self.logs)
+        asks.attach(sim.FakeClient(), self.looks, start=False)
+        asks.db_step(1.0)
+        self.assertIsNone(asks.poll(1.0))
+        self.assertFalse(os.path.exists(self.looks))
+
+    def test_kept_looks_are_copied_checked_and_removed_when_the_computer_forgets_them(self):
+        good = json.dumps({"name": "Garage", "bg": "#101010"})
+        self.client.kept["dejavu1"] = {"looks": {
+            "garage.json": good,
+            "../escape.json": good,                    # a path is never a look name
+            "broken.json": "{not json",
+            "huge.json": json.dumps({"pad": "a" * remote.LOOK_MAX_BYTES}),
+            "notes.txt": good,
+        }}
+        self.asks.db_step(100.0)
+        self.assertEqual(sorted(n for n in os.listdir(self.looks) if not n.startswith(".")), ["garage.json"])
+        with open(os.path.join(self.looks, "garage.json"), encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), good)
+        self.assertFalse(os.path.exists(os.path.join(self.config, "escape.json")))
+        with open(os.path.join(self.looks, "mine.json"), "w", encoding="utf-8") as fh:
+            fh.write(good)                              # a look put there by hand is never removed
+        self.client.kept["dejavu1"]["looks"] = {}
+        self.asks.db_step(105.0)
+        self.assertTrue(os.path.exists(os.path.join(self.looks, "garage.json")))   # looks are read every 10 s
+        self.asks.db_step(111.0)
+        self.assertEqual(sorted(n for n in os.listdir(self.looks) if not n.startswith(".")), ["mine.json"])
+
+    def test_the_screens_own_client_reads_moonrakers_database_over_the_wire(self):
+        import fake_moonraker
+        from dvscreen import moon
+        fake = fake_moonraker.FakeMoonraker()
+        self.addCleanup(fake.close)
+        client = moon.Moonraker(fake.url)
+        self.assertEqual(client.db_get("dejavu1", "remote"), (False, None))
+        fake.database.setdefault("dejavu1", {})["remote"] = {"id": "x", "look": "dots", "live_for": 30}
+        self.assertEqual(client.db_get("dejavu1", "remote"), (True, {"id": "x", "look": "dots", "live_for": 30}))
+        self.assertEqual(moon.Moonraker("http://127.0.0.1:9").db_get("dejavu1", "remote"), (None, None))
+
+    def test_the_screen_starts_reading_the_database(self):
+        with open(os.path.join(os.path.dirname(HERE), "onprinter", "dvscreen", "__main__.py"), encoding="utf-8") as fh:
+            self.assertIn("asks.attach(client", fh.read())
+        self.assertTrue(hasattr(__import__("dvscreen.moon", fromlist=["Moonraker"]).Moonraker, "db_get"))
+
+
 class NoteCase(unittest.TestCase):
     def tearDown(self):
         screen_remote._seen.clear()
@@ -196,12 +312,14 @@ class RoutesCase(RealPrinterAPI):
         watch_only.reset()
         self.addCleanup(watch_only.reset)
 
-    def test_watch_and_use_go_through_moonrakers_upload_and_answers_come_from_the_logs_folder(self):
+    def test_watch_and_use_go_through_moonrakers_database_and_answers_come_from_the_logs_folder(self):
         status, body = self.request("/api/screen-remote/ask?printer=" + self.pid, {"look": "dots", "seconds": 180})
         self.assertEqual(status, 200, body)
         self.assertEqual((body["look"], body["watch_s"]), ("dots", 180))
-        ask = json.loads(self.fake.config_files["dejavu1/remote.json"])
+        ask = self.fake.database["dejavu1"]["remote"]
         self.assertEqual((ask["look"], ask["live_for"]), ("dots", 180))
+        # A stock U1 refuses uploads to its settings folder: nothing went there (the 19 December 2026 409 "Bad Request").
+        self.assertEqual(self.fake.config_files, {})
         status, state = self.request("/api/screen-remote?printer=" + self.pid)
         self.assertEqual((status, state["seen"], state["live"]), (200, False, False))
         status, _ = self.request("/api/screen-remote/picture?printer=" + self.pid)
@@ -219,13 +337,13 @@ class RoutesCase(RealPrinterAPI):
     def test_a_made_up_look_name_is_refused_before_anything_is_sent(self):
         status, body = self.request("/api/screen-remote/ask?printer=" + self.pid, {"look": "../../etc"})
         self.assertEqual(status, 400, body)
-        self.assertNotIn("dejavu1/remote.json", self.fake.config_files)
+        self.assertNotIn("dejavu1", self.fake.database)
 
     def test_watch_only_sends_nothing(self):
         watch_only.set_on(True)
         status, _ = self.request("/api/screen-remote/ask?printer=" + self.pid, {"seconds": 180})
         self.assertNotEqual(status, 200)
-        self.assertEqual(self.fake.config_files, {})
+        self.assertEqual(self.fake.database, {})
 
 
 class DemoCase(unittest.TestCase):

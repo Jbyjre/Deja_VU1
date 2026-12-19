@@ -169,6 +169,7 @@ def run(config_dir):
                  gcode_dir=st.get("gcode_dir"), backlight=light, version=version())
     app.start_boot(time.time())
     asks = remote.Remote(config_dir, remote.logs_folder(config_dir, client.roots()))
+    asks.attach(client, os.path.join(config_dir, "looks"))
     wake = {"now": False}
 
     def changed(new):
