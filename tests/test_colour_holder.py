@@ -113,15 +113,37 @@ class TestTheLightPath(unittest.TestCase):
         self.assertTrue(self.free(CX, CY, mid_plate))
 
     def test_the_chimney_walls_stand_between_the_chip_and_the_boards_leds(self):
-        outer = 4.0 / 2 + 1.2
+        bx = CX + P["chip_body_dx"]
+        outer = P["chim_x"] / 2 + P["chim_wall"]
+        along = P["chim_y"] / 2 + P["chim_wall"]
         for z in (-1.8, -1.0, -0.2):
-            self.assertFalse(self.free(CX + outer - 0.3, CY, z), z)   # a wall at the chip's side
-            self.assertFalse(self.free(CX - outer + 0.3, CY, z), z)
-            self.assertTrue(self.free(CX + outer + 0.4, CY, z), z)    # beyond it, the light well the LEDs shine into
-        self.assertFalse(self.free(CX + outer - 0.3, CY, -0.01))      # it reaches the board's underside
+            self.assertFalse(self.free(bx + outer - 0.3, CY, z), z)   # a wall at the chip's side
+            self.assertFalse(self.free(bx - outer + 0.3, CY, z), z)
+            self.assertFalse(self.free(bx, CY + along - 0.3, z), z)   # and towards each LED along the strand
+            self.assertFalse(self.free(bx, CY - along + 0.3, z), z)
+            self.assertTrue(self.free(bx + outer + 0.4, CY, z), z)    # beyond it, the light well the LEDs shine into
+        self.assertFalse(self.free(bx + outer - 0.3, CY, -0.01))      # it reaches the board's underside
+
+    def test_the_slit_is_under_the_sensors_window_and_the_chimney_clears_the_chip_and_the_leds(self):
+        # Waveshare's drawing: window 3.2 mm from the hole edge, chip body 0.4 mm further in, LEDs 3.5 mm along the strand
+        # either side, each about 1.3 mm long, with 1.8 mm of bare board between chip and LED. Allow 0.3 mm either way.
+        self.assertAlmostEqual(CX - (L["x0"] + P["fit"]), 3.2)
+        self.assertAlmostEqual(CY - (L["y0"] + P["fit"]), 23.0 / 2, delta=0.3)
+        bx = CX + P["chip_body_dx"]
+        tol = 0.3
+        self.assertGreaterEqual(P["chim_x"] / 2, P["chip_w"] / 2 + tol)    # the chip body fits the opening across
+        self.assertGreaterEqual(P["chim_y"] / 2, P["chip_l"] / 2 + tol)    # and along the strand
+        led_near = 3.5 - 1.3 / 2
+        self.assertLessEqual(P["chim_y"] / 2 + P["chim_wall"], led_near - tol)   # the wall stops short of each LED
+        self.assertLessEqual(P["chim_wall"], 1.0)
+        self.assertGreaterEqual(P["chim_wall"], 0.8)
+        self.assertLessEqual(P["slit_x"] / 2, bx - CX + P["chim_x"] / 2)   # the slit stays inside the opening
+        self.assertLessEqual(P["slit_y"], P["chim_y"])
+        for z in (-0.5, L["strand_top"] + P["mask_t"] / 2):
+            self.assertTrue(self.free(CX, CY, z), z)                        # straight under the window is open
 
     def test_the_light_well_is_open_over_the_strand_so_the_leds_light_it(self):
-        outer = 4.0 / 2 + 1.2
+        outer = P["chim_y"] / 2 + P["chim_wall"]
         for dy in (-8.0, -5.0, 5.0, 8.0):
             self.assertTrue(self.free(CX, CY + dy, -1.0), dy)
             self.assertTrue(self.free(CX, CY + dy, L["strand_top"] - 0.5), dy)
