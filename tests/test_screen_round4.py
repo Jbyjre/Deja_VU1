@@ -111,8 +111,47 @@ class TweaksCase(unittest.TestCase):
 
 
 class SoundAndLightCase(unittest.TestCase):
+    def test_a_warm_up_that_reaches_its_temperatures_chimes_once(self):
+        cold = {"state": "standby", "heads": [{"temp": 120.0, "target": 210.0}, {"temp": 25.0, "target": 0.0}],
+                "bed": {"temp": 40.0, "target": 60.0}}
+        hot = {"state": "standby", "heads": [{"temp": 209.0, "target": 210.0}, {"temp": 25.0, "target": 0.0}],
+               "bed": {"temp": 59.5, "target": 60.0}}
+        self.assertEqual(sound.changes(cold, hot), ["warm"])
+        self.assertEqual(sound.changes(hot, hot), [], "only once, when it gets there")
+        half = dict(hot, bed={"temp": 45.0, "target": 60.0})
+        self.assertEqual(sound.changes(cold, half), [], "the bed is not there yet")
+        self.assertEqual(sound.changes(dict(cold, state="printing"), dict(hot, state="printing")), [],
+                         "a print heating up is not a warm-up: Start already played")
+        off = {"state": "standby", "heads": [{"temp": 25.0, "target": 0.0}], "bed": {"temp": 24.0, "target": 0.0}}
+        self.assertEqual(sound.changes(off, off), [], "nothing heating, nothing to say")
+        self.assertFalse(sound.warmed({"heads": [{"temp": None, "target": 200}]}))
+
+    def test_the_new_tunes_are_short_and_the_music_box_fades(self):
+        for event in ("done", "warm"):
+            ms = sum(n for _hz, n in sound.TUNES[event])
+            self.assertLess(ms, 1100, event)
+            self.assertEqual(sound.clean_tune(sound.TUNES[event]), sound.TUNES[event], event)
+        import struct
+        data = sound.samples([(523, 400)], "toy", 1.0)
+        values = struct.unpack("<%dh" % (len(data) // 2), data)
+        early = max(abs(v) for v in values[200:2200])
+        late = max(abs(v) for v in values[-2200:-200])
+        self.assertGreater(early, 2 * late, "a plucked note dies away")
+        self.assertLessEqual(max(abs(v) for v in values), 32000)
+
+    def test_heated_can_be_switched_off_like_every_other_alert(self):
+        app = sim.make(IDLE, "glass")
+        app.settings.set("quiet_at_night", False)   # whatever the hour the test runs at
+        app.sounds.speaker = True
+        played = []
+        app.sounds.runner = played.append
+        self.assertTrue(app.notify("warm"))
+        app.act("mute_event", "warm")
+        self.assertIsNone(app.notify("warm"))
+        self.assertEqual(len(played), 1)
+
     def test_every_tone_makes_a_clean_tune(self):
-        for style in ("soft", "bright", "retro", "chime", "wood"):
+        for style in sound.STYLES:
             data = sound.samples([(523, 120), (0, 40), (784, 120)], style, 0.6)
             self.assertEqual(len(data) % 2, 0)
             self.assertGreater(len(data), 1000, style)
@@ -123,7 +162,7 @@ class SoundAndLightCase(unittest.TestCase):
         for _ in range(8):
             app.act("tone_next")
             seen.add(app.settings.get("sound"))
-        self.assertTrue({"soft", "chime", "wood", "retro"} <= seen, seen)
+        self.assertTrue({"soft", "chime", "wood", "retro", "toy"} <= seen, seen)
 
     def test_muted_event_makes_no_sound_and_no_flash(self):
         app = sim.make(IDLE, "glass")

@@ -18,17 +18,20 @@ import tempfile
 import wave
 
 RATE = 22050
-EVENTS = ("start", "done", "needs", "problem", "file", "soon", "tap", "test")
-STYLES = ("soft", "bright", "retro", "chime", "wood")
+EVENTS = ("start", "done", "needs", "problem", "file", "soon", "warm", "tap", "test")
+STYLES = ("soft", "bright", "retro", "chime", "wood", "toy")
+WARM_WITHIN_C = 2.0   # a heater counts as there once it is this close to its target
 
 # A note is (frequency in Hz, length in ms); 0 Hz is a rest. Tunes are short so they never cover a person talking.
 TUNES = {
     "start": [(523, 90), (659, 90), (784, 160)],             # rising: off it goes
-    "done": [(784, 110), (659, 110), (784, 110), (1047, 260)],  # a little finish
+    # a little fanfare: up the chord, a wink back down, and home (about one second)
+    "done": [(523, 95), (659, 95), (784, 95), (1047, 170), (0, 50), (988, 90), (1047, 330)],
     "needs": [(880, 140), (0, 80), (880, 140)],               # two calm knocks: come and look
     "problem": [(440, 200), (0, 60), (349, 320)],             # falling: something stopped
     "file": [(988, 70), (1319, 120)],                          # a new file arrived
     "soon": [(659, 120), (0, 60), (659, 120), (0, 60), (659, 120)],  # a stop is coming up
+    "warm": [(784, 90), (1175, 90), (1568, 240)],             # ding-ding: warmed up, ready when you are
     "tap": [(1568, 18)],
     "test": [(523, 120), (659, 120), (784, 120), (1047, 220)],
 }
@@ -88,6 +91,10 @@ def samples(notes, style="soft", volume=0.6):
                     # a struck wooden bar: the note and its fourth harmonic, both gone quickly
                     v = (math.sin(2 * math.pi * ph) * 0.8 + math.sin(8 * math.pi * ph) * 0.2 *
                          math.exp(-30.0 * t)) * math.exp(-9.0 * t)
+                elif style == "toy":
+                    # a music box: a plucked comb tooth, its octave above, a quick fade and a little shimmer
+                    v = (math.sin(2 * math.pi * ph) * 0.65 + math.sin(4 * math.pi * ph) * 0.22 *
+                         math.exp(-12.0 * t)) * math.exp(-5.0 * t) * (1.0 + 0.06 * math.sin(2 * math.pi * 7.0 * t))
                 elif style == "bright":
                     v = math.sin(2 * math.pi * ph) * 0.7 + math.sin(4 * math.pi * ph) * 0.2
                 else:
@@ -194,7 +201,26 @@ def changes(old, new):
             out.append("needs")
         elif now == "error":
             out.append("problem")
+    if now not in ("printing", "paused") and warmed(new) and not warmed(old) and not out:
+        out.append("warm")
     before = set(p.get("code") for p in old.get("problems", []))
     if any(p.get("code") not in before for p in new.get("problems", [])) and "problem" not in out:
         out.append("problem")
     return out
+
+
+def warmed(state):
+    """True when something is heating and every heater with a target has reached it (a warm-up, not a print)."""
+    heaters = [h for h in (state.get("heads") or []) if isinstance(h, dict)]
+    for part in ("bed", "chamber"):
+        if isinstance(state.get(part), dict):
+            heaters.append(state[part])
+    aimed = []
+    for h in heaters:
+        try:
+            target, temp = float(h.get("target") or 0), float(h.get("temp"))
+        except (TypeError, ValueError):
+            continue
+        if target > 0:
+            aimed.append(temp >= target - WARM_WITHIN_C)
+    return bool(aimed) and all(aimed)

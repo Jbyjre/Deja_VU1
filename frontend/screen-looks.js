@@ -30,7 +30,7 @@ const ScreenLooks = (() => {
     ['icons', 'Icons', [['nav', 'On the tabs'], ['full', 'Tabs and buttons'], ['off', 'Words only']]],
     ['text_size', 'Text size', [['normal', 'Normal'], ['large', 'Large']]],
     ['motion', 'Moving parts', [['on', 'On'], ['off', 'Off']]],
-    ['sound_style', 'Sound', [['soft', 'Soft'], ['bright', 'Bright'], ['retro', 'Retro'], ['chime', 'Chime'], ['wood', 'Wood']]]
+    ['sound_style', 'Sound', [['soft', 'Soft'], ['bright', 'Bright'], ['retro', 'Retro'], ['chime', 'Chime'], ['wood', 'Wood'], ['toy', 'Music box']]]
   ];
   const EXTRA = ['wall', 'material', 'icons', 'text_size', 'motion', 'sound_style', 'sounds', 'made_with'];
   const SCENES = { 'home-printing': 'Printing', 'home-idle': 'Waiting', 'pause-card': 'Paused for you', error: 'An error',
