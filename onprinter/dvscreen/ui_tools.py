@@ -55,8 +55,8 @@ class Tools(Style):
         if busy:
             return [("Temperatures", "heat", "temps_open", None, "normal", self.temps_summary())]
         job = self.job
-        calib_sub = ("Running %s" % elapsed_words(self.clock() - job["started"])) if job and job["done"] is None \
-            else None
+        took = elapsed_words(self.clock() - job["started"]) if job and job["done"] is None else None
+        calib_sub = ("Running %s" % took, took) if took else None
         return [("Filament", "spool", "filament_open", None, "normal", self.filament_summary()),
                 ("Calibrate", "axes", "calibrate_open", None, "normal", calib_sub),
                 ("Temperatures", "heat", "temps_open", None, "normal", self.temps_summary())]
@@ -344,11 +344,14 @@ class Tools(Style):
             cv.rrect(x, ry, w, rh - 6, self.look["radius"], self.inset_fill())
             info = CALIBRATIONS["pid_head" if key == "pid" else key]
             title = "Heater tune" if key == "pid" else info["title"]
-            about = "How steady a heater holds its heat" if key == "pid" else info["short"]
+            about = info.get("short", "")
+            about_w = w - (210 if key == "pid" else 160)
+            if key == "pid":   # the long sentence where it fits, the short one in the larger looks
+                about = next((words for words in ("How steady a heater holds its heat", "Steady heater heat", "Steady heat")
+                              if font(f["s"]).width(words) <= about_w), "Steady heat")
             icons.draw(cv, icon, x + 20, ry + (rh - 6) / 2, 20, self.c("accent"), 0.0)
             cv.text(x + 40, ry + 6, title, self.c("text"), f["b"], maxw=w - 200)
-            cv.text(x + 40, ry + 8 + font(f["b"]).line, about, self.c("muted"), f["s"],
-                    maxw=w - (210 if key == "pid" else 160))
+            cv.text(x + 40, ry + 8 + font(f["b"]).line, about, self.c("muted"), f["s"], maxw=about_w)
             ok = not busy and not running
             if key == "pid":
                 self.button(cv, x + w - 160, ry + (rh - 6) / 2 - 17, 74, 34, "Head", "calib_ask", "pid_head",

@@ -11,6 +11,7 @@ Everything here is a note or a one-tap offer. Nothing blocks a print the printer
 """
 
 import os
+import re
 import shutil
 import time
 
@@ -1014,7 +1015,9 @@ class More(SettingsPages):
                 colour = self.c("ok") if there else (self.c("muted") if there is False else self.c("warn"))
                 cv.circle(bx + 18, by + 17, 10, colour)
                 words = "filament there" if there else ("empty" if there is False else "no answer")
-                cv.text(bx + 36, by + 2, name.replace("_", " "), self.c("text"), "small", maxw=cw - 42)
+                head = re.match(r"e(\d)_filament$", name)   # the U1 names its four feeder sensors e0_filament to e3_filament
+                label = "Head %d" % (int(head.group(1)) + 1) if head else name.replace("_", " ")
+                cv.text(bx + 36, by + 2, label, self.c("text"), "small", maxw=cw - 42)
                 cv.text(bx + 36, by + 17, words, self.c("muted"), "small", maxw=cw - 42)
         self.button(cv, self.w - 24 - 120, self.h - 62, 120, 40, "Close", "close")
 

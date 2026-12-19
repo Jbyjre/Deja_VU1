@@ -360,6 +360,8 @@ class Style:
         if font(lf).width(label) > w - 12:
             lf = "body" if lf not in ("small", "body") else "small"
         lh = font(lf).line
+        if isinstance(sub, tuple):   # longer and shorter ways to say it: the first that fits the tile
+            sub = next((words for words in sub if font("small").width(words) <= w - 10), sub[-1])
         show_icon = icon and self.icon_mode() != "off" and h >= lh + 30
         isz = int(min(30, max(18, h * 0.34))) if show_icon else 0
         sub_h = (font("small").line + 1) if sub else 0
@@ -404,11 +406,20 @@ class Style:
             cv.rrect(x, y, w, h, r, self.c("panel"), alpha=min(1.0, float(lk["panel_alpha"]) + 0.08),
                      rim=self.c("rim"), border=self.c("border"))
         f = self.fonts()["b"]
-        tw = font(f).width(title) + 2 * MARGIN
-        cv.text(x + MARGIN, y + (h - font(f).line) / 2, title, self.c("muted"), f)
         pad = 5
+        # In the larger looks a long title leaves the choices too little room: step the words down, title first.
+        sizes = [f] + [n for n in ("body", "small") if n != f and (n == "small" or f != "small")]
+        ft = f
+        for ft in sizes:
+            if font(ft).width(title) + 2 * MARGIN <= w * 0.45:
+                break
+        tw = font(ft).width(title) + 2 * MARGIN
+        cv.text(x + MARGIN, y + (h - font(ft).line) / 2, title, self.c("muted"), ft)
         inner_r = max(0, r - pad)
         sw = (w - tw - pad * (len(options) + 1)) / len(options)
+        for f in sizes:
+            if max(font(f).width(label) for label, _value in options) <= sw - 6:
+                break
         for i, (label, value) in enumerate(options):
             sx = x + tw + pad + i * (sw + pad)
             on = value == current

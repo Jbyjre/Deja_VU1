@@ -267,6 +267,21 @@ class Canvas:
         b[i + 1] = int(b[i + 1] * inv + col[o[1]] * v + 0.5)
         b[i + 2] = int(b[i + 2] * inv + col[o[2]] * v + 0.5)
 
+    def blend_row(self, x0, x1, y, col, v):
+        """Every pixel of a row moved toward col by v, whatever is under it (a fade over words)."""
+        cx0, cy0, cx1, cy1 = self.clip
+        x0, x1, y = max(int(x0), cx0), min(int(x1), cx1), int(y)
+        if y < cy0 or y >= cy1 or x1 <= x0 or v <= 0.0:
+            return
+        b = self.buf
+        inv = 1.0 - v
+        o = (2, 1, 0) if self.order == "bgrx" else (0, 1, 2)
+        add = [col[o[k]] * v + 0.5 for k in range(3)]
+        start = (y * self.w + x0) * 4
+        for k in range(3):
+            row = b[start + k:(y * self.w + x1) * 4:4]
+            b[start + k:(y * self.w + x1) * 4:4] = bytes(int(p * inv + add[k]) for p in row)
+
     def _blend_span(self, x0, x1, y, col, v):
         """A row of pixels moved toward col by v. One mixed colour when what is under it is one colour (a plain wall or
         card), pixel by pixel when it is not."""

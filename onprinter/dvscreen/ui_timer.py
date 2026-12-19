@@ -120,7 +120,9 @@ class TimerHome(StockPages):
             name = nice_name(s.get("filename") or "") or "Print"
             cv.text(rx + 14, ly + 10, name, self.c("text"), self.fonts()["b"], maxw=rw - 28)
             line = self.hint() and self.hint()[0] or self.fun_line("printing", None)
-            cv.text(rx + 14, ly + 10 + font(self.fonts()["b"]).line + 2, line or "", self.c("muted"), "small", maxw=rw - 28)
+            ty = ly + 10 + font(self.fonts()["b"]).line + 2
+            room = int((ly + lh - 12 - 38 - 4 - ty) // (font("small").line + 2))   # wrap onto a second line above the buttons
+            cv.paragraph(rx + 14, ty, line or "", self.c("muted"), rw - 28, "small", max_lines=max(1, min(2, room)))
             paused = s.get("state") == "paused"
             label = "Resume" if paused else "Pause"
             self.st_pill(cv, rx + 12, ly + lh - 12 - 38, (rw - 36) / 2, 38, label, label.lower(), None,
