@@ -65,7 +65,8 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
   screen does, and lists in plain words what it changed: a setting the screen does not have, a colour that is not a
   colour, a choice that is not one of the choices, a number out of range, a name that was too long, tunes that cannot
   play. When something needed changing, **Copy a message back to my AI** copies a reply that names each change, so the
-  AI can send the file again. Nothing is kept until you press Keep. A look can carry its own short tunes for the sounds.
+  AI can send the file again. Nothing is kept until you press Keep; a half-made look stays in this browser after a
+  reload until you keep it or pick another start. A look can carry its own short tunes for the sounds.
 - **Drawn icons and small animations.** The buttons and tabs carry icons the screen draws itself. While printing, the
   nozzle lays layers and heating icons shimmer. Settings, Sound and motion sets motion to On, Light or Off, and
   replays the start.
