@@ -185,10 +185,14 @@ function drawSafely(part, fn) {
   }
 }
 
+// A reply that only carries an error (a server fault, a refusal, a body that would not parse) is not data: a loader that
+// took it for data read a list it did not have ("reading 'filter'" in a tester's record).
+const ERROR_ONLY_KEYS = new Set(['error', 'module_disabled', 'pairing_required', 'this_computer_only', 'retry_after', 'busy']);
 function hasData(payload) {
-  return payload && payload.connected !== undefined
-    ? (payload.connected || payload.demo)
-    : Boolean(payload);
+  if (!payload || typeof payload !== 'object') return Boolean(payload);
+  if (payload.connected !== undefined) return Boolean(payload.connected || payload.demo);
+  const keys = Object.keys(payload);
+  return keys.length === 0 || !keys.every(k => ERROR_ONLY_KEYS.has(k));
 }
 
 function isModuleDisabled(payload) {

@@ -36,6 +36,7 @@ async function loadAutoPrint() {
       return;
     }
     body.hidden = false; off.hidden = true;
+    if (!Array.isArray(data.profiles)) data.profiles = [];   // an error reply has no profile list: draw none, never a script error
     ap.settings = data;
     renderSlicer();
     await Promise.all([loadModels(), loadJobs()]);
