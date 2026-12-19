@@ -182,6 +182,11 @@ slicing and launcher files have their own notes in this folder.
   cannot keep the server running. `colour_bench.py` records labelled bench samples (routes `/api/colorcheck/bench`, `bench/delete`) and holds the sums;
   `tools/colour-bench.py` reports. It must never quote a rate from fewer than `MIN_SPOOLS` spools and counts spools, not readings.
   `tools/colour_pico_sim.py` runs the real firmware file on a computer against stand-in modules; `tools/colour-holder.py` writes the STL parts.
+  **Steady readings and options (19 December 2026, `colour_prefs.py`):** `<data>/colour_checker_prefs.json` holds `sensitivity` (relaxed 60/120, normal 40/90, strict 25/60 as
+  match/close RGB distances; `tolerances()` feeds `color_check.compare`), `smoothing` (off 1, steady 5, very_steady 9 readings), `on_screen` and `names` (T0 to T3, 24 characters).
+  `companion_sensor` keeps a per-head `history` of good readings only (calibrated, no flags, confidence at least `MIN_CONFIDENCE`, at most `MAX_AGE_S` apart); `colour_prefs.smooth` takes the
+  per-channel median of the newest agreeing run and holds one odd reading back as `changing`. `status()` and the real-sensor `check_current_job` carry `prefs`; the printer screen's
+  `colourcheck.read()` returns nothing when `on_screen` is False and follows the tolerances. Routes `GET` (`_APP_ROUTES`) and `POST /api/colorcheck/prefs` (module `color_check`).
   **Firmware 1.0.1 (27 November 2026):** `Checker.safe_step` reports an unexpected exception once as an `error` line with code `crash` and carries on; `CRASH_LIMIT` (5) in a row call
   `supervisor.reload()` (Ctrl-C still stops it: `KeyboardInterrupt` is not an `Exception`). Loops are timed with `mono_ms()` (an integer), never the float `time.monotonic()`. A reply that is not
   a JSON object counts as empty, and `Link.sync` calls an answer without `server_time` "not Deja Vu1" (a wrong port). **A reading's stamp is `max(offset + now, last + 1)`, so readings
@@ -194,6 +199,9 @@ slicing and launcher files have their own notes in this folder.
 
 ## Error codes (21 November 2026)
 
+- **Videos (19 December 2026):** `describe()` gives `search` (`{words, url}`, a YouTube search for "Snapmaker U1", the code and its title) only when neither the code nor its guide has a
+  video; the printer's `errors.explain` takes the guide's first video when the code has none (`_clip`) and `errors.help_links` lists video, guide, search for the phone sheet.
+  `tests/test_error_videos.py` pins 165 codes with a video. Never add a video the wiki does not link.
 - `reference/u1_error_codes.json` is Snapmaker's U1 error code reference table (413 codes, levels, modules, the guide and video per code), made by
   `tools/update-error-codes.py` from the wiki; never read it whole, never hand-edit it, say where the words came from. `error_codes.py` reads it
   (`describe`, `search`, `reference`; an unlisted code says so, nothing is invented), `wiki_page.py` turns a wiki page into safe blocks (only https,

@@ -79,7 +79,12 @@ adds codes.
   table lists it, over https, to the wiki's own address. The page arrives as plain headings, paragraphs, lists,
   notes, pictures and clips; nothing from the wiki runs in the app. A copy stays on your computer for 14
   days and opens without the internet. **Read it again** fetches a fresh copy.
-- 9 videos from Snapmaker's YouTube channels are linked, some starting at the minute the wiki points to. A video
+- 9 videos from Snapmaker's YouTube channel are linked, some starting at the minute the wiki points to (each checked
+  on the channel on 19 December 2026). A code without a video of its own takes the first video of the guide it points
+  to, so 165 of the 413 codes have one. For the other 248 the window offers **Search YouTube for this code**: a search
+  for "Snapmaker U1", the code and its title, said plainly to find other people's videos that Deja Vu1 has not checked.
+  No video link is guessed. On the printer's screen, Help on phone shows the same video, guide or search as a QR code.
+  A video
   waits behind a button. Pressing it loads YouTube's player and sends YouTube the address of the page, which
   the line under the button says. **Open it on YouTube instead** is always there. Snapmaker's own clips on its
   wiki download only when you play them.
