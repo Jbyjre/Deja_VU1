@@ -193,6 +193,17 @@ Put in a strand. The measured colour appears in the window and on the card. Whil
 
 The line at the top of the window always says what to do next ("Next, step 6") and has a button that scrolls to that step. Opening the window part way through setup lands on the step you are on. When the Pico has sent nothing for 12 seconds, the line says so and what to check first.
 
+## Options
+
+The setup window ends with Options. They change only what the screens say; a colour that doesn't match is always a note, and you can still print.
+
+- **How close counts as the right colour:** Relaxed notes only clearly different colours, Normal is the default, Strict also notes close shades.
+- **How steady the colour shown is:** each head's colour rests on its last 5 good readings (Steady, the default) or 9 (Very steady), taking the middle value of each band, so one odd reading never flips the card. When the spool really changes, the card says the colour just changed and shows the new one from the next reading that agrees. "Each reading as it comes" turns this off.
+- **Show the sensor's colours on the printer's own screen:** on by default; off keeps them on the computer only.
+- **A name for each head's sensor:** up to 24 characters, such as "Left top". The cards show it beside the head.
+
+The options are kept on this computer in the data folder (`colour_checker_prefs.json`).
+
 ## Bench test (optional)
 
 Open **Bench test** in the setup window. For each spool, say what it is, pick the colour on its label or listing, put the strand in and take three readings. Take the strand out and put it back for each new insertion. Hold a few spools back as **blind** and adjust nothing because of them. Press **Download all readings** and run:

@@ -46,6 +46,9 @@ paths:
   Confirm Print and the bench, then `--only entry` in a browser session of its own: the four places that offer the setup, with the module off, and a close and reopen in one go; skipped without Node, Playwright and Chromium). `tests/test_colour_plan_browser.py` runs `node tools/colour-plan-check.js` (the Files colours panel: what sharing a head costs, at 1366 and 390 px). Three more skip where their tool is missing: `tests/test_colour_lan.py` (no network address besides
   loopback), `tests/test_colour_micropython.py` (no `micropython` program; `sudo apt install micropython`, 1.22.1 was used) and `tests/test_colour_library_contract.py` (set
   `DEJAVU_AS7341_SOURCE` to `adafruit_as7341.py`; `pip download adafruit-circuitpython-as7341 --no-deps --no-binary :all:`). Nothing there ran on a real Pico W.
+- The printer's screen (19 December 2026): `tests/test_screen_words_fit.py` draws every scene in every look and fails on a label cut with an ellipsis, on a button drawn over another
+  (more than 2 px, a whole-screen press area aside) and checks the scroll-edge fade; `tests/test_screen_settings.py` the stock settings pages; `tests/test_error_videos.py` every error code's
+  video, guide or search, a QR code for each and the phone sheet in every look; `tests/test_colour_prefs.py` the colour checker's options and steadying.
 - Privacy: `tests/test_privacy.py` (the list against the code: modules that open a connection, web addresses in the backend and scripts, no CDN, Tester mode's modules cannot reach out, `docs/privacy.md` equals what `tools/privacy_doc.py` makes, the README and Settings
   carry it) and `tests/test_privacy_browser.py` (runs `node tools/privacy-check.js`; skipped without Node, Playwright and Chromium).
 - Files' Projects part: `tests/test_project_index.py` (what a file says about itself for each source, the sliced time and weight, the list, the permission, Open and the conversion of each

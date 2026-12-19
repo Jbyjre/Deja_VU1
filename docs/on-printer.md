@@ -140,8 +140,9 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
   With motion Off the model stays still and the home page opens as soon as the steps are done.
 - **Sound with a USB speaker.** The U1's published printer configuration has no beeper and its G-code list has no
   `M300`, so plug in a USB sound adapter (one that says it needs no drivers and is powered by USB) with a small speaker
-  that has its own power. The screen plays a short tune when a print starts, finishes, needs you or stops with a
-  problem, and a heads-up when a print is nearly done. Pick the look's own sound or Soft, Bright, Chime, Wood or Retro,
+  that has its own power. The screen plays a short tune when a print starts, finishes (a little fanfare), needs you or
+  stops with a problem, a heads-up when a print is nearly done, and a chime when a warm-up reaches its temperatures.
+  Every tune is made in code from our own notes. Pick the look's own sound or Soft, Bright, Chime, Wood, Retro or Music box,
   a volume, and whether the night stays quiet (a problem still sounds). Settings, Sound and motion, Speaker and alerts
   says whether a speaker was found, checks again after you plug one in, plays a test, and switches each event on or
   off. It can also flash the printer's light on finish, pauses and problems, with or without a speaker.
@@ -155,7 +156,9 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
 - **A clock face while printing.** When nobody has touched the screen for a while during a print, it dims to a large
   progress ring with the time left, the layer and the heads. Settings, Screen can make it go dark instead.
 - **Error codes in plain words.** When the printer raises a code such as `0002-0523-0000-0026`, the screen opens a card
-  with what happened, which head, what to do in steps, and a QR code that opens Snapmaker's guide on your phone. The
+  with what happened, which head and what to do in steps. Help on phone shows a QR code for Snapmaker's video about the
+  code where its wiki links one (165 of the 413 codes), its guide, or a YouTube search for the code, labelled as a search,
+  with buttons to switch between them. The
   codes and steps come from the same table the app uses ([Error codes](error-codes.md)). Help lists the last 20 codes
   with the day and time each was seen, kept after a restart, so a problem from the night is still there in the morning.
   A problem that keeps coming back shows once, with how many times it was seen.
