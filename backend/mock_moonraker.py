@@ -1014,6 +1014,15 @@ def screen_remote_ask(look=None, seconds=None):
     return {"asked": True, "look": look, "watch_s": screen_remote._seconds(seconds)}
 
 
+def screen_remote_back():
+    """Bring Deja Vu1's screen back on the selected printer after a visit to Snapmaker's screen."""
+    printer = _current()
+    if not printer.real:
+        return {"asked": True, "demo": True}
+    printer.put_screen_back()
+    return {"asked": True}
+
+
 def screen_looks_on_printer():
     """The look files the selected real printer holds for Deja Vu1's screen; a simulated printer holds none."""
     printer = _current()

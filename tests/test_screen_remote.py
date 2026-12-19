@@ -334,6 +334,14 @@ class RoutesCase(RealPrinterAPI):
         status, picture = self.request("/api/screen-remote/picture?printer=" + self.pid)
         self.assertEqual((status, picture), (200, PNG_START + b"rest"))
 
+    def test_bring_it_back_leaves_a_fresh_id_for_the_watcher_on_the_printer(self):
+        status, body = self.request("/api/screen-remote/back?printer=" + self.pid, {})
+        self.assertEqual((status, body.get("asked")), (200, True))
+        first = self.fake.database["dejavu1"]["back"]["id"]
+        self.request("/api/screen-remote/back?printer=" + self.pid, {})
+        self.assertNotEqual(self.fake.database["dejavu1"]["back"]["id"], first)
+        self.assertEqual(self.fake.config_files, {})
+
     def test_a_made_up_look_name_is_refused_before_anything_is_sent(self):
         status, body = self.request("/api/screen-remote/ask?printer=" + self.pid, {"look": "../../etc"})
         self.assertEqual(status, 400, body)
