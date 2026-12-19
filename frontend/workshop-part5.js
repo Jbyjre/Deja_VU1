@@ -672,6 +672,7 @@ async function loadTimelapse() {
     note.hidden = true;
     const flips = host.querySelector('#tl-flips');
     if (!data || !hasData(data)) { if (!host.dataset.drawn) setHTML(flips, demoNeeded('time-lapses')); return; }       // a failed look keeps the list
+    if (!Array.isArray(data.sessions)) { if (!host.dataset.drawn) setHTML(flips, ''); return; }   // a reply without its list keeps what is drawn
     host.dataset.drawn = '1';
     setHTML(flips, data.sessions.length ? data.sessions.map(s => `
       <div class="reg-row">

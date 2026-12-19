@@ -569,6 +569,11 @@ MAX_CONNECTIONS = 256
 
 class DejaVuServer(ThreadingHTTPServer):
     daemon_threads = True
+    # Connections waiting to be taken in. Python's default is 5: a page that opens a dozen requests at once while the
+    # server is busy for a moment overflows it, the system drops the extra connection attempts and the browser tries
+    # again only after 1, 3, 7, 15 or 31 seconds. A tester's record showed exactly those waits ("7 s typically",
+    # 33 s), before the requests reached the server's code. Most systems cap this number themselves.
+    request_queue_size = 128
 
     def __init__(self, *args, **kwargs):
         self._active = 0
