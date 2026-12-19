@@ -308,7 +308,7 @@ class Tools(Style):
         # When nothing prints, the middle of the dial is empty: the line sits there, clear of the ring.
         ry = cy + r * (0.38 if busy else 0.08)
         if self.hint():
-            self.draw_hint(cv, cx - r * 0.62, cy + r * 0.38, r * 1.24, lines=2)
+            self.draw_hint(cv, cx - r * 0.62, ry, r * 1.24, lines=2, bottom=y + h - strip - 2)
         elif readout:
             fnt = font(f["s"])
             for i, line in enumerate(fnt.wrap(readout, r * 1.24)[:2]):

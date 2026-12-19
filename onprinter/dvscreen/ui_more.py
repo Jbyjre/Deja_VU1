@@ -21,7 +21,8 @@ from .ui_settings import SettingsPages
 from .ui_live_choices import CHOICES
 from .ui_style import FAST_FRAME, nice_name
 
-TONES = {"on": "Look's own", "soft": "Soft", "bright": "Bright", "chime": "Chime", "wood": "Wood", "retro": "Retro"}
+TONES = {"on": "Look's own", "soft": "Soft", "bright": "Bright", "chime": "Chime", "wood": "Wood", "retro": "Retro",
+         "toy": "Music box"}
 
 PART_WORDS = {525: "feeder", 523: "part named in the steps (often the feeder or the head's cable)"}
 NEW_FILE_POLL_S = 30
@@ -467,15 +468,21 @@ class More(SettingsPages):
                       "body")
         cv.text(10, self.h - 22, "Tap to wake", self.c("muted"), "small")
 
-    def draw_hint(self, cv, x, y, w, fontname=None, lines=1):
+    def draw_hint(self, cv, x, y, w, fontname=None, lines=1, bottom=None):
+        """The helpful line. With `bottom`, its lines and its press area stop above that edge (the head tiles)."""
         got = self.hint()
         if not got:
             return y
         text, colour, action, arg = got
         f = fontname or self.fonts()["s"]
+        if bottom is not None:
+            if font(f).line > bottom - y and font("small").line <= bottom - y:
+                f = "small"
+            lines = max(1, min(lines, int((bottom - y) // font(f).line)))
         end = cv.paragraph(x, y, text, self.c(colour), w, f, max_lines=lines)
         if action:
-            self.hits.append((x - 4, y - 2, w + 8, end - y + 4, action, arg))
+            low = end + 2 if bottom is None else min(end + 2, bottom)
+            self.hits.append((x - 4, y - 2, w + 8, low - (y - 2), action, arg))
         return end
 
     # -- the focus layout -----------------------------------------------------------------------------------------

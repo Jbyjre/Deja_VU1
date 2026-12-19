@@ -47,6 +47,24 @@ class WordsFit(unittest.TestCase):
                     found.append("%s / %s: %r" % (look, scene[0], words))
         self.assertEqual(found, [], "words cut short with an ellipsis:\n" + "\n".join(found))
 
+    def test_no_button_lies_under_another_on_any_page_in_any_look(self):
+        # A button drawn over another hides it (the speaker sheet's seventh alert sat under the Light row). Touching
+        # edges are fine, and so is a whole-screen press area behind the controls (the live view's tap to stop).
+        found = []
+        for look in looks.ORDER:
+            for name, state, first, second in sim.scenes():
+                app = sim.make(state, look)
+                sim._run(app, first, second)
+                app.render(canvas.Canvas(480, 320))
+                hits = [h for h in app.hits if h[2] > 0 and h[3] > 0 and not (h[2] >= 480 and h[3] >= 320)]
+                for i, a in enumerate(hits):
+                    for b in hits[i + 1:]:
+                        across = min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0])
+                        down = min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1])
+                        if across > 2 and down > 2:
+                            found.append("%s / %s: %s over %s" % (look, name, b[4], a[4]))
+        self.assertEqual(found, [], "buttons over buttons:\n" + "\n".join(sorted(set(found))))
+
     def test_the_check_sees_a_cut_label(self):
         # the check itself: a button too narrow for its words is reported
         app = sim.make(sim.scenes()[0][1], "enhanced")

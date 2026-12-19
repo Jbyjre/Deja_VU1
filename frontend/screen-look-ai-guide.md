@@ -42,7 +42,7 @@ Every key is optional. A key you leave out comes from the look named in `base`.
 | `material` | `flat` | Every panel is a plain card. Older files that say `glass` or `solid` still load and draw flat |
 | `panel_alpha` | 0 to 1 | How strongly the panel colour covers the wall. Leave it at 1 |
 | `radius` | 0 to 24 | Corner roundness in pixels |
-| `sound_style` | `soft`, `bright`, `retro`, `chime`, `wood` | How the tunes sound, when a USB speaker is plugged in |
+| `sound_style` | `soft`, `bright`, `retro`, `chime`, `wood`, `toy` | How the tunes sound, when a USB speaker is plugged in |
 | `sounds` | see below | Your own tunes |
 
 Colour keys, each `"#RRGGBB"`:

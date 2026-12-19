@@ -758,11 +758,11 @@ class App(Stock):
             label = "Resume" if s.get("state") == "paused" else "Pause"
             self.button(cv, 16, y + 102, (w - 44) / 2, 52, label, label.lower(), None, "accent", "big")
             self.button(cv, 28 + (w - 44) / 2, y + 102, (w - 44) / 2, 52, "Stop", "cancel_ask", None, "danger", "big")
-            self.draw_hint(cv, 16, y + 160, w - 32, "body", lines=1)
+            self.draw_hint(cv, 16, y + 158, w - 32, "body", lines=1, bottom=y + h - 62 - 2)
         else:
             cv.text_center(w / 2, y + 8, "Ready", self.c("text"), "huge")
             self.button(cv, 16, y + 80, w - 32, 64, "Print a file", "nav", "files", "accent", "big")
-            self.draw_hint(cv, 16, y + 152, w - 32, "body", lines=1)
+            self.draw_hint(cv, 16, y + 148, w - 32, "body", lines=1, bottom=y + h - 62 - 2)
         self.heads_strip(cv, 10, y + h - 62, w - 20, 56, show_target=False)
 
     def home_dense(self, cv, x, y, w, h, busy):

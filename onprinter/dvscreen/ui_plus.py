@@ -40,7 +40,7 @@ TWEAK_KEYS = ("accent",) + tuple(k for k, _l, _c in TWEAK_ROWS)
 
 # Events that can be switched off one by one, and the ones that can flash the printer's light.
 EVENT_WORDS = (("start", "Start"), ("done", "Finish"), ("needs", "Needs you"), ("problem", "Problem"),
-               ("file", "New file"), ("soon", "Stop soon"))
+               ("file", "New file"), ("soon", "Stop soon"), ("warm", "Heated"))
 FLASH_EVENTS = ("done", "needs", "problem")
 FLASH_STEPS = 6               # off and on three times
 FLASH_GAP_S = 0.45
@@ -195,13 +195,15 @@ class Plus(Tools):
         cv.text(x, yy + 5, "Alerts for", self.c("muted"), "small")
         lw = 12 + font("small").width("Alerts for")
         muted = self.settings.get("muted_events") or []
-        cw = (w - lw - 2 * 6) / 3
+        cols = 4
+        cw = (w - lw - (cols - 1) * 6) / cols
         for i, (event, label) in enumerate(EVENT_WORDS):
-            r, col = divmod(i, 3)
+            r, col = divmod(i, cols)
             on = event not in muted
             self.button(cv, x + lw + col * (cw + 6), yy + r * 32, cw, 27, label, "mute_event", event,
                         "selected" if on else "normal", "small")
-        yy += 68
+        yy += 32 * -(-len(EVENT_WORDS) // cols) + 4   # under the last row, however many there are
+        cw = (w - lw - 2 * 6) / 3
         cv.text(x, yy + 5, "Light", self.c("muted"), "small")
         flash = bool(self.settings.get("flash_light"))
         self.button(cv, x + lw, yy, 2 * cw + 6, 27, "Flash it on finish and problems", "flash_light", not flash,

@@ -104,8 +104,9 @@ own page for the rest.
   something moves, so the printer's own work keeps its time. Light motion or none suits a quiet room, and the night
   look keeps still.
 - **Sound through a USB speaker.** The U1 has no speaker of its own, so a small USB sound adapter and speaker plays
-  a soft, bright, chime, wood or retro tune when a print starts, ends, needs you or stops. Pick which events make a
-  sound, keep nights quiet, or have the printer's light flash instead.
+  a soft, bright, chime, wood, retro or music-box tune when a print starts, ends, needs you or stops, and a chime when
+  a warm-up reaches its temperatures. Pick which events make a sound, keep nights quiet, or have the printer's light
+  flash instead.
 - **A queue that waits for you.** Line up to ten files while the printer is busy. When a print ends, the screen offers
   the next one and you start it after clearing the plate; nothing starts by itself.
 - **A note for the next person.** Leave "the plate needs a clean" or "back soon, leave it running" on the screen for
