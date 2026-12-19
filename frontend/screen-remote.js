@@ -9,6 +9,9 @@
  *
  * In the online demo and with demo data on, the picture is the screen's own drawing of a demo printer, labelled demo,
  * and nothing is sent anywhere.
+ *
+ * The Connection log card reads GET /api/screen-remote/network-log (the lines the printer's network helper wrote in
+ * Moonraker's logs folder, newest first) when this place opens and when Read again is pressed. It never polls.
  */
 window.ScreenRemote = (() => {
   const WATCH_S = 180;
@@ -90,7 +93,7 @@ window.ScreenRemote = (() => {
       say('off', s.error);
       return;
     }
-    if (s.connected === false) {
+    if (s.connected === false && !s.demo) {
       say('off', t('Connect your printer first. Its screen answers through Moonraker, the same way the rest of Deja Vu1 does.'));
       return;
     }
@@ -192,9 +195,41 @@ window.ScreenRemote = (() => {
     else read();
   }
 
+  async function readLog() {
+    const say = el('ps-netlog-say');
+    const list = el('ps-netlog-list');
+    if (!say || !list) return;
+    say.textContent = t('Reading the printer\u2019s log\u2026');
+    let d = null;
+    try {
+      d = await getJSON(api('/api/screen-remote/network-log'));
+    } catch (e) {
+      d = { error: e && e.message };
+    }
+    if (!d || d.error) {
+      say.textContent = t('The printer didn\u2019t send its log. Check that it is on and connected, then press Read again.');
+      return;
+    }
+    if (d.connected === false && !d.demo && !Array.isArray(d.lines)) {
+      say.textContent = t('Connect a printer to read its connection log.');
+      list.hidden = true;
+      return;
+    }
+    const lines = Array.isArray(d.lines) ? d.lines : [];
+    if (!d.found || !lines.length) {
+      say.textContent = t('No log on this printer yet. Deja Vu1\u2019s screen starts one when it is put on the printer.');
+      list.hidden = true;
+      return;
+    }
+    say.textContent = d.demo ? t('A practice printer\u2019s log (demo), newest first.') : t('Newest first, in the printer\u2019s own clock.');
+    list.innerHTML = lines.map(l => `<li><time>${esc(l.at || '')}</time><span>${esc(l.words || '')}</span></li>`).join('');
+    list.hidden = false;
+  }
+
   function wire() {
     if (wired || !el('ps-live')) return;
     wired = true;
+    el('ps-netlog-read')?.addEventListener('click', readLog);
     el('ps-live-watch').addEventListener('click', () => (watching ? stopWatching(true) : startWatching()));
     el('ps-look-list').addEventListener('click', e => {
       const b = e.target.closest('[data-ps-look]');
@@ -211,10 +246,11 @@ window.ScreenRemote = (() => {
     document.addEventListener('visibilitychange', () => { if (watching && visible()) read(); });
   }
 
+  window.addEventListener('dv-printer', () => { if (el('tab-screen') && !el('tab-screen').hidden) readLog(); });
   window.addEventListener('dv-tab', e => {
-    if (e.detail && e.detail.tab === 'screen') { wire(); if (watching) read(); }
+    if (e.detail && e.detail.tab === 'screen') { wire(); readLog(); if (watching) read(); }
     else if (watching) stopWatching(true);
   });
-  if (document.body && document.body.dataset.tab === 'screen') wire();
-  return { pick, start: startWatching, stop: stopWatching, wire };
+  if (document.body && document.body.dataset.tab === 'screen') { wire(); readLog(); }
+  return { pick, start: startWatching, stop: stopWatching, wire, readLog };
 })();

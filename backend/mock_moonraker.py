@@ -992,6 +992,16 @@ def screen_remote_state():
     return screen_remote.read_note(selected_printer_id(), raw)
 
 
+def screen_network_log():
+    """The connection log the printer's network helper writes while Deja Vu1's screen runs, newest first."""
+    import screen_remote
+    printer = _current()
+    if not printer.real:
+        return screen_remote.demo_network_log()
+    return screen_remote.read_network_log(printer.screen_live_file(screen_remote.NETWORK_LOG,
+                                                                   screen_remote.MAX_LOG_BYTES))
+
+
 def screen_remote_picture():
     """The PNG the screen last copied while watched, or None; a simulated printer's is drawn by the screen's own code."""
     import screen_remote

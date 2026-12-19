@@ -147,7 +147,7 @@ class PrinterFiles:
 
     def screen_live_file(self, name, max_bytes):
         """One of the two files the screen writes while watched (logs root), as bytes, or None when it isn't there."""
-        if name not in ("dejavu1-screen.png", "dejavu1-screen.json"):
+        if name not in ("dejavu1-screen.png", "dejavu1-screen.json", "dejavu1-network.log"):
             raise ValueError("Not one of the screen's files")
         try:
             return self.http.request("GET", "/server/files/logs/" + name, raw=True, timeout=8.0, max_bytes=max_bytes)

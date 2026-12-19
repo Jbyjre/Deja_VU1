@@ -15,6 +15,7 @@ so instead of showing an old picture as if it were live.
 A simulated printer (the demo) gets a picture drawn here by the screen's own code, labelled demo; nothing goes anywhere.
 """
 import json
+import re
 import threading
 import time
 import uuid
@@ -85,6 +86,44 @@ def read_note(printer_id, raw):
             "showing": note.get("showing"), "page": note.get("page"), "asleep": bool(note.get("asleep")),
             "looks": looks, "live_left_s": note.get("live_left_s"), "picture_age_s": note.get("picture_age_s"),
             "frames": note.get("frames"), "version": note.get("version")}
+
+
+# -- the connection log ---------------------------------------------------------------------------------------------------
+# onprinter/scripts/net-keeper.sh writes one line per event ("2026-12-19 11:40:52 Wi-Fi is back after 49 s.") to
+# Moonraker's logs folder while Deja Vu1's screen is on, and keeps it near 64 KB.
+NETWORK_LOG = "dejavu1-network.log"
+MAX_LOG_BYTES = 256 * 1024
+MAX_LOG_LINES = 200
+MAX_LOG_WORDS = 400
+_STAMP = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) (.*)$")
+
+
+def read_network_log(raw):
+    """{"found", "lines": [{"at", "words"}]} newest first; found is False when the printer has no log yet."""
+    if raw is None:
+        return {"found": False, "lines": []}
+    text = raw.decode("utf-8", "replace") if isinstance(raw, (bytes, bytearray)) else str(raw)
+    lines = []
+    for line in text.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        m = _STAMP.match(line)
+        at, words = (m.group(1), m.group(2)) if m else (None, line)
+        lines.append({"at": at, "words": words[:MAX_LOG_WORDS]})
+    return {"found": True, "lines": lines[-MAX_LOG_LINES:][::-1]}
+
+
+def demo_network_log():
+    """A made-up log for the practice printers, labelled demo, in the words the printer's helper writes."""
+    rows = ["2026-12-19 09:02:11 Deja Vu1's screen is on, so Deja Vu1 now looks after the printer's Wi-Fi and SSH.",
+            "2026-12-19 09:02:12 Wi-Fi power saving was on and is now off, so the printer answers the computer without "
+            "delay.",
+            "2026-12-19 09:02:12 On Wi-Fi at 192.168.1.50.",
+            "2026-12-19 11:40:03 Wi-Fi dropped (the service says DISCONNECTED).",
+            "2026-12-19 11:40:41 Wi-Fi has been down for 38 s, so it was asked to reconnect.",
+            "2026-12-19 11:40:52 Wi-Fi is back after 49 s."]
+    return dict(read_network_log("\n".join(rows).encode()), demo=True)
 
 
 # -- the demo: a picture drawn here, never sent anywhere ----------------------------------------------------------------
