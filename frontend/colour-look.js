@@ -132,7 +132,8 @@ const ColourLook = (() => {
     const o = opts || {};
     const s = state(sensor);
     const ink = s.hex && luminance(s.hex) > 0.6 ? 'dark' : 'light';
-    const headText = o.head ? `Head ${o.head}` : '';
+    const named = o.head && names[o.head];
+    const headText = o.head ? (named ? `Head ${o.head}, ${named}` : `Head ${o.head}`) : '';
     const button = o.act && s.step && s.tone !== 'ok' ? `<button type="button" class="btn small${s.tone === 'off' ? ' primary' : ''}" data-cl-step="${s.step}"${o.head ? ` data-cl-head="${safe(o.head)}"` : ''}>${safe(o.actLabel || fixLabels()[s.step] || I18n.t('Open the setup'))}</button>` : '';
     return `<div class="cl-hero" data-tone="${s.tone}" data-size="${o.size || 'mid'}" data-status="${safe(s.status)}">
       ${strand(s.hex, { size: o.size || 'mid', given: sensor && sensor.detected_name })}
@@ -221,6 +222,13 @@ const ColourLook = (() => {
     return `<span class="cl-pill" data-tone="${s.tone}"><i${s.hex ? ` style="background:${s.hex}"` : ''}></i>${safe(words)}</span>`;
   }
 
-  return { state, name, strand, hero, compare, spectrum, pill, luminance };
+  /* The names the person gave each head's sensor (Options in the setup window), from any colour answer's prefs. */
+  let names = {};
+  function setNames(prefs) {
+    const given = prefs && prefs.names;
+    if (given && typeof given === 'object') names = Object.fromEntries(Object.entries(given).filter(([k, v]) => /^T[0-3]$/.test(k) && typeof v === 'string'));
+  }
+
+  return { state, name, strand, hero, compare, spectrum, pill, luminance, setNames };
 })();
 window.ColourLook = ColourLook;
