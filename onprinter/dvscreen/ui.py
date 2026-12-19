@@ -336,7 +336,7 @@ class App(Stock):
         s = self.state
         self.dirty = True
         if self.act_stock(action, arg) or self.act_tools(action, arg) or self.act_plus(action, arg) \
-                or self.act_more(action, arg):
+                or self.act_settings(action, arg) or self.act_more(action, arg):
             return
         if action == "nav":
             if arg == "controls" and not getattr(self, "_keep_tab", False):
@@ -346,6 +346,8 @@ class App(Stock):
             if arg == "files":
                 self.load_files()
             elif arg == "settings":
+                self.settings_tab = "menu"             # Settings opens on its menu, as Snapmaker's screen does
+                self._once("wifi", self.read_wifi_state)
                 # A look sent from Deja Vu1 (a phone or the computer) shows the next time Settings opens, no restart
                 self.looks = looks.all_looks(self.custom_looks)
         elif action == "close":

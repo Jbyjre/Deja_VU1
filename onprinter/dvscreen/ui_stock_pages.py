@@ -305,8 +305,9 @@ class StockPages(More):
         if self.page == "controls":
             self.tab_row(cv, cy)
         else:
-            cv.text_center(self.w / 2, cy - font(self.fonts()["t"]).line // 2, TITLES.get(self.page, ""),
-                           self.c("text"), self.fonts()["t"])
+            title = self.settings_title() if self.page == "settings" else TITLES.get(self.page, "")
+            cv.text_center(self.w / 2, cy - font(self.fonts()["t"]).line // 2, title, self.c("text"),
+                           self.fonts()["t"], maxw=self.w - 140)
         cv.fill(12, TOP - 2, self.w - 24, 1, mix(wall, self.c("text"), 0.12))
 
     def tab_centres(self):
@@ -912,7 +913,10 @@ class StockPages(More):
         """Returns True when the action was one of these. Only the stock layout uses most of them."""
         s = self.state
         if action == "back":
-            self.act("nav", "home")
+            if self.page == "settings" and self.settings_tab != "menu":
+                self.act("settings_tab", self.settings_back())       # a Settings page goes back to the menu first
+            else:
+                self.act("nav", "home")
         elif action == "tab":
             if arg != self.control_tab:
                 keys = [k for k, _ in STOCK_TABS]
