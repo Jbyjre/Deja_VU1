@@ -429,6 +429,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.20.101 (20 December 2026): Play an error's video on the U1 screen, use Snapmaker's settings from Deja...
+
+- Play an error's video on the U1 screen, use Snapmaker's settings from Deja Vu1's screen and keep the printer on the network
+
 ## 0.20.100 (18 December 2026): Watch the printer's screen and pick its look from your computer (#192)
 
 - Watch the printer's screen and pick its look from your computer (#192)

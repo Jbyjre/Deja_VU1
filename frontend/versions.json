@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.101",
+      "date": "2026-12-20",
+      "name": "Play an error's video on the U1 screen, use Snapmaker's settings from Deja...",
+      "published": true,
+      "summary": "Play an error's video on the U1 screen, use Snapmaker's settings from Deja Vu1's screen and keep the printer on the network.",
+      "changes": [
+        "Play an error's video on the U1 screen, use Snapmaker's settings from Deja Vu1's screen and keep the printer on the network"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.100",
       "date": "2026-12-18",
       "name": "Watch the printer's screen and pick its look from your computer (#192)",
