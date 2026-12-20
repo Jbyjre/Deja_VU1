@@ -10,6 +10,19 @@ the app's version history (Settings → Version & updates, from
 From 0.9.0 on, every merge to `main` publishes a release: a merge that does not
 raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`).
 
+**20 December 2026: the search opens full width, the printer's password is named where you type it**
+
+- **Search (Ctrl+K) opens as one full-width sheet.** In the Glass look its results were squeezed into a narrow column beside the
+  typing field, and the dim meant for the page greyed the sheet itself. The results now fill the sheet, the page behind it dims
+  (the sidebar, the camera window and the messages too), and in dark mode the chosen result is readable.
+- **Search on a phone.** In the More sheet the results open as a card under the field, above the sheet's buttons. The More sheet no
+  longer jumps between two sizes: its height limit was worked out from a bar that included the sheet itself.
+- **The printer's password.** When this computer's `ssh` does not take the password from Deja Vu1 and a terminal window opens instead,
+  the window, the page and the guide now say to type `snapmaker` (Snapmaker's standard root password) and that nothing shows while
+  typing. A failed step also names this computer's `ssh` program and its version, so a report says which one refused the password.
+- Checked in Chromium at 1536 by 864, 1920 by 1080, 1366 by 768 and 390 px, in Glass, Workbench and Control room, light and dark.
+  Not checked on a real phone or on Windows' own `ssh`.
+
 **19 December 2026: the computer keeps the printer, Snapmaker's settings on Deja Vu1's screen, steadier colour readings, a video for every error code and Play here on the printer's screen**
 
 - **The printer stays on the network while Deja Vu1's screen is on.** Snapmaker's screen program is what reconnects Wi-Fi and starts SSH at start-up, so with Deja Vu1's screen in its place a dropped link stayed down. A small network keeper now does those jobs: it reconnects, restarts the Wi-Fi service with the saved network, asks for an address again, keeps Wi-Fi power saving off and starts SSH as the stock screen does. The screen runs in a memory group of its own, so it can never squeeze Moonraker or Wi-Fi out. The Printer screen page lists the keeper's log in plain words.

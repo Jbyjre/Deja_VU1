@@ -12,8 +12,8 @@ Puts Deja Vu1 on a Snapmaker U1 from a computer, in one step, over the network.
                                                                        (Deja Vu1's Install button opens it this way)
 
 Needs Root Access switched on on the printer (Settings > Maintenance > Root Access) and the ssh program, which comes
-with Windows 10 and later, macOS and Linux. ssh asks for the printer's root password once (Snapmaker's default is
-shown on the Root Access screen). Nothing else is installed on the computer, and nothing keeps running on it.
+with Windows 10 and later, macOS and Linux. ssh asks for the printer's root password once (Snapmaker's standard one is
+snapmaker, for the user root). Nothing else is installed on the computer, and nothing keeps running on it.
 """
 
 import io
@@ -33,6 +33,8 @@ MODES = ("check", "try", "keep", "off", "remove")
 INSTALL_SCRIPT = os.path.join(ROOT, "onprinter", "scripts", "install.sh")
 RECOVERY = ("If the printer's screen looks wrong, hold any corner of it for 8 seconds or restart the printer: either brings "
             "Snapmaker's screen back. Running this again with 'off' keeps it that way.")
+PASSWORD_HINT = ("ssh asks for the printer's root password next. Type snapmaker (Snapmaker's standard password, "
+                 "unless you changed it) and press Enter. Nothing shows while you type, which is normal.")
 ADDRESS = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$|^\[?[0-9A-Fa-f:]{2,39}\]?$")
 
 
@@ -107,7 +109,9 @@ def remote_command(mode, phone=True):
 
 
 def ssh_args(address):
-    return ["ssh", "-o", "StrictHostKeyChecking=accept-new", "-o", "ConnectTimeout=10", "root@%s" % address]
+    # Password first: the person's own key is not on the printer, and trying it first can use up the printer's tries.
+    return ["ssh", "-o", "StrictHostKeyChecking=accept-new", "-o", "ConnectTimeout=10",
+            "-o", "PreferredAuthentications=password,keyboard-interactive", "root@%s" % address]
 
 
 def main(argv):
@@ -142,15 +146,15 @@ def run(argv):
     if mode == "check":
         with open(INSTALL_SCRIPT, "rb") as fh:
             payload = fh.read()
-        print("Checking %s. Nothing is copied or changed. ssh asks for the printer's root password next." % address)
+        print("Checking %s. Nothing is copied or changed." % address + " " + PASSWORD_HINT)
     elif mode in ("try", "keep"):
         payload, count = build_archive()
-        print("Sending %d files (%.1f MB) to %s. ssh asks for the printer's root password next." % (
-            count, len(payload) / 1e6, address))
+        print("Sending %d files (%.1f MB) to %s." % (
+            count, len(payload) / 1e6, address) + " " + PASSWORD_HINT)
     elif mode == "off":
-        print("Giving %s Snapmaker's screen back for good. ssh asks for the printer's root password next." % address)
+        print("Giving %s Snapmaker's screen back for good." % address + " " + PASSWORD_HINT)
     else:
-        print("Removing Deja Vu1 from %s. ssh asks for the printer's root password next." % address)
+        print("Removing Deja Vu1 from %s." % address + " " + PASSWORD_HINT)
     try:
         done = subprocess.run(ssh_args(address) + [remote_command(mode, phone)], input=payload, timeout=600)
     except subprocess.TimeoutExpired:

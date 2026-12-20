@@ -212,6 +212,31 @@ def _helper(folder):
     return wrapper
 
 
+_VERSIONS = {}
+
+
+def ssh_name(program, run=subprocess.run):
+    """This computer's ssh program in its own words ("OpenSSH_for_Windows_9.5p1, LibreSSL 3.8.2"), or "" if it doesn't
+    say. Shown when a step fails, so a report says which ssh refused the password."""
+    if not program:
+        return ""
+    if program not in _VERSIONS:
+        words = ""
+        try:
+            options = {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)} \
+                if sys.platform.startswith("win") else {}
+            done = run([program, "-V"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                       timeout=5, **options)
+            text = (done.stderr or b"") + (done.stdout or b"")
+            first = text.decode("utf-8", "replace").strip().splitlines()[:1]
+            if first and re.match(r"^(OpenSSH|Dropbear|PuTTY|plink)", first[0], re.I):
+                words = first[0][:120]
+        except (OSError, ValueError, subprocess.SubprocessError):
+            pass
+        _VERSIONS[program] = words
+    return _VERSIONS[program]
+
+
 def ssh_args(program, address):
     return [program, "-T", "-o", "StrictHostKeyChecking=accept-new", "-o", "UserKnownHostsFile=%s" % KEYS_PATH,
             "-o", "ConnectTimeout=10", "-o", "ServerAliveInterval=15", "-o", "PubkeyAuthentication=no",
@@ -298,8 +323,8 @@ MESSAGES = {
                    "and try again.",
     "wrong_password": "The printer didn't take that password. Snapmaker's standard one is snapmaker, unless you changed "
                       "it.",
-    "no_askpass": "This computer's ssh program didn't take the password from Deja Vu1. Press Use a terminal window "
-                  "instead: ssh asks for the password there.",
+    "no_askpass": "This computer's ssh program didn't take the password from Deja Vu1. Press Use a terminal window: "
+                  "when it asks for the password, type snapmaker (Snapmaker's standard one) and press Enter.",
     "root_access_off": "The printer refused the connection, so Root Access is off. Switch it on on the printer and try "
                        "again.",
     "unreachable": "The printer didn't answer. Check that it is on, on the same Wi-Fi, and that the address is right.",
@@ -410,8 +435,10 @@ def _finish(current, code, err, asked):
                 reason = "screen_failed"
         result, message = "failed", MESSAGES[reason]
     tail = [line.strip() for line in err.splitlines() if line.strip() and "Permanently added" not in line][-4:]
+    asks = result != "ok" and reason in ("no_askpass", "wrong_password", "ssh_failed")
+    version = ssh_name(_ssh_program()) if asks else ""
     _set(current, state="done", result=result, reason=reason, message=message, percent=100 if result == "ok" else
-         current["percent"], ssh_words=tail, stage="done")
+         current["percent"], ssh_words=tail, stage="done", ssh_version=version)
     forget_probes()
     if result == "ok" or mode == "check" or current["now"]:
         facts = {"mode": mode, "result": result}

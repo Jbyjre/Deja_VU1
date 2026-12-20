@@ -197,7 +197,7 @@ window.ScreenSetup = (() => {
   const FAILED = {
     printer_key: 'The printer has a new key, which happens after a firmware update, so the connection was stopped to be safe.',
     wrong_password: 'The printer didn\u2019t take that password. Snapmaker\u2019s standard one is snapmaker, unless you changed it.',
-    no_askpass: 'This computer\u2019s ssh program didn\u2019t take the password from Deja Vu1. A terminal window can ask for it instead.',
+    no_askpass: 'This computer\u2019s ssh program didn\u2019t take the password from Deja Vu1. Press Use a terminal window: when it asks for the password, type snapmaker (Snapmaker\u2019s standard one) and press Enter.',
     root_access_off: 'The printer refused the connection, so Root Access is off. Turn it on with the steps above.',
     unreachable: 'The printer didn\u2019t answer. Check that it is switched on, on the same Wi-Fi, and that the address is right.',
     ssh_failed: 'The connection to the printer didn\u2019t finish. What the printer said is below.',
@@ -233,7 +233,7 @@ window.ScreenSetup = (() => {
       else if (job.reason !== 'not_ready' && job.reason !== 'not_here') acts = btn('again', 'Try again', true) + btn('terminal', 'Use a terminal window instead');
     }
     el('ps-result-actions').innerHTML = acts;
-    const words = [...(job.ssh_words || []), ...(job.lines || []).slice(-12)].filter(Boolean);
+    const words = [...(job.ssh_version ? [t('This computer\u2019s ssh program:') + ' ' + job.ssh_version] : []), ...(job.ssh_words || []), ...(job.lines || []).slice(-12)].filter(Boolean);
     el('ps-words').hidden = ok || !words.length;
     el('ps-words-text').textContent = words.join('\n');
     if (!ok && job.reason === 'wrong_password') el('ps-password').select();
@@ -265,7 +265,7 @@ window.ScreenSetup = (() => {
     if (what === 'terminal') {
       const res = await postJSON('/api/on-printer/install', { address: address(), mode: lastMode || job?.mode || 'try', phone: el('ps-phone').checked });
       const r = res.body || {};
-      if (res.ok && r.opened) el('ps-result-text').textContent = t('A window opened on this computer. Type the printer\u2019s root password there (it shows nothing while you type, which is normal), then follow what it says.');
+      if (res.ok && r.opened) el('ps-result-text').textContent = t('A window opened on this computer. When it asks for the password, type snapmaker (Snapmaker\u2019s standard one, unless you changed it) and press Enter. It shows nothing while you type, which is normal. Then follow what it says.');
       else el('ps-result-text').textContent = r.error || t('No window could be opened on this computer.');
     }
   }
