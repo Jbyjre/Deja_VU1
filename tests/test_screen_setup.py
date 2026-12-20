@@ -162,6 +162,8 @@ class SetupStepCase(unittest.TestCase):
         job = self.run_step("check", case="noask")
         self.assertEqual(job["reason"], "no_askpass")
         self.assertIn("terminal window", job["message"])
+        self.assertIn("snapmaker", job["message"])            # the window's password is named, so nobody has to find it
+        self.assertIn("ssh_version", job)                      # which ssh refused it ("" for the stand-in)
 
     def test_the_bar_moves_only_for_what_the_printer_really_took(self):
         """A wrong password: the small check script fits in the pipe, so the bar must not jump ahead of the printer."""
@@ -245,6 +247,26 @@ class LiveChecksCase(unittest.TestCase):
     def test_the_ssh_version_is_read_from_its_own_words(self):
         done = subprocess.CompletedProcess([], 0, "", "OpenSSH_for_Windows_9.5p1, LibreSSL 3.8.2\n")
         self.assertEqual(screen_setup.ssh_version("ssh", run=lambda *a, **k: done), (9, 5))
+
+
+    def test_a_failed_step_names_this_computers_ssh_in_its_own_words(self):
+        screen_setup._VERSIONS.clear()
+        said = subprocess.CompletedProcess([], 0, b"", b"OpenSSH_for_Windows_8.1p1, LibreSSL 3.0.2\r\n")
+        self.assertEqual(screen_setup.ssh_name("ssh-a", run=lambda *a, **k: said),
+                         "OpenSSH_for_Windows_8.1p1, LibreSSL 3.0.2")
+        other = subprocess.CompletedProcess([], 255, b"", b"root@192.168.1.60: Permission denied (password).\n")
+        self.assertEqual(screen_setup.ssh_name("ssh-b", run=lambda *a, **k: other), "")
+
+        def broken(*a, **k):
+            raise OSError("not there")
+        self.assertEqual(screen_setup.ssh_name("ssh-c", run=broken), "")
+        self.assertEqual(screen_setup.ssh_name(""), "")
+
+    def test_the_terminal_window_says_which_password_to_type(self):
+        installer = on_printer.load_installer()
+        self.assertIn("type snapmaker", installer.PASSWORD_HINT.lower())
+        self.assertIn("Nothing shows while you type", installer.PASSWORD_HINT)
+        self.assertIn("PreferredAuthentications=password,keyboard-interactive", installer.ssh_args("192.168.1.60"))
 
 
 class RouteCase(APITestCase):
