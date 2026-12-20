@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.102",
+      "date": "2026-12-20",
+      "name": "Search opens full width, works on a phone, and the printer's root password...",
+      "published": true,
+      "summary": "Search opens full width, works on a phone, and the printer's root password is named where it is asked for.",
+      "changes": [
+        "Search opens full width, works on a phone, and the printer's root password is named where it is asked for"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.101",
       "date": "2026-12-20",
       "name": "Play an error's video on the U1 screen, use Snapmaker's settings from Deja...",
