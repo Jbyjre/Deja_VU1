@@ -82,6 +82,14 @@ REGISTRY = [
         "default_enabled": True,
     },
     {
+        "id": "screen_video",
+        "name": "Videos on the printer screen",
+        "description": "Plays Snapmaker's video for an error code on the U1's own screen (Play here), with "
+                        "captions. Needs yt-dlp and FFmpeg on this computer, which fetch the video from YouTube.",
+        "status": "ready",
+        "default_enabled": False,
+    },
+    {
         "id": "notifications",
         "name": "Push notifications",
         "description": "Alerts on print finish/fail via ntfy.sh, Discord, "
@@ -313,7 +321,7 @@ REGISTRY = [
 ]
 
 EXTRAS = ("auto_print", "webrtc_camera", "led_status", "wled_bridge", "home_assistant_bridge", "color_check",
-          "ai_assistant")
+          "ai_assistant", "screen_video")
 SETTINGS = ("camera", "timelapse", "handoff", "tester")
 for _module in REGISTRY:
     _module["kind"] = ("extra" if _module["id"] in EXTRAS

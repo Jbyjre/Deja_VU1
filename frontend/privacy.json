@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18",
+  "updated": "2026-12-19",
   "summary": "Deja Vu1 sends no usage counts, no analytics and no crash reports, and it needs no account. Everything that leaves your computer is on this list, and each item starts with something you did.",
   "never": [
     "Usage counts or analytics",
@@ -187,6 +187,21 @@
       "stop": "Leave the Printer screen place closed and do not press its buttons. The printer's kept key is removed when you press Trust the printer’s new key, or with the data folder.",
       "code": [
         "screen_setup.py"
+      ]
+    },
+    {
+      "id": "screen_video",
+      "title": "Videos on the printer screen",
+      "scope": "internet",
+      "hosts": [
+        "www.youtube.com",
+        "googlevideo.com"
+      ],
+      "when": "Only with Videos on the printer screen turned on (it starts off), when someone presses Play here on the printer's screen. Only the videos Snapmaker's error table links can be asked for.",
+      "sends": "yt-dlp on this computer asks YouTube for that one video, as a browser would, and FFmpeg downloads its pictures and captions. YouTube sees this computer's internet address. The pictures then go to the printer over your own network, with a key that changes at each start. Watching YouTube videos this way may go against YouTube's terms of service; the choice to turn it on is yours.",
+      "stop": "Leave Videos on the printer screen off in Settings, Advanced, Optional extras, or press Close on the printer's screen. The QR code still opens the video on a phone.",
+      "code": [
+        "screen_video.py"
       ]
     },
     {

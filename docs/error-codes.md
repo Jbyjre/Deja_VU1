@@ -83,7 +83,9 @@ adds codes.
   on the channel on 19 December 2026). A code without a video of its own takes the first video of the guide it points
   to, so 165 of the 413 codes have one. For the other 248 the window offers **Search YouTube for this code**: a search
   for "Snapmaker U1", the code and its title, said plainly to find other people's videos that Deja Vu1 has not checked.
-  No video link is guessed. On the printer's screen, Help on phone shows the same video, guide or search as a QR code.
+  No video link is guessed. On the printer's screen, Video & help shows the same video, guide or search as a QR code,
+  and with Videos on the printer screen turned on, Play here plays the video on the screen itself
+  ([On the printer](on-printer.md)).
   A video
   waits behind a button. Pressing it loads YouTube's player and sends YouTube the address of the page, which
   the line under the button says. **Open it on YouTube instead** is always there. Snapmaker's own clips on its

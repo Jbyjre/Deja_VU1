@@ -416,6 +416,7 @@ import notifications
 import pairing
 import access_log
 import rate_limit
+import screen_video
 import security_headers
 import photo_studio
 import print_gate
@@ -942,6 +943,8 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
             return False
         route = urlparse(self.path).path
         if pairing.mode() != "this_computer":
+            if route == screen_video.ROUTE and screen_video.key_ok(_q(self._query(), "key", "")):
+                return False         # the printer's own screen, with the key Deja Vu1 left in its database
             if route in self._OPEN_WHEN_LOCKED or self._device():
                 return False
             self._note_refused(401, "not_paired")
@@ -1153,6 +1156,35 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
 
     # -- the camera relay -------------------------------------------------
 
+    def _screen_video_stream(self, query):
+        """
+        One of Snapmaker's error-code videos as small pictures for the printer's own screen (screen_video.py). Asked for
+        by the printer with the key from the offer it read in its database; any other caller gets a 403.
+        """
+        if not screen_video.key_ok(_q(query, "key", "")):
+            self._note_refused(403, "video_key")
+            return self._send_json({"error": "This address plays videos only for the printer that was given its key."},
+                                   status=403)
+        try:
+            start = float(_q(query, "t", "0") or 0)
+        except ValueError:
+            start = 0.0
+        try:
+            head, args = screen_video.plan(_q(query, "v", ""), start, screen_video.clamp_fps(_q(query, "fps", "")))
+        except screen_video.VideoProblem as exc:
+            return self._send_json({"error": str(exc)}, status=409)
+        self.send_response(200)
+        self.send_header("Content-Type", "application/octet-stream")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.close_connection = True
+
+        def write(data):
+            self.wfile.write(data)
+            self.wfile.flush()
+        screen_video.stream(write, head, args)
+        return None
+
     def _camera_live(self):
         """
         The printer's built-in camera as one continuous picture stream (MJPEG, which
@@ -1359,6 +1391,7 @@ def main():
                      name="refind").start()
     threading.Thread(target=app_updates.watch, args=(lambda: _install_update(server),), daemon=True).start()
     threading.Thread(target=memory.watch, daemon=True).start()
+    screen_video.start_offers(PORT)
     # A heads-up on the phone a few minutes before a print stops for a filament change or pause (attention.py).
     threading.Thread(target=attention.watch, name="attention", daemon=True).start()
     # A file planned for a time (Confirm Print, Start at ...) starts then (print_queue.start_due).

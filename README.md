@@ -92,6 +92,9 @@ own page for the rest.
 - **Watch and switch it from your computer.** The Printer screen place shows what the U1's touch screen shows right
   now, copied from the printer itself every second or two while you watch, and says plainly when the picture stops
   being live. Pick a look there and the printer's screen switches to it within a few seconds.
+- **The error's video on the printer's screen.** With the optional extra Videos on the printer screen on, Play here
+  plays Snapmaker's video for an error code on the U1's own screen, with captions, fetched by yt-dlp and FFmpeg on
+  your computer. It starts off, because fetching YouTube videos this way may go against YouTube's terms.
 - **Let your AI shape it.** The printer's screen card in Settings gives you a guide to hand your AI (ChatGPT, Claude
   or any other). Your AI writes a small look file with colours, layout and even its own tunes, and one press sends it
   to the printer.
@@ -279,7 +282,7 @@ Nobody gets it unless you save the report and attach it to a GitHub bug report y
 
 Deja Vu1 sends no usage counts, no analytics and no crash reports, and it needs no account. A connection to the
 internet starts with something you did: checking for updates, installing the slicing engine, opening an error code's
-guide, connecting an AI or an alert service. Settings, Help lists each one and how to stop it, and so does
+guide, playing an error's video on the printer's screen, connecting an AI or an alert service. Settings, Help lists each one and how to stop it, and so does
 [What leaves this computer](docs/privacy.md). A test fails if the code can reach an address that list leaves out.
 
 Watch-only mode makes the server refuse every command to a real printer except Halt. Who can use the app is your call in Settings,

@@ -545,10 +545,11 @@ const tick = () => new Promise(r => setImmediate(r));
                               script], stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, timeout=60)
         self.assertEqual(got.returncode, 0, got.stderr)
         out = json.loads(got.stdout.strip().splitlines()[-1])
-        # Opening the place reads the connection log once (a file read, nothing asked of the screen); the screen is
-        # asked for nothing until Watch
-        self.assertEqual(out["atStart"], ["GET /api/screen-remote/network-log"])
-        self.assertEqual(out["afterWatch"][1:3], ['POST /api/screen-remote/ask {"seconds":180}', "GET /api/screen-remote"])
+        # Opening the place reads the connection log once (a file read, nothing asked of the screen) and whether this
+        # computer can play videos on the printer (its own tools, nothing asked of the printer); the screen is asked for
+        # nothing until Watch
+        self.assertEqual(out["atStart"], ["GET /api/screen-remote/network-log", "GET /api/screen-video"])
+        self.assertEqual(out["afterWatch"][2:4], ['POST /api/screen-remote/ask {"seconds":180}', "GET /api/screen-remote"])
         self.assertEqual(out["sayChecking"], "Asking the printer\u2019s screen\u2026")
         self.assertEqual(out["pressed"], "true")
         self.assertEqual(out["picture"], "/api/screen-remote/picture?n=1")

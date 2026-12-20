@@ -75,6 +75,14 @@ Deja Vu1 never sends:
 - **What is sent:** Nothing from Deja Vu1: the link opens in your browser's own tab and your browser talks to that site. A search from Models sends that site the words you searched for. When you starred more than one site, or one that is not Printables, the search goes to DuckDuckGo instead.
 - **How to stop it:** Do not click a link.
 
+### Videos on the printer screen
+
+- **Where:** www.youtube.com, googlevideo.com
+- **When:** Only with Videos on the printer screen turned on (it starts off), when someone presses Play here on the printer's screen. Only the videos Snapmaker's error table links can be asked for.
+- **What is sent:** yt-dlp on this computer asks YouTube for that one video, as a browser would, and FFmpeg downloads its pictures and captions. YouTube sees this computer's internet address. The pictures then go to the printer over your own network, with a key that changes at each start. Watching YouTube videos this way may go against YouTube's terms of service; the choice to turn it on is yours.
+- **How to stop it:** Leave Videos on the printer screen off in Settings, Advanced, Optional extras, or press Close on the printer's screen. The QR code still opens the video on a phone.
+- **Code:** `backend/screen_video.py`
+
 
 ## Connections on your own network
 
@@ -118,4 +126,4 @@ Deja Vu1 never sends:
 - **How to stop it:** Press Stop sharing, or wait ten minutes. Restarting Deja Vu1 also ends every link.
 - **Code:** `backend/share_links.py`
 
-List last updated 2026-12-18.
+List last updated 2026-12-19.
