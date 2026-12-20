@@ -740,8 +740,16 @@ function initDockStack() {
     phone.addEventListener('change', place);
     place();
     if ('ResizeObserver' in window) {
+      // The bar's own height, without the More sheet that opens inside it: the sheet's height limit is worked out from this,
+      // and with the sheet counted the two chased each other (the sheet jumped between sizes and a tap could miss it).
+      const barHeight = () => {
+        const box = dock.getBoundingClientRect();
+        const tops = [...dock.children].filter(c => c.id !== 'more-sheet')
+          .map(c => c.getBoundingClientRect()).filter(r => r.height > 0).map(r => r.top);
+        return tops.length ? box.bottom - Math.min(...tops) : box.height;
+      };
       new ResizeObserver(() => {
-        document.body.style.setProperty('--dock-h', `${Math.ceil(dock.getBoundingClientRect().height)}px`);
+        document.body.style.setProperty('--dock-h', `${Math.ceil(barHeight())}px`);
       }).observe(dock);
     }
   }
