@@ -192,6 +192,8 @@ slicing and launcher files have their own notes in this folder.
   a JSON object counts as empty, and `Link.sync` calls an answer without `server_time` "not Deja Vu1" (a wrong port). **A reading's stamp is `max(offset + now, last + 1)`, so readings
   must be at least a whole second apart: a harness that runs the period under 1 s makes the app answer "the sensor's clock is ahead".** `tools/colour_micropython_run.py` runs the firmware under
   MicroPython with `tools/mp_shim/` (its stand-in modules; MicroPython has no `ConnectionError` and its `sys.stdin` cannot be replaced, so commands go through `run_line`).
+  **Firmware 1.0.2 (19 December 2026):** `spread_too_big` also allows `UNSTABLE_NOISE` (6) square roots of the level, because a band at a few hundred counts spreads by more than 10 % with nothing moving
+  (a blue spool read "unstable" most of the time). `tools/colour-setup-check.js` reads `FIRMWARE` from `code.py`.
   `tests/test_colour_lan.py` reaches the server at this computer's network address (the device lock only lets loopback in, so that is the Pico's real case).
   Unverified on hardware: everything above runs only against stand-ins. The firmware's calls were compared with CircuitPython 10.3.2's source and `adafruit_as7341` 1.2.27's source.
   Keep the README's hardware line, `color_check.py`'s

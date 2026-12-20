@@ -24,6 +24,9 @@ let chromium;
 try { ({ chromium } = require('playwright')); } catch (e) { if (process.argv.includes('--probe')) process.exit(1); throw e; }
 
 const ROOT = path.resolve(__dirname, '..');
+// The firmware version the checks expect, read from the firmware itself so a new version needs no edit here
+const FIRMWARE = /^FIRMWARE = "([^"]+)"/m.exec(fs.readFileSync(path.join(ROOT, 'hardware', 'colour-checker', 'code.py'), 'utf8'))[1];
+const FIRMWARE_RE = FIRMWARE.replace(/\./g, '\\.');
 const args = process.argv.slice(2);
 const flag = name => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
 const shots = flag('--shots');
@@ -369,8 +372,8 @@ async function main() {
       await page.waitForFunction(() => !document.getElementById('cs-report-text').hidden, null, { timeout: 15000 });
       const message = await page.locator('#cs-report-text').innerText();
       if (!/- T0: pico-deadbeef00000001 \/ inlet-0 \/ as7341-1; (unreadable, )?reading/.test(message)) console.log('--- the report as the window wrote it:\n' + message + '---');
-      check(/Sensors with a head: 1/.test(message) && /- T0: pico-deadbeef00000001 \/ inlet-0 \/ as7341-1; (unreadable, )?reading/.test(message) && /via wifi -58 dBm, firmware 1\.0\.1/.test(message), 'the report names the sensor, how it connects, its signal and its firmware');
-      check(/Right colour loaded\? switched on/.test(message) && /Window steps: build ok, connect ok, find ok, test (ok|todo), gain ok, cal ok, done ok/.test(message) && /the colour checker firmware this build offers: 1\.0\.1/.test(message), 'the report says the module is on, which steps are done and which firmware this build offers');
+      check(/Sensors with a head: 1/.test(message) && /- T0: pico-deadbeef00000001 \/ inlet-0 \/ as7341-1; (unreadable, )?reading/.test(message) && new RegExp('via wifi -58 dBm, firmware ' + FIRMWARE_RE).test(message), 'the report names the sensor, how it connects, its signal and its firmware');
+      check(/Right colour loaded\? switched on/.test(message) && /Window steps: build ok, connect ok, find ok, test (ok|todo), gain ok, cal ok, done ok/.test(message) && new RegExp('the colour checker firmware this build offers: ' + FIRMWARE_RE).test(message), 'the report says the module is on, which steps are done and which firmware this build offers');
       check(!/correct-horse|HomeNet/.test(message), 'the report holds neither the Wi-Fi name nor the password');
       if (shots) await page.screenshot({ path: path.join(shots, 'colour-setup-report.png') });
       await page.fill('#cs-ssid', 'HomeNet');
@@ -584,6 +587,10 @@ async function main() {
         await sleep(3000);
       }
       if (process.env.CHECK_DEBUG) console.log('CONFIRM:', gate.replace(/\s+/g, ' ').slice(0, 900));
+      if (process.env.CHECK_DEBUG) {
+        const h = (await getJson('/api/colorcheck/sensors' + q)).sensors[0];
+        console.log('SENSOR1:', JSON.stringify({ status: h.status, flags: h.reading && h.reading.quality_flags, hex: h.detected_hex, raw: h.reading && h.reading.raw, settings: h.reading && h.reading.settings }));
+      }
       check(/colour sensor sees [a-z][a-z -]* \(#[0-9a-f]{6}\), which matches the file's colour/i.test(gate), 'Confirm Print says the sensor matches the file when the right spool is in');
       if (shots) await page.screenshot({ path: path.join(shots, 'colour-confirm-match.png') });
       await page.locator('#confirm-cancel').click();
@@ -596,6 +603,10 @@ async function main() {
         await sleep(3000);
       }
       if (process.env.CHECK_DEBUG) console.log('CONFIRM2:', gate.replace(/\s+/g, ' ').slice(0, 900));
+      if (process.env.CHECK_DEBUG) {
+        const h = (await getJson('/api/colorcheck/sensors' + q)).sensors[0];
+        console.log('SENSOR2:', JSON.stringify({ status: h.status, flags: h.reading && h.reading.quality_flags, hex: h.detected_hex, raw: h.reading && h.reading.raw, settings: h.reading && h.reading.settings }));
+      }
       check(/colour sensor sees [a-z][a-z -]* \(#[0-9a-f]{6}\)(, but the file asks for [a-z][a-z -]* \(#[0-9a-f]{6}\)|\. Look at the spool)/i.test(gate) && /look at the spool/i.test(gate), 'Confirm Print asks for a look at the spool, as advice, when a blue spool is in for a red file');
       if (shots) await page.screenshot({ path: path.join(shots, 'colour-confirm-mismatch.png') });
       await page.locator('#confirm-go').click();
