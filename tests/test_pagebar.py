@@ -139,6 +139,21 @@ class ToolbarEdgeSource(unittest.TestCase):
         for needle in (".feature-finder:focus-within", "top: 12vh", "min(620px", "#feature-results { position: static"):
             self.assertIn(needle, SHELL)
 
+    def test_the_open_search_is_a_column_that_dims_the_page_and_the_phone_sheet_stays_still(self):
+        import re
+        sheet = re.search(r"html\.has-shell \.feature-finder:focus-within \{([^}]*)\}", SHELL).group(1)
+        self.assertIn("display: block", sheet)        # the Glass look's resting row put the results beside the field
+        self.assertIn("200vmax", sheet)               # the dim is a spread shadow: a fixed ::before was trapped in the sheet
+        self.assertNotIn("focus-within::before", SHELL)
+        self.assertIn(".topbar:has(.feature-finder:focus-within)", SHELL)
+        # On a phone the box sits in the More sheet: its results open below it, above the sheet's buttons.
+        self.assertIn("#more-sheet .ms-search:focus-within { z-index: 3; }", SHELL)
+        self.assertIn("top: calc(100% + 6px); bottom: auto", SHELL)
+        dock = read("frontend", "workshop-part3.js")
+        self.assertIn("c.id !== 'more-sheet'", dock)  # the bar's height leaves the sheet out, or the two chase each other
+        dark = read("frontend", "dark.css")
+        self.assertIn('#feature-results .fx-item[aria-selected="true"]', dark)
+
 
 if __name__ == "__main__":
     unittest.main()
