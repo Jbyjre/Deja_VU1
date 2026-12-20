@@ -214,11 +214,14 @@ html.has-shell .feature-finder #feature-search {
   background-repeat: no-repeat; background-position: 10px center; box-shadow: none; transition: none;
 }
 html.has-shell .feature-finder .fx-hint { position: absolute; right: 8px; top: 7px; font: 500 10.5px var(--font-mono); padding: 1px 5px; border-radius: 5px; border: 1px solid var(--hair-strong); color: var(--text-faint); background: var(--surface-solid); pointer-events: none; }
+/* Open, the sheet is a column (the resting field is a row in the Glass look, which put the results beside the field). The dimmed page is a spread
+   shadow: a fixed ::before sat inside the sheet's own transform and stacking context, so it greyed the sheet and left the page bright. */
 html.has-shell .feature-finder:focus-within {
-  position: fixed; z-index: 120; top: 12vh; left: 50%; transform: translateX(-50%); width: min(620px, calc(100vw - 24px)); border-radius: 16px; background: var(--surface-solid);
-  box-shadow: var(--shadow-float); border: 1px solid var(--hair-strong); overflow: hidden;
+  display: block; position: fixed; z-index: 120; top: 12vh; left: 50%; transform: translateX(-50%); width: min(620px, calc(100vw - 24px)); border-radius: 16px; background: var(--surface-solid);
+  box-shadow: var(--shadow-float), 0 0 0 200vmax oklch(18% 0.02 265 / 0.38); border: 1px solid var(--hair-strong); overflow: hidden;
 }
-html.has-shell .feature-finder:focus-within::before { content: ""; position: fixed; inset: 0; z-index: -1; background: oklch(18% 0.02 265 / 0.38); }
+/* The bar that holds the open sheet rises above the sidebar, the dock and the screen's floating cards, so the dim covers them too. */
+html.has-shell .topbar:has(.feature-finder:focus-within) { z-index: 190; }
 html.has-shell .feature-finder:focus-within #feature-search { width: 100%; height: 52px; padding: 0 18px 0 44px; border: 0; border-bottom: 1px solid var(--hair); border-radius: 0; background-color: transparent; font-size: 15px; background-position: 16px center; outline: none; }
 html.has-shell .feature-finder:focus-within .fx-hint { display: none; }
 html.has-shell .feature-finder #feature-results { position: static; width: auto; max-height: min(52vh, 460px); overflow: auto; margin: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -286,6 +289,15 @@ html.has-shell .bottom-nav button { gap: 2px; }
   html.has-shell .feature-finder #feature-search { width: 34px; padding: 0; color: transparent; background-position: center; cursor: pointer; }
   html.has-shell .feature-finder .fx-hint { display: none; }
   html.has-shell .feature-finder:focus-within #feature-search { width: 100%; padding: 0 18px 0 44px; color: var(--text); background-position: 16px center; }
+  /* In the More sheet the box stays in place and its results open as a card below it, over the buttons. The centred sheet above is for the top bar: inside the
+     More sheet (a containing block of its own) it landed over the sheet's buttons and they drew across the results. */
+  html.has-shell #more-sheet .ms-search:focus-within { z-index: 3; }        /* the button grid after it shares its level and drew on top */
+  html.has-shell #more-sheet .feature-finder:focus-within { position: relative; z-index: 5; top: auto; left: auto; transform: none; width: auto; display: block;
+    border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: visible; outline: none; }
+  html.has-shell #more-sheet .feature-finder:focus-within #feature-search { height: 44px; padding: 0 14px 0 40px; border: 1px solid var(--accent-text); border-radius: 12px;
+    background-color: var(--surface-solid); background-position: 13px center; font-size: 15px; }
+  html.has-shell #more-sheet .feature-finder #feature-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); bottom: auto; max-height: 55dvh; padding: 6px;
+    border: 1px solid var(--hair-strong); border-radius: 16px; background: var(--surface-solid); box-shadow: var(--shadow-float); }
   html.has-shell .strip { bottom: calc(var(--dock-h, 150px) + 14px); right: max(12px, env(safe-area-inset-right, 0px)); --orb: 40px; }
   html.has-shell .strip .ai-launch span { display: none; }
   html.has-shell .strip .ai-launch { width: 36px; padding: 0; justify-content: center; }

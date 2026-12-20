@@ -183,7 +183,7 @@ runs them.
   working. It cannot pair by guessing: that takes about a million tries and each code allows five.
 
 - **Deja Vu1 on the printer itself.** On the U1 (`docs/on-printer.md`), the phone page has the same protections
-  as on a computer, and the printer's root password is the one Snapmaker shows on the Root Access screen. Anyone who
+  as on a computer, and the printer's root password is Snapmaker's standard one (`snapmaker`) unless you changed it. Anyone who
   knows it and can reach the printer can change what runs there, with or without Deja Vu1. `POST /api/on-printer/screen`
   only answers when the server runs on the printer, and only switches which screen the touchscreen shows.
 - **Putting the screen on a printer from the app.** `GET /api/printer-screen` only reads: it tries ports 7125 and 22 on

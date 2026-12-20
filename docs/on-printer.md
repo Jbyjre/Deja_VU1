@@ -243,7 +243,8 @@ Deja Vu1 off the printer**, and says how to get Snapmaker's screen back on the p
 The password is typed on that page and handed to this computer's own `ssh` for that one run. It is never saved, logged
 or sent back to the page. The buttons work only on the computer Deja Vu1 runs on. Where this computer's `ssh` does not
 take the password that way, the page offers a terminal window that runs the installer below, where `ssh` asks for the
-password itself. Windows needs the OpenSSH Client (Settings › System › Optional features); the page says so when it is
+password itself: type `snapmaker` there and press Enter (nothing shows while you type). When a step fails, the page also
+names this computer's `ssh` program and its version, so a report says which one refused the password. Windows needs the OpenSSH Client (Settings › System › Optional features); the page says so when it is
 missing.
 
 **By hand**, from the Deja Vu1 folder on your computer, with the printer's address:
@@ -252,7 +253,7 @@ missing.
 python3 onprinter/install-from-computer.py 192.168.1.60
 ```
 
-`ssh` asks for the printer's root password once (the Root Access screen shows it). This is the **try** step: Deja Vu1's
+`ssh` asks for the printer's root password once: Snapmaker's standard one is `snapmaker`, for the user `root`. This is the **try** step: Deja Vu1's
 screen until the next restart. Before switching, the printer checks it has root, Python 3.7 or later, the screen device,
 Snapmaker's screen program and 50 MB free; after switching, it waits up to 40 seconds for the new screen to draw. If it
 doesn't, Snapmaker's screen comes back at once and the window shows the reason and the last lines of the screen's log.
@@ -279,7 +280,7 @@ python3 onprinter/install-from-computer.py 192.168.1.60 remove
 Add `nophone` to any of them to leave the phone page out.
 
 **With only a phone.** Install any ssh app on the phone, connect to `root@` and the printer's address with the
-password from the Root Access screen, and paste this one line (it is long; paste it whole):
+password `snapmaker` (unless you changed it), and paste this one line (it is long; paste it whole):
 
 ```
 python3 -c "import urllib.request as r,zipfile;r.urlretrieve('https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip','/userdata/dv.zip');zipfile.ZipFile('/userdata/dv.zip').extract('onprinter/install-on-printer.py','/tmp/dv')" && python3 /tmp/dv/onprinter/install-on-printer.py --from /userdata/dv.zip try
