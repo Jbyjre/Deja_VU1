@@ -122,9 +122,6 @@ dialog.glass-dialog.colour-setup {
 /* The Right colour loaded? card, a head with a reading: what the checker sees, then what the printer reports. */
 .seen { display: flex; align-items: center; gap: 12px; margin: 2px 0 4px; min-width: 0; }
 .seen-chip { flex: none; width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--hair-strong, var(--hair)); }
-.seen-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.seen-text strong { font-size: 15px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
-.seen-text span { font: 500 12px var(--font-mono); color: var(--text-dim); }
 .seen-vs { display: flex; align-items: flex-start; gap: 8px; margin-top: 6px; color: var(--text-dim); }
 .seen-vs .chip { flex: none; margin-top: 1px; }
 .seen-vs[data-versus="mismatch"], .seen-vs[data-versus="close"] { color: var(--text); }
@@ -219,3 +216,10 @@ dialog.glass-dialog.colour-setup {
 #colors .crow .cl-hero { margin: 8px 0 6px; }
 #colour-setup-open, [data-pb="colour-setup"] { display: inline-flex; align-items: center; gap: 6px; }
 .cl-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 1px oklch(100% 0 0 / .7), 0 0 0 2px oklch(20% 0.01 265 / .25); }
+
+/* Options: what the screens say about the sensor's colours */
+.cs-options { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--hair); display: grid; gap: 10px; }
+.cs-options h3 { margin: 0; font-size: 14px; }
+.cs-options select { max-width: 100%; }
+.cs-options .field-row { flex-wrap: wrap; }
+.cs-options .field-row > .field:has(select) { flex: 1 1 260px; }

@@ -70,7 +70,8 @@ async function startServer() {
   const port = await freePort();
   const data = fs.mkdtempSync(path.join(os.tmpdir(), 'dejavu-testfix-'));
   const env = { ...process.env, PORT: String(port), DEJAVU_DATA_DIR: data, DEJAVU_NO_BROWSER: '1' };
-  delete env.DEJAVU_TESTER;
+  // Tester mode is opt-in (18 December 2026); the camera scenario reads what it recorded, so this server records
+  env.DEJAVU_TESTER = '1';
   const child = spawn('python3', [path.join(ROOT, 'backend', 'app.py')], { cwd: ROOT, env, stdio: 'ignore' });
   const base = 'http://127.0.0.1:' + port;
   for (let i = 0; i < 100; i++) {

@@ -56,6 +56,7 @@ import time
 
 import mock_moonraker
 import colour_map
+import colour_prefs
 import companion_sensor
 import sensor_calibration
 import storage
@@ -125,10 +126,11 @@ def compare(expected_hex, detected_hex):
     measured distance, and a plain-language message for the dashboard.
     """
     distance = color_distance(expected_hex, detected_hex)
+    match, warn = colour_prefs.tolerances(MATCH_TOLERANCE, WARN_TOLERANCE)   # the sensitivity chosen in Settings
 
-    if distance <= MATCH_TOLERANCE:
+    if distance <= match:
         verdict, message = "match", "Loaded filament matches the print file."
-    elif distance <= WARN_TOLERANCE:
+    elif distance <= warn:
         verdict, message = "close", "Close, but not an exact match. Check before printing."
     else:
         verdict, message = "mismatch", "Wrong color loaded. This will not look right."
@@ -437,6 +439,7 @@ def check_current_job():
             "checks": [],
             "sensors": sensors,
             "unassigned": listing["unassigned"],
+            "prefs": listing["prefs"],
         }
     results = []
 

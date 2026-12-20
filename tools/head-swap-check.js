@@ -100,7 +100,9 @@ async function main() {
       const lists = await page.$$eval('#confirm-body select[data-head-for]', s => s.map(n => ({ colour: n.dataset.headFor, value: n.value, options: [...n.options].map(o => o.textContent.trim()) })));
       check(lists.length === 1 && lists[0].colour === 'T0' && lists[0].value === 'T0', `${label}: the colour row has a Prints on list set to its own head`);
       check(lists[0].options.length === 4 && /^T1 · .*PLA/.test(lists[0].options[1]) && /nothing loaded/.test(lists[0].options[3]), `${label}: the list names what every head holds`);
-      check(/can't start/.test(await banner()), `${label}: the wrong colour on T0 stops the start`);
+      // Since Print anyway (16 December 2026) a wrong colour is advice: the start waits for a deliberate Print anyway
+      check(/found problems\. You can still print/.test(await banner()) && (await page.$eval('#confirm-go', n => n.textContent.trim())) === 'Print anyway',
+        `${label}: the wrong colour on T0 holds the start until Print anyway is pressed`);
       const offer = await page.$$eval('#confirm-body .gate-fixes [data-fix="head"]', b => b.map(n => ({ text: n.textContent.trim(), colour: n.dataset.fixColour, head: n.dataset.fixHead })));
       check(offer.length === 1 && offer[0].colour === 'T0' && offer[0].head === 'T1' && /^Print T0's colour on T1/.test(offer[0].text), `${label}: the refusal offers the swap onto T1 (${offer.map(o => o.text).join(' | ')})`);
       check(posts.length === 0, `${label}: nothing was sent to the printer by showing it`);
@@ -133,11 +135,11 @@ async function main() {
       // ---- the full flow, on the desktop ----
       await page.click('#confirm-body [data-fix="head"]');
       await waitFor(async () => (await table() || {}).table && (await table()).table[0] === 1);
-      await waitFor(() => page.$eval('#confirm-body .gate-banner', n => !/can't start/.test(n.textContent)));
+      await waitFor(() => page.$eval('#confirm-body .gate-banner', n => !/can't start|found problems/.test(n.textContent)));
       check(posts.length === 1 && posts[0].colour === 'T0' && posts[0].head === 'T1', 'flow: pressing the swap sends exactly one head change, T0 to T1');
       const after = await table();
       check(after.table.join() === '1,0,2,3' && after.can_change, 'flow: the printer holds the swapped map and may still change it');
-      check(!/can't start/.test(await banner()), 'flow: the file is checked again against the head that will print, and the start opens');
+      check(!/can't start|found problems/.test(await banner()), 'flow: the file is checked again against the head that will print, and the start opens');
       check(/T0's colour prints on T1; T1's colour prints on T0/.test(await body()) && /one print/.test(await body()), 'flow: Confirm Print says what prints where and that it lasts for one print');
       check(await page.$eval('#confirm-body select[data-head-for]', n => n.value) === 'T1', 'flow: the Prints on list shows T1');
       if (shotsAt) await page.screenshot({ path: path.join(shotsAt, 'heads-flow-after.png') });

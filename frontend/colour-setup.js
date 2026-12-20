@@ -104,6 +104,7 @@ const ColourSetup = (() => {
     st.simulated = !!status.simulated;
     st.sensors = status.sensors || [];
     st.unassigned = status.unassigned || [];
+    ColourLook.setNames(status.prefs);
     if (Number.isInteger(status.server_time)) ColourBridge.setOffset(status.server_time - Math.floor(Date.now() / 1000));
     if (!st.connection || st.connection.printer_id !== currentPrinter) {
       const info = await getJSON(api('/api/colorcheck/connection')).catch(() => null);
@@ -716,7 +717,45 @@ const ColourSetup = (() => {
         <details class="cs-way"><summary>I swapped the sensor board</summary><p class="field-hint">A new chip needs new references. This tells Deja Vu1 it is a different sensor, and drops the old calibration.</p>
           <button type="button" class="btn small" data-cs-newsensor>This is a new sensor</button></details>
       </li>
-    </ol>`;
+    </ol>
+    <section class="cs-options" id="cs-options" aria-labelledby="cs-options-title">
+      <h3 id="cs-options-title">Options</h3>
+      <p class="field-hint">These change only what the screens say. A colour that doesn't match is always a note: you can still print. A name such as "Left top" shows beside the head's number.</p>
+      <div class="field-row">
+        <label class="field"><span>How close counts as the right colour</span>
+          <select id="cs-o-sensitivity"><option value="relaxed">Relaxed: only clearly different colours</option><option value="normal">Normal</option><option value="strict">Strict: close shades too</option></select></label>
+        <label class="field"><span>How steady the colour shown is</span>
+          <select id="cs-o-smoothing"><option value="off">Each reading as it comes</option><option value="steady">Steady: rests on the last 5 readings</option><option value="very_steady">Very steady: the last 9</option></select></label>
+      </div>
+      <label class="cs-check"><input id="cs-o-screen" type="checkbox"> <span>Show the sensor's colours on the printer's own screen</span></label>
+      <fieldset class="cs-fieldset"><legend>A name for each head's sensor (optional)</legend>
+        <div class="field-row">${HEADS.map((h, i) => `<label class="field"><span>Head ${i + 1} (${h})</span><input type="text" maxlength="24" autocomplete="off" spellcheck="false" data-cs-name="${h}" placeholder="No name"></label>`).join('')}</div>
+      </fieldset>
+      <p class="field-hint keep" id="cs-o-say" role="status"></p>
+    </section>`;
+  }
+
+  /* The options: read once when the window opens, saved one change at a time. */
+  async function loadOptions() {
+    const p = await getJSON(api('/api/colorcheck/prefs')).catch(() => null);
+    const say = $('cs-o-say');
+    if (!p || typeof p !== 'object' || !p.sensitivity) {
+      say.textContent = 'Options are kept by Deja Vu1 on your computer. Start it to change them.';
+      return;
+    }
+    $('cs-o-sensitivity').value = p.sensitivity;
+    $('cs-o-smoothing').value = p.smoothing;
+    $('cs-o-screen').checked = p.on_screen !== false;
+    document.querySelectorAll('[data-cs-name]').forEach(input => { input.value = (p.names || {})[input.dataset.csName] || ''; });
+    say.textContent = '';
+  }
+
+  async function saveOption(body) {
+    const say = $('cs-o-say');
+    const r = await postJSON(api('/api/colorcheck/prefs'), body);
+    if (r && r.ok) { say.textContent = 'Saved.'; return; }
+    const why = r && r.body && r.body.error;
+    say.textContent = why ? `Not saved. ${why}.` : 'Not saved. Deja Vu1 did not answer, so start it and try again.';
   }
 
   /* where: { head, step } from a card's button (colour-look.js data-cl-step): that head, scrolled to that step. */
@@ -761,6 +800,12 @@ const ColourSetup = (() => {
       note.textContent = r.ok ? 'Done: the sensor uses the new settings from its next reading.' : r.message;
     });
     $('cs-report').addEventListener('click', copyReport);
+    $('cs-o-sensitivity').addEventListener('change', e => saveOption({ sensitivity: e.target.value }));
+    $('cs-o-smoothing').addEventListener('change', e => saveOption({ smoothing: e.target.value }));
+    $('cs-o-screen').addEventListener('change', e => saveOption({ on_screen: e.target.checked }));
+    document.querySelectorAll('[data-cs-name]').forEach(input =>
+      input.addEventListener('change', () => saveOption({ names: { [input.dataset.csName]: input.value } })));
+    loadOptions();
     $('cs-b-take').addEventListener('click', takeBench);
     $('cs-b-download').addEventListener('click', downloadBench);
     $('cs-b-again').addEventListener('click', () => { st.bench.insertion = Math.min(99, st.bench.insertion + 1); $('cs-b-insertion').textContent = `Insertion ${st.bench.insertion}`; });

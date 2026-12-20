@@ -30,6 +30,7 @@ import print_record
 import printer_control
 import printer_extras
 import sandbox
+import screen_video
 import share_links
 import timelapse
 import update_hold
@@ -284,6 +285,11 @@ class GetRoutes:
             if printer is None or not printer.is_connected():
                 return self._send_json({"available": False, "service": webrtc_relay.SERVICE})
             return self._send_json(webrtc_relay.info(printer))
+
+        if route == screen_video.ROUTE:
+            if self._module_blocked("screen_video"):
+                return None
+            return self._screen_video_stream(query)
 
         if route == "/api/camera/live":
             if self._module_blocked("camera"):

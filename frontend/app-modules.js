@@ -328,6 +328,7 @@ async function loadColorCheck() {
   const printer = currentPrinter;
   const data = await getJSON(api('/api/colorcheck')).catch(() => null);
   if (printer !== currentPrinter) return;
+  if (data && window.ColourLook) ColourLook.setNames(data.prefs);
   if (!data) {
     $('colour-sensor-state').textContent = 'No reading';
     $('colorfile').hidden = true;

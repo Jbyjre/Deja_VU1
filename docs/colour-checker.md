@@ -71,13 +71,13 @@ Three jobs, in any order.
 
 Suggested starting settings, not yet tried: print the block with the pocket facing up, in black PLA or PETG, 0.2 mm layers and 3 walls. Look at the preview for the cable slot, the longest bridge at 10 mm, and add support there if it sags. Close the seam around the lid with black tape.
 
-**Measure your board before you print the block.** The makers' documents give the board's size (30.5 × 23 mm), the Pico's size and its antenna keep-out. They do not give where the chip sits on the sensor board, how thick the board is or how tall its socket is. The defaults come from a product picture and are estimates. Measure with a ruler or calipers and pass the numbers in:
+**Measure your board before you print the block.** The makers' documents give the board's size (30.5 × 23 mm), the Pico's size and its antenna keep-out. Waveshare's dimension drawing puts the sensor's see-through window 3.2 mm in from the edge with the two mounting holes, halfway down the 23 mm side, with a white LED 3.5 mm either side of it. The generator uses those positions, read to about 0.3 mm. The drawing does not give how thick the board is or how tall its socket is: those defaults are estimates. Measure with a ruler or calipers and pass the numbers in:
 
 ```bash
-python3 tools/colour-holder.py --out holder --chip-x 15.6 --board-t 1.5 --tube-od 4.1
+python3 tools/colour-holder.py --out holder --chip-x 3.4 --board-t 1.5 --tube-od 4.1
 ```
 
-`--chip-x` is the distance from the board's left edge to the middle of the black chip, with the white socket on the right. `--tube-od` defaults to 4.0 mm and is a guess: measure the PTFE tube you use. Run the tool with `--help` for every setting. Print the test piece, lay the board in it and check that the chip sits over the slit before you print the block.
+`--chip-x` is the distance from the edge with the two mounting holes to the middle of the sensor's see-through window, with the white socket on the right (default 3.2 mm). The window is on the small chip right next to that edge, not on the two larger chips in the middle of the board. `--tube-od` defaults to 4.0 mm and is a guess: measure the PTFE tube you use. Run the tool with `--help` for every setting. Print the test piece, lay the board in it and check that the chip sits over the slit before you print the block.
 
 The Pico's antenna needs a free 14 × 9 mm area (Raspberry Pi's datasheet), which is why the cradle leaves the board's last 14 mm free. Keep the cradle away from metal. The cradle's pin grooves sit 17.78 mm (0.7 inch) apart. That number is on Raspberry Pi's mechanical drawing but no text labels it, so lay your Pico against the printed cradle and check before you rely on it.
 
@@ -193,6 +193,17 @@ Put in a strand. The measured colour appears in the window and on the card. Whil
 
 The line at the top of the window always says what to do next ("Next, step 6") and has a button that scrolls to that step. Opening the window part way through setup lands on the step you are on. When the Pico has sent nothing for 12 seconds, the line says so and what to check first.
 
+## Options
+
+The setup window ends with Options. They change only what the screens say; a colour that doesn't match is always a note, and you can still print.
+
+- **How close counts as the right colour:** Relaxed notes only clearly different colours, Normal is the default, Strict also notes close shades.
+- **How steady the colour shown is:** each head's colour rests on its last 5 good readings (Steady, the default) or 9 (Very steady), taking the middle value of each band, so one odd reading never flips the card. When the spool really changes, the card says the colour just changed and shows the new one from the next reading that agrees. "Each reading as it comes" turns this off.
+- **Show the sensor's colours on the printer's own screen:** on by default; off keeps them on the computer only.
+- **A name for each head's sensor:** up to 24 characters, such as "Left top". The cards show it beside the head.
+
+The options are kept on this computer in the data folder (`colour_checker_prefs.json`).
+
 ## Bench test (optional)
 
 Open **Bench test** in the setup window. For each spool, say what it is, pick the colour on its label or listing, put the strand in and take three readings. Take the strand out and put it back for each new insertion. Hold a few spools back as **blind** and adjust nothing because of them. Press **Download all readings** and run:
@@ -232,6 +243,7 @@ The Pico W's own LED repeats this pattern after each reading.
 | The window keeps saying "Hold still" | The reading keeps moving. Rest the white target flat on something steady, or put it in the holder, and keep your hand off it. |
 | The window says the Pico has gone quiet | No reading for 12 seconds. Check that the Pico has power and that Deja Vu1 is running on this computer, then read the blink table above. |
 | The colour disappears after you change something | The white reference belongs to the gain and light it was recorded at. Record it again. |
+| A dark or blue spool keeps saying "Couldn't read this sample" | Firmware 1.0.1 took ordinary noise on a dim colour band for movement. Press **Download code.py** in the setup window and copy it onto `CIRCUITPY` again: 1.0.2 allows for that noise and still flags a spool that moves. |
 | The card shows no colour for a head | The reading is older than 30 seconds, the sensor flagged it as unreadable, it has no white reference yet, or Deja Vu1 is not confident enough in the colour. The card says which. |
 
 ### If nothing works: send a report
@@ -240,7 +252,7 @@ Open the setup window, step 3 (Find the sensor), **If nothing works: copy a repo
 
 | Line | Meaning |
 |---|---|
-| `Deja Vu1 colour checker firmware 1.0.1 (protocol 1)` | The program started. Compare the number with the report's. |
+| `Deja Vu1 colour checker firmware 1.0.2 (protocol 1)` | The program started. Compare the number with the report's. |
 | `Wi-Fi "name" (from file), app at 192.168.1.23:8000` | The settings it read. `from usb` means the app saved them on the Pico. |
 | `AS7341 found. LEDs on at 10 mA, gain 16x.` | The sensor answered. |
 | `#12 nm 415:… 680:… clear:… nir:…` | One reading, raw counts. `<< saturated`, `low_light` or `unstable` follow it when the light, the target or the holder is off. |

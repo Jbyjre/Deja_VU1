@@ -177,6 +177,15 @@ window.ErrorHelp = (() => {
     $('eh-body').scrollTop = 0;
   }
 
+  /* Where Snapmaker has no video for a code: a search, said plainly to be one, never a guessed video. */
+  function searchFor(search) {
+    const url = search && safeUrl(search.url);
+    if (!url || !/^https:\/\/www\.youtube\.com\/results\?/.test(url)) return '';
+    return `<div class="eh-clips eh-search"><h5 class="eh-h eh-h2">No video from Snapmaker for this</h5>
+      <p class="eh-hint">A search can find other people's videos about it. They are not Snapmaker's, and Deja Vu1 has not checked them.</p>
+      <a class="btn" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Search YouTube for this code</a></div>`;
+  }
+
   function detail(d) {
     const [word, kind] = levelOf(d);
     const src = d.source || {};
@@ -197,7 +206,7 @@ window.ErrorHelp = (() => {
         <figcaption>Snapmaker's words, from the <a href="${esc(safeUrl(src.url))}" target="_blank" rel="noopener noreferrer">${src.page ? esc(src.page) : 'U1 error code reference table'}</a>${read ? `, read ${esc(read)}` : ''}.</figcaption></figure>` : unknown}
       ${d.known_cause ? `<p class="eh-printer">${esc(d.known_cause)} <a href="${esc(safeUrl((d.cause_source || {}).url))}" target="_blank" rel="noopener noreferrer">${esc((d.cause_source || {}).name || '')}</a></p>` : ''}
       ${said ? `<p class="eh-printer">The printer also said: <q>${esc(d.message)}</q></p>` : ''}
-      ${clips.length ? `<div class="eh-clips"><h5 class="eh-h eh-h2">${clips.length > 1 ? 'Snapmaker\'s videos for this' : 'Snapmaker\'s video for this'}</h5>${clips.map(c => video(c.id, c.title, c.start)).join('')}</div>` : ''}
+      ${clips.length ? `<div class="eh-clips"><h5 class="eh-h eh-h2">${clips.length > 1 ? 'Snapmaker\'s videos for this' : 'Snapmaker\'s video for this'}</h5>${clips.map(c => video(c.id, c.title, c.start)).join('')}</div>` : searchFor(d.search)}
       ${d.guide ? `<section class="eh-guide" id="eh-guide" aria-live="polite">
         <button class="btn primary" type="button" data-guide="${esc(d.guide.slug)}">Show Snapmaker's guide here</button>
         <p class="eh-hint">${esc(d.guide.title)}.${guideNote ? ` ${esc(guideNote)}` : ''}${d.guide_saved ? ' Already saved on this computer, so it opens without the internet.' : ' It is read from the wiki when you press the button, then kept on this computer.'}</p></section>` : ''}

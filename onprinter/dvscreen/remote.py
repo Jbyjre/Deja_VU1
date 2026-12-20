@@ -1,8 +1,9 @@
 """
 Deja Vu1 on a computer asks the printer's screen for two things, and this file answers them:
 
-- **Use a look:** the computer uploads `remote.json` to the screen's settings folder (Moonraker's config root,
-  `dejavu1/remote.json`) with a new "id" and a "look". The screen switches to that look and says so. A file that was
+- **Use a look:** the computer leaves an ask with a new "id" and a "look" in Moonraker's database (namespace "dejavu1",
+  key "remote"; a stock U1 refuses uploads to its config root, so the database is the way in). Older copies of Deja Vu1
+  uploaded `remote.json` to the screen's settings folder, which is still read where the folder is writable. The screen switches to that look and says so. A file that was
   already there when the screen started is not a new ask, so a restart never switches the look by itself.
 - **Show me the screen:** the same file carries "live_for", in seconds (at most LIVE_MAX_S). For that long after the file
   was written, counted on the printer's own clock from the file's modified time (so a computer whose clock is off still
@@ -15,6 +16,8 @@ Standard library only. Nothing here changes the printer: no G-code, no settings 
 """
 import json
 import os
+import re
+import threading
 import time
 
 ASK_FILE = "remote.json"
@@ -25,6 +28,11 @@ FRAME_GAP_S = 1.5       # the picture is copied at most this often
 BEAT_S = 3.0            # the note is rewritten at least this often while someone is watching
 LIVE_MAX_S = 600        # no ask keeps the picture going longer than ten minutes
 ASK_MAX_BYTES = 4096
+DB_NAMESPACE = "dejavu1"
+LOOKS_EVERY_S = 10.0    # the looks the computer keeps for the screen are read this often
+LOOK_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}\.json$")
+LOOK_MAX_BYTES = 64 * 1024
+FROM_DB = ".from-printer-database.json"   # which files in looks/ came from the database, so a removed one goes
 
 
 def logs_folder(config_dir, roots=None):
@@ -57,6 +65,107 @@ class Remote:
         self.last_note = 0.0
         self.beat = 0
         self.frames = 0
+        self.player = None          # the computer's video offer (tube.offer_from checks it)
+
+    # -- the database: read on a thread of its own, so a slow Moonraker never holds up drawing --------------------------
+    def attach(self, client, looks_dir=None, start=True):
+        """Read the computer's asks (and the looks it keeps for this screen) from Moonraker's database."""
+        self.client = client
+        self.looks_dir = looks_dir
+        self.db_ask = None          # the latest ask read from the database
+        self.db_read = False        # at least one answer (an ask or "none yet") has come back
+        self.looks_at = 0.0
+        self.db_stop = threading.Event()
+        if start:
+            threading.Thread(target=self._db_loop, daemon=True).start()
+
+    def _db_loop(self):
+        while not self.db_stop.is_set():
+            self.db_step(self.clock())
+            self.db_stop.wait(POLL_S)
+
+    def db_step(self, now):
+        client = getattr(self, "client", None)
+        if client is None or not hasattr(client, "db_get"):
+            return
+        found, ask = client.db_get(DB_NAMESPACE, "remote")
+        if found is not None:                          # None means Moonraker didn't answer: keep what we had
+            self.db_ask = ask if isinstance(ask, dict) else None
+            self.db_read = True
+        if self.looks_dir and now - self.looks_at >= LOOKS_EVERY_S:
+            self.looks_at = now
+            got, looks = client.db_get(DB_NAMESPACE, "looks")
+            if got is not None:
+                self.sync_looks(looks if isinstance(looks, dict) else {})
+        if now - getattr(self, "player_at", -LOOKS_EVERY_S) >= LOOKS_EVERY_S:
+            # Where Deja Vu1 on the computer sends error-code videos to this screen (tube.py), every 10 s.
+            self.player_at = now
+            got, player = client.db_get(DB_NAMESPACE, "player")
+            if got is not None:
+                self.player = player if isinstance(player, dict) else None
+
+    def sync_looks(self, looks):
+        """Copy the looks the computer keeps in the database into the screen's looks folder; drop ones it removed."""
+        try:
+            os.makedirs(self.looks_dir, exist_ok=True)
+            with open(os.path.join(self.looks_dir, FROM_DB), encoding="utf-8") as fh:
+                before = set(json.load(fh))
+        except (OSError, ValueError, TypeError):
+            before = set()
+        now_names = set()
+        for name, text in looks.items():
+            if not (isinstance(name, str) and LOOK_NAME.match(name) and isinstance(text, str)):
+                continue
+            data = text.encode("utf-8")
+            if len(data) > LOOK_MAX_BYTES:
+                continue
+            try:
+                json.loads(text)
+            except ValueError:
+                continue
+            now_names.add(name)
+            path = os.path.join(self.looks_dir, name)
+            try:
+                with open(path, "rb") as fh:
+                    if fh.read() == data:
+                        continue
+            except OSError:
+                pass
+            try:
+                _write(path, data)
+            except OSError:
+                pass
+        for gone in before - now_names:
+            if LOOK_NAME.match(str(gone)):
+                try:
+                    os.remove(os.path.join(self.looks_dir, gone))
+                except OSError:
+                    pass
+        try:
+            _write(os.path.join(self.looks_dir, FROM_DB), json.dumps(sorted(now_names)).encode("utf-8"))
+        except OSError:
+            pass
+        return sorted(now_names)
+
+    def _read_db_ask(self, now):
+        """(new look or None, acted) for the database's ask; the live time counts from when this screen first saw it."""
+        if not getattr(self, "db_read", False):
+            return None, False
+        ask = self.db_ask or {}
+        ask_id = str(ask.get("id") or "")[:64]
+        if getattr(self, "db_seen", None) is None:
+            self.db_seen = ask_id                      # whatever was waiting at start-up is not a new ask
+            return None, True
+        if not ask_id or ask_id == self.db_seen:
+            return None, True
+        self.db_seen = ask_id
+        try:
+            live_for = max(0.0, min(float(ask.get("live_for") or 0), LIVE_MAX_S))
+        except (TypeError, ValueError):
+            live_for = 0.0
+        self.live_until = now + live_for
+        look = ask.get("look")
+        return (look if isinstance(look, str) and 0 < len(look) <= 80 else None), True
 
     def _read_ask(self):
         try:
@@ -83,6 +192,10 @@ class Remote:
         if now - self.poll_at < POLL_S and self.started:
             return None
         self.poll_at = now
+        wanted, _acted = self._read_db_ask(now)
+        if wanted:
+            self.started = True
+            return wanted
         stamp, ask = self._read_ask()
         first = not self.started
         self.started = True

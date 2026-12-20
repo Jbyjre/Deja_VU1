@@ -11,7 +11,7 @@
  *
  *   resume  a U1 that still holds a halted print shows the Saved print card on the Printer screen; Discard asks twice, sends the printer's own
  *           command and the card goes
- *   bed     Confirm Print for a file after a print ended on the bed shows where that print sat and keeps Start print off until the tick
+ *   bed     Confirm Print for a file after a print ended on the bed shows where that print sat; until the tick the button says Print anyway
  *   errcard the explain button on a printer's error opens the explanation and never the print tile's own panel, even when the tile repaints
  *           between the press and the release of the mouse
  *   phone   at 390 px on a phone, the buttons a finger presses are at least 32 px high (the live run found 47 under that)
@@ -226,16 +226,17 @@ async function bed(browser, base, printer) {
   const info = await page.evaluate(() => ({
     text: document.querySelector('.gate-bed').textContent,
     map: !!document.querySelector('.gate-bed-map .left') && !!document.querySelector('.gate-bed-map .this'),
-    go: document.getElementById('confirm-go').disabled,
+    go: document.getElementById('confirm-go').textContent.trim(),
   }));
   check(/sat at X/.test(info.text) && /overlaps it/.test(info.text), 'bed: Confirm Print says where the last print sat and that this one overlaps it');
   check(info.map, 'bed: the plate map draws both places');
-  check(info.go, 'bed: Start print is off until the bed is ticked');
+  // The tick is a reminder, never a lock (since Print anyway, 16 December 2026): without it the button says what it does
+  check(info.go === 'Print anyway', 'bed: until the bed is ticked the button says Print anyway (' + info.go + ')');
   await shots(page, 'bed');
   await page.check('#confirm-bed-clear');
-  check(await page.evaluate(() => !document.getElementById('confirm-go').disabled), 'bed: ticking it turns Start print on');
+  check(await page.evaluate(() => document.getElementById('confirm-go').textContent.trim() === 'Start print'), 'bed: ticking it turns the button into Start print');
   await page.uncheck('#confirm-bed-clear');
-  check(await page.evaluate(() => document.getElementById('confirm-go').disabled), 'bed: and unticking turns it off again');
+  check(await page.evaluate(() => document.getElementById('confirm-go').textContent.trim() === 'Print anyway'), 'bed: and unticking makes it Print anyway again');
   await page.check('#confirm-bed-clear');
   await page.click('#confirm-go');
   await page.waitForFunction(() => document.getElementById('confirm-dialog').hidden || !document.getElementById('confirm-dialog').open, null, { timeout: 15000 }).catch(() => null);

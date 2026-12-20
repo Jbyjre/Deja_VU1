@@ -10,7 +10,7 @@ import shutil
 import tempfile
 import time
 
-from . import canvas, looks, settings, ui
+from . import canvas, errors, looks, settings, ui
 
 DEMO = {
     "connected": True, "state": "printing", "klippy": "ready", "state_message": "",
@@ -65,8 +65,66 @@ class FakeClient:
     def webcams(self):
         return [{"name": "u1cam", "enabled": True}]
 
+    def settings_query(self, objects):
+        import copy
+        return copy.deepcopy(SETTINGS_STATUS)
+
     def macros(self):
         return {"AUTO_FEEDING": "", "UNLOAD_FILAMENT": "{% set e = params.EXTRUDER|default(0)|int %}"}
+
+
+class FakeWifi:
+    """A made-up Wi-Fi: three networks in reach, one joined. Joining checks the password against WIFI_PASSWORD."""
+    PASSWORD = "printer-garden"
+
+    def __init__(self):
+        self.current = "Workshop"
+        self.known = ["Workshop", "Garage 5G"]
+
+    def status(self):
+        return {"available": True, "state": "COMPLETED", "ssid": self.current, "ip": "192.168.1.50",
+                "mac": "a0:b1:c2:d3:e4:f5", "signal": -58, "connected": True}
+
+    def saved(self):
+        return [{"id": str(i), "ssid": s, "current": s == self.current} for i, s in enumerate(self.known)]
+
+    def scan(self, wait_s=3.0):
+        rows = [("Workshop", -58, True), ("Garage 5G", -71, True), ("Neighbours", -83, True), ("Cafe guest", -88, False)]
+        return [{"ssid": n, "signal": lvl, "secure": sec, "sae_only": False, "saved": n in self.known,
+                 "current": n == self.current} for n, lvl, sec in rows]
+
+    def join(self, ssid, password="", sae_only=False):
+        if ssid not in self.known and password != self.PASSWORD:
+            return False, "The printer couldn't join. The password may be wrong or the signal too weak; it went back " \
+                          "to the network it had."
+        if ssid not in self.known:
+            self.known.append(ssid)
+        self.current = ssid
+        return True, "Joined %s. Address 192.168.1.50." % ssid
+
+    def forget(self, ssid):
+        if ssid not in self.known:
+            return False, "That network isn't saved."
+        self.known.remove(ssid)
+        return True, "Forgot %s." % ssid
+
+
+SETTINGS_STATUS = {
+    "print_task_config": {"auto_bed_leveling": True, "flow_calibrate": False, "shaper_calibrate": False,
+                          "time_lapse_camera": True, "auto_replenish_filament": True, "replenish_ignore_color": False,
+                          "filament_entangle_detect": True, "filament_entangle_sen": "medium",
+                          "end_led_turn_off": False},
+    "defect_detection": {"main_enable": True, "clean_bed": {"enable": True, "sensitivity": "medium"},
+                         "noodle": {"enable": True, "sensitivity": "medium"}, "wraphead": {"enable": False}},
+    "extruder": {"nozzle_diameter": 0.4, "nozzle_volume_type": "standard", "switch_count": 1284, "retry_count": 3,
+                 "error_count": 0},
+    "extruder1": {"nozzle_diameter": 0.4, "nozzle_volume_type": "standard", "switch_count": 1190, "retry_count": 1,
+                  "error_count": 0},
+    "extruder2": {"nozzle_diameter": 0.4, "nozzle_volume_type": "high_flow", "switch_count": 640, "retry_count": 0,
+                  "error_count": 0},
+    "extruder3": {"nozzle_diameter": 0.6, "nozzle_volume_type": "standard", "switch_count": 212, "retry_count": 2,
+                  "error_count": 1},
+}
 
 
 def _picture(colours):
@@ -169,6 +227,7 @@ def make(state=None, look="glass"):
         app.pictures[f["path"]] = _picture(cols)
     app.printer_info = {"kind": "stock", "klipper": "v0.12.0-simulated", "moonraker": "v0.9.3-simulated"}
     app.colours = {0: "#2070F0", 1: "#F0F0F0", 2: "#E04030"}
+    app.wifi_link = FakeWifi()
     return app
 
 
@@ -199,7 +258,23 @@ def scenes():
         ("settings", idle, ("nav", "settings"), None),
         ("settings-screen", idle, ("nav", "settings"), ("settings_tab", "screen")),
         ("settings-printer", idle, ("nav", "settings"), ("settings_tab", "printer")),
+        ("settings-wifi", idle, ("nav", "settings"), [("settings_tab", "wifi"), ("wifi_scan", None), ("toast_gone", None)]),
+        ("settings-wifi-net", idle, ("nav", "settings"), [("settings_tab", "wifi"), ("wifi_scan", None), ("toast_gone", None),
+                                                          ("wifi_pick", "Garage 5G")]),
+        ("keyboard", idle, ("nav", "settings"), [("settings_tab", "wifi"), ("wifi_scan", None), ("toast_gone", None),
+                                                 ("wifi_connect", "Neighbours"), ("kb_key", "g"), ("kb_key", "a")]),
+        ("settings-calibrate", idle, ("nav", "settings"), [("settings_tab", "calibrate"), ("stock_sim", None)]),
+        ("settings-maintenance", idle, ("nav", "settings"), [("settings_tab", "maint"), ("stock_sim", None)]),
+        ("settings-prefs", idle, ("nav", "settings"), [("settings_tab", "prefs"), ("stock_sim", None)]),
+        ("settings-detection", idle, ("nav", "settings"), [("settings_tab", "detect"), ("stock_sim", None)]),
+        ("settings-log", idle, ("nav", "settings"), [("settings_tab", "log"), ("log_sim", None)]),
         ("phone", idle, ("phone", None), None),
+        ("help-video", problem, ("phone", errors.help_links(errors.explain("0001-0523-0000-0037"))), None),
+        ("help-search", feeder, ("phone", errors.help_links(errors.explain(feeder["problems"][0]["code"]))),
+         ("phone_pick", 1)),
+        ("help-play", problem, ("offer_sim", None), ("phone", errors.help_links(errors.explain("0001-0523-0000-0037")))),
+        ("video", problem, ("tube_sim", "playing"), None),
+        ("video-failed", problem, ("tube_sim", "failed"), None),
         ("new-file", idle, ("new_file_sim", None), None),
         ("sensor-test", idle, ("sensors_sim", None), None),
         ("swap-test", feeder, ("swap", feeder["problems"][0]["code"]), None),
@@ -235,12 +310,78 @@ def scenes():
     ]
 
 
+SIM_OFFER = {"v": 1, "ready": True, "url": "http://192.168.1.20:8000/api/screen-video/stream", "key": "k" * 32}
+
+
+class SimStream:
+    """A stream that never reads: the player page with a picture, captions and a place, for pictures and tests."""
+
+    def __init__(self, failed=False):
+        self.fps, self.done, self.stopped = 12, 400, False
+        self.state = "failed" if failed else "playing"
+        self.why = ("YouTube asked this computer to sign in before it hands over the video. Scan the code to watch "
+                    "it on your phone.") if failed else ""
+        self.head = None if failed else {
+            "w": 480, "h": 270, "fps": 12, "duration": 214.0,
+            "captions": [[30.0, 40.0, "Undo the four screws on the side panel, then lift it off its clips."]],
+            "starts": [30.0]}
+
+    def waiting(self):
+        return False
+
+    def take(self, _index):
+        return None
+
+    def stop(self):
+        self.stopped = True
+
+
+def sim_picture(w=480, h=270):
+    """A calm made-up picture for the player page: a grey workshop wall, a darker bench, a blue panel."""
+    rows = []
+    for y in range(h):
+        if y < 170:
+            c = (70 + y // 6, 76 + y // 6, 84 + y // 6)
+        else:
+            c = (52, 44, 38)
+        row = bytearray(bytes(c) * w)
+        if 60 <= y < 200:
+            row[150 * 3:330 * 3] = bytes((40, 92, 170)) * 180
+        rows.append(bytes(row))
+    return (w, h, b"".join(rows))
+
+
 def _step(app, step):
-    if step[0] == "new_file_sim":
+    if step[0] == "offer_sim":
+        app.video_offer = dict(SIM_OFFER)
+    elif step[0] == "tube_sim":
+        from . import tube
+        app.video_offer = dict(SIM_OFFER)
+        failed = step[1] == "failed"
+        p = tube.Player(tube.offer_from(SIM_OFFER), "GgDL4Bqjk_Y", "U1 Video Guide: How to Remove the Side Panels",
+                        clock=app.clock, make=lambda *a, **k: SimStream(failed))
+        if not failed:
+            p.picture, p.began, p.shown, p.position = sim_picture(), app.clock() - 37.0, 444, 37.0
+        app.tube, app.overlay = p, "tube"
+    elif step[0] == "new_file_sim":
         app.new_file = ("Phone stand PETG.gcode", "Snapmaker Orca 2.2.1")
     elif step[0] == "mix_sim":
         app.act("mix")
         app.mix_picks().update({"layout": "halo", "colours": "daylight", "wall": "glass", "extras": "enhanced"})
+    elif step[0] == "toast_gone":
+        app.toast = None                    # the simulator scans at once; on the printer the words fade after 3 s
+    elif step[0] == "stock_sim":
+        app.read_stock_settings()
+        app.root_state = (True, True)
+    elif step[0] == "log_sim":
+        app.log_rows = ["2026-12-19 09:02:11 Deja Vu1's screen is on, so Deja Vu1 now looks after the printer's Wi-Fi "
+                        "and SSH.",
+                        "2026-12-19 09:02:12 Wi-Fi power saving was on and is now off, so the printer answers the "
+                        "computer without delay.",
+                        "2026-12-19 09:02:12 On Wi-Fi at 192.168.1.50.",
+                        "2026-12-19 11:40:03 Wi-Fi dropped (the service says DISCONNECTED).",
+                        "2026-12-19 11:40:41 Wi-Fi has been down for 38 s, so it was asked to reconnect.",
+                        "2026-12-19 11:40:52 Wi-Fi is back after 49 s."]
     elif step[0] == "welcome_sim":
         app.overlay = "welcome"
     elif step[0] == "queue_sim":

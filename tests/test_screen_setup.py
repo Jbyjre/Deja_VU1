@@ -207,6 +207,34 @@ class LiveChecksCase(unittest.TestCase):
         finally:
             server.close()
 
+    def test_the_page_asking_every_few_seconds_is_answered_from_memory_and_checked_again_behind_it(self):
+        screen_setup.forget_probes()
+        self.addCleanup(screen_setup.forget_probes)
+        calls = []
+
+        def slow(address, port, timeout=1.5):
+            calls.append(port)
+            time.sleep(0.3)
+            return port == 7125
+        with mock.patch.object(screen_setup, "probe", side_effect=slow):
+            first = screen_setup.status("192.168.1.61")
+            self.assertEqual((first["printer"], first["root_access"]), (True, False))
+            began = time.monotonic()
+            again = screen_setup.status("192.168.1.61")
+            self.assertLess(time.monotonic() - began, 0.2)                 # no wait for a recent answer
+            self.assertEqual(again["printer"], True)
+            self.assertEqual(len(calls), 2)
+            with mock.patch.object(screen_setup, "PROBE_FRESH_S", 0.0):
+                began = time.monotonic()
+                screen_setup.status("192.168.1.61")
+                self.assertLess(time.monotonic() - began, 0.2)             # older: shown at once, checked behind it
+                time.sleep(0.5)
+            self.assertEqual(len(calls), 4)
+            screen_setup.forget_probes()
+            began = time.monotonic()
+            screen_setup.status("192.168.1.61")
+            self.assertGreater(time.monotonic() - began, 0.25)            # after an install the ports are checked afresh
+
     def test_without_the_screen_files_the_step_names_the_update(self):
         with mock.patch.object(on_printer, "files_present", return_value=False):
             self.assertFalse(screen_setup.status("")["files"])

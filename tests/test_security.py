@@ -557,6 +557,22 @@ class Limits(Served):
         self.wait_for(lambda: self.server._active == 0)
         self.assertEqual(self.server._active, 0)
 
+    def test_a_burst_of_connections_is_taken_in_even_while_the_server_is_busy(self):
+        # Python's default queue of 5 let 6 of 40 connections in and kept the rest waiting 51 s (measured 19 December
+        # 2026): the browser's retries at 1, 3, 7 and 31 s were the "server stopped answering" stalls in a tester's record.
+        from http.server import BaseHTTPRequestHandler
+        server = app_part1.DejaVuServer(("127.0.0.1", 0), BaseHTTPRequestHandler)        # listening, but taking nothing in
+        held = []
+        try:
+            port = server.server_address[1]
+            for _ in range(40):
+                held.append(socket.create_connection(("127.0.0.1", port), timeout=2))
+            self.assertEqual(len(held), 40)
+        finally:
+            for s in held:
+                s.close()
+            server.server_close()
+
     def test_a_zip_that_unpacks_to_far_more_than_it_claims_is_refused(self):
         buffer = io.BytesIO()
         with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:

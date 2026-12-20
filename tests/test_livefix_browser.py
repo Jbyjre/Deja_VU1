@@ -2,7 +2,7 @@
 The faults the live run on a real U1 found (22 November 2026), in a real browser (tools/livefix-check.js), one scenario each.
 
   resume   a U1 that still holds a halted print shows the Saved print card; Discard asks twice and sends the printer's own command
-  bed      Confirm Print after a print ended on the bed shows where it sat and keeps Start print off until the bed is ticked
+  bed      Confirm Print after a print ended on the bed shows where it sat; until the bed is ticked the button says Print anyway
   dirty    a pause for a dirty bed shows the printer's own words and what to do
   errcard  the explain button opens the explanation, not the print tile's panel, even when the tile repaints under the mouse
   looks    switching the look to Workbench and back to Glass leaves the Printer screen drawn (not reproduced as a fault in Chromium here)

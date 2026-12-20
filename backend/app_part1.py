@@ -14,6 +14,8 @@ import automations
 import camera
 import color_check
 import colour_bench
+import colour_prefs
+import screen_video
 import colour_map
 import colour_split
 import mesh_tools
@@ -229,6 +231,7 @@ _DATA_ROUTES = {
     "/api/print/next-stop": (None, lambda q: attention.for_selected()),
     "/api/screen-looks/printer": (None, lambda q: mock_moonraker.screen_looks_on_printer()),
     "/api/screen-remote": (None, lambda q: mock_moonraker.screen_remote_state()),
+    "/api/screen-remote/network-log": (None, lambda q: mock_moonraker.screen_network_log()),
     "/api/insights": (None, lambda q: insights.current()),
     "/api/queue": ("print_queue", lambda q: print_queue.get()),
     "/api/day-plan": (None, lambda q: day_plan.plan(_q(q, "file", ""), offset_min=_q(q, "tz", "0"))),
@@ -247,6 +250,8 @@ _DATA_ROUTES = {
 # Routes that answer from this dashboard's own settings, not printer figures.
 # Not gated by connected/demo; some are still gated by their module toggle.
 _APP_ROUTES = {
+    "/api/colorcheck/prefs": ("color_check", lambda q: colour_prefs.get()),
+    "/api/screen-video": ("screen_video", lambda q: screen_video.status()),
     "/api/errors/reference": ("error_help", lambda q: error_codes.reference()),
     "/api/errors/search": ("error_help", lambda q: error_codes.search(_q(q, "q", ""))),
     "/api/errors/code": ("error_help", lambda q: error_guides.explain(_q(q, "code", ""))),
@@ -477,6 +482,7 @@ def module_routes():
     routes["/api/assistant/watch/picture"] = "ai_assistant"
     routes["/api/camera/stream"] = "camera"
     routes["/api/camera/live"] = "camera"
+    routes["/api/screen-video/stream"] = "screen_video"
     routes["/api/camera/webrtc"] = "camera"
     routes["/api/tester/report.html"] = "tester"
     routes["/api/tester/report.zip"] = "tester"
@@ -569,6 +575,11 @@ MAX_CONNECTIONS = 256
 
 class DejaVuServer(ThreadingHTTPServer):
     daemon_threads = True
+    # Connections waiting to be taken in. Python's default is 5: a page that opens a dozen requests at once while the
+    # server is busy for a moment overflows it, the system drops the extra connection attempts and the browser tries
+    # again only after 1, 3, 7, 15 or 31 seconds. A tester's record showed exactly those waits ("7 s typically",
+    # 33 s), before the requests reached the server's code. Most systems cap this number themselves.
+    request_queue_size = 128
 
     def __init__(self, *args, **kwargs):
         self._active = 0

@@ -992,6 +992,16 @@ def screen_remote_state():
     return screen_remote.read_note(selected_printer_id(), raw)
 
 
+def screen_network_log():
+    """The connection log the printer's network helper writes while Deja Vu1's screen runs, newest first."""
+    import screen_remote
+    printer = _current()
+    if not printer.real:
+        return screen_remote.demo_network_log()
+    return screen_remote.read_network_log(printer.screen_live_file(screen_remote.NETWORK_LOG,
+                                                                   screen_remote.MAX_LOG_BYTES))
+
+
 def screen_remote_picture():
     """The PNG the screen last copied while watched, or None; a simulated printer's is drawn by the screen's own code."""
     import screen_remote
@@ -1012,6 +1022,15 @@ def screen_remote_ask(look=None, seconds=None):
         screen_remote.check_look(look)
     printer.put_screen_ask(screen_remote.ask_body(look, seconds))
     return {"asked": True, "look": look, "watch_s": screen_remote._seconds(seconds)}
+
+
+def screen_remote_back():
+    """Bring Deja Vu1's screen back on the selected printer after a visit to Snapmaker's screen."""
+    printer = _current()
+    if not printer.real:
+        return {"asked": True, "demo": True}
+    printer.put_screen_back()
+    return {"asked": True}
 
 
 def screen_looks_on_printer():
