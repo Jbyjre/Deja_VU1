@@ -134,6 +134,14 @@ class Readings(RigCase):
         flagged = [self.reading(rig) for _ in range(3)]
         self.assertTrue(any("unstable" in m["quality_flags"] for m in flagged))
 
+    def test_ordinary_noise_on_a_dim_band_is_not_instability(self):
+        # A blue spool leaves its red bands at a few hundred counts, where 10 % is about as wide as the noise. A held
+        # spool must still read as steady: the colour checker said "Couldn't read this sample" for blue before.
+        rig = self.make(spool="blue")
+        readings = [self.reading(rig) for _ in range(12)]
+        self.assertFalse([m["quality_flags"] for m in readings if "unstable" in m["quality_flags"]])
+        self.assertLess(min(readings[-1]["raw"][k] for k in ("f6", "f7", "f8")), 1000)   # the dim bands this is about
+
     def test_a_library_without_the_private_helpers_still_works(self):
         rig = self.make(spool="white", private_names=False)
         message = self.reading(rig)

@@ -243,6 +243,7 @@ The Pico W's own LED repeats this pattern after each reading.
 | The window keeps saying "Hold still" | The reading keeps moving. Rest the white target flat on something steady, or put it in the holder, and keep your hand off it. |
 | The window says the Pico has gone quiet | No reading for 12 seconds. Check that the Pico has power and that Deja Vu1 is running on this computer, then read the blink table above. |
 | The colour disappears after you change something | The white reference belongs to the gain and light it was recorded at. Record it again. |
+| A dark or blue spool keeps saying "Couldn't read this sample" | Firmware 1.0.1 took ordinary noise on a dim colour band for movement. Press **Download code.py** in the setup window and copy it onto `CIRCUITPY` again: 1.0.2 allows for that noise and still flags a spool that moves. |
 | The card shows no colour for a head | The reading is older than 30 seconds, the sensor flagged it as unreadable, it has no white reference yet, or Deja Vu1 is not confident enough in the colour. The card says which. |
 
 ### If nothing works: send a report
@@ -251,7 +252,7 @@ Open the setup window, step 3 (Find the sensor), **If nothing works: copy a repo
 
 | Line | Meaning |
 |---|---|
-| `Deja Vu1 colour checker firmware 1.0.1 (protocol 1)` | The program started. Compare the number with the report's. |
+| `Deja Vu1 colour checker firmware 1.0.2 (protocol 1)` | The program started. Compare the number with the report's. |
 | `Wi-Fi "name" (from file), app at 192.168.1.23:8000` | The settings it read. `from usb` means the app saved them on the Pico. |
 | `AS7341 found. LEDs on at 10 mA, gain 16x.` | The sensor answered. |
 | `#12 nm 415:… 680:… clear:… nir:…` | One reading, raw counts. `<< saturated`, `low_light` or `unstable` follow it when the light, the target or the holder is off. |

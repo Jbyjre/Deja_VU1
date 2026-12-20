@@ -47,7 +47,7 @@ try:
 except ImportError:
     digitalio = None
 
-FIRMWARE = "1.0.1"
+FIRMWARE = "1.0.2"
 PROTOCOL = 1
 
 # -- Settings you may edit ------------------------------------------------------------------------------
@@ -63,6 +63,8 @@ AVERAGE = 3  # readings averaged into each line
 LOW_LIGHT = 100  # the brightest of the eight bands below this: too dark to judge a colour
 UNSTABLE_PERCENT = 10  # "unstable" means a band moved more than this share between the averaged readings...
 UNSTABLE_COUNTS = 25  # ...and by more than this many counts (ordinary noise on a dim band is not instability)
+UNSTABLE_NOISE = 6  # ...and by more than this many square roots of the level: light noise grows with the root of
+#                     the signal, so a band at a few hundred counts spreads by more than 10 % while nothing moves
 AUTOGAIN_TARGET = 0.5  # auto gain aims the brightest channel at this share of the ADC's full scale
 PERIOD_S = 2.0  # a new reading at most this often
 HTTP_TIMEOUT_S = 6  # how long to wait for the app before trying its next address
@@ -138,8 +140,8 @@ def emit(message):
 
 
 def spread_too_big(spread, mean):
-    """Is a spread in counts larger than noise explains: both a percentage of the level and a few counts?"""
-    return spread > max(UNSTABLE_COUNTS, UNSTABLE_PERCENT / 100.0 * mean)
+    """Is a spread in counts larger than noise explains: a percentage of the level, a few counts and the noise?"""
+    return spread > max(UNSTABLE_COUNTS, UNSTABLE_PERCENT / 100.0 * mean, UNSTABLE_NOISE * max(mean, 0) ** 0.5)
 
 
 def mono_seconds():
