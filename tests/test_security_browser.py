@@ -40,6 +40,7 @@ class TestThePagePolicyInABrowser(unittest.TestCase):
         self.assertNotIn("violation at", self.out)
 
     def test_both_widths_were_walked_and_the_probes_were_refused(self):
-        self.assertIn("1366px: 20 places", self.out)
-        self.assertIn("390px: 20 places", self.out)
+        # 21 since the Printer screen place joined the sidebar (18 December 2026)
+        self.assertIn("1366px: 21 places", self.out)
+        self.assertIn("390px: 21 places", self.out)
         self.assertEqual(self.out.count("probe: 2 refused, 0 ran, 0 problem(s)"), 2, self.out[-1500:])

@@ -355,7 +355,7 @@ class App(Stock):
         s = self.state
         self.dirty = True
         if self.act_stock(action, arg) or self.act_tools(action, arg) or self.act_plus(action, arg) \
-                or self.act_settings(action, arg) or self.act_more(action, arg):
+                or self.act_settings(action, arg) or self.act_more(action, arg) or self.act_tube(action, arg):
             return
         if action == "nav":
             if arg == "controls" and not getattr(self, "_keep_tab", False):
@@ -464,6 +464,12 @@ class App(Stock):
                 return
             if self.glance and self.state.get("state") in ("printing", "paused"):
                 self.draw_glance(cv)
+                self.dirty = False
+                return
+            if self.overlay == "tube":
+                # A video fills the screen: draw only the player, a few times a second (ui_tube.py).
+                self.overlay_tube(cv)
+                self.draw_toast(cv, 50)
                 self.dirty = False
                 return
             self.wall(cv)
@@ -979,7 +985,9 @@ class App(Stock):
             self.button(cv, x, by, bw, 40, "Restart firmware", "fw_restart", None, "accent", fontname="small")
         else:
             self.button(cv, x, by, bw, 40, "All problems", "nav", "help")
-        self.button(cv, x + bw + 8, by, bw, 40, "Help on phone", "phone", errors.help_links(info) or None)
+        links = errors.help_links(info)
+        self.button(cv, x + bw + 8, by, bw, 40, "Video & help" if info.get("video") else "Help on phone", "phone",
+                    links or None)
         self.button(cv, x + 2 * (bw + 8), by, bw, 40, "Got it", "close")
 
     def overlay_pause(self, cv):
@@ -1185,6 +1193,8 @@ class App(Stock):
             kind, _word, target, what = links[max(0, min(self.phone_pick, len(links) - 1))]
             title = {"video": "Watch it on your phone", "guide": "Read the guide on your phone",
                      "search": "Find a video on your phone"}.get(kind, "Help on your phone")
+            if kind == "video" and self.video_offer_ready():
+                title = "Watch it here or on a phone"
         else:
             kind, what = None, ""
             target = self.overlay_arg or self.phone_url
@@ -1233,15 +1243,19 @@ class App(Stock):
         else:
             cv.paragraph(x, y + 40, "Deja Vu1's phone page isn't running on this printer right now. It comes with the "
                          "install: run the installer again with the phone page switched on.", self.c("muted"), w, f["b"])
+        bx = self.w - 24 - 120 - 8
         if len(links) > 1:
             # Switch between what there is: Video, Guide, Search.
-            bx = self.w - 24 - 120 - 8
             for i, (k, word, _t, _w) in reversed(list(enumerate(links))):
                 bw = 96
                 bx -= bw
                 self.button(cv, bx, self.h - 62, bw, 42, word, "phone_pick", i,
-                            "accent" if i == self.phone_pick else "normal")
+                            "normal" if kind == "video" and self.video_offer_ready() else
+                            ("accent" if i == self.phone_pick else "normal"))
                 bx -= 8
+        if kind == "video" and self.video_offer_ready():
+            # Deja Vu1 on the computer can send the video to this screen (ui_tube.py).
+            self.button(cv, 24, self.h - 62, max(96, bx - 24), 42, "Play here", "tube_play", links, "accent")
         self.button(cv, self.w - 24 - 120, self.h - 62, 120, 42, "Close", "close")
 
     def overlay_snapmaker(self, cv):

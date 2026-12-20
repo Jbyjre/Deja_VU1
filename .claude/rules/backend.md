@@ -61,8 +61,8 @@ slicing and launcher files have their own notes in this folder.
 
 ## Modules and switches (`modules.py`)
 
-- Each module has a `kind`: `extra` (Settings → Optional extras lists only these seven: auto_print,
-  webrtc_camera, led_status, wled_bridge, home_assistant_bridge, color_check, ai_assistant), `setting` (camera,
+- Each module has a `kind`: `extra` (Settings → Optional extras lists only these eight: auto_print,
+  webrtc_camera, led_status, wled_bridge, home_assistant_bridge, color_check, ai_assistant, screen_video), `setting` (camera,
   timelapse, handoff, tester: a switch in their own card) and `core` (always on, no switch on screen).
   A new feature that needs something outside Deja Vu1 is an `extra`; anything else is `core`.
 - The server enforces every switch (a disabled module's routes answer 403; tests switch core ones
@@ -126,7 +126,7 @@ slicing and launcher files have their own notes in this folder.
 - `automations.py`: triggers include progress, time_left, layer, error, link_lost; actions include
   cool_down (never mid-print) and macro (must be one the printer lists). `notifications.py` sends
   only from rules.
-- `home_assistant_bridge.py` (28 sensors), `wled_bridge.py`, `modules.py` (32 module ids).
+- `home_assistant_bridge.py` (28 sensors), `wled_bridge.py`, `modules.py` (33 module ids).
 - `pairing.py`: device keys (hash stored, HttpOnly cookie); redeeming again from a paired browser
   replaces its entry. The optional device lock (`_locked_out`) always allows loopback.
 - `qr.py`: standard-library QR codes, checked against python-qrcode. `phone_link()` in app.py.
@@ -212,6 +212,16 @@ slicing and launcher files have their own notes in this folder.
   (`test_the_instructions_tell_it_to_act...`), raised from 12,000 for that tool, from 12,300 on 10 December 2026 for the parts and plan tools and from 13,000 to 13,300 on 14 December 2026 for `plugin_draft` (AI.4).
 - `fleet.summary_for` rows carry `problem`; `logbook` entries carry `incident`. Tester mode records `printer` events with `ev` `problem`.
 - The guides are Snapmaker's text: keep them out of the repository and out of the online demo's recording (`/api/errors/guide` is in `NOT_RECORDED`).
+- **Play here (19 December 2026, `screen_video.py`, module `screen_video`, an extra that starts off).** The computer plays an error's video on the U1's screen: `start_offers(PORT)` writes
+  `{"v":1,"ready":true,"url":"http://<lan ip>:<port>/api/screen-video/stream","key":<token made at each start>}` (or `ready:false` with `why`) into each connected real printer's Moonraker database
+  (namespace `dejavu1`, key `player`) every `OFFER_EVERY_S`, again after `OFFER_AGAIN_S`. `GET /api/screen-video/stream?v=&t=&fps=&key=` (in `module_routes()`, answered in `app_get.py` by
+  `app._screen_video_stream`): a wrong key 403 (`video_key` in the access log); the key also passes `_locked_out` for this route only (the printer cannot pair); the id must be in `allowed_ids()`
+  (the error table's videos); yt-dlp `-J` (cached `INFO_KEEP_S`; Deno is its default JavaScript program, `js_runtime_args()` passes `--js-runtimes node` when only Node is installed), `pick_format`
+  (360 to 480p H.264 over http(s)), FFmpeg to rgb24 480x270 at 4 to 15 fps (default 12), `Packer` (565 quantise, XOR delta against the last picture, zlib level 1, a whole picture every `KEY`).
+  Stream: `DVS1`, u32 length, JSON head (w, h, fps, title, duration, start, id, captions), then records u8 kind (0 whole, 1 delta, 2 end) + u32 length + data. One stream at a time; FFmpeg is
+  killed when the printer hangs up; `idle_stop` waits while one plays (`busy()`). `GET /api/screen-video` (`_APP_ROUTES`) is the status the Printer screen page shows (`ytdlp`, `ffmpeg`,
+  `javascript`, `ready`, `why`, `offered_to`, `playing`). Captions: VTT from youtube.com only, 1 MB cap, people-written English before automatic. `privacy.json` entry `screen_video`.
+  Tests: `tests/test_screen_video.py` (real FFmpeg and a stand-in yt-dlp script; YouTube refuses the cloud sandbox, so no test asks it). Not run on a real U1.
 
 ## Bed mesh care (CARE.2, 10 December 2026)
 

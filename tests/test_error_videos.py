@@ -107,7 +107,7 @@ class ThePhoneSheet(unittest.TestCase):
         hit = [h for h in app.hits if h[4] == "phone"]
         self.assertEqual(len(hit), 1)
         self.assertEqual([k for k, *_ in hit[0][5]], ["video"], "code 0026 has a video and no guide")
-        self.assertIn("Help on phone", [s for s, _ in said])
+        self.assertIn("Video & help", [s for s, _ in said])      # "Help on phone" when Snapmaker has no video
 
     def test_the_video_and_the_search_sheets_say_what_they_open_in_every_look(self):
         for look in looks.ORDER:

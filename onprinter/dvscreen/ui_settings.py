@@ -15,7 +15,7 @@ import os
 from . import icons, stock_settings
 from . import wifi as wifi_mod
 from .canvas import font, mix
-from .ui_plus import Plus
+from .ui_tube import TubePlayer
 
 NET_LOG = os.environ.get("DEJAVU_NET_LOG", "/home/lava/printer_data/logs/dejavu1-network.log")
 SETTINGS_POLL_S = 5.0          # how often an open page asks the printer again
@@ -46,7 +46,7 @@ def keyboard_rows(sym, shift):
     return rows
 
 
-class SettingsPages(Plus):
+class SettingsPages(TubePlayer):
     printer_settings = None       # what the printer last reported for stock_settings.QUERY, or None
     wifi_state = None         # wifi.Wifi.status()
     wifi_nets = None          # the last scan, or None before the first

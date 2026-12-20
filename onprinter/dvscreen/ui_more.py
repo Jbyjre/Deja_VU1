@@ -153,7 +153,7 @@ class More(SettingsPages):
 
     def animating(self):
         """True while something on screen moves, so the main loop draws frames for it."""
-        if self.overlay == "clip" or (self.overlay == "live" and self.motion() == "off"):
+        if self.overlay == "clip" or self.tube_moving() or (self.overlay == "live" and self.motion() == "off"):
             return True
         if self.motion() == "off":
             return False
@@ -171,6 +171,8 @@ class More(SettingsPages):
         """Seconds between frames while something moves: quick for a slide, a sheet or the start-up, slow otherwise."""
         if self.overlay == "clip" and self.clip is not None:
             return 1.0 / max(1, min(30, self.clip.fps))
+        if self.tube_moving():
+            return self.tube_gap()
         if self.motion() == "light" or (self.motion() == "off" and self.overlay == "live"):
             return 1.0
         if self.live_moving():

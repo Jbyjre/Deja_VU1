@@ -272,6 +272,9 @@ def scenes():
         ("help-video", problem, ("phone", errors.help_links(errors.explain("0001-0523-0000-0037"))), None),
         ("help-search", feeder, ("phone", errors.help_links(errors.explain(feeder["problems"][0]["code"]))),
          ("phone_pick", 1)),
+        ("help-play", problem, ("offer_sim", None), ("phone", errors.help_links(errors.explain("0001-0523-0000-0037")))),
+        ("video", problem, ("tube_sim", "playing"), None),
+        ("video-failed", problem, ("tube_sim", "failed"), None),
         ("new-file", idle, ("new_file_sim", None), None),
         ("sensor-test", idle, ("sensors_sim", None), None),
         ("swap-test", feeder, ("swap", feeder["problems"][0]["code"]), None),
@@ -307,8 +310,60 @@ def scenes():
     ]
 
 
+SIM_OFFER = {"v": 1, "ready": True, "url": "http://192.168.1.20:8000/api/screen-video/stream", "key": "k" * 32}
+
+
+class SimStream:
+    """A stream that never reads: the player page with a picture, captions and a place, for pictures and tests."""
+
+    def __init__(self, failed=False):
+        self.fps, self.done, self.stopped = 12, 400, False
+        self.state = "failed" if failed else "playing"
+        self.why = ("YouTube asked this computer to sign in before it hands over the video. Scan the code to watch "
+                    "it on your phone.") if failed else ""
+        self.head = None if failed else {
+            "w": 480, "h": 270, "fps": 12, "duration": 214.0,
+            "captions": [[30.0, 40.0, "Undo the four screws on the side panel, then lift it off its clips."]],
+            "starts": [30.0]}
+
+    def waiting(self):
+        return False
+
+    def take(self, _index):
+        return None
+
+    def stop(self):
+        self.stopped = True
+
+
+def sim_picture(w=480, h=270):
+    """A calm made-up picture for the player page: a grey workshop wall, a darker bench, a blue panel."""
+    rows = []
+    for y in range(h):
+        if y < 170:
+            c = (70 + y // 6, 76 + y // 6, 84 + y // 6)
+        else:
+            c = (52, 44, 38)
+        row = bytearray(bytes(c) * w)
+        if 60 <= y < 200:
+            row[150 * 3:330 * 3] = bytes((40, 92, 170)) * 180
+        rows.append(bytes(row))
+    return (w, h, b"".join(rows))
+
+
 def _step(app, step):
-    if step[0] == "new_file_sim":
+    if step[0] == "offer_sim":
+        app.video_offer = dict(SIM_OFFER)
+    elif step[0] == "tube_sim":
+        from . import tube
+        app.video_offer = dict(SIM_OFFER)
+        failed = step[1] == "failed"
+        p = tube.Player(tube.offer_from(SIM_OFFER), "GgDL4Bqjk_Y", "U1 Video Guide: How to Remove the Side Panels",
+                        clock=app.clock, make=lambda *a, **k: SimStream(failed))
+        if not failed:
+            p.picture, p.began, p.shown, p.position = sim_picture(), app.clock() - 37.0, 444, 37.0
+        app.tube, app.overlay = p, "tube"
+    elif step[0] == "new_file_sim":
         app.new_file = ("Phone stand PETG.gcode", "Snapmaker Orca 2.2.1")
     elif step[0] == "mix_sim":
         app.act("mix")

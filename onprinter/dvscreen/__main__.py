@@ -234,7 +234,7 @@ def run(config_dir):
                 poller.asleep = False
         minutes = st.get("sleep_minutes") or 0
         busy = app.state.get("state") in ("printing", "paused")
-        if not asleep and not app.glance and minutes and now - last_touch > minutes * 60 and app.overlay not in ("error", "clip"):
+        if not asleep and not app.glance and minutes and now - last_touch > minutes * 60 and app.overlay not in ("error", "clip", "tube"):
             if busy and st.get("glance"):
                 app.glance = True           # a dim clock face instead of a dark screen while a print runs
                 light.level(0.25)
@@ -249,6 +249,7 @@ def run(config_dir):
             app.dirty = True
         app.tick(now)
         wanted = asks.poll(now)
+        app.video_offer = getattr(asks, "player", None)      # where Deja Vu1 on the computer sends videos (tube.py)
         if wanted:
             remote.use_look(app, wanted)
         fast = app.wants_fast()

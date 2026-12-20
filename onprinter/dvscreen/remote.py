@@ -65,6 +65,7 @@ class Remote:
         self.last_note = 0.0
         self.beat = 0
         self.frames = 0
+        self.player = None          # the computer's video offer (tube.offer_from checks it)
 
     # -- the database: read on a thread of its own, so a slow Moonraker never holds up drawing --------------------------
     def attach(self, client, looks_dir=None, start=True):
@@ -96,6 +97,12 @@ class Remote:
             got, looks = client.db_get(DB_NAMESPACE, "looks")
             if got is not None:
                 self.sync_looks(looks if isinstance(looks, dict) else {})
+        if now - getattr(self, "player_at", -LOOKS_EVERY_S) >= LOOKS_EVERY_S:
+            # Where Deja Vu1 on the computer sends error-code videos to this screen (tube.py), every 10 s.
+            self.player_at = now
+            got, player = client.db_get(DB_NAMESPACE, "player")
+            if got is not None:
+                self.player = player if isinstance(player, dict) else None
 
     def sync_looks(self, looks):
         """Copy the looks the computer keeps in the database into the screen's looks folder; drop ones it removed."""

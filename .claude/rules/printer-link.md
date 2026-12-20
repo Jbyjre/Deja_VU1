@@ -156,6 +156,10 @@ its behaviour, never paste it.
   so any new route that saves into the library must choose its name the same way. Not verified on a real U1: whether its firmware lists, moves and deletes exactly as Moonraker's source says
   (the stand-in `tests/fake_moonraker.py` is built from that source), and where it keeps the pictures a slicer leaves.
 
+- **Moonraker's database is how the computer talks to Deja Vu1's screen** (namespace `dejavu1`; a stock U1 refuses uploads to its config folder): `looks` (sent looks), `remote` (watch and look asks),
+  `back` (bring Deja Vu1's screen back) and `player` (Play here's offer: the stream address and a key made at each start, written by `screen_video.offer_round`; the screen reads it every 10 s in
+  `onprinter/dvscreen/remote.py` `db_step`). The screen only reads these and never runs a command from them.
+
 ## Camera
 
 - `stock_camera.py`: tries the camera Moonraker lists first (`/server/webcams/list`; the Extended
