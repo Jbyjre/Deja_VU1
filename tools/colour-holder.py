@@ -4,7 +4,7 @@ Makes the 3D-printable parts for the colour checker: a black holder for the sens
 filament 1 to 2 mm below the sensor, and a cradle for the Pico W that sits beside it.
 
     python3 tools/colour-holder.py --out holder            # block, lid, cradle and a short test piece (STL, millimetres)
-    python3 tools/colour-holder.py --out holder --chip-x 15.6 --tube-od 4.1
+    python3 tools/colour-holder.py --out holder --chip-x 3.4 --tube-od 4.1
 
 Standard library only. Each part is a union and difference of boxes on a grid, so every face is flat and the mesh is
 watertight by construction (tests/test_colour_holder.py checks it). Print the parts in black PLA or PETG: a light colour
@@ -17,9 +17,12 @@ What is known and what is not
   Likely, not confirmed: the Pico's two pin rows are 17.78 mm (0.7 inch, seven 0.1 inch pitches) apart. The number is on
   Raspberry Pi's mechanical drawing, but the datasheet's text does not label it. Check it against your Pico with a ruler
   before you print the cradle, and change `rows` in cradle() if it differs.
-  Estimated from a product picture, NOT measured: where the sensor chip sits on the board (--chip-x), the board's
-  thickness, how tall its parts and socket are. Measure your board with a ruler or calipers and pass the numbers in, or print
-  the test piece first (--part coupon) and check the fit before printing the whole block.
+  Read from Waveshare's dimension drawing (about 0.3 mm either way): the sensor's window is 3.2 mm in from the edge with the
+  two mounting holes, halfway down the 23 mm side; the chip body's middle is 0.4 mm further in; the two white LEDs sit on the
+  same line 3.5 mm either side of it, with about 1.8 mm of bare board between chip and LED. The chimney's walls fit in that
+  gap. Estimated, NOT measured: the board's thickness, how tall its parts and socket are. Measure your board with a ruler or
+  calipers and pass the numbers in, or print the test piece first (--part coupon) and check the fit before printing the
+  whole block.
   Not known: the U1's tube size. --tube-od is a guess of 4.0 mm: measure the PTFE tube you use.
 Nothing about the U1 itself is assumed: the block stands on a table or is fixed beside the filament path with tape, ties or
 screws you add. Power the Pico from a USB wall charger, never from the printer.
@@ -36,16 +39,20 @@ PARAMS = {
     "board_w": 30.5, "board_h": 23.0,   # Waveshare wiki
     "board_t": 1.6,                     # typical board thickness: measure
     "fit": 0.25,                        # clearance on each side of the board
-    "chip_x": 14.9,                     # from the board's left edge to the middle of the chip, socket on the right: ESTIMATE from a picture
+    "chip_x": 3.2,                      # from the hole edge (left, socket on the right) to the sensor's window: Waveshare drawing
+    "chip_body_dx": 0.4,                # the chip body's middle sits this much further from the hole edge than its window
+    "chip_w": 3.1, "chip_l": 2.0,       # chip body across and along the strand: ams AS7341 datasheet
     "chip_h": 1.0,                      # how far the chip stands below the board: ams package, rounded up
     "gap": 1.0,                         # window to the nearest side of the strand, mm (the 1 to 2 mm of the setup guide)
-    "socket_h": 7.0, "socket_len": 8.0, "socket_w": 16.0,   # room for the socket and plug on the right edge: ESTIMATE
+    "socket_h": 7.0, "socket_len": 8.0, "socket_w": 18.0,   # room for the socket (about 17 mm with its tabs) and plug: ESTIMATE
     # the strand and its tube
     "chan_w": 2.3, "chan_h": 2.0,       # a 1.75 mm strand with a little play
     "tube_od": 4.0, "tube_fit": 0.15, "tube_depth": 8.0,    # PTFE tube pushed into a square socket: measure yours
     "wall": 2.4, "end": 3.0, "lid_t": 1.0,
     "cable_w": 10.0, "cable_h": 3.0,    # the sensor cable's way out through the right wall
-    "slit_x": 2.3, "slit_y": 3.6,       # what the sensor sees, across and along the strand (across: as wide as the groove)
+    "slit_x": 2.3, "slit_y": 2.0,       # what the sensor sees, across and along the strand (across: as wide as the groove)
+    # the chimney round the chip: an opening with clearance, walls that fit the 1.8 mm between chip and LEDs
+    "chim_x": 4.0, "chim_y": 2.6, "chim_wall": 1.0,
     "mask_t": 0.8,
 }
 
@@ -183,11 +190,13 @@ def block(p, coupon=False):
         s.cut(cx - half, y0_total - 0.1, L["strand_bottom"], cx + half, LY + 0.1, L["strand_top"])
     # the light well and the strand groove are open under the board, so the board's own LEDs light the strand.
     # Re-add the chimney around the chip: it shuts the chip off from the LEDs and, with the mask under it, limits what it sees.
-    chim_x, chim_y, wall = 4.0, 4.0, 1.2
-    s.add(cx - chim_x / 2 - wall, L["chip_cy"] - chim_y / 2 - wall, L["strand_top"],
-          cx + chim_x / 2 + wall, L["chip_cy"] + chim_y / 2 + wall, 0.0)
+    # It is centred on the chip body, which sits a little further in than the window the slit is centred on.
+    chim_x, chim_y, wall = p["chim_x"], p["chim_y"], p["chim_wall"]
+    bx = cx + p["chip_body_dx"]
+    s.add(bx - chim_x / 2 - wall, L["chip_cy"] - chim_y / 2 - wall, L["strand_top"],
+          bx + chim_x / 2 + wall, L["chip_cy"] + chim_y / 2 + wall, 0.0)
     # the opening around the chip, down to a thin mask plate just under it; the slit through the plate limits what it sees
-    s.cut(cx - chim_x / 2, L["chip_cy"] - chim_y / 2, L["strand_top"] + p["mask_t"], cx + chim_x / 2, L["chip_cy"] + chim_y / 2, 0.0)
+    s.cut(bx - chim_x / 2, L["chip_cy"] - chim_y / 2, L["strand_top"] + p["mask_t"], bx + chim_x / 2, L["chip_cy"] + chim_y / 2, 0.0)
     s.cut(cx - p["slit_x"] / 2, L["chip_cy"] - p["slit_y"] / 2, L["strand_top"],
           cx + p["slit_x"] / 2, L["chip_cy"] + p["slit_y"] / 2, 0.0)
     # keep the groove open through the chimney's footing

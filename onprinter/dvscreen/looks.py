@@ -248,7 +248,7 @@ COLOUR_KEYS = ("wall_top", "wall_bottom", "panel", "rim", "border", "text", "mut
 WALLS = ("gradient", "glow", "grid", "dots", "stripes", "waves")      # glow and waves stay valid but draw plain
 ICONS = ("full", "nav", "off")
 MOTION = ("on", "off")
-SOUND_STYLES = ("soft", "bright", "retro", "chime", "wood")
+SOUND_STYLES = ("soft", "bright", "retro", "chime", "wood", "toy")
 TEXT_SIZES = ("normal", "large")
 
 

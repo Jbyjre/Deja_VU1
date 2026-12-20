@@ -87,6 +87,46 @@ def probe(address, port, timeout=1.5):
         return False
 
 
+PROBE_FRESH_S = 5.0     # a port check this recent is answered from memory
+PROBE_KEEP_S = 60.0     # an older one is still shown while a new check runs in the background
+_probes = {}            # (address, port) -> [checked_at, answered, checking]
+_probes_lock = threading.Lock()
+
+
+def _probed(address, port):
+    """The port check for the page, without holding up its answer. The page asks every few seconds; a printer port
+    that drops the connection instead of refusing it took the whole 1.5 s timeout each time (a tester's report showed
+    every answer of this route at about 1.5 s), so a recent answer is reused and an older one is checked again in the
+    background. Only the first check for an address waits."""
+    key = (address, port)
+    now = time.monotonic()
+    with _probes_lock:
+        seen = _probes.get(key)
+        if seen and now - seen[0] < PROBE_FRESH_S:
+            return seen[1]
+        if seen and now - seen[0] < PROBE_KEEP_S:
+            if not seen[2]:
+                seen[2] = True
+                threading.Thread(target=_probe_again, args=(address, port), daemon=True).start()
+            return seen[1]
+    answered = probe(address, port)
+    with _probes_lock:
+        _probes[key] = [time.monotonic(), answered, False]
+    return answered
+
+
+def _probe_again(address, port):
+    answered = probe(address, port)
+    with _probes_lock:
+        _probes[(address, port)] = [time.monotonic(), answered, False]
+
+
+def forget_probes():
+    """After the screen was put on or taken off, the next status checks the ports afresh."""
+    with _probes_lock:
+        _probes.clear()
+
+
 def _valid(address):
     try:
         return on_printer.load_installer().valid_address(address)
@@ -118,7 +158,7 @@ def status(address="", ports=(MOONRAKER_PORT, SSH_PORT)):
               "job": job()}
     if address and _valid(address):
         found = {}
-        probes = [threading.Thread(target=lambda p=p: found.__setitem__(p, probe(address, p))) for p in ports]
+        probes = [threading.Thread(target=lambda p=p: found.__setitem__(p, _probed(address, p))) for p in ports]
         for t in probes:
             t.start()
         for t in probes:
@@ -372,6 +412,7 @@ def _finish(current, code, err, asked):
     tail = [line.strip() for line in err.splitlines() if line.strip() and "Permanently added" not in line][-4:]
     _set(current, state="done", result=result, reason=reason, message=message, percent=100 if result == "ok" else
          current["percent"], ssh_words=tail, stage="done")
+    forget_probes()
     if result == "ok" or mode == "check" or current["now"]:
         facts = {"mode": mode, "result": result}
         if current["now"]:

@@ -11,6 +11,12 @@ import os
 import threading
 import time
 
+try:
+    from urllib.parse import unquote_plus
+except ImportError:  # a very small Python without urllib
+    def unquote_plus(text):
+        return text.replace("+", " ")
+
 from . import device, errors, filemeta, icons, looks, phrases, sound, spool, startup
 from .canvas import font, luminance, mix, rgb
 from .ui_stock import Stock
@@ -116,6 +122,7 @@ class App(Stock):
         self.page = "home"
         self.overlay = None if settings.get("welcomed") else "welcome"   # the first start says hello
         self.overlay_arg = None
+        self.phone_pick = 0         # which of a problem's help links the phone sheet shows (errors.help_links)
         self.hits = []
         self.toast = None
         self.files = None
@@ -190,13 +197,25 @@ class App(Stock):
                      rim=self.c("rim") if kind == "normal" else None,
                      border=self.c("border") if kind == "normal" else None)
         f = fontname or self.fonts()["b"]
-        for smaller in ("body", "small"):
-            if font(f).width(label) <= w - 12 or f == smaller or f == "small":
+        icon = BUTTON_ICONS.get(action) if self.icon_mode() == "full" and w >= 64 and h >= 26 else None
+
+        def room(name, with_icon):
+            return w - 22 - int(font(name).line * 0.8) if with_icon else w - 12
+
+        # Step down a size until the words fit beside the icon; if even the small size can't, the words win over the icon.
+        sizes = [f] + [n for n in ("body", "small") if n != f and (n == "small" or f not in ("small",))]
+        for name in sizes:
+            f = name
+            if font(f).width(label) <= room(f, icon):
                 break
-            f = smaller
+        if icon and font(f).width(label) > room(f, icon):
+            icon = None
+            for name in sizes:
+                f = name
+                if font(f).width(label) <= room(f, None):
+                    break
         fh = font(f).line
-        icon = BUTTON_ICONS.get(action) if self.icon_mode() == "full" else None
-        if icon and w >= 64 and h >= 26:
+        if icon:
             isz = int(fh * 0.8)
             lw = min(font(f).width(label), w - 22 - isz)
             left = x + (w - (isz + 6 + lw)) / 2
@@ -336,7 +355,7 @@ class App(Stock):
         s = self.state
         self.dirty = True
         if self.act_stock(action, arg) or self.act_tools(action, arg) or self.act_plus(action, arg) \
-                or self.act_more(action, arg):
+                or self.act_settings(action, arg) or self.act_more(action, arg) or self.act_tube(action, arg):
             return
         if action == "nav":
             if arg == "controls" and not getattr(self, "_keep_tab", False):
@@ -346,6 +365,8 @@ class App(Stock):
             if arg == "files":
                 self.load_files()
             elif arg == "settings":
+                self.settings_tab = "menu"             # Settings opens on its menu, as Snapmaker's screen does
+                self._once("wifi", self.read_wifi_state)
                 # A look sent from Deja Vu1 (a phone or the computer) shows the next time Settings opens, no restart
                 self.looks = looks.all_looks(self.custom_looks)
         elif action == "close":
@@ -412,6 +433,9 @@ class App(Stock):
                 self.backlight.level(arg)
         elif action == "phone":
             self.overlay, self.overlay_arg = "phone", arg
+            self.phone_pick = 0
+        elif action == "phone_pick":
+            self.phone_pick = arg
         elif action == "snapmaker_ask":
             self.overlay = "snapmaker"
         elif action == "snapmaker_yes":
@@ -440,6 +464,12 @@ class App(Stock):
                 return
             if self.glance and self.state.get("state") in ("printing", "paused"):
                 self.draw_glance(cv)
+                self.dirty = False
+                return
+            if self.overlay == "tube":
+                # A video fills the screen: draw only the player, a few times a second (ui_tube.py).
+                self.overlay_tube(cv)
+                self.draw_toast(cv, 50)
                 self.dirty = False
                 return
             self.wall(cv)
@@ -734,11 +764,11 @@ class App(Stock):
             label = "Resume" if s.get("state") == "paused" else "Pause"
             self.button(cv, 16, y + 102, (w - 44) / 2, 52, label, label.lower(), None, "accent", "big")
             self.button(cv, 28 + (w - 44) / 2, y + 102, (w - 44) / 2, 52, "Stop", "cancel_ask", None, "danger", "big")
-            self.draw_hint(cv, 16, y + 160, w - 32, "body", lines=1)
+            self.draw_hint(cv, 16, y + 158, w - 32, "body", lines=1, bottom=y + h - 62 - 2)
         else:
             cv.text_center(w / 2, y + 8, "Ready", self.c("text"), "huge")
             self.button(cv, 16, y + 80, w - 32, 64, "Print a file", "nav", "files", "accent", "big")
-            self.draw_hint(cv, 16, y + 152, w - 32, "body", lines=1)
+            self.draw_hint(cv, 16, y + 148, w - 32, "body", lines=1, bottom=y + h - 62 - 2)
         self.heads_strip(cv, 10, y + h - 62, w - 20, 56, show_target=False)
 
     def home_dense(self, cv, x, y, w, h, busy):
@@ -892,10 +922,19 @@ class App(Stock):
         cv.gradient(0, 0, self.w, self.h, mix(self.c("wall_top"), (0, 0, 0), 0.35), mix(self.c("wall_bottom"), (0, 0, 0), 0.35))
         if getattr(self, "overlay_at", None) is not None:
             self.backdrop = bytes(cv.buf)        # what the sheet rises in over (see apply_opening)
-        cv.rrect(pad, pad, self.w - 2 * pad, self.h - 2 * pad, self.look["radius"] + 2,
-                 mix(self.c("wall_top"), self.c("panel"), min(0.25, float(self.look["panel_alpha"]) * 1.5)),
+        self.sheet_fill = mix(self.c("wall_top"), self.c("panel"), min(0.25, float(self.look["panel_alpha"]) * 1.5))
+        cv.rrect(pad, pad, self.w - 2 * pad, self.h - 2 * pad, self.look["radius"] + 2, self.sheet_fill,
                  rim=self.c("rim"), border=self.c("border") or self.c("track"))
         return pad + 12, pad + 10, self.w - 2 * pad - 24
+
+    def fade_edges(self, cv, x, w, top, bottom, more_above, more_below, colour, depth=14):
+        """Words that run on past a scrolling area's edge fade into the sheet instead of ending in a cut line."""
+        for i in range(depth):
+            a = (i + 1) / float(depth)
+            if more_below:
+                cv.blend_row(x, x + w, bottom - depth + i, colour, a)
+            if more_above:
+                cv.blend_row(x, x + w, top + depth - 1 - i, colour, a)
 
     def overlay_error(self, cv):
         f = self.fonts()
@@ -928,6 +967,8 @@ class App(Stock):
         if info.get("source"):
             yy = cv.paragraph(x, yy + 2, "From: " + info["source"], self.c("muted"), w, f["s"], cut=False)
         overflow = yy + self.scroll["error"] - body_bottom
+        self.fade_edges(cv, x - 2, w + 4, body_top, body_bottom, self.scroll["error"] > 0,
+                        overflow - self.scroll["error"] > 0, self.sheet_fill)
         cv.set_clip()
         if overflow > 0:
             self.scroll["error"] = min(self.scroll["error"], overflow + 10)
@@ -944,7 +985,9 @@ class App(Stock):
             self.button(cv, x, by, bw, 40, "Restart firmware", "fw_restart", None, "accent", fontname="small")
         else:
             self.button(cv, x, by, bw, 40, "All problems", "nav", "help")
-        self.button(cv, x + bw + 8, by, bw, 40, "Help on phone", "phone", info.get("guide") or info.get("video"))
+        links = errors.help_links(info)
+        self.button(cv, x + bw + 8, by, bw, 40, "Video & help" if info.get("video") else "Help on phone", "phone",
+                    links or None)
         self.button(cv, x + 2 * (bw + 8), by, bw, 40, "Got it", "close")
 
     def overlay_pause(self, cv):
@@ -1060,6 +1103,8 @@ class App(Stock):
             self.scroll["file"] = min(self.scroll["file"], overflow + 10)
         else:
             self.scroll["file"] = 0
+        self.fade_edges(cv, x - 2, w + 4, top, bottom, self.scroll["file"] > 0, overflow - self.scroll["file"] > 0,
+                        self.sheet_fill)
         cv.set_clip()
         if overflow > 0:
             self.more_below(cv, x, self.h - 70 - font("small").line - 2, x + w)
@@ -1142,9 +1187,19 @@ class App(Stock):
         from . import qr
         f = self.fonts()
         x, y, w = self.sheet(cv)
-        target = self.overlay_arg or self.phone_url
-        title = "Help on your phone" if self.overlay_arg else "Deja Vu1 on your phone"
-        cv.text(x, y, title, self.c("text"), f["t"])
+        links = self.overlay_arg if isinstance(self.overlay_arg, list) else []
+        if links:
+            # A problem's help: the video first, then the guide, or a search when Snapmaker has no video for it.
+            kind, _word, target, what = links[max(0, min(self.phone_pick, len(links) - 1))]
+            title = {"video": "Watch it on your phone", "guide": "Read the guide on your phone",
+                     "search": "Find a video on your phone"}.get(kind, "Help on your phone")
+            if kind == "video" and self.video_offer_ready():
+                title = "Watch it here or on a phone"
+        else:
+            kind, what = None, ""
+            target = self.overlay_arg or self.phone_url
+            title = "Help on your phone" if self.overlay_arg else "Deja Vu1 on your phone"
+        cv.text(x, y, title, self.c("text"), f["t"], maxw=w)
         size = self.h - 2 * 12 - 80
         if target:
             matrix = qr.encode(target)
@@ -1162,12 +1217,45 @@ class App(Stock):
                 tx = qx + side + 14
             else:
                 tx = x
-            yy = cv.paragraph(tx, y + font(f["t"]).line + 8, "Point your phone's camera at the code, or type:",
-                              self.c("muted"), self.w - tx - 24, f["s"])
-            cv.paragraph(tx, yy + 4, target, self.c("text"), self.w - tx - 24, f["s"], max_lines=4)
+            tw = self.w - tx - 24
+            line = font(f["s"]).line
+            limit = self.h - 62 - 6
+
+            def say(text, colour, most):
+                # Every line stops above the buttons, whatever the look's text size.
+                room = int((limit - yy) // line)
+                return cv.paragraph(tx, yy, text, colour, tw, f["s"], max_lines=min(most, room)) if room > 0 else yy
+
+            yy = y + font(f["t"]).line + 8
+            if kind == "search":
+                # A long search address is no use to type: give the words to search for instead.
+                words = target.split("search_query=", 1)[-1]
+                words = " ".join(unquote_plus(words).split())
+                yy = say("Snapmaker has no video for this code. The videos a search finds are other people's.",
+                         self.c("muted"), 4) + 2
+                yy = say("Scan the code, or search YouTube for:", self.c("muted"), 2) + 2
+                say(words, self.c("text"), 3)
+            else:
+                if what:
+                    yy = say(what, self.c("text"), 3) + 2
+                yy = say("Point your phone's camera at the code, or type:", self.c("muted"), 2) + 4
+                say(target, self.c("text"), 4)
         else:
             cv.paragraph(x, y + 40, "Deja Vu1's phone page isn't running on this printer right now. It comes with the "
                          "install: run the installer again with the phone page switched on.", self.c("muted"), w, f["b"])
+        bx = self.w - 24 - 120 - 8
+        if len(links) > 1:
+            # Switch between what there is: Video, Guide, Search.
+            for i, (k, word, _t, _w) in reversed(list(enumerate(links))):
+                bw = 96
+                bx -= bw
+                self.button(cv, bx, self.h - 62, bw, 42, word, "phone_pick", i,
+                            "normal" if kind == "video" and self.video_offer_ready() else
+                            ("accent" if i == self.phone_pick else "normal"))
+                bx -= 8
+        if kind == "video" and self.video_offer_ready():
+            # Deja Vu1 on the computer can send the video to this screen (ui_tube.py).
+            self.button(cv, 24, self.h - 62, max(96, bx - 24), 42, "Play here", "tube_play", links, "accent")
         self.button(cv, self.w - 24 - 120, self.h - 62, 120, 42, "Close", "close")
 
     def overlay_snapmaker(self, cv):
@@ -1175,10 +1263,11 @@ class App(Stock):
         x, y, w = self.sheet(cv, 30)
         cv.text(x, y, "Use Snapmaker's screen?", self.c("text"), f["t"], maxw=w)
         by = self.h - 30 - 54
-        end = cv.paragraph(x, y + 36, "Snapmaker's own screen comes back right away, until the printer restarts. Deja "
-                           "Vu1 on your phone or computer can switch back at any time.", self.c("muted"), w, f["b"])
+        end = cv.paragraph(x, y + 36, "Snapmaker's own screen comes up for its settings, updates and wizards. To come "
+                           "back, hold the bottom left corner for 5 seconds or press Bring it back in Deja Vu1's Printer "
+                           "screen page. A restart brings it back too.", self.c("muted"), w, f["b"])
         if end + 2 * font(f["s"]).line + 6 <= by:
-            cv.paragraph(x, end + 4, "Holding any corner for 8 seconds does this too, even if the screen stops "
+            cv.paragraph(x, end + 4, "Holding any corner for 8 seconds switches too, even if this screen stops "
                          "responding.", self.c("muted"), w, f["s"])
         self.button(cv, x, by, (w - 8) / 2, 44, "Stay here", "close")
         self.button(cv, x + (w - 8) / 2 + 8, by, (w - 8) / 2, 44, "Switch", "snapmaker_yes", None, "accent")

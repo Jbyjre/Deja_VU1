@@ -120,7 +120,11 @@ def busy():
         import app_updates
         return "an app update" if app_updates.job_running() else ""
 
-    for fn in (printing, slicing, engine, copies, update):
+    def video():
+        import screen_video
+        return screen_video.busy()
+
+    for fn in (printing, slicing, engine, copies, update, video):
         check(fn)
     return reasons
 

@@ -83,7 +83,7 @@ class TestKinds(unittest.TestCase):
     def test_the_optional_extras_are_the_ones_that_need_a_program_a_device_or_a_service(self):
         self.assertEqual(self.kinds("extra"), sorted(
             ["auto_print", "webrtc_camera", "led_status", "wled_bridge", "home_assistant_bridge", "color_check",
-             "ai_assistant"]))
+             "ai_assistant", "screen_video"]))
 
     def test_a_few_features_are_ordinary_settings_that_switch_in_their_own_card(self):
         # Tester mode is one too in a build that makes it optional; this tester build keeps it on, with no switch (see test_tester_study.py).

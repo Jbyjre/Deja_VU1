@@ -1106,10 +1106,36 @@
         </div>
       </section>
 
+      <section class="card liquid-glass ps-netlog" id="ps-netlog" aria-labelledby="ps-netlog-title">
+        <div class="ps-live-head">
+          <div>
+            <h3 id="ps-netlog-title">Connection log</h3>
+            <p class="card-sub">While Deja Vu1's screen is on, the printer writes down in plain words when its Wi-Fi drops or comes back, when SSH is started again and when it runs low on memory. Deja Vu1's screen shows the same log in Settings, Wi-Fi.</p>
+          </div>
+          <button class="btn" type="button" id="ps-netlog-read">Read again</button>
+        </div>
+        <p class="ps-hint keep" id="ps-netlog-say" role="status">Opens when you come to this page.</p>
+        <ol class="ps-netlog-list" id="ps-netlog-list" hidden></ol>
+      </section>
+
+      <section class="card liquid-glass ps-video" id="ps-video" aria-labelledby="ps-video-title">
+        <div class="ps-live-head">
+          <div>
+            <h3 id="ps-video-title">Videos on the printer's screen</h3>
+            <p class="card-sub">When the printer shows an error, Video &amp; help offers Play here: Snapmaker's video for that error plays on the U1's own screen, with captions and no sound. This computer fetches the video and sends the pictures over your network, so Deja Vu1 must be running here.</p>
+          </div>
+          <button class="btn" type="button" id="ps-video-read">Check again</button>
+        </div>
+        <p class="ps-hint keep" id="ps-video-say" role="status">Opens when you come to this page.</p>
+        <div class="ps-video-more" id="ps-video-more" hidden></div>
+      </section>
+
       <section class="card liquid-glass ps-back" aria-labelledby="ps-back-title">
         <h3 id="ps-back-title">How to get Snapmaker's screen back</h3>
         <ul class="ps-ways">
           <li><b>On the printer.</b> Hold any corner of Deja Vu1's screen for 8 seconds.</li>
+          <li><b>Snapmaker's settings, then back.</b> On Deja Vu1's screen, Settings then Snapmaker's screen opens Snapmaker's own settings, updates and wizards. To come back, hold the bottom left corner of the printer's screen for 5 seconds, or press Bring it back here.
+            <span class="ps-actions"><button class="btn small" type="button" data-ps-act="back">Bring it back</button> <span id="ps-back-said" class="field-hint keep" role="status"></span></span></li>
           <li><b>Restart the printer.</b> Snapmaker's screen comes back, unless you chose Keep it.</li>
           <li><b>From here.</b> Snapmaker's screen for good keeps Snapmaker's screen after restarts and leaves Deja Vu1's files on the printer for next time. Take Deja Vu1 off the printer deletes them too.
             <span class="ps-actions"><button class="btn small" type="button" data-ps-mode="off">Snapmaker's screen for good</button> <button class="btn small" type="button" data-ps-mode="remove">Take Deja Vu1 off the printer</button></span></li>

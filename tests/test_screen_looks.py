@@ -133,12 +133,13 @@ class SendingCase(RealPrinterAPI):
         watch_only.reset()
         self.addCleanup(watch_only.reset)
 
-    def test_send_puts_the_file_in_the_printers_looks_folder_and_lists_it(self):
+    def test_send_keeps_the_look_in_the_printers_database_and_lists_it(self):
         status, kept = self.request("/api/screen-looks/save", {"look": {"base": "big", "label": "Garage"}})
         self.assertEqual(status, 200, kept)
         status, sent = self.request("/api/screen-looks/send?printer=" + self.pid, {"id": kept["id"]})
         self.assertEqual((status, sent), (200, {"sent": "garage.json"}))
-        data = json.loads(self.fake.config_files["dejavu1/looks/garage.json"])
+        self.assertEqual(self.fake.config_files, {})        # a stock U1 refuses uploads to its settings folder
+        data = json.loads(self.fake.database["dejavu1"]["looks"]["garage.json"])
         self.assertEqual(data["label"], "Garage")
         self.assertEqual(dv_looks.clean(data)["layout"], "big")
         status, listed = self.request("/api/screen-looks/printer?printer=" + self.pid)
@@ -147,20 +148,28 @@ class SendingCase(RealPrinterAPI):
         self.assertEqual(gone, {"removed": "garage.json"})
         self.assertEqual(self.request("/api/screen-looks/printer?printer=" + self.pid)[1]["files"], [])
 
-    def test_a_read_only_settings_folder_is_said_in_words(self):
-        self.fake.config_read_only = True
+    def test_a_look_on_an_unlocked_printer_from_an_older_copy_is_listed_and_removed(self):
+        # Extended firmware or Fluidd's flag unlocks the settings folder; an older Deja Vu1 put looks there as files.
+        self.fake.config_writable = True
+        self.fake.config_files["dejavu1/looks/old.json"] = b"{}"
+        status, listed = self.request("/api/screen-looks/printer?printer=" + self.pid)
+        self.assertIn("old.json", listed.get("files", []), listed)
+
+    def test_a_refused_keep_is_said_in_words(self):
+        self.fake.database["moonraker"] = {}
         screen_looks.save({"label": "Garage"})
-        with mock_moonraker.selection_only(self.pid):
-            with self.assertRaises(Exception) as caught:
-                mock_moonraker.send_screen_look(*screen_looks.file_for_printer("garage"))
-        self.assertIn("read-only", str(caught.exception))
+        with mock.patch("moonraker_files.DB_NAMESPACE", "moonraker"):
+            with mock_moonraker.selection_only(self.pid):
+                with self.assertRaises(Exception) as caught:
+                    mock_moonraker.send_screen_look(*screen_looks.file_for_printer("garage"))
+        self.assertIn("didn't keep the look", str(caught.exception))
 
     def test_watch_only_sends_nothing(self):
         watch_only.set_on(True)
         screen_looks.save({"label": "Garage"})
         status, _body = self.request("/api/screen-looks/send?printer=" + self.pid, {"id": "garage"})
         self.assertNotEqual(status, 200)
-        self.assertEqual(self.fake.config_files, {})
+        self.assertEqual(self.fake.database, {})
 
 
 class NoPrinterCase(TempFolder):

@@ -61,8 +61,8 @@ slicing and launcher files have their own notes in this folder.
 
 ## Modules and switches (`modules.py`)
 
-- Each module has a `kind`: `extra` (Settings → Optional extras lists only these seven: auto_print,
-  webrtc_camera, led_status, wled_bridge, home_assistant_bridge, color_check, ai_assistant), `setting` (camera,
+- Each module has a `kind`: `extra` (Settings → Optional extras lists only these eight: auto_print,
+  webrtc_camera, led_status, wled_bridge, home_assistant_bridge, color_check, ai_assistant, screen_video), `setting` (camera,
   timelapse, handoff, tester: a switch in their own card) and `core` (always on, no switch on screen).
   A new feature that needs something outside Deja Vu1 is an `extra`; anything else is `core`.
 - The server enforces every switch (a disabled module's routes answer 403; tests switch core ones
@@ -126,7 +126,7 @@ slicing and launcher files have their own notes in this folder.
 - `automations.py`: triggers include progress, time_left, layer, error, link_lost; actions include
   cool_down (never mid-print) and macro (must be one the printer lists). `notifications.py` sends
   only from rules.
-- `home_assistant_bridge.py` (28 sensors), `wled_bridge.py`, `modules.py` (32 module ids).
+- `home_assistant_bridge.py` (28 sensors), `wled_bridge.py`, `modules.py` (33 module ids).
 - `pairing.py`: device keys (hash stored, HttpOnly cookie); redeeming again from a paired browser
   replaces its entry. The optional device lock (`_locked_out`) always allows loopback.
 - `qr.py`: standard-library QR codes, checked against python-qrcode. `phone_link()` in app.py.
@@ -182,11 +182,18 @@ slicing and launcher files have their own notes in this folder.
   cannot keep the server running. `colour_bench.py` records labelled bench samples (routes `/api/colorcheck/bench`, `bench/delete`) and holds the sums;
   `tools/colour-bench.py` reports. It must never quote a rate from fewer than `MIN_SPOOLS` spools and counts spools, not readings.
   `tools/colour_pico_sim.py` runs the real firmware file on a computer against stand-in modules; `tools/colour-holder.py` writes the STL parts.
+  **Steady readings and options (19 December 2026, `colour_prefs.py`):** `<data>/colour_checker_prefs.json` holds `sensitivity` (relaxed 60/120, normal 40/90, strict 25/60 as
+  match/close RGB distances; `tolerances()` feeds `color_check.compare`), `smoothing` (off 1, steady 5, very_steady 9 readings), `on_screen` and `names` (T0 to T3, 24 characters).
+  `companion_sensor` keeps a per-head `history` of good readings only (calibrated, no flags, confidence at least `MIN_CONFIDENCE`, at most `MAX_AGE_S` apart); `colour_prefs.smooth` takes the
+  per-channel median of the newest agreeing run and holds one odd reading back as `changing`. `status()` and the real-sensor `check_current_job` carry `prefs`; the printer screen's
+  `colourcheck.read()` returns nothing when `on_screen` is False and follows the tolerances. Routes `GET` (`_APP_ROUTES`) and `POST /api/colorcheck/prefs` (module `color_check`).
   **Firmware 1.0.1 (27 November 2026):** `Checker.safe_step` reports an unexpected exception once as an `error` line with code `crash` and carries on; `CRASH_LIMIT` (5) in a row call
   `supervisor.reload()` (Ctrl-C still stops it: `KeyboardInterrupt` is not an `Exception`). Loops are timed with `mono_ms()` (an integer), never the float `time.monotonic()`. A reply that is not
   a JSON object counts as empty, and `Link.sync` calls an answer without `server_time` "not Deja Vu1" (a wrong port). **A reading's stamp is `max(offset + now, last + 1)`, so readings
   must be at least a whole second apart: a harness that runs the period under 1 s makes the app answer "the sensor's clock is ahead".** `tools/colour_micropython_run.py` runs the firmware under
   MicroPython with `tools/mp_shim/` (its stand-in modules; MicroPython has no `ConnectionError` and its `sys.stdin` cannot be replaced, so commands go through `run_line`).
+  **Firmware 1.0.2 (19 December 2026):** `spread_too_big` also allows `UNSTABLE_NOISE` (6) square roots of the level, because a band at a few hundred counts spreads by more than 10 % with nothing moving
+  (a blue spool read "unstable" most of the time). `tools/colour-setup-check.js` reads `FIRMWARE` from `code.py`.
   `tests/test_colour_lan.py` reaches the server at this computer's network address (the device lock only lets loopback in, so that is the Pico's real case).
   Unverified on hardware: everything above runs only against stand-ins. The firmware's calls were compared with CircuitPython 10.3.2's source and `adafruit_as7341` 1.2.27's source.
   Keep the README's hardware line, `color_check.py`'s
@@ -194,6 +201,9 @@ slicing and launcher files have their own notes in this folder.
 
 ## Error codes (21 November 2026)
 
+- **Videos (19 December 2026):** `describe()` gives `search` (`{words, url}`, a YouTube search for "Snapmaker U1", the code and its title) only when neither the code nor its guide has a
+  video; the printer's `errors.explain` takes the guide's first video when the code has none (`_clip`) and `errors.help_links` lists video, guide, search for the phone sheet.
+  `tests/test_error_videos.py` pins 165 codes with a video. Never add a video the wiki does not link.
 - `reference/u1_error_codes.json` is Snapmaker's U1 error code reference table (413 codes, levels, modules, the guide and video per code), made by
   `tools/update-error-codes.py` from the wiki; never read it whole, never hand-edit it, say where the words came from. `error_codes.py` reads it
   (`describe`, `search`, `reference`; an unlisted code says so, nothing is invented), `wiki_page.py` turns a wiki page into safe blocks (only https,
@@ -204,6 +214,16 @@ slicing and launcher files have their own notes in this folder.
   (`test_the_instructions_tell_it_to_act...`), raised from 12,000 for that tool, from 12,300 on 10 December 2026 for the parts and plan tools and from 13,000 to 13,300 on 14 December 2026 for `plugin_draft` (AI.4).
 - `fleet.summary_for` rows carry `problem`; `logbook` entries carry `incident`. Tester mode records `printer` events with `ev` `problem`.
 - The guides are Snapmaker's text: keep them out of the repository and out of the online demo's recording (`/api/errors/guide` is in `NOT_RECORDED`).
+- **Play here (19 December 2026, `screen_video.py`, module `screen_video`, an extra that starts off).** The computer plays an error's video on the U1's screen: `start_offers(PORT)` writes
+  `{"v":1,"ready":true,"url":"http://<lan ip>:<port>/api/screen-video/stream","key":<token made at each start>}` (or `ready:false` with `why`) into each connected real printer's Moonraker database
+  (namespace `dejavu1`, key `player`) every `OFFER_EVERY_S`, again after `OFFER_AGAIN_S`. `GET /api/screen-video/stream?v=&t=&fps=&key=` (in `module_routes()`, answered in `app_get.py` by
+  `app._screen_video_stream`): a wrong key 403 (`video_key` in the access log); the key also passes `_locked_out` for this route only (the printer cannot pair); the id must be in `allowed_ids()`
+  (the error table's videos); yt-dlp `-J` (cached `INFO_KEEP_S`; Deno is its default JavaScript program, `js_runtime_args()` passes `--js-runtimes node` when only Node is installed), `pick_format`
+  (360 to 480p H.264 over http(s)), FFmpeg to rgb24 480x270 at 4 to 15 fps (default 12), `Packer` (565 quantise, XOR delta against the last picture, zlib level 1, a whole picture every `KEY`).
+  Stream: `DVS1`, u32 length, JSON head (w, h, fps, title, duration, start, id, captions), then records u8 kind (0 whole, 1 delta, 2 end) + u32 length + data. One stream at a time; FFmpeg is
+  killed when the printer hangs up; `idle_stop` waits while one plays (`busy()`). `GET /api/screen-video` (`_APP_ROUTES`) is the status the Printer screen page shows (`ytdlp`, `ffmpeg`,
+  `javascript`, `ready`, `why`, `offered_to`, `playing`). Captions: VTT from youtube.com only, 1 MB cap, people-written English before automatic. `privacy.json` entry `screen_video`.
+  Tests: `tests/test_screen_video.py` (real FFmpeg and a stand-in yt-dlp script; YouTube refuses the cloud sandbox, so no test asks it). Not run on a real U1.
 
 ## Bed mesh care (CARE.2, 10 December 2026)
 

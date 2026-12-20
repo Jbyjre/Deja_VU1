@@ -9,6 +9,12 @@
  *
  * In the online demo and with demo data on, the picture is the screen's own drawing of a demo printer, labelled demo,
  * and nothing is sent anywhere.
+ *
+ * The Connection log card reads GET /api/screen-remote/network-log (the lines the printer's network helper wrote in
+ * Moonraker's logs folder, newest first) when this place opens and when Read again is pressed. It never polls.
+ *
+ * The Videos card reads GET /api/screen-video (backend/screen_video.py) the same way: whether Play here is ready on the
+ * printer's screen and, if not, what this computer still needs. The module's 403 shows the Turn on button.
  */
 window.ScreenRemote = (() => {
   const WATCH_S = 180;
@@ -90,7 +96,7 @@ window.ScreenRemote = (() => {
       say('off', s.error);
       return;
     }
-    if (s.connected === false) {
+    if (s.connected === false && !s.demo) {
       say('off', t('Connect your printer first. Its screen answers through Moonraker, the same way the rest of Deja Vu1 does.'));
       return;
     }
@@ -192,9 +198,103 @@ window.ScreenRemote = (() => {
     else read();
   }
 
+  async function readLog() {
+    const say = el('ps-netlog-say');
+    const list = el('ps-netlog-list');
+    if (!say || !list) return;
+    say.textContent = t('Reading the printer\u2019s log\u2026');
+    let d = null;
+    try {
+      d = await getJSON(api('/api/screen-remote/network-log'));
+    } catch (e) {
+      d = { error: e && e.message };
+    }
+    if (!d || d.error) {
+      say.textContent = t('The printer didn\u2019t send its log. Check that it is on and connected, then press Read again.');
+      return;
+    }
+    if (d.connected === false && !d.demo && !Array.isArray(d.lines)) {
+      say.textContent = t('Connect a printer to read its connection log.');
+      list.hidden = true;
+      return;
+    }
+    const lines = Array.isArray(d.lines) ? d.lines : [];
+    if (!d.found || !lines.length) {
+      say.textContent = t('No log on this printer yet. Deja Vu1\u2019s screen starts one when it is put on the printer.');
+      list.hidden = true;
+      return;
+    }
+    say.textContent = d.demo ? t('A practice printer\u2019s log (demo), newest first.') : t('Newest first, in the printer\u2019s own clock.');
+    list.innerHTML = lines.map(l => `<li><time>${esc(l.at || '')}</time><span>${esc(l.words || '')}</span></li>`).join('');
+    list.hidden = false;
+  }
+
+  const INSTALL = [
+    ['Windows', 'winget install yt-dlp', 'winget install --id Gyan.FFmpeg -e', 'winget install DenoLand.Deno'],
+    ['Mac', 'brew install yt-dlp', 'brew install ffmpeg', 'brew install deno'],
+    ['Linux', 'python3 -m pip install -U "yt-dlp[default]"', 'sudo apt install ffmpeg', 'curl -fsSL https://deno.land/install.sh | sh']
+  ];
+
+  function videoSteps(d) {
+    const need = [];
+    if (!d.ytdlp) need.push(1);
+    if (!d.ffmpeg) need.push(2);
+    if (!d.javascript) need.push(3);
+    if (!need.length) return '';
+    const rows = INSTALL.map(r => `<li><b>${esc(t(r[0]))}</b> ${need.map(i => `<code>${esc(r[i])}</code>`).join(' ')}</li>`).join('');
+    const js = d.javascript ? '' : `<p class="ps-hint">${esc(t('Deno lets yt-dlp read YouTube’s pages. Node.js works too when it is installed.'))}</p>`;
+    return `<p class="ps-hint">${esc(t('Type these in a terminal on this computer, then press Check again:'))}</p><ul class="ps-video-install">${rows}</ul>${js}`;
+  }
+
+  async function readVideo() {
+    const say = el('ps-video-say');
+    const more = el('ps-video-more');
+    if (!say || !more) return;
+    if (demo()) {
+      say.textContent = t('In the demo there is no computer to fetch videos. On your own computer this says whether Play here is ready.');
+      more.hidden = true;
+      return;
+    }
+    let d = null;
+    try {
+      d = await getJSON(api('/api/screen-video'));
+    } catch (e) {
+      d = { error: e && e.message };
+    }
+    if (d && d.module_disabled) {
+      say.textContent = t('Switched off. Turn it on to offer Play here on the printer’s screen.');
+      more.innerHTML = '<button class="btn small" type="button" data-turn-on="screen_video">' + esc(t('Turn on')) + '</button>';
+      more.hidden = false;
+      return;
+    }
+    if (!d || d.error || typeof d.ready !== 'boolean') {
+      say.textContent = t('Deja Vu1 didn’t answer. Press Check again in a moment.');
+      more.hidden = true;
+      return;
+    }
+    const offered = Array.isArray(d.offered_to) ? d.offered_to.length : 0;
+    if (d.ready) {
+      say.textContent = d.playing
+        ? t('A video is playing on a printer’s screen now.')
+        : offered
+          ? t('Ready. Play here is offered to {n} printer(s) on your network.', { n: offered })
+          : t('Ready. Play here is offered as soon as a U1 with Deja Vu1’s screen is connected.');
+    } else {
+      say.textContent = d.why || t('Not ready yet.');
+    }
+    const steps = d.enabled ? videoSteps(d) : '';
+    more.innerHTML = steps;
+    more.hidden = !steps;
+  }
+
   function wire() {
     if (wired || !el('ps-live')) return;
     wired = true;
+    el('ps-netlog-read')?.addEventListener('click', readLog);
+    el('ps-video-read')?.addEventListener('click', readVideo);
+    el('ps-video-more')?.addEventListener('click', e => {
+      if (e.target.closest('[data-turn-on]')) setTimeout(readVideo, 1500);
+    });
     el('ps-live-watch').addEventListener('click', () => (watching ? stopWatching(true) : startWatching()));
     el('ps-look-list').addEventListener('click', e => {
       const b = e.target.closest('[data-ps-look]');
@@ -211,10 +311,11 @@ window.ScreenRemote = (() => {
     document.addEventListener('visibilitychange', () => { if (watching && visible()) read(); });
   }
 
+  window.addEventListener('dv-printer', () => { if (el('tab-screen') && !el('tab-screen').hidden) readLog(); });
   window.addEventListener('dv-tab', e => {
-    if (e.detail && e.detail.tab === 'screen') { wire(); if (watching) read(); }
+    if (e.detail && e.detail.tab === 'screen') { wire(); readLog(); readVideo(); if (watching) read(); }
     else if (watching) stopWatching(true);
   });
-  if (document.body && document.body.dataset.tab === 'screen') wire();
-  return { pick, start: startWatching, stop: stopWatching, wire };
+  if (document.body && document.body.dataset.tab === 'screen') { wire(); readLog(); readVideo(); }
+  return { pick, start: startWatching, stop: stopWatching, wire, readLog, readVideo };
 })();

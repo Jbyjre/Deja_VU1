@@ -92,6 +92,9 @@ own page for the rest.
 - **Watch and switch it from your computer.** The Printer screen place shows what the U1's touch screen shows right
   now, copied from the printer itself every second or two while you watch, and says plainly when the picture stops
   being live. Pick a look there and the printer's screen switches to it within a few seconds.
+- **The error's video on the printer's screen.** With the optional extra Videos on the printer screen on, Play here
+  plays Snapmaker's video for an error code on the U1's own screen, with captions, fetched by yt-dlp and FFmpeg on
+  your computer. It starts off, because fetching YouTube videos this way may go against YouTube's terms.
 - **Let your AI shape it.** The printer's screen card in Settings gives you a guide to hand your AI (ChatGPT, Claude
   or any other). Your AI writes a small look file with colours, layout and even its own tunes, and one press sends it
   to the printer.
@@ -104,8 +107,9 @@ own page for the rest.
   something moves, so the printer's own work keeps its time. Light motion or none suits a quiet room, and the night
   look keeps still.
 - **Sound through a USB speaker.** The U1 has no speaker of its own, so a small USB sound adapter and speaker plays
-  a soft, bright, chime, wood or retro tune when a print starts, ends, needs you or stops. Pick which events make a
-  sound, keep nights quiet, or have the printer's light flash instead.
+  a soft, bright, chime, wood, retro or music-box tune when a print starts, ends, needs you or stops, and a chime when
+  a warm-up reaches its temperatures. Pick which events make a sound, keep nights quiet, or have the printer's light
+  flash instead.
 - **A queue that waits for you.** Line up to ten files while the printer is busy. When a print ends, the screen offers
   the next one and you start it after clearing the plate; nothing starts by itself.
 - **A note for the next person.** Leave "the plate needs a clean" or "back soon, leave it running" on the screen for
@@ -278,7 +282,7 @@ Nobody gets it unless you save the report and attach it to a GitHub bug report y
 
 Deja Vu1 sends no usage counts, no analytics and no crash reports, and it needs no account. A connection to the
 internet starts with something you did: checking for updates, installing the slicing engine, opening an error code's
-guide, connecting an AI or an alert service. Settings, Help lists each one and how to stop it, and so does
+guide, playing an error's video on the printer's screen, connecting an AI or an alert service. Settings, Help lists each one and how to stop it, and so does
 [What leaves this computer](docs/privacy.md). A test fails if the code can reach an address that list leaves out.
 
 Watch-only mode makes the server refuse every command to a real printer except Halt. Who can use the app is your call in Settings,
@@ -289,7 +293,7 @@ Security. [Security](docs/security.md)
 - **On a real U1** (stock firmware 2.1.2, 22 November 2026): live readings and the twin, slicing on Windows, a
   two-colour print run to the end through Confirm Print, pause, resume, skipping an object, cancel, Halt, Restart
   firmware, Watch-only mode, the camera and time-lapses, and the AI assistant.
-- **Automated:** 4142 tests passed on 18 December 2026, run with stand-in printers. GitHub Actions runs them on
+- **Automated:** 4282 tests passed on 20 December 2026, run with stand-in printers. GitHub Actions runs them on
   Python 3.8, 3.10, 3.12 and 3.13.
 - **Not yet on real hardware:** the printer's own screen and its install, sound through a speaker, the colour checker,
   and Windows and macOS start-up, which ran with stand-ins.
@@ -326,7 +330,7 @@ Python's standard library and plain HTML, CSS and JavaScript. No packages, no fr
 from a CDN. The printer's screen draws every pixel itself in Python. Deja Vu1 is written with the help of an AI coding
 assistant, [Claude Code](https://claude.com/claude-code), and every change is in the public history.
 
-![By the numbers: 4142 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
+![By the numbers: 4282 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
 
 **Guides:** [Getting started](docs/getting-started.md) · [Connecting a printer](docs/real-printer.md) ·
 [Printer screen](docs/on-printer.md) · [Error codes](docs/error-codes.md) · [AI assistant](docs/ai-assistant.md) ·

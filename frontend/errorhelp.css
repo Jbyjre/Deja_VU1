@@ -165,3 +165,6 @@
 .eh-msgs time { font: 12px var(--font-mono); color: var(--text-dim); }
 .eh-msg-kind { font-size: 12px; font-weight: 600; color: var(--text-dim); }
 .eh-msg-text { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+
+/* Where Snapmaker has no video: the search is a button, not an underlined link */
+.eh-search .btn { text-decoration: none; justify-content: center; }

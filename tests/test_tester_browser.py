@@ -66,9 +66,11 @@ class TestTesterWalk(unittest.TestCase):
         self.assertIn("PASSED", self.out)
         self.assertIn("DEJAVU_TESTER=0: the browser sent nothing to /api/tester (0 requests)", self.out)
         self.assertIn("DEJAVU_TESTER=0: /api/tester/events answers 403", self.out)
-        self.assertIn("Recording is on with no switch", self.out)
+        # Tester mode is opt-in since 18 December 2026: the walk switches it on as Settings does
+        self.assertIn("Tester mode switched on, as from Settings", self.out)
+        self.assertIn("Tester mode is on after the person switched it on", self.out)
         self.assertIn("The browser hid the address before it sent anything", self.out)
-        self.assertIn("No tester pop-up, chip or panel appears on the first start", self.out)
+        self.assertIn("No tester pop-up, chip, panel or button appears on the screen", self.out)
         self.assertIn("The card has no days to pick and no round", self.out)
         self.assertIn("Only the phone and AI questions have a one-press", self.out)
 

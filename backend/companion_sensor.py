@@ -14,6 +14,7 @@ import threading
 import time
 
 import colour_map
+import colour_prefs
 import mock_moonraker
 import sensor_calibration
 import storage
@@ -195,7 +196,13 @@ def ingest(body):
         previous = _readings.get(pid, {}).get(head)
         if previous and captured <= previous["reading"]["captured_at"]:
             raise ValueError("This reading is repeated or older than the last one; send a new measurement")
-        _readings.setdefault(pid, {})[head] = {"reading": reading, "monotonic": time.monotonic()}
+        # after a gap the old readings say nothing about what is loaded now
+        history = list(previous.get("history", [])) if previous and \
+            captured - previous["reading"]["captured_at"] <= MAX_AGE_S else []
+        good = reading["calibrated"]
+        if not flags and good and good["confidence"] >= MIN_CONFIDENCE:
+            history = (history + [good["hex"]])[-colour_prefs.HISTORY:]
+        _readings.setdefault(pid, {})[head] = {"reading": reading, "monotonic": time.monotonic(), "history": history}
         _unassigned.get(pid, {}).pop(tuple(identity[k] for k in ("device_id", "channel_id", "sensor_id",
                                                                    "sensor_model")), None)
         pending = _deliver(pid, head, result)
@@ -323,9 +330,13 @@ def _view(binding, entry):
     elif calibrated["confidence"] < MIN_CONFIDENCE:
         result.update(status="low_confidence", message="Couldn't read this colour with enough confidence. Try another sample.")
     else:
-        result.update(status="reading", detected_hex=calibrated["hex"],
-                      detected_name=colour_map.colour_name(calibrated["hex"]),
-                      message="Colour reported by the sensor. It does not confirm the material or approve a print.")
+        # The colour shown rests on the newest readings that agree, so one odd reading never makes it jump.
+        shown, steady, changing = colour_prefs.smooth(entry.get("history") or [calibrated["hex"]])
+        shown = shown or calibrated["hex"]
+        result.update(status="reading", detected_hex=shown, detected_name=colour_map.colour_name(shown),
+                      latest_hex=calibrated["hex"], steady_readings=steady, changing=changing,
+                      message="The colour just changed; the next reading confirms it." if changing else
+                      "Colour reported by the sensor. It does not confirm the material or approve a print.")
     return result
 
 
@@ -344,7 +355,11 @@ def status():
             sensors.append(view)
         # server_time lets a sensor that has no clock of its own line up with this computer's. A whole number of
         # seconds: a CircuitPython float cannot hold a Unix time to better than minutes.
+        prefs = colour_prefs.get()
+        match, warn = colour_prefs.tolerances(*colour_prefs.NORMAL, sensitivity=prefs["sensitivity"])
         return {"version": VERSION, "printer_id": pid, "simulated": not mock_moonraker.is_real(pid),
+                "prefs": {"on_screen": prefs["on_screen"], "names": prefs["names"], "sensitivity": prefs["sensitivity"],
+                          "smoothing": prefs["smoothing"], "match": match, "close": warn},
                 "max_age_s": MAX_AGE_S, "server_time": int(time.time()), "sensors": sensors,
                 "unassigned": _unassigned_view(pid) if mock_moonraker.is_real(pid) else []}
 

@@ -65,7 +65,8 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
   screen does, and lists in plain words what it changed: a setting the screen does not have, a colour that is not a
   colour, a choice that is not one of the choices, a number out of range, a name that was too long, tunes that cannot
   play. When something needed changing, **Copy a message back to my AI** copies a reply that names each change, so the
-  AI can send the file again. Nothing is kept until you press Keep. A look can carry its own short tunes for the sounds.
+  AI can send the file again. Nothing is kept until you press Keep; a half-made look stays in this browser after a
+  reload until you keep it or pick another start. A look can carry its own short tunes for the sounds.
 - **Drawn icons and small animations.** The buttons and tabs carry icons the screen draws itself. While printing, the
   nozzle lays layers and heating icons shimmer. Settings, Sound and motion sets motion to On, Light or Off, and
   replays the start.
@@ -140,8 +141,9 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
   With motion Off the model stays still and the home page opens as soon as the steps are done.
 - **Sound with a USB speaker.** The U1's published printer configuration has no beeper and its G-code list has no
   `M300`, so plug in a USB sound adapter (one that says it needs no drivers and is powered by USB) with a small speaker
-  that has its own power. The screen plays a short tune when a print starts, finishes, needs you or stops with a
-  problem, and a heads-up when a print is nearly done. Pick the look's own sound or Soft, Bright, Chime, Wood or Retro,
+  that has its own power. The screen plays a short tune when a print starts, finishes (a little fanfare), needs you or
+  stops with a problem, a heads-up when a print is nearly done, and a chime when a warm-up reaches its temperatures.
+  Every tune is made in code from our own notes. Pick the look's own sound or Soft, Bright, Chime, Wood, Retro or Music box,
   a volume, and whether the night stays quiet (a problem still sounds). Settings, Sound and motion, Speaker and alerts
   says whether a speaker was found, checks again after you plug one in, plays a test, and switches each event on or
   off. It can also flash the printer's light on finish, pauses and problems, with or without a speaker.
@@ -155,10 +157,32 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
 - **A clock face while printing.** When nobody has touched the screen for a while during a print, it dims to a large
   progress ring with the time left, the layer and the heads. Settings, Screen can make it go dark instead.
 - **Error codes in plain words.** When the printer raises a code such as `0002-0523-0000-0026`, the screen opens a card
-  with what happened, which head, what to do in steps, and a QR code that opens Snapmaker's guide on your phone. The
+  with what happened, which head and what to do in steps. Video & help (Help on phone for a code with no video) shows a
+  QR code for Snapmaker's video about the
+  code where its wiki links one (165 of the 413 codes), its guide, or a YouTube search for the code, labelled as a search,
+  with buttons to switch between them. The
   codes and steps come from the same table the app uses ([Error codes](error-codes.md)). Help lists the last 20 codes
   with the day and time each was seen, kept after a restart, so a problem from the night is still there in the morning.
   A problem that keeps coming back shows once, with how many times it was seen.
+- **Play here: the error's video on the printer's own screen.** With the optional extra Videos on the printer screen
+  turned on (Settings, Advanced, Optional extras), the video sheet also offers **Play here**. Deja Vu1 on your computer
+  fetches Snapmaker's video for that code with yt-dlp, turns it into small pictures with FFmpeg and sends them over your
+  network; the screen plays them at 480 by 270 with English captions where YouTube has them, and no sound.
+  The bar under the picture has back 10 s, Pause, forward 10 s, the time and Close; a tap on the
+  picture pauses too. A video does not start while the printer prints, and a print that starts pauses it. When Wi-Fi is
+  slow the screen asks for fewer pictures a second (12, then 8, then 6). If the video cannot play, the screen says why
+  and offers the QR code instead. Only the videos Snapmaker's error table links can be played. The Printer screen page
+  on the computer says whether it is ready and what to install:
+
+  | Computer | yt-dlp | FFmpeg | Deno (yt-dlp needs it for YouTube) |
+  |---|---|---|---|
+  | Windows | `winget install yt-dlp` | `winget install --id Gyan.FFmpeg -e` | `winget install DenoLand.Deno` |
+  | Mac (Homebrew) | `brew install yt-dlp` | `brew install ffmpeg` | `brew install deno` |
+  | Linux | `python3 -m pip install -U "yt-dlp[default]"` | `sudo apt install ffmpeg` | `curl -fsSL https://deno.land/install.sh \| sh` |
+
+  Node.js works in place of Deno when it is installed. Fetching YouTube videos this way may go against YouTube's terms
+  of service, which is why the extra starts off. Tested with real FFmpeg and a stand-in for yt-dlp in the cloud test
+  machine (YouTube refuses it there), not yet on a real U1.
   Messages that come with no code ("Timer too close", "Move out of range" and nine more) get the same kind of card,
   with the page each one's steps come from. After a shutdown, the card has a Restart firmware button, the usual way
   back; if the printer refuses, the screen says so in its words.

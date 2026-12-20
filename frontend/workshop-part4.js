@@ -737,6 +737,7 @@ async function loadQueue() {
     const q = await getJSON(api('/api/queue')).catch(() => null);
     if (isModuleDisabled(q)) { host.innerHTML = moduleDisabledEmpty('Print queue'); return; }
     if (!q || !hasData(q)) { host.innerHTML = demoNeeded('the print queue'); return; }
+    if (!Array.isArray(q.items)) q.items = [];         // a reply without its list draws an empty queue, never a script error
     const waiting = q.items.filter(i => i.status === 'queued' || i.status === 'held');
     $('qa-next').hidden = !waiting.length;
     const bed = q.bed || { state: 'clear' };

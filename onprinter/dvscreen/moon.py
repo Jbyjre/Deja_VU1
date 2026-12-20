@@ -70,6 +70,27 @@ class Moonraker:
             got = json.loads(resp.read().decode("utf-8") or "{}")
         return got.get("result", got)
 
+    def db_get(self, namespace, key):
+        """(True, value) from Moonraker's database, (False, None) when nothing is kept under that key, (None, None) when
+        Moonraker didn't answer."""
+        try:
+            got = self._req("GET", "/server/database/item", {"namespace": namespace, "key": key}, timeout=3.0)
+        except urllib.error.HTTPError as exc:
+            return (False, None) if exc.code == 404 else (None, None)
+        except (OSError, ValueError, urllib.error.URLError):
+            return None, None
+        return True, got.get("value") if isinstance(got, dict) else None
+
+    def settings_query(self, objects):
+        """The printer's own settings objects (a dict), or None when Moonraker didn't answer. Asked only while a Settings
+        page that shows them is open."""
+        try:
+            got = self._req("POST", "/printer/objects/query", body={"objects": objects}, timeout=4.0)
+        except (OSError, ValueError, urllib.error.URLError):
+            return None
+        status = got.get("status") if isinstance(got, dict) else None
+        return status if isinstance(status, dict) else None
+
     def roots(self):
         """Moonraker's folders ([{name, path}]), or [] when it doesn't say; the screen's live picture goes in the logs one."""
         try:

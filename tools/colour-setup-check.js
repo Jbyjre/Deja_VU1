@@ -24,6 +24,9 @@ let chromium;
 try { ({ chromium } = require('playwright')); } catch (e) { if (process.argv.includes('--probe')) process.exit(1); throw e; }
 
 const ROOT = path.resolve(__dirname, '..');
+// The firmware version the checks expect, read from the firmware itself so a new version needs no edit here
+const FIRMWARE = /^FIRMWARE = "([^"]+)"/m.exec(fs.readFileSync(path.join(ROOT, 'hardware', 'colour-checker', 'code.py'), 'utf8'))[1];
+const FIRMWARE_RE = FIRMWARE.replace(/\./g, '\\.');
 const args = process.argv.slice(2);
 const flag = name => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
 const shots = flag('--shots');
@@ -369,8 +372,8 @@ async function main() {
       await page.waitForFunction(() => !document.getElementById('cs-report-text').hidden, null, { timeout: 15000 });
       const message = await page.locator('#cs-report-text').innerText();
       if (!/- T0: pico-deadbeef00000001 \/ inlet-0 \/ as7341-1; (unreadable, )?reading/.test(message)) console.log('--- the report as the window wrote it:\n' + message + '---');
-      check(/Sensors with a head: 1/.test(message) && /- T0: pico-deadbeef00000001 \/ inlet-0 \/ as7341-1; (unreadable, )?reading/.test(message) && /via wifi -58 dBm, firmware 1\.0\.1/.test(message), 'the report names the sensor, how it connects, its signal and its firmware');
-      check(/Right colour loaded\? switched on/.test(message) && /Window steps: build ok, connect ok, find ok, test (ok|todo), gain ok, cal ok, done ok/.test(message) && /the colour checker firmware this build offers: 1\.0\.1/.test(message), 'the report says the module is on, which steps are done and which firmware this build offers');
+      check(/Sensors with a head: 1/.test(message) && /- T0: pico-deadbeef00000001 \/ inlet-0 \/ as7341-1; (unreadable, )?reading/.test(message) && new RegExp('via wifi -58 dBm, firmware ' + FIRMWARE_RE).test(message), 'the report names the sensor, how it connects, its signal and its firmware');
+      check(/Right colour loaded\? switched on/.test(message) && /Window steps: build ok, connect ok, find ok, test (ok|todo), gain ok, cal ok, done ok/.test(message) && new RegExp('the colour checker firmware this build offers: ' + FIRMWARE_RE).test(message), 'the report says the module is on, which steps are done and which firmware this build offers');
       check(!/correct-horse|HomeNet/.test(message), 'the report holds neither the Wi-Fi name nor the password');
       if (shots) await page.screenshot({ path: path.join(shots, 'colour-setup-report.png') });
       await page.fill('#cs-ssid', 'HomeNet');
@@ -579,24 +582,32 @@ async function main() {
       let gate = '';
       for (let attempt = 0; attempt < 3; attempt++) { // a reading may move by a unit of noise between the file and the check
         gate = await confirmText();
-        if (/colour sensor reads #[0-9a-f]{6}, which matches the file's colour/i.test(gate)) break;
+        if (/colour sensor sees [a-z][a-z -]* \(#[0-9a-f]{6}\), which matches the file's colour/i.test(gate)) break;
         await page.locator('#confirm-cancel').click();
         await sleep(3000);
       }
       if (process.env.CHECK_DEBUG) console.log('CONFIRM:', gate.replace(/\s+/g, ' ').slice(0, 900));
-      check(/colour sensor reads #[0-9a-f]{6}, which matches the file's colour/i.test(gate), 'Confirm Print says the sensor matches the file when the right spool is in');
+      if (process.env.CHECK_DEBUG) {
+        const h = (await getJson('/api/colorcheck/sensors' + q)).sensors[0];
+        console.log('SENSOR1:', JSON.stringify({ status: h.status, flags: h.reading && h.reading.quality_flags, hex: h.detected_hex, raw: h.reading && h.reading.raw, settings: h.reading && h.reading.settings }));
+      }
+      check(/colour sensor sees [a-z][a-z -]* \(#[0-9a-f]{6}\), which matches the file's colour/i.test(gate), 'Confirm Print says the sensor matches the file when the right spool is in');
       if (shots) await page.screenshot({ path: path.join(shots, 'colour-confirm-match.png') });
       await page.locator('#confirm-cancel').click();
       wifiPico.spool('blue');
       for (let i = 0; i < 40; i++) { await sleep(1000); const h = (await getJson('/api/colorcheck/sensors' + q)).sensors[0]; if (h.detected_hex && h.detected_hex !== seen && h.reading.raw.f2 > h.reading.raw.f7) break; }
       for (let attempt = 0; attempt < 3; attempt++) { // a reading may be flagged for a moment between the spool and the check
         gate = await confirmText();
-        if (/Colour sensor reads #[0-9a-f]{6}, far from the file/.test(gate) && /Look at the spool/.test(gate)) break;
+        if (/colour sensor sees [a-z][a-z -]* \(#[0-9a-f]{6}\)(, but the file asks for [a-z][a-z -]* \(#[0-9a-f]{6}\)|\. Look at the spool)/i.test(gate) && /look at the spool/i.test(gate)) break;
         await page.locator('#confirm-cancel').click();
         await sleep(3000);
       }
       if (process.env.CHECK_DEBUG) console.log('CONFIRM2:', gate.replace(/\s+/g, ' ').slice(0, 900));
-      check(/Colour sensor reads #[0-9a-f]{6}, far from the file/.test(gate) && /Look at the spool/.test(gate), 'Confirm Print asks for a look at the spool, as advice, when a blue spool is in for a red file');
+      if (process.env.CHECK_DEBUG) {
+        const h = (await getJson('/api/colorcheck/sensors' + q)).sensors[0];
+        console.log('SENSOR2:', JSON.stringify({ status: h.status, flags: h.reading && h.reading.quality_flags, hex: h.detected_hex, raw: h.reading && h.reading.raw, settings: h.reading && h.reading.settings }));
+      }
+      check(/colour sensor sees [a-z][a-z -]* \(#[0-9a-f]{6}\)(, but the file asks for [a-z][a-z -]* \(#[0-9a-f]{6}\)|\. Look at the spool)/i.test(gate) && /look at the spool/i.test(gate), 'Confirm Print asks for a look at the spool, as advice, when a blue spool is in for a red file');
       if (shots) await page.screenshot({ path: path.join(shots, 'colour-confirm-mismatch.png') });
       await page.locator('#confirm-go').click();
       let records = [];
@@ -607,21 +618,22 @@ async function main() {
       await page.waitForFunction(() => /Head T0/i.test(document.getElementById('colors').innerText), null, { timeout: 30000 }).catch(() => {});
       check(/Head T0/i.test(await page.locator('#colors').innerText()), 'the card shows the head with the sensor');
       /* What the checker sees, in words, beside the printer's report, and the button that fills the spool form. */
-      await page.waitForFunction(() => !!document.querySelector('#colors .seen-text strong'), null, { timeout: 30000 }).catch(() => {});
-      const looks = await page.locator('#colors .seen-text strong').first().innerText().catch(() => '');
-      const shownHex = (await page.locator('#colors .seen-text span').first().innerText().catch(() => '')).split(',')[0].trim();
-      check(/^Looks [a-z ]+$/.test(looks) && /^#[0-9a-f]{6}$/.test(shownHex), `the card says in words what the sensor sees, with its hex (${looks}, ${shownHex})`);
+      // The checker's tile in the comparison: its name in words and its code.
+      const checkerTile = () => [...document.querySelectorAll('#colors .cl-tile')].find(t => /checker sees/i.test((t.querySelector('.cl-who') || {}).textContent || ''));
+      await page.waitForFunction(`(${checkerTile})()?.querySelector('code')`, null, { timeout: 30000 }).catch(() => {});
+      const { looks, shownHex } = await page.evaluate(`(() => { const t = (${checkerTile})(); return { looks: t ? t.querySelector('strong').textContent.trim() : '', shownHex: t && t.querySelector('code') ? t.querySelector('code').textContent.trim() : '' }; })()`);
+      check(/^[a-z][a-z -]*$/i.test(looks) && /^#[0-9a-f]{6}$/.test(shownHex), `the card says in words what the sensor sees, with its hex (${looks}, ${shownHex})`);
       check(/The printer reports/.test(await page.locator('#colors .crow').first().innerText()), 'the card says what the printer reports for that head');
       if (await page.locator('#spool-form').evaluate(el => !!el.offsetParent).catch(() => false)) {
         // The card redraws with every sensor reading, so read what it shows and press its button in one step.
-        const pressed = await page.evaluate(() => {
+        const pressed = await page.evaluate(`(() => {
           const button = document.querySelector('#colors [data-use-colour]');
-          const card = button.closest('.crow') || button.parentElement.parentElement;
-          const words = (card.querySelector('.seen-text strong') || {}).textContent || '';
+          const tile = (${checkerTile})();
+          const words = tile ? tile.querySelector('strong').textContent.trim() : '';
           button.click();
           return { asked: button.dataset.useColour, words, hex: document.getElementById('spool-color-hex').value, name: document.getElementById('spool-color-name').value };
-        });
-        check(pressed.hex === pressed.asked && pressed.name.toLowerCase() === pressed.words.replace(/^Looks /, ''), `Use this colour for a new spool fills the spool form (${pressed.hex}, ${pressed.name})`);
+        })()`);
+        check(!!pressed.words && pressed.hex === pressed.asked && pressed.name.toLowerCase() === pressed.words.toLowerCase(), `Use this colour for a new spool fills the spool form (${pressed.hex}, ${pressed.name})`);
         check(((await getJson('/api/filament' + q).catch(() => ({}))).spools || []).length === 0, 'that press added no spool: the person still presses Add spool');
       }
       /* The Printer screen's spool card gets a Colour checker line from the same server answer. */

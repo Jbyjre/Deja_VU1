@@ -11,16 +11,18 @@ Everything here is a note or a one-tap offer. Nothing blocks a print the printer
 """
 
 import os
+import re
 import shutil
 import time
 
 from . import clip, colourcheck, dotfield, errors, filemeta, firmware, live, looks, sound, startup, twin, twin_pic, walls
 from .canvas import Canvas, font, luminance, mix, rgb
-from .ui_plus import Plus
+from .ui_settings import SettingsPages
 from .ui_live_choices import CHOICES
 from .ui_style import FAST_FRAME, nice_name
 
-TONES = {"on": "Look's own", "soft": "Soft", "bright": "Bright", "chime": "Chime", "wood": "Wood", "retro": "Retro"}
+TONES = {"on": "Look's own", "soft": "Soft", "bright": "Bright", "chime": "Chime", "wood": "Wood", "retro": "Retro",
+         "toy": "Music box"}
 
 PART_WORDS = {525: "feeder", 523: "part named in the steps (often the feeder or the head's cable)"}
 NEW_FILE_POLL_S = 30
@@ -39,11 +41,11 @@ def _clean_dict(d, keys):
     return {k: d[k] for k in keys if isinstance(d, dict) and k in d}
 
 
-class More(Plus):
+class More(SettingsPages):
     """Mixed into ui.App."""
 
     def more_init(self):
-        self.settings_tab = "look"
+        self.settings_init()
         self.look_page = 0
         self.choose_page = 0
         self.pictures = {}          # file path -> (w, h, rgba) | False, filled in the background
@@ -151,7 +153,7 @@ class More(Plus):
 
     def animating(self):
         """True while something on screen moves, so the main loop draws frames for it."""
-        if self.overlay == "clip" or (self.overlay == "live" and self.motion() == "off"):
+        if self.overlay == "clip" or self.tube_moving() or (self.overlay == "live" and self.motion() == "off"):
             return True
         if self.motion() == "off":
             return False
@@ -169,6 +171,8 @@ class More(Plus):
         """Seconds between frames while something moves: quick for a slide, a sheet or the start-up, slow otherwise."""
         if self.overlay == "clip" and self.clip is not None:
             return 1.0 / max(1, min(30, self.clip.fps))
+        if self.tube_moving():
+            return self.tube_gap()
         if self.motion() == "light" or (self.motion() == "off" and self.overlay == "live"):
             return 1.0
         if self.live_moving():
@@ -252,6 +256,7 @@ class More(Plus):
         if self.phone_url and now - self._last["colour"] > COLOUR_POLL_S:
             self._last["colour"] = now
             self._once("colour", self._read_colours)
+        self.settings_tick(now)
 
     def _once(self, name, fn):
         if name in self._pending:
@@ -465,15 +470,21 @@ class More(Plus):
                       "body")
         cv.text(10, self.h - 22, "Tap to wake", self.c("muted"), "small")
 
-    def draw_hint(self, cv, x, y, w, fontname=None, lines=1):
+    def draw_hint(self, cv, x, y, w, fontname=None, lines=1, bottom=None):
+        """The helpful line. With `bottom`, its lines and its press area stop above that edge (the head tiles)."""
         got = self.hint()
         if not got:
             return y
         text, colour, action, arg = got
         f = fontname or self.fonts()["s"]
+        if bottom is not None:
+            if font(f).line > bottom - y and font("small").line <= bottom - y:
+                f = "small"
+            lines = max(1, min(lines, int((bottom - y) // font(f).line)))
         end = cv.paragraph(x, y, text, self.c(colour), w, f, max_lines=lines)
         if action:
-            self.hits.append((x - 4, y - 2, w + 8, end - y + 4, action, arg))
+            low = end + 2 if bottom is None else min(end + 2, bottom)
+            self.hits.append((x - 4, y - 2, w + 8, low - (y - 2), action, arg))
         return end
 
     # -- the focus layout -----------------------------------------------------------------------------------------
@@ -517,16 +528,6 @@ class More(Plus):
             self.button(cv, rx, by, rw * 0.6, 42, "Print a file", "nav", "files", "accent")
             self.button(cv, rx + rw * 0.6 + 8, by, rw * 0.4 - 8, 42, "Phone", "phone", None)
         self.heads_strip(cv, 10, y + h - strip, w - 20, strip - 4, show_target=False)
-
-    # -- Settings, in three tabs ----------------------------------------------------------------------------------
-    def page_settings(self, cv, x, y, w, h):
-        tabs = [("look", "Look"), ("screen", "Screen"), ("sound", "Sound & motion"), ("printer", "This printer")]
-        tw = (w - 20 - 3 * 6) / len(tabs)
-        for i, (key, label) in enumerate(tabs):
-            self.button(cv, 10 + i * (tw + 6), y + 4, tw, 30, label, "settings_tab", key,
-                        "selected" if self.settings_tab == key else "normal", "small")
-        top = y + 40
-        getattr(self, "settings_" + self.settings_tab)(cv, top, w, y + h - top)
 
     def look_tile(self, cv, key, tx, ty, tw, th, action="look"):
         """A look's tile: a small drawing of the home page as that look lays it out, in its own colours."""
@@ -708,6 +709,13 @@ class More(Plus):
         f = self.fonts()
         info = self.printer_info
         rows = firmware.words(info) if info else [("Firmware", "Reading")]
+        net = self.wifi_state or {}
+        if net.get("connected"):
+            rows.append(("Wi-Fi", "%s, address %s" % (net.get("ssid") or "joined", net.get("ip") or "not given yet")))
+        if net.get("mac"):
+            rows.append(("Wi-Fi MAC", net["mac"]))
+        if self.version:
+            rows.append(("Deja Vu1", self.version))
         if self.colours:
             rows.append(("Colour checker", "readings for %s" % ", ".join("head %d" % (i + 1) for i in sorted(self.colours))))
         else:
@@ -722,7 +730,7 @@ class More(Plus):
             cv.text(14, yy, k, self.c("muted"), f["s"])
             yy = cv.paragraph(14 + key_w, yy, v, self.c("text"), w - 28 - key_w, f["s"], max_lines=2) + 4
         by = y + h - 42
-        self.button(cv, 10, by, 170, 36, "Filament sensor test", "sensors", None, fontname="small")
+        self.button(cv, 10, by, 170, 36, "Firmware update", "snapmaker_ask", None, fontname="small")
         self.button(cv, 188, by, 150, 36, "Phone address", "phone", None, fontname="small")
         if os.path.isfile(self.clip_path):
             self.button(cv, 346, by, 124, 36, "Play clip", "clip_play", None, fontname="small")
@@ -1016,7 +1024,9 @@ class More(Plus):
                 colour = self.c("ok") if there else (self.c("muted") if there is False else self.c("warn"))
                 cv.circle(bx + 18, by + 17, 10, colour)
                 words = "filament there" if there else ("empty" if there is False else "no answer")
-                cv.text(bx + 36, by + 2, name.replace("_", " "), self.c("text"), "small", maxw=cw - 42)
+                head = re.match(r"e(\d)_filament$", name)   # the U1 names its four feeder sensors e0_filament to e3_filament
+                label = "Head %d" % (int(head.group(1)) + 1) if head else name.replace("_", " ")
+                cv.text(bx + 36, by + 2, label, self.c("text"), "small", maxw=cw - 42)
                 cv.text(bx + 36, by + 17, words, self.c("muted"), "small", maxw=cw - 42)
         self.button(cv, self.w - 24 - 120, self.h - 62, 120, 40, "Close", "close")
 
@@ -1043,11 +1053,7 @@ class More(Plus):
         if action == "clip_stop":
             self.overlay, self.clip = None, None
             return True
-        if action == "settings_tab":
-            self.settings_tab = arg
-            if arg == "printer" and self.printer_info is None:
-                self.read_printer_info()
-        elif action == "look_page":
+        if action == "look_page":
             self.look_page = max(0, self.look_page + arg)
         elif action == "choose":
             self.overlay, self.choose_page = "choose", 0

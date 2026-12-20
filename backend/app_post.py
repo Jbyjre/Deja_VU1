@@ -19,6 +19,7 @@ import print_record
 import camera
 import color_check
 import colour_bench
+import colour_prefs
 import companion_sensor
 import access_log
 import forget_keys
@@ -138,6 +139,11 @@ class PostRoutes:
                 return None
             action = colour_bench.record if route == "/api/colorcheck/bench" else colour_bench.delete
             return self._send_json(action(self._read_json_body()))
+
+        if route == "/api/colorcheck/prefs":
+            if self._module_blocked("color_check"):
+                return None
+            return self._send_json(colour_prefs.update(self._read_json_body()))
 
         if route == "/api/colorcheck/command":
             if self._module_blocked("color_check"):
@@ -1126,6 +1132,14 @@ class PostRoutes:
             if mock_moonraker.is_real(printer_id) and update_hold.active():
                 raise update_hold.UpdateHold(update_hold.MESSAGE)
             return self._send_json(mock_moonraker.screen_remote_ask(body.get("look") or None, body.get("seconds")))
+
+        if route == "/api/screen-remote/back":
+            # After a visit to Snapmaker's screen, the watcher on the printer brings Deja Vu1's screen back.
+            if force_disconnected or (not connected and not self._wants_demo()):
+                return self._send_json({"connected": False, "demo": False}, status=409)
+            if mock_moonraker.is_real(printer_id) and update_hold.active():
+                raise update_hold.UpdateHold(update_hold.MESSAGE)
+            return self._send_json(mock_moonraker.screen_remote_back())
 
         if route == "/api/on-printer/install":
             # Opens a window on this computer that asks the printer's root password itself; the page never sees it.

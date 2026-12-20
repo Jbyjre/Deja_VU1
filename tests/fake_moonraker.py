@@ -86,6 +86,11 @@ class FakeMoonraker:
         self.webcams = []                  # what /server/webcams/list answers (Moonraker's webcam.py)
         self.config_files = {}             # "dejavu1/looks/x.json" -> bytes uploaded to the "config" root
         self.config_read_only = False      # the owner made the config root read-only: uploads there answer 403
+        # Snapmaker's Moonraker makes the config root a full-access root only in factory mode or when the data folder holds
+        # a ".fluidd" flag (u1-moonraker server.py, "config_writable"); otherwise an upload there is refused with
+        # 400 "Invalid root request: config" (file_manager.py finalize_upload). A stock U1 is like that, so this is too.
+        self.config_writable = False
+        self.database = {}                 # Moonraker's database: namespace -> {key: value} (/server/database/item)
         self.logs_files = {}               # "dejavu1-screen.png" -> bytes in the read-only "logs" root
         self.webcam_picture = None         # bytes served at /webcam/snapshot.jpg and as /webcam/stream.mjpg
         self.webrtc_messages = []          # every POST to /webcam/webrtc
@@ -498,6 +503,8 @@ class FakeMoonraker:
                 if not self._authorised():
                     return self._error(401, "Unauthorized")
                 q = {k: v[0] for k, v in parse_qs(parsed.query).items()}
+                if parsed.path == "/server/database/item":
+                    return self._db("GET", q)
                 if parsed.path == "/server/webcams/list":
                     return self._reply(200, {"result": {"webcams": fake.webcams}})
                 if parsed.path == "/access/api_key":
@@ -696,6 +703,8 @@ class FakeMoonraker:
                     return self._upload(raw)
                 if parsed.path == "/server/files/move":
                     return self._move(json.loads(raw or b"{}"))
+                if parsed.path == "/server/database/item":
+                    return self._db("POST", json.loads(raw or b"{}"))
                 body = json.loads(raw) if raw and "json" in (self.headers.get("Content-Type") or "") else {}
                 q = {k: v[0] for k, v in parse_qs(parsed.query).items()}
                 args = {**q, **body}
@@ -747,6 +756,26 @@ class FakeMoonraker:
                     return self._reply(200, {"result": "ok"})
                 return self._error(404, "Not Found")
 
+            def _db(self, method, args):
+                # Moonraker's database.py: an unknown namespace or key is 404; "moonraker" is protected from writes.
+                ns, key = str(args.get("namespace") or ""), str(args.get("key") or "")
+                if not ns:
+                    return self._error(400, "No namespace given")
+                with fake.lock:
+                    if method == "POST":
+                        if ns in ("moonraker", "database"):
+                            return self._error(403, f"Write access to namespace '{ns}' is forbidden")
+                        fake.database.setdefault(ns, {})[key] = args.get("value")
+                        return self._reply(200, {"result": {"namespace": ns, "key": key, "value": args.get("value")}})
+                    if ns not in fake.database:
+                        return self._error(404, f"Namespace '{ns}' not found")
+                    if key not in fake.database[ns]:
+                        return self._error(404, f"Key '{key}' in namespace '{ns}' not found")
+                    value = fake.database[ns][key]
+                    if method == "DELETE":
+                        del fake.database[ns][key]
+                    return self._reply(200, {"result": {"namespace": ns, "key": key, "value": value}})
+
             def do_DELETE(self):
                 from urllib.parse import unquote
                 parsed = urlparse(self.path)
@@ -755,6 +784,8 @@ class FakeMoonraker:
                     return None
                 if not self._authorised():
                     return self._error(401, "Unauthorized")
+                if parsed.path == "/server/database/item":
+                    return self._db("DELETE", {k: v[0] for k, v in parse_qs(parsed.query).items()})
                 prefix = "/server/files/gcodes/"
                 if parsed.path.startswith(prefix):
                     return self._delete(unquote(parsed.path[len(prefix):]))
@@ -824,6 +855,8 @@ class FakeMoonraker:
                     return self._error(422, f"File checksum mismatch: expected {fields['checksum']}, "
                                             f"calculated {calc}")
                 if fields.get("root") == "config":
+                    if not fake.config_writable:
+                        return self._error(400, "Invalid root request: config")
                     if fake.config_read_only:
                         return self._error(403, "File update not permitted")
                     folder = fields.get("path", "").strip("/")

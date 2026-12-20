@@ -14,16 +14,19 @@ Moonraker's own file API (docs/external_api/file_manager.md and file_manager.py,
 
 Nothing here was run against a real U1 yet; `tests/fake_moonraker.py` is built from the same source.
 """
-import hashlib
+import json
 import threading
 import time
+import uuid
 from urllib.parse import quote
 
 import printer_extras
-from moonraker_client_part1 import PrinterRefused, multipart
+from moonraker_client_part1 import PrinterRefused
 
 ROOT = "gcodes"
 SCREEN_LOOKS = "config/dejavu1/looks"
+DB_NAMESPACE = "dejavu1"          # Moonraker database namespace for the screen's looks and asks
+MAX_DB_LOOKS = 40
 MAX_PICTURE = 2 * 1024 * 1024
 PICTURE_KEPT_S = 300           # a picture is asked for again after this long (a replaced file shows its new picture)
 NO_PICTURE_KEPT_S = 90         # a file with none is asked about again sooner
@@ -68,62 +71,83 @@ class PrinterFiles:
     # -- looks for Deja Vu1's own screen on the printer (config/dejavu1/looks, read by onprinter/dvscreen) ------------------
     # Moonraker's "config" root is writable unless the printer's owner made it read-only; `path` makes the folder when missing.
 
+    # -- Deja Vu1's screen on the printer: its looks and the computer's asks travel in Moonraker's database -------------
+    # A stock U1's Moonraker refuses uploads to its config root ("Invalid root request: config", 400) unless the printer is
+    # in factory mode or holds Fluidd's ".fluidd" flag (u1-moonraker server.py and file_manager.py). Its database accepts
+    # any namespace but "moonraker" and "database", so the looks and asks go there, in the namespace "dejavu1"; the screen
+    # reads them from 127.0.0.1 and keeps a copy in its own folder. Older copies of the screen read config/dejavu1 only.
+
+    def _db_get(self, key):
+        """A value Deja Vu1 keeps in the printer's database, or None when there is none yet."""
+        try:
+            reply = self.http.request("GET", "/server/database/item", {"namespace": DB_NAMESPACE, "key": key})
+        except PrinterRefused as exc:
+            if getattr(exc, "status", None) == 404:
+                return None
+            raise
+        return reply.get("value") if isinstance(reply, dict) else None
+
+    def _db_put(self, key, value, what):
+        try:
+            self.http.request("POST", "/server/database/item", body={"namespace": DB_NAMESPACE, "key": key, "value": value})
+        except PrinterRefused as exc:
+            raise PrinterRefused(f"{self.name} didn't keep the {what}: {exc}") from None
+
+    def _db_looks(self):
+        looks = self._db_get("looks")
+        return {str(k): v for k, v in looks.items() if isinstance(v, str)} if isinstance(looks, dict) else {}
+
     def screen_look_names(self):
-        """The look files the printer holds for Deja Vu1's screen, or [] when it holds none (the folder isn't there yet)."""
+        """The look files the printer holds for Deja Vu1's screen, or [] when it holds none."""
+        names = set(self._db_looks())
         try:
             reply = self.http.request("GET", "/server/files/directory?path=" + quote(SCREEN_LOOKS) + "&extended=false")
         except PrinterRefused:
-            return []
+            reply = None
         files = reply.get("files") if isinstance(reply, dict) else None
-        return sorted(str(f.get("filename")) for f in files or [] if isinstance(f, dict)
-                      and str(f.get("filename", "")).endswith(".json"))
+        names.update(str(f.get("filename")) for f in files or [] if isinstance(f, dict)
+                     and str(f.get("filename", "")).endswith(".json"))
+        return sorted(names)
 
     def put_screen_look(self, filename, data):
-        """Write one look file where the printer's screen reads it. Moonraker checks the checksum."""
-        data = bytes(data)
-        body, ctype = multipart({"root": "config", "path": SCREEN_LOOKS[len("config/"):],
-                                 "checksum": hashlib.sha256(data).hexdigest()}, "file", filename, data)
+        """Keep one look where the printer's screen picks it up (the database; the screen copies it to its folder)."""
+        text = bytes(data).decode("utf-8")
+        looks = self._db_looks()
+        looks[filename] = text
+        if len(looks) > MAX_DB_LOOKS:
+            raise PrinterRefused(f"{self.name} already holds {MAX_DB_LOOKS} looks: remove one first")
         self._log_command("upload", f"screen look {filename}")
-        try:
-            reply = self.http.request("POST", "/server/files/upload", raw_body=body, content_type=ctype, wrapped=False)
-        except PrinterRefused as exc:
-            if getattr(exc, "status", None) == 403:
-                raise PrinterRefused(f"{self.name} didn't take the look: its settings folder is read-only to Moonraker "
-                                     "(file update not permitted)") from None
-            raise
-        if not isinstance(reply, dict) or not isinstance(reply.get("item"), dict):
-            raise PrinterRefused(f"{self.name} didn't confirm it stored the look")
+        self._db_put("looks", looks, "look")
         return filename
 
     def delete_screen_look(self, filename):
+        looks = self._db_looks()
+        if filename in looks:
+            del looks[filename]
+            self._db_put("looks", looks, "change")
+            return filename
         try:
             self.http.request("DELETE", f"/server/files/{SCREEN_LOOKS}/" + quote(filename))
         except PrinterRefused as exc:
             raise self._refusal(exc, "deleted") from None
         return filename
 
-    # -- the screen from the computer (onprinter/dvscreen/remote.py): an ask in config/dejavu1, answers in logs ----------
-
     def put_screen_ask(self, data):
-        """Write dejavu1/remote.json, the ask the printer's screen reads every two seconds."""
-        data = bytes(data)
-        body, ctype = multipart({"root": "config", "path": "dejavu1", "checksum": hashlib.sha256(data).hexdigest()},
-                                "file", "remote.json", data)
-        self._log_command("upload", "screen ask remote.json")
-        try:
-            reply = self.http.request("POST", "/server/files/upload", raw_body=body, content_type=ctype, wrapped=False)
-        except PrinterRefused as exc:
-            if getattr(exc, "status", None) == 403:
-                raise PrinterRefused(f"{self.name} didn't take the ask: its settings folder is read-only to Moonraker "
-                                     "(file update not permitted)") from None
-            raise
-        if not isinstance(reply, dict) or not isinstance(reply.get("item"), dict):
-            raise PrinterRefused(f"{self.name} didn't confirm it stored the ask")
+        """Leave the computer's ask (a look to use, how long to send the picture) where the printer's screen reads it."""
+        ask = json.loads(bytes(data).decode("utf-8"))
+        self._log_command("ask", "screen ask")
+        self._db_put("remote", ask, "ask")
+        return True
+
+    def put_screen_back(self):
+        """Ask the watcher that runs while Snapmaker's screen is up to bring Deja Vu1's screen back (a fresh id)."""
+        self._log_command("back", "screen back")
+        self._db_put("back", {"id": uuid.uuid4().hex[:16]}, "ask")
         return True
 
     def screen_live_file(self, name, max_bytes):
         """One of the two files the screen writes while watched (logs root), as bytes, or None when it isn't there."""
-        if name not in ("dejavu1-screen.png", "dejavu1-screen.json"):
+        if name not in ("dejavu1-screen.png", "dejavu1-screen.json", "dejavu1-network.log"):
             raise ValueError("Not one of the screen's files")
         try:
             return self.http.request("GET", "/server/files/logs/" + name, raw=True, timeout=8.0, max_bytes=max_bytes)

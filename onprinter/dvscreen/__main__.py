@@ -169,6 +169,7 @@ def run(config_dir):
                  gcode_dir=st.get("gcode_dir"), backlight=light, version=version())
     app.start_boot(time.time())
     asks = remote.Remote(config_dir, remote.logs_folder(config_dir, client.roots()))
+    asks.attach(client, os.path.join(config_dir, "looks"))
     wake = {"now": False}
 
     def changed(new):
@@ -233,7 +234,7 @@ def run(config_dir):
                 poller.asleep = False
         minutes = st.get("sleep_minutes") or 0
         busy = app.state.get("state") in ("printing", "paused")
-        if not asleep and not app.glance and minutes and now - last_touch > minutes * 60 and app.overlay not in ("error", "clip"):
+        if not asleep and not app.glance and minutes and now - last_touch > minutes * 60 and app.overlay not in ("error", "clip", "tube"):
             if busy and st.get("glance"):
                 app.glance = True           # a dim clock face instead of a dark screen while a print runs
                 light.level(0.25)
@@ -248,6 +249,7 @@ def run(config_dir):
             app.dirty = True
         app.tick(now)
         wanted = asks.poll(now)
+        app.video_offer = getattr(asks, "player", None)      # where Deja Vu1 on the computer sends videos (tube.py)
         if wanted:
             remote.use_look(app, wanted)
         fast = app.wants_fast()

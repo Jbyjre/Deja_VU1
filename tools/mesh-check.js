@@ -75,10 +75,11 @@ async function main() {
       const rows = () => page.locator('#mcare-kept .mcare-row').count();
       const clean = async () => { /* start from nothing kept */
         for (let i = 0; i < 40 && (await rows()) > 0; i++) {
+          const before = await rows();
           await page.locator('#mcare-kept [data-mcare="forget"]').first().click();
           await page.locator('#mcare-kept [data-mcare="forget-yes"]').click();
-          await waitFor(async () => true, 50);
-          await sleep(300);
+          // the row stays, asking "Forget this record?", until the server answers: wait for it to go, not a set time
+          await waitFor(async () => (await rows()) < before, 10000);
         }
       };
 

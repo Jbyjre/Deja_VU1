@@ -203,15 +203,29 @@ runs them.
   planning (the bed may hold a part), and never more than half an hour after its time (it waits for you instead).
 - **Screen looks.** A look is a small JSON file of colours and numbers. `dvscreen/looks.py`'s `clean()` checks every
   field on the computer and again on the printer, so a shared file can set only colours, a layout and two numbers.
-  Sending writes one file named after the look into `config/dejavu1/looks` through Moonraker's upload, and the
-  delete route accepts only a `<name>.json` in that folder. Watch-only mode sends nothing.
+  Sending keeps the look's text in Moonraker's database (namespace `dejavu1`, key `looks`, at most 40 looks), because a
+  stock U1 refuses uploads to its config folder; the screen copies a look into `config/dejavu1/looks` only when its name
+  is a plain `<name>.json`, it is under 64 KB and it reads as JSON. The delete route accepts only a `<name>.json`.
+  Watch-only mode sends nothing.
 - **The printer's screen from the computer.** `GET /api/screen-remote` and `GET /api/screen-remote/picture` only read
-  two fixed file names in Moonraker's read-only `logs` folder. `POST /api/screen-remote/ask` writes one fixed file,
-  `config/dejavu1/remote.json`, through Moonraker's upload: a random id, a number of seconds (ten minutes at most) and
+  two fixed file names in Moonraker's read-only `logs` folder. `POST /api/screen-remote/ask` writes one fixed key in
+  Moonraker's database (namespace `dejavu1`, key `remote`): a random id, a number of seconds (ten minutes at most) and
   a look name that must be a built-in look or `custom-` followed by a look file name the look maker allows. The screen
-  reads at most 4 KB of that file, ignores anything it can't read, only ever switches its look and copies its own
-  picture, and runs no command from it. A file that was there when the screen started switches nothing. Watch-only mode
-  and an update in progress send nothing.
+  ignores anything it can't read, only ever switches its look and copies its own picture, and runs no command from it.
+  An ask that was there when the screen started switches nothing. `POST /api/screen-remote/back` writes a random id under
+  the key `back`; the watcher that runs while Snapmaker's screen is up (`onprinter/dvscreen/visit.py`) answers a new id by
+  running the same `start.sh` that put the screen on, and nothing else. Watch-only mode and an update in progress send
+  nothing.
+- **Videos on the printer's screen (Play here).** The module starts off. When it is on, Deja Vu1 writes one key in each
+  connected printer's Moonraker database (namespace `dejavu1`, key `player`): this computer's network address and a
+  random key made at each start (`secrets.token_urlsafe`). `GET /api/screen-video/stream` answers only a request that
+  carries that key (compared in constant time); a wrong or missing key is 403 and goes in the activity list as
+  `video_key`. With "paired devices only" the key stands in for pairing on this one route, because the printer cannot
+  pair; with "only this computer" the server listens on loopback and the printer cannot reach it at all. The video id
+  must be one Snapmaker's error table links (a fixed list of YouTube ids), so the route cannot be used to fetch any
+  other video or address. yt-dlp and FFmpeg run as separate programs with an argument list (no shell), one stream at a
+  time, and FFmpeg is stopped when the printer hangs up. Captions are read only from a youtube.com address, at most
+  1 MB. `GET /api/screen-video` only reports whether the tools are installed.
 
 ## What this round checked
 

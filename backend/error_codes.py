@@ -24,10 +24,12 @@ import json
 import os
 import re
 import threading
+from urllib.parse import quote_plus
 
 import wiki_page
 
 CODE_RE = wiki_page.CODE_RE
+SEARCH = "https://www.youtube.com/results?search_query="  # the fallback where Snapmaker has no video for a code
 _FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reference", "u1_error_codes.json")
 # What the table leaves out, each entry with the page it came from: codes only Snapmaker's slicer pages list, known
 # causes Snapmaker published, and the firmware's messages that carry no code. See the file's own "about".
@@ -215,6 +217,11 @@ def describe(code, message=None):
         out["cause_source"] = {"name": cause.get("source"), "url": cause.get("url"), "retrieved": cause.get("read")}
     if message:
         out["message"] = str(message)[:500]
+    out["search"] = None
+    if not out["video"] and not (out["guide"] and out["guide"].get("videos")):
+        # Snapmaker has no video for this code: a search for it, labelled as a search, never a guessed link.
+        words = " ".join(w for w in ("Snapmaker U1", parsed["code"], out.get("title") or "") if w)
+        out["search"] = {"words": words, "url": SEARCH + quote_plus(words)}
     return out
 
 

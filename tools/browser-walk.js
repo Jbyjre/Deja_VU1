@@ -448,7 +448,7 @@ async function sensorFlow(s, standIn) {
     await page.locator('#fd-print').first().click();
     await page.locator('#confirm-body .gate-banner').waitFor({ timeout: 20000 });
     const gate = await page.locator('#confirm-body').innerText();
-    s.check(/Colour sensor reads #0075c9, far from the file/.test(gate), 'Confirm Print does not show the sensor beside the file and printer colours');
+    s.check(/colour sensor sees [a-z][a-z -]* \(#0075c9\), but the file asks for/i.test(gate), 'Confirm Print does not show the sensor beside the file and printer colours');
     s.check(/not as proof/.test(gate), 'the sensor warning does not say it is not proof');
     await closeConfirm(page);
   } finally {

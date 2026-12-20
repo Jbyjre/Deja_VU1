@@ -66,7 +66,7 @@ if [ ! -s "$STOCK" ] || cmp -s "$STOCK" "$LAUNCHER"; then
 fi
 
 # The stand-in. A copy from an earlier version is swapped for this one.
-chmod 755 "$LAUNCHER" "$SCRIPTS/screen-keeper.sh"
+chmod 755 "$LAUNCHER" "$SCRIPTS/screen-keeper.sh" "$SCRIPTS/net-keeper.sh" 2>/dev/null
 if mounted "$GUI" && [ ! "$GUI" -ef "$LAUNCHER" ]; then
     umount "$GUI" 2>/dev/null || umount -l "$GUI" 2>/dev/null
 fi
@@ -82,14 +82,19 @@ rm -f /tmp/dejavu1-use-stock /tmp/dejavu1-crashes
 if [ -f "$DIR/phone-page.on" ]; then
     sh "$SCRIPTS/phone-page.sh" start
 fi
-# Deja Vu1's screen starts on its own, apart from the printer's supervisor, and lives past this login.
-if command -v setsid >/dev/null 2>&1; then
-    setsid sh "$SCRIPTS/screen-keeper.sh" </dev/null >/dev/null 2>&1 &
-elif command -v nohup >/dev/null 2>&1; then
-    nohup sh "$SCRIPTS/screen-keeper.sh" </dev/null >/dev/null 2>&1 &
-else
-    sh "$SCRIPTS/screen-keeper.sh" </dev/null >/dev/null 2>&1 &
-fi
+# Deja Vu1's screen starts on its own, apart from the printer's supervisor, and lives past this login. Beside it the
+# network keeper takes over the Wi-Fi and SSH jobs Snapmaker's screen program does (net-keeper.sh says which).
+detach() {
+    if command -v setsid >/dev/null 2>&1; then
+        setsid sh "$1" </dev/null >/dev/null 2>&1 &
+    elif command -v nohup >/dev/null 2>&1; then
+        nohup sh "$1" </dev/null >/dev/null 2>&1 &
+    else
+        sh "$1" </dev/null >/dev/null 2>&1 &
+    fi
+}
+[ -f "$SCRIPTS/net-keeper.sh" ] && detach "$SCRIPTS/net-keeper.sh"
+detach "$SCRIPTS/screen-keeper.sh"
 # The supervisor notices its screen program has stopped and starts it again: now the stand-in, which draws nothing.
 for p in $(named gui); do kill "$p" 2>/dev/null; done
 echo "Deja Vu1's screen is on until the printer restarts."
