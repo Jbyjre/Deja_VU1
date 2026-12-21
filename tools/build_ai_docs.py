@@ -462,7 +462,7 @@ def prose_problems(path):
             bad.append("%s: uses the stock word '%s'" % (path, word))
     if re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", text):
         bad.append("%s: holds something that looks like an email address" % path)
-    if "jmath1110" in text:
+    if "workers.dev" in text:
         bad.append("%s: names the demo address; link to the README's Try it first instead" % path)
     return bad
 
