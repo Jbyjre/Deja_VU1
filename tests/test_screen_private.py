@@ -137,18 +137,33 @@ class TheConsoleStaysOffThePicture(unittest.TestCase):
             arg[:] = struct.pack("i", device.KD_TEXT)
         return 0
 
-    def test_the_console_goes_to_graphics_mode_and_the_cursor_stops_blinking_then_both_come_back(self):
+    def test_the_console_goes_to_graphics_mode_and_the_cursor_stops_blinking(self):
         console = device.Console(devices=(os.path.join(self.tmp, "none"), self.tty), blink=self.blink)
         with mock.patch.object(device.fcntl, "ioctl", self.ioctl):
             self.assertTrue(console.take())
             self.assertIn((device.KDSETMODE, device.KD_GRAPHICS), self.calls)
             with open(self.blink) as fh:
                 self.assertEqual(fh.read(), "0")
+
+    def test_both_stay_off_when_the_screen_stops_so_nothing_is_redrawn_over_snapmakers_screen(self):
+        # Switching the console back to text mode redraws its text, a line with an address among it, over whatever is on
+        # the screen by then.
+        console = device.Console(devices=(self.tty,), blink=self.blink)
+        with mock.patch.object(device.fcntl, "ioctl", self.ioctl):
+            console.take()
             console.give_back()
-        self.assertIn((device.KDSETMODE, device.KD_TEXT), self.calls)
+        self.assertNotIn((device.KDSETMODE, device.KD_TEXT), self.calls)
         with open(self.blink) as fh:
-            self.assertEqual(fh.read().strip(), "1")
+            self.assertEqual(fh.read().strip(), "0")
         self.assertIsNone(console.fd)
+
+    def test_a_screen_that_starts_again_takes_the_console_again(self):
+        console = device.Console(devices=(self.tty,), blink=self.blink)
+        with mock.patch.object(device.fcntl, "ioctl", self.ioctl):
+            console.take()
+            console.give_back()
+            self.assertTrue(console.take())
+        self.assertEqual(len([c for c in self.calls if c == (device.KDSETMODE, device.KD_GRAPHICS)]), 2)
 
     def test_a_printer_with_no_console_is_left_alone(self):
         console = device.Console(devices=(os.path.join(self.tmp, "none"),), blink=os.path.join(self.tmp, "nothing"))

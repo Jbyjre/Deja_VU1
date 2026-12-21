@@ -18,7 +18,7 @@ the best record. Every step leaves Snapmaker's screen one restart away.
 | 1 | Press **Only check the printer** | The printer's own lines under the bar and "The printer is ready for Deja Vu1's screen. Nothing was changed." | 2 min |
 | 2 | Press **Put it on my printer** | The bar fills with the real steps; the printer's screen goes dark for a few seconds, then shows Deja Vu1, and the result says "Checked" or "Not sure" about the printer keeping it through a restart | 3 min |
 | 3 | Tap each tab along the bottom | Each tap lands on the tab under your finger | 2 min |
-| 4 | Hold the top-left corner of the screen | After 3 seconds "Keep holding for Snapmaker's screen", after 8 Snapmaker's own screen | 1 min |
+| 4 | Hold the top-left corner of the screen | After 3 seconds "Keep holding for Snapmaker's screen", after 8 Snapmaker's own screen, with no line of text (an address, say) at its bottom left | 1 min |
 | 5 | Press **Put it on my printer** again | Deja Vu1's screen is back | 2 min |
 | 6 | Settings on the printer: pick a few of the eight looks, then **Mix looks** and save a mix | Each look changes the layout, not only the colours; the mix shows before you save it | 3 min |
 | 7 | In the app, make a look and press **Send to the printer** | It appears under Settings › Look on the printer, without a restart | 3 min |
@@ -29,6 +29,8 @@ the best record. Every step leaves Snapmaker's screen one restart away.
 If step 3 lands in the wrong place, change `swap_xy`, `invert_x` or `invert_y` in
 `/home/lava/printer_data/config/dejavu1/screen.json` (Mainsail and Fluidd show the folder as `config`), then press
 **Put it on my printer** again. If any step goes wrong, step 4 always brings Snapmaker's screen back, and so does **Snapmaker's screen for good** on the Printer screen page.
+If a line with an address does show at the bottom left of Snapmaker's screen, take a photo of it and press **Only check the printer**:
+one of its lines says whether the printer's text console was drawing and whether it held an address (`docs/on-printer.md`, "An address shows at the bottom left").
 
 ## Optional: sound, motion, the clock face and the Controls sheets (13 more minutes)
 
