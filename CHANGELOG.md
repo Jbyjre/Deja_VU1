@@ -442,6 +442,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.20.103 (21 December 2026): Shorter README, 23 new pictures and setup docs for AI assistants
+
+- Shorter README, 23 new pictures and setup docs for AI assistants
+
 ## 0.20.102 (20 December 2026): Search opens full width, works on a phone, and the printer's root password...
 
 - Search opens full width, works on a phone, and the printer's root password is named where it is asked for
