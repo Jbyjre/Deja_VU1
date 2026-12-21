@@ -11,8 +11,11 @@ KEEPER=${DEJAVU_KEEPER_PID:-/tmp/dejavu1-keeper.pid}
 GUI=${DEJAVU_GUI:-/usr/bin/gui}
 POLL=${DEJAVU_POLL_S:-2}
 GRACE=${DEJAVU_KEEPER_GRACE_S:-20}   # seconds with no keeper before Snapmaker's screen comes back by itself
+QUIET=${DEJAVU_CONSOLE_QUIET:-${DEJAVU_DIR:-/userdata/dejavu1}/onprinter/scripts/console-quiet.sh}
 
 stock() {
+    # The printer's text console goes off first, so no line of text (an address, say) lands on Snapmaker's screen.
+    [ -f "$QUIET" ] && sh "$QUIET" >/dev/null 2>&1
     if [ -s "$STOCK" ] && [ -x "$STOCK" ]; then
         exec "$STOCK" "$@"
     fi
