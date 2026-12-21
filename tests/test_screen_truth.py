@@ -72,7 +72,9 @@ class ThePollerNeverShowsOldNumbersAsNew(unittest.TestCase):
         self.assertEqual(got["stale"], 3.0)
         self.assertEqual(got["bed"], p.good[0]["bed"])
         t[0] += 6.0                                            # 9 s with no answer: not answering
-        self.assertEqual(p.step(), {"connected": False})
+        gave_up = p.step()
+        self.assertEqual((gave_up["connected"], gave_up["why"]), (False, "unreachable"))
+        self.assertNotIn("stale", gave_up)
         t[0] += 1.0
         again = p.step()
         self.assertTrue(again["connected"])
@@ -83,7 +85,9 @@ class ThePollerNeverShowsOldNumbersAsNew(unittest.TestCase):
         p.step()
         p.client.needs_key = True
         t[0] += 2.0
-        self.assertEqual(p.step(), {"connected": False})
+        got = p.step()
+        self.assertEqual((got["connected"], got["why"]), (False, "key"))
+        self.assertNotIn("stale", got)
 
     def test_it_asks_every_second_while_a_heater_climbs_or_a_hot_head_cools(self):
         p, _t = self.poller([])

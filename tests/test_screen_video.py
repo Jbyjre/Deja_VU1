@@ -283,7 +283,9 @@ class Pictures(unittest.TestCase):
         s = tube.Stream({"url": "http://192.168.1.20:8000/api/screen-video/stream", "key": "k" * 20}, VID, opener=gone, run=False)
         s.run()
         self.assertEqual(s.state, "failed")
-        self.assertIn("did not answer", s.why)
+        self.assertIn("isn't answering", s.why)
+        self.assertIn("scan the code", s.why)
+        self.assertIn("The rest of this screen works without it", s.why)
 
         def refuse(*_a, **_k):
             raise urllib.error.HTTPError("u", 409, "Conflict", {}, io.BytesIO(b'{"error": "YouTube asked this computer to sign in"}'))
@@ -570,10 +572,12 @@ class ScreenSide(unittest.TestCase):
         r.attach(Client(), start=False)
         r.db_step(100.0)
         self.assertEqual(r.player, {"v": 1, "ready": True})
-        with open(os.path.join(ROOT, "onprinter", "dvscreen", "__main__.py"), encoding="utf-8") as fh:
-            main = fh.read()
+        main = ""
+        for name in ("__main__.py", "loop.py"):         # the main loop lives in loop.py, started by __main__.py
+            with open(os.path.join(ROOT, "onprinter", "dvscreen", name), encoding="utf-8") as fh:
+                main += fh.read()
         self.assertIn('app.overlay not in ("error", "clip", "tube")', main)
-        self.assertIn('app.video_offer = getattr(asks, "player", None)', main)
+        self.assertIn('app.video_offer = getattr(self.asks, "player", None)', main)
 
 
 if __name__ == "__main__":

@@ -215,7 +215,7 @@ class TestAnswering(Inbox):
         self.assertIsNone(app.overlay)
 
     def test_the_words_say_where_the_look_came_from(self):
-        for made, words in (("ai", "Made with your AI."), ("maker", "Sent from your computer.")):
+        for made, words in (("ai", "Made with your AI."), ("maker", "Sent from Deja Vu1.")):
             app = self.app()
             self.drop("from-" + made, dict(LOOK, made_with=made), stamp=2000)
             self.wait(app)

@@ -24,11 +24,17 @@ SIDE_W = 142                           # the column beside the machine on the fu
 HOME_W = 262                           # the machine's window on the Twin look's Home
 SCENE = (14, 15, 17)
 SPIN_PX = 10                           # a finger moving less than this is a tap
+SLIDER_W = 30                          # the strip along the machine's right edge for looking back through the layers
+SCRUB_BACK_S = 30.0                    # a layer left chosen this long with no touch goes back to following the print
 INK, DIM = (236, 238, 240), (150, 154, 160)
 ANGLES = {"corner": "Corner", "front": "Front", "side": "Side", "top": "Top"}
 
 
 class LiveTwin(Inbox):
+    scrub = None                       # the layer chosen on the slider (1 is the first), or None while following the print
+    scrub_at = 0.0                     # when a finger last chose one
+    scrub_drag = False                 # a finger is on the slider now
+
     # -- the file and the picture -----------------------------------------------------------------------------------
     def track_for(self):
         """The toolpath of the file being printed: read in the background the first time it is asked for, dropped when no
@@ -61,12 +67,15 @@ class LiveTwin(Inbox):
         if lv is None:
             lv = self.lives[key] = live.Live(w, h, view, order, style)
         lv.set_style(style)
+        tr = self.track_for()
+        lv.set_cut(tr.layer_end(self.scrub) if self.scrub is not None and self.overlay == "live" and tr is not None
+                   and tr.ready() else None)
         now = self.anim_clock()
         if self.settings.get("live_spin") and self.spin_from is None and self._spin_at is not None:
             self.turn[0] = (self.turn[0] + live.AUTO_RATE * min(0.5, max(0.0, now - self._spin_at))) % (2 * 3.141592653589793)
         self._spin_at = now
         lv.look(view, self.turn[0], self.turn[1])
-        lv.feed(self.state, self.track_for(), now)
+        lv.feed(self.state, tr, now)
         cv.blit_canvas(lv.render(now), x, y)
         return lv
 
@@ -98,9 +107,87 @@ class LiveTwin(Inbox):
             return 0, TOP, HOME_W, self.h
         return None
 
+    # -- the layer slider (full-screen view) ------------------------------------------------------------------------
+    def scrub_layers(self):
+        """How many layers the slider spans, or 0 when it has nothing to show: no print, or the file is not read yet."""
+        tr = self.track
+        if self.overlay != "live" or self.state.get("state") not in ("printing", "paused") or tr is None or not tr.ready():
+            return 0
+        n = tr.layers()
+        return n if n >= 2 else 0
+
+    def slider_box(self):
+        """(x, y, w, h) of the strip: along the machine's right edge, under the buttons."""
+        return self.w - SIDE_W - SLIDER_W - 8, 46, SLIDER_W, self.h - 46 - 14
+
+    def on_slider(self, x, y):
+        if not self.scrub_layers():
+            return False
+        bx, by, bw, bh = self.slider_box()
+        return bx - 8 <= x < bx + bw + 8 and by - 8 <= y < by + bh + 8
+
+    def scene_accent(self):
+        """The look's accent, lightened so it reads on the machine's dark scene in every look (Daylight's is deep green)."""
+        return mix(self.c("accent"), (255, 255, 255), 0.45)
+
+    def live_layer_now(self, n):
+        """The layer the print is on (1 to n): the printer's own count when it fits the file, else how far along it is."""
+        layer, layers = self.state.get("layer"), self.state.get("layers")
+        if isinstance(layer, int) and isinstance(layers, int) and layers > 0:
+            return max(1, min(n, int(round(layer * n / float(layers)))))
+        return max(1, min(n, 1 + int((self.state.get("progress") or 0.0) * (n - 1))))
+
+    def scrub_to(self, y):
+        """Put the slider where a finger is: the top of the strip is the last layer, the bottom the first."""
+        n = self.scrub_layers()
+        if not n:
+            return
+        _bx, by, _bw, bh = self.slider_box()
+        top, span = by + 12, bh - 24                   # the thumb's centre travels between these
+        f = max(0.0, min(1.0, 1.0 - (y - top) / float(span)))
+        self.scrub = 1 + int(round(f * (n - 1)))
+        self.scrub_at = self.anim_clock()
+        self.dirty = True
+
+    def layer_slider(self, cv):
+        """The strip with a thumb: where the print is now, and where a finger has put it to look back. Drawn only when
+        the file is read, so it never promises layers the screen does not have."""
+        n = self.scrub_layers()
+        if not n:
+            return
+        bx, by, bw, bh = self.slider_box()
+        top, span = by + 12, bh - 24
+        cx = bx + bw // 2
+        now_layer = self.live_layer_now(n)
+        shown = self.scrub if self.scrub is not None else now_layer
+
+        def at(layer):
+            return int(top + span * (1.0 - (layer - 1) / float(max(1, n - 1))))
+        cv.rrect(cx - 3, by, 6, bh, 3, mix(SCENE, INK, 0.16))
+        ny = at(now_layer)
+        cv.rrect(cx - 3, ny, 6, by + bh - ny, 3, mix(SCENE, self.c("accent"), 0.6))      # how far the print has come
+        grab = self.scrub is not None
+        ty = at(shown)
+        cv.rrect(bx, ty - 12, bw, 24, 12, self.scene_accent() if grab else mix(SCENE, INK, 0.5))
+        cv.text_center(cx, ty - font("small").line // 2, str(shown), SCENE, "small")
+        self.hits.append((bx - 8, by - 8, bw + 16, bh + 16, "live_layer", None))
+
     def touch_event(self, kind, x, y):
-        """A finger on the machine turns it: left and right turn it round, up and down tip it. A tap does not."""
+        """A finger on the machine turns it: left and right turn it round, up and down tip it. A tap does not. A finger
+        on the strip beside it looks back through the layers instead."""
         super().touch_event(kind, x, y)
+        if kind == "down" and self.on_slider(x, y):
+            self.scrub_drag, self.spin_from = True, None
+            self.scrub_to(y)
+            return
+        if self.scrub_drag:
+            if kind == "move":
+                self.pressed = None
+                self.scrub_to(y)
+            elif kind == "up":
+                self.scrub_drag = False
+                self.scrub_at = self.anim_clock()
+            return
         area = self.live_area()
         if kind == "down":
             inside = area and area[0] <= x < area[2] and area[1] <= y < area[3]
@@ -119,6 +206,14 @@ class LiveTwin(Inbox):
     def live_tick(self):
         s = self.state
         printing = s.get("connected") and s.get("state") == "printing"
+        if self.scrub is not None:
+            # A look back lasts while a finger is on it. Left alone, or with no layers to look at, the view goes back to
+            # following the print, so the Live twin is never left showing an old layer.
+            if self.overlay != "live" or not self.scrub_layers():
+                self.scrub, self.scrub_drag = None, False
+            elif not self.scrub_drag and self.anim_clock() - self.scrub_at >= SCRUB_BACK_S:
+                self.scrub = None
+                self.dirty = True
         if self.overlay == "live":
             if not printing:                    # a pause, a finish or a problem hands the screen back
                 self.overlay = None
@@ -143,6 +238,9 @@ class LiveTwin(Inbox):
         self.live_picture(cv, 0, 0, self.w - side, self.h)
         self.live_side(cv, self.w - side, side)
         self.angle_pill(cv, 8, 8)
+        if self.scrub is not None and self.scrub_layers():
+            self.pill(cv, 230, 8, 58, "Live", "live_follow", True)
+        self.layer_slider(cv)
 
     def pill(self, cv, x, y, w, label, action, on=False, h=28):
         pressed = self.pressed_on(action, None)
@@ -181,7 +279,12 @@ class LiveTwin(Inbox):
         if done_at:
             cv.text(px, y, "Done at " + done_at, DIM, "small", maxw=pw)
             y += font("small").line + 4
-        if layer:
+        if self.scrub is not None and self.scrub_layers():
+            cv.text(px, y, "Layer %d of %d" % (self.scrub, self.scrub_layers()), self.scene_accent(), "small", maxw=pw)
+            y += font("small").line + 2
+            cv.text(px, y, "Tap Live to follow", DIM, "small", maxw=pw)
+            y += font("small").line + 4
+        elif layer:
             cv.text(px, y, layer, DIM, "small", maxw=pw)
             y += font("small").line + 4
         for label, reading in (("Nozzle", self.active_head_temp()), ("Bed", (s.get("bed") or {}).get("temp"))):
@@ -275,7 +378,13 @@ class LiveTwin(Inbox):
     def live_act(self, action, arg):
         if action == "live_stop":
             self.overlay = None
+            self.scrub, self.scrub_drag = None, False
             self.touched_at = self.anim_clock()
+            return True
+        if action == "live_layer":
+            return True                 # a tap on the slider: the finger already put it there, and a tap must not leave
+        if action == "live_follow":
+            self.scrub = None
             return True
         if action == "live_view":
             order = list(live.VIEW_ORDER)

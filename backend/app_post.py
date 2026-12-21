@@ -1167,6 +1167,11 @@ class PostRoutes:
             body = self._read_json_body()
             return self._send_json(on_printer.switch_screen(str(body.get("screen") or "")))
 
+        if route == "/api/on-printer/stay":
+            # Does Deja Vu1 start again after a restart of the printer? Only runs where Deja Vu1 runs on the printer.
+            body = self._read_json_body()
+            return self._send_json(on_printer.set_stays(body.get("stay") not in (False, 0, "0", "false")))
+
         if route == "/api/day-plan/hours":
             body = self._read_json_body()
             return self._send_json(day_plan.set_hours(body.get("from"), body.get("to")))

@@ -186,7 +186,9 @@ runs them.
   as on a computer, and the printer's root password is Snapmaker's standard one (`snapmaker`) unless you changed it. Anyone who
   knows it and can reach the printer can change what runs there, with or without Deja Vu1. `POST /api/on-printer/screen`
   only answers when the server runs on the printer, and only switches which screen the touchscreen shows.
-- **Putting the screen on a printer from the app.** `GET /api/printer-screen` only reads: it tries ports 7125 and 22 on
+  `POST /api/on-printer/stay` answers on the same terms and only starts or removes the one start-up file that brings
+  Deja Vu1's screen back after a restart (it runs the install script's `stay` or `leave` step and nothing else).
+- **Putting the screen on a printer from the app.** `GET /api/printer-screen` only reads: it tries ports 7125, 22 and 8000 on
   the address, looks for the screen files and reads what the last run found. `POST /api/printer-screen/run`,
   `POST /api/printer-screen/forget-key` and the older `POST /api/on-printer/install` answer only someone at the
   computer Deja Vu1 runs on (`_this_computer()`), and every other device gets 403. The address must match a strict

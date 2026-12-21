@@ -100,7 +100,7 @@ class FakeWifi:
         if ssid not in self.known:
             self.known.append(ssid)
         self.current = ssid
-        return True, "Joined %s. Address 192.168.1.50." % ssid
+        return True, "Joined %s." % ssid
 
     def forget(self, ssid):
         if ssid not in self.known:
@@ -281,6 +281,11 @@ def scenes():
         ("settings-sound", idle, ("nav", "settings"), ("settings_tab", "sound")),
         ("mix", idle, ("nav", "settings"), ("mix_sim", None)),
         ("waiting", {"connected": False}, None, None),
+        ("waiting-firmware", {"connected": False, "why": "klipper", "detail": "HTTP 503"}, None, None),
+        ("waiting-key", {"connected": False, "why": "key", "detail": "HTTP 401"}, None, None),
+        ("waiting-long", {"connected": False, "why": "unreachable", "detail": "ConnectionRefusedError: Connection refused"},
+         ("offline_sim", 400), None),
+        ("waiting-reply", {"connected": False, "why": "reply", "detail": "JSONDecodeError: Expecting value"}, None, None),
         ("start-up", {"connected": False}, ("boot_sim", None), None),
         ("clock-face", DEMO, ("glance_sim", None), None),
         ("welcome", idle, ("welcome_sim", None), None),
@@ -307,6 +312,7 @@ def scenes():
         ("connections", idle, ("links_open", None), None),
         ("live", dict(DEMO), ("live_sim", 0.55), None),
         ("home-live", dict(DEMO), ("live_home_sim", 0.55), None),
+        ("live-scrub", dict(DEMO), ("live_scrub_sim", 0.55), None),
     ]
 
 
@@ -368,6 +374,8 @@ def _step(app, step):
     elif step[0] == "mix_sim":
         app.act("mix")
         app.mix_picks().update({"layout": "halo", "colours": "daylight", "wall": "glass", "extras": "enhanced"})
+    elif step[0] == "offline_sim":
+        app.offline_since = app.clock() - step[1]       # the printer has been silent for step[1] seconds
     elif step[0] == "toast_gone":
         app.toast = None                    # the simulator scans at once; on the printer the words fade after 3 s
     elif step[0] == "stock_sim":
@@ -396,6 +404,10 @@ def _step(app, step):
     elif step[0] == "live_sim":
         live_state(app, step[1])
         app.overlay = "live"
+    elif step[0] == "live_scrub_sim":
+        live_state(app, step[1])
+        app.overlay = "live"
+        app.scrub, app.scrub_at = 90, app.anim_clock()        # looking back at layer 90, a finger has just let go
     elif step[0] == "live_home_sim":
         live_state(app, step[1])
     elif step[0] == "glance_sim":

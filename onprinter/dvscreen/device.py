@@ -226,3 +226,68 @@ class Backlight:
     def level(self, fraction):
         if self.ok:
             self._write("brightness", max(8, int(self.max * max(0.0, min(1.0, float(fraction))))))
+
+
+KDSETMODE, KDGETMODE = 0x4B3A, 0x4B3B
+KD_TEXT, KD_GRAPHICS = 0, 1
+
+
+class Console:
+    """Keeps the printer's own text console from drawing over the screen.
+
+    The screen's picture is drawn straight into the display's memory, and that memory is also where the system's text
+    console writes its messages: a network address a router handed out, a driver notice, a login prompt. Such a line lands
+    on top of the picture, at the bottom left, and stays until something draws over it. Putting the console into
+    graphics mode makes it stop drawing, and switching its blinking cursor off keeps a block from flashing in a corner.
+    Both are put back when the screen stops. Everything here is best effort: a printer without a console is left alone."""
+
+    def __init__(self, devices=("/dev/tty0", "/dev/console"), blink="/sys/class/graphics/fbcon/cursor_blink"):
+        self.devices = devices
+        self.blink = blink
+        self.fd = None
+        self.was_mode = None
+        self.was_blink = None
+
+    def take(self):
+        """Stop the console drawing. True when it is in graphics mode now."""
+        for path in self.devices:
+            try:
+                fd = os.open(path, os.O_RDWR | os.O_NOCTTY)
+            except OSError:
+                continue
+            try:
+                buf = bytearray(4)
+                fcntl.ioctl(fd, KDGETMODE, buf, True)
+                self.was_mode = struct.unpack("i", bytes(buf))[0]
+                fcntl.ioctl(fd, KDSETMODE, KD_GRAPHICS)
+            except OSError:
+                os.close(fd)
+                continue
+            self.fd = fd
+            break
+        self.was_blink = _read(self.blink, None)
+        if self.was_blink is not None:
+            self._set_blink("0")
+        return self.fd is not None
+
+    def give_back(self):
+        if self.fd is not None:
+            try:
+                fcntl.ioctl(self.fd, KDSETMODE, KD_TEXT if self.was_mode in (None, KD_GRAPHICS) else self.was_mode)
+            except OSError:
+                pass
+            try:
+                os.close(self.fd)
+            except OSError:
+                pass
+            self.fd = None
+        if self.was_blink is not None:
+            self._set_blink(self.was_blink)
+            self.was_blink = None
+
+    def _set_blink(self, value):
+        try:
+            with open(self.blink, "w") as fh:
+                fh.write(value)
+        except OSError:
+            pass
