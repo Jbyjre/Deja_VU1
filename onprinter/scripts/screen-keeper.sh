@@ -11,6 +11,8 @@ CRASHES=${DEJAVU_CRASHES:-/tmp/dejavu1-crashes}
 LOG=${DEJAVU_SCREEN_LOG:-/tmp/dejavu1-screen.log}
 CONFIG=${DEJAVU_SCREEN_CONFIG:-/home/lava/printer_data/config/dejavu1}
 HEART=${DEJAVU_HEARTBEAT:-/tmp/dejavu1-heartbeat}
+TROUBLE=${DEJAVU_TROUBLE_LOG:-$CONFIG/screen-trouble.log}      # what the screen wrote down about itself (dvscreen/safety.py)
+KEEPER_LOG=${DEJAVU_KEEPER_LOG:-/home/lava/printer_data/logs/dejavu1-screen-keeper.log}
 PIDFILE=${DEJAVU_KEEPER_PID:-/tmp/dejavu1-keeper.pid}
 STALL=${DEJAVU_STALL_S:-90}     # seconds without a heartbeat before a screen counts as hung
 CHECK=${DEJAVU_CHECK_S:-15}
@@ -38,9 +40,30 @@ finish() {
     [ -n "$dog" ] && kill "$dog" 2>/dev/null
     [ "$(cat "$PIDFILE" 2>/dev/null)" = "$$" ] && rm -f "$PIDFILE"
 }
+# The main log lives in memory (/tmp) and is gone after a restart, which is when a person asks why the screen went back.
+# What matters (a stop, a crash, a hand-back) is also kept in Moonraker's logs folder, short, where it survives. The folder
+# is never made: where Moonraker has none (a test, a computer) nothing is written.
+log_line() {
+    echo "$(date) $1" >>"$LOG"
+    [ -d "$(dirname "$KEEPER_LOG")" ] || return 0
+    echo "$(date '+%Y-%m-%d %H:%M:%S') $1" >>"$KEEPER_LOG" 2>/dev/null
+    if [ "$(wc -c < "$KEEPER_LOG" 2>/dev/null || echo 0)" -gt 65536 ]; then
+        tail -n 200 "$KEEPER_LOG" > "$KEEPER_LOG.tmp" 2>/dev/null && mv "$KEEPER_LOG.tmp" "$KEEPER_LOG"
+    fi
+}
+# The newest line the screen wrote down about its own trouble, short, so the reason Snapmaker's screen came back says
+# what went wrong and not only that something did.
+last_trouble() {
+    line=$(tail -n 1 "$TROUBLE" 2>/dev/null | tr -d '\r' | cut -c1-120)
+    [ -n "$line" ] && printf '%s' "$line"
+}
 give_back() {
-    [ -s "$FLAG" ] || echo "$1" > "$FLAG"
-    echo "$(date) $1: Snapmaker's screen until the next restart" >>"$LOG"
+    why="$1"
+    case "$why" in
+        *"times in"*) hint=$(last_trouble); [ -n "$hint" ] && why="$why. It wrote down: $hint" ;;
+    esac
+    [ -s "$FLAG" ] || echo "$why" > "$FLAG"
+    log_line "$why: Snapmaker's screen until the next restart"
     finish
     exit 0
 }
@@ -115,7 +138,7 @@ while :; do
             beat=$(cat "$HEART" 2>/dev/null)
             case "$beat" in ''|*[!0-9]*) beat=$now ;; esac
             if [ $(($(date +%s) - beat)) -gt "$STALL" ] && kill -0 "$child" 2>/dev/null; then
-                echo "$(date) Deja Vu1's screen stopped answering for ${STALL}s, so it was stopped" >>"$LOG"
+                log_line "Deja Vu1's screen stopped answering for ${STALL}s, so it was stopped"
                 kill -9 "$child" 2>/dev/null
                 break
             fi
@@ -130,6 +153,6 @@ while :; do
     case "$code" in
         0) give_back "Deja Vu1's screen was stopped" ;;
         3) visit ;;
-        *) echo "$now" >> "$CRASHES"; echo "$(date) Deja Vu1's screen ended with code $code" >>"$LOG"; sleep 2 ;;
+        *) echo "$now" >> "$CRASHES"; log_line "Deja Vu1's screen ended with code $code"; sleep 2 ;;
     esac
 done

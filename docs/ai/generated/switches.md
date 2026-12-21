@@ -53,7 +53,9 @@ Set one before the program starts. Names starting `DEJAVU_` plus `PORT`. A name 
 | `DEJAVU_ASK_MARK` | `backend/screen_setup.py` |
 | `DEJAVU_BACKGROUND` | `backend/idle_stop.py`, `backend/readiness.py`, `start.py` |
 | `DEJAVU_BACKGROUND_PARENT` | `backend/readiness.py`, `start.py` |
+| `DEJAVU_BOOT_FILE` | `backend/on_printer.py` |
 | `DEJAVU_DATA_DIR` | `backend/app_updates.py`, `backend/backup.py`, `backend/storage.py`, `start.py` |
+| `DEJAVU_DIR` | `backend/on_printer.py` |
 | `DEJAVU_ENGINE_FEED` | `backend/engine_installer.py` |
 | `DEJAVU_ENGINE_PLATFORM` | `backend/engine_installer.py` |
 | `DEJAVU_FFMPEG` | `backend/screen_video.py` |
@@ -67,6 +69,7 @@ Set one before the program starts. Names starting `DEJAVU_` plus `PORT`. A name 
 | `DEJAVU_MOONRAKER_LOG` | `backend/moonraker_client.py`, `backend/moonraker_client_part1.py` |
 | `DEJAVU_NO_BROWSER` | `backend/autostart.py`, `backend/desktop.py`, `backend/launch_link.py`, `start.py` |
 | `DEJAVU_NO_REGISTER` | `start.py` |
+| `DEJAVU_OEM_DEBUG` | `backend/on_printer.py` |
 | `DEJAVU_ON_PRINTER` | `backend/on_printer.py` |
 | `DEJAVU_ORCA_DIR` | `backend/orca_import.py` |
 | `DEJAVU_RATE_LIMIT` | `backend/rate_limit.py` |
@@ -76,6 +79,7 @@ Set one before the program starts. Names starting `DEJAVU_` plus `PORT`. A name 
 | `DEJAVU_SSH_PW` | `backend/screen_setup.py` |
 | `DEJAVU_START_ERROR` | `backend/app.py`, `start.py` |
 | `DEJAVU_TESTER` | `backend/modules.py`, `backend/tester.py` |
+| `DEJAVU_TROUBLE_LOG` | `backend/on_printer.py` |
 | `DEJAVU_WATCH_ONLY` | `backend/watch_only.py` |
 | `DEJAVU_WINDOW` | `backend/desktop.py`, `start.py` |
 | `DEJAVU_YTDLP` | `backend/screen_video.py` |

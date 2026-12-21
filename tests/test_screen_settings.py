@@ -114,7 +114,8 @@ class WifiCase(unittest.TestCase):
         cli = FakeCli()
         ok, said = make_wifi(cli).join("Shed", "right-password")
         self.assertTrue(ok, said)
-        self.assertIn("192.168.1.77", said)
+        self.assertEqual(said, "Joined Shed.")
+        self.assertNotIn("192.168.1.77", said)                  # the address is never put in a message on the screen
         self.assertIn(["enable_network", "all"], cli.calls)    # the other saved networks stay switched on
         self.assertEqual(cli.calls[-1], ["save_config"])
         self.assertIn("Shed", [n["ssid"] for n in cli.saved])

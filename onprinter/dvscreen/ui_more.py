@@ -700,7 +700,7 @@ class More(SettingsPages):
                     "small")
         self.button(cv, label_w + 2 * (cw + 6), yy, 2 * cw + 6, bh, "Facts only", "phrases", False,
                     "normal" if fun else "selected", "small")
-        self.button(cv, 10, by, 150, 36, "Phone address", "phone", None, fontname="small")
+        self.button(cv, 10, by, 150, 36, "On my phone", "phone", None, fontname="small")
         self.button(cv, 168, by, 190, 36, "Snapmaker's screen", "snapmaker_ask", None, fontname="small")
         cv.text(366, by + 2, "Deja Vu1", self.c("muted"), "small")
         cv.text(366, by + 18, self.version or "", self.c("muted"), "small", maxw=w - 372)
@@ -711,15 +711,18 @@ class More(SettingsPages):
         rows = firmware.words(info) if info else [("Firmware", "Reading")]
         net = self.wifi_state or {}
         if net.get("connected"):
-            rows.append(("Wi-Fi", "%s, address %s" % (net.get("ssid") or "joined", net.get("ip") or "not given yet")))
-        if net.get("mac"):
+            row = net.get("ssid") or "joined"
+            if self.net_shown():
+                row = "%s, address %s" % (row, net.get("ip") or "not given yet")
+            rows.append(("Wi-Fi", row))
+        if net.get("mac") and self.net_shown():
             rows.append(("Wi-Fi MAC", net["mac"]))
         if self.version:
             rows.append(("Deja Vu1", self.version))
         if self.colours:
             rows.append(("Colour checker", "readings for %s" % ", ".join("head %d" % (i + 1) for i in sorted(self.colours))))
         else:
-            rows.append(("Colour checker", "not heard from. Point it at this printer's phone page address."))
+            rows.append(("Colour checker", "not heard from. Point it at this printer's phone page."))
         if getattr(self.client, "needs_key", False):
             rows.append(("Moonraker", "asks for a key. Put it in screen.json as moonraker_key; the guide says how."))
         yy = y + 2
@@ -731,7 +734,7 @@ class More(SettingsPages):
             yy = cv.paragraph(14 + key_w, yy, v, self.c("text"), w - 28 - key_w, f["s"], max_lines=2) + 4
         by = y + h - 42
         self.button(cv, 10, by, 170, 36, "Firmware update", "snapmaker_ask", None, fontname="small")
-        self.button(cv, 188, by, 150, 36, "Phone address", "phone", None, fontname="small")
+        self.button(cv, 188, by, 150, 36, "On my phone", "phone", None, fontname="small")
         if os.path.isfile(self.clip_path):
             self.button(cv, 346, by, 124, 36, "Play clip", "clip_play", None, fontname="small")
 

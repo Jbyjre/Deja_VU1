@@ -66,6 +66,7 @@ class Remote:
         self.beat = 0
         self.frames = 0
         self.player = None          # the computer's video offer (tube.offer_from checks it)
+        self.trouble = None         # where a surprise is written down (safety.Trouble), set by the program
 
     # -- the database: read on a thread of its own, so a slow Moonraker never holds up drawing --------------------------
     def attach(self, client, looks_dir=None, start=True):
@@ -81,7 +82,11 @@ class Remote:
 
     def _db_loop(self):
         while not self.db_stop.is_set():
-            self.db_step(self.clock())
+            try:
+                self.db_step(self.clock())
+            except Exception as exc:        # a bad answer must never end the thread that reads the computer's asks
+                if self.trouble is not None:
+                    self.trouble.note("reading the computer's asks", exc)
             self.db_stop.wait(POLL_S)
 
     def db_step(self, now):
@@ -271,7 +276,7 @@ def use_look(app, key):
     if getattr(app, "overlay", None) == "new_look" and getattr(app, "overlay_arg", None) == key:
         app.overlay = None
     app.settings.set("look", key)
-    app.say("Deja Vu1 on your computer switched to %s" % app.looks[key]["label"], 4.0)
+    app.say("Deja Vu1 switched to %s" % app.looks[key]["label"], 4.0)
     app.dirty = True
     return True
 

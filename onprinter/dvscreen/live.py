@@ -129,6 +129,7 @@ class Live:
         self.box = None                 # the rows and columns the print covers: [top, bottom, left, right]
         self.drawn = -1                 # the last piece of the track drawn into the sprite
         self.want = -1                  # the piece the print should be drawn up to
+        self.cut = None                 # a piece chosen on the layer slider: the print stops there (None follows the head)
         self.pos = None                 # where the head is drawn
         self.goal = None                # where the printer says it is
         self.at = None
@@ -463,6 +464,16 @@ class Live:
             self._piece(i)
         self.drawn = max(self.drawn, stop)
 
+    def set_cut(self, index):
+        """Show the print only up to this piece (an earlier layer, chosen on the slider); None goes back to following the
+        head. Going back to a lower piece starts the drawing again so nothing above the cut stays."""
+        if index == self.cut:
+            return
+        if index is not None and index < self.drawn:
+            self.clear_print()
+        self.cut = index
+        self._fed = None                # the next reading is taken again, so the picture changes at once
+
     # -- one frame --------------------------------------------------------------------------------------------------
     def feed(self, state, track, now):
         """Take the printer's latest reading: where the head is, which head, their colours, how far into the file."""
@@ -484,7 +495,10 @@ class Live:
             self.goal = (float(pos[0]), float(pos[1]), float(pos[2]))
             if self.pos is None:
                 self.pos = self.goal
-            if track is not None and track.ready():
+        if track is not None and track.ready():
+            if self.cut is not None:
+                self.grow(min(self.cut, track.count() - 1))
+            elif pos:
                 idx = track.nearest(state.get("file_position") or 0, self.goal)
                 if idx is not None:
                     self.grow(idx)

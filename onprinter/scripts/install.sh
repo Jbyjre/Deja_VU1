@@ -5,12 +5,15 @@
 #   install.sh keep     also after every restart (adds a start-up file; a firmware update removes it again)
 #   install.sh off      Snapmaker's screen now and after restarts; Deja Vu1's files stay for next time
 #   install.sh remove   Snapmaker's screen back and every Deja Vu1 file on the printer removed
+#   install.sh stay     Deja Vu1 starts after every restart; the screen on show now is left alone
+#   install.sh leave    Deja Vu1 no longer starts after a restart; the screen on show now is left alone
 # Add "nophone" to leave out the phone page.
 DIR=${DEJAVU_DIR:-/userdata/dejavu1}
 HEART=${DEJAVU_HEARTBEAT:-/tmp/dejavu1-heartbeat}
 LOG=${DEJAVU_SCREEN_LOG:-/tmp/dejavu1-screen.log}
 FLAG=${DEJAVU_FLAG:-/tmp/dejavu1-use-stock}
 BOOT=${DEJAVU_BOOT_FILE:-/etc/init.d/S99dejavu1}
+OEM=${DEJAVU_OEM_DEBUG:-/oem/.debug}
 WAIT=${DEJAVU_START_WAIT_S:-40}
 mode=${1:-try}
 phone=on
@@ -72,7 +75,29 @@ where_now() {
     else
         echo "Right now: Snapmaker's screen."
     fi
-    if [ -f "$BOOT" ]; then echo "After a restart: Deja Vu1's screen."; else echo "After a restart: Snapmaker's screen."; fi
+    if stays; then echo "After a restart: Deja Vu1's screen."; else echo "After a restart: Snapmaker's screen."; fi
+}
+
+# A restart starts Deja Vu1 when the start-up file is in place and the printer keeps its own changes (/oem/.debug).
+stays() { [ -x "$BOOT" ] && [ -e "$OEM" ]; }
+
+# Puts the start-up file in place and says plainly if the printer would not keep it.
+write_boot() {
+    touch "$OEM" 2>/dev/null || note "couldn't create $OEM, so the printer may not keep the start-up file through a restart"
+    cat > "$BOOT" <<EOS
+#!/bin/sh
+# Deja Vu1's screen after a restart. Remove this file (or run install.sh off or remove) for Snapmaker's screen.
+case "\$1" in
+    start) (sleep 20; sh "$DIR/onprinter/scripts/start.sh") >/tmp/dejavu1-boot.log 2>&1 & ;;
+    stop) sh "$DIR/onprinter/scripts/stop.sh" ;;
+esac
+EOS
+    chmod 755 "$BOOT"
+    if stays; then
+        echo "Checked: Deja Vu1 starts after every restart (start-up file in place, and the printer keeps it)."
+    else
+        echo "Not sure: the start-up file is in place but the printer may not keep it through a restart. Run this again after one restart to see."
+    fi
 }
 
 # After a switch, wait for the screen's heartbeat. If it never comes, give the screen back and say why.
@@ -116,24 +141,24 @@ case "$mode" in
             exit 1
         fi
         if [ "$phone" = on ]; then touch "$DIR/phone-page.on"; else rm -f "$DIR/phone-page.on"; fi
-        if [ "$mode" = keep ]; then
-            touch /oem/.debug
-            cat > "$BOOT" <<EOS
-#!/bin/sh
-# Deja Vu1's screen after a restart. Remove this file (or run install.sh off or remove) for Snapmaker's screen.
-case "\$1" in
-    start) (sleep 20; sh "$DIR/onprinter/scripts/start.sh") >/tmp/dejavu1-boot.log 2>&1 & ;;
-    stop) sh "$DIR/onprinter/scripts/stop.sh" ;;
-esac
-EOS
-            chmod 755 "$BOOT"
-        fi
+        if [ "$mode" = keep ]; then write_boot; fi
         rm -f "$HEART"
         echo "  step  starting"
         sh "$DIR/onprinter/scripts/start.sh" || exit 1
         echo "  step  waiting"
         verify || exit 1
         echo "Checked: Deja Vu1's screen is drawing. Hold any corner of it for 8 seconds to get Snapmaker's screen back."
+        where_now
+        ;;
+    stay)
+        if [ ! -f "$DIR/onprinter/scripts/start.sh" ]; then echo "Deja Vu1's screen files are not on this printer, so there is nothing to start after a restart."; exit 1; fi
+        if [ "$phone" = on ]; then touch "$DIR/phone-page.on"; fi
+        write_boot
+        where_now
+        ;;
+    leave)
+        rm -f "$BOOT"          # the screen on show now stays; a restart brings Snapmaker's screen
+        echo "Deja Vu1 no longer starts after a restart. The screen on show now is left alone."
         where_now
         ;;
     off)
@@ -151,7 +176,7 @@ EOS
         echo "Deja Vu1 is off the printer. Its settings in /home/lava/printer_data/config/dejavu1 stay unless you delete them."
         ;;
     *)
-        echo "install.sh check|try|keep|off|remove [nophone]"
+        echo "install.sh check|try|keep|stay|leave|off|remove [nophone]"
         exit 2
         ;;
 esac

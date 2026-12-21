@@ -17,8 +17,11 @@ except ImportError:  # a very small Python without urllib
     def unquote_plus(text):
         return text.replace("+", " ")
 
-from . import device, errors, filemeta, icons, looks, phrases, sound, spool, startup
+from . import device, errors, filemeta, icons, looks, offline, phrases, safety, sound, spool, startup
 from .canvas import font, luminance, mix, rgb
+from .ui_offline import Offline
+from .ui_private import IP_URL, Private
+from .ui_safe import Recovery
 from .ui_stock import Stock
 from .ui_stock_pages import TOP
 from .ui_style import nice_name
@@ -64,7 +67,7 @@ def view_key(s):
                    round(h.get("target") or 0)) for h in s.get("heads") or [])
     bed = s.get("bed") or {}
     left = s.get("left")
-    return (s.get("connected"), s.get("state"), s.get("filename"), round((s.get("progress") or 0) * 100),
+    return (s.get("connected"), s.get("why"), s.get("state"), s.get("filename"), round((s.get("progress") or 0) * 100),
             round(left / 60) if left else None, s.get("message"), s.get("layer"), s.get("layers"), s.get("speed"),
             round(bed.get("temp") or 0), round(bed.get("target") or 0), s.get("light"),
             tuple(p.get("code") for p in s.get("problems") or []), heads,
@@ -104,7 +107,7 @@ def grouped_history(rows):
     return out
 
 
-class App(Stock):
+class App(Recovery, Private, Offline, Stock):
     def __init__(self, client, settings, w=480, h=320, phone_url="", custom_looks=None, clock=time.time,
                  gcode_dir="/home/lava/printer_data/gcodes", backlight=None, version="", run_async=True):
         self.client = client
@@ -118,6 +121,7 @@ class App(Stock):
         self.backlight = backlight
         self.version = version
         self.run_async = run_async
+        self.trouble = safety.Trouble()     # the program replaces it with one that keeps a file (safety.py)
         self.state = {"connected": False}
         self.page = "home"
         self.overlay = None if settings.get("welcomed") else "welcome"   # the first start says hello
@@ -234,6 +238,10 @@ class App(Stock):
         with self.lock:
             old = self.state
             self.state = state
+            if state.get("connected"):
+                self.offline_since = None
+            elif self.offline_since is None:
+                self.offline_since = self.clock()
             self.note_chamber(state)
             before = set(p["code"] for p in old.get("problems", []))
             added = False
@@ -293,7 +301,7 @@ class App(Stock):
 
     def _async(self, fn):
         if self.run_async:
-            threading.Thread(target=fn, daemon=True).start()
+            threading.Thread(target=safety.shielded(self.trouble, "a background job", fn), daemon=True).start()
         else:
             fn()
 
@@ -354,8 +362,10 @@ class App(Stock):
     def act(self, action, arg=None):
         s = self.state
         self.dirty = True
-        if self.act_stock(action, arg) or self.act_tools(action, arg) or self.act_plus(action, arg) \
-                or self.act_settings(action, arg) or self.act_more(action, arg) or self.act_tube(action, arg):
+        if self.act_safe(action, arg) or self.act_private(action, arg) or self.act_offline(action, arg) \
+                or self.act_stock(action, arg) or self.act_tools(action, arg) \
+                or self.act_plus(action, arg) or self.act_settings(action, arg) or self.act_more(action, arg) \
+                or self.act_tube(action, arg):
             return
         if action == "nav":
             if arg == "controls" and not getattr(self, "_keep_tab", False):
@@ -510,7 +520,7 @@ class App(Stock):
     def state_words(self):
         s = self.state
         if not s.get("connected"):
-            return "Waiting for the printer", self.c("muted")
+            return offline.words(s.get("why"), self.offline_seconds(), s.get("detail") or "")[0], self.c("muted")
         st = s.get("state")
         if st == "printing":
             return "Printing %d%%" % round(s.get("progress", 0) * 100), self.c("accent")
@@ -615,23 +625,6 @@ class App(Stock):
             cv.text_center(self.w / 2, y + 8 + i * (font(f).line + 2), line, fg, f)
 
     # -- pages ------------------------------------------------------------------------------------------------
-    def page_offline(self, cv, x, y, w, h):
-        f = self.fonts()
-        self.panel(cv, 14, y + 14, w - 28, h - 28)
-        if self.motion() != "off":
-            icons.build_loop(cv, 86, y + 132, 0.62, self.anim_clock(),
-                             (self.surface_colour(), self.c("text"), self.c("accent")))
-            cv.text(156, y + 30, "Waiting for the printer", self.c("text"), f["b"], maxw=w - 180)
-            cv.paragraph(156, y + 58, "Klipper or Moonraker isn't answering yet. That's normal for a minute after "
-                         "the printer starts.", self.c("muted"), w - 186, f["s"], max_lines=5)
-            self.button(cv, w / 2 - 110, y + h - 70, 220, 40, "Snapmaker's screen", "snapmaker_ask")
-            return
-        cv.text_center(w / 2, y + 40, "Waiting for the printer", self.c("text"), f["t"])
-        cv.paragraph(34, y + 90, "Klipper or Moonraker isn't answering yet. This is normal for a minute after the printer "
-                     "starts. Snapmaker's own screen is one tap away in Settings if you need it now.",
-                     self.c("muted"), w - 68, f["b"])
-        self.button(cv, w / 2 - 110, y + h - 70, 220, 40, "Snapmaker's screen", "snapmaker_ask")
-
     def page_home(self, cv, x, y, w, h):
         busy = self.state.get("state") in ("printing", "paused")
         getattr(self, "home_" + self.layout)(cv, x, y, w, h, busy)
@@ -1238,8 +1231,12 @@ class App(Stock):
             else:
                 if what:
                     yy = say(what, self.c("text"), 3) + 2
-                yy = say("Point your phone's camera at the code, or type:", self.c("muted"), 2) + 4
-                say(target, self.c("text"), 4)
+                if self.hides(target):
+                    say("Point your phone's camera at the code. The address stays hidden until you press Show address.",
+                        self.c("muted"), 4)
+                else:
+                    yy = say("Point your phone's camera at the code, or type:", self.c("muted"), 2) + 4
+                    say(target, self.c("text"), 4)
         else:
             cv.paragraph(x, y + 40, "Deja Vu1's phone page isn't running on this printer right now. It comes with the "
                          "install: run the installer again with the phone page switched on.", self.c("muted"), w, f["b"])
@@ -1256,6 +1253,11 @@ class App(Stock):
         if kind == "video" and self.video_offer_ready():
             # Deja Vu1 on the computer can send the video to this screen (ui_tube.py).
             self.button(cv, 24, self.h - 62, max(96, bx - 24), 42, "Play here", "tube_play", links, "accent")
+        elif target and IP_URL.match(str(target)):
+            # The phone page's own address: out of sight unless asked for (ui_private.py).
+            shown = self.net_shown()
+            self.button(cv, 24, self.h - 62, 150, 42, "Hide address" if shown else "Show address",
+                        "hide_net" if shown else "reveal_net", fontname=f["s"])
         self.button(cv, self.w - 24 - 120, self.h - 62, 120, 42, "Close", "close")
 
     def overlay_snapmaker(self, cv):

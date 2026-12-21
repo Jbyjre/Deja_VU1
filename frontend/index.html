@@ -999,7 +999,7 @@
   <!-- ============================================================ -->
   <!-- PHOTO-TO-PRINT STUDIO                                         -->
   <!-- ============================================================ -->
-  <section id="tab-screen" class="tab-panel" hidden>
+  <section id="tab-screen" class="tab-panel" data-mode="wait" hidden>
     <div class="ps-page">
       <section class="card liquid-glass ps-hero" aria-labelledby="ps-title">
         <div class="ps-hero-text">
@@ -1011,6 +1011,22 @@
       </section>
 
       <p class="ps-banner" id="ps-banner" role="status" hidden></p>
+
+      <section class="card liquid-glass ps-here" id="ps-here" aria-labelledby="ps-here-title" hidden>
+        <h3 id="ps-here-title">The printer's own screen</h3>
+        <p class="card-sub keep" id="ps-here-say" role="status">Reading what the printer's screen shows…</p>
+        <dl class="ps-facts">
+          <div><dt>On show now</dt><dd id="ps-here-now">…</dd></div>
+          <div><dt>After a restart</dt><dd id="ps-here-after">…</dd></div>
+        </dl>
+        <div class="ps-actions">
+          <button class="btn" type="button" id="ps-here-switch" disabled>Show Deja Vu1's screen</button>
+          <button class="btn" type="button" id="ps-here-stay" disabled>Keep Deja Vu1's screen after restarts</button>
+          <button class="btn" type="button" id="ps-here-good" disabled>Snapmaker's screen for good</button>
+        </div>
+        <p class="ps-hint keep" id="ps-here-note" role="status"></p>
+        <details class="ps-words" id="ps-here-problem" hidden><summary>What the screen last wrote down</summary><pre id="ps-here-problem-text"></pre></details>
+      </section>
 
       <ol class="ps-steps" id="ps-steps">
         <li class="ps-step card liquid-glass" id="ps-step-printer" data-state="wait">
@@ -1063,10 +1079,11 @@
 
       <section class="card liquid-glass ps-go" aria-labelledby="ps-go-title">
         <h3 id="ps-go-title">Put it on the printer</h3>
-        <p class="card-sub" id="ps-go-say">When every step above has a green tick, press the button. The bar follows each real step, and the printer switches to Deja Vu1's screen when it is full. Until you choose Keep it, a restart brings Snapmaker's screen back.</p>
+        <p class="card-sub" id="ps-go-say">When every step above has a green tick, press the button. The bar follows each real step, and the printer switches to Deja Vu1's screen when it is full. It starts again after every restart, until a firmware update. Snapmaker's screen is one hold of a corner away at any time.</p>
         <label class="ps-check"><input type="checkbox" id="ps-phone" checked> Also put the phone page on the printer, so a phone works with no computer on</label>
         <div class="ps-actions">
           <button class="btn primary ps-big" type="button" id="ps-try" disabled>Put it on my printer</button>
+          <button class="btn" type="button" id="ps-try-once" disabled>Only until the next restart</button>
           <button class="btn" type="button" id="ps-check">Only check the printer</button>
         </div>
         <div class="ps-progress" id="ps-progress" hidden>
@@ -1133,13 +1150,14 @@
       <section class="card liquid-glass ps-back" aria-labelledby="ps-back-title">
         <h3 id="ps-back-title">How to get Snapmaker's screen back</h3>
         <ul class="ps-ways">
-          <li><b>On the printer.</b> Hold any corner of Deja Vu1's screen for 8 seconds.</li>
+          <li><b>On the printer.</b> Hold any corner of Deja Vu1's screen for 8 seconds. Snapmaker's screen shows until the next restart.</li>
           <li><b>Snapmaker's settings, then back.</b> On Deja Vu1's screen, Settings then Snapmaker's screen opens Snapmaker's own settings, updates and wizards. To come back, hold the bottom left corner of the printer's screen for 5 seconds, or press Bring it back here.
             <span class="ps-actions"><button class="btn small" type="button" data-ps-act="back">Bring it back</button> <span id="ps-back-said" class="field-hint keep" role="status"></span></span></li>
-          <li><b>Restart the printer.</b> Snapmaker's screen comes back, unless you chose Keep it.</li>
-          <li><b>From here.</b> Snapmaker's screen for good keeps Snapmaker's screen after restarts and leaves Deja Vu1's files on the printer for next time. Take Deja Vu1 off the printer deletes them too.
+          <li><b>Restart the printer.</b> Deja Vu1's screen starts again by itself when it is set to stay after restarts, and this page shows whether it is. If it is not, Snapmaker's screen comes back.</li>
+          <li class="ps-only-computer"><b>From here.</b> Snapmaker's screen for good keeps Snapmaker's screen after restarts and leaves Deja Vu1's files on the printer for next time. Take Deja Vu1 off the printer deletes them too.
             <span class="ps-actions"><button class="btn small" type="button" data-ps-mode="off">Snapmaker's screen for good</button> <button class="btn small" type="button" data-ps-mode="remove">Take Deja Vu1 off the printer</button></span></li>
-          <li><b>After a firmware update.</b> The printer starts with Snapmaker's screen again. To have Deja Vu1's screen again, press Put it on my printer here, then Keep it.</li>
+          <li class="ps-only-printer"><b>From here.</b> Snapmaker's screen for good, in the box at the top of this page, shows Snapmaker's screen now and stops Deja Vu1 starting after restarts. Its files stay on the printer.</li>
+          <li><b>After a firmware update.</b> The printer starts with Snapmaker's screen again, because an update clears the start-up file. Open Deja Vu1 on your computer and press Put it on my printer to bring Deja Vu1's screen back.</li>
         </ul>
       </section>
     </div>

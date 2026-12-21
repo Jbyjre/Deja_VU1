@@ -40,14 +40,14 @@ Labels follow `docs/testing.md`: Real U1, Stand-in, Not built. See `status-and-e
 - **Alerts.** ntfy, Discord or Telegram, a WLED light strip, and Home Assistant sensors (28). Stand-in: a real notification send was not run.
 - **An optional AI assistant.** Works on a short lead: it asks for named steps, the server checks each one, it can open Confirm Print and cannot press Start. Nothing in the app needs it. The person connects a model on their own computer or a key from one of 29 services. Real U1 with one provider.
 - **Phone and away.** Open the dashboard from a phone on the same network by scanning a QR code. Away from home through Tailscale. Tailscale is Stand-in.
-- **A printer-screen app.** Deja Vu1 can also run on the U1's own 480 by 320 touchscreen, in ten looks, with a way back to Snapmaker's screen. It needs Root Access on the printer. Stand-in only: it has not run on a real U1 (`docs/on-printer.md`).
+- **A printer-screen app.** Deja Vu1 can also run on the U1's own 480 by 320 touchscreen, in ten looks, with a way back to Snapmaker's screen. It needs Root Access on the printer. This release is tested against stand-ins; earlier versions ran on a real U1 and showed faults it fixes (`docs/on-printer.md`).
 - **Plugins, automations, Farm and Sandbox views, a colour-checker design.** Stand-in. The colour checker hardware and the dock rings and spool scales are Not built or in progress (`docs/hardware-modules.md`).
 
 ## What it is not
 
 - It is not firmware, and the dashboard installs nothing on the printer. The optional printer-screen app is the one thing that is copied to the printer, and only when the person chooses it.
 - It is not a cloud service. A computer the person owns runs it, and the online demo on the product page is a recording of sample printers that never connects to a printer.
-- It does not replace Snapmaker's own screen or firmware. The printer-screen app has a **Back to Snapmaker's screen** control, and a restart brings Snapmaker's screen back unless the person chose to keep Deja Vu1.
+- It does not replace Snapmaker's own screen or firmware. The printer-screen app has a **Back to Snapmaker's screen** control, and **Put it on my printer** keeps Deja Vu1's screen through restarts (until a firmware update removes the start-up file), while **Only until the next restart** is a trial that a restart undoes.
 - It is not protected by a login. Its protection is a host-name allowlist, an Origin check on every command, anti-framing headers and a Content-Security-Policy. `docs/security.md` is the threat model, including what it does not protect against.
 - It is not a safety system. The printer runs its own file by itself; Confirm Print is advice that the person can overrule.
 - It is not an official Snapmaker product. The README says so in one line: "Independent project. Not made or endorsed by Snapmaker."
