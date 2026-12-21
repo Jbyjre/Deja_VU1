@@ -4939,7 +4939,7 @@ very good reason.
   JavaScript. No build step and no CDN: the fonts are bundled in
   `frontend/fonts/`, so it works offline.
 - **No invented numbers.** With no printer and no demo data, panels show
-  empty states, never zeros or placeholders. Demo data is always labelled.
+  empty states, never zeros or placeholders. The app always labels demo data.
 - **Honest controls.** A button says what it sent, then shows only what the
   printer reports back. A refusal is shown as a refusal, in words.
 - **Facts from source.** Anything about Moonraker, Klipper, Snapmaker's
