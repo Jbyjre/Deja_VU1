@@ -79,7 +79,7 @@ exactly `{"connected": false, "demo": false}` and the screens show empty states,
 
 ## How it is tested
 
-- **The automated suite:** Python's `unittest`, over 3,300 tests. API tests start the real server on a
+- **The automated suite:** Python's `unittest`, over 4,000 tests. API tests start the real server on a
   spare port. Printers are simulated or answered by `tests/fake_moonraker.py`, a Moonraker stand-in
   built from Moonraker's source, so no test touches a physical printer. GitHub Actions runs the suite on
   Python 3.8, 3.10, 3.12 and 3.13 before every merge and every release.
