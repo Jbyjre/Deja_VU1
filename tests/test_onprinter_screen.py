@@ -512,6 +512,28 @@ class StandInCase(unittest.TestCase):
         self.assertEqual(done.returncode, 1)
         self.assertIn("restart brings it back", done.stderr)
 
+    def test_the_console_goes_off_before_snapmakers_screen_starts(self):
+        # A line of text from the printer (the address a router handed out) must not land on Snapmaker's screen.
+        order = os.path.join(self.tmp, "order")
+        quiet = os.path.join(self.tmp, "quiet.sh")
+        with open(quiet, "w") as fh:
+            fh.write("echo quiet >> '%s'\n" % order)
+        with open(self.stock, "w") as fh:
+            fh.write("#!/bin/sh\necho stock >> '%s'\n" % order)
+        self.env["DEJAVU_CONSOLE_QUIET"] = quiet
+        with open(self.flag, "w") as fh:
+            fh.write("asked for")
+        self.assertEqual(self.stand_in()[0], 0)
+        with open(order) as fh:
+            self.assertEqual(fh.read().split(), ["quiet", "stock"])
+
+    def test_snapmakers_screen_still_starts_where_the_console_script_is_missing(self):
+        self.env["DEJAVU_CONSOLE_QUIET"] = os.path.join(self.tmp, "no-such-script.sh")
+        with open(self.flag, "w") as fh:
+            fh.write("asked for")
+        self.assertEqual(self.stand_in()[0], 0)
+        self.assertTrue(os.path.exists(self.ran))
+
 
 def _can_fake_a_printer():
     if os.name == "nt" or not hasattr(os, "geteuid") or os.geteuid() != 0 or not shutil.which("unshare") \
@@ -977,7 +999,8 @@ class ComputerInstallerCase(unittest.TestCase):
         names = tar.getnames()
         self.assertEqual(len(names), count)
         for needed in ("onprinter/dvscreen/__main__.py", "onprinter/scripts/gui-launcher.sh",
-                       "onprinter/scripts/screen-keeper.sh", "backend/app.py", "frontend/index.html"):
+                       "onprinter/scripts/screen-keeper.sh", "onprinter/scripts/console-quiet.sh", "backend/app.py",
+                       "frontend/index.html"):
             self.assertIn(needed, names)
         self.assertFalse([n for n in names if n.startswith(("frontend/demo/", "frontend/media/")) or "__pycache__" in n])
         if os.name != "nt":

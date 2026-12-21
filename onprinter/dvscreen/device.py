@@ -239,14 +239,15 @@ class Console:
     console writes its messages: a network address a router handed out, a driver notice, a login prompt. Such a line lands
     on top of the picture, at the bottom left, and stays until something draws over it. Putting the console into
     graphics mode makes it stop drawing, and switching its blinking cursor off keeps a block from flashing in a corner.
-    Both are put back when the screen stops. Everything here is best effort: a printer without a console is left alone."""
+    Both stay off when the screen stops: switching the console back on redraws its text over whatever is on the screen
+    by then, which can be Snapmaker's screen, and a line with an address would sit in its bottom left corner. A restart
+    brings the console back (scripts/console-quiet.sh does the same for the times this program is not running).
+    Everything here is best effort: a printer without a console is left alone."""
 
     def __init__(self, devices=("/dev/tty0", "/dev/console"), blink="/sys/class/graphics/fbcon/cursor_blink"):
         self.devices = devices
         self.blink = blink
         self.fd = None
-        self.was_mode = None
-        self.was_blink = None
 
     def take(self):
         """Stop the console drawing. True when it is in graphics mode now."""
@@ -256,34 +257,25 @@ class Console:
             except OSError:
                 continue
             try:
-                buf = bytearray(4)
-                fcntl.ioctl(fd, KDGETMODE, buf, True)
-                self.was_mode = struct.unpack("i", bytes(buf))[0]
+                fcntl.ioctl(fd, KDGETMODE, bytearray(4), True)      # only a real console answers this
                 fcntl.ioctl(fd, KDSETMODE, KD_GRAPHICS)
             except OSError:
                 os.close(fd)
                 continue
             self.fd = fd
             break
-        self.was_blink = _read(self.blink, None)
-        if self.was_blink is not None:
+        if _read(self.blink, None) is not None:
             self._set_blink("0")
         return self.fd is not None
 
     def give_back(self):
+        """Lets go of the console. Its drawing stays off (see the class), so nothing lands on the next screen."""
         if self.fd is not None:
-            try:
-                fcntl.ioctl(self.fd, KDSETMODE, KD_TEXT if self.was_mode in (None, KD_GRAPHICS) else self.was_mode)
-            except OSError:
-                pass
             try:
                 os.close(self.fd)
             except OSError:
                 pass
             self.fd = None
-        if self.was_blink is not None:
-            self._set_blink(self.was_blink)
-            self.was_blink = None
 
     def _set_blink(self, value):
         try:

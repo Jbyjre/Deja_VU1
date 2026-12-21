@@ -79,6 +79,8 @@ if ! mounted "$GUI"; then
 fi
 
 rm -f /tmp/dejavu1-use-stock /tmp/dejavu1-crashes
+# The printer's text console must not draw over either screen, Deja Vu1's now or Snapmaker's when it comes back.
+[ -f "$SCRIPTS/console-quiet.sh" ] && sh "$SCRIPTS/console-quiet.sh" >/dev/null 2>&1
 if [ -f "$DIR/phone-page.on" ]; then
     sh "$SCRIPTS/phone-page.sh" start
 fi

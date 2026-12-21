@@ -7,6 +7,7 @@
 #   install.sh remove   Snapmaker's screen back and every Deja Vu1 file on the printer removed
 #   install.sh stay     Deja Vu1 starts after every restart; the screen on show now is left alone
 #   install.sh leave    Deja Vu1 no longer starts after a restart; the screen on show now is left alone
+# Whenever Deja Vu1 is on the printer, the printer's text console stays off the screen (scripts/console-quiet.sh).
 # Add "nophone" to leave out the phone page.
 DIR=${DEJAVU_DIR:-/userdata/dejavu1}
 HEART=${DEJAVU_HEARTBEAT:-/tmp/dejavu1-heartbeat}
@@ -50,6 +51,10 @@ checks() {
         note "Moonraker may ask for a key: if the screen says so, add \"moonraker_key\": \"<key>\" to /home/lava/printer_data/config/dejavu1/screen.json"
     fi
     if ls /dev/input/event* >/dev/null 2>&1; then ok "touch input found"; else note "no touch input found: the screen would show but not respond"; fi
+    if [ -f "$DIR/onprinter/scripts/console-quiet.sh" ]; then
+        words=$(sh "$DIR/onprinter/scripts/console-quiet.sh" check 2>/dev/null)
+        [ -n "$words" ] && note "$words"
+    fi
     where=$DIR
     while [ ! -d "$where" ] && [ "$where" != "/" ]; do where=$(dirname "$where"); done
     free_kb=$(df -Pk "$where" 2>/dev/null | awk 'NR>1 {v=$4} END {print v}')
@@ -88,11 +93,12 @@ write_boot() {
 #!/bin/sh
 # Deja Vu1's screen after a restart. Remove this file (or run install.sh off or remove) for Snapmaker's screen.
 case "\$1" in
-    start) (sleep 20; sh "$DIR/onprinter/scripts/start.sh") >/tmp/dejavu1-boot.log 2>&1 & ;;
+    start) sh "$DIR/onprinter/scripts/console-quiet.sh" >/dev/null 2>&1; (sleep 20; sh "$DIR/onprinter/scripts/start.sh") >/tmp/dejavu1-boot.log 2>&1 & ;;
     stop) sh "$DIR/onprinter/scripts/stop.sh" ;;
 esac
 EOS
     chmod 755 "$BOOT"
+    [ -f "$DIR/onprinter/scripts/console-quiet.sh" ] && sh "$DIR/onprinter/scripts/console-quiet.sh" >/dev/null 2>&1
     if stays; then
         echo "Checked: Deja Vu1 starts after every restart (start-up file in place, and the printer keeps it)."
     else
