@@ -11,7 +11,9 @@ The fast checks cover what a pull request's own checks depend on and what is eas
   * `ruff check --select E701,E702 backend tests tools` when ruff is installed,
   * `wrangler.jsonc` keeps its `previews` block (Cloudflare builds each pull request branch with `wrangler preview`, which
     reads it and fails in zero seconds without it),
-  * VERSION and the top of frontend/versions.json agree.
+  * VERSION and the top of frontend/versions.json agree,
+  * the AI docs are current: `tools/build_ai_docs.py --check` finds no stale generated file (docs/ai/generated, llms-full.txt,
+    frontend/llms.txt) and no broken rule in the hand-written ones. Fix it with `python3 tools/build_ai_docs.py`.
 
 They do not replace the full suite (`python3 -m unittest discover tests`, run once before the push). `--after-push` reads the check
 runs GitHub has for HEAD (needs `gh`), prints each and exits 1 while one has failed, so a red check is seen at once.
@@ -84,6 +86,11 @@ def version_agrees():
     report(version == top, f"VERSION ({version}) matches the top of frontend/versions.json ({top})")
 
 
+def ai_docs_current():
+    done = subprocess.run([sys.executable, str(ROOT / "tools" / "build_ai_docs.py"), "--check"], cwd=str(ROOT), capture_output=True, text=True)
+    report(done.returncode == 0, "the AI docs are current (python3 tools/build_ai_docs.py rewrites them)", done.stdout + done.stderr)
+
+
 def after_push():
     if not shutil.which("gh"):
         print("gh is not installed: read the pull request's checks on GitHub")
@@ -114,6 +121,7 @@ def main():
     ruff_step()
     worker_config()
     version_agrees()
+    ai_docs_current()
     if FAILED:
         print(f"\n{len(FAILED)} check(s) failed: fix them before pushing")
         return 1
