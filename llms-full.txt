@@ -1068,7 +1068,7 @@ Deja Vu1 does not slice. It prepares a plate (placing, turning, cutting, giving 
 | Confirm Print | `backend/print_gate.py`, `frontend/workshop-part3.js` |
 | Controls held while printing | `backend/printer_control.py`, `backend/control_safety.py` |
 | The assistant's limits | `backend/ai_assistant.py`, `backend/ai_providers.py`, `backend/ai_vault.py`, `backend/ai_watch_policy.py` |
-| Error codes | `backend/error_codes.py`, `backend/error_guides.py`, the table in `reference/` |
+| Error codes | `backend/error_codes.py`, `backend/error_guides.py`, the table in `backend/reference/u1_error_codes.json` |
 | Who may use it | `backend/pairing.py`, `backend/access_log.py`, `backend/security_headers.py` |
 | A module switch | `backend/modules.py` and `generated/switches.md` |
 | Installing and updating | `start.py`, `backend/app_updates.py`, `backend/paste_blocks.py` |
