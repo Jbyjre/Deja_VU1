@@ -110,8 +110,11 @@ state). It has not yet run on a real U1. The parts only a real printer can confi
   (the machine as the app's twin draws it), *Open* (the case cut away) and *Drawing* (ink on paper, with the X, Y and Z
   figures, a numbered balloon on each head with its filament colour and a title block). Four angles: corner, front,
   side and top. Drag over the picture to turn it, and the Spin button turns it by itself. While it turns, the print is
-  drawn in longer strokes so the turning stays smooth, then in full a moment after you let go. Nothing here has run on a
-  real U1: the frame rate on the printer's own processor has not been measured.
+  drawn in longer strokes so the turning stays smooth, then in full a moment after you let go. On the full-screen view a
+  strip beside the machine looks back through the layers: drag it up and down to see the part as it stood at an earlier
+  layer (the number beside it says which and how many there are), and tap **Live**, or leave it for 30 seconds, to follow
+  the print again. The strip appears only once the file has been read, and its layers are the file's own heights.
+  Nothing here has run on a real U1: the frame rate on the printer's own processor has not been measured.
 - **The screen says what the printer does.** A reading older than eight seconds is marked as stale instead of shown as
   current. A command the printer refuses clears the pending state it showed and says so in words. A head that is heating or
   cooling carries a tag with its real temperature and target. The head's position on the Movement page and in the live
@@ -234,11 +237,24 @@ checks by itself every few seconds:
 4. **The printer's password:** Snapmaker's standard root password, `snapmaker`, is filled in. Change it only if you
    changed it on the printer.
 
-Then press **Put it on my printer**. That is the try step: Deja Vu1's screen until the next restart. The bar follows the
-real work (the files the printer took, then each step the printer reports), and the result says what happened in
-words, with **Keep it** to have the screen after every restart and **Back to Snapmaker's screen**. **Only check the
-printer** runs the printer's checks and changes nothing. The same page keeps **Snapmaker's screen for good** and **Take
-Deja Vu1 off the printer**, and says how to get Snapmaker's screen back on the printer itself.
+Then press **Put it on my printer**. That puts Deja Vu1's screen on the printer and keeps it there: it starts again
+after every restart, until a firmware update removes the start-up file (the page says so and offers the button again).
+**Only until the next restart** is the smaller button for a trial that undoes itself at the next restart. The bar
+follows the real work (the files the printer took, then each step the printer reports), and the result says what
+happened in words, with **Back to Snapmaker's screen** if you want it. After a keep, the result says whether the printer
+will really keep the start-up file through a restart ("Checked") or only may ("Not sure"). **Only check the printer**
+runs the printer's checks and changes nothing. The same page keeps **Snapmaker's screen for good** and **Take Deja Vu1
+off the printer**, and says how to get Snapmaker's screen back on the printer itself.
+
+**Opened on the printer itself** (the phone page the install starts, `http://<printer>:8000`), the same place shows **The
+printer's own screen** in place of the steps: what is on show now, whether Deja Vu1's screen comes back after a restart,
+and buttons to switch to either screen, to make it stay or leave, and to give Snapmaker's screen back for good. Nothing
+there asks for a computer, because the printer already holds the files. It also shows what the screen last wrote down
+about itself, and the reason when it handed the screen back. **Opened on a phone or another computer,** the page shows
+the same state and says plainly that putting the screen on is done from the computer Deja Vu1 runs on (the printer's
+password is typed there), while watching the screen, picking its look and reading its log work from anywhere. If the
+screen was put on from the computer but the printer's page no longer answers, the page says so and offers **Put it back
+on my printer**.
 
 The password is typed on that page and handed to this computer's own `ssh` for that one run. It is never saved, logged
 or sent back to the page. The buttons work only on the computer Deja Vu1 runs on. Where this computer's `ssh` does not
@@ -271,7 +287,9 @@ python3 onprinter/install-from-computer.py 192.168.1.60 keep
 
 and it starts after every restart, about 20 seconds after the printer's own start-up. A firmware update removes the
 start-up file again; run `keep` once more afterwards. For Snapmaker's screen now and after every restart, with Deja
-Vu1's files kept for next time, use `off`. To take everything off the printer:
+Vu1's files kept for next time, use `off`. On the printer itself, `sh /userdata/dejavu1/onprinter/scripts/install.sh stay`
+and `leave` change only whether Deja Vu1 starts after a restart and leave the screen on show alone (the printer's own
+page uses them). To take everything off the printer:
 
 ```
 python3 onprinter/install-from-computer.py 192.168.1.60 remove
@@ -348,8 +366,25 @@ printer, and nothing is sent anywhere.
 - **Touch lands in the wrong place.** The screen's settings file is
   `/home/lava/printer_data/config/dejavu1/screen.json` (Mainsail and Fluidd show this folder as `config`). Set
   `"swap_xy"`, `"invert_x"` or `"invert_y"` to `true`, then restart the printer or run the installer's `try` step again.
-- **The screen stays black or shows Snapmaker's screen.** Deja Vu1 handed over on purpose: the reason is in
-  `/tmp/dejavu1-use-stock` and the log in `/tmp/dejavu1-screen.log` on the printer. A restart tries again.
+- **The screen stays black or shows Snapmaker's screen.** Deja Vu1 handed over on purpose. The reason is the first line
+  of `/tmp/dejavu1-use-stock` on the printer, and the printer's own Printer screen page shows it; after three stops in
+  ten minutes it also says the last thing the screen wrote down about itself. The log is `/tmp/dejavu1-screen.log`
+  (kept in memory), and a short copy that survives a restart is `dejavu1-screen-keeper.log` in Moonraker's `logs` folder
+  next to `dejavu1-network.log`. The screen's own list of problems is `screen-trouble.log` in its config folder. A restart
+  tries again.
+- **Deja Vu1's screen is gone after a restart.** A firmware update re-flashes the printer and removes the start-up file:
+  press **Put it on my printer** again. Otherwise, the printer's stock firmware undoes changes under `/etc` at every
+  restart unless a marker file, `/oem/.debug`, exists, which community documentation for the U1's firmware describes and
+  which the install creates. After **Put it on my printer** the result says "Checked" when the start-up file and the
+  marker are both in place, and "Not sure" when the printer may not keep it; run the install again after one restart to
+  see. Deja Vu1 never removes the marker itself.
+- **An address shows at the bottom left.** Deja Vu1's screen never writes the printer's address by itself: the Wi-Fi page
+  and the phone sheet have a **Show address** button that shows it for 30 seconds. While it runs it also tells the
+  printer's text console to stop drawing on the screen, so a message from the printer itself no longer shows at the
+  edge. An address that is there all the time is Snapmaker's own screen, which you can tell by its look.
+- **The screen says the printer isn't answering.** It says why in words (the firmware isn't connected, the printer asks
+  for a login key, no reply, an answer it cannot read) and keeps trying by itself. **Try now** asks again at once and
+  **Snapmaker's screen** hands the screen back. None of these pages needs a computer: Moonraker runs on the printer.
 - **The install window says the screen didn't start.** Snapmaker's screen is already back. The window shows the
   reason and the log lines; `check` shows which part of the printer is missing.
 - **The screen stops responding.** Hold any corner for 8 seconds, or wait: after 90 seconds without a heartbeat it is

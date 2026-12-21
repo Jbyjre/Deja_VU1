@@ -197,13 +197,20 @@ class SettingsPages(TubePlayer):
             head, sub = "Reading the Wi-Fi", ""
         elif st.get("connected"):
             head = st.get("ssid") or "Connected"
-            bits = [b for b in (st.get("ip") and "Address " + st["ip"],
-                                st.get("signal") is not None and "%d dBm" % st["signal"]) if b]
-            sub = " · ".join(bits) or "Waiting for an address"
+            if self.net_shown() and st.get("ip"):
+                sub = "Address " + st["ip"]
+            elif st.get("signal") is not None:
+                sub = "%d dBm" % st["signal"]
+            else:
+                sub = "Connected" if st.get("ip") else "Waiting for an address"
         else:
             head, sub = "Not joined to a network", "State: %s" % st.get("state", "unknown").lower().replace("_", " ")
-        cv.text(56, y + 7, head, self.c("text"), f["b"], maxw=w - 56 - 190)
-        cv.text(56, y + 9 + font(f["b"]).line, sub, self.c("muted"), "small", maxw=w - 56 - 190)
+        cv.text(56, y + 7, head, self.c("text"), f["b"], maxw=w - 56 - 266)
+        cv.text(56, y + 9 + font(f["b"]).line, sub, self.c("muted"), "small", maxw=w - 56 - 266)
+        shown = self.net_shown()
+        if st and st.get("connected"):
+            self.button(cv, w - 266, y + 8, 76, 34, "Hide" if shown else "Address",
+                        "hide_net" if shown else "reveal_net", None, fontname="small")
         self.button(cv, w - 186, y + 8, 84, 34, "Scan", "wifi_scan", None, "accent", fontname="small",
                     enabled=not self.wifi_busy)
         self.button(cv, w - 96, y + 8, 76, 34, "Log", "settings_tab", "log", fontname="small")
@@ -263,7 +270,8 @@ class SettingsPages(TubePlayer):
         cv.text(x, y, net["ssid"], self.c("text"), f["t"], maxw=w)
         st = self.wifi_state or {}
         if net.get("current"):
-            words = "The printer is on this network%s." % (", address " + st["ip"] if st.get("ip") else "")
+            words = "The printer is on this network%s." % (", address " + st["ip"] if st.get("ip") and self.net_shown()
+                                                          else "")
         elif net.get("saved"):
             words = "Saved on this printer. Connect switches to it; if it can't join, it goes back to the network " \
                     "it has now."
@@ -451,8 +459,9 @@ class SettingsPages(TubePlayer):
         prefs = stock_settings.preferences(self.printer_settings, stock_settings.PREFERENCES)
         rows = [(field, label, prefs[field]) for field, _word, label in stock_settings.PREFERENCES]
         seg_h = 40
-        self.switch_rows(cv, 10, y, w - 20, h - seg_h - 8, rows, "pref_set", cols=2)
-        self.segmented(cv, 10, y + h - seg_h, w - 20, seg_h, "Tangle sensitivity",
+        gap = 6                  # the same room the other pages leave under their bottom buttons
+        self.switch_rows(cv, 10, y, w - 20, h - seg_h - gap - 8, rows, "pref_set", cols=2)
+        self.segmented(cv, 10, y + h - seg_h - gap, w - 20, seg_h, "Tangle sensitivity",
                        [("Low", "low"), ("Medium", "medium"), ("High", "high")], "tangle_set",
                        stock_settings.tangle_sensitivity(self.printer_settings))
 
@@ -460,8 +469,9 @@ class SettingsPages(TubePlayer):
         det = stock_settings.detection(self.printer_settings)
         rows = [(key, label, det[key]) for key, _word, label in stock_settings.DETECTION]
         seg_h = 40
-        self.switch_rows(cv, 10, y, w - 20, h - seg_h - 8, rows, "detect_set", cols=2)
-        self.segmented(cv, 10, y + h - seg_h, w - 20, seg_h, "Sensitivity",
+        gap = 6
+        self.switch_rows(cv, 10, y, w - 20, h - seg_h - gap - 8, rows, "detect_set", cols=2)
+        self.segmented(cv, 10, y + h - seg_h - gap, w - 20, seg_h, "Sensitivity",
                        [("Low", "low"), ("Medium", "medium"), ("High", "high")], "detect_sen", det["sensitivity"])
 
     # -- the connection log --------------------------------------------------------------------------------------------
@@ -485,12 +495,15 @@ class SettingsPages(TubePlayer):
             when, _, what = line.partition(" ")
             when2, _, rest = what.partition(" ")
             stamp = when2 if when[:4].isdigit() and ":" in when2 else ""
-            body = rest if stamp else line
+            body = self.masked(rest if stamp else line)
             cv.text(14, ly, stamp, self.c("muted"), "small")
             ly = cv.paragraph(14 + 70, ly, body, self.c("text"), w - 28 - 70, "small", gap=1, max_lines=2) + 3
         by = y + h - 36
         self.button(cv, 10, by, 110, 34, "Newer", "log_page", -1, fontname="small", enabled=self.log_page > 0)
         self.button(cv, 128, by, 110, 34, "Older", "log_page", 1, fontname="small", enabled=self.log_page < pages - 1)
+        shown = self.net_shown()
+        self.button(cv, 246, by, 100, 34, "Hide" if shown else "Address", "hide_net" if shown else "reveal_net", None,
+                    fontname="small")
         self.button(cv, w - 120, by, 110, 34, "Read again", "log_read", None, fontname="small")
 
     # -- what each press does ------------------------------------------------------------------------------------------

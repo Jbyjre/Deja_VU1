@@ -6,6 +6,7 @@ sleeps: the screen never adds load that could touch a print. Every command goes 
 so the printer's firmware stays in charge of what is allowed; this screen adds no checks of its own that block.
 """
 
+import http.client
 import json
 import os
 import re
@@ -18,6 +19,9 @@ import urllib.request
 from . import errors
 
 FAST_POLL_S = 0.25                  # one small query; Moonraker's own web pages ask far more often
+# Everything a conversation with Moonraker can throw. http.client's own errors (a reply cut off half way, a garbled
+# status line) are not OSErrors: left out, one of them ended the reading thread and froze the screen on old numbers.
+NET_ERRORS = (OSError, ValueError, urllib.error.URLError, http.client.HTTPException)
 
 OBJECTS = {
     "webhooks": ["state", "state_message"],
@@ -46,6 +50,12 @@ PRINTABLE = (".gcode", ".3mf")       # a sliced plate file (.gcode.3mf) is unpac
 SENSOR_KINDS = ("filament_switch_sensor ", "filament_motion_sensor ")
 
 
+def _short(exc):
+    """A few words for what went wrong, kept under 80 characters."""
+    text = " ".join(str(getattr(exc, "reason", None) or exc).split())
+    return ("%s: %s" % (type(exc).__name__, text))[:80] if text else type(exc).__name__
+
+
 class Moonraker:
     def __init__(self, base="http://127.0.0.1:7125", timeout=4.0, api_key=None):
         self.base = base.rstrip("/")
@@ -53,6 +63,8 @@ class Moonraker:
         self.api_key = api_key
         self.lock = threading.Lock()
         self.needs_key = False         # Moonraker answered 401: it was set to ask for a login or key
+        self.problem = ""              # why the last reading failed: "", unreachable, klipper, key, http or reply
+        self.detail = ""               # the short technical words behind it, for the person who goes looking
         self.chamber = None            # the enclosure sensor's object name, once the printer has listed it
         self._listed = False
 
@@ -77,7 +89,7 @@ class Moonraker:
             got = self._req("GET", "/server/database/item", {"namespace": namespace, "key": key}, timeout=3.0)
         except urllib.error.HTTPError as exc:
             return (False, None) if exc.code == 404 else (None, None)
-        except (OSError, ValueError, urllib.error.URLError):
+        except NET_ERRORS:
             return None, None
         return True, got.get("value") if isinstance(got, dict) else None
 
@@ -86,7 +98,7 @@ class Moonraker:
         page that shows them is open."""
         try:
             got = self._req("POST", "/printer/objects/query", body={"objects": objects}, timeout=4.0)
-        except (OSError, ValueError, urllib.error.URLError):
+        except NET_ERRORS:
             return None
         status = got.get("status") if isinstance(got, dict) else None
         return status if isinstance(status, dict) else None
@@ -95,7 +107,7 @@ class Moonraker:
         """Moonraker's folders ([{name, path}]), or [] when it doesn't say; the screen's live picture goes in the logs one."""
         try:
             rows = self._req("GET", "/server/files/roots")
-        except (OSError, ValueError, urllib.error.URLError):
+        except NET_ERRORS:
             return []
         return [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
 
@@ -105,7 +117,7 @@ class Moonraker:
             return
         try:
             names = (self._req("GET", "/printer/objects/list") or {}).get("objects", [])
-        except (OSError, ValueError, urllib.error.URLError):
+        except NET_ERRORS:
             return
         self._listed = True
         self.chamber = next((n for n in names if isinstance(n, str) and CHAMBER_RE.match(n)), None)
@@ -114,7 +126,7 @@ class Moonraker:
         """The cameras the printer has set up: a list of {name, enabled}, or None when it can't say."""
         try:
             rows = (self._req("GET", "/server/webcams/list") or {}).get("webcams")
-        except (OSError, ValueError, urllib.error.URLError):
+        except NET_ERRORS:
             return None
         if not isinstance(rows, list):
             return None
@@ -130,7 +142,7 @@ class Moonraker:
                      not n.split(" ", 1)[1].startswith("_")]
             conf = (self._req("POST", "/printer/objects/query", body={"objects": {"configfile": ["config"]}})
                     .get("status", {}).get("configfile", {}).get("config", {}))
-        except (OSError, ValueError, urllib.error.URLError, AttributeError):
+        except NET_ERRORS + (AttributeError,):
             return {}
         out = {}
         for n in names:
@@ -140,7 +152,9 @@ class Moonraker:
         return out
 
     def query(self):
-        """The printer's live status, or {} when Moonraker doesn't answer."""
+        """The printer's live status, or {} when Moonraker doesn't answer. `problem` says which kind of silence it was:
+        unreachable (nothing listens, or it took too long), klipper (Moonraker answers but Klipper isn't connected to it,
+        which is Moonraker's 503), key (it wants a login), http (some other refusal) or reply (an answer that isn't one)."""
         self.find_chamber()
         objects = dict(OBJECTS)
         if self.chamber:
@@ -148,17 +162,28 @@ class Moonraker:
         try:
             got = self._req("POST", "/printer/objects/query", body={"objects": objects})
             self.needs_key = False
-            return got.get("status", {}) if isinstance(got, dict) else {}
+            status = got.get("status", {}) if isinstance(got, dict) else {}
+            if not isinstance(status, dict) or not status:
+                self.problem, self.detail = "reply", "no readings in the answer"
+                return {}
+            self.problem, self.detail = "", ""
+            return status
         except urllib.error.HTTPError as exc:
             self.needs_key = exc.code in (401, 403)
+            self.problem = "key" if self.needs_key else ("klipper" if exc.code == 503 else "http")
+            self.detail = "HTTP %s" % exc.code
             return {}
-        except (OSError, ValueError, urllib.error.URLError):
+        except (ValueError, AttributeError, TypeError) as exc:
+            self.problem, self.detail = "reply", _short(exc)
+            return {}
+        except NET_ERRORS as exc:
+            self.problem, self.detail = "unreachable", _short(exc)
             return {}
 
     def files(self):
         try:
             got = self._req("GET", "/server/files/list", {"root": "gcodes"})
-        except (OSError, ValueError, urllib.error.URLError):
+        except NET_ERRORS:
             return []
         rows = [f for f in (got if isinstance(got, list) else []) if str(f.get("path", "")).lower().endswith(PRINTABLE)]
         rows.sort(key=lambda f: -float(f.get("modified") or 0))
@@ -167,7 +192,7 @@ class Moonraker:
     def metadata(self, filename):
         try:
             return self._req("GET", "/server/files/metadata", {"filename": filename}) or {}
-        except (OSError, ValueError, urllib.error.URLError):
+        except NET_ERRORS:
             return {}
 
     def info(self):
@@ -178,7 +203,7 @@ class Moonraker:
             out["moonraker"] = (self._req("GET", "/server/info") or {}).get("moonraker_version")
         except urllib.error.HTTPError as exc:
             out["needs_key"] = exc.code in (401, 403)
-        except (OSError, ValueError, urllib.error.URLError):
+        except NET_ERRORS:
             pass
         return out
 
@@ -191,7 +216,7 @@ class Moonraker:
             if not names:
                 return {}
             got = self._req("POST", "/printer/objects/query", body={"objects": {n: None for n in names}})
-        except (OSError, ValueError, urllib.error.URLError):
+        except NET_ERRORS:
             return None
         status = got.get("status", {}) if isinstance(got, dict) else {}
         out = {}
@@ -215,7 +240,7 @@ class Moonraker:
             except (ValueError, OSError):
                 said = ""
             return False, said or ("The printer refused (HTTP %s)" % exc.code)
-        except (OSError, ValueError, urllib.error.URLError) as exc:
+        except NET_ERRORS as exc:
             return False, "The printer didn't answer: %s" % exc
 
     def gcode(self, script, wait=None):
@@ -337,18 +362,24 @@ class Poller(threading.Thread):
     GRACE_S = 8.0          # a printer that misses answers for this long is shown as not answering; until then the last
                            # reading stays, marked stale, so the screen never shows old numbers as if they were new
 
-    def __init__(self, client, on_change=None, clock=time.time):
+    def __init__(self, client, on_change=None, clock=time.time, trouble=None):
         super().__init__(daemon=True)
         self.client = client
         self.on_change = on_change
         self.clock = clock
+        self.trouble = trouble       # where a surprise is written down (safety.Trouble), or None
         self.state = {"connected": False}
         self.good = None             # (reading, when) of the last answer
         self.asleep = False
         self.fast = False            # set while the screen draws the live twin: four readings a second
         self.misses = 0              # readings in a row the printer didn't answer
+        self.beat = clock()          # when the last pass finished: the screen replaces a reader that has gone quiet
         self.stop_flag = threading.Event()
         self.kick = threading.Event()
+
+    def note(self, where, exc):
+        if self.trouble is not None:
+            self.trouble.note(where, exc)
 
     @staticmethod
     def moving(state):
@@ -374,10 +405,19 @@ class Poller(threading.Thread):
         return 1.0 if busy or self.moving(self.state) else 2.5
 
     def step(self):
-        """One reading: the printer's answer, or (for up to GRACE_S after the last good one) the last answer marked stale."""
+        """One reading: the printer's answer, or (for up to GRACE_S after the last good one) the last answer marked stale.
+        A reading that isn't one has a `why` (moonraker.py's problem codes, or "reading" for an answer the screen could
+        not make sense of), so the screen can say what is wrong instead of only "waiting"."""
         raw = self.client.query()
         now = self.clock()
-        new = normalise(raw)
+        why = "key" if getattr(self.client, "needs_key", False) else (getattr(self.client, "problem", "") or "")
+        detail = getattr(self.client, "detail", "") or ""
+        try:
+            new = normalise(raw)
+        except Exception as exc:            # an answer with something unexpected in it must not end the reader
+            self.note("reading the printer's answer", exc)
+            new = {"connected": False}
+            why, detail = "reading", "the printer's answer had something unexpected in it"
         if new.get("connected"):
             self.good = (new, now)
             self.misses = 0
@@ -385,15 +425,25 @@ class Poller(threading.Thread):
             self.misses += 1
             if self.good and now - self.good[1] < self.GRACE_S and not getattr(self.client, "needs_key", False):
                 new = dict(self.good[0], stale=round(now - self.good[1], 1))
+            else:
+                new = {"connected": False, "why": why or "unreachable", "detail": detail}
         changed = new != self.state
         self.state = new
         if changed and self.on_change:
-            self.on_change(new)
+            try:
+                self.on_change(new)
+            except Exception as exc:        # the screen failed to take the reading in: the next one is tried as usual
+                self.note("taking in a new reading", exc)
         return new
 
     def run(self):
         while not self.stop_flag.is_set():
-            self.step()
+            try:
+                self.step()
+            except Exception as exc:        # one bad pass must never end the reader: the screen would show old numbers forever
+                self.note("reading the printer", exc)
+                self.misses += 1
+            self.beat = self.clock()
             self.kick.wait(self.interval())
             self.kick.clear()
 

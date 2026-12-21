@@ -99,21 +99,29 @@ class Stream:
 
     def run(self):
         try:
+            self._run()
+        except Exception:                # noqa: BLE001 - whatever went wrong, the player hears about it and stops waiting
+            self._fail("The video could not be read.")
+
+    def _run(self):
+        try:
             self.reply = self.opener(self.address(), timeout=CONNECT_S)
         except HTTPError as exc:
             try:
                 why = json.loads(exc.read(4096).decode("utf-8", "replace")).get("error")
             except (OSError, ValueError, AttributeError):
                 why = None
-            return self._fail(str(why or "Deja Vu1 on the computer refused the video (%s)." % exc.code)[:240])
+            return self._fail(str(why or "Deja Vu1 refused this video (%s)." % exc.code)[:240])
         except (URLError, OSError, ValueError):
-            return self._fail("Deja Vu1 on your computer did not answer. Start it there, or scan the code to watch "
-                              "on your phone.")
+            # Videos are the one thing that needs Deja Vu1 running on a computer (it fetches them and makes the
+            # pictures), so say that plainly, and say the rest of the screen does not.
+            return self._fail("Videos are made by Deja Vu1 on a computer, and it isn't answering. Start it there, or "
+                              "scan the code to watch on your phone. The rest of this screen works without it.")
         try:
             self._read()
         except (OSError, ValueError, struct.error, zlib.error):
             if not self.stopped:
-                self._fail("The video stopped coming from the computer.")
+                self._fail("The video stopped arriving before it finished.")
         finally:
             try:
                 self.reply.close()

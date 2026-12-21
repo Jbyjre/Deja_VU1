@@ -199,6 +199,21 @@ class PrinterScreen(unittest.TestCase):
             colourcheck.read()
         self.assertEqual((colourcheck.MATCH, colourcheck.WARN), (40, 90))
 
+    def test_a_half_or_odd_answer_is_nothing_and_never_an_error(self):
+        import http.client
+        row = {"toolhead": "T1", "status": "reading", "detected_hex": "#102030"}
+        # rows that are not rows, a list that is not a list, an answer that is not an object: skipped, the good row stays
+        with self.answer({"sensors": [None, "T0", 7, row, ["T2"]], "prefs": None}):
+            self.assertEqual(colourcheck.read(), {1: "#102030"})
+        for body in ({"sensors": "T0"}, {"sensors": {"toolhead": "T0"}}, {"sensors": None}, [], [row], "text", 3):
+            with self.answer(body):
+                self.assertEqual(colourcheck.read(), {})
+        # a connection that ends half way through its answer, as http.client reports it
+        for failure in (http.client.IncompleteRead(b"{"), http.client.BadStatusLine("x"), http.client.LineTooLong("x"),
+                        ConnectionResetError(), TimeoutError()):
+            with mock.patch.object(colourcheck.urllib.request, "urlopen", side_effect=failure):
+                self.assertIsNone(colourcheck.read())
+
 
 class Routes(unittest.TestCase):
     def test_the_routes_are_in_the_tables_and_the_module_gate(self):

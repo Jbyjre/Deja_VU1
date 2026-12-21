@@ -40,6 +40,9 @@ Environment variables are set before the program starts and last for that start 
 | `DEJAVU_NO_REGISTER` | tests | `1` stops the launcher registering the `deja-vu1://` link handler. |
 | `DEJAVU_ON_PRINTER` | `onprinter/scripts/phone-page.sh` | `1` when the server runs on the U1 itself. |
 | `DEJAVU_FLAG` | the printer-screen app | A flag file's path on the printer. Default `/tmp/dejavu1-use-stock`. |
+| `DEJAVU_DIR` | `onprinter/scripts/*.sh`, `backend/on_printer.py` | The folder that holds `backend/` and `onprinter/` on the printer. Default `/userdata/dejavu1`. |
+| `DEJAVU_BOOT_FILE`, `DEJAVU_OEM_DEBUG` | `onprinter/scripts/install.sh`, `backend/on_printer.py`, tests | The printer's start-up file for Deja Vu1's screen (default `/etc/init.d/S99dejavu1`) and the marker file that makes the printer keep it through a restart (default `/oem/.debug`). Tests point both at temporary files. |
+| `DEJAVU_TROUBLE_LOG`, `DEJAVU_KEEPER_LOG` | `onprinter/scripts/screen-keeper.sh`, `backend/on_printer.py`, tests | The screen's own list of problems (default `screen-trouble.log` in its config folder) and the keeper's short log that survives a restart (default `dejavu1-screen-keeper.log` in Moonraker's `logs` folder, written only where that folder exists). |
 | `DEJAVU_SSH_PW`, `DEJAVU_ASK_MARK` | `backend/screen_setup.py` | An `ssh` helper reads the printer's password and records its prompts through these. Never set by hand. |
 | `DEJAVU_ENGINE_FEED`, `DEJAVU_ENGINE_PLATFORM` | tests | Point the engine installer at a local release server and pretend to be another system. |
 

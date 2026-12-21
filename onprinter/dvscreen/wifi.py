@@ -183,7 +183,7 @@ class Wifi:
                     # the printer can still fall back to one of them if this network goes away
                     self.run(["enable_network", "all"])
                     self.run(["save_config"])
-                    return True, "Joined %s. Address %s." % (ssid, st["ip"])
+                    return True, "Joined %s." % ssid
         self._undo(nid, made, old)
         if joined:
             return False, "The printer joined but the router gave it no address, so it went back to the network it had."

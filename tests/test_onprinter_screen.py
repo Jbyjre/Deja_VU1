@@ -271,7 +271,8 @@ class KeeperCase(unittest.TestCase):
         self.env = dict(os.environ, DEJAVU_DIR=p("dir"), DEJAVU_FLAG=self.flag, DEJAVU_CRASHES=self.crashes,
                         DEJAVU_SCREEN_LOG=p("log"), DEJAVU_SCREEN_CONFIG=p("cfg"), DEJAVU_HEARTBEAT=p("heart"),
                         DEJAVU_KEEPER_PID=self.pid, DEJAVU_FIRST_WAIT_S="0", FAKE_PLAN=self.plan, FAKE_RUNS=self.runs,
-                        DEJAVU_CGROUP_ROOT=p("no-cgroups"))
+                        DEJAVU_CGROUP_ROOT=p("no-cgroups"), DEJAVU_TROUBLE_LOG=p("trouble"),
+                        DEJAVU_KEEPER_LOG=p("no-logs-folder/keeper.log"))
 
     def keep(self, *plan, **extra):
         with open(self.plan, "w") as fh:
@@ -352,6 +353,51 @@ class KeeperCase(unittest.TestCase):
         self.assertEqual(len(self.read(self.crashes).split()), 3)
         self.assertEqual(len(self.read(self.runs).splitlines()), 3)
         self.assertIn("3 times", self.read(self.flag))
+
+    def test_the_reason_says_what_the_screen_wrote_down_before_it_gave_up(self):
+        with open(os.path.join(self.tmp, "trouble"), "w") as fh:
+            fh.write("2026-12-21 09:00:00  older: not this one\n2026-12-21 10:05:30  drawing: out of memory\n")
+        self.keep("exit 1", "exit 4", "exit 1", "exit 0")
+        reason = self.read(self.flag).splitlines()[0]
+        self.assertIn("stopped 3 times in 10 minutes", reason)
+        self.assertIn("It wrote down: 2026-12-21 10:05:30  drawing: out of memory", reason)
+        self.assertNotIn("not this one", reason)
+
+    def test_a_reason_without_trouble_on_file_is_just_the_reason(self):
+        self.keep("exit 1", "exit 4", "exit 1", "exit 0")
+        self.assertEqual(self.read(self.flag).strip(), "Deja Vu1's screen stopped 3 times in 10 minutes")
+
+    def test_a_plain_stop_is_not_blamed_on_the_screen(self):
+        with open(os.path.join(self.tmp, "trouble"), "w") as fh:
+            fh.write("2026-12-21 10:05:30  drawing: out of memory\n")
+        self.keep("exit 0")
+        self.assertEqual(self.read(self.flag).strip(), "Deja Vu1's screen was stopped")
+
+    def test_what_happened_is_kept_in_the_logs_folder_for_after_a_restart(self):
+        logs = os.path.join(self.tmp, "logs")
+        os.makedirs(logs)
+        kept = os.path.join(logs, "dejavu1-screen-keeper.log")
+        self.keep("exit 1", "exit 4", "exit 1", "exit 0", DEJAVU_KEEPER_LOG=kept)
+        text = self.read(kept)
+        self.assertEqual(text.count("ended with code"), 3)
+        self.assertIn("stopped 3 times in 10 minutes", text)
+        self.assertRegex(text.splitlines()[0], r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d Deja Vu1's screen ended with code 1$")
+
+    def test_that_log_stays_short(self):
+        logs = os.path.join(self.tmp, "logs")
+        os.makedirs(logs)
+        kept = os.path.join(logs, "dejavu1-screen-keeper.log")
+        with open(kept, "w") as fh:
+            fh.write("2026-12-01 00:00:00 an old line that is long enough to count toward the limit........\n" * 1200)
+        self.keep("exit 0", DEJAVU_KEEPER_LOG=kept)
+        size = os.path.getsize(kept)
+        self.assertLess(size, 40000)
+        self.assertIn("was stopped", self.read(kept).splitlines()[-1])
+
+    def test_no_logs_folder_means_nothing_is_made_or_written(self):
+        self.keep("exit 1", "exit 4", "exit 1", "exit 0")
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "no-logs-folder")))
+        self.assertIn("3 times", self.read(os.path.join(self.tmp, "log")))
 
     def test_the_screen_knows_its_keeper(self):
         with open(self.plan, "w") as fh:

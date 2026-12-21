@@ -35,6 +35,8 @@ import storage
 MODES = ("check", "try", "keep", "off", "remove")
 MOONRAKER_PORT = 7125
 SSH_PORT = 22
+PHONE_PORT = 8000                      # Deja Vu1's own page on the printer (phone-page.sh), when it was put there
+PORTS = (MOONRAKER_PORT, SSH_PORT, PHONE_PORT)
 CHUNK = 64 * 1024
 SLACK = 256 * 1024                     # what a pipe and ssh can hold before the printer lets it in
 RUN_TIMEOUT_S = 600
@@ -149,8 +151,10 @@ def _remember(address, facts):
         storage.save_json(STATE_PATH, data)
 
 
-def status(address="", ports=(MOONRAKER_PORT, SSH_PORT)):
-    """Everything the page shows before a password is typed. Never changes anything on the printer or here."""
+def status(address="", ports=PORTS):
+    """Everything the page shows before a password is typed. Never changes anything on the printer or here.
+    `phone_page` says whether Deja Vu1's own page answers on the printer: it starts with the screen after a restart, so
+    it is the live sign that Deja Vu1 is running there now (None when the third port was not asked)."""
     info = on_printer.install_info()
     address = str(address or "").strip() or info.get("address") or ""
     answer = {"on_printer": info.get("on_printer", False), "files": on_printer.files_present(),
@@ -165,6 +169,7 @@ def status(address="", ports=(MOONRAKER_PORT, SSH_PORT)):
             t.join(3)
         answer["printer"] = bool(found.get(ports[0]))
         answer["root_access"] = bool(found.get(ports[1]))
+        answer["phone_page"] = bool(found.get(ports[2])) if len(ports) > 2 else None
         answer["last"] = _load_state().get(address)
     elif address:
         answer["bad_address"] = True
@@ -267,7 +272,7 @@ def start(address, mode, password, phone=True, popen=subprocess.Popen):
         _job = {"id": _count, "mode": mode, "address": address, "state": "running", "stage": "connecting",
                 "percent": 0, "sent": 0, "total": 0, "ok": [], "problems": [], "notes": [], "lines": [],
                 "now": "", "after": "", "running": False, "result": "", "reason": "", "message": "",
-                "started": int(time.time())}
+                "phone": bool(phone), "started": int(time.time())}
         current = _job
     threading.Thread(target=_run, args=(current, installer, program, password, phone, popen), daemon=True).start()
     return job()
@@ -339,7 +344,7 @@ MESSAGES = {
 DONE = {
     "check": "The printer is ready for Deja Vu1's screen. Nothing was changed.",
     "try": "Deja Vu1's screen is on the printer now. A restart brings Snapmaker's screen back.",
-    "keep": "Deja Vu1's screen now starts after every restart, until a firmware update.",
+    "keep": "Deja Vu1's screen is on the printer and starts again after every restart, until a firmware update.",
     "off": "Snapmaker's screen is back, after restarts too. Deja Vu1's files stay on the printer for next time.",
     "remove": "Deja Vu1 is off the printer and Snapmaker's screen is back.",
 }
@@ -441,7 +446,7 @@ def _finish(current, code, err, asked):
          current["percent"], ssh_words=tail, stage="done", ssh_version=version)
     forget_probes()
     if result == "ok" or mode == "check" or current["now"]:
-        facts = {"mode": mode, "result": result}
+        facts = {"mode": mode, "result": result, "phone": bool(current.get("phone"))}
         if current["now"]:
             facts["now"] = current["now"]
         if current["after"]:

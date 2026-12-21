@@ -7,7 +7,9 @@ onprinter/scripts/phone-page.sh starts the server on the U1 with DEJAVU_ON_PRINT
 
 The switch is a small file in /tmp that the screen and its stand-in read (onprinter/scripts/gui-launcher.sh):
 /tmp/dejavu1-use-stock means Snapmaker's screen until the next restart; onprinter/scripts/start.sh switches back.
-Nothing here touches the printer's disk.
+Switching the screen touches nothing on the printer's disk. Whether Deja Vu1 starts again after a restart is the one thing
+that does: set_stays() runs onprinter/scripts/install.sh `stay` or `leave`, which put the start-up file in place or take it
+away and leave the screen on show alone. status() says plainly what a restart will do and, when Snapmaker's screen is on, why.
 On a computer every answer is {"on_printer": false} and nothing can be switched.
 """
 
@@ -24,10 +26,14 @@ import fleet
 LOCAL_MOONRAKER = "http://127.0.0.1:7125"
 FLAG = os.environ.get("DEJAVU_FLAG", "/tmp/dejavu1-use-stock")
 LAUNCHER_MOUNT = "/usr/bin/gui"
-INSTALLER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "onprinter",
-                         "install-from-computer.py")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # the folder that holds backend/ and onprinter/
+INSTALLER = os.path.join(ROOT, "onprinter", "install-from-computer.py")
 INSTALL_MODES = ("check", "try", "keep", "off", "remove")
 START_SCRIPT = os.path.join(os.path.dirname(INSTALLER), "scripts", "start.sh")
+INSTALL_SCRIPT = os.path.join(os.path.dirname(INSTALLER), "scripts", "install.sh")
+BOOT_FILE = os.environ.get("DEJAVU_BOOT_FILE", "/etc/init.d/S99dejavu1")
+OEM_FILE = os.environ.get("DEJAVU_OEM_DEBUG", "/oem/.debug")
+TROUBLE_LOG = os.environ.get("DEJAVU_TROUBLE_LOG", "/home/lava/printer_data/config/dejavu1/screen-trouble.log")
 
 
 def active():
@@ -55,6 +61,36 @@ def _screen_installed(mounts_path="/proc/mounts"):
         return False
 
 
+def _first_line(path, limit=200):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            return " ".join(fh.readline().split())[:limit]
+    except OSError:
+        return ""
+
+
+def _last_line(path, limit=200):
+    """The newest non-empty line of a small log, or an empty string."""
+    try:
+        with open(path, "rb") as fh:
+            fh.seek(0, os.SEEK_END)
+            fh.seek(max(0, fh.tell() - 4096))
+            text = fh.read().decode("utf-8", "replace")
+    except OSError:
+        return ""
+    lines = [" ".join(line.split()) for line in text.splitlines() if line.strip()]
+    return lines[-1][:limit] if lines else ""
+
+
+def persistence():
+    """Will a restart start Deja Vu1 again? Two things must hold: the start-up file is in place, and the printer keeps its
+    own changes through a restart (the Extended Firmware's data persistence page: the /oem/.debug file does that, and a
+    firmware update takes both away again)."""
+    boot = os.path.isfile(BOOT_FILE) and os.access(BOOT_FILE, os.X_OK)
+    kept = os.path.exists(OEM_FILE)
+    return {"stays": bool(boot and kept), "boot_file": bool(boot), "printer_keeps": bool(kept)}
+
+
 def status(mounts_path="/proc/mounts"):
     if not active():
         return {"on_printer": False}
@@ -63,7 +99,43 @@ def status(mounts_path="/proc/mounts"):
         screen = "snapmaker"
     else:
         screen = "snapmaker" if os.path.exists(FLAG) else "deja_vu1"
-    return {"on_printer": True, "screen_installed": installed, "screen": screen}
+    answer = {"on_printer": True, "screen_installed": installed, "screen": screen,
+              "files": os.path.isfile(START_SCRIPT), "last_problem": _last_line(TROUBLE_LOG)}
+    answer.update(persistence())
+    # Why Snapmaker's screen is on, in the words the keeper wrote when it handed over.
+    answer["why"] = _first_line(FLAG) if screen == "snapmaker" and os.path.exists(FLAG) else ""
+    return answer
+
+
+def _said(output):
+    """What install.sh said in sentences: its check lines (ok, NO, step, note) left out."""
+    return [line.strip() for line in (output or "").splitlines() if line.strip() and not line.startswith("  ")]
+
+
+def _lines_marked(output, mark):
+    return [line.strip()[len(mark):].strip() for line in (output or "").splitlines() if line.startswith("  " + mark)]
+
+
+def set_stays(stay, run=subprocess.run):
+    """Deja Vu1 starts after every restart (True) or stops doing that (False). The screen on show now is left alone.
+    Returns status() plus `said`, the printer's own sentence about it."""
+    if not active():
+        raise ValueError("Keeping Deja Vu1 through restarts works when Deja Vu1 runs on the printer itself.")
+    if not os.path.isfile(INSTALL_SCRIPT):
+        raise ValueError("This copy has no start-up script for the printer, so nothing was changed.")
+    try:
+        done = run(["sh", INSTALL_SCRIPT, "stay" if stay else "leave"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                   universal_newlines=True, timeout=30, env=dict(os.environ, DEJAVU_DIR=ROOT))
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise ValueError("The printer didn't take that: %s" % str(exc)[:120])
+    out = getattr(done, "stdout", "") or ""
+    said = _said(out)
+    if done.returncode != 0:
+        raise ValueError(" ".join(said[:2]) or "The printer didn't take that, so nothing was changed.")
+    answer = status()
+    answer["said"] = " ".join(line for line in said if not line.startswith(("Right now:", "After a restart:")))[:300]
+    answer["notes"] = _lines_marked(out, "note")
+    return answer
 
 
 def switch_screen(which, run=subprocess.run, mounts_path="/proc/mounts"):
@@ -77,14 +149,27 @@ def switch_screen(which, run=subprocess.run, mounts_path="/proc/mounts"):
         with open(FLAG, "w", encoding="utf-8") as fh:
             fh.write("asked for from Deja Vu1's phone page\n")
         return status(mounts_path)
-    if not _screen_installed(mounts_path):
-        raise ValueError("Deja Vu1's screen isn't switched on on this printer. Run the installer's try step first.")
+    if not os.path.isfile(START_SCRIPT):
+        raise ValueError("This copy has no screen files, so there is no screen to show. Install the newest update.")
     try:
         os.remove(FLAG)
     except OSError:
         pass
-    # start.sh stops anything left of an earlier copy, starts one copy of Deja Vu1's screen and stops Snapmaker's.
-    run(["sh", START_SCRIPT], capture_output=True, timeout=60)
+    if _screen_installed(mounts_path):
+        # start.sh stops anything left of an earlier copy, starts one copy of Deja Vu1's screen and stops Snapmaker's.
+        run(["sh", START_SCRIPT], capture_output=True, timeout=60)
+        return status(mounts_path)
+    # Not switched on yet (a fresh start of the printer): the install script checks the printer, starts the screen and
+    # waits for it to draw, and puts Snapmaker's screen back with its reason if it does not.
+    try:
+        done = run(["sh", INSTALL_SCRIPT, "try"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                   universal_newlines=True, timeout=120, env=dict(os.environ, DEJAVU_DIR=ROOT))
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise ValueError("Deja Vu1's screen didn't start: %s" % str(exc)[:120])
+    if done.returncode != 0:
+        out = getattr(done, "stdout", "") or ""
+        reasons = _lines_marked(out, "NO") or _said(out)
+        raise ValueError("Deja Vu1's screen didn't start. " + " ".join(reasons[:3])[:300])
     return status(mounts_path)
 
 

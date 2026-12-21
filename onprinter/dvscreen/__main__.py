@@ -5,7 +5,8 @@ Deja Vu1 Screen: run it on the printer, or draw it into pictures anywhere.
     python3 -m dvscreen --sim OUT_FOLDER                                      # pictures of every page and look
 
 Exit codes the keeper reads (scripts/screen-keeper.sh): 0 stopped, 3 switch to Snapmaker's screen until the printer
-restarts, 4 the screen couldn't be made the only copy.
+restarts, 4 the screen couldn't be made the only copy, 5 the screen could not draw or read its touch panel, pass after
+pass (the keeper starts a fresh copy).
 """
 
 import argparse
@@ -14,13 +15,14 @@ import signal
 import socket
 import sys
 import time
+import traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if __package__ in (None, ""):
     sys.path.insert(0, os.path.dirname(HERE))
     __package__ = "dvscreen"
 
-from dvscreen import canvas, device, moon, remote, settings as settings_mod, ui, watch  # noqa: E402
+from dvscreen import canvas, device, loop as loop_mod, moon, remote, safety, settings as settings_mod, ui, watch  # noqa: E402
 
 VERSION_FILE = os.path.join(HERE, "VERSION")
 
@@ -164,135 +166,31 @@ def run(config_dir):
     light = device.Backlight()
     light.power(True)
     light.level(st.get("brightness"))
-    client = moon.Moonraker(st.get("moonraker"), api_key=st.get("moonraker_key") or None)
-    app = ui.App(client, st, fb.w, fb.h, phone_url(st.get("phone_port")), os.path.join(config_dir, "looks"),
-                 gcode_dir=st.get("gcode_dir"), backlight=light, version=version())
-    app.start_boot(time.time())
-    asks = remote.Remote(config_dir, remote.logs_folder(config_dir, client.roots()))
-    asks.attach(client, os.path.join(config_dir, "looks"))
-    wake = {"now": False}
+    trouble = safety.Trouble(os.path.join(config_dir, safety.TROUBLE_FILE))
+    console = device.Console()
+    console.take()      # the printer's text console must not draw its messages (an address, say) over the picture
+    try:
+        client = moon.Moonraker(st.get("moonraker"), api_key=st.get("moonraker_key") or None)
+        app = ui.App(client, st, fb.w, fb.h, phone_url(st.get("phone_port")), os.path.join(config_dir, "looks"),
+                     gcode_dir=st.get("gcode_dir"), backlight=light, version=version())
+        app.trouble = trouble
+        app.start_boot(time.time())
+        asks = remote.Remote(config_dir, remote.logs_folder(config_dir, client.roots()))
+        asks.trouble = trouble
+        asks.attach(client, os.path.join(config_dir, "looks"))
+        loop = loop_mod.Loop(app, st, fb, cv, touch, light, client, asks, watch.Heartbeat(HEARTBEAT),
+                             watch.CornerHold(fb.w, fb.h), trouble, STOCK_FLAG, gone=lambda: parent_gone(parent),
+                             url_for=lambda: phone_url(st.get("phone_port")), ask_stock=ask_for_stock)
 
-    def changed(new):
-        if app.update(new):
-            wake["now"] = True
-    poller = moon.Poller(client, changed)
-    poller.start()
-    stop = {"code": None}
-
-    def bye(_sig, _frm):
-        stop["code"] = 0
-    signal.signal(signal.SIGTERM, bye)
-    signal.signal(signal.SIGINT, bye)
-    last_touch = time.time()
-    asleep = False
-    swallow = False
-    last_frame = 0.0
-    last_url_check = time.time()
-    drag_y = 0
-    heart = watch.Heartbeat(HEARTBEAT)
-    corner = watch.CornerHold(fb.w, fb.h)
-    hinted = False
-    while stop["code"] is None and app.exit_code is None:
-        if parent_gone(parent):
-            stop["code"] = 0         # the keeper is gone: a copy on its own would fight the next one for the screen
-            break
-        events = []
-        if touch and touch.wait(app.wait_time()):
-            events = touch.events()
-        elif not touch:
-            time.sleep(app.wait_time())
-        now = time.time()
-        if events:
-            last_touch = now
-            if asleep:
-                asleep, swallow = False, True
-                light.power(True)
-                poller.asleep = False
-                poller.kick.set()
-                app.dirty = True
-        for kind, x, y in events:
-            corner.feed(kind, x, y, now)
-            app.touch_event(kind, x, y)
-            if swallow:
-                if kind == "up":
-                    swallow = False
-                continue
-            if kind == "down":
-                app.press(x, y)
-                drag_y = y
-            elif kind == "move" and (app.pressed is None or abs(y - app.pressed[3]) > 12):
-                app.drag(y - drag_y)
-                drag_y = y
-            elif kind == "up":
-                app.release(x, y)
-        if wake["now"]:
-            wake["now"] = False
-            last_touch = now
-            if asleep:
-                asleep = False
-                light.power(True)
-                poller.asleep = False
-        minutes = st.get("sleep_minutes") or 0
-        busy = app.state.get("state") in ("printing", "paused")
-        if not asleep and not app.glance and minutes and now - last_touch > minutes * 60 and app.overlay not in ("error", "clip", "tube"):
-            if busy and st.get("glance"):
-                app.glance = True           # a dim clock face instead of a dark screen while a print runs
-                light.level(0.25)
-                app.dirty = True
-            else:
-                asleep = True
-                light.power(False)
-                poller.asleep = True
-        if app.glance and (events or not busy or app.state.get("state") == "paused" or app.overlay):
-            app.glance = False              # a tap, a pause or a problem brings the full screen back
-            light.level(st.get("brightness"))
-            app.dirty = True
-        app.tick(now)
-        wanted = asks.poll(now)
-        app.video_offer = getattr(asks, "player", None)      # where Deja Vu1 on the computer sends videos (tube.py)
-        if wanted:
-            remote.use_look(app, wanted)
-        fast = app.wants_fast()
-        if fast != poller.fast:
-            poller.fast = fast
-            poller.kick.set()
-        if now - last_url_check > 30:
-            app.phone_url = phone_url(st.get("phone_port")) or app.phone_url
-            last_url_check = now
-        heart.beat(now)
-        held = corner.state(now)
-        if held == "go":
-            ask_for_stock("a corner of Deja Vu1's screen was held")
-            app.exit_code = 3
-            break
-        if held == "hint" and not hinted:
-            app.say("Keep holding for Snapmaker's screen", 5.0)
-            app.dirty = True
-        hinted = held == "hint"
-        if os.path.exists(STOCK_FLAG):
-            app.exit_code = 3       # Deja Vu1 on a phone or computer asked for Snapmaker's screen
-            break
-        # A frame costs tens of milliseconds of Python on the printer, so draw only when something on it changed;
-        # the clock in the corner needs one frame a minute. Small animations add a few frames a second while something
-        # moves (one a second with motion set to light, none with it off).
-        toast_over = app.toast and app.clock() > app.toast[1]
-        moving = app.animating() and now - last_frame > app.frame_gap()
-        if not asleep and (app.dirty or toast_over or moving or now - last_frame > 20.0):
-            app.render(cv)
-            fb.show(cv)
-            last_frame = now
-            if asks.wants_frame(now):
-                asks.write_frame(cv, now)
-                asks.write_note(now, remote.info(app, asleep), force=True)
-        elif asks.live(now) and (not asks.frames or now - asks.last_frame > 10.0) and asks.wants_frame(now):
-            asks.write_frame(cv, now)       # an idle screen: copy what it shows, so a new watcher sees it at once
-            asks.write_note(now, remote.info(app, asleep), force=True)
-        if asks.live(now) and now - asks.last_note >= remote.BEAT_S:
-            asks.write_note(now, remote.info(app, asleep))
-    poller.stop_flag.set()
-    fb.close()
-    lock.close()
-    return app.exit_code if app.exit_code is not None else (stop["code"] or 0)
+        def bye(_sig, _frm):
+            loop.stop_code = 0
+        signal.signal(signal.SIGTERM, bye)
+        signal.signal(signal.SIGINT, bye)
+        return loop.run()
+    finally:
+        console.give_back()
+        fb.close()
+        lock.close()
 
 
 def main(argv=None):
@@ -311,7 +209,12 @@ def main(argv=None):
         for path in reel.make(a.reel, progress=lambda f, n: print("%d%%" % (100 * f // n), flush=True)):
             print(path)
         return 0
-    return run(a.config)
+    try:
+        return run(a.config)
+    except Exception as exc:             # noqa: BLE001 - start-up trouble (no screen device, say) is written down in words
+        traceback.print_exc()
+        safety.Trouble(os.path.join(a.config, safety.TROUBLE_FILE)).note("starting up", exc)
+        return 1
 
 
 if __name__ == "__main__":
