@@ -6,6 +6,11 @@
  * POST /api/printer-screen/run and /forget-key). The password lives in the box on this page and in the one request that
  * starts a step; nothing here saves it. In the online demo and with demo data on, the steps run as a practice that sends
  * nothing anywhere. Nothing runs until the place is opened: no request at start-up.
+ *
+ * The page has three places to be in (data-mode on #tab-screen): on the computer Deja Vu1 runs on (the steps and the one
+ * button), on the printer itself (the copy the printer serves: a box of real controls, no steps, no password) and on
+ * another device (nothing to set up from there, but watching the screen and its log work). Where the printer and a
+ * computer are both involved the page names the one that matters; it never says the printer needs a computer to run.
  */
 window.ScreenSetup = (() => {
   const DISMISS_KEY = 'dejavu1.screen.prompt';
@@ -19,6 +24,9 @@ window.ScreenSetup = (() => {
   let poll = 0;
   let typing = 0;
   let practice = null;
+  let here = null;          // GET /api/on-printer on the printer's own copy: which screen, what a restart does, why
+  let hereBusy = false;
+  let offerAsked = false;
   const el = id => document.getElementById(id);
   const t = s => (window.I18n ? I18n.t(s) : s);
   const isDemo = () => (typeof demoOn !== 'undefined' && demoOn) || document.documentElement.classList.contains('is-tour');
@@ -35,25 +43,39 @@ window.ScreenSetup = (() => {
 
   const ready = () => !!status && status.printer && status.root_access && status.files && status.ssh && !status.bad_address;
 
+  function modeOf(s) {
+    if (s.on_printer) return 'printer';
+    if (s.this_computer === false) return 'other';
+    return 'computer';
+  }
+
+  /* Deja Vu1 was put on this printer before, and its own page no longer answers there: a restart without the start-up
+   * file or a firmware update took it off again. Only said when that page was put there (the phone page is optional). */
+  const lostIt = s => !!(s.last && s.phone_page === false && s.printer && s.last.phone &&
+    (/^Deja Vu1/.test(s.last.now || '') || /^Deja Vu1/.test(s.last.after || '')));
+
   function paint() {
     if (!opened) return;
     const s = status || {};
+    const mode = status ? modeOf(s) : 'wait';
+    el('tab-screen').dataset.mode = mode;
     const running = job && job.state === 'running';
     const banner = el('ps-banner');
     banner.hidden = true;
-    if (s.on_printer) {
+    if (mode === 'other') {
       banner.hidden = false;
-      banner.textContent = t('Deja Vu1 is running on this printer already, so there is nothing to set up from here.');
-    } else if (s.this_computer === false) {
-      banner.hidden = false;
-      banner.textContent = t('Set up the printer\u2019s screen from the computer Deja Vu1 runs on. This device can only look.');
-    } else if (s.ssh === false) {
-      banner.hidden = false;
-      banner.textContent = t('This computer has no ssh program, which Deja Vu1 needs to reach the printer. On Windows open Settings, System, Optional features, and add OpenSSH Client. macOS and Linux have it already.');
+      banner.textContent = t('Putting the screen on the printer is done from the computer Deja Vu1 runs on, because the printer\u2019s password is typed there. Watching the screen, picking its look and reading its log all work from this device.');
     } else if (s.missing) {
       banner.hidden = false;
-      banner.textContent = t('Deja Vu1 didn\u2019t answer, so the steps can\u2019t be checked. Make sure Deja Vu1 is running on this computer, then open this page again.');
+      banner.textContent = t('Deja Vu1 didn\u2019t answer just now, so the steps can\u2019t be checked. If this page came from your computer, check that Deja Vu1 is still running there. If it came from the printer, the printer may be restarting: open this page again in a minute.');
+    } else if (mode === 'computer' && s.ssh === false) {
+      banner.hidden = false;
+      banner.textContent = t('This computer has no ssh program, which Deja Vu1 needs to reach the printer. On Windows open Settings, System, Optional features, and add OpenSSH Client. macOS and Linux have it already.');
+    } else if (mode === 'computer' && lostIt(s)) {
+      banner.hidden = false;
+      banner.textContent = t('Deja Vu1 was put on this printer, but it isn\u2019t running there now. A restart without the start-up file, or a firmware update, does that. Press Put it back on my printer to bring it back.');
     }
+    paintHere();
 
     if (!s.address) mark('ps-step-printer', 'todo', t('Type the printer\u2019s IP address below.'));
     else if (s.bad_address) mark('ps-step-printer', 'bad', t('That doesn\u2019t look like an IP address. It is four numbers with dots, such as 192.168.1.60.'));
@@ -72,20 +94,109 @@ window.ScreenSetup = (() => {
     el('ps-ring-count').textContent = String(count);
     el('ps-ring').dataset.full = count === 4 ? 'yes' : 'no';
 
-    const can = ready() && !s.on_printer && s.this_computer !== false && !running;
+    const can = ready() && mode === 'computer' && !running;
     el('ps-try').disabled = !can;
-    el('ps-check').disabled = !(s.printer && s.files && s.ssh) || running || s.on_printer || s.this_computer === false;
+    el('ps-try-once').disabled = !can;
+    el('ps-try').textContent = lostIt(s) ? t('Put it back on my printer') : t('Put it on my printer');
+    el('ps-check').disabled = !(s.printer && s.files && s.ssh) || running || mode !== 'computer';
     document.querySelectorAll('#tab-screen [data-ps-mode]').forEach(b => { b.disabled = !can; });
 
     const now = el('ps-now');
     const last = s.last || null;
-    now.hidden = !last;
-    if (last) {
-      const here = /^Deja Vu1/.test(last.now || '');
+    now.hidden = !last || mode !== 'computer';
+    if (last && mode === 'computer') {
+      const onNow = /^Deja Vu1/.test(last.now || '');
       const after = /^Deja Vu1/.test(last.after || '');
-      now.textContent = here
-        ? (after ? t('Last time Deja Vu1 looked, the printer showed Deja Vu1\u2019s screen, after restarts too.') : t('Last time Deja Vu1 looked, the printer showed Deja Vu1\u2019s screen until its next restart.'))
-        : t('Last time Deja Vu1 looked, the printer showed Snapmaker\u2019s screen.');
+      if (s.phone_page === true) {
+        now.textContent = after ? t('Deja Vu1 is running on the printer right now, and starts again after restarts.') : t('Deja Vu1 is running on the printer right now.');
+      } else {
+        now.textContent = onNow
+          ? (after ? t('Last time Deja Vu1 looked, the printer showed Deja Vu1\u2019s screen, after restarts too.') : t('Last time Deja Vu1 looked, the printer showed Deja Vu1\u2019s screen until its next restart.'))
+          : t('Last time Deja Vu1 looked, the printer showed Snapmaker\u2019s screen.');
+      }
+    }
+  }
+
+  /* ---- the printer's own copy: the box of controls ------------------------------------------------------------ */
+  async function refreshHere() {
+    let got = null;
+    try {
+      got = await getJSON('/api/on-printer');
+    } catch (_) {
+      got = null;
+    }
+    here = got && got.on_printer ? got : null;
+    paintHere();
+  }
+
+  function paintHere() {
+    const box = el('ps-here');
+    if (!status || !status.on_printer) {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    const say = el('ps-here-say');
+    if (!here) {
+      say.textContent = t('Deja Vu1 on the printer didn\u2019t answer just now. It may be restarting. This box reads again every few seconds.');
+      ['ps-here-switch', 'ps-here-stay', 'ps-here-good'].forEach(id => { el(id).disabled = true; });
+      return;
+    }
+    const mine = here.screen === 'deja_vu1';
+    say.textContent = mine
+      ? t('Deja Vu1\u2019s screen is on the printer. Hold any corner of it for 8 seconds to get Snapmaker\u2019s screen.')
+      : t('The printer shows Snapmaker\u2019s own screen.');
+    el('ps-here-now').textContent = mine
+      ? t('Deja Vu1\u2019s screen.')
+      : (here.why ? t('Snapmaker\u2019s screen. Why:') + ' ' + here.why + '.' : t('Snapmaker\u2019s screen.'));
+    let after = t('Snapmaker\u2019s screen. Deja Vu1 does not start by itself after a restart.');
+    if (here.stays) after = t('Deja Vu1\u2019s screen. It starts again by itself, until a firmware update.');
+    else if (here.boot_file) after = t('Snapmaker\u2019s screen. The start-up file is in place, but the printer may not keep it through a restart.');
+    el('ps-here-after').textContent = after;
+    const sw = el('ps-here-switch');
+    sw.textContent = mine ? t('Show Snapmaker\u2019s screen') : t('Show Deja Vu1\u2019s screen');
+    sw.disabled = hereBusy || (!mine && !here.files);
+    sw.classList.toggle('primary', !mine);
+    const stay = el('ps-here-stay');
+    stay.textContent = here.stays ? t('Stop starting after restarts') : t('Keep Deja Vu1\u2019s screen after restarts');
+    stay.classList.toggle('primary', mine && !here.stays);
+    stay.disabled = hereBusy || !here.files;
+    el('ps-here-good').disabled = hereBusy || (!here.stays && !mine && !here.boot_file);
+    const problem = el('ps-here-problem');
+    problem.hidden = !here.last_problem;
+    el('ps-here-problem-text').textContent = here.last_problem || '';
+  }
+
+  async function hereAct(what) {
+    if (hereBusy || !here) return;
+    const note = el('ps-here-note');
+    hereBusy = true;
+    paintHere();
+    try {
+      let res;
+      if (what === 'switch') {
+        const to = here.screen === 'deja_vu1' ? 'snapmaker' : 'deja_vu1';
+        note.textContent = to === 'deja_vu1' ? t('Starting Deja Vu1\u2019s screen. This can take up to a minute the first time.') : t('Switching to Snapmaker\u2019s screen.');
+        res = await postJSON('/api/on-printer/screen', { screen: to });
+        if (res.ok) note.textContent = to === 'deja_vu1' ? t('Deja Vu1\u2019s screen is on.') : t('Snapmaker\u2019s screen is on. Deja Vu1\u2019s comes back when you press the button again.');
+      } else if (what === 'stay') {
+        const on = !here.stays;
+        note.textContent = on ? t('Setting Deja Vu1 to start after restarts.') : t('Stopping Deja Vu1 from starting after restarts.');
+        res = await postJSON('/api/on-printer/stay', { stay: on });
+        if (res.ok) note.textContent = (res.body.said || '') || (on ? t('Deja Vu1 starts after restarts.') : t('Deja Vu1 no longer starts after restarts. The screen on show now stays.'));
+      } else if (what === 'good') {
+        note.textContent = t('Switching to Snapmaker\u2019s screen for good.');
+        res = await postJSON('/api/on-printer/stay', { stay: false });
+        if (res.ok) res = await postJSON('/api/on-printer/screen', { screen: 'snapmaker' });
+        if (res.ok) note.textContent = t('Snapmaker\u2019s screen is on, and stays after restarts. Deja Vu1\u2019s files are still on the printer. Press Keep Deja Vu1\u2019s screen after restarts to have it again.');
+      }
+      if (res && !res.ok) note.textContent = ((res.body || {}).error) || t('The printer didn\u2019t take that.');
+    } catch (_) {
+      note.textContent = t('Deja Vu1 on the printer didn\u2019t answer. It may be restarting.');
+    } finally {
+      hereBusy = false;
+      await refreshHere();
+      keepChecking();
     }
   }
 
@@ -113,6 +224,7 @@ window.ScreenSetup = (() => {
       got = got.error ? { ...(status || {}), bad_address: /address/i.test(got.error) } : { missing: true };
     }
     status = got;
+    if (got.on_printer) await refreshHere();
     if (!address() && got.address) el('ps-address').value = got.address;
     if (got.job && !job) {
       job = got.job;
@@ -125,6 +237,10 @@ window.ScreenSetup = (() => {
   function keepChecking() {
     clearTimeout(recheck);
     if (!opened || !visible()) return;
+    if (status && status.on_printer) {
+      if (!hereBusy) recheck = setTimeout(async () => { await refreshHere(); keepChecking(); }, RECHECK_MS);
+      return;
+    }
     const waiting = !status || !status.printer || !status.root_access;
     if (waiting && !(job && job.state === 'running')) recheck = setTimeout(async () => { await refresh(); keepChecking(); }, RECHECK_MS);
   }
@@ -189,8 +305,8 @@ window.ScreenSetup = (() => {
 
   const DONE = {
     check: 'The printer is ready for Deja Vu1\u2019s screen. Nothing was changed.',
-    try: 'Deja Vu1\u2019s screen is on the printer now. Have a look at it. A restart brings Snapmaker\u2019s screen back, or press Keep it to have Deja Vu1\u2019s screen after every restart.',
-    keep: 'Done. Deja Vu1\u2019s screen now starts after every restart, until the next firmware update.',
+    try: 'Deja Vu1\u2019s screen is on the printer until its next restart, which brings Snapmaker\u2019s screen back. Press Keep it to have Deja Vu1\u2019s screen after every restart.',
+    keep: 'Done. Deja Vu1\u2019s screen is on the printer and starts again after every restart, until the next firmware update. Hold any corner of it for 8 seconds to get Snapmaker\u2019s screen.',
     off: 'Snapmaker\u2019s screen is back, after restarts too. Deja Vu1\u2019s files stay on the printer for next time.',
     remove: 'Deja Vu1 is off the printer and Snapmaker\u2019s screen is back.'
   };
@@ -223,7 +339,8 @@ window.ScreenSetup = (() => {
     problems.innerHTML = (job.problems || []).map(p => `<li>${esc(p)}</li>`).join('');
     let acts = '';
     if (ok && job.mode === 'try') acts = btn('keep', 'Keep it', true) + btn('off', 'Back to Snapmaker\u2019s screen');
-    else if (ok && job.mode === 'check') acts = btn('try', 'Put it on my printer', true);
+    else if (ok && job.mode === 'keep') acts = btn('off', 'Back to Snapmaker\u2019s screen for good');
+    else if (ok && job.mode === 'check') acts = btn('keep', 'Put it on my printer', true);
     else if (!ok) {
       if (job.reason === 'printer_key') acts = btn('trust', 'Trust the printer\u2019s new key', true);
       else if (job.reason === 'no_askpass') acts = btn('terminal', 'Use a terminal window instead', true);
@@ -241,7 +358,7 @@ window.ScreenSetup = (() => {
 
   async function act(what) {
     if (['try', 'keep', 'off', 'remove', 'check'].includes(what)) return run(what);
-    if (what === 'again') return run(lastMode || job?.mode || 'try');
+    if (what === 'again') return run(lastMode || job?.mode || 'keep');
     if (what === 'back') {
       // After a visit to Snapmaker's screen, the watcher on the printer runs the same steps that put Deja Vu1's screen on.
       const said = el('ps-back-said');
@@ -258,12 +375,12 @@ window.ScreenSetup = (() => {
     if (what === 'root') { el('ps-step-root').scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
     if (what === 'trust') {
       const res = await postJSON('/api/printer-screen/forget-key', { address: address() });
-      if (res.ok) return run(lastMode || job?.mode || 'try');
+      if (res.ok) return run(lastMode || job?.mode || 'keep');
       el('ps-result-text').textContent = (res.body || {}).error || t('That didn\u2019t work. Check the address and try again.');
       return;
     }
     if (what === 'terminal') {
-      const res = await postJSON('/api/on-printer/install', { address: address(), mode: lastMode || job?.mode || 'try', phone: el('ps-phone').checked });
+      const res = await postJSON('/api/on-printer/install', { address: address(), mode: lastMode || job?.mode || 'keep', phone: el('ps-phone').checked });
       const r = res.body || {};
       if (res.ok && r.opened) el('ps-result-text').textContent = t('A window opened on this computer. When it asks for the password, type snapmaker (Snapmaker\u2019s standard one, unless you changed it) and press Enter. It shows nothing while you type, which is normal. Then follow what it says.');
       else el('ps-result-text').textContent = r.error || t('No window could be opened on this computer.');
@@ -320,7 +437,11 @@ window.ScreenSetup = (() => {
       mark('ps-step-password', el('ps-password').value ? 'ok' : 'todo');
       paint();
     });
-    el('ps-try').addEventListener('click', () => run('try'));
+    el('ps-try').addEventListener('click', () => run('keep'));
+    el('ps-try-once').addEventListener('click', () => run('try'));
+    el('ps-here-switch').addEventListener('click', () => hereAct('switch'));
+    el('ps-here-stay').addEventListener('click', () => hereAct('stay'));
+    el('ps-here-good').addEventListener('click', () => hereAct('good'));
     el('ps-check').addEventListener('click', () => run('check'));
     el('ps-open-updates').addEventListener('click', () => {
       location.hash = '#/settings';
@@ -338,7 +459,17 @@ window.ScreenSetup = (() => {
   function offer(state) {
     if (!state || state.real !== true || state.link_lost || state.never_connected || isDemo() || store.get(DISMISS_KEY)) return;
     const home = el('tab-overview');
-    if (!home || el('ps-offer')) return;
+    if (!home || el('ps-offer') || offerAsked) return;
+    offerAsked = true;
+    // On the printer itself there is nothing to set up: the place holds the screen's controls instead.
+    getJSON('/api/on-printer').catch(() => null).then(r => {
+      if (r && r.on_printer) return;
+      showOffer(home);
+    });
+  }
+
+  function showOffer(home) {
+    if (el('ps-offer')) return;
     const card = document.createElement('section');
     card.className = 'card liquid-glass ps-offer';
     card.id = 'ps-offer';

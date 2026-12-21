@@ -79,6 +79,19 @@
   font: 12px/1.5 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 220px; overflow: auto; }
 
 .ps-ways { margin: 4px 0 0; padding-left: 20px; font-size: 13.5px; line-height: 1.7; }
+/* Where the page runs (data-mode, set by screen-setup.js): on the computer the steps and the one button show; on the
+   printer itself the box of its own controls shows instead; on another device only what works from there. */
+#tab-screen[data-mode="wait"] .ps-steps, #tab-screen[data-mode="wait"] .ps-go,
+#tab-screen[data-mode="printer"] .ps-steps, #tab-screen[data-mode="printer"] .ps-go,
+#tab-screen[data-mode="other"] .ps-steps, #tab-screen[data-mode="other"] .ps-go { display: none; }
+#tab-screen:not([data-mode="computer"]) .ps-ring, #tab-screen:not([data-mode="computer"]) .ps-only-computer { display: none; }
+#tab-screen:not([data-mode="printer"]) .ps-only-printer { display: none; }
+.ps-here h3 { margin: 0 0 6px; font-size: 17px; }
+.ps-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px 14px; margin: 12px 0 0; }
+.ps-facts div { min-width: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--hair); background: var(--well, color-mix(in oklch, var(--text) 5%, transparent)); }
+.ps-facts dt { font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--text-dim); }
+.ps-facts dd { margin: 4px 0 0; font-size: 14px; line-height: 1.45; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+
 .ps-ways .btn { margin: 2px 0; }
 .ps-ways .ps-actions { margin-top: 6px; }
 

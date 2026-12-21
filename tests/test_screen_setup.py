@@ -225,13 +225,14 @@ class LiveChecksCase(unittest.TestCase):
             again = screen_setup.status("192.168.1.61")
             self.assertLess(time.monotonic() - began, 0.2)                 # no wait for a recent answer
             self.assertEqual(again["printer"], True)
-            self.assertEqual(len(calls), 2)
+            self.assertIs(again["phone_page"], False)                      # the third port: Deja Vu1's own page on the printer
+            self.assertEqual(len(calls), 3)
             with mock.patch.object(screen_setup, "PROBE_FRESH_S", 0.0):
                 began = time.monotonic()
                 screen_setup.status("192.168.1.61")
                 self.assertLess(time.monotonic() - began, 0.2)             # older: shown at once, checked behind it
                 time.sleep(0.5)
-            self.assertEqual(len(calls), 4)
+            self.assertEqual(len(calls), 6)
             screen_setup.forget_probes()
             began = time.monotonic()
             screen_setup.status("192.168.1.61")

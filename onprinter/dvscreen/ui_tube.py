@@ -27,7 +27,7 @@ class TubePlayer(Plus):
         vid = tube.video_id(link[2]) if link else None
         offer = tube.offer_from(getattr(self, "video_offer", None))
         if not vid or offer is None:
-            self.say("Videos play here when Deja Vu1 on the computer has them switched on", 4.0, bad=True)
+            self.say("Videos play here once Deja Vu1 on a computer has them switched on", 4.0, bad=True)
             return
         if self.state.get("state") == "printing":
             self.say("Videos play here while the printer is not printing", 4.0, bad=True)
@@ -98,8 +98,8 @@ class TubePlayer(Plus):
             self.tube_failed(cv, p, f)
             return
         if p.picture is None or state == "ended":
-            words = {"connecting": "Getting the video ready on your computer...",
-                     "waiting": "Getting the video ready on your computer...",
+            words = {"connecting": "Getting the video ready...",
+                     "waiting": "Getting the video ready...",
                      "ended": "That was the whole video."}.get(state, "")
             if words:
                 y = VIDEO_H // 2 - font(f["b"]).line
@@ -144,7 +144,7 @@ class TubePlayer(Plus):
         y = 22
         cv.text(x, y, "The video can't play here", (255, 210, 120), f["t"], maxw=w)
         y += font(f["t"]).line + 10
-        cv.paragraph(x, y, p.stream.why or "The video stopped coming from the computer.", (235, 235, 235), w, f["b"],
+        cv.paragraph(x, y, p.stream.why or "The video stopped arriving.", (235, 235, 235), w, f["b"],
                      max_lines=5)
         by = self.h - 62
         self.button(cv, x, by, 200, 42, "Scan the code instead", "tube_phone", None, "accent", fontname="small")

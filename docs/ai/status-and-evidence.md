@@ -46,7 +46,7 @@ Say these plainly when asked. None has a Real U1 label.
 
 ## The printer's own screen
 
-`docs/on-printer.md` describes Deja Vu1 running on the U1's 480 x 320 touchscreen and as a phone page the printer serves. Status: **Stand-in**. It is built from Snapmaker's published files and tested against a simulated screen, a stand-in screen program and a stand-in printer state. It has not run on a real U1. It needs Root Access on the printer and about 20 MB under `/userdata/dejavu1`. The list of what only a real printer can confirm is at the end of that guide and in `docs/u1-test-guide.md`. Do not tell a person it works on their printer. Tell them what it is designed to do, what is untested, and how to go back (`run-and-update.md`, "Remove it").
+`docs/on-printer.md` describes Deja Vu1 running on the U1's 480 x 320 touchscreen and as a phone page the printer serves. Status: **Stand-in** for this release. It is built from Snapmaker's published files and tested against a simulated screen, a stand-in screen program and a stand-in printer state. Earlier versions ran on a real U1 and showed faults (more than one copy drawing, a screen that did not stay, messages that said a computer was needed) that this release fixes; the fixes have not been run there. It needs Root Access on the printer and about 20 MB under `/userdata/dejavu1`. The list of what only a real printer can confirm is at the end of that guide and in `docs/u1-test-guide.md`. Do not tell a person it works on their printer. Tell them what it is designed to do, what is untested, and how to go back (`run-and-update.md`, "Remove it").
 
 ## Hardware that is not built
 
@@ -81,7 +81,7 @@ Deja Vu1 runs Snapmaker Orca as a separate program. Builds that have a recorded 
 
 - "Does it work with my U1?" "It ran on a real U1 with stock firmware 2.1.2 on 22 November 2026, including a two-colour print that finished 80 of 80 layers. That is the only firmware and the only printer it has been run on. `docs/testing.md` has the dated record."
 - "Does it work on a Raspberry Pi, Windows 10 or a Mac?" "No run on that system is recorded. The dashboard needs only Python 3.8 or newer, so it is expected to work, but that is not tested."
-- "Can I use the printer screen version?" "It is built and tested against stand-ins. It has not run on a real U1, and it needs Root Access. `docs/on-printer.md` says how to try it and how to undo it."
+- "Can I use the printer screen version?" "It is built and tested against stand-ins. Earlier versions ran on a real U1 and showed faults this release fixes, and it needs Root Access. `docs/on-printer.md` says how to try it and how to undo it."
 - "Does the colour checker work?" "It is not built yet. The boards passed an arrival test and the firmware runs against stand-in hardware. No accuracy figure exists."
 - "Is it safe to leave it running while a print runs?" "Print files run on the printer. Deja Vu1 holds its own writes during an update and holds controls that could harm a running print, each with a reason. Halt, pause and cancel always go through. Watch-only mode lets no write through."
 

@@ -50,7 +50,7 @@ Read this when: you want a short, checked answer to a common question. Each answ
 
 **Is it tested on a real U1?** Yes, on 22 November 2026, on stock firmware 2.1.2, driven from a Windows 11 computer: live readings, the twin, a two-colour print that finished 80 of 80 layers, pause, resume, skip an object, cancel, Halt in 0.13 s, Restart firmware, Watch-only, the camera and time-lapses, and the AI assistant. Source: `status-and-evidence.md`.
 
-**Does the printer-screen app work?** It is built from Snapmaker's published files and tested against stand-ins. It has not run on a real U1. Source: `docs/on-printer.md`.
+**Does the printer-screen app work?** It is built from Snapmaker's published files and tested against stand-ins. Earlier versions ran on a real U1 and showed faults that this release fixes; the fixes have not been run there. Source: `docs/on-printer.md`.
 
 **Does the colour checker exist?** It is being built. The boards passed an arrival test on 25 November 2026 and the firmware runs against stand-in hardware. No accuracy figure exists. Source: `status-and-evidence.md`.
 

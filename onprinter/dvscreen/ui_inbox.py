@@ -80,7 +80,7 @@ class Inbox(TimerHome):
         yy = ty + font(f["t"]).line + 4
         if lk.get("about"):
             yy = cv.paragraph(tx, yy, lk["about"], self.c("muted"), tw, f["s"], max_lines=3) + 6
-        words = "Made with your AI." if lk.get("made_with") == "ai" else "Sent from your computer."
+        words = "Made with your AI." if lk.get("made_with") == "ai" else "Sent from Deja Vu1."
         cv.text(tx, yy, words, self.c("muted"), f["s"], maxw=tw)
         waiting = len(self.look_inbox) - 1
         if waiting > 0:

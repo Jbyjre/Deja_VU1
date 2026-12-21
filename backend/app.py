@@ -68,6 +68,7 @@ API endpoints
                                     printer (check, try, keep, off, remove); the password stays in memory
   POST /api/printer-screen/forget-key {"address"} this computer only: trust the printer's new key after an update
   POST /api/on-printer/screen         {"screen": "deja_vu1"|"snapmaker"} switch the touchscreen until the next restart
+  POST /api/on-printer/stay           {"stay": true|false} start Deja Vu1 after restarts of the printer, or stop doing that
   GET  /api/screen-looks              the printer screen's looks: built in, saved here, the colour names and scenes
   GET  /api/screen-looks/printer      the look files the selected printer holds for Deja Vu1's screen
   POST /api/screen-looks/preview      {"look", "scene"} the printer's screen drawn with a look, as a PNG data address, and

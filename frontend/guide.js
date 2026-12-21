@@ -348,7 +348,7 @@ window.Guide = (() => {
     ],
     screen: [
       { target: '#ps-steps', title: 'Four steps, each with a tick', text: 'Each step turns green by itself when Deja Vu1 sees it is done. Only the password is typed here, and it is never saved.' },
-      { target: '#ps-try', title: 'Try it first', text: 'Shows Deja Vu1 on the printer until the next restart. Keep it is offered once you like it.' },
+      { target: '#ps-try', title: 'Put it on the printer', text: 'Puts the screen on the printer and keeps it there after restarts. The smaller button beside it is a trial that the next restart undoes.' },
     ],
     games: [
       { target: '#game-picker', title: 'Games', text: 'Pac-Man, Tetris, Snake and Sky Dash, for while a print runs. Nothing here reads or controls a printer.' },

@@ -7,6 +7,7 @@ own address (http://<printer>:8000) and this screen reads the same answers from 
 on. Readings are notes only: a mismatch never stops a print.
 """
 
+import http.client
 import json
 import urllib.request
 
@@ -52,14 +53,17 @@ def read(port=8000, timeout=1.5):
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             got = json.loads(resp.read().decode("utf-8") or "{}")
-    except (OSError, ValueError):
+    except (OSError, ValueError, http.client.HTTPException):    # a half answer is "nothing", never an error on the screen
         return None
     prefs = got.get("prefs") if isinstance(got, dict) and isinstance(got.get("prefs"), dict) else {}
     if prefs.get("on_screen") is False:
         return {}           # the owner chose not to show the checker's colours on this screen
     _follow(prefs)
     out = {}
-    for row in got.get("sensors") or [] if isinstance(got, dict) else []:
+    rows = got.get("sensors") if isinstance(got, dict) else None
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, dict):
+            continue
         head = str(row.get("toolhead") or "")
         if row.get("status") == "reading" and head[:1] == "T" and head[1:].isdigit() and _rgb(row.get("detected_hex")):
             out[int(head[1:])] = "#" + str(row["detected_hex"]).lstrip("#").upper()[:6]

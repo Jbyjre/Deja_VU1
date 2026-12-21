@@ -13,6 +13,7 @@ piece of path nearest the head, among those around that position in the file, is
 
 import array
 import bisect
+import itertools
 import os
 import threading
 import time
@@ -43,6 +44,7 @@ class Track:
         self.top = 0.0                         # the tallest layer seen
         self.stop = threading.Event()
         self.lock = threading.Lock()
+        self._heights = None                   # (the z array it was worked out from, layer heights, highest z so far)
 
     # -- reading ----------------------------------------------------------------------------------------------------
     def start(self):
@@ -67,7 +69,7 @@ class Track:
         try:
             self.size = os.path.getsize(self.path)
             self.parse(self.path, self.stop, pause)
-        except (OSError, ValueError) as exc:
+        except Exception as exc:         # noqa: BLE001 - an odd file is told in words, it never ends the thread unseen
             self.failed = "The file could not be read: %s" % exc
         finally:
             self.done = True
@@ -187,6 +189,39 @@ class Track:
                     if d < CLOSE:
                         break                            # within a millimetre of the head: that is the piece
             return best
+
+    # -- layers (for looking back through the print) ------------------------------------------------------------------
+    def _levels(self):
+        """(the heights of the layers, lowest first, and the highest z reached by each piece so far). Worked out once per
+        read of the file."""
+        with self.lock:
+            kept = self._heights
+            if kept is not None and kept[0] is self.z:
+                return kept[1], kept[2]
+            zs = self.z
+            levels = sorted({round(z, 2) for z in zs})
+            reach = array.array("f", itertools.accumulate(zs, max))
+            self._heights = (zs, levels, reach)
+            return levels, reach
+
+    def layers(self):
+        """How many layers the file has: each distinct height, to a hundredth of a millimetre, counts once."""
+        return len(self._levels()[0])
+
+    def layer_end(self, layer):
+        """The index of the last piece up to the top of layer `layer` (1 is the first layer, the numbers are kept inside
+        the file's range), or None when nothing has been read. A piece that comes later in the file but sits lower is not
+        counted: the part is shown as it stood when that layer was done."""
+        levels, reach = self._levels()
+        if not levels:
+            return None
+        z = levels[max(1, min(len(levels), int(layer))) - 1]
+        return max(0, bisect.bisect_right(reach, z + 0.005) - 1)
+
+    def height_of(self, layer):
+        """How high the top of layer `layer` is, in millimetres, or None when nothing has been read."""
+        levels = self._levels()[0]
+        return levels[max(1, min(len(levels), int(layer))) - 1] if levels else None
 
     def upto_position(self, position):
         """The index of the last piece that starts before a byte position (the sure part of the print)."""

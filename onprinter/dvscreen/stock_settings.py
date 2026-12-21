@@ -166,7 +166,7 @@ def ssh_listening(paths=PROC_TCP, port=22):
 def root_words(switch, listening):
     """One sentence for the Root Access row."""
     if switch and listening:
-        return "On. SSH answers on this printer, so Deja Vu1 on a computer can put the screen on and update it."
+        return "On. SSH answers on this printer, which is what Deja Vu1 uses to put its screen on and update it."
     if switch and not listening:
         return "On in Snapmaker's settings, but SSH isn't answering yet. Deja Vu1's network helper starts it within " \
                "a minute."
