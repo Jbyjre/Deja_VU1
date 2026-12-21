@@ -198,7 +198,7 @@ cd ~/Documents/Deja_VU1 && python3 start.py --background
 - **On a real U1** (stock firmware 2.1.2, 22 November 2026): live readings and the twin, slicing on Windows, a
   two-colour print run to the end through Confirm Print, pause, resume, skipping an object, cancel, Halt, Restart
   firmware, Watch-only mode, the camera and time-lapses, and the AI assistant.
-- **Automated:** 4399 tests passed on 21 December 2026, run with stand-in printers. GitHub Actions runs them on
+- **Automated:** 4424 tests passed on 21 December 2026, run with stand-in printers. GitHub Actions runs them on
   Python 3.8, 3.10, 3.12 and 3.13.
 - **On a real U1, with faults found:** the printer's own screen and its install (18 and 21 December 2026). The fixes
   since are tested against stand-ins only.
@@ -273,7 +273,7 @@ Python's standard library and plain HTML, CSS and JavaScript. No packages, no fr
 from a CDN. The printer's screen draws every pixel itself in Python. Deja Vu1 is written with the help of an AI coding
 assistant, [Claude Code](https://claude.com/claude-code), and every change is in the public history.
 
-![By the numbers: 4399 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
+![By the numbers: 4424 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
 
 To work on it, run `git clone https://github.com/Jbyjre/Deja_VU1.git`, then `python3 start.py`. The tests run with
 `python3 -m unittest discover tests`. [CONTRIBUTING.md](CONTRIBUTING.md) has the house rules and [CLAUDE.md](CLAUDE.md)

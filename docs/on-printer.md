@@ -382,9 +382,17 @@ printer, and nothing is sent anywhere.
   marker are both in place, and "Not sure" when the printer may not keep it; run the install again after one restart to
   see. Deja Vu1 never removes the marker itself.
 - **An address shows at the bottom left.** Deja Vu1's screen never writes the printer's address by itself: the Wi-Fi page
-  and the phone sheet have a **Show address** button that shows it for 30 seconds. While it runs it also tells the
-  printer's text console to stop drawing on the screen, so a message from the printer itself no longer shows at the
-  edge. An address that is there all the time is Snapmaker's own screen, which you can tell by its look.
+  and the phone sheet have a **Show address** button that shows it for 30 seconds. Two other things can put an address on
+  the printer's screen. Snapmaker's own guide shows its Network page (Settings, Wi-Fi) with "IP :" under the Wi-Fi you are
+  connected to, on a card in the middle of the page: that page is Snapmaker's, so Deja Vu1 can't change it. The other is
+  the printer's text console, which writes short lines such as the address a router just handed out straight onto the
+  screen, on the bottom row at the left. A screen program normally redraws only the parts that change, so such a line stays
+  until something changes that corner. Deja Vu1 switches the console off when the printer starts, when its screen starts,
+  when its screen stops and when Snapmaker's screen comes back, and it stays off until the next restart; a line already on
+  the screen should go when Snapmaker's screen next draws itself in full. **install.sh check** says in one line whether the
+  console is drawing and whether it holds an address (never the address itself). If an address still shows, a photo of the
+  screen tells which of the two it is: small plain text on the bottom row is the console, a card with "IP :" is Snapmaker's
+  page.
 - **The screen says the printer isn't answering.** It says why in words (the firmware isn't connected, the printer asks
   for a login key, no reply, an answer it cannot read) and keeps trying by itself. **Try now** asks again at once and
   **Snapmaker's screen** hands the screen back. None of these pages needs a computer: Moonraker runs on the printer.

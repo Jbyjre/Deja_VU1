@@ -7,6 +7,7 @@ STOCK=/tmp/dejavu1-stock/gui
 GUI=/usr/bin/gui
 FLAG=/tmp/dejavu1-use-stock
 KEEPER_PID=/tmp/dejavu1-keeper.pid
+SCRIPTS=${DEJAVU_DIR:-/userdata/dejavu1}/onprinter/scripts
 
 mounted() { grep -q " $1 " /proc/mounts 2>/dev/null; }
 # Found by reading /proc, so nothing depends on pkill, pgrep or killall being on the printer.
@@ -44,6 +45,10 @@ standins() {
 [ -s "$FLAG" ] || echo "Snapmaker's screen was asked for" > "$FLAG"
 
 stop_screens
+
+# The printer's text console goes off before Snapmaker's screen comes back, so no line of text (an address, say) can
+# land on it. A restart brings the console back.
+[ -f "$SCRIPTS/console-quiet.sh" ] && sh "$SCRIPTS/console-quiet.sh" >/dev/null 2>&1
 
 # The stand-in sees the flag and starts Snapmaker's screen by itself within a few seconds.
 n=0
