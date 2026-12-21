@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.105",
+      "date": "2026-12-21",
+      "name": "The printer's text console stays off Snapmaker's screen as well as Deja Vu1's",
+      "published": true,
+      "summary": "The printer's text console stays off Snapmaker's screen as well as Deja Vu1's.",
+      "changes": [
+        "The printer's text console stays off Snapmaker's screen as well as Deja Vu1's"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.104",
       "date": "2026-12-21",
       "name": "The printer's own screen stays on the printer, hides its address and looks...",
