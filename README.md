@@ -57,8 +57,9 @@ the dashboard: status, filament, files, controls and error help, in ten looks. Y
 
 ![Three pages of the U1 touchscreen app: Home with a print running, an error with its steps, and the filament page](docs/img/marketing/screen.jpg)
 
-This part has not run on a real U1 yet. It is built from Snapmaker's published files and tested against stand-ins.
-[The printer screen guide](docs/on-printer.md) lists what is and is not verified.
+Earlier versions ran on a real U1 and showed faults: more than one copy drawing at once, a screen that did not stay
+on the printer, and messages that said a computer was needed. This release fixes each cause it found, and the fixes are
+tested against stand-ins only. [The printer screen guide](docs/on-printer.md) lists what is and is not verified.
 
 ## Try it first
 
@@ -197,10 +198,12 @@ cd ~/Documents/Deja_VU1 && python3 start.py --background
 - **On a real U1** (stock firmware 2.1.2, 22 November 2026): live readings and the twin, slicing on Windows, a
   two-colour print run to the end through Confirm Print, pause, resume, skipping an object, cancel, Halt, Restart
   firmware, Watch-only mode, the camera and time-lapses, and the AI assistant.
-- **Automated:** 4285 tests passed on 20 December 2026, run with stand-in printers. GitHub Actions runs them on
+- **Automated:** 4399 tests passed on 21 December 2026, run with stand-in printers. GitHub Actions runs them on
   Python 3.8, 3.10, 3.12 and 3.13.
-- **Not yet on real hardware:** the printer's own screen and its install, sound through a speaker, the colour checker,
-  and Windows and macOS start-up, which ran with stand-ins.
+- **On a real U1, with faults found:** the printer's own screen and its install (18 and 21 December 2026). The fixes
+  since are tested against stand-ins only.
+- **Not yet on real hardware:** sound through a speaker, the colour checker, and Windows and macOS start-up, which ran
+  with stand-ins.
 
 ![What ran on a real U1: a two-colour print finished 80 of 80 layers, corner moves within 0.1 mm, a Halt in 0.13 seconds and a 3DBenchy sliced in 12.7 seconds, next to what has not run on real hardware yet](docs/img/marketing/tested.jpg)
 
@@ -270,7 +273,7 @@ Python's standard library and plain HTML, CSS and JavaScript. No packages, no fr
 from a CDN. The printer's screen draws every pixel itself in Python. Deja Vu1 is written with the help of an AI coding
 assistant, [Claude Code](https://claude.com/claude-code), and every change is in the public history.
 
-![By the numbers: 4285 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
+![By the numbers: 4399 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
 
 To work on it, run `git clone https://github.com/Jbyjre/Deja_VU1.git`, then `python3 start.py`. The tests run with
 `python3 -m unittest discover tests`. [CONTRIBUTING.md](CONTRIBUTING.md) has the house rules and [CLAUDE.md](CLAUDE.md)

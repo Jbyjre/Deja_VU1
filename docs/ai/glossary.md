@@ -58,7 +58,7 @@ Read this when: a person uses a word you need to be sure of, or you need a one-l
 
 **Print watch.** An optional AI check that looks at the camera during a print and follows a rule the person sets. It can pause a print and never cancels or starts one.
 
-**Printer screen (on-printer).** Deja Vu1 as a screen app for the U1's 480 x 320 touchscreen, plus a phone page the printer serves. It needs Root Access and about 20 MB under `/userdata/dejavu1`. It has not run on a real U1. **Back to Snapmaker's screen** undoes it. `docs/on-printer.md`.
+**Printer screen (on-printer).** Deja Vu1 as a screen app for the U1's 480 x 320 touchscreen, plus a phone page the printer serves. It needs Root Access and about 20 MB under `/userdata/dejavu1`. Earlier versions ran on a real U1 and showed faults that this release fixes, and the fixes are tested against stand-ins only. **Back to Snapmaker's screen** undoes it. `docs/on-printer.md`.
 
 **Rate limit.** A cap on requests per second (HTTP 429). It never holds back Halt, Pause or Cancel. `DEJAVU_RATE_LIMIT` in `configuration.md`.
 

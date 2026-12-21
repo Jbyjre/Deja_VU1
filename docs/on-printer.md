@@ -1,12 +1,15 @@
 # Deja Vu1 on the printer's own screen
 
 Deja Vu1 can run on the Snapmaker U1 itself: on its 480 x 320 touchscreen, and as the phone page the printer serves to
-any phone or computer on your network. Nothing has to run on a computer afterwards. Restart the printer and Snapmaker's
-own screen is back, unless you chose to keep Deja Vu1.
+any phone or computer on your network. Nothing has to run on a computer afterwards. Deja Vu1's screen stays through
+restarts until you give Snapmaker's screen back (or a firmware update removes it); the smaller **Only until the next
+restart** button makes a trial that undoes itself.
 
 **Status:** built and tested against stand-ins (a simulated screen, a stand-in screen program and a stand-in printer
-state). It has not yet run on a real U1. The parts only a real printer can confirm are listed under
-[Not yet checked on a real U1](#not-yet-checked-on-a-real-u1).
+state). Earlier versions have run on a real U1, the first of them on firmware 2.2.0, and showed faults: more than one
+copy of the screen drawing at once, a screen that did not stay on the printer, and messages that said a computer was
+needed. Each cause found is fixed in this release, and those fixes have not been run on a real U1. The parts only a
+real printer can confirm are listed under [Not yet checked on a real U1](#not-yet-checked-on-a-real-u1).
 
 ## What it gives you
 
