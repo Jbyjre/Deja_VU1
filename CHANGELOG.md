@@ -442,6 +442,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.20.104 (21 December 2026): The printer's own screen stays on the printer, hides its address and looks...
+
+- The printer's own screen stays on the printer, hides its address and looks back through the layers
+
 ## 0.20.103 (21 December 2026): Shorter README, 23 new pictures and setup docs for AI assistants
 
 - Shorter README, 23 new pictures and setup docs for AI assistants

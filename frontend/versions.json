@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.20.104",
+      "date": "2026-12-21",
+      "name": "The printer's own screen stays on the printer, hides its address and looks...",
+      "published": true,
+      "summary": "The printer's own screen stays on the printer, hides its address and looks back through the layers.",
+      "changes": [
+        "The printer's own screen stays on the printer, hides its address and looks back through the layers"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.103",
       "date": "2026-12-21",
       "name": "Shorter README, 23 new pictures and setup docs for AI assistants",
