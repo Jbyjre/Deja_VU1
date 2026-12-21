@@ -48,8 +48,8 @@ it; on Windows, let the installer add Python to PATH).
    open Terminal in the folder and run `python3 start.py`.
 4. Your browser opens the dashboard at `http://localhost:8000`.
 
-[Getting started](getting-started.md) has the same steps with pictures of what
-each screen asks, and paste-in commands if you prefer those.
+[Getting started](getting-started.md) has the same steps in more detail, and
+paste-in commands if you prefer those.
 
 Then open **Printer**, choose **All printers**, press **Find printers**, pick your U1 and press
 **Test and connect**. If nothing turns up, type its address, usually

@@ -45,19 +45,15 @@ for name, entry in sorted(records.items()):
     if name in ['twin-model.jpg', 'fleet-cards.jpg']:
         continue
     copy(entry['source'], 'docs/img/' + name)
-for name in ['overview', 'fleet', 'phone']:
-    copy(records[name + '.jpg']['source'], 'frontend/img/' + name + '.jpg')
-for source, name in [('twin-3d-printing', 'twin'), ('twin-drawing', 'twin-drawing')]:
-    copy(records[source + '.jpg']['source'], 'frontend/img/' + name + '.jpg')
 for source, name in [('twin-model', 'twin'), ('needs-you', 'needs-you'), ('fleet-cards', 'fleet-cards')]:
     copy(records[source + '.jpg']['source'], 'tools/readme-images/img/' + name + '.jpg')
-copy(ROOT / 'docs/img/slicer-after-workspace-1366.png', 'frontend/img/workspace.png')
 if '--sources' in sys.argv:
     print('Copied current source captures; render.js can now use them')
     raise SystemExit(0)
+# The product page pictures (frontend/img/) and the link-preview card (frontend/img/social-card.png) come from
+# tools/marketing-images (python3 tools/marketing-images/export.py), so this script no longer writes them.
 boards = {'b-problem': 'silent-docks', 'b-confirm': 'confirm-print', 'b-arch': 'how-it-connects',
           'b-features': 'whats-in-it', 'b-numbers': 'by-the-numbers'}
 for source, name in boards.items():
     copy(OUT / (source + '.jpg'), 'docs/img/explainer-' + name + '.jpg')
-copy(OUT / 'card-1200x630.png', 'frontend/img/social-card.png')
 print('Copied', len(copied), 'files from', len(records), 'capture records')

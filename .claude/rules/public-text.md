@@ -39,7 +39,9 @@ Load the stop-slop skill before writing.
 - Quote a test count and date only from a run you made, and update every copy: README,
   `tools/readme-images/boards.html` (re-render), `docs/slicer-workspace-validation.md`,
   `docs/testing.md`.
-- The app and product page carry no "untested" notes; demo data stays labelled as demo data.
+- The app and product page carry no "untested" notes. The app itself labels demo data as demo data. Marketing pictures show
+  sample printers with no demo label inside the picture; the README and `docs/testing.md` still say what ran on a real U1 and
+  what stood in for it, so a picture never has to.
 - `img/brand-loop.png` is AI-generated conceptual artwork, not a print or accessory; captions say so.
 
 ## Pictures (`tools/readme-images/`)
@@ -54,6 +56,22 @@ Load the stop-slop skill before writing.
   `index.html` and `welcome.html`.
 - `check-marketing.js` checks the product page and the recorded demo.
 - Full-page screenshots draw sticky and fixed elements in the wrong place; use viewport shots.
-  Screenshots come from the simulated farm and say so.
+- The README, social and product-page pictures come from `tools/marketing-images/` (its `README.md` says how: real pages of the
+  app and the printer screen's own drawing code on sample printers, composed into scenes, then linted for banned words, edge
+  margins and overlapping text). `tools/readme-images/sync.py` no longer overwrites the product-page pictures. A scene says
+  nothing about a real printer that `docs/testing.md` does not record.
 - `docs/hardware-modules.md` Module 3 is the colour checker design. Keep the README's hardware line,
   `color_check.py`'s docstring, `docs/architecture.md` and the explain.js note in step with it.
+
+## The AI docs (`docs/ai/`, `llms.txt`, `llms-full.txt`, `AGENTS.md`)
+
+- Written for assistants, not for readers: long, dense, one topic per file. They follow the same word rules as every public text
+  and carry the same evidence labels as `docs/testing.md` (Real U1, Stand-in, Not built). Never claim more than `docs/testing.md`.
+- `docs/ai/generated/*`, `llms-full.txt` and `frontend/llms.txt` are produced by `python3 tools/build_ai_docs.py` from the code and
+  the guides it lists. They hold no version number or date, so a release never makes them stale. Run it after a route, module,
+  script, test file name, `DEJAVU_*` setting, module switch, language or listed guide changes. `python3 tools/build_ai_docs.py --check`
+  is part of `tools/preflight.py`. Resolve a merge conflict in a generated file by running the script again.
+- The paste blocks in `docs/ai/install.md` and `run-and-update.md` must equal the README's (the script checks).
+- `llms-full.txt` never holds `CLAUDE.md` or `.claude/rules/`, which tell the maintainer's sessions to merge their own work.
+  `AGENTS.md` tells outside agents to open a pull request and leave the merge to the maintainer.
+- No demo address in any of them: link to the README's "Try it first" (`tools/demo-address.py` allows one host).
