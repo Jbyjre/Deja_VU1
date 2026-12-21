@@ -124,7 +124,7 @@ named in text.
 - `setup-phone.png`, `launch-overview.png`, `launch-phone.png` and `native-*`:
   earlier setup/studio captures, retained as historical comparisons.
 
-The boards' page uses the **4399-test** suite count. The By the numbers picture was rendered again with `node tools/readme-images/render.js` on 20 December 2026 at 4282 and again at 4285, and on 21 December 2026 at 4399, in a session with a browser (`DEJAVU_BROWSER=/opt/pw-browsers/chromium`). Between 16 and 18 December 2026 (from 3648, last 4142) its count was changed fourteen times by drawing the digits in the page's own number font (Bricolage Grotesque) from the font file with Pillow, because those sessions had no browser. Re-render it with `node tools/readme-images/render.js` whenever the count changes.
+The boards' page uses the **4424-test** suite count. The By the numbers picture was rendered again with `node tools/readme-images/render.js` on 20 December 2026 at 4282 and again at 4285, and on 21 December 2026 at 4399 and again at 4424, in a session with a browser (`DEJAVU_BROWSER=/opt/pw-browsers/chromium`). Between 16 and 18 December 2026 (from 3648, last 4142) its count was changed fourteen times by drawing the digits in the page's own number font (Bricolage Grotesque) from the font file with Pillow, because those sessions had no browser. Re-render it with `node tools/readme-images/render.js` whenever the count changes.
 Historical engine screenshots keep their original provenance.
 
 [Workspace validation](../../docs/slicer-workspace-validation.md) records engine,
