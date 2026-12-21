@@ -1,0 +1,34 @@
+# Marketing pictures
+
+Everything that makes the pictures in the README, on the product page and in link previews. None of it is needed to run
+Deja Vu1. It needs Node with Playwright and a Chromium, Python 3 and Pillow.
+
+The pictures are built in three steps, so a change in the app is one command away from a fresh set.
+
+1. **Shots.** `node tools/marketing-images/shots.js` starts the app in a temporary folder with the sample printers, opens
+   each screen in a real browser at 1440 by 900 (and 390 by 844 for the phone), in light and dark, and saves
+   2x PNGs to `out/shots/`. Pass `--only name,name`, `--theme light` or `--force` to take some again.
+   `app_for_pictures.py` gives the three sample printers plain names (Workshop U1, Office U1, Garage U1) before
+   the app starts, and `lib.js` hides what a picture should not carry: camera panels, connection chips and the labels that
+   mark the sample printers. The app's own code is not changed.
+2. **Printer screen.** `python3 tools/marketing-images/printer_screens.py` draws the printer's 480 by 320 screen pages with the
+   screen app's own code and saves them at 960 by 640 to `out/screens/`.
+3. **Pictures.** `node tools/marketing-images/compose/render.js` lays words around the shots (`compose/scenes.js`,
+   `compose/kit.js`, `compose/base.css`) and saves `out/img/<name>.png` at 1600 by 900 and `@1.2x` at 1920 by 1080. Before it
+   draws a picture it checks the words and the layout: no em dashes, curly quotes or stock praise, nothing that says demo or
+   simulated, no text outside the canvas or on top of other text. A picture that fails is not written.
+
+`python3 tools/marketing-images/export.py` then writes the files the repository serves: `frontend/img/*` (product page and
+`social-card.png`), `docs/img/marketing/*.jpg` (the README) and `docs/img/social-preview-1280x640.png` (upload it under
+Settings, Social preview). `export.py --library DIR` writes the whole set at 1920 by 1080 for posting.
+
+The "By the numbers" picture is not part of this: `tools/readme-images/render.js` draws it from `boards.html` and
+`tests/test_public_numbers.py` keeps its figures in step with the code.
+
+## Rules for new pictures
+
+- Figures come from the code or the docs, with the file named in a comment next to the figure. Do not show anything the app
+  has not done: the colour checker readings, the printer screen on a real U1 and a camera picture all stay out.
+- The printer screen pictures are drawn by the screen app itself, and the pictures say so.
+- Fonts are the ones in `frontend/fonts/`. Colours are the app's: blue `#4a8df8`, the four head colours, dark `#0b1017`, paper `#f2efe9`.
+- Words follow the README: plain, specific, no lists of three by habit, and every claim something the app does.

@@ -4,6 +4,10 @@ Where every picture in the README and on the link previews comes from, and
 how to make it again when the app changes. None of this is needed to run
 Deja Vu1.
 
+Since 21 December 2026 the README's lead pictures, the product page pictures in `frontend/img/` and the link-preview
+cards come from [`tools/marketing-images`](../marketing-images/README.md). This folder still draws the "By the numbers"
+board and the older captures in `docs/img/`; `sync.py` no longer writes into `frontend/img/`.
+
 ## Screenshots (`docs/img/*.jpg`, except `explainer-*`)
 
 `docs/img/colour-sensor-status.jpg` shows the colour card with four synthetic companion messages
@@ -185,13 +189,10 @@ refusal, test-pattern preview and sandbox scenario are actual UI interactions.
 Element captures hide the unrelated sticky header; viewport captures retain the
 normal layout. Phone images are browser viewports, not physical-phone evidence.
 
-`sync.py` copies the captures to matching names in `docs/img/`; `overview.jpg`,
-`fleet.jpg`, `phone.jpg`, `twin-3d-printing.jpg` (as `twin.jpg`) and
-`twin-drawing.jpg` into `frontend/img/`; `twin-model.jpg`, `needs-you.jpg` and
-`fleet-cards.jpg` into `tools/readme-images/img/`; the boards into `docs/img/`;
-and the 1200 × 630 card to `frontend/img/social-card.png`. The workspace image
-is the preserved `docs/img/slicer-after-workspace-1366.png`, copied to
-`frontend/img/workspace.png`; keep its historical Linux-validation caption.
+`sync.py` copies the captures to matching names in `docs/img/`, `twin-model.jpg`, `needs-you.jpg` and
+`fleet-cards.jpg` into `tools/readme-images/img/`, and the boards into `docs/img/`. It no longer writes
+`frontend/img/`: the product page pictures and the 1200 × 630 link-preview card come from
+`tools/marketing-images` (`python3 tools/marketing-images/export.py`).
 
 `check-marketing.js` checks the shipped product page (`frontend/welcome.html`)
 and the recorded demo at 1366 and 390 px from disk: one heading, no sideways

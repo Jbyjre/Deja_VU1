@@ -248,8 +248,8 @@ small and often. Your settings, printers and files are never part of one, a
 safety copy comes first, and the old version comes back if the new one fails
 to start.
 
-1. **In the app:** **Settings › Updates › Check for updates**, then
-   **Install**. Tick **Look for updates by itself** to have it check every hour;
+1. **In the app:** **Settings › Updates › Check for updates**. When a newer
+   version is found, press the install button that appears (**Install update & restart**). Tick **Look for updates by itself** to have it check every hour;
    the glass orb in the bottom-right corner tells you. Start Deja Vu1 with its
    launcher. A print that is running does not matter: the printer runs its file
    by itself, and Deja Vu1 sends it nothing while it restarts.

@@ -1,0 +1,124 @@
+# Contributing (for coding agents and the people directing them)
+
+Read this when: a person asks you to change Deja Vu1's code, docs or tests, or to prepare a pull request. For using the app, read `install.md` instead. `CONTRIBUTING.md` in the repository root is the short human version and `.claude/rules/` holds one note per area of the code. The repository's `CLAUDE.md` is written for the maintainer's own sessions and is not a contract for yours: where it says a session merges its own work, that applies to the maintainer only.
+
+## Your part, and the maintainer's
+
+- You change files on a branch of a fork or a clone, run the checks, and open a pull request.
+- The maintainer reviews and merges. Do not merge, close or reopen pull requests, force-push, rewrite history, change branch settings, edit workflows, or turn on auto-merge.
+- If a check fails, fix its cause. Never skip, delete or loosen a test, and never push an empty commit to start a new run.
+- Do not claim a change works on a real printer. Say what you ran and what stood in for the printer (`status-and-evidence.md`).
+
+## Set up
+
+```bash
+git clone https://github.com/Jbyjre/Deja_VU1.git
+cd Deja_VU1
+python3 backend/app.py                  # the server alone, http://localhost:8000
+PORT=8791 python3 backend/app.py        # another port
+python3 start.py                        # the launcher: starts the server and opens the browser
+```
+
+Python 3.8 or newer. There is nothing to install. Run a second copy only on another port with its own `DEJAVU_DATA_DIR`, never on the person's real data folder. `DEJAVU_NO_BROWSER=1` stops the launcher from opening a browser.
+
+To see screens without a printer, turn on demo data (the **Demo data** switch in the header, or **Show demo printers** in Settings, Advanced) or run `python3 tools/stand-in-printer.py` and add the address it prints as a printer.
+
+## Check your work
+
+| Command | What it covers | Time |
+|---|---|---|
+| `python3 tools/preflight.py` | Every tracked Python file parses as Python 3.8, `compileall`, ruff `E701,E702`, the Cloudflare `previews` block, VERSION against `frontend/versions.json`, and the AI docs being current. Run before every push. | Under a minute |
+| `python3 -m unittest tests.test_api` | One test module. Name the module closest to your change. | Seconds to minutes |
+| `python3 -m unittest discover tests` | The whole suite (more than 4,000 tests). Run it once before you push. Do not run servers or demos beside it. | Long (tens of minutes) |
+| `python3 tools/test-chunks.py` | The whole suite in parallel parts. | Shorter, but heavy on the CPU |
+| `ruff check --select E701,E702 backend tests tools` | One statement per line. Must stay clean. | Seconds |
+| `python3 tools/preflight.py --after-push` | After you push: reads the pull request's checks once and exits 1 on a red one. Needs `gh`. | Seconds |
+| `node tools/browser-walk.js` | Every screen in Chromium at 1366 px and 390 px, light and dark. Needs Node, Playwright for Node and Chromium (`DEJAVU_BROWSER=/path/to/chromium` if it is not at the default path). | Minutes |
+
+A new Python test must run on Python 3.8. It must skip, not fail, where Node, Playwright or Chromium is missing (GitHub's runs have Node but not Playwright). A test that pins a list (the stylesheet order in `tests/test_dark_theme.py` and `tests/test_pagebar.py`, a script order, a count) changes in the same commit as the list.
+
+GitHub Actions runs the suite on Python 3.8, 3.10, 3.12 and 3.13 for every pull request (`.github/workflows/tests.yml`), and the release job runs it again before publishing.
+
+## What breaks a pull request most often
+
+1. Syntax newer than Python 3.8: a parenthesised `with (a, b):`, `match`, or `X | Y` in an annotation that runs at import.
+2. Two statements on one line (ruff `E701`, `E702`).
+3. A test count that no longer matches. Adding a test changes the figure quoted in `README.md`, `docs/testing.md`, `docs/slicer-workspace-validation.md`, `tools/readme-images/README.md` and the By-the-numbers board (`tests/test_public_numbers.py` lists every copy and tells you which is wrong). Re-render the board with `node tools/readme-images/render.js`.
+4. The three install blocks (install, update, start) differing between `README.md`, `docs/getting-started.md` and `frontend/welcome.html`. `backend/paste_blocks.py` is the source and `tests/test_install_blocks.py` checks them.
+5. A new web address in the code that `docs/privacy.md` does not list (`tests/test_privacy.py`).
+6. A new script or stylesheet that changes a pinned load order.
+7. A new GET route that changes something the person set (`tools/security-audit.py`).
+8. A second web host address appearing anywhere (`tools/demo-address.py` keeps every copy of the demo address identical, and `tests/test_demo_address.py` fails on a second one). Do not add the demo address to new files. Link to the README's "Try it first".
+9. The AI docs out of date (below).
+
+## Code style
+
+- **Python.** Match the file you are in. One statement per line. About 120 columns at most. Comments only for the why. No parenthesised `with`. Standard library only: do not add a package.
+- **JavaScript.** Prettier style: single quotes, two spaces, 120 columns, no trailing commas, arrows without parentheses for one argument. No framework, no build step, no CDN (fonts are bundled in `frontend/fonts/`).
+- **Markup.** No inline handler and no inline script. A script that builds markup with an `on...=` attribute fails `tests/test_security.py`. Use a `data-` attribute and a listener. Escape everything that reaches `innerHTML` with `esc()`, including file metadata.
+- **Translations.** English is the source. Write a whole sentence as one string. Never compare on-screen text with an English word (use `I18n.same`, `I18n.source` or `I18n.englishText`). Never edit `frontend/strings/*.json` by hand: `python3 tools/i18n.py` writes the catalogue and runs a round (`docs/translating.md`).
+- **Formatting-only changes** prove themselves by comparing syntax trees before and after (`ast.dump` for Python, acorn for JavaScript), say so in the commit message and run the whole suite.
+- **Read before editing.** Search first, then read a part with an offset and a limit. Do not read `CHANGELOG.md`, `docs/architecture.md`, `frontend/index.html` or `frontend/tester-report-sample.html` whole. The big source files are split into parts of one area each (`.claude/rules/frontend.md` and `backend.md`, "Split files"); open the part you need.
+
+## Rules the code depends on
+
+These come from `CLAUDE.md` and `.claude/rules/`. Read the note for the area you touch before you edit it.
+
+| Area | Note |
+|---|---|
+| Server, modules, storage, checks before a print | `.claude/rules/backend.md` |
+| Real printers, Moonraker, camera, watch-only | `.claude/rules/printer-link.md` |
+| Slicing engine, profiles, plates, G-code | `.claude/rules/slicing.md` |
+| Install, start-up, updates, releases | `.claude/rules/launcher-and-updates.md` |
+| Screens, looks, sidebar, online demo | `.claude/rules/frontend.md` |
+| The 3D twin | `.claude/rules/twin.md` |
+| Tests | `.claude/rules/tests.md` |
+| README, docs, CHANGELOG, pictures | `.claude/rules/public-text.md` |
+
+The rules that most often catch a change:
+
+1. **No invented figures.** With no printer connected and demo data off, a data route returns exactly `{"connected": false, "demo": false}`.
+2. **Demo data never reaches a real printer.** Demo and sandbox hooks start with `_sim()`.
+3. **Module switches are enforced by the server.** A disabled module's routes answer 403, and its background work stops.
+4. **Honest controls.** A command the printer refuses is shown as refused, in words.
+5. **Security.** There is no login. Never add an exception keyed on a request header (a web page can set one). A tunnel's domain goes in `DEJAVU_ALLOWED_HOSTS`. `docs/security.md` is the threat model: change it with the code.
+6. **Tester mode is opt-in** and sends nothing anywhere. Never add a route that sends its record to a server.
+7. **Updates never wait for a print.** Printer writes are held during a restart (`update_hold.py`).
+8. **Every change shows in the online demo.** Frontend changes reach it by themselves. A new or changed route needs `python3 tools/online-demo/record.py` and the files in `frontend/demo/`.
+
+## Licence and sources
+
+Deja Vu1 is MIT. Study other projects' behaviour, then write your own code. Never copy or closely adapt code from GPL or AGPL projects (OrcaSlicer, Snapmaker Orca and the community firmware projects for the U1 among them). Never name a studied project as a feature's source in app text, comments, the README or commits. Facts about Moonraker, Klipper, Snapmaker's firmware or an outside service come from its source or documentation, are tested against a stand-in built from that source, and the docs say so when something could not be checked. `CREDITS.md` lists what Deja Vu1 talks to, ships and builds on, with each licence.
+
+## Words in the repository
+
+Pull request titles (they become release notes), commit messages, the CHANGELOG and docs say what a U1 owner can now do.
+
+- No personal information: no names, school, location, email addresses, chat history, or phrases such as "the owner said".
+- No em dashes. No "not X, it's Y" turns. No stock praise or marketing adjectives. No adverbs for emphasis. No lists of three by habit.
+- Never remove or soften the AI-assistance disclosure in `README.md`, `CREDITS.md` or commit trailers.
+- Hardware that is not built (the colour checker, the LED dock rings, the spool scales) is "in progress" or "planned", never working.
+- An engine build is "Tested" only with a recorded run (`backend/engine_support.py`).
+- Quote a test count and a date only from a run you made, and update every copy.
+- Keep `README.md` short. History goes in the CHANGELOG and evidence in `docs/testing.md`.
+
+## The AI docs
+
+`docs/ai/`, `llms.txt`, `llms-full.txt`, `frontend/llms.txt` and `AGENTS.md` are for assistants. The files in `docs/ai/generated/`, `llms-full.txt` and `frontend/llms.txt` are produced by `tools/build_ai_docs.py` from the code and from the guides. After you change a route, a module, a script, a test file name, an environment variable, a module switch, a language, or any guide the script lists (it names them in `GUIDES`), run:
+
+```bash
+python3 tools/build_ai_docs.py          # rewrites the generated files
+python3 tools/build_ai_docs.py --check  # changes nothing, exits 1 if a file is stale or a rule fails
+```
+
+Commit the result. `tools/preflight.py` runs the check. A merge conflict in `llms-full.txt` or a file under `generated/` is resolved by running the script again, never by editing it by hand. The hand-written files (`docs/ai/*.md`, `llms.txt`, `AGENTS.md`) must hold no em dash and no stock praise, and the script checks that too. If you change what the app does, change the matching AI doc in the same pull request.
+
+## Opening the pull request
+
+1. Branch from `main` (the default branch). Name it for the change.
+2. Commit with a message that says what a U1 owner can now do. Add a co-author trailer if an assistant wrote the change.
+3. Push, then open the pull request. Fill in the repository's template (`.github/pull_request_template.md`): **What a U1 owner can now do**, **How it was checked**, **Anything a reviewer should know**. The title becomes the release note.
+4. In the description, say what ran and what did not: tests, browser checks at 1366 px and 390 px in light and dark, and whether anything ran on a real printer (it almost certainly did not).
+5. Stop. The maintainer merges. Every merge to `main` publishes a release (`docs/releasing.md`).
+
+Bugs and ideas go to GitHub issues (https://github.com/Jbyjre/Deja_VU1/issues), with the templates for a bug, an idea and a printer report. A security problem goes through `SECURITY.md`, not a public issue.
