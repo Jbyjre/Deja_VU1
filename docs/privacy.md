@@ -83,6 +83,14 @@ Deja Vu1 never sends:
 - **How to stop it:** Leave Videos on the printer screen off in Settings, Advanced, Optional extras, or press Close on the printer's screen. The QR code still opens the video on a phone.
 - **Code:** `backend/screen_video.py`
 
+### Internet radio
+
+- **Where:** all.api.radio-browser.info, de1.api.radio-browser.info, fi1.api.radio-browser.info, the station you play
+- **When:** Only when you press Search in Settings, Alerts, Radio, or play a station.
+- **What is sent:** The search sends your words to Radio Browser, a public list of stations run by volunteers. Playing a station connects your browser to that station, which sees your internet address like any website. Nothing about your printers or prints is sent.
+- **How to stop it:** Leave Search and Play alone. Press Stop to end a station at once.
+- **Code:** `backend/radio.py`
+
 
 ## Connections on your own network
 
@@ -125,5 +133,13 @@ Deja Vu1 never sends:
 - **What is sent:** That one file, to any device on your network that opens the link or scans its QR code. Nothing else on this computer opens. Deja Vu1 does not contact the phone: the phone asks for the file.
 - **How to stop it:** Press Stop sharing, or wait ten minutes. Restarting Deja Vu1 also ends every link.
 - **Code:** `backend/share_links.py`
+
+### The terminal version and your own AI app
+
+- **Where:** Deja Vu1 itself, on this same computer
+- **When:** Only while you run Deja Vu1 in a terminal, or while an AI app you set up yourself asks about your printers. The AI app part is off until you switch it on in Settings, Advanced.
+- **What is sent:** Your question, from one program on this computer to another. Nothing leaves the computer on this road. What your AI app reads (printer state, file names, print checks) then goes wherever that app sends its chats, under its own privacy terms.
+- **How to stop it:** Close the terminal, or choose Off on the AI card in Settings, Advanced.
+- **Code:** `backend/terminal.py`
 
 List last updated 2026-12-19.

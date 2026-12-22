@@ -3,18 +3,23 @@
     python3 tools/test-chunks.py [--commit REV] [--out DIR]
 
 Each chunk runs in its own checkout of one commit (a git worktree under DIR, default a folder in the system's
-temporary files), because some tests write into the checkout they run from. The browser tests, the slow ones, are
-dealt out first so every chunk gets about the same share. Each chunk's output goes to DIR/chunk-a.txt, -b and -c,
-and ends with an `exit=` line; read that line, not the end of the output. The command exits 1 when a chunk failed.
+temporary files), because some tests write into the checkout they run from. The chunks take test files from one shared
+list, the slow browser tests first, so none sits idle while another still has a queue. A failing file is printed as soon
+as it ends. Each chunk's output goes to DIR/chunk-a.txt, -b and -c, and ends with an `exit=` line; DIR/times.txt holds
+how long each file took and how many tests it ran, longest first. The command exits 1 when a file failed.
 It needs git and the same things the suite needs (Node, Playwright and Chromium are optional: the browser tests skip
 without them). Standard library only, Python 3.8.
 """
 import argparse
 import glob
 import os
+import queue
+import re
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SLOW = ("browser", "walk", "colour_checker_files", "part_check", "sanity_check")
@@ -28,38 +33,63 @@ def modules():
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--commit", default="HEAD", help="the commit to test (default HEAD; uncommitted changes are not included)")
+    ap.add_argument("--only", nargs="+", metavar="NAME", help="just these test files, such as test_api")
     ap.add_argument("--out", default=os.path.join(tempfile.gettempdir(), "dejavu1-test-chunks"))
     args = ap.parse_args()
     out = os.path.abspath(args.out)
     os.makedirs(out, exist_ok=True)
     sha = subprocess.run(["git", "-C", ROOT, "rev-parse", args.commit], check=True, capture_output=True, text=True).stdout.strip()
-    slow, fast = modules()
-    chunks = {"a": [], "b": [], "c": []}
-    keys = list(chunks)
-    for i, name in enumerate(slow + fast):
-        chunks[keys[i % 3]].append(name)
-    running = []
-    for key, names in chunks.items():
+    slow, fast = (args.only, []) if args.only else modules()
+    waiting = queue.Queue()
+    for name in slow + fast:
+        waiting.put(name)
+    print("%d test files in three chunks, output in %s" % (waiting.qsize(), out), flush=True)
+    results = []
+
+    def work(key):
+        tree = os.path.join(out, "tree-" + key)
+        with open(os.path.join(out, "chunk-%s.txt" % key), "w", encoding="utf-8") as log:
+            bad = 0
+            while True:
+                try:
+                    name = waiting.get_nowait()
+                except queue.Empty:
+                    break
+                started = time.time()
+                done = subprocess.run([sys.executable, "-m", "unittest", "tests." + name], cwd=tree, stdout=subprocess.PIPE,
+                                      stderr=subprocess.STDOUT)
+                said = done.stdout.decode("utf-8", "replace")
+                log.write("== %s\n%s\n" % (name, said))
+                log.flush()
+                counts = re.findall(r"^Ran (\d+) tests?", said, re.M)
+                skipped = re.findall(r"skipped=(\d+)", said.strip().splitlines()[-1] if said.strip() else "")
+                results.append((time.time() - started, name, int(counts[-1]) if counts else 0, int(skipped[-1]) if skipped else 0,
+                                done.returncode))
+                if done.returncode:
+                    bad = 1
+                    print("FAILED %s: %s" % (name, ", ".join(re.findall(r"^(?:FAIL|ERROR): (\S+)", said, re.M)) or "no test ran"), flush=True)
+            log.write("exit=%d\n" % bad)
+
+    for key in "abc":
         tree = os.path.join(out, "tree-" + key)
         if os.path.isdir(tree):
             subprocess.run(["git", "-C", tree, "checkout", "--detach", "-f", sha], check=True, capture_output=True)
         else:
             subprocess.run(["git", "-C", ROOT, "worktree", "add", "--detach", tree, sha], check=True, capture_output=True)
-        log = open(os.path.join(out, "chunk-%s.txt" % key), "w")
-        cmd = "python3 -m unittest %s; echo exit=$?" % " ".join("tests." + n for n in names)
-        running.append((key, log, subprocess.Popen(["bash", "-c", cmd], cwd=tree, stdout=log, stderr=subprocess.STDOUT)))
-        print("chunk %s: %d test files, output in %s" % (key, len(names), log.name))
-    failed = False
-    for key, log, proc in running:
-        proc.wait()
-        log.close()
-        with open(log.name, encoding="utf-8", errors="replace") as fh:
-            tail = fh.read()[-400:].strip().splitlines()
-        code = tail[-1] if tail else "no output"
-        print("chunk %s finished: %s" % (key, code))
-        failed = failed or code != "exit=0"
+    workers = [threading.Thread(target=work, args=(key,)) for key in "abc"]
+    for w in workers:
+        w.start()
+    for w in workers:
+        w.join()
+    results.sort(reverse=True)
+    with open(os.path.join(out, "times.txt"), "w", encoding="utf-8") as fh:
+        for seconds, name, count, skips, code in results:
+            fh.write("%7.1f s  %4d tests  %2d skipped  %s%s\n" % (seconds, count, skips, name, "  FAILED" if code else ""))
+    bad = sorted(r[1] for r in results if r[4])
+    print("%d tests in %d files, %d skipped, %d files failed%s" % (sum(r[2] for r in results), len(results), sum(r[3] for r in results),
+                                                                  len(bad), ": " + ", ".join(bad) if bad else ""))
     print("The trees are left in %s; remove one with `git worktree remove --force <tree>`." % out)
-    return 1 if failed else 0
+    return 1 if bad else 0
 
 
 if __name__ == "__main__":

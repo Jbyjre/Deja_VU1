@@ -320,6 +320,7 @@ async function tourPost(url, body) {
     tour.sim.bedClear[pid] = parsed.job_key;
     return tourReply({ bed: { state: 'clear' }, printer: pid, items: [], auto_advance: false, connected: true, demo: true });
   }
+  if (url.pathname === '/api/files/finish') return tourReply({ error: 'The online demo cannot save files. In the installed app this puts the new file in Files, ready to print.' }, 400);
   if (url.pathname.startsWith('/api/layercheck/')) return tourLayerCheck(url.pathname.slice('/api/layercheck/'.length), pid, parsed);
   if (url.pathname === '/api/app/watch-only') return tourReply({ error: 'The online demo has no real printers to protect. Watch-only mode works in the copy you install.' }, 400);
   if (url.pathname === '/api/maintenance/done') {

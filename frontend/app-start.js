@@ -32,9 +32,14 @@ function stampNow() {
 }
 window.addEventListener('dv-state', stampNow);
 
+/* The cards draw with names from files further down the page. On a slow computer an answer can arrive before the last file has,
+ * so the first refresh asks straight away and draws once every file is in. */
+const filesIn = document.readyState === 'loading' ? new Promise(done => document.addEventListener('DOMContentLoaded', done, { once: true })) : Promise.resolve();
+
 async function refreshAll() {
   try {
     await loadConnection();
+    await filesIn;
     // Before the cards draw: an added printer that isn't answering is named in them.
     if (!liveData()) await loadAddedPrinters();
     await Promise.all([

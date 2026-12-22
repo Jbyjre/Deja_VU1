@@ -60,6 +60,32 @@ class TestDarkTheme(unittest.TestCase):
             for panel, bg in PANELS.items():
                 self.assertGreaterEqual(contrast(colour, bg), 4.5, f"--{name} {colour} on the {panel} {bg}")
 
+    def test_half_white_boxes_and_blackened_words_have_a_dark_rule(self):
+        """A box painted half white, or a word mixed with black, is made for a light page: each needs its own rule in the dark."""
+        rules = []
+        for name in sorted(os.listdir(os.path.join(ROOT, "frontend"))):
+            if name.endswith(".css"):
+                with open(os.path.join(ROOT, "frontend", name), encoding="utf-8") as fh:
+                    text = re.sub(r"/\*.*?\*/", "", fh.read(), flags=re.S)
+                rules += [(name, m[1].strip(), m[2]) for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", text)]
+        kinds = ((r"background(?:-color)?:\s*rgba\(255, ?255, ?255, ?0?\.[3-9]\d*\)", "background"),
+                 (r"(?<![-\w])color:\s*color-mix\([^;]*\bblack\b", "color"))
+        # Dark words on a pale box on purpose, a transparent layer over a game, or a rule that reads the theme another way.
+        fine = {".bc-popup", ".beacon-hud", ".game-overlay", ".is-over", ".twin-sync", ".verdict", ".att-count", ".clear", ".check", ".blocked",
+                ".confirm", ".convert-fail", ".feature-finder", ".ms-tools", ".wf-views",
+                ".studio-drop", ".st-stack", ".st-metrics"}      # the last three are painted through their ids
+        missing = []
+        for pattern, kind in kinds:
+            dark = " ".join(s for _, s, body in rules if "dark" in s and kind in body)
+            for name, selector, body in rules:
+                if "dark" in selector or not re.search(pattern, body):
+                    continue
+                for one in selector.split(","):
+                    parts = re.findall(r"[.#][\w-]+", one)
+                    if parts and parts[-1] not in fine and not re.search(re.escape(parts[-1]) + r"(?![\w-])", dark):
+                        missing.append(f"{name}: {one.strip()}")
+        self.assertEqual(missing, [], "give these a rule in dark.css")
+
     def test_every_accent_has_a_readable_dark_shade(self):
         accents = re.findall(r"\{ id: '([a-z]+)'.*?darkText: '(#[0-9a-f]{6})' \}", APP)
         self.assertEqual(len(accents), 4)

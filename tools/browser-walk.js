@@ -383,7 +383,7 @@ const FLOWS = [
     await page.evaluate(() => {
       location.hash = '#/slice';
     });
-    await page.waitForFunction(() => { const d = document.getElementById('sl-dock'); return d && d.offsetParent && d.querySelectorAll('button').length >= 2; }, null, { timeout: 10000 }).catch(() => {});
+    await page.waitForFunction(() => { const d = document.getElementById('sl-dock'), e = document.getElementById('sl-engine-btn'); return d && d.offsetParent && d.querySelectorAll('button').length >= 2 && e && e.offsetParent && e.innerText.length > 3; }, null, { timeout: 30000 }).catch(() => {});
     const info = await page.evaluate(() => {
       const e = document.getElementById('sl-engine-btn'), d = document.getElementById('sl-dock');
       return { engine: !!(e && e.offsetParent), words: e ? e.innerText : '', dock: !!(d && d.offsetParent), buttons: d ? d.querySelectorAll('button').length : 0 };

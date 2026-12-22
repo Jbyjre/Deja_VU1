@@ -987,6 +987,16 @@ class TestPrintWatch(Base):
         self.assertTrue(made[0]["alerted"])
         self.assertIn("A blob near T1.", sent[0][0])
 
+    def test_an_empty_bed_with_nothing_printing_sends_no_alert(self):
+        ai_assistant.watch_settings(on=True, notify=True)
+        self.state["state"] = "ready"
+        script = Script('{"verdict": "worry", "why": "The bed is empty."}')
+        with patch.object(ai_providers, "ask", script), patch.object(mock_moonraker, "default_printer_id", lambda: "real-1"), \
+                patch.object(ai_assistant.notifications, "notify", side_effect=AssertionError("an alert went out")):
+            seen = ai_assistant.watch_now()
+        self.assertFalse(seen.get("alerted"))
+        self.assertIn("Nothing is printing now", str(script.seen))
+
     def test_check_now_and_the_picture_it_saw(self):
         with patch.object(ai_providers, "ask", Script('{"verdict": "ok", "why": "Fine."}')), \
                 patch.object(mock_moonraker, "default_printer_id", lambda: "real-1"):

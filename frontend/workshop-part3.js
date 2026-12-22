@@ -153,7 +153,7 @@ function renderGate(gate) {
         ? `<p class="field-hint">Checked against this printer's own report: ${esc(gate.preflight.checked_against)}.</p>` : ''}
       <h3 class="fd-h" id="gate-fil-h">Filament, as the printer reports it loaded</h3>
       ${fil || '<p class="log-empty">The file doesn\'t say which toolheads it uses.</p>'}
-      ${gate.spools ? `<h3 class="fd-h">Spool weight</h3>${gate.spools.map(s => `<p class="gate-spool ${s.status}">${esc(s.toolhead)}: ${s.status === 'no_spool' ? 'no matching spool in your inventory' : s.status === 'unknown_weight' ? `${esc(s.spool)}: weight unknown, so there's no check that ${Math.round(s.grams_needed)} g is left` : `${esc(s.spool)}: ${s.weight_source === 'weighed' ? '' : '≈ '}${s.grams_remaining} g now, about ${s.grams_after} g after this print`}</p>`).join('')}` : ''}`;
+      ${gate.spools ? `<h3 class="fd-h">Spool weight</h3>${gate.spools.map(s => `<p class="gate-spool ${s.status}">${esc(s.toolhead)}: ${s.status === 'no_spool' ? 'no matching spool in your inventory' : s.status === 'unknown_weight' ? `${esc(s.spool)}: weight unknown, so there's no check that ${Math.round(s.grams_needed)} g is left` : `${esc(s.spool)}: ${s.weight_source === 'weighed' ? '' : '≈ '}${s.grams_remaining} g now, ${s.runs_dry ? `runs dry around layer ${s.runs_dry.layer} of ${s.runs_dry.layers}` : `about ${s.grams_after} g after this print`}`}</p>`).join('')}` : ''}`;
     if (window.HeadSwap) HeadSwap.into($('confirm-body'), gate);      // which head prints which colour (head-swap.js)
     if (window.ColourRuns) ColourRuns.into($('confirm-body'), gate);   // the colours by height and any pause the file asks for (colour-runs.js)
     if (window.DayPlan) DayPlan.into($('confirm-body'), gate);         // when its stops and its end fall in your day (day-plan.js)
@@ -213,7 +213,7 @@ function sentence(rule) {
       : t.type === 'progress' ? `a print reaches ${t.value}%` : t.type === 'time_left' ? `a print has ${t.value} minutes or less left`
       : t.type === 'layer' ? `a print reaches layer ${t.value}` : t.type === 'error' ? 'the printer reports an error'
       : t.type === 'link_lost' ? 'the printer stops answering'
-      : t.type === 'state' ? `a print ${t.event}` : t.type === 'filament_mismatch' ? 'the loaded filament doesn\'t match' : `maintenance${t.task && t.task !== 'any' ? ` (${t.task.replace('_', ' ')})` : ''} is overdue`;
+      : t.type === 'state' ? ({ started: 'a print starts', paused: 'a print pauses', resumed: 'a print resumes', finished: 'a print finishes', failed: 'a print fails', cancelled: 'a print is cancelled' }[t.event] || `a print ${t.event}`) : t.type === 'filament_mismatch' ? 'the loaded filament doesn\'t match' : `maintenance${t.task && t.task !== 'any' ? ` (${t.task.replace('_', ' ')})` : ''} is overdue`;
     const then = a.type === 'notify' ? `send "${a.message}"` : a.type === 'light' ? `set the light to <span class="chip" style="background:${esc(a.color)}"></span>` : a.type === 'home_assistant' ? `set ${esc(a.entity_id)} to "${esc(a.state)}"`
       : a.type === 'cool_down' ? 'turn the heaters off' : a.type === 'macro' ? `run ${a.name}`
       : a.type === 'plugin' ? `run ${a.label || 'a plugin action'}`

@@ -51,6 +51,7 @@ import mock_moonraker
 import modules
 import plate_advice
 import plugins
+import print_ahead
 import tool_setup
 
 
@@ -299,6 +300,7 @@ def summary(filename, printer_state=None):
                  for w in pre["warnings"]]
 
     # -- filament -------------------------------------------------------------
+    info += [print_ahead.alike_words(pair) for pair in print_ahead.alike([(r["toolhead"], r.get("expected_color_hex")) for r in required])]
     rows, fil_block, fil_warn = _filament_match(required, state)
     blocking += fil_block
     warnings += fil_warn
@@ -319,10 +321,15 @@ def summary(filename, printer_state=None):
     spools = None
     if modules.is_enabled("filament_inventory"):
         spools = filament_inventory.estimate_for_job(required,state)
+        dry = print_ahead.runs_dry(filename, spools)
         for s in spools:
             if s["status"] == "short":
+                at = dry.get(s["toolhead"])
+                if at:
+                    s["runs_dry"] = at
                 warnings.append(f"{s['toolhead']}: the matching spool has about {s['grams_remaining']:.0f} g "
-                                f"left; this print needs {s['grams_needed']:.0f} g")
+                                f"left; this print needs {s['grams_needed']:.0f} g"
+                                + (f". It runs dry {print_ahead.dry_words(at)}" if at else ""))
             elif s["status"] == "unknown_weight":
                 info.append(f"{s['toolhead']}: the weight of {s['spool']} isn't known, so there's no check that "
                             "enough is left. Weigh it in Care, Filament inventory")

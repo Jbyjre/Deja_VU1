@@ -40,7 +40,8 @@ BACKEND_FILES = (
     "app_updates.py", "printer_extras.py", "timelapse.py", "pairing.py", "remote.py", "backup.py", "cost_calculator.py", "logbook.py",
     "spoolman_bridge.py", "print_queue.py", "fleet.py", "discovery.py", "layer_planner.py", "sanity_check.py",
     "head_wear.py", "calibrate_view.py", "calibrate_jobs.py", "calibrate_read.py", "calibrate_records.py", "mesh_history.py",
-    "colour_split.py", "print_eta.py",
+    "colour_split.py", "print_eta.py", "layer_check.py", "layer_watch.py", "black_box.py", "finish_print.py", "finish_job.py",
+    "print_ahead.py", "radio.py",
 )
 BACKEND = os.path.join(ROOT, "backend")
 
