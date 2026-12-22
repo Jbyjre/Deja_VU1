@@ -612,9 +612,13 @@ def _name_problem(name):
     return ''
 
 
+# Read only on GitHub and on the public demo site, never by an installed copy, so no download carries them.
+NOT_PACKAGED = ('docs/img/', 'frontend/demo/')
+
+
 def allowed_path(name):
     """The files the app is made of: what the release package holds and Newest files downloads."""
-    if escapes(name) or _name_problem(name):
+    if escapes(name) or _name_problem(name) or name.startswith(NOT_PACKAGED):
         return False
     p = PurePosixPath(name)
     return (name in ROOT_FILES or (p.parts[0] in ('backend', 'frontend', 'docs', 'onprinter')
