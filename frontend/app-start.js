@@ -4,8 +4,8 @@
  */
 /* ---- start up ------------------------------------------------------------*/
 
-/* These same files are also published as a plain website (wrangler.jsonc ->
- * Cloudflare), with no Python server behind them. There the dashboard has
+/* These same files are also published as a plain website (Cloudflare Pages),
+ * with no Python server behind them. There the dashboard has
  * nothing to show, so it hands over to the product page. Only a 404 for
  * /api/modules means "no Deja Vu1 server here" (a static host answers
  * that for any file it doesn't have); a server that is down or unreachable

@@ -53,7 +53,7 @@ Load the stop-slop skill before writing.
   `frontend/img/` and `tools/readme-images/img/`.
 - Boards quote figures from the code (test count, sensor count, Confirm Print checks): update them
   when those change.
-- `frontend/img/social-card.png` (1200 × 630) is named by absolute URL on the published worker in
+- `frontend/img/social-card.png` (1200 × 630) is named by absolute URL on the public site in
   `index.html` and `welcome.html`.
 - `check-marketing.js` checks the product page and the recorded demo.
 - Full-page screenshots draw sticky and fixed elements in the wrong place; use viewport shots.

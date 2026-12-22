@@ -1,0 +1,2 @@
+# The site's first address (a workers.dev one) sends every visitor to the same page at the new address. wrangler.jsonc publishes this folder there.
+/* https://deja-vu1.pages.dev/:splat 301
