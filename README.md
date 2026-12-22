@@ -109,7 +109,7 @@ Projects from eight slicers open as they are, Bambu Studio and OrcaSlicer includ
 
 <br clear="all">
 
-## Borrow Lenny
+## Try it first: borrow Lenny
 
 [![Lenny, a U1 in the browser, with notes: drag his print back and forth, jam a head, he won't mind](docs/img/marketing/lenny.jpg)](https://deja-vu1.pages.dev/?demo)
 

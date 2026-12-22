@@ -188,7 +188,7 @@ screenshots at 1366 px and 390 px and look at them. To mimic the public static h
 - Error codes (`docs/error-codes.md`) follow the firmware's published source and a stand-in printer. A real U1 raised a dirty-bed pause and the
   Halt shutdown on 22 November 2026 and the Logbook recorded both; what the Printer screen showed for the pause was not recorded. Video
   playback was not confirmed in the cloud sandbox (the player loads, the stream does not start).
-- The colour checker is built and has run on a real U1 (no accuracy figure is claimed). The LED dock rings and spool scales
+- The colour checker is built and has run on a real U1. Its figures (22 real spools, 22 December 2026) are in `docs/colour-checker-benchmark.md`; quote one only with its sample. The LED dock rings and spool scales
   are not built; `led_status.py` holds the rings' decision logic and a simulation.
 - Heavy models render slowly under software graphics; real-phone performance is unmeasured.
 
