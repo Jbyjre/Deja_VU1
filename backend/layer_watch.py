@@ -88,9 +88,14 @@ def _keep_picture(printer_id, kind, raw, ext):
     os.replace(part, target)
 
 
+def _may_show(printer_id):
+    """A real camera's kept pictures are shown only while the camera bridge is on; a drawn one always."""
+    return not mock_moonraker.is_real(printer_id) or modules.is_enabled("camera")
+
+
 def picture(printer_id, kind):
     """(bytes, content type) of the last checked or the setup picture, or None."""
-    if kind not in KINDS:
+    if kind not in KINDS or not _may_show(printer_id):
         return None
     path, mime = _picture(printer_id, kind)
     if not path:
@@ -243,14 +248,15 @@ def status(printer_id):
     camera = data.get("camera") or {}
     results = data["results"]
     setup = data.get("setup") or {}
+    shown = _may_show(printer_id)
     return {"printer": printer_id, "practice": not real, "calibrated": not real or bool(camera),
             "printing": state.get("state") in ("printing", "paused"), "file": state.get("current_file"),
             "layer": _layer(state), "can_check": reason is None, "reason": reason,
             "checking": printer_id in _running, "auto": bool(data["auto"]), "pause": bool(data["pause"]),
-            "setup_picture": _picture(printer_id, "setup")[0] is not None, "setup_file": setup.get("file"),
+            "setup_picture": shown and _picture(printer_id, "setup")[0] is not None, "setup_file": setup.get("file"),
             "setup_at": setup.get("at"), "setup_size": setup.get("size"), "points": camera.get("points"),
             "last": results[0] if results else None, "history": results[1:8], "dots": data.get("dots") or [],
-            "picture": _picture(printer_id, "last")[0] is not None}
+            "picture": shown and _picture(printer_id, "last")[0] is not None}
 
 
 # ---------------------------------------------------------------------------

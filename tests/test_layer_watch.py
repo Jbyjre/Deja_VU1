@@ -24,6 +24,7 @@ import logbook  # noqa: E402
 import mock_moonraker  # noqa: E402
 import modules  # noqa: E402
 import sample_files  # noqa: E402
+import watch_only  # noqa: E402
 from test_layer_check import TWO_BENCHIES, sliced_setup_shapes  # noqa: E402
 from test_real_printer import RealPrinterAPI, wait_for  # noqa: E402
 
@@ -218,6 +219,17 @@ class OnARealPrinter(RealPrinterAPI):
         self.assertEqual(len(written), 1, written)
         self.assertIsNone(layer_watch.watch(self.pid, layer_watch._state(self.pid)))      # once per print
 
+        # Watch-only mode holds the pause back: the result says so and the print carries on.
+        watch_only.set_on(True)
+        self.addCleanup(watch_only.set_on, False)
+        self.printing(TWO_BENCHIES, 2)
+        self.assertTrue(wait_for(lambda: layer_watch._state(self.pid).get("state") == "printing"))
+        layer_watch._done.pop(self.pid, None)
+        layer_watch.watch(self.pid, layer_watch._state(self.pid)).join(30)
+        held = layer_watch.load(self.pid)["results"][0]
+        self.assertEqual((held["paused"], self.fake.status["print_stats"]["state"]), (False, "printing"), held)
+        self.assertIn("Watch-only", held["pause_problem"])
+
     def test_colours_come_from_the_file_when_the_printer_reports_none(self):
         self.calibrate()
         self.fake.webcam_picture = jpeg("layer_swap")
@@ -249,7 +261,11 @@ class OnARealPrinter(RealPrinterAPI):
         self.printing(TWO_BENCHIES, 3)
         modules.set_enabled("camera", False)
         self.addCleanup(modules.reset_state)
-        self.assertIn("camera bridge", self.status()["reason"])
+        off = self.status()
+        self.assertIn("camera bridge", off["reason"])
+        # With the camera bridge off, a kept camera picture is not shown either.
+        self.assertFalse(off["setup_picture"])
+        self.assertEqual(self.request("/api/layercheck/picture?kind=setup&printer=" + self.pid)[0], 404)
 
     def test_forgetting_the_setup_removes_its_picture(self):
         self.calibrate()

@@ -34,9 +34,13 @@ Set it up again if you move or replace the camera.
 ## Use it
 
 With **Check by itself after the first layer** ticked (on from the start), each print is checked once, between
-layers 2 and 4. **Pause the print if it looks wrong** is off unless you tick it. A problem shows on the card and on
+layers 2 and 4. **Pause the print if it looks wrong** is off unless you tick it, and in Watch-only mode nothing is
+paused: the card says so. A problem shows on the card and on
 the **This print** tile, pops up as a message, and is written to the Logbook (Maintenance). **Check now** works from
 layer 2 to layer 10; later the bed has moved too far down for the setup to fit.
+
+The camera pictures stay on this computer. Only the last checked one and the setup picture are kept, they are left
+out of backups, and they are shown only while the camera bridge is switched on in Settings.
 
 ## How it works
 

@@ -212,6 +212,8 @@ _ARGS_R = re.compile(r"([A-Z_]+|[A-Z*/])")
 _OTHER_BREAKS = ("\r", "\x0b", "\x0c", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029")
 _EXT_PARAM = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=(\S+)")
 MAX_BED_C = 120
+# Snapmaker's U1 specifications give 100 °C as the bed's maximum (snapmaker.com/snapmaker-u1/specs, read 22 December 2026).
+U1_BED_C = 100
 
 
 MAX_OBJECTS = 64
@@ -469,6 +471,9 @@ def analyze(text, want_toolpath=True, machine=None):
                     flag("error", "bed_too_hot" if bed else "nozzle_too_hot", line_no,
                          f"Sets the bed to {s:.0f}°C; this dashboard allows at most {top}°C" if bed
                          else f"Sets the nozzle to {s:.0f}°C; this dashboard allows at most {top}°C")
+                elif bed and s > U1_BED_C and m.get("reference"):
+                    flag("warning", "bed_over_u1", line_no,
+                         f"Sets the bed to {s:.0f}°C; the U1's bed is rated to {U1_BED_C}°C, so the printer may refuse it")
                 if s >= 150 and not bed:
                     heated = True
             continue

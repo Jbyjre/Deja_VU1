@@ -254,6 +254,11 @@ class TestReadLikeKlipper(unittest.TestCase):
         self.assertIn("forbidden", self.errors("FIRMWARE_RESTART"))
         self.assertIn("nozzle_too_hot", self.errors("SET_HEATER_TEMPERATURE HEATER=extruder1 TARGET=350"))
         self.assertIn("bed_too_hot", self.errors("M190 S140"))
+        def warned(line):
+            found = gcode_tools.analyze(self.START + line + "\n", want_toolpath=False)
+            return {w["code"] for w in found["preflight"]["warnings"]}
+        self.assertIn("bed_over_u1", warned("M140 S110"))           # above Snapmaker's rating for the U1's bed
+        self.assertNotIn("bed_over_u1", warned("M140 S100"))
 
     def test_hostile_input_never_crashes(self):
         cases = ["", "\n" * 5000, ";" * 100000, "\x00\x01\x02" * 1000, "G1 " + "X" * 50000,
