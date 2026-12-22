@@ -30,6 +30,7 @@ FRAME_GAP_S = 2.0
 AUTO_LAYERS = (2, 4)            # check once the first layer is done, while the bed is still at the top
 LAST_LAYER = 10                 # past this the bed has moved down too far for the setup to still fit
 WAIT_CLEAR_S = 20.0             # in all, how long to wait for the print head to leave the part (a tool change does it)
+BED_AWAY_MM = 4.0               # nozzle height above which the bed has moved from where the setup fits (a pause lifts it)
 KINDS = ("last", "setup")
 HEAD_BYTES, TAIL_BYTES = 64 * 1024, 256 * 1024
 _COLOUR_LINE = re.compile(r"^;\s*(?:filament_colou?r|extruder_colou?r)\s*=\s*(#[0-9A-Fa-f;#\s]+)$", re.M)
@@ -185,40 +186,49 @@ def _decode(raw):
 
 
 def _head_at(printer_id):
-    """Where the nozzle is on the bed, in the file's millimetres, or None when the printer does not say."""
+    """Where the nozzle is (x, y, z), in the file's millimetres, or None when the printer does not say."""
     live = (_state(printer_id).get("sync") or {}).get("live")
-    return (live[0], live[1]) if live else None
+    return (live[0], live[1], live[2]) if live else None
 
 
-def _over(at, box):
-    """Whether the print head, with its nozzle at `at`, is over the printed area `box` (x0, y0, x1, y1 in bed mm)."""
-    dx = max(box[0] - at[0], 0.0, at[0] - box[2])
-    dy = max(box[1] - at[1], 0.0, at[1] - box[3])
-    return dx * dx + dy * dy < layer_check.HEAD_HIDES_MM ** 2
+def _over(at, areas):
+    """Whether the print head, with its nozzle at `at`, is over one of the printed `areas` (x0, y0, x1, y1 in bed mm)."""
+    near = layer_check.HEAD_HIDES_MM ** 2
+    return any(max(x0 - at[0], 0.0, at[0] - x1) ** 2 + max(y0 - at[1], 0.0, at[1] - y1) ** 2 < near for x0, y0, x1, y1 in areas)
 
 
-def _capture(count, gap, sleep, where=None, box=None):
+def _box(spots):
+    xs, ys = [i for i, _ in spots], [j for _, j in spots]
+    return (min(xs), min(ys), max(xs), max(ys))
+
+
+def _capture(count, gap, sleep, where=None, areas=()):
     """
     `count` camera pictures `gap` seconds apart, as (decoded, as sent, nozzle places) rows. A picture that cannot be read
     (torn while the camera was writing it, or a placeholder while it starts) is skipped, with two extra tries; two good
-    ones are enough. `where` tells where the nozzle is; it is noted before and after each picture, and while the head is
-    over the printed area `box` the next picture waits for it to move away, up to WAIT_CLEAR_S over all of them.
+    ones are enough. `where` tells where the nozzle is. Each picture waits, up to WAIT_CLEAR_S over all of them, while the
+    head is over one of the printed `areas` or lifted well above the print; a picture still taken with it lifted is not
+    used, as the bed is not where the setup fits. The places noted before and after a picture go with it.
     """
     good, problem, waited = [], None, 0.0
     for k in range(count + 2):
         if k:
             sleep(gap)
         at = where() if where else None
-        while at and box and waited < WAIT_CLEAR_S and _over(at, box):
+        while at and waited < WAIT_CLEAR_S and (at[2] > BED_AWAY_MM or _over(at, areas)):
             sleep(0.25)
             waited += 0.25
             at = where()
+        if at and at[2] > BED_AWAY_MM:
+            problem = ValueError("The print head is lifted well above the print (a pause does that), so the picture would not "
+                                 "line up. Check while the first layers print")
+            continue
         try:
             data, mime = mock_moonraker.camera_snapshot()
             if mime != "image/jpeg":
                 raise ValueError("The camera did not send a JPEG picture")
             after = where() if where else None
-            good.append((_decode(data), data, [p for p in (at, after) if p]))
+            good.append((_decode(data), data, [p[:2] for p in (at, after) if p]))
         except ValueError as exc:
             problem = exc
             continue
@@ -305,7 +315,9 @@ def take_setup_picture(printer_id, sleep=time.sleep):
         bed = layer_check.setup_points(first)
         if bed is None:
             raise ValueError("This print is not the setup shapes. Print the file Deja Vu1 added to Files")
-        picture, data, _at = _capture(2, FRAME_GAP_S, sleep)[-1]   # the newest: the first can be an old one
+        shapes = [(x - 15, y - 15, x + 15, y + 15) for x, y in bed]
+        pairs = _capture(2, FRAME_GAP_S, sleep, lambda: _head_at(printer_id), shapes)
+        picture, data, _at = pairs[-1]                              # the newest: the first can be an old one
     size = list(picture.full)
     _keep_picture(printer_id, "setup", data, ".jpg")
     _update(printer_id, lambda d: d.update(setup={"file": name, "at": time.time(), "bed": bed, "size": size}))
@@ -370,9 +382,8 @@ def _run(printer_id, auto, fault, sleep, publish):
         colours = _colours(name)
         heads_at = None
         if real:
-            cells = [spot for tool in first["tools"] for spot in first["cells"][tool]]
-            box = (min(i for i, _ in cells), min(j for _, j in cells), max(i for i, _ in cells), max(j for _, j in cells))
-            pairs = _capture(FRAMES, FRAME_GAP_S, sleep, lambda: _head_at(printer_id), box)
+            areas = [_box(spots) for spots in (first["parts"] or first["cells"]).values() if spots]
+            pairs = _capture(FRAMES, FRAME_GAP_S, sleep, lambda: _head_at(printer_id), areas)
             frames, shown = [frame for frame, _raw, _at in pairs], pairs[len(pairs) // 2][1]
             heads_at = [at for _frame, _raw, at in pairs]
             camera = data["camera"]
