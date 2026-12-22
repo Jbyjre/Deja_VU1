@@ -4,7 +4,7 @@ Every other Wi-Fi test reaches the server at 127.0.0.1. A real Pico W reaches it
 address, and the device lock treats a caller from that address differently: it always lets this computer in, so a
 Pico is the one device that meets the lock. These tests run the real firmware file (stand-in radio, LED and sensor,
 real sockets) against the real server on a non-loopback address, with the lock off and on, including a restart of the
-Pico after it paired. They skip on a computer with no address besides loopback. Nothing here ran on a real Pico W.
+Pico after it paired. They skip on a computer with no address besides loopback. These tests use no real Pico W.
 """
 
 import os
