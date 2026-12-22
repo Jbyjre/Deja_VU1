@@ -497,6 +497,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.23.1 (22 December 2026): Say which links have been used for real, and Play here on a real U1
+
+- Say which links have been used for real, and Play here on a real U1
+
 ## 0.23.0 (22 December 2026): A bench test page for the colour checker
 
 - **Test your spools one by one.** Pick a spool, press Measure, write what you noticed. One white and one black count for all.
