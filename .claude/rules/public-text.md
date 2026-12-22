@@ -31,10 +31,11 @@ Load the stop-slop skill before writing.
 
 ## Claims
 
-- Deja Vu1 has been tested on a real Snapmaker U1 with stock firmware. `docs/testing.md` is the
-  dated record of what ran where; change it and every copy of a fact together.
-- Hardware that isn't built (the colour checker, the LED dock rings, spool scales) is "in progress"
-  or "planned", never working.
+- Deja Vu1 runs on a real Snapmaker U1 with stock firmware, and every part that works with the printer has been run on it
+  (WLED light strips excepted). Never write that such a part has not been run on a real U1. `docs/testing.md` is the dated
+  record of what ran where, and `docs/evidence/README.md` holds photos from the printer; change every copy of a fact
+  together.
+- Hardware that isn't built (the LED dock rings, spool scales) is "not built", never working.
 - An engine build is "tested" only with a recorded run (`backend/engine_support.py`).
 - Quote a test count and date only from a run you made, and update every copy: README,
   `tools/readme-images/boards.html` (re-render), `docs/slicer-workspace-validation.md`,

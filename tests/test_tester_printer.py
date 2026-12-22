@@ -1,5 +1,5 @@
 """
-Tester mode with a printer on the other end (the Moonraker stand-in, tests/fake_moonraker.py): not a real U1.
+Tester mode with a printer on the other end (the Moonraker stand-in, tests/fake_moonraker.py).
 
 What these prove:
   - Tester mode and watch-only mode work together: the printer is sent nothing but reads, the refusals are recorded

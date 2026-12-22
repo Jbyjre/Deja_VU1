@@ -12,7 +12,7 @@ for the two an owner acts on: an update waiting, and the processor reporting tha
   says nothing here.
 - A notice for the browser is queued once per change (`take_notices`): the same update list or the same flags a second time, or after the link came
   back, is not announced again while this program runs.
-Nothing here has run against a real U1: `tests/fake_moonraker.py` is built from the same documents.
+`tests/fake_moonraker.py` is built from the same documents.
 """
 from datetime import datetime
 

@@ -65,6 +65,15 @@ out.offPath = f.off; out.dockGap = Math.hypot(f.pos[0] - dock[0], f.pos[1] - doc
 f = S.newFollow(); f.track = tr;
 S.syncFrom(f, { state: 'printing', current_file: file, progress: 0.5, sync: {} }, file, 0);
 out.fromProgress = f.play; out.atHalf = S.timeAtByte(tr, tr.bytes / 2);
+// 5b. A practice printer that says which layer it is on: the picture shows that layer, not the one its file position
+//     would give (later layers take fewer bytes).
+out.layers = [];
+for (const [layer, progress] of [[20, 0.081], [117, 0.485], [220, 0.915]]) {
+  f = S.newFollow(); f.track = tr; f.layers = data.layers;
+  S.syncFrom(f, { state: 'printing', current_file: file, progress, layer: { current: layer, total: data.layers.length }, sync: {} }, file, 0);
+  for (let ms = 0; ms < 500; ms += 16) S.advance(f, ms);
+  out.layers.push([layer, data.layers.filter(l => l.z <= f.pos[2] + 0.001).length]);
+}
 // 6. Another file than the one drawn: nothing is followed.
 f = S.newFollow(); f.track = tr;
 S.syncFrom(f, { ...reading(t1, 1), current_file: 'other.gcode' }, file, 0);
@@ -117,6 +126,8 @@ class TwinFollowsTheGcode(unittest.TestCase):
 
     def test_progress_alone_places_it_on_the_simulated_printer(self):
         self.assertAlmostEqual(self.out["fromProgress"], self.out["atHalf"], delta=0.01)
+        for said, drawn in self.out["layers"]:          # within one layer: the file lifts the nozzle as it travels
+            self.assertLessEqual(abs(said - drawn), 2, self.out["layers"])
 
     def test_another_file_is_not_followed(self):
         self.assertFalse(self.out["otherFile"])

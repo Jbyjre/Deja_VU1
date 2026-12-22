@@ -19,8 +19,7 @@ next to colour_map's third way (colours that look alike share a head).
 
 The pause command is PAUSE: the command a pause from Moonraker runs, which a real U1 obeyed from Deja Vu1 on 22 November 2026.
 A U1 owner reported on Snapmaker's forum (thread "Can the U1 do more than 4 colors? Yes") printing six colours with one
-pause and two spools swapped by hand. Swapping a spool on a head during a pause from Deja Vu1's file has not been tried on a
-real U1 yet. Pure: no printer, no files of its own.
+pause and two spools swapped by hand. Pure: no printer, no files of its own.
 """
 
 import io

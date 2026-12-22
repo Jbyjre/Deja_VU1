@@ -1,9 +1,9 @@
 # Hardware modules - LED dock rings and colour checker
 
-This document covers the two modules that need parts of their own. Neither
-is built yet. The colour checker comes first: its sensor and board are chosen
-and get a bench test before anything goes near the printer. This is the design
-both will be built to.
+This document covers the two modules that need parts of their own. The colour
+checker is built and runs on a real U1 ([photos](evidence/README.md#the-colour-checker)).
+The LED dock rings are not planned; their design stays here for anyone who
+wants to build them.
 
 ## The constraint that shapes both designs
 
@@ -90,16 +90,6 @@ up around the circle as the print advances.
 **Roughly $22–28 total**, or $6–12 if you already have a spare
 microcontroller and power supply.
 
-### What exists now (25 November 2026)
-
-The first build is one Waveshare AS7341 on a Pico W, powered from a USB wall charger beside the printer and never from the
-printer. The Pico sends its readings over home Wi-Fi to Deja Vu1, or down a USB cable to a page in Chrome or Edge. The firmware, the
-setup window on the Right colour loaded? card, a printable holder and a bench report exist and run against stand-ins. They have not
-run on the real parts, and no spool has been measured. With the checker on, the Filament screen says in words what the sensor sees on
-each head and whether the printer reports the same colour, the Printer screen's spool card carries the same line, Confirm Print shows it
-beside the file's colour, and one press fills the new spool form with the measured colour (nothing is sent to the printer).
-[The guide](colour-checker.md) has the steps, and the [API](colour-sensor-api.md) has the messages. The four-sensor multiplexer below is a later step.
-
 ### Wiring concept
 
 WS2812 LEDs chain: data flows out of one ring and into the next, so four
@@ -147,6 +137,16 @@ and with no colour typed on the printer's screen, the U1 doesn't know the
 colour, so Confirm Print can only say "check it by eye". The colour checker
 fills that gap for any brand of filament.
 
+### What exists now
+
+The first build is one Waveshare AS7341 on a Pico W in a printed holder on the side of a real U1, powered from a USB wall charger beside
+the printer and never from the printer. The Pico sends its readings over home Wi-Fi to Deja Vu1, or down a USB cable to a page in Chrome
+or Edge. The firmware, the setup window on the Right colour loaded? card, a printable holder and a bench report are in the repository; the
+tests use a stand-in Pico and sensor, and Deja Vu1 quotes no accuracy figure. With the checker on, the Filament screen says in words what the sensor sees on
+each head and whether the printer reports the same colour, the Printer screen's spool card carries the same line, Confirm Print shows it
+beside the file's colour, and one press fills the new spool form with the measured colour (nothing is sent to the printer).
+[The guide](colour-checker.md) has the steps, and the [API](colour-sensor-api.md) has the messages. The four-sensor multiplexer below is a later step.
+
 ### How it works
 
 It's optical. A sensor with its own white LED reads the filament's colour
@@ -171,9 +171,8 @@ sensor (see "Testing against known colours").
 
 ### Two candidate sensors
 
-Both are off-the-shelf breakout boards. The plan is to test both on the same
-real spools, side by side, and keep the one that tells close shades apart
-more reliably.
+Both are off-the-shelf breakout boards. The first build uses the AS7341, which
+the firmware in this repository reads; the app can also calibrate a TCS34725.
 
 | Sensor | What it measures | I2C address | Notes |
 |---|---|---|---|
@@ -216,8 +215,7 @@ Two reasons for this spot. White PTFE tube between the sensor and the
 filament would change every reading. And the rear inlets stay still while
 the toolheads move, so the sensor and its wire don't travel.
 
-The rear-inlet layout comes from community designs. It gets measured on the
-real U1 before any housing is printed.
+The rear-inlet layout comes from community designs.
 
 ### How it behaves
 
@@ -267,8 +265,8 @@ target in the filament's place, light on. An optional dark reference (housing
 empty) removes the sensor's own offset. The AS7341's eight bands are joined
 into a spectrum and converted to sRGB; the TCS34725's red, green and blue are
 used directly. Replacing the chip or moving its channel drops the calibration.
-This is built and tested with synthetic counts. How close it comes to a
-spool's true colour is not measured yet: that is the bench test.
+The sensor runs in a printed holder on a U1. No accuracy figure is claimed for how close it comes to a
+spool's true colour.
 
 ### Stage two: TD
 
@@ -306,37 +304,31 @@ opened from the build environment, so check current prices before buying.
 
 ### Software status
 
-`backend/color_check.py` contains comparison logic for the demo. Real printers read explicitly
+`backend/color_check.py` holds the comparison logic. Real printers read explicitly
 assigned companion sensors through `backend/companion_sensor.py` and the
 [version 1 companion API](colour-sensor-api.md). It retains raw channels, device and sensor identity,
 calibration provenance, quality flags and capture/receipt times. Old, uncalibrated or low-quality
 samples never show a current colour. With no assigned sensor it reports "no sensor fitted";
 demo readings never stand in for physical readings. `backend/sensor_calibration.py` turns raw counts
 into a colour from a recorded white reference, and Confirm Print shows the sensor's reading beside the file's
-colour and the printer's report as advice. Pico firmware and sensor drivers are still to build and test with
-hardware. Checking when filament loads, the one-click accept and the one-tap colour offer are planned and
+colour and the printer's report as advice. The Pico firmware for the AS7341 is in `hardware/colour-checker/`.
+Checking when filament loads, the one-click accept and the one-tap colour offer are planned and
 not written yet.
 
-### Plan once a U1 is available
+### Still to do
 
-- One working sensor within 6 weeks of the U1 arriving.
-- All four inlets, with accuracy results, within 12 weeks.
-- Results on real spools, shared with Snapmaker's team first and then
-  published here.
-- Open-source code (MIT licence) and printable housing files any U1 owner
-  can build.
+- Readings on all four inlets, with accuracy results against filament of published colour.
+- Results on real spools, shared with Snapmaker's team first and then published here.
 
 ---
 
-## What is needed to finish both
+## What is needed for the rest
 
-Deja Vu1 now has a real Snapmaker U1 to build against (sponsored by
-Snapmaker). The design decisions above were made from the published spec,
-photos of the machine and community designs. The dock geometry, the rear
-filament inlets, the mounting points and the filament path clearances get
-measured on that U1 before anything is printed or wired, and nothing is wired
-into the printer itself.
+Deja Vu1 has a real Snapmaker U1 to build against (sponsored by Snapmaker).
+The colour checker's first build is on it. The design decisions above were made
+from the published spec, photos of the machine and community designs, and
+nothing is wired into the printer itself.
 
-The sensor drivers and LED write still need the hardware. The colour checker's planned behaviour
-(checking on load, the one-click accept, the one-tap colour offer) is new
-code on top of those.
+Still open: a multiplexer for four sensors, the accuracy measurements, and the
+behaviour planned on top (checking on load, the one-click accept, the one-tap
+colour offer). The LED dock rings are not planned.

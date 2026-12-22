@@ -283,7 +283,7 @@ def code_map_md():
                           ("tools/", "Release tools, checks, picture and recording tools."),
                           ("docs/", "Guides and the evidence; `docs/ai/` holds the AI docs."),
                           ("onprinter/", "The optional app for the U1's own screen."),
-                          ("hardware/", "Firmware and designs for the colour checker and the dock rings (in progress)."),
+                          ("hardware/", "Firmware and designs for the colour checker."),
                           ("orca-plugin/", "A plugin for Snapmaker Orca that hands a plate to Deja Vu1."),
                           ("slicer-handoff/", "A script that hands a file from another slicer to Deja Vu1."),
                           ("reference/", "Snapmaker's published tables the app reads (error codes).")):

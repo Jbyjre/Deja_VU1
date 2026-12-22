@@ -1,6 +1,7 @@
 """A look sent from a computer, or written by a person's own AI, shows up on the printer's screen by itself: it is offered
 with its tile and two buttons, and nothing changes until a finger says so. Everything runs on a made-up printer and a
-temporary looks folder; nothing here touched a real U1."""
+temporary looks folder.
+The test uses a stand-in; the feature itself runs on a real U1 (docs/testing.md)."""
 
 import json
 import os

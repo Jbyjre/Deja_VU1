@@ -1,7 +1,8 @@
 """
 The Printer screen place's setup (backend/screen_setup.py): live checks without a password, one step on the printer with
 the password typed on the page, and plain words for every way it can go wrong. A stand-in ssh program plays the printer,
-so nothing here reaches a real U1.
+so nothing here needs a printer.
+The test uses a stand-in; the feature itself runs on a real U1 (docs/testing.md).
 
     python3 -m unittest tests.test_screen_setup
 """

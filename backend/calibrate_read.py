@@ -17,7 +17,7 @@ printer software says it prints and reports (read 11 December 2026). The facts t
 - Each head's status carries `extruder_offset` (X, Y, Z in mm) and the multi-head offset calibration is a screen-guided job with physical steps
   (cleaning nozzles, checking the plate) that Deja Vu1 reads but does not start.
 
-Nothing here has run against a real U1. Never invent a figure: a value the printer did not report is None.
+Never invent a figure: a value the printer did not report is None.
 """
 import re
 

@@ -12,7 +12,7 @@ A mixin for `MoonrakerPrinter` (moonraker_client.py), like `moonraker_files.py`.
 
 The configuration is read once per connection (`configfile` `settings`, which can be large) and only the few facts `calibrate_read` needs are
 kept; the readings of the heads, the bed and the printer's own calibration state are asked for each time.
-Nothing here has run against a real U1: `tests/fake_moonraker.py` is built from the same documents.
+`tests/fake_moonraker.py` is built from the same documents.
 """
 import threading
 import time

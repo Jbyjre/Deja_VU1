@@ -24,7 +24,8 @@ function tourConsole(pid) {
 function tourState(pid) {
   const base = tourFrame().frame.state[pid];
   const sim = tour.sim.printers[pid];
-  if (!base || !sim) return base;
+  if (!base) return base;
+  if (!sim) return tourSteady(base);
   const now = Date.now();
   const st = JSON.parse(JSON.stringify(sim.frozen || base));
   if (sim.targets) {
@@ -44,8 +45,7 @@ function tourState(pid) {
       state_message: progress >= 1 ? `Finished ${sim.file} (online demo)` : `Printing layer ${Math.max(1, Math.ceil(progress * sim.layers))} of ${sim.layers} · online demo, ${TOUR_SPEED}× speed`,
       layer: { current: Math.max(1, Math.ceil(progress * sim.layers)), total: sim.layers }, active_toolhead: sim.tool || 'T0' });
     st.objects = { list: sim.objects || [], excluded: sim.excluded || [], current: (sim.objects || []).find(o => !(sim.excluded || []).includes(o.name))?.name || null };
-    const th = st.toolheads && st.toolheads[st.active_toolhead];
-    if (th) { th.status = 'active'; th.target_temperature = th.target_temperature || 220; }
+    steadyHeads(st, sim.targets);
     st.bed_target = 60;
     if (sim.bedTarget != null) st.bed_target = sim.bedTarget;
     if (progress >= 1 && !sim.finishedLogged) { sim.finishedLogged = true; tourLog(pid, `// Print finished: ${sim.file} (online demo)`); }
@@ -70,6 +70,32 @@ function tourState(pid) {
   if (sim.mode === 'printing' || sim.mode === 'ready' || sim.mode === 'error') { delete st.problem; delete st.problems; }
   tourTuning(st, sim.tuning);
   return st;
+}
+/* A recorded frame can catch a head still warming after a tool change. In the demo the head shown printing is at its temperature and the others wait at standby,
+   unless the person set a temperature. */
+function steadyHeads(st, chosen) {
+  Object.entries(st.toolheads || {}).forEach(([name, h]) => {
+    const theirs = Boolean(chosen && name in chosen);
+    if (name === st.active_toolhead) {
+      h.status = 'active';
+      if (theirs) return;
+      h.target_temperature = h.target_temperature > 200 ? h.target_temperature : 220;
+      if (h.target_temperature - h.temperature > 8) h.temperature = h.target_temperature - 1.6;
+    } else {
+      if (h.status === 'active') h.status = 'docked';
+      if (!theirs && h.target_temperature > 200) h.target_temperature = 150;
+    }
+  });
+}
+const steadied = new WeakMap();     // one copy for each recorded frame, so a screen that compares objects sees no change
+function tourSteady(base) {
+  if (base.state !== 'printing') return base;
+  if (!steadied.has(base)) {
+    const st = JSON.parse(JSON.stringify(base));
+    steadyHeads(st, null);
+    steadied.set(base, st);
+  }
+  return steadied.get(base);
 }
 function tourTuning(st, tune) {
   if (!tune || !st.tuning) return;
@@ -100,7 +126,7 @@ function tourCameraFrame(pid) {
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">'
     + '<stop offset="0" stop-color="#1b2230"/><stop offset="1" stop-color="#0c1018"/></linearGradient></defs>'
     + '<rect width="400" height="300" fill="url(#bg)"/><rect x="40" y="262" width="320" height="10" rx="2" fill="#3a4454"/>'
-    + `<rect x="${x0}" y="${(262 - partH).toFixed(1)}" width="${partW}" height="${partH.toFixed(1)}" rx="3" fill="${colour}"/>`
+    + `<rect x="${x0}" y="${(262 - partH).toFixed(1)}" width="${partW}" height="${partH.toFixed(1)}" rx="3" fill="${colour}" stroke="#aab4c8" stroke-width="1.5"/>`
     + `<rect x="20" y="${(headY - 18).toFixed(1)}" width="360" height="6" rx="3" fill="#56627a"/>`
     + `<rect x="${(headX - 16).toFixed(1)}" y="${(headY - 26).toFixed(1)}" width="32" height="30" rx="5" fill="#d9dee8"/>`
     // A line down from the top edge, as the server draws it: the page's own labels sit along the top corners.

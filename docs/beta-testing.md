@@ -236,11 +236,9 @@ removes your answers.
 
 ## What has and has not been checked
 
-Tester mode has run in Chromium on Linux against a stand-in printer (a
-pretend Moonraker, not a real U1): the setup and the tour, every screen, presses
-of every kind, a print on the stand-in printer, errors made on purpose, the
-questions and both ways of saving the report. It has not been run on Windows or
-macOS yet. If something does not work on your computer, that is worth a note.
+Tester mode has run on a Windows computer with a real U1 (a report from 16 December 2026) and in Chromium on Linux
+against a stand-in printer: the setup and the tour, every screen, presses of every kind, a print, errors made on
+purpose, the questions and both ways of saving the report. If something does not work on your computer, that is worth
+a note.
 
-[Real printer notes](real-printer.md) lists everything that could not be checked
-without a printer, and why.
+[Real printer notes](real-printer.md) says how Deja Vu1 talks to a U1.

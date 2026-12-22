@@ -69,6 +69,14 @@ def product_page():
               'frontend/img/readings.jpg', 86)
 
 
+def real_photos():
+    """Photos from the printer for the product page, cut from docs/img/u1/ to one shape."""
+    for name, box in (('heads', None), ('camera', (300, 0, 1486, 667)), ('app-connected', None)):
+        image = Image.open(need(os.path.join(ROOT, 'docs', 'img', 'u1', name + '.jpg'))).convert('RGB')
+        image = image.crop(box) if box else image
+        save_jpeg(image.resize((960, 540), Image.LANCZOS), 'frontend/img/u1-' + name + '.jpg', 82)
+
+
 def layer_check():
     """The First layer check card for the product page: the headline, the picture and the two heads."""
     save_jpeg(crop_css(shot('layer-light'), 0, 0, 672, 552), 'frontend/img/layer-check.jpg', 88)
@@ -120,4 +128,5 @@ if __name__ == '__main__':
         layer_check()
         finish_print()
         printer_screen()
+        real_photos()
         readme_and_previews()

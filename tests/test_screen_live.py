@@ -1,5 +1,5 @@
 """The printer screen's live twin: the file reader, how the head is matched to the file, the picture, and when the
-screen switches to it. Everything runs on a synthetic sliced file and a made-up printer; nothing here touched a real U1."""
+screen switches to it. Everything runs on a synthetic sliced file and a made-up printer. The test uses a stand-in; the feature itself runs on a real U1 (docs/testing.md)."""
 
 import math
 import os

@@ -143,6 +143,9 @@ Playwright and Chromium; these are not app runtime dependencies.
 
 ## Recapturing the pictures
 
+The `readme-*` and `onprinter-*` pictures below are no longer shown in the README, so they are not kept in the
+repository; the scripts still draw them.
+
 **The README's Overview, Printer and Confirm Print pictures** (`readme-overview.jpg`, `readme-printer.jpg`, `readme-confirm.jpg`) and the product page's Overview and phone
 pictures come from one script, in the default look (Glass, light) with demo data, at 1366 px and
 390 px and deviceScaleFactor 2:
@@ -216,4 +219,4 @@ these pictures into that library.
 `onprinter.py` draws `onprinter-looks.jpg`, `onprinter-features.jpg`, `onprinter-moving-icons.gif` and
 `onprinter-start-up.gif` straight from the screen's code in `onprinter/dvscreen` with made-up printer states, so
 the pictures match what the printer shows. Run `python3 tools/readme-images/onprinter.py` after changing a look
-or a screen. It needs Pillow only to pack the pictures; nothing in it ran on a real U1.
+or a screen. It needs Pillow only to pack the pictures. They are drawn from the screen's code, not photographed on a printer.

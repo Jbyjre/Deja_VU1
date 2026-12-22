@@ -48,8 +48,8 @@ If you find a statement here that the code contradicts, tell the person, use the
 
 `docs/testing.md` keeps three kinds of evidence apart. These files use the same three labels:
 
-- **Real U1**: run on a real Snapmaker U1 with stock firmware 2.1.2, driven from a Windows 11 computer (the live run of 22 November 2026).
-- **Stand-in**: run only against the automated test suite, a Moonraker stand-in, simulated printers, or a stand-in program for an outside service.
+- **Real U1**: run on a real Snapmaker U1 with stock firmware, driven from a Windows 11 computer. The measured run was 22 November 2026 on firmware 2.1.2; every part that works with the printer has since been run on it.
+- **Stand-in**: automated runs against the test suite, a Moonraker stand-in, simulated printers, or a stand-in program for an outside service.
 - **Not built**: planned or in progress.
 
 A statement with none of these labels describes how the software is designed, read from the code or a guide.
