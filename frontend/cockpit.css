@@ -328,8 +328,14 @@ html.has-shell .cp-sheet #attention { border: 0; background: none; }
   html.has-shell .tile-cam-grip { display: none; }
   html.has-shell .cp-sheet { position: fixed; inset: 8px 8px calc(var(--dock-h, 150px) + 12px); z-index: 90; }
   html.has-shell .cp-scrim { position: fixed; z-index: 89; }
-  html.has-shell .cp-sheet.has-side .cp-sheet-body { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; overflow: auto; }
+  /* grid-template-rows: none, or the card's row stays one fraction of the sheet and shrinks to what the side panel leaves. */
+  html.has-shell .cp-sheet.has-side .cp-sheet-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: max-content; overflow: auto; }
   html.has-shell .cp-side { border-left: 0; border-top: 1px solid var(--hair); min-height: 240px; }
+  /* Under the card's own content on a phone, the camera keeps the picture's shape and the printer a fixed height: squeezed into what was left, each was a thin strip. */
+  html.has-shell .cp-side > #pp-camera-card { flex: none; height: auto; aspect-ratio: var(--cam-ar, 16 / 9); }
+  html.has-shell .cp-side > #twin-card { flex: none; height: 250px; }
+  /* The card takes its own height and the sheet scrolls; left to scroll by itself it shrank to a strip above the side panel. */
+  html.has-shell .cp-sheet.has-side .cp-main { overflow: visible; min-height: auto; padding-bottom: 12px; }
   html.has-shell .cp-sheet:not(.has-side) .cp-side { display: none; }      /* an empty side panel kept its 240 px and left the twin's sheet 394 px: the picture shrank to nothing and the head buttons were cut */
   html.has-shell .cp-sheet[data-name="twin"] .cp-main { overflow-y: auto; }
   html.has-shell .cp-sheet[data-name="twin"] .cp-main > #twin-card { flex: 0 0 auto; }

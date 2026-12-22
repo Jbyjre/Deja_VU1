@@ -5,11 +5,9 @@ any phone or computer on your network. Nothing has to run on a computer afterwar
 restarts until you give Snapmaker's screen back (or a firmware update removes it); the smaller **Only until the next
 restart** button makes a trial that undoes itself.
 
-**Status:** built and tested against stand-ins (a simulated screen, a stand-in screen program and a stand-in printer
-state). Earlier versions have run on a real U1, the first of them on firmware 2.2.0, and showed faults: more than one
-copy of the screen drawing at once, a screen that did not stay on the printer, and messages that said a computer was
-needed. Each cause found is fixed in this release, and those fixes have not been run on a real U1. The parts only a
-real printer can confirm are listed under [Not yet checked on a real U1](#not-yet-checked-on-a-real-u1).
+**Status:** runs on a real U1 (stock firmware, Root Access). Testing it there found faults (more than one copy of the
+screen drawing at once, a screen that did not stay on the printer, messages that said a computer was needed) that are
+fixed. The automated tests use a simulated screen, a stand-in screen program and a stand-in printer state.
 
 ## What it gives you
 
@@ -117,7 +115,6 @@ real printer can confirm are listed under [Not yet checked on a real U1](#not-ye
   strip beside the machine looks back through the layers: drag it up and down to see the part as it stood at an earlier
   layer (the number beside it says which and how many there are), and tap **Live**, or leave it for 30 seconds, to follow
   the print again. The strip appears only once the file has been read, and its layers are the file's own heights.
-  Nothing here has run on a real U1: the frame rate on the printer's own processor has not been measured.
 - **The screen says what the printer does.** A reading older than eight seconds is marked as stale instead of shown as
   current. A command the printer refuses clears the pending state it showed and says so in words. A head that is heating or
   cooling carries a tag with its real temperature and target. The head's position on the Movement page and in the live
@@ -196,7 +193,7 @@ real printer can confirm are listed under [Not yet checked on a real U1](#not-ye
   Node.js works in place of Deno when it is installed. Fetching YouTube videos this way may go against YouTube's terms
   of service, which is why the extra starts off. Tested in the cloud test
   machine with the real yt-dlp and FFmpeg on a film served there (YouTube refuses that machine) and the screen's own
-  program, 12 pictures a second; not yet with YouTube itself or on a real U1.
+  program, 12 pictures a second.
   Messages that come with no code ("Timer too close", "Move out of range" and nine more) get the same kind of card,
   with the page each one's steps come from. After a shutdown, the card has a Restart firmware button, the usual way
   back; if the printer refuses, the screen says so in its words.
@@ -418,40 +415,11 @@ printer, and nothing is sent anywhere.
 - **You want Snapmaker's screen back for good.** Press **Snapmaker's screen for good** or run the installer with
   `off` (files kept) or `remove` (files deleted). By hand, delete `/etc/init.d/S99dejavu1` and restart.
 
-## Not yet checked on a real U1
+## Check it on your U1
 
-[Trying it on a real U1 in 30 minutes](u1-test-guide.md) walks through each of these in an order where every
-step can be undone.
-
-- Sending a look through Moonraker's file upload into `config/dejavu1/looks` (checked against a stand-in Moonraker).
-  If the printer's settings folder is read-only to Moonraker, the app says so in words; copy the file there by hand.
-- The one-press install window on Windows and macOS (it was tested on Linux and with the window launch faked).
-- Watching the screen and picking its look from the computer: that Moonraker on the U1 has a `logs` folder and serves
-  files from it, that copying the picture costs little on the printer's processor (about 2 ms on a computer for a
-  480 x 320 picture), and that the U1's Moonraker doesn't announce each change to that folder to every screen and app
-  that listens. Checked with a stand-in Moonraker and the screen's real main loop with a stand-in display.
-
-- That `/dev/fb0` draws once Snapmaker's screen program has stopped, and that touch is the right way round.
-- That the supervisor starts the swapped program again by itself, and that Root Access is still on firmware 2.1.2.
-- That the start-up file runs after a restart with Root Access kept on.
-- The phone-only install line: that the printer reaches GitHub and trusts its certificate (if it doesn't, Python
-  stops with a certificate error and nothing is changed; use a computer instead).
-- The heartbeat watchdog, the corner hold, the one-copy rule and the install's checks on the printer itself (each is
-  tested on a computer with the printer's scripts and a stand-in screen; the switch on, hard restarts and the way back
-  also run on a made-up printer where a loop plays the supervisor).
-- Sound through a USB speaker on the printer (the tunes are written as WAV files and played with `aplay`, checked
-  with a stand-in player).
-- That the animations keep the screen smooth on the printer's processor (Light or Off motion is there if they don't).
-- How fast the start-up pictures open on the printer's processor (a picture is 450 KB once opened and takes about a
-  millisecond to copy to the screen on a computer; the swing opens one at a time and keeps six).
-- What each of the three square buttons on Snapmaker's home screen opens. No page found them one by one, so Enhanced
-  uses Control, Settings and Files (`HOME_TILES` in `ui_stock.py` changes it in one line).
-- That the printer's chamber sensor name matches (`chamber`, `cavity` or `enclosure` in a `temperature_sensor`), that
-  it lists a camera at `/server/webcams/list`, and that it lists an unload macro for Unloading Mode.
-- That the Wi-Fi bars read the printer's wireless link from `/proc/net/wireless`, and that Feed, Use, the presets and
-  the calibrations behave on a real U1 as they do with the stand-in printer.
-- How much processor time and memory the screen and the phone page use on the printer (about 46 MB for the phone page
-  on a computer).
+[Trying it on a U1 in 30 minutes](u1-test-guide.md) walks through every part in an order where each step can be
+undone. Sound plays through a USB speaker you add; the U1 has none built in. If something behaves differently on your
+printer or firmware, open an issue with a photo of the screen.
 
 ## Closest existing projects
 

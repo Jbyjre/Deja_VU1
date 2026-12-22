@@ -255,7 +255,7 @@ Preview parts, `frontend/slicer*.js`; "The Slicer" below). The first Files › S
   the first layer whose middle (top minus half its height) is above z; a file that already has the comment, has no layers or no layer above a
   pause is refused (`slice_diagnosis` kind `hand_swaps`) and nothing is saved. `plate_project.build` refuses a copy with a plan, because the
   Slicer would rebuild it without the pauses: Files slices it as it is. The pause is the command Moonraker's pause runs (Klipper `pause_resume`);
-  **a filament change during such a pause has not been tried on a real U1**, and whether Snapmaker Orca's command line skips a build item marked
+  whether Snapmaker Orca's command line skips a build item marked
   `printable="0"` in a job's copy is unverified. The hand-swap copy adds its own `PAUSE` lines; the Slicer's own changes by height use the engine's list (above).
 - Slicer keyboard (`slicer-prepare.js` `onKey`): single keys act only while the stage has focus and no field or sheet is open; Escape closes the sheet, the
   engine card and the why card first; arrows alone orbit. Never rebuild mesh buffers to select another object. Edits mark the Preview stale; a stale

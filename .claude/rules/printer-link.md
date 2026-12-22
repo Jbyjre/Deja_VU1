@@ -109,7 +109,6 @@ its behaviour, never paste it.
   because Moonraker pushes it only after its own check, which can be hours away; a read, so watch-only allows it. Deja Vu1 never installs an update.
 - **Two get a notice in the browser** (`take_notices` per printer, `mock_moonraker.take_printer_notices`, `live_feed._note_notices` in every tick, event `printer_notice`, only while module `error_help` is on): an update list that changed, and the processor throttled **now** (flags that do not begin "Previously"; an earlier throttling since start-up is kept in the list but never pops up).
   The same list or flags a second time, or after a reconnect, is not announced again while the program runs (`_notice_seen`; it is in memory, so a restart announces a still-waiting update once more). The page shows the toast (`workshop-part5.js`) and the Care card's "What the printer said lately" gains the kinds and a "Read more" link (`errorhelp.js`).
-- **Not verified on a real U1:** that its Moonraker has an update manager (the U1's firmware updates come from Snapmaker itself), announcement feeds or power devices, and that `notify_cpu_throttled` can ever arrive: Moonraker's page says it needs `vcgencmd`, a Raspberry Pi tool. A printer that sends none of them shows nothing new.
 - Tests: `tests/test_printer_announcements.py` (the words for the documented examples and for hostile input, a real client against `tests/fake_moonraker.py` for each notification, the status read on connect, nonsense not dropping the link, a long feed not pushing problems out, watch-only, the route over HTTP, the live feed event once).
 
 ## Commands
@@ -118,7 +117,7 @@ its behaviour, never paste it.
   mid-print, tuning is not. Both paths go through `mock_moonraker.tune()`.
 - A command the printer refuses is shown as refused, in words. Every Cancel asks twice.
 - **Head swap (COLOUR.2):** `MoonrakerPrinter.set_head_map` sends `SET_PRINT_EXTRUDER_MAP CONFIG_EXTRUDER=<colour 0..31> MAP_EXTRUDER=<head 0..3>` for each changed slot. The printer refuses it while printing or paused ("not allowed to set extruder map during printing!") and clears the table itself when a print ends, fails or is cancelled
-  (read from its published firmware source), so the app asks only when the printer is idle, puts earlier slots back when a later one is refused and reads `print_task_config.extruder_map_table` back (3 s) before it says it worked. `translate_state` carries `head_map_table` (the first four, only when every entry is a head number) beside `extruder_map`. **Not run on a real U1.**
+  (read from its published firmware source), so the app asks only when the printer is idle, puts earlier slots back when a later one is refused and reads `print_task_config.extruder_map_table` back (3 s) before it says it worked. `translate_state` carries `head_map_table` (the first four, only when every entry is a head number) beside `extruder_map`.
 - **The printer's command list (SLICER.9):** `MoonrakerPrinter.command_names()` (`moonraker_calibrate.py`) reads the `gcode` object's `commands` table with `GET /printer/objects/query?gcode=commands` (every command with a handler, macros included; at most every 20 s; `None` on no link, no answer or no table; never raises). `GET /printer/gcode/help` is not the source for "does the printer know this command": it leaves out commands that have no help text.
 - The U1 ignores PAUSE over a skipped object (`pause_resume.py`); `pause_print` says so.
 - Watch-only mode (`watch_only.py`): `HttpTransport.request` allows only GET and `READ_POSTS`
@@ -140,8 +139,8 @@ its behaviour, never paste it.
   `GET /printer/objects/query` for each head's heater, `extruder_offset`, `pressure_advance`, `smooth_time`, the bed heater, `machine_state_manager`, `extruder_offset_calibration` and `configfile`, and `GET /printer/gcode/help` for the commands the printer lists. The parsed configuration
   (`configfile.settings`, which can be large) is read **once per connection** and only a few facts are kept (`_calibration_facts`, reset on reconnect). The lines a run prints are heard on the WebSocket (`notify_gcode_response`, fed to every open `ResponseListener` by `_feed_taps`);
   if none arrive the job asks `GET /server/gcode_store` for what followed its command (`responses_after`). Each extruder's status also carries `last_maintenance_count`, which `head_wear.py` does not use yet. A heater tuning can take minutes and a vibration run longer, so
-  `tune()` waits up to `_TUNE_TIMEOUTS` (1200 s and 1800 s) and the job thread, not a request, holds that wait. **Not run on a real U1.**
-- Heater limits (CARE.5, 11 December 2026): `MoonrakerPrinter.heater_limits()` (in `moonraker_calibrate.py`) returns each heater's `max_temp` from the configuration read once per connection (`_calibration_facts()["heaters"]`), `{}` when the printer has not said (it never raises); `printer_control` refuses a target above it and `control_safety` caps the page's limits by it. Not run on a real U1.
+  `tune()` waits up to `_TUNE_TIMEOUTS` (1200 s and 1800 s) and the job thread, not a request, holds that wait.
+- Heater limits (CARE.5, 11 December 2026): `MoonrakerPrinter.heater_limits()` (in `moonraker_calibrate.py`) returns each heater's `max_temp` from the configuration read once per connection (`_calibration_facts()["heaters"]`), `{}` when the printer has not said (it never raises); `printer_control` refuses a target above it and `control_safety` caps the page's limits by it.
 - Printer files (FILES.4, 10 December 2026; `moonraker_files.py` is the `PrinterFiles` mixin of `MoonrakerPrinter`, the helpers are in `printer_extras.py`, the page is Files > On the printer):
   `GET /api/printer/files?limit=` (rows: `path`, `name`, `folder`, `size`, `modified`, `printing`; at most 500; a simulated printer answers `{"files": [], "demo": true}`, no printer
   the exact `{"connected": false, "demo": false}`), `GET /api/printer/files/thumb?path=` (the slicer's picture from the file's metadata, the width nearest 300 px; an empty **204** when
@@ -153,8 +152,7 @@ its behaviour, never paste it.
   `moonraker_client_part1.py` leaves a 403 whose text says "in use" alone and `_refusal` words it: "The printer is running that file right now…"); a thumbnail's `relative_path` is
   relative to the G-code file's folder. `clean_path` refuses a leading slash, `..`, empty parts, control characters and any extension but a G-code one before anything reaches the
   printer. **`fetch_printer_file` never replaces a library file the person added** (`_copy_name`: `name-printer.ext`, up to nine); `file_library.save` replaces a same-named file silently,
-  so any new route that saves into the library must choose its name the same way. Not verified on a real U1: whether its firmware lists, moves and deletes exactly as Moonraker's source says
-  (the stand-in `tests/fake_moonraker.py` is built from that source), and where it keeps the pictures a slicer leaves.
+  so any new route that saves into the library must choose its name the same way.
 
 - **Moonraker's database is how the computer talks to Deja Vu1's screen** (namespace `dejavu1`; a stock U1 refuses uploads to its config folder): `looks` (sent looks), `remote` (watch and look asks),
   `back` (bring Deja Vu1's screen back) and `player` (Play here's offer: the stream address and a key made at each start, written by `screen_video.offer_round`; the screen reads it every 10 s in
@@ -184,4 +182,4 @@ against a "real" printer, run it mid-print walking `virtual_sdcard.file_position
 `motion_report.live_position` through a real G-code file, add it in Printers and read
 `#twin-sync-text` in Chromium. `DEJAVU_MOONRAKER_LOG=1` prints every exchange. The stand-in's `BED_MESH_CALIBRATE` (when a test gives it a `bed_mesh` object through `prepare_fake()`) makes a 5 by 5 mesh with `mesh_runs` counting probes.
 
-- **Spool tags (COLOUR.7, 14 December 2026):** `_BASE_OBJECTS` asks `print_task_config` for `filament_sub_type` and `filament_official` too, and subscribes `filament_detect` (`info`) only when the printer lists that object. `moonraker_client_part2._toolheads` adds `tag` (`spool_tags.for_heads`) to each head. `tests/fake_moonraker.py` carries a `filament_detect` record for T0. Not run on a real U1.
+- **Spool tags (COLOUR.7, 14 December 2026):** `_BASE_OBJECTS` asks `print_task_config` for `filament_sub_type` and `filament_official` too, and subscribes `filament_detect` (`info`) only when the printer lists that object. `moonraker_client_part2._toolheads` adds `tag` (`spool_tags.for_heads`) to each head. `tests/fake_moonraker.py` carries a `filament_detect` record for T0.

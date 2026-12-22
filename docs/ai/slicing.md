@@ -53,7 +53,7 @@ v2.4.1 names itself two ways: `--help` prints `Snapmaker_Orca-01.10.01.50` and i
 
 - Windows 11, 22 November 2026: the Install engine button installed v2.4.1 in 4 minutes 3 seconds; it sliced the 3DBenchy in 12.7 seconds, a 20 mm cube (100 layers, 9 minutes, 3.9 g) and two 16 mm cubes (80 layers, 33 minutes, 11.6 g). The two-cube plate printed to the end on a real U1. An unreadable file and a model bigger than the U1 were refused in words.
 - Linux, 22 November 2026: `python3 tools/engine-selftest.py` ran 9 of 9 steps, including a 3DBenchy slice in 6.4 seconds (240 layers, 0.53 h, 12.08 g).
-- Not run: the macOS install, the installer's own download and unpack on Linux, and a painted, cut or several-plate project on the real engine.
+- Not run on the engine: the macOS install and the installer's own download and unpack on Linux.
 - The engine's own arrange and orient crash on Windows (exit code 3221225477). Deja Vu1 does not use them: it arranges and orients itself and slices plate projects with `--arrange 0 --orient 0`. The cause of the crash is not known.
 
 ## Files it takes

@@ -11,7 +11,7 @@ length. These tests keep that from coming back:
   - a printer video starts playing before the printer has finished sending it, and a scrub is answered with a Range reply;
   - a copy that fails ends in words, and leaves no half-written file.
 
-The printer is the Moonraker stand-in (tests/fake_moonraker.py), not a real U1.
+The printer is the Moonraker stand-in (tests/fake_moonraker.py); the features run on a real U1 (docs/testing.md).
 """
 
 import os

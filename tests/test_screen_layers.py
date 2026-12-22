@@ -1,6 +1,6 @@
 """Looking back through the layers on the printer's own screen: the file's layer heights (gtrack.py), the picture stopping
 at a chosen layer (live.py) and the slider on the live view (ui_live.py). Everything runs on a synthetic sliced file and a
-made-up printer; nothing here touched a real U1."""
+made-up printer. The test uses a stand-in; the feature itself runs on a real U1 (docs/testing.md)."""
 
 import os
 import shutil

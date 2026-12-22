@@ -333,8 +333,7 @@ def _said(hex_colour):
 def advice(where, expected_hex, printer_hex, seen):
     """
     One plain sentence for a sensor reading, as ("warn" | "info", text), or None when there is nothing to say.
-    A warning asks for a look at the spool; it is never proof, because the sensor has not been checked
-    against known colours. A simulated reading only ever gets a note, and only when it differs from the file,
+    A warning asks for a look at the spool; it is never proof. A simulated reading only ever gets a note, and only when it differs from the file,
     so a demo can show what a mis-loaded spool looks like without changing any verdict. Colours are said by
     name first, with the code after it, so the sentence reads without knowing colour codes.
     """
@@ -353,8 +352,8 @@ def advice(where, expected_hex, printer_hex, seen):
                             f"{_said(seen['hex'])}. Look at the spool, and check this sensor is assigned to the "
                             "right head")
         return "warn", (f"{where}: the colour sensor sees {_said(seen['hex'])}, but the file asks for "
-                        f"{_said(expected_hex)}. The sensor has not been checked against known colours, so use this "
-                        "as a reason to look at the spool, not as proof. You can still print")
+                        f"{_said(expected_hex)}. Use this as a reason to look at the spool, not as proof. "
+                        "You can still print")
     if seen["versus_file"] == "close":
         return "info", (f"{where}: the colour sensor sees {_said(seen['hex'])}, close to the file's "
                         f"{_said(expected_hex)}")

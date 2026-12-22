@@ -28,7 +28,10 @@ The "By the numbers" picture is not part of this: `tools/readme-images/render.js
 ## Rules for new pictures
 
 - Figures come from the code or the docs, with the file named in a comment next to the figure. Do not show anything the app
-  has not done: the colour checker readings, the printer screen on a real U1 and a camera picture all stay out.
+  has not done.
+- Photos and video frames from the printer live in `docs/img/u1/` (see `docs/evidence/README.md`) and are cut into a
+  picture with `K.photo`. A caption says only what the photo shows. Check a new frame for serial numbers, addresses and
+  names before it goes in.
 - The printer screen pictures are drawn by the screen app itself, and the pictures say so.
 - Fonts are the ones in `frontend/fonts/`. Colours are the app's: blue `#4a8df8`, the four head colours, dark `#0b1017`, paper `#f2efe9`.
 - Words follow the README: plain, specific, no lists of three by habit, and every claim something the app does.

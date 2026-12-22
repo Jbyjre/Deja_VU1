@@ -1,7 +1,7 @@
 """
 The files a real printer holds, seen from Files > On the printer (FILES.4): the list with the file that is printing marked, rename, delete,
 the picture a slicer put in a file, and a download that passes through. Checked against tests/fake_moonraker.py, which follows Moonraker's
-file manager (a move replaces a file at the destination; the running file answers 403 "File currently in use"). Nothing here ran on a real U1.
+file manager (a move replaces a file at the destination; the running file answers 403 "File currently in use"). The test uses a stand-in; the feature itself runs on a real U1 (docs/testing.md).
 
     python3 -m unittest tests.test_printer_files
 """
