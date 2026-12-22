@@ -24,6 +24,14 @@ class TestDemoAddress(unittest.TestCase):
         names = {n for paths in seen.values() for n in paths}
         self.assertIn("README.md", names)
         self.assertIn("frontend/welcome.html", names)
+        # The first address still works: its Worker publishes one rule that sends every visitor to the same page here.
+        self.assertIn("tools/old-address/_redirects", names)
+        rules = [r.split() for r in (ROOT / "tools" / "old-address" / "_redirects").read_text(encoding="utf-8").splitlines()
+                 if r and not r.startswith("#")]
+        self.assertEqual(rules, [["/*", f"https://{host}/:splat", "301"]])
+        self.assertRegex((ROOT / "wrangler.jsonc").read_text(encoding="utf-8"), r'"directory"\s*:\s*"\./tools/old-address"')
+        # The host sends 404.html for an address it does not have. Without that file it answers with the dashboard and "found".
+        self.assertTrue((ROOT / "frontend" / "404.html").is_file())
 
     def test_one_command_changes_every_copy(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -33,14 +41,15 @@ class TestDemoAddress(unittest.TestCase):
             (root / "docs" / "a.md").write_text("see https://old.name.workers.dev and http://other.x.workers.dev/img\n",
                                                 encoding="utf-8")
             (root / "CHANGELOG.md").write_text("https://old.name.workers.dev\n", encoding="utf-8")
-            changed = demo_address.rewrite("deja-vu1.new-name.workers.dev", root)
-            self.assertEqual(sorted(changed), ["README.md", "docs/a.md"])
-            self.assertEqual(list(demo_address.found(root)), ["deja-vu1.new-name.workers.dev"])
+            (root / "_redirects").write_text("/* https://old.name.workers.dev/:splat 301\n", encoding="utf-8")
+            changed = demo_address.rewrite("deja-vu1.new-name.pages.dev", root)
+            self.assertEqual(sorted(changed), ["README.md", "_redirects", "docs/a.md"])
+            self.assertEqual(list(demo_address.found(root)), ["deja-vu1.new-name.pages.dev"])
             self.assertIn("old.name", (root / "CHANGELOG.md").read_text(encoding="utf-8"))   # history stays
-            self.assertIn("https://deja-vu1.new-name.workers.dev/?demo", (root / "README.md").read_text(encoding="utf-8"))
+            self.assertIn("https://deja-vu1.new-name.pages.dev/?demo", (root / "README.md").read_text(encoding="utf-8"))
 
     def test_a_half_address_is_refused(self):
-        for bad in ("", "just-a-name", "https://x.workers.dev", "a b.workers.dev", "x.example.com"):
+        for bad in ("", "just-a-name", "https://x.workers.dev", "a b.workers.dev", "x.example.com", "pages.dev"):
             with self.assertRaises(ValueError, msg=bad):
                 demo_address.rewrite(bad, ROOT / "nonexistent")
 

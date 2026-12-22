@@ -176,8 +176,8 @@ screenshots at 1366 px and 390 px and look at them. To mimic the public static h
 - `docs/`: user guides and the evidence (`testing.md`, `slicer-workspace-validation.md`,
   `engine-support.md`). `docs/architecture.md` is the long version of this map.
 - Root: `start.py` and the double-click launchers `start-windows.bat`, `start-mac.command`,
-  `start-linux.sh`; `wrangler.jsonc` publishes `frontend/` to Cloudflare (keep its `previews` block, even empty: Cloudflare builds every pull request
-  branch with it and the check fails at once without it; `tools/preflight.py` checks for it).
+  `start-linux.sh`; Cloudflare Pages publishes `frontend/` as https://deja-vu1.pages.dev, and `wrangler.jsonc` only forwards the
+  site's old address there (keep its `previews` block, even empty: a branch build fails at once without it; `tools/preflight.py` checks for it).
 
 ## Known open issues
 

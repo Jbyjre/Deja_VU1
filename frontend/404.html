@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nothing at this address · Deja Vu1</title>
+<meta name="robots" content="noindex">
+<!-- Only the public site uses this page: its host sends it, with a 404, for an address it does not have. Without it the host answers every address
+     with the dashboard and says it found it, and the scripts could not tell that no Deja Vu1 server is there. Addresses start with / because
+     the page appears at any depth. -->
+<style>
+@font-face { font-family: "Bricolage Grotesque"; src: url("/fonts/BricolageGrotesque-var.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "Instrument Sans"; src: url("/fonts/InstrumentSans-var.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: oklch(95.5% 0.012 250); color: oklch(22% 0.014 265); font: 17px/1.55 "Instrument Sans", system-ui, sans-serif; }
+main { width: min(560px, 100% - 40px); padding: 40px 0; }
+h1 { margin: 0 0 14px; font: 700 clamp(36px, 8vw, 56px)/1 "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: -.02em; }
+p { margin: 0 0 26px; color: oklch(37% 0.014 265); }
+nav { display: flex; flex-wrap: wrap; gap: 12px; }
+a { display: inline-flex; align-items: center; min-height: 46px; padding: 0 20px; border-radius: 999px; font-weight: 650; text-decoration: none; color: oklch(22% 0.014 265); background: #fff; border: 1px solid oklch(22% 0.014 265 / .18); }
+a.first { color: oklch(16% 0.04 255); background: oklch(70% 0.15 255); border-color: transparent; }
+a:focus-visible { outline: 2.5px solid oklch(43% 0.14 255); outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Nothing at this address</h1>
+  <p>The link may be old or mistyped. These work:</p>
+  <nav aria-label="Pages that exist">
+    <a class="first" href="/?demo">Try the demo</a>
+    <a href="/welcome">About Deja Vu1</a>
+  </nav>
+</main>
+</body>
+</html>
