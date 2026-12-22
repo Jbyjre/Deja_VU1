@@ -162,6 +162,14 @@ REGISTRY = [
         "default_enabled": True,
     },
     {
+        "id": "sounds",
+        "name": "Sounds and radio",
+        "description": "Tunes and spoken words from this device when a print finishes or needs you, and internet "
+                        "radio while you work.",
+        "status": "ready",
+        "default_enabled": True,
+    },
+    {
         "id": "webrtc_camera",
         "name": "Low-latency camera",
         "description": "Plays the camera with almost no delay. Needs go2rtc, a "

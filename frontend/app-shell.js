@@ -767,7 +767,7 @@ const SECTIONS = {
     ['prefs', 'Preferences', ['#prefs-card', '#layout-card']],
     ['phone', 'Phone & away', ['#phone-install-card', 'paired devices', '#remote-card']],
     ['security', 'Security', ['#security-card']],
-    ['alerts', 'Alerts & smart home', ['notifications', 'wled bridge', 'home assistant bridge']],
+    ['alerts', 'Alerts & smart home', ['notifications', 'sounds', 'radio', 'wled bridge', 'home assistant bridge']],
     ['tester', 'Tester mode', ['#tester-card']],
     ['updates', 'Updates', ['#version-card', '#desktop-card', '#about-card']],
     ['plugins', 'Plugins', ['#plugins-card']],

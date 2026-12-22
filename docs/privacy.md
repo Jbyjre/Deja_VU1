@@ -83,6 +83,14 @@ Deja Vu1 never sends:
 - **How to stop it:** Leave Videos on the printer screen off in Settings, Advanced, Optional extras, or press Close on the printer's screen. The QR code still opens the video on a phone.
 - **Code:** `backend/screen_video.py`
 
+### Internet radio
+
+- **Where:** all.api.radio-browser.info, de1.api.radio-browser.info, fi1.api.radio-browser.info, the station you play
+- **When:** Only when you press Search in Settings, Alerts, Radio, or play a station.
+- **What is sent:** The search sends your words to Radio Browser, a public list of stations run by volunteers. Playing a station connects your browser to that station, which sees your internet address like any website. Nothing about your printers or prints is sent.
+- **How to stop it:** Do not press Search or Play, or turn Sounds and radio off in Settings, Advanced, Optional extras.
+- **Code:** `backend/radio.py`
+
 
 ## Connections on your own network
 
