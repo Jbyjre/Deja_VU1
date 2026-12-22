@@ -332,8 +332,8 @@ the answer without saying so.
   for "nothing to delete" need a real Mac and a Linux desktop to check.
 - **Windows and macOS.** Everything above ran on Linux. The file-name rule for Windows device names is tested as
   logic, not on Windows.
-- **A real printer and a real network.** The tests use a Host label to stand in for another device and a stand-in
-  printer. No packet capture was made.
+- **The security tests use stand-ins.** A Host label stands in for another device and a stand-in printer for yours.
+  No packet capture was made.
 
 ## Run the checks yourself
 

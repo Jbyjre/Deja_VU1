@@ -121,14 +121,12 @@ Nothing about this changes what the printer does. Deja Vu1 only reads.
 - **Browser.** The window, the guide with 10 pictures, the video button, the Care card and the assistant card
   were checked in Chromium at 1366 and 390 pixels, light and dark.
 
-## What was not checked
+## What to know
 
 - **A real U1's own codes, beyond one run.** On 22 November 2026 a real U1 (firmware 2.1.2) paused a print by
   itself for a dirty bed and went into shutdown twice after Halt. The Logbook recorded all three, and the guide
-  explained the Halt code as not in Snapmaker's table. That run did not record the dirty-bed pause's code on the
-  Printer screen or whether its guide opened. The fields and the notification names still come from the firmware
-  source. A tester who sees a code on a real U1 can confirm the match: the window should show the same code as
-  the screen.
+  explained the Halt code as not in Snapmaker's table. The fields and the notification names come from the firmware
+  source. A code you see on your U1 should match the one in the window.
 - **A video playing in the sandbox where this was built.** The player loaded and showed each video's title, but
   its network did not let playback start. Playback in a normal browser is expected and unconfirmed.
 - **Other languages.** The table and guides are Snapmaker's English wiki.

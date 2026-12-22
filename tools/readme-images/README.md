@@ -124,7 +124,7 @@ named in text.
 - `setup-phone.png`, `launch-overview.png`, `launch-phone.png` and `native-*`:
   earlier setup/studio captures, retained as historical comparisons.
 
-The boards' page uses the **4607-test** suite count. The By the numbers picture was rendered again with `node tools/readme-images/render.js` on 20 December 2026 at 4282 and again at 4285, on 21 December 2026 at 4399 and again at 4424, and on 22 December 2026 at 4481 and again at 4579, 4582 and 4607, in a session with a browser (`DEJAVU_BROWSER=/opt/pw-browsers/chromium`). Between 16 and 18 December 2026 (from 3648, last 4142) its count was changed fourteen times by drawing the digits in the page's own number font (Bricolage Grotesque) from the font file with Pillow, because those sessions had no browser. Re-render it with `node tools/readme-images/render.js` whenever the count changes.
+The boards' page uses the **4608-test** suite count. The By the numbers picture was rendered again with `node tools/readme-images/render.js` on 20 December 2026 at 4282 and again at 4285, on 21 December 2026 at 4399 and again at 4424, and on 22 December 2026 at 4481 and again at 4579, 4582 and 4607, in a session with a browser (`DEJAVU_BROWSER=/opt/pw-browsers/chromium`). Between 16 and 18 December 2026 (from 3648, last 4142) its count was changed fourteen times by drawing the digits in the page's own number font (Bricolage Grotesque) from the font file with Pillow, because those sessions had no browser. Re-render it with `node tools/readme-images/render.js` whenever the count changes.
 Historical engine screenshots keep their original provenance.
 
 [Workspace validation](../../docs/slicer-workspace-validation.md) records engine,
@@ -142,6 +142,9 @@ while running `python3 -m unittest discover tests`. Media tools require Node,
 Playwright and Chromium; these are not app runtime dependencies.
 
 ## Recapturing the pictures
+
+The `readme-*` and `onprinter-*` pictures below are no longer shown in the README, so they are not kept in the
+repository; the scripts still draw them.
 
 **The README's Overview, Printer and Confirm Print pictures** (`readme-overview.jpg`, `readme-printer.jpg`, `readme-confirm.jpg`) and the product page's Overview and phone
 pictures come from one script, in the default look (Glass, light) with demo data, at 1366 px and
@@ -216,4 +219,4 @@ these pictures into that library.
 `onprinter.py` draws `onprinter-looks.jpg`, `onprinter-features.jpg`, `onprinter-moving-icons.gif` and
 `onprinter-start-up.gif` straight from the screen's code in `onprinter/dvscreen` with made-up printer states, so
 the pictures match what the printer shows. Run `python3 tools/readme-images/onprinter.py` after changing a look
-or a screen. It needs Pillow only to pack the pictures; nothing in it ran on a real U1.
+or a screen. It needs Pillow only to pack the pictures. They are drawn from the screen's code, not photographed on a printer.

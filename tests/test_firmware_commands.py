@@ -1,7 +1,7 @@
 """SLICER.9: the file's commands against the commands the printer lists (backend/firmware_commands.py).
 
 The rules are pure and run on hand-made lists. The real client is run against tests/fake_moonraker.py, which answers the `gcode` object the way
-Klipper's status table does (a command table, a `help` entry on some). Nothing here ran on a real U1.
+Klipper's status table does (a command table, a `help` entry on some). The test uses a stand-in; the feature itself runs on a real U1 (docs/testing.md).
 """
 import os
 import sys

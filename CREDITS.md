@@ -49,7 +49,7 @@ OrcaSlicer's AGPL 3.0 for that folder.
 - **Inter** by Rasmus Andersson, under the SIL Open Font License, drawn into small bitmap fonts for the printer's own
   screen (`onprinter/dvscreen/fonts/`, licence beside them; made by `tools/make-screen-fonts.py`).
 
-## For the colour checker (in progress)
+## For the colour checker
 
 - **CircuitPython** (adafruit/circuitpython, MIT) and Adafruit's **adafruit_as7341**, **adafruit_register** and
   **adafruit_bus_device** libraries (MIT). The colour checker's firmware (`hardware/colour-checker/code.py`) runs on
@@ -67,7 +67,7 @@ OrcaSlicer's AGPL 3.0 for that folder.
 
 ## In the first launch film
 
-`frontend/media/` holds the first launch film. The product page no longer plays it, and the app does not need it.
+The first launch film is no longer in the repository (its history holds it).
 
 - **Music** played from recorded instruments: the Salamander Grand Piano V3 by Alexander Holm (CC BY 3.0, so every post
   of a film credits it), the VSCO 2 CE solo contrabass, Virtuosity Drums, and the VCSL vibraphone and shaker (all CC0).

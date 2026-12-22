@@ -303,7 +303,7 @@ released are listed beside the settings, and one press makes each ask again.
   `tools/plan-check.js`). A scripted model sending a plan through the real chat loop gives a card and
   changes nothing else, a bad step is refused with its number, and slicing switched off refuses the
   tool (`tests/test_part_versions.py`). **Not run:** a real AI choosing these tools (the tests feed the tools
-  the calls an AI would write), the real slicing engine on a plan, a real U1.
+  the calls an AI would write), the real slicing engine on a plan.
 - **AI settings, 11 December 2026:** a job's own AI and model, the three hint levels and a damaged saved value,
   against a scripted model and a second stand-in connection (`tests/test_ai_settings.py`: the chat is answered
   by the AI chosen for parts, an ordinary request is not, asking again uses the AI you pick, the cost limit

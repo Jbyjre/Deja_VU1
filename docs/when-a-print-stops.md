@@ -56,7 +56,7 @@ must carry a load, print it again whole.
 
 The new files are checked by a separate reader that follows both files move by move and compares position, filament,
 temperature and head for every layer that was kept (`tests/test_finish_print.py`). That was also run over sliced
-files for the U1 from six versions of Snapmaker Orca and OrcaSlicer. No file made this way has been printed on a real U1 yet, so watch the
-first layers of your first one.
+files for the U1 from six versions of Snapmaker Orca and OrcaSlicer, and Print only the rest has run on a real U1. Watch the first
+layers of your first one.
 
-The black box runs against the stand-in printer and the practice printers. It has not recorded a stop on a real U1 yet.
+The black box has run on a real U1; the tests run it against the stand-in printer.

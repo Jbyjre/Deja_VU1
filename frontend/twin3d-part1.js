@@ -610,7 +610,7 @@ const INK_FS = `#version 300 es
    * out). Moves the file doesn't hold (a tool change, homing, a pause
    * park) don't match the path: then the nozzle simply follows the
    * printer's live position until it rejoins the path. */
-const newFollow = () => ({ track: null, on: false, play: 0, rate: 1, pending: 0, last: 0, prevM: null, prevW: 0, tRead: 0, off: false,
+const newFollow = () => ({ track: null, layers: null, on: false, play: 0, rate: 1, pending: 0, last: 0, prevM: null, prevW: 0, tRead: 0, off: false,
                              live: null, pos: [135, 135, 0], started: false, err: null, paused: false, matched: 0, readings: 0 });
 function buildTrack(tl, along, k) {
     if (!tl || !Array.isArray(tl.track) || tl.track.length < 10 || !(tl.bytes > 0)) return null;
@@ -678,6 +678,22 @@ function nearest(tr, p, t0, t1) {
     return best;
   }
 const LEAD_S = 0.8;
+// The first moment in the file the head is at least this high.
+function timeAtHeight(tr, z) {
+    const Z = tr.P.Z;
+    for (let i = 0; i < Z.length; i++) if (Z[i] >= z - 0.001) return tr.P.T[i];
+    return tr.seconds;
+  }
+// A practice printer's layer count and file position are both made up from one progress figure, and later layers take
+// fewer bytes than early ones, so following the bytes showed one layer in the picture and another on the card. Follow
+// the layer it reports instead. Null when this can't be done (a real printer, or a file whose layers aren't known).
+function practiceTime(follow, st) {
+    const L = follow.layers, cur = st.layer && +st.layer.current, total = st.layer && +st.layer.total;
+    if (st.real || !L || !(cur >= 1) || total !== L.length || typeof st.progress !== 'number') return null;
+    const i = Math.min(L.length, Math.floor(cur)) - 1, tr = follow.track;
+    const from = timeAtHeight(tr, L[i].z), to = i + 1 < L.length ? timeAtHeight(tr, L[i + 1].z) : tr.seconds;
+    return from + (to - from) * Math.max(0, Math.min(0.95, st.progress * total - i));
+  }
 function syncFrom(follow, st, file, now) {
     const tr = follow.track;
     const printing = st && ['printing', 'paused'].includes(st.state);
@@ -686,7 +702,7 @@ function syncFrom(follow, st, file, now) {
     const byte = typeof sync.file_position === 'number' && sync.file_size === tr.bytes ? sync.file_position
       : (typeof st.progress === 'number' ? st.progress * tr.bytes : null);
     if (byte == null) { follow.on = false; return; }
-    const tRead = timeAtByte(tr, byte);
+    let tRead = timeAtByte(tr, byte);
     let m = null;
     follow.readings++;
     follow.hasLive = Array.isArray(sync.live);
@@ -695,6 +711,9 @@ function syncFrom(follow, st, file, now) {
       if (hit && hit.d < 2.5) { m = hit.t; follow.off = false; follow.matched++; follow.err = hit.d; }
       else { follow.off = true; follow.live = sync.live.slice(0, 3); follow.err = hit ? hit.d : null; }
     } else {
+      // The layer's time is also the furthest the playhead may go (tRead), or it would be held at the byte position.
+      const byLayer = typeof sync.file_position === 'number' ? null : practiceTime(follow, st);
+      if (byLayer != null) tRead = byLayer;
       m = Math.max(0, tRead - (st.real ? LEAD_S : 0)); follow.off = false; follow.err = null;
     }
     follow.tRead = tRead;

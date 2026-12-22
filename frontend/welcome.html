@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Deja Vu1: one screen for every Snapmaker U1 you run</title>
+<title>Deja Vu1: checks your Snapmaker U1 print twice</title>
 <meta name="description" content="Check a Snapmaker U1 print before it starts and its first layer after, with the printer’s camera. A free, open-source dashboard and slicer on your own computer.">
-<meta property="og:title" content="Deja Vu1: one screen for every Snapmaker U1 you run">
+<meta property="og:title" content="Deja Vu1: checks your Snapmaker U1 print twice">
 <meta property="og:description" content="Checks the file before a U1 print and the first layer after it. Plate preparation, every printer on one screen. Free and open source.">
 <meta property="og:type" content="website">
 <!-- Link previews: crawlers need an absolute address, so this points at the
@@ -14,7 +14,7 @@
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Deja Vu1, a dashboard and slicer workspace for the Snapmaker U1, beside a 3D twin of a printer.">
+<meta property="og:image:alt" content="Deja Vu1 checks your U1 print twice, beside a photo of a real Snapmaker U1.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#edf1f5">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%23e8692a' stroke-width='4'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23e8692a'/%3E%3C/svg%3E">
@@ -411,11 +411,11 @@ footer p { max-width: 70ch; }
 <main id="top">
   <div class="wrap hero">
     <p class="kicker rise">Free · open source · for the Snapmaker U1</p>
-    <h1 class="rise d1">One screen for every <em>U1</em> you run.</h1>
+    <h1 class="rise d1">Checks your <em>U1</em> print twice.</h1>
     <p class="hero-lede rise d2">
-      See which printer needs you. Prepare a plate, inspect its layers and review the checks before you
-      start, then let the printer’s camera check the first layer. A free, open-source workspace for Snapmaker U1
-      printers that runs on your own computer: open it in a browser, in its own app window or on your phone.
+      Before a print starts it reads the file against the printer. After the first layer it looks through the
+      printer’s camera. Around those two checks is a free, open-source dashboard and slicer for every Snapmaker U1
+      you run, on your own computer: open it in a browser, in its own app window or on your phone.
     </p>
     <div class="hero-cta rise d3">
       <a class="btn primary" href="./?demo">Try the demo</a>
@@ -433,6 +433,29 @@ footer p { max-width: 70ch; }
     </figure>
     <p class="caption">The Printer screen during a two-colour print: the 3D twin, the print card and the tool palette.</p>
   </div>
+
+  <section class="band" id="real" aria-labelledby="real-title">
+    <div class="wrap">
+      <p class="eyebrow">Photos</p>
+      <h2 id="real-title">Run on a real Snapmaker U1.</h2>
+      <p class="intro">The dashboard, the two checks, the printer screen app and the colour checker have run on the printer in these pictures, on its stock firmware.</p>
+      <div class="trio">
+        <figure>
+          <div class="shot glass"><img src="img/u1-heads.jpg" width="960" height="540" loading="lazy" alt="A real Snapmaker U1 from above, with its four tool heads."></div>
+          <figcaption class="caption">The printer and its four heads</figcaption>
+        </figure>
+        <figure>
+          <div class="shot glass"><img src="img/u1-app-connected.jpg" width="960" height="540" loading="lazy" alt="Deja Vu1’s Printer page connected to the U1: the head’s live position, the temperatures and the printer’s own camera."></div>
+          <figcaption class="caption">Deja Vu1 connected to it</figcaption>
+        </figure>
+        <figure>
+          <div class="shot glass"><img src="img/u1-camera.jpg" width="960" height="540" loading="lazy" alt="A two-colour print on the U1’s plate, seen through the printer’s own camera."></div>
+          <figcaption class="caption">A print through its camera. Duck: The Duck Vault</figcaption>
+        </figure>
+      </div>
+      <p class="caption"><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/evidence/README.md">More photos and the printer’s print history</a></p>
+    </div>
+  </section>
 
   <section class="band" id="ways" aria-labelledby="ways-title">
     <div class="wrap">
@@ -630,6 +653,7 @@ footer p { max-width: 70ch; }
           <h3><i aria-hidden="true"></i>Checked</h3>
           <ul>
             <li>Tested on a real Snapmaker U1 with its stock firmware (2.1.2, 22 November 2026): adding the printer, live readings and the 3D twin, slicing a two-colour plate and printing it to the end through Confirm Print, pausing, resuming, skipping one object and cancelling, Halt and Restart firmware, Watch-only mode, the camera and time-lapses, the Printer page controls, and the AI assistant, which has also run through a paid API key.</li>
+            <li>Since then, on the same U1: the first layer check, the black box, Print only the rest, the printer screen app, the colour checker and the newer Printer page controls. WLED light strips are tested with a stand-in.</li>
             <li>The printer connection follows the Moonraker, Klipper and U1 source code Snapmaker publishes. A stand-in Moonraker built from that source tests it on every release, over real network connections.</li>
             <li>Automated tests run with nothing but Python; see the repository for current results.</li>
             <li>The First layer check judged 576 drawn camera pictures with no false alarm, and never passed a faulty layer as good: where it cannot tell, it says so. It also runs against a stand-in printer in the tests.</li>

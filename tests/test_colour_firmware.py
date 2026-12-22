@@ -2,7 +2,7 @@
 
 These tests show that the firmware's lines, commands and failure messages behave as written. The sensor is a model
 (tools/colour_pico_sim.py), so nothing here measures a real colour: the real parts were checked by hand on
-25 November 2026 with the arrival-test program, and the firmware itself has not yet run on them.
+25 November 2026 with the arrival-test program, and these tests run the firmware against stand-ins.
 """
 
 import contextlib

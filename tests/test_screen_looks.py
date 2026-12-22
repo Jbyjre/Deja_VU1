@@ -1,7 +1,7 @@
 """
 The look maker for Deja Vu1's screen on the printer (backend/screen_looks.py): a look is checked the way the screen
 checks it, drawn by the screen's own code, kept, and sent to the printer's looks folder through Moonraker's upload.
-Checked against tests/fake_moonraker.py; not yet sent to a real U1.
+Checked against tests/fake_moonraker.py.
 
     python3 -m unittest tests.test_screen_looks
 """

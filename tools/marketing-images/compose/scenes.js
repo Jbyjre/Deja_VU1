@@ -8,19 +8,20 @@ const REPO = 'github.com/Jbyjre/Deja_VU1';
 const W = 1600;
 const H = 900;
 
-// The cards GitHub and link previews show: name, one line, one cut of the app bleeding off the edge.
+// The cards GitHub and link previews show: name, one line, and a photo of the printer it runs on.
 const card = (w, h) => () => {
   const left = 64;
   const u = w / 1280;
+  const px0 = Math.round(600 * u);
   return (
+    K.photo('printer', { x: px0, y: 0, w: w - px0, h, focus: [0.42, 0.5], radius: 0 }) +
     K.brand({ x: left, y: 54, size: 46 }) +
-    K.h1('A dashboard<br>and slicer<br>workspace for<br><span style="white-space:nowrap">the <em>Snapmaker U1</em>.</span>', {
-      x: left, y: Math.round(150 * u), w: Math.round(500 * u), size: Math.round(64 * u)
-    }) +
-    K.dots({ x: left, y: h - 172 }) +
-    K.mono('Free · Open source · Runs locally', { x: left, y: h - 134, size: 19 }) +
-    K.mono('Independent project.<br>Not made or endorsed by Snapmaker.', { x: left, y: h - 92, size: 15, raw: true, color: 'var(--faint)' }) +
-    K.plate('twin-dark', { x: Math.round(574 * u), y: Math.round(96 * u), w: Math.round(760 * u), crop: [84, 70, 976, 760], radius: 18 })
+    K.h1('Checks your<br><em>U1</em> print<br>twice.', { x: left, y: Math.round(158 * u), w: Math.round(500 * u), size: Math.round(78 * u) }) +
+    K.sub('A free dashboard and slicer for the Snapmaker U1.', { x: left, y: Math.round(408 * u), w: Math.round(440 * u), size: Math.round(27 * u) }) +
+    K.dots({ x: left, y: h - 138 }) +
+    K.mono('Free · Open source', { x: left, y: h - 106, size: 19 }) +
+    K.mono('Independent project.<br>Not made or endorsed by Snapmaker.', { x: left, y: h - 70, size: 14, raw: true, color: 'var(--faint)' }) +
+    K.tag('Run on a real U1', { x: px0 + 22, y: h - 62, size: 19 })
   );
 };
 
@@ -71,19 +72,20 @@ const scenes = [
   { name: 'social-card', w: 1200, h: 630, body: card(1200, 630) },
 
   {
-    // The top of the README: what it is, shown on a computer and a phone.
+    // The top of the README: the two checks, a photo of the printer with the laptop beside it, and the app connected to it.
     name: 'hero',
     w: W,
     h: H,
     scales: [1, 1.2],
     body: () =>
-      K.brand({ x: 96, y: 58, size: 34 }) +
-      K.h1('Run your U1<br>from any browser.', { x: 96, y: 150, w: 1300, size: 118 }) +
-      K.sub('A free dashboard and slicer workspace for the Snapmaker U1. It runs on your computer and reads the printer over your network.', { x: 96, y: 412, w: 500, size: 29 }) +
-      K.mono('Independent project.<br>Not made or endorsed by Snapmaker.', { x: 96, y: 616, size: 15, raw: true, color: 'var(--faint)' }) +
-      K.dots({ x: 96, y: 574 }) +
-      K.plate('twin-dark', { x: 660, y: 396, w: 1100, crop: [84, 70, 1356, 760], radius: 22 }) +
-      K.phone('phone-overview-dark', { x: 1330, y: 500, w: 220 })
+      K.brand({ x: 96, y: 52, size: 34 }) +
+      K.mono('Independent project. Not made or endorsed by Snapmaker.', { x: 940, y: 66, size: 15, raw: true, color: 'var(--faint)' }) +
+      K.h1('Checks your <em>U1</em> print twice.', { x: 96, y: 128, w: 1408, size: 98 }) +
+      K.sub('Before it starts, it reads the file against the printer. After layer one, it looks through the camera.<br>A free dashboard and slicer workspace for the Snapmaker U1, on your own computer.', { x: 96, y: 244, w: 1408, size: 29 }) +
+      K.mono('A real U1 and the laptop', { x: 96, y: 342, size: 17, raw: true, color: 'var(--fg)' }) +
+      K.mono('Deja Vu1 connected to it: live head position and the printer\'s own camera', { x: 440, y: 342, size: 17, raw: true, color: 'var(--fg)' }) +
+      K.photo('moving', { x: 96, y: 376, w: 320, h: 524, focus: [0.3, 0.5], radius: '18px 18px 0 0' }) +
+      K.photo('app-connected', { x: 440, y: 376, w: 1064, h: 524, focus: [0.5, 0], radius: '18px 18px 0 0' })
   },
 
   {
@@ -347,29 +349,34 @@ const scenes = [
   },
 
   {
+    // Photos from the printer. Figures: the print history counts are in docs/evidence/README.md, the test count in
+    // docs/testing.md.
     name: 'tested',
     w: W,
     h: H,
     theme: 'paper',
     scales: [1, 1.2],
     body: () => {
-      const stat = (x, num, unit, text) =>
-        K.big(num + (unit ? '<span style="font-size:.4em;letter-spacing:-.01em;margin-left:.08em">' + unit + '</span>' : ''), { x, y: 372, size: 150, color: 'var(--fg)' }) +
-        K.sub(text, { x, y: 520, w: 300, size: 25, color: 'var(--dim)' });
+      const cell = (name, col, row, caption, focus) => {
+        const x = 96 + col * 478;
+        const y = 300 + row * 286;
+        return (
+          K.photo(name, { x, y, w: 452, h: 234, focus, radius: 14 }) +
+          K.mono(caption, { x, y: y + 244, size: 17, raw: true, color: 'var(--dim)' })
+        );
+      };
       return (
-        K.brand({ x: 96, y: 58, size: 34 }) +
-        K.mono(REPO, { x: 332, y: 70, size: 17, raw: true, color: 'var(--faint)' }) +
-        K.mono('Tested', { x: 96, y: 142, size: 21, color: 'var(--accent)' }) +
-        K.h1('Ran on a real U1.', { x: 96, y: 184, w: 1400, size: 104 }) +
-        K.mono('22 November 2026 · firmware 2.1.2 · four 0.4 mm heads · Windows 11', { x: 96, y: 318, size: 21, color: 'var(--dim)' }) +
-        stat(96, '80/80', '', 'layers of a two-colour, two-object print, started through Confirm Print') +
-        stat(480, '0.1', 'mm', 'was the most any corner move missed its target') +
-        stat(864, '0.13', 's', 'from pressing Halt to the printer shutting down') +
-        stat(1248, '12.7', 's', 'to slice 3DBenchy with the engine the app installed') +
-        '<div class="abs" style="left:96px;top:640px;width:1408px;height:1px;background:var(--rule)"></div>' +
-        K.sub('<strong style="color:var(--fg);font-weight:600">Automated:</strong> 4607 tests passed on 22 December 2026, against a Moonraker stand-in and stand-ins for the outside services.', { x: 96, y: 672, w: 650, size: 25 }) +
-        K.sub('<strong style="color:var(--fg);font-weight:600">Not yet run on a real U1:</strong> a file from Print only the rest, the first layer check, the newest screen app fixes, sound from it, the colour checker, and an update over a running copy.', { x: 790, y: 672, w: 714, size: 25 }) +
-        K.mono('The dated record: docs/testing.md', { x: 96, y: 836, size: 17, raw: true, color: 'var(--faint)' })
+        K.brand({ x: 96, y: 52, size: 34 }) +
+        K.mono(REPO, { x: 332, y: 64, size: 17, raw: true, color: 'var(--faint)' }) +
+        K.h1('Run on a real U1.', { x: 96, y: 128, w: 800, size: 96 }) +
+        K.sub('WLED light strips, macOS start-up and the links to Home Assistant, go2rtc and Spoolman are tested with stand-ins.', { x: 930, y: 134, w: 574, size: 22, color: 'var(--dim)' }) +
+        K.mono('Stock firmware 2.1.2 · 21 print jobs in its history, 31 October to 5 December 2026 · 4608 automated tests', { x: 96, y: 252, size: 19, raw: true, color: 'var(--fg)' }) +
+        cell('heads', 0, 0, 'The printer and its four heads', [0.5, 0.45]) +
+        cell('camera', 1, 0, 'Through its camera. Duck: The Duck Vault', [0.55, 0.5]) +
+        cell('app-connected', 2, 0, 'Deja Vu1 connected to it', [0.5, 0.2]) +
+        cell('moving', 0, 1, 'A head moving beside the laptop', [0.5, 0.5]) +
+        cell('checker-on-printer', 1, 1, 'Fitting the colour checker to its side', [0.5, 0.45]) +
+        cell('checker-reading', 2, 1, 'The checker reading red, on the laptop', [0.6, 0.3])
       );
     }
   },

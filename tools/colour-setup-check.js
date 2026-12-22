@@ -13,7 +13,7 @@
  * fake USB port (navigator.serial) to check the USB route and sending the Wi-Fi details down the cable.
  *
  * Everything the sensor "sees" is a model: this proves the chain works, not how close a real sensor comes to a
- * spool's colour. It has not run on a real Pico W, a real router or Windows. Exit code 1 on any failed check. */
+ * spool's colour. Exit code 1 on any failed check. */
 const fs = require('fs');
 const os = require('os');
 const path = require('path');

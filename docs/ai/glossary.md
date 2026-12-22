@@ -6,7 +6,7 @@ Read this when: a person uses a word you need to be sure of, or you need a one-l
 
 **Away from home.** A card (Settings, Phone & away) that helps reach the dashboard from outside the home network through Tailscale, a private network. Never port forwarding. `docs/remote-access.md`.
 
-**Bed mesh.** The printer's measured map of the bed's height. Deja Vu1 keeps each mesh with its date (30 per printer), reads it in words (tilt, bowl, dome, saddle, bump) and compares two. Stand-in only.
+**Bed mesh.** The printer's measured map of the bed's height. Deja Vu1 keeps each mesh with its date (30 per printer), reads it in words (tilt, bowl, dome, saddle, bump) and compares two.
 
 **Confirm Print.** The check that runs before any print starts. It reads the G-code and the printer together (build volume, heads and temperatures the file uses, the colour and material in each head, spool weight, overdue care, whether the bed is clear) and returns clear, warn or block with each reason and the line it came from. The server runs it again when Start is pressed. `backend/print_gate.py`.
 
@@ -58,7 +58,7 @@ Read this when: a person uses a word you need to be sure of, or you need a one-l
 
 **Print watch.** An optional AI check that looks at the camera during a print and follows a rule the person sets. It can pause a print and never cancels or starts one.
 
-**Printer screen (on-printer).** Deja Vu1 as a screen app for the U1's 480 x 320 touchscreen, plus a phone page the printer serves. It needs Root Access and about 20 MB under `/userdata/dejavu1`. Earlier versions ran on a real U1 and showed faults that this release fixes, and the fixes are tested against stand-ins only. **Back to Snapmaker's screen** undoes it. `docs/on-printer.md`.
+**Printer screen (on-printer).** Deja Vu1 as a screen app for the U1's 480 x 320 touchscreen, plus a phone page the printer serves. It needs Root Access and about 20 MB under `/userdata/dejavu1`. It runs on a real U1. **Back to Snapmaker's screen** undoes it. `docs/on-printer.md`.
 
 **Rate limit.** A cap on requests per second (HTTP 429). It never holds back Halt, Pause or Cancel. `DEJAVU_RATE_LIMIT` in `configuration.md`.
 

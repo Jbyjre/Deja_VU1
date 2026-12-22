@@ -5,7 +5,7 @@ The failures and unsupported capabilities below describe the previous delivery.
 
 The application still runs with Python alone. The separately installed engine
 used for these integration checks was official OrcaSlicer 2.4.2 on Linux.
-No physical printer or phone was available. The Python engine tests use a
+No physical printer or phone was available in that round (the app has since run on a real U1: [testing](testing.md)). The Python engine tests use a
 stand-in executable; the results below came from the actual engine.
 
 | Real-engine case | Reported output | Pre-flight |

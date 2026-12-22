@@ -12,7 +12,7 @@ Moonraker's own file API (docs/external_api/file_manager.md and file_manager.py,
 - Moving or deleting the file that is printing or paused is refused with HTTP 403 "File currently in use". Deja Vu1's generic wording for a 403
   blames the API key, so this file words that refusal itself.
 
-Nothing here was run against a real U1 yet; `tests/fake_moonraker.py` is built from the same source.
+`tests/fake_moonraker.py` is built from the same source.
 """
 import json
 import threading

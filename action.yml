@@ -2,6 +2,9 @@ name: Check Snapmaker U1 G-code
 description: >-
   Checks sliced files for a Snapmaker U1 before anyone prints them: moves outside the build volume, commands the
   firmware refuses, temperatures over the limits, with the line number. Uses Deja Vu1's checks. Nothing is uploaded.
+branding:
+  icon: check-circle
+  color: blue
 inputs:
   files:
     description: File patterns to check, separated by spaces or new lines

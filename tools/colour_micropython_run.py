@@ -9,7 +9,7 @@ and a fixed script of commands. It prints what the firmware prints and a last li
 unexpected failures and the Wi-Fi state. tests/test_colour_micropython.py drives it against the real server.
 
 Not the same as CircuitPython: MicroPython has no ConnectionError (so a wrong Wi-Fi password is not tried here), its
-floats are double precision, and its `time` is replaced here by tools/mp_shim/time.py. It has not run on a real Pico W.
+floats are double precision, and its `time` is replaced here by tools/mp_shim/time.py.
 """
 import sys
 

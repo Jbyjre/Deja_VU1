@@ -76,7 +76,8 @@ class TestFirstLook(unittest.TestCase):
     def test_the_public_demo_opens_on_the_dashboard_not_the_setup_wizard(self):
         # Every step of the wizard is disabled or says "recording" in the public demo; it stays
         # one press away under Preferences, Replay setup.
-        self.assertIn("elseif(!read(seenKey)&&!tourOn())open();", _compact("launchpad.js"))
+        self.assertIn("elseif(!read(seenKey)&&!tourOn()&&!newURLSearchParams(location.search).has('demo'))open();",
+                      _compact("launchpad.js"))
 
     def test_cameras_ask_again_when_demo_data_or_the_printer_changes(self):
         src = _compact("printer-page.js")

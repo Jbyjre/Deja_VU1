@@ -7,7 +7,8 @@ Checked here: a file already there at start-up switches nothing; a new ask switc
 watching starts and ends on the printer's own clock; the copied picture is the screen's own frame; a note whose beat stops
 is no longer called live; the routes send the ask through Moonraker's upload and read the answers back from the logs
 root; a demo printer sends nothing anywhere; watch-only mode sends nothing. Everything ran against tests/fake_moonraker.py
-and a made-up screen; nothing here touched a real U1.
+and a made-up screen.
+The test uses a stand-in; the feature itself runs on a real U1 (docs/testing.md).
 """
 import json
 import os

@@ -75,6 +75,8 @@ function initPressedSync() {
 
 function initDemoToggle() {
   const toggle = $('demo-toggle');
+  // ?demo on your own copy shows the sample printers for this visit, without changing the saved choice.
+  if (new URLSearchParams(location.search).has('demo')) demoOn = true;
   toggle.checked = demoOn;
   const mirror = $('demo-setting');
   if (mirror) {

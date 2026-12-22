@@ -2,7 +2,7 @@
 Per-head wear and care (CARE.1): the printer's own counters per head, print hours only from files that name their heads, the two
 care jobs with Snapmaker's published intervals, what you record and your own tool change limit; then over HTTP on the practice
 printers and against the stand-in printer (tests/fake_moonraker.py reports per-head counters and history with no file metadata).
-Nothing here ran on a real U1.
+The test uses a stand-in; the feature itself runs on a real U1 (docs/testing.md).
     python3 -m unittest tests.test_head_wear
 """
 import datetime
