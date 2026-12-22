@@ -18,6 +18,7 @@ window.DemoDeck = (() => {
   const NAMES_KEY = 'dejavu1.demo.names', EVENTS_FROM = 9000000;
   const events = [], previews = new Map();
   let names = {}, bar = null, pop = null, dragging = false, told = '';
+  let chosen = false;      // the visitor folded or opened the bar by hand
   try { names = JSON.parse(sessionStorage.getItem(NAMES_KEY) || '{}'); } catch (_) { /* private window: names last until the page closes */ }
 
   const now = () => Date.now();
@@ -234,11 +235,24 @@ window.DemoDeck = (() => {
     bar.addEventListener('keydown', e => { if (e.key === 'Escape' && pop) { const by = pop.by; shut(); if (by) by.focus(); } });
     document.documentElement.classList.add('has-deck');
     setInterval(() => { if (!document.hidden && !dragging) draw(); }, 500);
-    if (matchMedia('(max-width: 980px)').matches) bar.querySelector('[data-dk=min]').click();     // a phone starts with the small one
+    // Open on the Printer screen, where the print is; a small pill on every other screen and on a phone, until the visitor folds it either way.
+    const small = matchMedia('(max-width: 980px)').matches;
+    const tidy = tab => { if (!chosen) fold(small || tab !== 'control'); };
+    window.addEventListener('dv-tab', e => tidy(e.detail.tab));
+    const showing = document.querySelector('.tab-panel:not([hidden])');
+    tidy(showing ? showing.id.replace('tab-', '') : 'control');
     setTimeout(() => { bar.dataset.used = '1'; draw(); }, 20000);
     draw();
   }
 
+  function fold(min) {
+    const b = bar.querySelector('[data-dk=min]');
+    bar.classList.toggle('is-min', min);
+    shut();
+    b.title = min ? 'Show the controls' : 'Hide the controls';
+    b.setAttribute('aria-label', b.title);
+    document.documentElement.classList.toggle('has-deck', !min);
+  }
   function shut() {
     if (!pop) return;
     if (pop.by && document.contains(pop.by)) pop.by.setAttribute('aria-expanded', 'false');
@@ -277,7 +291,7 @@ window.DemoDeck = (() => {
     if (d.dk === 'break') open(b, `<p>Go on, it’s a practice printer.</p>${Object.entries(TROUBLE).filter(([k]) => (tour.rec.trouble[k] || {})[pid] && (k === 'network_drop' || tourState(pid).state === 'printing'))
       .map(([k, t]) => `<button type="button" data-dk-trouble="${k}">${t.ask}</button>`).join('')}`, 'break');
     if (d.dk === 'reset') { shut(); reset(); refresh(); again(); }
-    if (d.dk === 'min') { bar.classList.toggle('is-min'); const min = bar.classList.contains('is-min'); shut(); b.setAttribute('aria-label', min ? 'Show the controls' : 'Hide the controls'); b.title = b.getAttribute('aria-label'); document.documentElement.classList.toggle('has-deck', !min); }
+    if (d.dk === 'min') { chosen = true; fold(!bar.classList.contains('is-min')); return; }
     if (d.dk === 'play') {
       const st = tourState(pid);
       if (st.state === 'printing') tourControl('pause', pid, {}).then(refresh);

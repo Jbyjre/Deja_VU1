@@ -68,9 +68,12 @@
 .dk-note { font-size: 12.5px !important; }
 .dk-note a { color: var(--accent-text, var(--accent)); white-space: nowrap; }
 
-.dk.is-min { left: 50%; right: auto; transform: translateX(-50%); }
+/* Folded it sits beside the Ask button, clear of the cards in the middle. */
+.dk.is-min { left: auto; right: 176px; transform: none; }
+.dk.is-min .dk-say { max-width: 520px; margin-right: 0; }
 .dk.is-min .dk-row > :not(.dk-who):not(.dk-min) { display: none; }
 .dk.is-min .dk-row { height: 54px; }
+.dk.is-min .dk-say:not(.is-bad) { display: none; }
 .dk.is-min .dk-min svg { transform: rotate(180deg); }
 
 /* The page's own pieces make room for it. */
@@ -103,7 +106,7 @@ html.is-tour.has-shell .cp-halt .halt:hover { background: #b3261e; color: #fff; 
   .dk-pop { bottom: calc(100% + 8px); left: 0 !important; right: 0; }
   .dk-pop-spool { width: auto; }
   .dk.is-min { left: 12px; right: auto; transform: none; }
-  .dk.is-min .dk-say { display: none; }
+
   html.has-deck .strip .strip-end > :not(.orb-dock), html.has-deck .strip .orb-dock > :not(.orb-stack) { visibility: hidden; }
   html.has-deck body { padding-bottom: 210px; }
 }

@@ -294,10 +294,11 @@ def read_sensor(toolhead_id):
     if _demo_wrong_spool(toolhead_id):
         base_hex = "#f2f2f0"      # white loaded where black was expected
 
-    # Add sensor noise: a few points of drift on each channel.
+    # Add sensor noise: a few points of drift on each channel, less on a dark spool, where a few points already read as another colour.
     r, g, b = _hex_to_rgb(base_hex)
+    drift = 3 + round(9 * max(r, g, b) / 255)
     noisy = tuple(
-        max(0, min(255, channel + _RNG.randint(-12, 12)))
+        max(0, min(255, channel + _RNG.randint(-drift, drift)))
         for channel in (r, g, b)
     )
 
