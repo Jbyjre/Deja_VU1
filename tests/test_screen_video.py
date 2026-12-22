@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -462,6 +463,9 @@ class OverHttp(unittest.TestCase):
         w, h, rgb = got[0][1]
         self.assertEqual((w, h, len(rgb)), (480, 270, 480 * 270 * 3))
         self.assertNotEqual(set(rgb), {0})                       # a 16:9 picture fills the 480 x 270 area
+        end = time.monotonic() + 10                              # the server notices the end just after the reader does
+        while sv._live["playing"] and time.monotonic() < end:
+            time.sleep(0.02)
         self.assertIsNone(sv._live["playing"])
 
     def test_a_start_part_way_in(self):

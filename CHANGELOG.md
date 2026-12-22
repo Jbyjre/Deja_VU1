@@ -30,6 +30,7 @@ or from your own AI app**
 - **Also fixed.** The 3D twin's card keeps what you are typing when a reading changes and stays clear of the other heads'
   labels when it can. In dark mode, help boxes, bed preheat, file reports and the match line in Confirm Print are readable
   again. AI Check now no longer sends an alert about an empty bed when nothing is printing.
+  On a slow computer the dashboard no longer opens with "Could not reach the backend" when one of its own files arrives late.
 - Checked with practice and stand-in printers, by a separate reader that compares each new file with the original move by
   move, and in Chromium at 1366 and 390 px in light and dark. Not yet run on a real U1.
 
@@ -495,6 +496,7 @@ on macOS.
 - The 3D twin's card keeps what you are typing when a reading changes, and stays clear of the other heads' labels when it can
 - AI Check now no longer sends an alert about an empty bed when nothing is printing
 - In dark mode, help boxes, bed preheat, file reports and the match line in Confirm Print are readable again
+- On a slow computer the dashboard no longer opens with "Could not reach the backend" by mistake
 
 ## 0.21.0 (22 December 2026): The printer's camera checks the first layer against the file
 
