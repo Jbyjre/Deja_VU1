@@ -12,6 +12,7 @@ import time
 import traceback
 from urllib.parse import urlparse
 import access_log
+import ai_bridge
 import rate_limit
 import backup
 import control_safety
@@ -19,6 +20,7 @@ import discovery
 import security_headers
 import webrtc_relay
 import file_library
+import black_box
 import layer_watch
 import live_feed
 import mock_moonraker
@@ -281,6 +283,25 @@ class GetRoutes:
             if not found:
                 return self._send_json({"error": "No picture yet"}, status=404)
             return self._send_bytes(*found)
+
+        if route == "/api/ai-bridge":
+            if self._module_blocked("ai_assistant"):
+                return None
+            return self._send_json(ai_bridge.status(self._this_computer()))
+
+        if route in ("/api/blackbox/frame", "/api/blackbox/share"):
+            if self._module_blocked(black_box.MODULE):
+                return None
+            if force_disconnected or (not connected and not _demo(query)):
+                return self._send_json({"connected": False, "demo": False})
+            wanted = query.get("id", [""])[0]
+            if route.endswith("/share"):
+                name, page = black_box.share_page(mock_moonraker.selected_printer_id(), wanted)
+                return self._send_bytes(page, "text/html; charset=utf-8", filename=name)
+            found = black_box.frame(mock_moonraker.selected_printer_id(), wanted, query.get("n", ["0"])[0])
+            if not found:
+                return self._send_json({"error": "No picture for that moment"}, status=404)
+            return self._send_bytes(*found, cache=True)
 
         if route == "/api/camera/stream":
             if self._module_blocked("camera"):

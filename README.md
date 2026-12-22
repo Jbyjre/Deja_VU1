@@ -9,6 +9,7 @@ to install on the printer. It is free and MIT licensed, and it needs Python 3.8 
 The U1 has four toolheads, which makes some mistakes expensive: a wrong colour in a head, a spool in the wrong place,
 hours of printing on top of a part that never stuck. Deja Vu1 shows every printer in one place and checks twice: the
 file against the printer before the print starts, then the first layer against the file through the printer's camera.
+When a print stops anyway, it shows you what happened and can print only the part that is missing.
 
 **[Download](https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip)** · **[Online demo](https://deja-vu1.jmath1110.workers.dev/?demo)** · [Install](#install) · [What has been tested](#what-has-been-tested) ·
 [Documentation](#documentation) · [Changelog](CHANGELOG.md)
@@ -24,8 +25,9 @@ two-colour print ran to the end with it. Snapmaker sponsored that printer throug
 ## It checks twice
 
 **Before the print,** Confirm Print reads the G-code and the printer together. It lists what is wrong with its line
-number: a colour in the wrong head, a move past the 270 mm build volume, a command the firmware refuses. It also says
-how many times the file changes head and what the prime tower costs.
+number: a colour in the wrong head, a move past the 270 mm build volume, a command the firmware refuses. If a spool is
+too light it names the layer that spool runs dry on. It also says what the prime tower costs, and which two colours look
+alike to someone with colour blindness.
 
 **After the first layer,** the First layer check looks at the bed with the printer's camera. It knows from the file
 where each head's colour should be, and says if two spools are swapped, a colour is wrong, or a part is missing or
@@ -35,6 +37,19 @@ patchy. It runs by itself and can pause the print. No AI service: camera picture
 
 The plate in that picture is drawn. The check has been tested with drawn pictures and a stand-in printer, and has not
 looked through a U1's camera yet. [How it works, what was measured and how to test it on your U1](docs/layer-check.md)
+
+## When a print still stops
+
+**The black box** keeps the last 45 seconds before a stop: camera pictures, the head in use and its temperature. Play it
+back, see what the readings show and which head keeps failing, or save it as one file to ask for help with.
+
+**Print only the rest** keeps the half that came out well. Measure it, and Deja Vu1 writes a new print file with only the
+layers above it, with each head as warm and as primed as it would have been. Print that, and glue it on.
+
+![Print only the rest: a two-colour print that stopped 20 mm up, with the part you have in grey and the 140 layers still to print in blue, 27 minutes against 1 hour 35 for starting again](docs/img/marketing/finish.jpg)
+
+A separate reader checks every one of these files move by move in the tests. None has been printed on a real U1 yet.
+[How both work and when they refuse](docs/when-a-print-stops.md)
 
 ## What is in it
 
@@ -52,6 +67,11 @@ looked through a U1's camera yet. [How it works, what was measured and how to te
 - Upkeep counted in print hours, with a logbook and a filament inventory.
 - Your own AI, if you want one: a model on your computer or a key from any of 29 services. Print watch looks at the
   camera and follows your rule.
+- The AI app you already use can [read your printer too](docs/ai-apps.md), over MCP. It starts off, and heating or starting
+  a print stays with you.
+- [Sounds and radio](docs/sounds-and-radio.md): the tablet in the workshop says "Filament ran out" out loud, and plays
+  internet radio until then.
+- [In a terminal](docs/terminal.md) over SSH: the heads, the camera and your files, or one command for a script.
 - Alerts to ntfy, Discord or Telegram, a WLED strip, Home Assistant (28 sensors), ten languages, light and dark.
 
 <table>
@@ -216,7 +236,9 @@ cd ~/Documents/Deja_VU1 && python3 start.py --background
   firmware, Watch-only mode, the camera and time-lapses, and the AI assistant.
 - **Tested with drawn pictures and a stand-in printer:** the first layer check (576 drawn cases with no false alarm
   and no silent miss on 22 December 2026; `python3 tools/layer-check-bench.py`).
-- **Automated:** 4481 tests passed on 22 December 2026, run with stand-in printers. GitHub Actions runs them on
+- **Tested with practice and stand-in printers:** the black box, Print only the rest, sounds and radio, the terminal and
+  the connection for AI apps (22 December 2026).
+- **Automated:** 4582 tests passed on 22 December 2026, run with stand-in printers. GitHub Actions runs them on
   Python 3.8, 3.10, 3.12 and 3.13.
 - **On a real U1, with faults found:** the printer's own screen and its install (18 and 21 December 2026). The fixes
   since are tested against stand-ins only.
@@ -233,11 +255,11 @@ works, and [the colour checker guide](docs/colour-checker.md) says how far it ha
 
 Deja Vu1 sends no usage counts, no analytics and no crash reports, and it needs no account. A connection to the
 internet starts with something you did: checking for updates, installing the slicing engine, opening an error code's
-guide, playing an error's video on the printer's screen, connecting an AI or an alert service. Settings, Help lists each
+guide, playing an error's video on the printer's screen, searching for a radio station, connecting an AI or an alert service. Settings, Help lists each
 one and how to stop it, and so does [What leaves this computer](docs/privacy.md). A test fails if the code can reach an
 address that list leaves out.
 
-![Every internet connection Deja Vu1 can make, with what it goes to and when: update checks, the slicing engine install, error guides, the AI you connect, alerts, a model link, Tailscale, links you click and printer-screen videos](docs/img/marketing/privacy.jpg)
+![Every internet connection Deja Vu1 can make, with what it goes to and when: update checks, the slicing engine install, error guides, the AI you connect, alerts, a model link, Tailscale, the radio, links you click and printer-screen videos](docs/img/marketing/privacy.jpg)
 
 Watch-only mode makes the server refuse every command to a real printer except Halt. Who can use the app is your call in
 Settings, Security. [Security](docs/security.md)
@@ -272,10 +294,14 @@ size, no moves before homing. Watch your first prints, as with any new tool. [Te
 | [Connecting a printer](docs/real-printer.md) | Finding a U1, adding one by address, Watch-only mode |
 | [The printer's own screen](docs/on-printer.md) | Installing the touchscreen app, its looks and its limits |
 | [First layer check](docs/layer-check.md) | How the camera checks the first layer, its limits and a test to run on your U1 |
+| [When a print stops](docs/when-a-print-stops.md) | The black box, and printing only the rest |
 | [Check a sliced file](docs/check-gcode.md) | Check G-code from any slicer without the app, or on every push with the GitHub Action |
 | [Slicing and models](docs/slicing-and-models.md) | Preparing a plate, the engine and what the slicer reads |
 | [Error codes](docs/error-codes.md) | How the error help works and where its text comes from |
 | [The AI assistant](docs/ai-assistant.md) | Connecting your own AI and the limits it works inside |
+| [Your own AI app](docs/ai-apps.md) | Letting Claude Desktop or another app read your printer, and what it can never do |
+| [Sounds and radio](docs/sounds-and-radio.md) | Tunes, spoken alerts, quiet hours and stations |
+| [In a terminal](docs/terminal.md) | The full screen over SSH, and commands for scripts |
 | [Your changes](docs/your-changes.md) | Restyling Deja Vu1 in a folder that updates leave alone |
 | [On your phone away from home](docs/remote-access.md) | Reaching the dashboard from outside your network |
 | [Back up and recover](docs/backup-and-recovery.md) | Saving and restoring your data |
@@ -294,7 +320,7 @@ Python's standard library and plain HTML, CSS and JavaScript. No packages, no fr
 from a CDN. The printer's screen draws every pixel itself in Python. Deja Vu1 is written with the help of an AI coding
 assistant, [Claude Code](https://claude.com/claude-code), and every change is in the public history.
 
-![By the numbers: 4481 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
+![By the numbers: 4582 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
 
 To work on it, run `git clone https://github.com/Jbyjre/Deja_VU1.git`, then `python3 start.py`. The tests run with
 `python3 -m unittest discover tests`. [CONTRIBUTING.md](CONTRIBUTING.md) has the house rules and [CLAUDE.md](CLAUDE.md)

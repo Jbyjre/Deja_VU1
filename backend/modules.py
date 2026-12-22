@@ -154,6 +154,22 @@ REGISTRY = [
         "default_enabled": True,
     },
     {
+        "id": "black_box",
+        "name": "Black box",
+        "description": "Keeps the last 45 seconds of camera pictures and readings while a print runs, and saves them "
+                        "when it stops, so you can see what happened. Stays on this computer.",
+        "status": "ready",
+        "default_enabled": True,
+    },
+    {
+        "id": "sounds",
+        "name": "Sounds and radio",
+        "description": "Tunes and spoken words from this device when a print finishes or needs you, and internet "
+                        "radio while you work.",
+        "status": "ready",
+        "default_enabled": True,
+    },
+    {
         "id": "webrtc_camera",
         "name": "Low-latency camera",
         "description": "Plays the camera with almost no delay. Needs go2rtc, a "

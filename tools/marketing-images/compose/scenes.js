@@ -102,7 +102,7 @@ const scenes = [
         { title: 'A pause with its code', text: 'The error code Snapmaker gives it, and how far the print got.' },
         { title: 'Upkeep that is due', text: 'Overdue tasks link to Maintenance.' }
       ],
-      legendY: 520,
+      legendY: 500,
       shot: 'overview-light',
       plate: { x: 800, y: 120, w: 720, crop: [1064, 72, 372, 356] },
       pins: [{ at: [1110, 167] }, { at: [1110, 255] }, { at: [1110, 358] }]
@@ -186,6 +186,34 @@ const scenes = [
           { at: [290, 500], off: [430, 0] }
         ]
       })() + K.mono('No AI service. Arithmetic on your computer.', { x: 96, y: 846, size: 17, color: 'var(--faint)' })
+  },
+
+  {
+    // The figures are what the app says for the sample file two_benchies_two_colours.gcode, stopped at 20 mm.
+    name: 'finish',
+    w: W,
+    h: H,
+    scales: [1, 1.2],
+    body: feature({
+      tag: 'Print only the rest',
+      head: 'It failed.<br>Keep half.',
+      headSize: 84,
+      sub: 'Deja Vu1 writes a file with only the missing layers. Print it and glue it on.',
+      subY: 394,
+      legend: [
+        { title: '27 minutes, not 95', text: 'Shown beside what starting again would take.' },
+        { title: 'You say how tall it is', text: 'Type the height in mm or move the slider.' },
+        { title: 'The picture shows the cut', text: 'Grey you have. Blue gets printed.' }
+      ],
+      legendY: 500,
+      shot: 'finish-dark',
+      plate: { x: 690, y: 262, w: 830, crop: [0, 0, 980, 448], base: [980, 448], radius: 22 },
+      pins: [
+        { at: [966, 266], off: [48, 0] },
+        { at: [875, 92], off: [0, -118] },
+        { at: [33, 250], off: [-66, 0] }
+      ]
+    })
   },
 
   {
@@ -339,8 +367,8 @@ const scenes = [
         stat(864, '0.13', 's', 'from pressing Halt to the printer shutting down') +
         stat(1248, '12.7', 's', 'to slice 3DBenchy with the engine the app installed') +
         '<div class="abs" style="left:96px;top:640px;width:1408px;height:1px;background:var(--rule)"></div>' +
-        K.sub('<strong style="color:var(--fg);font-weight:600">Automated:</strong> 4481 tests passed on 22 December 2026, against a Moonraker stand-in and stand-ins for the outside services.', { x: 96, y: 672, w: 650, size: 25 }) +
-        K.sub('<strong style="color:var(--fg);font-weight:600">Not yet run on a real U1:</strong> the first layer check, the newest screen app fixes, sound from it, the colour checker, and an update over a running copy.', { x: 790, y: 672, w: 714, size: 25 }) +
+        K.sub('<strong style="color:var(--fg);font-weight:600">Automated:</strong> 4582 tests passed on 22 December 2026, against a Moonraker stand-in and stand-ins for the outside services.', { x: 96, y: 672, w: 650, size: 25 }) +
+        K.sub('<strong style="color:var(--fg);font-weight:600">Not yet run on a real U1:</strong> a file from Print only the rest, the first layer check, the newest screen app fixes, sound from it, the colour checker, and an update over a running copy.', { x: 790, y: 672, w: 714, size: 25 }) +
         K.mono('The dated record: docs/testing.md', { x: 96, y: 836, size: 17, raw: true, color: 'var(--faint)' })
       );
     }
@@ -360,11 +388,12 @@ const scenes = [
         ['Send an alert', 'ntfy, Discord or Telegram', 'Only if you added one in Settings.'],
         ['Paste a model link', 'The site in the link', 'Public https sites only.'],
         ['Use it away from home', 'Tailscale, which you install', 'When you press Share.'],
+        ['Play the radio', 'Radio Browser and the station', 'When you press Search or Play.'],
         ['Click a link', 'Your browser opens the site', 'Nothing is sent from Deja Vu1.'],
         ['Play a video on the printer screen', 'YouTube', 'An extra that starts off.']
       ];
-      const y0 = 396;
-      const rh = 52;
+      const y0 = 390;
+      const rh = 47;
       return (
         K.brand({ x: 96, y: 58, size: 34 }) +
         K.mono(REPO, { x: 332, y: 70, size: 17, raw: true, color: 'var(--faint)' }) +
@@ -406,7 +435,7 @@ const scenes = [
         { title: 'Snapmaker\'s own words', text: 'With the date the page was read.' },
         { title: 'Their video, on request', text: 'Nothing loads until you press play.' }
       ],
-      legendY: 520,
+      legendY: 500,
       legendW: 540,
       subW: 540,
       shot: 'errors-dark',
@@ -436,7 +465,7 @@ const scenes = [
         { title: 'Overdue turns red', text: 'It also shows under Needs you.' },
         { title: 'Snooze what can wait', text: 'Tomorrow, in 3 days or in a week.' }
       ],
-      legendY: 520,
+      legendY: 500,
       legendW: 540,
       shot: 'maintenance-light',
       plate: { x: 700, y: 196, w: 800, crop: [96, 118, 890, 560], radius: 22 },

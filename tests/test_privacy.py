@@ -36,6 +36,7 @@ NOT_A_CONNECTION = {
     "www.python.org": "a link in a message about Python, shown as text",
     "www.klipper3d.org": "a link under the bed mesh advice that the person may open in their own browser; the program never fetches it",
     "shop.snapmaker.com": "the source links under the plate and glue notes (Snapmaker's plate tables), opened by the person; the program never fetches them",
+    "modelcontextprotocol.io": "the address of the published rules the AI connection follows, in a code comment; the program never fetches it",
     "deno.land": "Deno's install command shown on the Printer screen page for the person to type; the program never fetches it",
 }
 # Files whose addresses are the services a person connects, or the pages that give out their keys: the "ai" entry covers them.

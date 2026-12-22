@@ -261,6 +261,13 @@ async function main() {
       }
 
       // ---- the part is gone: a card for a head the printer no longer lists closes by itself ----
+      // The card gives way: with the pointer off it, it leaves a tag that a moving head slid under it, so the tag can be pressed.
+      await page.mouse.move(2, 2);
+      await waitFor(() => page.evaluate(() => {
+        const t = document.querySelector('.t3-tag[data-id="head:T1"]'), r = t && t.getBoundingClientRect();
+        const e = r && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return !!e && !e.closest('.tt-card');
+      }), 4000);
       const second = await pressTag('head:T1');
       c = await card();
       check(second === true && !!c && c.title === 'T1', `${label}: another head's tag moves the card to that head (${second}; ${c && c.title})`);

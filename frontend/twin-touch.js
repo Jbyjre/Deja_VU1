@@ -241,7 +241,7 @@ const TwinTouch = (() => {
   const clampPct = v => Math.max(0, Math.min(100, Math.round(+v || 0)));
 
   /* ---- the card ---- */
-  let card = null, pin = null, shownId = '', shownCtx = null, opener = null, shownAt = 0, sigFacts = '', sigControls = '', size = [268, 220], put = [NaN, NaN], placedKey = '';
+  let card = null, pin = null, shownId = '', shownCtx = null, opener = null, shownAt = 0, sigFacts = '', sigControls = '', size = [268, 220], put = [NaN, NaN], placedKey = '', lookedAt = 0;
   const busy = new Set();
   const esc2 = s => (typeof esc === 'function' ? esc(String(s)) : String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`));
   const announce = open => { try { document.dispatchEvent(new CustomEvent('dv-twin-touch', { detail: { open } })); } catch (e) { /* no events here */ } };
@@ -342,7 +342,21 @@ const TwinTouch = (() => {
     // The shape of the controls: what is there and whether it works. Values travel separately (below).
     const shape = JSON.stringify(v.controls.map(c => [c.kind, c.id, c.label, c.disabled, c.why, c.on === undefined ? null : c.on, c.off ? c.off.disabled : null]));
     const box = card.querySelector('.tt-controls');
-    if (shape !== sigControls || fresh) { sigControls = shape; box.innerHTML = controlsHTML(v); changed = true; }
+    if (shape !== sigControls || fresh) {
+      // A control that starts or stops working redraws them all: what is being typed goes back in, with the keyboard where it was.
+      const inUse = fresh ? [] : [...box.querySelectorAll('input[data-c]')].filter(i => i.dataset.touched || i === document.activeElement)
+        .map(i => [i.dataset.c, i.value, i.dataset.touched, i === document.activeElement]);
+      sigControls = shape;
+      box.innerHTML = controlsHTML(v);
+      changed = true;
+      inUse.forEach(([id, value, touched, focused]) => {
+        const el = box.querySelector(`input[data-c="${id}"]`);
+        if (!el || el.disabled) return;
+        el.value = value;
+        if (touched) el.dataset.touched = touched;
+        if (focused) el.focus({ preventScroll: true });
+      });
+    }
     else {
       // The same controls with newer readings: set a value only where the person is not using that control.
       v.controls.forEach(c => {
@@ -389,12 +403,22 @@ const TwinTouch = (() => {
     const [cw, ch] = size, gap = 22;
     const keep = (x, y) => [Math.round(Math.max(8, Math.min(W - cw - 8, x))), Math.round(Math.max(8, Math.min(H - ch - 8, y)))];
     const key = `${a ? a.map(Math.round) : ''}|${cw}|${ch}|${W}|${H}`;
-    if (key === placedKey) return;
+    const tagsNow = () => [...host.querySelectorAll('.t3-tag')].filter(t => t.dataset.id !== shownId).map(t => t.getBoundingClientRect());
+    let settled = false;
+    if (key === placedKey) {
+      // The part has not moved, but the other heads do: when one's tag slides under the card and nobody is using the card, look for a clear
+      // place again (now and then, not on every frame). With none to be had the card stays where it is.
+      const now = performance.now();
+      if (now - lookedAt < 600 || card.matches(':hover') || (card.contains(document.activeElement) && document.activeElement.matches('input'))) return;
+      lookedAt = now;
+      if (free(host, put[0], put[1], cw, ch, tagsNow())) return;
+      settled = true;
+    }
     placedKey = key;
     const spots = a ? [[a[0] + gap, a[1] - ch / 3], [a[0] - gap - cw, a[1] - ch / 3], [a[0] + gap, a[1] - ch * 0.85], [a[0] - gap - cw, a[1] - ch * 0.85],
       [a[0] + gap, a[1] - 24], [a[0] - gap - cw, a[1] - 24], [a[0] - cw / 2, a[1] - gap - ch], [a[0] - cw / 2, a[1] + gap]] : [[(W - cw) / 2, (H - ch) / 2]];
     const fit = spots.map(p => keep(p[0], p[1]));
-    const tags = [...host.querySelectorAll('.t3-tag')].filter(t => t.dataset.id !== shownId).map(t => t.getBoundingClientRect());
+    const tags = tagsNow();
     let at = fit.find(p => free(host, p[0], p[1], cw, ch, tags));
     if (!at && a) {
       // None of the usual places is clear: look over the whole picture, nearest the part first.
@@ -402,7 +426,14 @@ const TwinTouch = (() => {
       for (let yy = 8; yy <= H - ch - 8; yy += 40) for (let xx = 8; xx <= W - cw - 8; xx += 40) scan.push([xx, yy, Math.hypot(xx + cw / 2 - a[0], yy + ch / 2 - a[1])]);
       scan.sort((m, n) => m[2] - n[2]);
       at = scan.find(p => free(host, p[0], p[1], cw, ch, tags));
+      if (!at && !settled) {
+        // No place is clear of every tag: take the one that hides the fewest.
+        const r = host.getBoundingClientRect();
+        const hides = p => tags.filter(q => q.right > r.left + p[0] && q.left < r.left + p[0] + cw && q.bottom > r.top + p[1] && q.top < r.top + p[1] + ch).length;
+        at = [...fit, ...scan].map((p, i) => [hides(p), i, p]).sort((m, n) => m[0] - n[0] || m[1] - n[1]).map(m => m[2]).find(p => free(host, p[0], p[1], cw, ch));
+      }
     }
+    if (!at && settled) return;
     const [x, y] = at || fit.find(p => free(host, p[0], p[1], cw, ch)) || fit[0];
     if (x !== put[0] || y !== put[1]) { put = [x, y]; card.style.left = `${x}px`; card.style.top = `${y}px`; }
   }

@@ -6,6 +6,47 @@
   },
   "versions": [
     {
+      "version": "0.22.0",
+      "date": "2026-12-22",
+      "name": "See why a print stopped, and print only the part that is missing",
+      "published": true,
+      "summary": "12 improvements, listed below.",
+      "changes": [
+        "Black box: the last 45 seconds before a print stops, as pictures with the head in use and its temperature",
+        "It says what the readings show and which head keeps failing, and saves a recording as one file to share",
+        "Print only the rest: say how tall the good part is and get a new file with only the missing layers",
+        "Sounds and spoken alerts on each device, with quiet hours, and internet radio while you work",
+        "Deja Vu1 in a terminal: a full screen over SSH, or one command for a script",
+        "Your own AI app can read your printer through Deja Vu1; it never heats, cancels or starts a print",
+        "Confirm Print names the layer a short spool runs dry on",
+        "Confirm Print says when two colours in a file look alike, also with colour blindness",
+        "The 3D twin's card keeps what you are typing when a reading changes, and stays clear of the other heads' labels when it can",
+        "AI Check now no longer sends an alert about an empty bed when nothing is printing",
+        "In dark mode, help boxes, bed preheat, file reports and the match line in Confirm Print are readable again",
+        "On a slow computer the dashboard no longer opens with \"Could not reach the backend\" by mistake"
+      ],
+      "highlights": [
+        {
+          "title": "Black box",
+          "tab": "control",
+          "target": "#pp-box",
+          "text": "When a print stops, watch the last 45 seconds: the camera, the head in use and its temperature. From here you can print only the part that is missing."
+        },
+        {
+          "title": "Sounds and radio",
+          "tab": "modules",
+          "target": "#sounds-on",
+          "text": "This device can say out loud when a print finishes or needs you. The radio is below it."
+        },
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.21.0",
       "date": "2026-12-22",
       "name": "The printer's camera checks the first layer against the file",

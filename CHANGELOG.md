@@ -10,6 +10,30 @@ the app's version history (Settings → Version & updates, from
 From 0.9.0 on, every merge to `main` publishes a release: a merge that does not
 raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`).
 
+**22 December 2026: see why a print stopped, print only the part that is missing, and use Deja Vu1 by ear, in a terminal
+or from your own AI app**
+
+- **Black box.** The last 45 seconds before a print pauses, fails, is cancelled or reports a problem are kept: camera pictures,
+  the head in use, its temperature, and what the readings show. A tally says when one head keeps failing. Save a recording
+  as one web page to ask for help with.
+- **Print only the rest.** For a print that came off the bed: say how tall the good part is and Deja Vu1 writes a new file
+  with only the layers above it. The heads start as warm and as primed as they would have been. It says why when it
+  cannot: print-by-object files, spiral vases, files without layer marks, a prime tower that ends too low.
+- **Sounds and radio.** Each device can play a tune or say a sentence when a print finishes or needs you, with quiet
+  hours. Internet radio plays while you work and turns itself down when a printer speaks.
+- **In a terminal.** `python3 start.py --terminal` draws the heads, the camera, the bed mesh and your files, over SSH too.
+  Single commands such as `check`, `print` and `rest` have exit codes for scripts.
+- **Your own AI app.** Claude Desktop and other apps that use MCP can read your printer through Deja Vu1. It is off until you
+  switch it on, and it never heats, cancels or starts a print.
+- **Confirm Print** names the layer a short spool runs dry on, and two colours in a file that look alike, also to someone
+  with colour blindness.
+- **Also fixed.** The 3D twin's card keeps what you are typing when a reading changes and stays clear of the other heads'
+  labels when it can. In dark mode, help boxes, bed preheat, file reports and the match line in Confirm Print are readable
+  again. AI Check now no longer sends an alert about an empty bed when nothing is printing.
+  On a slow computer the dashboard no longer opens with "Could not reach the backend" when one of its own files arrives late.
+- Checked with practice and stand-in printers, by a separate reader that compares each new file with the original move by
+  move, and in Chromium at 1366 and 390 px in light and dark. Not yet run on a real U1.
+
 **22 December 2026: the printer's camera checks the first layer, any sliced file can be checked, and colour changes show
 their cost**
 
@@ -458,6 +482,21 @@ on Linux against a stand-in printer, with the switch off (the browser sends noth
 recording cost on the Printer page with the 3D twin, measured over 24 alternating pairs: press to next paint +2.5 %,
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
+
+## 0.22.0 (22 December 2026): See why a print stopped, and print only the part that is missing
+
+- Black box: the last 45 seconds before a print stops, as pictures with the head in use and its temperature
+- It says what the readings show and which head keeps failing, and saves a recording as one file to share
+- Print only the rest: say how tall the good part is and get a new file with only the missing layers
+- Sounds and spoken alerts on each device, with quiet hours, and internet radio while you work
+- Deja Vu1 in a terminal: a full screen over SSH, or one command for a script
+- Your own AI app can read your printer through Deja Vu1; it never heats, cancels or starts a print
+- Confirm Print names the layer a short spool runs dry on
+- Confirm Print says when two colours in a file look alike, also with colour blindness
+- The 3D twin's card keeps what you are typing when a reading changes, and stays clear of the other heads' labels when it can
+- AI Check now no longer sends an alert about an empty bed when nothing is printing
+- In dark mode, help boxes, bed preheat, file reports and the match line in Confirm Print are readable again
+- On a slow computer the dashboard no longer opens with "Could not reach the backend" by mistake
 
 ## 0.21.0 (22 December 2026): The printer's camera checks the first layer against the file
 

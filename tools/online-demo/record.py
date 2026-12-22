@@ -49,6 +49,10 @@ NOT_RECORDED = {"/api/files/raw", "/api/files/thumb", "/api/projects/thumb", "/a
                 "/api/backup", "/api/timelapse/frame", "/api/live", "/api/share",
                 "/api/camera/snapshot", "/api/app/info", "/api/remote", "/api/timelapse/video",
                 "/api/timelapse/printer-video", "/api/assistant/watch/picture",
+                # A recording needs its id (recorded below); its pictures travel inside a drawn one, and the shared page is a download.
+                # Names this computer's folders; the demo shows the card switched off (ai-apps.js).
+                "/api/ai-bridge", "/api/ai-bridge/tools",
+                "/api/blackbox/record", "/api/blackbox/frame", "/api/blackbox/share",
                 # Progress of a copy of a real printer's video; demo printers record no videos, so there is never one to report.
                 "/api/timelapse/jobs",
                 # Snapmaker's guides are their text, read from their wiki when asked; the demo points to the wiki instead (app.js tourGet).
@@ -76,7 +80,7 @@ NOT_RECORDED = {"/api/files/raw", "/api/files/thumb", "/api/projects/thumb", "/a
 # Routes that need a file name, and the parameter it goes in.
 PER_FILE = {"/api/files/analysis": "name", "/api/files/plates": "name", "/api/print/confirm": "file",
             "/api/colours/plan": "name", "/api/colours/split": "name", "/api/print/preview": "file", "/api/print/colours": "file", "/api/prints/recall": "file",
-            "/api/prints/repeat": "file"}
+            "/api/prints/repeat": "file", "/api/files/finish": "name"}
 EVERY_FILE = ("/api/files/plates", "/api/colours/plan", "/api/colours/split", "/api/prints/recall", "/api/prints/repeat")   # models and G-code alike
 # Routes that need a print from the record: one answer for each ended G-code print in the demo history.
 PER_PRINT = ("/api/prints/replay", "/api/prints/replay/layers")
@@ -281,6 +285,14 @@ def record():
                 index[text] = len(bodies)
                 bodies.append(json.loads(text))
             get[key] = index[text]
+
+        # The black box: one drawn example on each practice printer, opened by its id.
+        for pid in printers:
+            status, answer = srv.post(f"/api/blackbox/example?demo=1&printer={pid}", {})
+            if status != 200:
+                raise RuntimeError(f"The black box made no example on {pid}: {answer}")
+            params = {"demo": 1, "printer": pid, "id": answer["made"]}
+            keep(key_for("/api/blackbox/record", params), *srv.get("/api/blackbox/record", **params))
 
         for pid in printers:
             for path in routes:
