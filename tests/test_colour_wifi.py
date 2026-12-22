@@ -1,7 +1,7 @@
 """The colour checker's Wi-Fi route: the real firmware file, a stand-in Pico W, the real server over real sockets.
 
 The Wi-Fi radio, the board's LED and the sensor are stand-ins (tools/colour_pico_sim.py). The sockets and the server
-are real, so the HTTP the firmware writes is read by Deja Vu1's own handler. Nothing here has run on a real Pico W.
+are real, so the HTTP the firmware writes is read by Deja Vu1's own handler. These tests use no real Pico W; the checker itself runs on a real U1.
 """
 
 import contextlib
