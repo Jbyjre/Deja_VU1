@@ -483,6 +483,14 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.22.4 (22 December 2026): An update that was put back is announced once, with what to do
+
+- **One message for each try.** When an update did not start and the version before it was put back, the red message came again on
+  every visit for two days and read like a new failure. It now shows once.
+- **What to do stays on the page.** Version & updates shows the time of the last try and the cure under Check for updates. The
+  AttributeError of 0.22.0 and earlier is said in words: press Stop Deja Vu1, open it again and install once more.
+- Checked in Chromium with a saved failed try. Not run on Windows.
+
 ## 0.22.3 (22 December 2026): Play any YouTube video on the printer's own screen
 
 - **Send a YouTube link to the U1's screen.** Printer screen has a box for it: Play on the printer starts the video there

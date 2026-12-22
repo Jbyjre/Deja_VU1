@@ -6,6 +6,25 @@
   },
   "versions": [
     {
+      "version": "0.22.4",
+      "date": "2026-12-22",
+      "name": "An update that was put back is announced once, with what to do",
+      "published": true,
+      "summary": "2 improvements, listed below.",
+      "changes": [
+        "The message about an update that did not start shows once for each try, no longer on every visit for two days",
+        "Version & updates keeps the time of the last try and says what to do, in words in place of a Python error"
+      ],
+      "highlights": [
+        {
+          "title": "What the last try said",
+          "tab": "prefs",
+          "target": "#app-update-check",
+          "text": "If an update was put back, the time and what to do stand under this button until a version goes in."
+        }
+      ]
+    },
+    {
       "version": "0.22.3",
       "date": "2026-12-22",
       "name": "Play any YouTube video on the printer's own screen",
