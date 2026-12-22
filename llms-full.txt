@@ -5452,8 +5452,8 @@ OrcaSlicer's AGPL 3.0 for that folder.
   published coefficients are used, in `backend/sensor_calibration.py`.
 - **AS7341 channel wavelengths** (eight visible bands from 415 to 680 nm), from the manufacturer's datasheet (ams OSRAM),
   used by the same file.
-- **Reference colours for the bench test spools** (`backend/reference/bench_spools.json`): the makers' published codes
-  (Prusa Research and Anycubic), and colour meter readings published by
+- **Reference colours and transmission distances for the bench test spools** (`backend/reference/bench_spools.json`):
+  the makers' published figures (Prusa Research and Anycubic), and colour meter readings and transmission distances published by
   [FilamentColors.xyz](https://filamentcolors.xyz) under
   [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). The values are used unchanged.
 
