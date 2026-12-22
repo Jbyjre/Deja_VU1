@@ -37,6 +37,8 @@ Say these plainly when asked. None has a Real U1 label.
 - A link that drops during a move, two browser tabs at once, a real notification send (no channel was set up), restoring a backup, installing an app update, and playing one of the printer's own time-lapse videos.
 - The Colour, Farm, Sandbox, Plugins and Compare screens beyond opening them, and the Away from home card beyond opening it (Tailscale was not installed on that computer).
 - How much plastic a 10 mm extrude moved, and Print watch running by itself over a whole print.
+- The First layer check through a real U1's camera. On 22 December 2026 it judged 576 drawn pictures with no false alarm and no faulty layer passed as good (some came back "cannot tell"), and it runs against a stand-in printer.
+- The colour-change cost line in Confirm Print, the warning for a bed set above 100 °C, and the file checker's GitHub Action, which has not run on GitHub.
 - The Windows launcher, start at sign-in and the recovery paths. They are read from documentation and tested on Linux only.
 - The engine's own arrange and orient steps crash on Windows (exit 3221225477; `tools/engine-selftest.py` passed 7 of 9 there). The app does not use them: the Slicer has its own arrange.
 - Real-engine runs of painted models, cut models and projects with several plates. They ran against the stand-in engine, not Snapmaker Orca.

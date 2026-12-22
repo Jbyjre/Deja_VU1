@@ -620,7 +620,7 @@ footer p { max-width: 70ch; }
             <li>Tested on a real Snapmaker U1 with its stock firmware (2.1.2, 22 November 2026): adding the printer, live readings and the 3D twin, slicing a two-colour plate and printing it to the end through Confirm Print, pausing, resuming, skipping one object and cancelling, Halt and Restart firmware, Watch-only mode, the camera and time-lapses, the Printer page controls, and the AI assistant, which has also run through a paid API key.</li>
             <li>The printer connection follows the Moonraker, Klipper and U1 source code Snapmaker publishes. A stand-in Moonraker built from that source tests it on every release, over real network connections.</li>
             <li>Automated tests run with nothing but Python; see the repository for current results.</li>
-            <li>The First layer check judged 576 drawn camera pictures with no false alarm and no missed fault, and runs against a stand-in printer in the tests.</li>
+            <li>The First layer check judged 576 drawn camera pictures with no false alarm, and never passed a faulty layer as good: where it cannot tell, it says so. It also runs against a stand-in printer in the tests.</li>
             <li>Every page of the printer’s screen app is drawn in all ten looks and checked for cut-off words and buttons that overlap.</li>
             <li>The Slicer's browser checks passed in Chromium at 1366 and 390 pixels against a stand-in engine: editing, settings, slicing, the Preview and Confirm Print entry. Snapmaker's own engine (v2.4.1) has sliced through the Slicer on Linux and on Windows.</li>
             <li>Different physical-head heights were verified in actual Linux engine output. Backup recovery and its generated Linux launcher were exercised.</li>
