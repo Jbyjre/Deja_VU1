@@ -120,11 +120,19 @@ window.BlackBox = (() => {
     if (open) show();
   }
 
+  // Counts what this page asked for: an answer that set out before a newer question or a change is out of date and is dropped.
+  let asked = 0;
+
   async function load() {
     if (!$('pp-box-body')) return;
     const mine = currentPrinter;
     if (mine !== printer) { printer = mine; data = null; stop(); open = null; }
-    try { const body = await getJSON(api('/api/blackbox')); if (mine === currentPrinter) data = body; } catch (_) { return; }
+    const turn = ++asked;
+    try {
+      const body = await getJSON(api('/api/blackbox'));
+      if (mine !== currentPrinter || turn !== asked) return;
+      data = body;
+    } catch (_) { return; }
     if (!open) draw();
   }
 
@@ -155,8 +163,10 @@ window.BlackBox = (() => {
   }
 
   async function post(verb, body) {
+    asked += 1;
     const r = await postJSON(api(`/api/blackbox/${verb}`), body || {});
     if (!r.ok) { toast(r.body.error || `HTTP ${r.status}`, 'warn', 8000); return null; }
+    asked += 1;
     data = r.body;
     return r.body;
   }
