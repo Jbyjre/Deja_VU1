@@ -50,7 +50,8 @@ out of backups, and they are shown only while the camera bridge is switched on i
 2. **The camera.** The four shapes you pressed give the mapping from bed millimetres to picture pixels.
 3. **The pictures.** Three pictures, two seconds apart. The printer reports where its print head is, so the check
    leaves out the spots within 45 mm of it, and while the head is over the parts it waits for it to move off (a tool
-   change does that). For each spot it then keeps the middle reading of the pictures that agree, so anything else
+   change does that). A picture taken with the head lifted well above the print, as in a pause, is not used: the bed
+   would not be where the setup fits. For each spot it then keeps the middle reading of the pictures that agree, so anything else
    moving through the view is ignored. A part that stayed behind the head is not judged: the result says so, and when
    it runs by itself it looks again after the next layer, up to layer 4.
 4. **The judgement.** Colours are compared with CIEDE2000, the standard formula for how different two colours look
@@ -73,6 +74,7 @@ out of backups, and they are shown only while the camera bridge is switched on i
 | 36 | Brightness change between pictures that marks a spot as moved over | Chosen |
 | 45 mm | Spots this close to the nozzle are behind the print head and left out | Chosen; to be checked on a real U1 |
 | 20 s | The longest it waits, over the three pictures, for the head to leave the parts | Chosen |
+| 4 mm | Nozzle height above which a picture is not used (a pause lifts the head and moves the bed) | Chosen |
 | 900 spots a head, 3 pictures 2 s apart | Keeps it quick on a small computer | Chosen |
 | Layers 2 to 10 | When it runs by itself: after the first layer, before the print grows out of the fit | Chosen |
 

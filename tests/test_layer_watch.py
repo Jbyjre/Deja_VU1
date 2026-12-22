@@ -161,10 +161,10 @@ class OnARealPrinter(RealPrinterAPI):
         self.assertTrue(wait_for(lambda: (self.status()["file"], self.status()["layer"]) == (name, layer)))
         self.head(10.0, 260.0)                                        # off the plate's parts, as at a tool change
 
-    def head(self, x, y):
-        """Puts the stand-in's print head at x, y and waits until the app has read it."""
-        self.fake.set("motion_report", live_position=[x, y, 0.4, 0.0])
-        self.assertTrue(wait_for(lambda: layer_watch._head_at(self.pid) == (x, y)))
+    def head(self, x, y, z=0.4):
+        """Puts the stand-in's print head there and waits until the app has read it."""
+        self.fake.set("motion_report", live_position=[x, y, z, 0.0])
+        self.assertTrue(wait_for(lambda: layer_watch._head_at(self.pid) == (x, y, z)))
 
     def calibrate(self):
         self.printing(SETUP_PRINT, 3)
@@ -273,6 +273,9 @@ class OnARealPrinter(RealPrinterAPI):
         self.printing(TWO_BENCHIES, layer_watch.LAST_LAYER + 5)
         self.assertIn("covered by now", self.status()["reason"])
         self.printing(TWO_BENCHIES, 3)
+        self.head(10.0, 260.0, z=10.4)                                # lifted and parked, as a pause leaves it
+        self.assertIn("lifted", self.post("run", want=400)["error"])
+        self.head(10.0, 260.0)
         modules.set_enabled("camera", False)
         self.addCleanup(modules.reset_state)
         off = self.status()
