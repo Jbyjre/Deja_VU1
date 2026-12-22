@@ -558,7 +558,7 @@ function openDemoWelcome() {
       <h2 class="dw-title" id="dw-title">You're looking at Deja Vu1</h2>
       <div class="dw-top"><p class="dw-lead">AI, new screens and a colour sensor for your Snapmaker U1, with a dashboard and slicer around them. Free, on your
         own computer. This page plays a recording of three demo printers, so click anything you like.</p>
-      <div class="dw-film" data-film><button type="button" class="dw-film-press" data-film-play aria-label="Watch the Deja Vu1 film, 4 minutes"><img
+      <div class="dw-film" data-film><button type="button" class="dw-film-press" data-film-play aria-label="Watch the Deja Vu1 film, 4 minutes 30 seconds"><img
         src="img/film-poster.jpg" width="1280" height="720" alt=""><span>&#9654; Watch the film</span></button></div></div>
       <ul class="dw-grid">${tries}</ul>
       <p class="dw-pace" id="dw-pace" hidden></p>
