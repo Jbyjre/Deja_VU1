@@ -468,6 +468,9 @@ def _watch_one(printer, w, st, reason, wait=None):
     done = f"{progress * 100:.0f}%" if isinstance(progress, (int, float)) else "unknown"
     text = (f"[Print check: {reason}] Printer: {name}. File: {file or 'unknown'}. Progress: {done}. "
             f"Layer: {state.get('layer') or 'unknown'}. State: {state.get('state') or 'unknown'}.")
+    printing = state.get("state") in ("printing", "paused")
+    if not printing:
+        text += " Nothing is printing now, so an empty bed or a finished part is what should be there."
     if before:
         text += f" The earlier picture is from {max(1, round((time.time() - before['at']) / 60))} minutes ago."
     if w["notes"]:
@@ -514,7 +517,8 @@ def _watch_one(printer, w, st, reason, wait=None):
                 entry["paused"] = ok
                 if not ok:
                     entry["why"] += " It was not paused: " + str(result.get("refused") or "")
-    alert = action == "notify" or (action == "pause" and entry["paused"])
+    # Nothing is at risk while nothing prints: what it saw is in the log and on the screen, without an alert.
+    alert = printing and (action == "notify" or (action == "pause" and entry["paused"]))
     if alert:
         try:
             said = {"failed": "it looks failed", "worry": "worth a look"}.get(verdict, "worth a look")

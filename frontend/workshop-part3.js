@@ -213,7 +213,7 @@ function sentence(rule) {
       : t.type === 'progress' ? `a print reaches ${t.value}%` : t.type === 'time_left' ? `a print has ${t.value} minutes or less left`
       : t.type === 'layer' ? `a print reaches layer ${t.value}` : t.type === 'error' ? 'the printer reports an error'
       : t.type === 'link_lost' ? 'the printer stops answering'
-      : t.type === 'state' ? `a print ${t.event}` : t.type === 'filament_mismatch' ? 'the loaded filament doesn\'t match' : `maintenance${t.task && t.task !== 'any' ? ` (${t.task.replace('_', ' ')})` : ''} is overdue`;
+      : t.type === 'state' ? ({ started: 'a print starts', paused: 'a print pauses', resumed: 'a print resumes', finished: 'a print finishes', failed: 'a print fails', cancelled: 'a print is cancelled' }[t.event] || `a print ${t.event}`) : t.type === 'filament_mismatch' ? 'the loaded filament doesn\'t match' : `maintenance${t.task && t.task !== 'any' ? ` (${t.task.replace('_', ' ')})` : ''} is overdue`;
     const then = a.type === 'notify' ? `send "${a.message}"` : a.type === 'light' ? `set the light to <span class="chip" style="background:${esc(a.color)}"></span>` : a.type === 'home_assistant' ? `set ${esc(a.entity_id)} to "${esc(a.state)}"`
       : a.type === 'cool_down' ? 'turn the heaters off' : a.type === 'macro' ? `run ${a.name}`
       : a.type === 'plugin' ? `run ${a.label || 'a plugin action'}`

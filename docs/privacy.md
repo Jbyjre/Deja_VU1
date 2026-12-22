@@ -134,4 +134,12 @@ Deja Vu1 never sends:
 - **How to stop it:** Press Stop sharing, or wait ten minutes. Restarting Deja Vu1 also ends every link.
 - **Code:** `backend/share_links.py`
 
+### The terminal version and your own AI app
+
+- **Where:** Deja Vu1 itself, on this same computer
+- **When:** Only while you run Deja Vu1 in a terminal, or while an AI app you set up yourself asks about your printers. The AI app part is off until you switch it on in Settings, Advanced.
+- **What is sent:** Your question, from one program on this computer to another. Nothing leaves the computer on this road. What your AI app reads (printer state, file names, print checks) then goes wherever that app sends its chats, under its own privacy terms.
+- **How to stop it:** Close the terminal, or choose Off on the AI card in Settings, Advanced.
+- **Code:** `backend/terminal.py`
+
 List last updated 2026-12-19.

@@ -157,6 +157,21 @@ class HowItStarts(unittest.TestCase):
         self.assertNotIn("F12000", self.first)
         self.assertIn("F12000", self.second)
 
+    def test_pressure_advance_and_speed_limits_are_the_ones_of_that_layer(self):
+        """Whatever the skipped part last set stands before the first printing move of the new file."""
+        lines = self.text.splitlines()
+        marks = [i for i, line in enumerate(lines) if line.startswith(";LAYER_CHANGE")]
+        lines.insert(marks[2], "SET_VELOCITY_LIMIT ACCEL=4321")
+        lines.insert(marks[2], "M204 S1234")
+        text = "\n".join(lines)
+        advance = [line for line in text[:text.replace(";LAYER_CHANGE", "@", 4).index(";LAYER_CHANGE")].splitlines()
+                   if line.startswith("SET_PRESSURE_ADVANCE")][-1]
+        out = finish_print.make(text, 5, "cup.gcode")[0]
+        before = out[:out.index(";LAYER_CHANGE")].splitlines()
+        self.assertEqual([line for line in before if line.startswith("SET_PRESSURE_ADVANCE")][-1], advance)
+        for limit in ("SET_VELOCITY_LIMIT ACCEL=4321", "M204 S1234"):
+            self.assertIn(limit, before)
+
     def test_the_layer_counter_and_the_time_start_again(self):
         self.assertIn("TOTAL_LAYER=8", self.start)
         self.assertIn("CURRENT_LAYER=1\n", self.first)
