@@ -11,6 +11,7 @@ stopped and rolls back if the new version doesn't start (apply_pending).
 Your data folder is never part of an update.
 """
 import hashlib
+import importlib
 import io
 import json
 import os
@@ -27,6 +28,12 @@ from urllib.error import HTTPError
 import zipfile
 
 import storage
+
+if 'ROOT' in globals():
+    # The launcher keeps running through every update and loads this file again before it applies the next one. What this
+    # file uses has to be loaded again with it: storage from the version the launcher started with may lack a function
+    # that this version calls, and then every later update was put back until Deja Vu1 was closed and opened.
+    storage = importlib.reload(storage)
 
 ROOT = Path(__file__).resolve().parent.parent
 _DATA_DIR = storage.DATA_DIR
