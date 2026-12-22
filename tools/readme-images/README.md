@@ -32,7 +32,7 @@ names and the nine-stop tour) and adds `phone-connect` and `help-note`.
 | File | What to open |
 |---|---|
 | `overview.jpg` | Overview: the top 640 px of a 1100 px-wide window at 1.45x (header, tabs, ribbon, tab sentence, Needs you) |
-| `fleet.jpg` | Printers: the "Your printers" card (`capture-round-six.js`; `frontend/img/fleet.jpg` is its 1128 × 640 crop) |
+| `fleet.jpg` | Printers: the "Your printers" card (`capture-round-six.js`) |
 | `control.jpg` | The Printer page from Temperatures (with its chart) to Bed mesh (`capture-round-six.js`) |
 | `files.jpg` | Files → Add sample files: library and queue |
 | `file-detail.jpg` | Current workspace → Preview, using a verified local-engine result |
@@ -153,8 +153,6 @@ pictures come from one script, in the default look (Glass, light) with demo data
 ```bash
 node tools/readme-images/capture-readme.js /tmp/readme-shots
 cp /tmp/readme-shots/readme-*.jpg docs/img/
-cp /tmp/readme-shots/page-overview.jpg frontend/img/overview.jpg
-cp /tmp/readme-shots/page-phone.jpg frontend/img/phone.jpg
 ```
 
 Look at every picture before committing. It also saves `readme-gcode.jpg` and `readme-phone.jpg`, which the README no

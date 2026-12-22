@@ -10,6 +10,20 @@ the app's version history (Settings → Version & updates, from
 From 0.9.0 on, every merge to `main` publishes a release: a merge that does not
 raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`).
 
+**22 December 2026: a film, and pages that show the big features first**
+
+- **Watch the film.** Four minutes on a real U1: the AI, the printer's new screen and the colour checker. It is at the top of the
+  README, the product page and the online demo, with captions and buttons that jump to a part.
+- **A shorter README.** It opens on the AI, the screen and the colour checker with photos from the printer, then how to try it and
+  install it. The questions and the update steps moved to Getting started.
+- **A new product page and new pictures**, most of them photos from the printer or a real AI conversation.
+- **The online demo shows the AI's work.** Its AI screen holds a part the assistant designed, in two versions.
+- **The Filament screen starts with the colour checker**, and the dock rings come after it.
+- **Asking your AI to change a part finds the part you mean.** "Headphone hook" and "Headphone-hook" are now one name, so a change
+  is saved as the next version instead of a new part.
+- **A smaller download.** The film, the documentation pictures and the demo's recording stay online; the app never used them.
+- Checked in Chromium at computer and phone width. The film's player was not tried in Safari or on an iPhone.
+
 **22 December 2026: a bench test page for the colour checker**
 
 - **One page for testing your spools.** Pick the spool in your hand (tap it in the photo of the stacks), press Measure or the

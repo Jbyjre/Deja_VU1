@@ -71,6 +71,11 @@ class TestVersionsOfWhatTheAssistantMakes(Clean):
         b = ai_assistant._make_shape("cylinder", diameter=10, height=10, name="knob", part=a["part"]["part_name"])
         self.assertEqual(b["part"]["part"], a["part"]["part"])
         self.assertEqual(b["part"]["version"], 2)
+        # An assistant writes one name several ways: a space, a hyphen or an underscore still means the same part.
+        hook = ai_assistant._make_shape("box", width=10, depth=10, height=10, name="Phone stand")
+        for n, name in enumerate(("phone-stand", "Phone_Stand"), 2):
+            again = ai_assistant._make_shape("box", width=10, depth=10, height=10 + n, name="x", part=name)
+            self.assertEqual((again["part"]["part"], again["part"]["version"]), (hook["part"]["part"], n), name)
 
     def test_an_unknown_part_is_refused_before_anything_is_saved(self):
         with self.assertRaises(ValueError) as caught:

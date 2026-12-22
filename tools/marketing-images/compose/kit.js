@@ -67,6 +67,26 @@ const photo = (name, { x, y, w, h, focus = [0.5, 0.5], radius = 16 }) =>
   `<div class="plate" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:${typeof radius === 'number' ? radius + 'px' : radius}">` +
   `<img src="${photoUrl(name)}" style="left:0;top:0;width:${w}px;height:${h}px;object-fit:cover;object-position:${focus[0] * 100}% ${focus[1] * 100}%"></div>`;
 
+// The same cut for a picture kept in tools/marketing-images/src/ (real captures of the app that shots.js cannot take
+// again, because they came from a session with a real printer and a real AI plan). crop is in the picture's own pixels.
+const srcUrl = name => fileUrl(path.join(__dirname, '..', 'src', name + '.jpg'));
+const src = (name, { x, y, w, crop, base, radius = 16 }) => {
+  const [cx, cy, cw, ch] = crop;
+  const k = w / cw;
+  return (
+    `<div class="plate" style="left:${x}px;top:${y}px;width:${w}px;height:${Math.round(ch * k)}px;border-radius:${typeof radius === 'number' ? radius + 'px' : radius}">` +
+    `<img src="${srcUrl(name)}" style="width:${base[0] * k}px;left:${-cx * k}px;top:${-cy * k}px"></div>`
+  );
+};
+
+// A pane of glass with a few words, a list of numbered steps, and a one-line caption.
+const pane = (html, { x, y, w, style = '' }) => `<div class="pane" style="left:${x}px;top:${y}px;width:${w}px;${style}">${html}</div>`;
+const steps = (items, { x, y, w, gap = 26, cols = 1 }) =>
+  `<div class="steps" style="left:${x}px;top:${y}px;width:${w}px;gap:${gap}px;grid-template-columns:repeat(${cols},1fr)">` +
+  items.map((i, n) => `<div><b>${n + 1}</b><strong>${i[0]}</strong><span>${i[1] || ''}</span></div>`).join('') +
+  `</div>`;
+const cap = (text, { x, y, size, color } = {}) => `<div class="cap" style="${px({ left: x, top: y, 'font-size': size, color })}">${text}</div>`;
+
 // A phone: the 390 x 844 shot inside a plain black body. w is the width of the glass.
 const phone = (name, { x, y, w, crop }) => {
   const [cx, cy, cw, ch] = crop || [0, 0, 390, 844];
@@ -133,4 +153,4 @@ const chip = (text, { x, y, color } = {}) => `<div class="chip" style="${px({ le
 const tag = (text, { x, y, size = 20 }) =>
   `<div class="chip" style="${px({ left: x, top: y, 'font-size': size })};background:rgba(8,12,18,.84);color:#eef3f9">${text}</div>`;
 
-module.exports = { root, out, esc, px, doc, h1, h2, sub, mono, big, dots, mark, brand, plate, plateHeight, phone, phoneHeight, bezel, bezelHeight, pins, legend, notes, mapper, chip, tag, photo, shotUrl, screenUrl };
+module.exports = { root, out, esc, px, doc, h1, h2, sub, mono, big, dots, mark, brand, plate, plateHeight, phone, phoneHeight, bezel, bezelHeight, pins, legend, notes, mapper, chip, tag, photo, src, pane, steps, cap, shotUrl, screenUrl };

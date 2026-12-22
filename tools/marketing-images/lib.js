@@ -35,6 +35,7 @@ async function startApp(port, { engine = false } = {}) {
   }
   return {
     base,
+    data: path.join(tmp, 'data'),
     stop() {
       server.kill();
       fs.rmSync(tmp, { recursive: true, force: true });

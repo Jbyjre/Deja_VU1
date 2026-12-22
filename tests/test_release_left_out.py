@@ -110,7 +110,7 @@ class OneOddFileIsLeftOut(unittest.TestCase):
         self.assertFalse(updates.allowed_path('newpart/screen.py'))
         self.assertFalse(updates.allowed_path('tests/test_api.py'))
         self.assertTrue(updates.release_path('newpart/screen.py'))
-        for name in ('frontend/demo/recording.json', 'docs/img/marketing/hero.jpg'):    # read online only, not downloaded
+        for name in ('frontend/demo/recording.json', 'docs/img/marketing/hero.jpg', 'frontend/media/film/film.m3u8'):    # read online only, not downloaded
             self.assertFalse(updates.allowed_path(name), name)
         for name in ('docs/testing.md', 'frontend/img/social-card.png', 'frontend/app-demo.js'):
             self.assertTrue(updates.allowed_path(name), name)

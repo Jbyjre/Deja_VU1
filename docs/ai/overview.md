@@ -7,7 +7,7 @@ Read this when: a person asks what Deja Vu1 is, what it can do, whether it fits 
 | Item | Value | Source |
 |---|---|---|
 | Name | Deja Vu1 (repository `Jbyjre/Deja_VU1`) | `README.md` |
-| Purpose | A dashboard and slicer workspace for the Snapmaker U1 | `README.md` |
+| Purpose | The person's own AI, a new printer screen and a filament colour checker for the Snapmaker U1, with a dashboard and slicer around them | `README.md` |
 | Licence | MIT, copyright 2026 Jbyjre | `LICENSE` |
 | Backend | Python 3.8 or newer, standard library only, no packages | `README.md`, `docs/technical-overview.md` |
 | Front end | Plain HTML, CSS and JavaScript, no framework, no build step, no CDN; fonts ship with the app | `docs/technical-overview.md` |
@@ -27,6 +27,10 @@ Read this when: a person asks what Deja Vu1 is, what it can do, whether it fits 
 
 Labels follow `docs/testing.md`: Real U1, Stand-in, Not built. See `status-and-evidence.md` for the evidence behind each.
 
+- **An optional AI assistant.** Works on a short lead: it asks for named steps, the server checks each one, it can open Confirm Print and cannot press Start. Nothing in the app needs it. The person connects a model on their own computer or a key from one of 29 services. Real U1 with one provider.
+- **A printer-screen app.** Deja Vu1 can also run on the U1's own 480 by 320 touchscreen, in ten looks, with a way back to Snapmaker's screen. It needs Root Access on the printer. Real U1 (`docs/on-printer.md`).
+- **A filament colour checker.** An AS7341 sensor and a Raspberry Pi Pico W in a printed holder on the side of the U1 read the colour of the loaded filament; Confirm Print warns when it is not the colour the file asks for. The holder, the program and a seven-step setup window are included. It advises and never blocks. Real U1.
+- **A slicer on the U1's plate.** Place, turn, cut and paint models, give each part a head (T0 to T3), choose from 122 print settings with a note beside each, use per-head layer heights, calibration towers and print-by-object, and look at the result layer by layer. It slices with Snapmaker Orca. STL, 3MF, OBJ and STEP load; projects from eight slicers open and convert. Real U1; the engine builds with a recorded run are listed in `docs/engine-support.md`.
 - **One screen for every printer.** Cards for up to 12 printers; what needs attention sits at the top: a fault, a paused print, a finished plate, upkeep that is due. Real U1 for one printer; more printers are Stand-in.
 - **Live readings and a 3D twin.** The four extruders, the bed, the chamber, fans, lights and the print job update about four times a second. The twin follows the printer's head and draws the print layer by layer from the G-code. Real U1.
 - **Confirm Print.** Before a print starts it reads the file and the printer together: moves outside the 270 mm build volume (with line numbers), the heads and temperatures the file uses, the colour loaded in each head, spool weight, overdue care and whether the bed is clear. It blocks, warns or clears in words, and the server checks again when Start is pressed. It never locks the person out: Print anyway starts the job when they mean it. Real U1. It also shows what the colour changes cost (head changes, prime tower grams, money).
@@ -37,7 +41,6 @@ Labels follow `docs/testing.md`: Real U1, Stand-in, Not built. See `status-and-e
 - **In a terminal.** `python3 start.py --terminal` for a full screen, or one command such as `status`, `check FILE` or `rest FILE --height 42.5`, with exit codes for scripts (`docs/terminal.md`). Real U1.
 - **A connection for other AI apps.** `python3 start.py --mcp` speaks the Model Context Protocol. Off by default; it reads, or also does small safe things, and never heats, cancels or starts a print (`docs/ai-apps.md`).
 - **File checks without the app.** `tools/check-gcode.py`, from the source code, runs Confirm Print's file checks on a sliced file, and `action.yml` runs them as a GitHub Action in the person's own repository. Stand-in: the Action has not run on GitHub (`docs/check-gcode.md`).
-- **A slicer on the U1's plate.** Place, turn, cut and paint models, give each part a head (T0 to T3), choose from 122 print settings with a note beside each, use per-head layer heights, calibration towers and print-by-object, and look at the result layer by layer. It slices with Snapmaker Orca. STL, 3MF, OBJ and STEP load; projects from eight slicers open and convert. Real U1; the engine builds with a recorded run are listed in `docs/engine-support.md`.
 - **Files and queue.** A library with folders, the printer's own files, a print queue, and Send to phone. Real U1 for upload, library and queue.
 - **Control.** Pause, resume, cancel, speed, skip one object, home, move, temperatures, fans, light, the G-code console, Halt and Restart firmware. Controls that could harm a running print are held while it runs, each with its reason. Real U1.
 - **Watch-only mode.** The server refuses every command to the printer (pause, resume, cancel, temperatures, home, G-code, start, uploads). Reads, the camera and Halt still work. Real U1.
@@ -45,10 +48,8 @@ Labels follow `docs/testing.md`: Real U1, Stand-in, Not built. See `status-and-e
 - **Error codes.** Type or receive a code such as `0002-0523-0000-0038` and get Snapmaker's explanation, guide and video. The table is read from Snapmaker's wiki. A real U1 raised a dirty-bed pause and the Halt shutdown on 22 November 2026 and the logbook recorded both (`docs/error-codes.md`). Real U1.
 - **Upkeep.** Maintenance counted in print hours, a logbook, each head's wear, the bed mesh kept with its date, a filament inventory and print cost from the person's own prices. Real U1.
 - **Alerts.** ntfy, Discord or Telegram, a WLED light strip, and Home Assistant sensors (28). Home Assistant has been used for real; the WLED strip is Stand-in.
-- **An optional AI assistant.** Works on a short lead: it asks for named steps, the server checks each one, it can open Confirm Print and cannot press Start. Nothing in the app needs it. The person connects a model on their own computer or a key from one of 29 services. Real U1 with one provider.
 - **Phone and away.** Open the dashboard from a phone on the same network by scanning a QR code. Away from home through Tailscale. Tailscale is Stand-in.
-- **A printer-screen app.** Deja Vu1 can also run on the U1's own 480 by 320 touchscreen, in ten looks, with a way back to Snapmaker's screen. It needs Root Access on the printer. Real U1 (`docs/on-printer.md`).
-- **Plugins, automations, Farm and Sandbox views, the colour checker.** The colour checker is Real U1; Farm and Sandbox with several printers are Stand-in. The dock rings and spool scales are Not built (`docs/hardware-modules.md`).
+- **Plugins, automations, Farm and Sandbox views.** Farm and Sandbox with several printers are Stand-in. The dock rings and spool scales are Not built (`docs/hardware-modules.md`).
 
 ## What it is not
 

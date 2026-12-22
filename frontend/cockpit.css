@@ -456,6 +456,17 @@ html.is-tour .strip .conn, html.is-tour #twin-sync { display: none; }
 .dw-try span { font: 12.5px/1.4 var(--font-sans); color: var(--text-dim, #5a6575); }
 .dw-try:hover { border-color: color-mix(in oklch, var(--accent) 50%, transparent); background: color-mix(in oklch, var(--accent) 7%, var(--surface-solid, #fff)); transform: translateY(-1px); }
 .dw-try:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* The film beside the first words; full width once it plays. */
+.dw-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: 8px 24px; align-items: start; margin-bottom: 18px; }
+.dw-top .dw-lead { margin: 0; }
+.dw-film { position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #0b0f18; box-shadow: 0 10px 26px rgba(16, 24, 40, .22); }
+.dw-film img, .dw-film video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.dw-film-press { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.dw-film-press span { position: absolute; left: 50%; bottom: 9%; transform: translateX(-50%); padding: 9px 15px; border-radius: 999px; background: #111827; color: #fff;
+  font: 600 13.5px/1 var(--font-sans); white-space: nowrap; }
+.dw-film-press:hover span { background: #1d5fc8; }
+.dw-film .film-failed { position: absolute; inset: auto 0 0; margin: 0; padding: 10px 14px; background: #111827; color: #fff; font-size: 13px; }
+.dw-top:has(.is-playing) { grid-template-columns: minmax(0, 1fr); }
 .dw-pace { margin: 0 0 16px; font: 12px/1.5 var(--font-mono); color: var(--text-faint, #6a7586); }
 .dw-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .dw-get { margin-left: auto; font: 600 13px var(--font-sans); color: var(--accent); }
@@ -463,6 +474,7 @@ html.is-tour .strip .conn, html.is-tour #twin-sync { display: none; }
   .dw-wrap { padding: 10px; align-items: end; }
   .dw { padding: 22px 18px 18px; border-radius: 22px; max-height: calc(100dvh - 20px); }
   .dw-grid { grid-template-columns: 1fr; gap: 6px; }
+  .dw-top { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .dw-try { padding: 9px 12px; }
   .dw-get { margin-left: 0; }
 }

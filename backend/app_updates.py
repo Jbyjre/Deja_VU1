@@ -613,7 +613,7 @@ def _name_problem(name):
 
 
 # Read only on GitHub and on the public demo site, never by an installed copy, so no download carries them.
-NOT_PACKAGED = ('docs/img/', 'frontend/demo/')
+NOT_PACKAGED = ('docs/img/', 'frontend/demo/', 'frontend/media/')
 
 
 def allowed_path(name):
