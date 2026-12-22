@@ -50,7 +50,10 @@ async function look(browser, base, errors, [width, label, theme, phone]) {
   const say = (ok, text) => check(ok, `${label}: ${text}`);
   const has = sel => page.evaluate(s => !!document.querySelector(s), sel);
   const words = sel => page.evaluate(s => (document.querySelector(s) || { textContent: '' }).textContent.replace(/\s+/g, ' ').trim(), sel);
-  const press = sel => page.evaluate(s => document.querySelector(s).click(), sel);
+  const press = async sel => {
+    if (!(await waitFor(() => has(sel)))) throw new Error(`${label}: nothing to press at ${sel}`);
+    return page.evaluate(s => { const b = document.querySelector(s); if (b) b.click(); return !!b; }, sel);
+  };
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth <= 1);
   const shot = async name => { if (shotsAt) await page.screenshot({ path: path.join(shotsAt, `${name}-${label.replace(/ /g, '-')}.png`) }); };
   await waitFor(() => page.evaluate(() => !!(window.BlackBox && window.Sounds && window.AiApps && typeof showTab === 'function')));
@@ -63,7 +66,8 @@ async function look(browser, base, errors, [width, label, theme, phone]) {
   await waitFor(() => has('#pp-box [data-bbx=example], #pp-box [data-bbx=open]'));
   if (!(await has('#pp-box [data-bbx=open]'))) await press('#pp-box [data-bbx=example]');
   say(await waitFor(() => has('#pp-box [data-bbx=open], #pp-box .bbx-title')), 'the black box holds an example recording');
-  if (!(await has('#pp-box .bbx-title'))) await press('#pp-box [data-bbx=open]');
+  // The example opens by itself once it is made; a recording from before is opened here. Either way the recording ends up open.
+  await waitFor(async () => (await has('#pp-box .bbx-title')) || page.evaluate(() => { const b = document.querySelector('#pp-box [data-bbx=open]'); if (b) b.click(); return false; }), 60000, 1500);
   say(await waitFor(() => has('#pp-box .bbx-signs')), 'a recording opens and says what its readings show');
   say(/example/i.test(await words('#pp-box')), 'a drawn example says it is one');
   await page.focus('#bbx-time');
