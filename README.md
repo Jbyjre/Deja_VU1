@@ -34,7 +34,7 @@ The parts, the files to print and a setup window that walks you through it are a
 
 <br clear="all">
 
-[![Bar chart, which spool is that? With two spools loaded it names the right one 99 percent of the time, with three 98.1, with four 97.1. Guessing would get 50, 33.3 and 25](docs/img/marketing/benchmark.jpg)](https://deja-vu1.pages.dev/benchmark)
+[![Bar chart, which spool is that? With two spools loaded it names the right one 99 percent of the time, with three 98.1, with four 97.1. Guessing would get 50, 33 and 25](docs/img/marketing/benchmark.jpg)](https://deja-vu1.pages.dev/benchmark)
 
 **[Open the live chart](https://deja-vu1.pages.dev/benchmark)**, load any four of those spools and see what it says.
 

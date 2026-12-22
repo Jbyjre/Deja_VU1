@@ -94,9 +94,9 @@ module.exports = [
         const y = 246 + i * 172;
         return cap(n, 68, y, 400, 29, '#14171b') + [[guess, '#c3c7cb', 'guessing'], [before, '#8d959d', 'before'], [now, BLUE, 'now']].map(([v, c, word], k) =>
           `<div class="bar" style="left:68px;top:${y + 42 + k * 38}px;width:${v * 7.7}px;height:34px;background:${c}"></div>` +
-          `<div class="cap" style="position:absolute;left:${68 + v * 7.7 + 12}px;top:${y + 42 + k * 38}px;font:${k === 2 ? 700 : 500} 25px/34px Instrument;color:#14171b">${v.toFixed(1).replace('.0', '')}% <span style="color:#474d55;font-weight:500">${word}</span></div>`).join('');
+          `<div class="cap" style="position:absolute;left:${68 + v * 7.7 + 12}px;top:${y + 42 + k * 38}px;font:${k === 2 ? 700 : 500} 25px/34px Instrument;color:#14171b">${k ? v.toFixed(1) : Math.round(v)}% <span style="color:#474d55;font-weight:500">${word}</span></div>`).join('');
       }).join('') +
-      cap('Measured 22 December 2026 on a real bench: 22 spools, five makers, 244 readings. Scored on the 15 solid spools with a published colour, every set of two, three and four. Data and method: docs/colour-checker-benchmark.md', 68, 782, 960, 23, '#474d55')
+      cap('Measured 22 December 2026 on a real bench: 22 spools, 244 readings. Scored on the 15 solid spools with a published colour, every set of two, three and four. Data and method: docs/colour-checker-benchmark.md', 68, 782, 960, 23, '#474d55')
   },
   {
     ...big, name: 'print-watch',
