@@ -306,6 +306,10 @@ html.has-shell .bottom-nav button { gap: 2px; }
   html.has-shell .strip .orb-dock .orb-stack, html.has-shell .strip .orb-dock .orb-panel { width: calc(100vw - 24px); right: -6px; }
   /* A pop-up opens over the picture, under Halt, so it never hides the print's progress above the bottom bar. */
   html.has-shell .strip .orb-dock .orb-stack { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 188px); bottom: auto; right: 12px; }
+  /* On Printer it sits in the picture's one free band, between the bed's tag and the layer slider, so every tag can still be pressed. */
+  html.has-shell:has(#tab-control:not([hidden])) .strip .orb-dock .orb-stack { top: auto; bottom: calc(100dvh - 100vw - 2px - env(safe-area-inset-top, 0px)); }
+  /* With a part's card open in the picture, it goes just under the picture, clear of the card's buttons and the print's progress. */
+  html.has-shell:has(.tt-sheet:not([hidden])) .strip .orb-dock .orb-stack.orb-stack { top: calc(env(safe-area-inset-top, 0px) + 100vw + 94px); bottom: auto; }
 }
 
 /* ---- accessibility: the three settings the Liquid Glass skill requires every approximation to honour -------------------------- */
