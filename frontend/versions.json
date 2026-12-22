@@ -6,6 +6,28 @@
   },
   "versions": [
     {
+      "version": "0.22.1",
+      "date": "2026-12-22",
+      "name": "The printer's screen always has a way to Settings",
+      "published": true,
+      "summary": "5 improvements, listed below.",
+      "changes": [
+        "Settings on the Home page of the printer screen's Twin and Timer looks, while printing too",
+        "Pick the printer screen's look from the computer before the printer has sent a picture",
+        "A look picked on the computer is no longer lost before the printer reads it",
+        "Check again finds yt-dlp, FFmpeg and Deno installed while Deja Vu1 was open, with no restart",
+        "Check again shows that it is looking, and says what to do when a program is still not found"
+      ],
+      "highlights": [
+        {
+          "title": "Pick the screen's look",
+          "tab": "screen",
+          "target": "#ps-live",
+          "text": "The looks are listed here at once. Pick one and the printer's screen switches, even when it has not sent a picture yet."
+        }
+      ]
+    },
+    {
       "version": "0.22.0",
       "date": "2026-12-22",
       "name": "See why a print stopped, and print only the part that is missing",

@@ -21,6 +21,7 @@ with a JSON note ({"done": true} or {"why": words}). A whole picture comes every
 There is no sound: the screen has no speaker of its own. Captions come with the video when YouTube has them.
 YouTube's terms ask that videos be watched through its own players; this extra is off until the owner switches it on.
 """
+import glob
 import html
 import json
 import os
@@ -66,12 +67,69 @@ _thread = {"started": False}
 
 # ---- the programs it needs ----------------------------------------------------------------------------------------
 
+def _registry_path():
+    """The PATH Windows gives to programs started now: a program that is already running keeps the one it started with."""
+    try:
+        import winreg
+    except ImportError:
+        return []
+    folders = []
+    for root, key in ((winreg.HKEY_CURRENT_USER, "Environment"),
+                      (winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment")):
+        try:
+            with winreg.OpenKey(root, key) as opened:
+                value = str(winreg.QueryValueEx(opened, "Path")[0])
+        except OSError:
+            continue
+        folders += [os.path.expandvars(part.strip().strip('"')) for part in value.split(";") if part.strip()]
+    return folders
+
+
+def _more_folders(windows=None, env=None):
+    """Where installers put these programs, looked at after the PATH, so one installed a minute ago is found with no restart."""
+    windows = os.name == "nt" if windows is None else windows
+    env = os.environ if env is None else env
+    home = os.path.expanduser("~")
+    if not windows:
+        return ["/opt/homebrew/bin", "/usr/local/bin", os.path.join(home, ".deno", "bin"), os.path.join(home, ".local", "bin")]
+    folders = _registry_path()
+    for base, below in ((env.get("LOCALAPPDATA"), ("Microsoft", "WinGet")), (env.get("ProgramFiles"), ("WinGet",))):
+        if not base:
+            continue
+        winget = os.path.join(base, *below)
+        folders.append(os.path.join(winget, "Links"))
+        for name in ("yt-dlp*", "*FFmpeg*", "DenoLand*"):
+            package = os.path.join(glob.escape(os.path.join(winget, "Packages")), name)
+            folders += sorted(glob.glob(package)) + sorted(glob.glob(os.path.join(package, "*", "bin")))
+    return folders
+
+
+def find_program(name):
+    """The full path of a program: on the PATH Deja Vu1 started with, or in a folder an installer has added since."""
+    found = shutil.which(name)
+    if found:
+        return found
+    for folder in _more_folders():
+        for ending in ((".exe", ".cmd", ".bat") if os.name == "nt" else ("",)):
+            path = os.path.join(folder, name + ending)
+            if os.path.isfile(path) and os.access(path, os.X_OK):
+                return path
+    return None
+
+
+def _env():
+    """The environment for yt-dlp, which looks for Deno, Node and FFmpeg on the PATH by itself."""
+    known = [p for p in os.environ.get("PATH", "").split(os.pathsep) if p]
+    more = [p for p in _more_folders() if p not in known and os.path.isdir(p)]
+    return dict(os.environ, PATH=os.pathsep.join(known + more))
+
+
 def ytdlp_command():
     """The command that runs yt-dlp, or None: DEJAVU_YTDLP, then yt-dlp on the PATH, then the Python package."""
     named = os.environ.get("DEJAVU_YTDLP", "").strip()
     if named:
         return [named] if os.path.isfile(named) or shutil.which(named) else None
-    found = shutil.which("yt-dlp")
+    found = find_program("yt-dlp")
     if found:
         return [found]
     try:
@@ -85,9 +143,9 @@ def ytdlp_command():
 
 def js_runtime_args():
     """yt-dlp needs a JavaScript program to read YouTube's pages. It uses Deno by itself; Node only when asked to."""
-    if shutil.which("deno"):
+    if find_program("deno"):
         return []
-    if shutil.which("node"):
+    if find_program("node"):
         return ["--js-runtimes", "node"]
     return []
 
@@ -96,7 +154,7 @@ def ffmpeg_command():
     named = os.environ.get("DEJAVU_FFMPEG", "").strip()
     if named:
         return named if os.path.isfile(named) or shutil.which(named) else None
-    return shutil.which("ffmpeg")
+    return find_program("ffmpeg")
 
 
 def _quiet():
@@ -125,7 +183,7 @@ def status():
     with _lock:
         playing = _live["playing"]
         offered = sorted(_offered)
-    js = bool(shutil.which("deno") or shutil.which("node"))
+    js = bool(find_program("deno") or find_program("node"))
     return {"enabled": on, "ytdlp": bool(yt), "ffmpeg": bool(ff), "javascript": js, "ready": on and not why, "why": why,
             "offered_to": offered, "playing": playing, "videos": len(allowed_ids())}
 
@@ -267,7 +325,7 @@ def video_info(video_id, now=None):
         raise VideoProblem("yt-dlp is not installed on this computer.")
     try:
         done = subprocess.run(cmd + js_runtime_args() + ["-J", "--no-warnings", "--no-playlist", "--", WATCH + video_id],
-                              capture_output=True, timeout=INFO_TIMEOUT_S, **_quiet())
+                              capture_output=True, timeout=INFO_TIMEOUT_S, env=_env(), **_quiet())
     except subprocess.TimeoutExpired:
         raise VideoProblem("YouTube took too long to answer this computer.") from None
     except OSError as exc:

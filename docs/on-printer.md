@@ -186,6 +186,7 @@ real printer can confirm are listed under [Not yet checked on a real U1](#not-ye
   | Mac (Homebrew) | `brew install yt-dlp` | `brew install ffmpeg` | `brew install deno` |
   | Linux | `python3 -m pip install -U "yt-dlp[default]"` | `sudo apt install ffmpeg` | `curl -fsSL https://deno.land/install.sh \| sh` |
 
+  Then press **Check again**: it also finds a program installed while Deja Vu1 was open.
   Node.js works in place of Deno when it is installed. Fetching YouTube videos this way may go against YouTube's terms
   of service, which is why the extra starts off. Tested with real FFmpeg and a stand-in for yt-dlp in the cloud test
   machine (YouTube refuses it there), not yet on a real U1.

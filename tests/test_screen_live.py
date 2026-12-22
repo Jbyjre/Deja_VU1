@@ -520,6 +520,20 @@ class TestTheScenes(unittest.TestCase):
         self.assertIn("twin", looks.ORDER)
         self.assertIn("twin", looks.STOCK_LAYOUTS)
         self.assertEqual(looks.all_looks(None)["twin"]["layout"], "twin")
+        self.every_home_leads_to_settings()
+
+    def every_home_leads_to_settings(self):
+        """Settings is where a look is changed, so no look's Home may be a dead end, printing or not."""
+        idle = dict(sim.DEMO, state="standby", progress=0.0, left=None)
+        for state in (idle, dict(sim.DEMO), dict(sim.DEMO, state="complete"), dict(sim.DEMO, state="error")):
+            for look in looks.BUILTIN:
+                app = sim.make(dict(state), look)
+                app.render(canvas.Canvas(480, 320))
+                spots = [(x + w / 2, y + h / 2) for x, y, w, h, action, arg in app.hits if (action, arg) == ("nav", "settings")]
+                self.assertTrue(spots, (look, state["state"]))
+                app.press(*spots[-1])                    # a finger in the middle of it, not only the button in the list
+                app.release(*spots[-1])
+                self.assertEqual(app.page, "settings", (look, state["state"]))
 
 
 class TestStylesAndTurning(Folder):

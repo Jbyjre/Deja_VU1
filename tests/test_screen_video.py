@@ -134,8 +134,37 @@ class WhichVideos(unittest.TestCase):
         with mock.patch.object(sv.shutil, "which", which({"node"})):
             self.assertEqual(sv.js_runtime_args(), ["--js-runtimes", "node"])
         with mock.patch.object(sv.shutil, "which", which(set())):
-            self.assertEqual(sv.js_runtime_args(), [])
-            self.assertFalse(sv.status()["javascript"])
+            with mock.patch.object(sv, "_more_folders", lambda: []):
+                self.assertEqual(sv.js_runtime_args(), [])
+                self.assertFalse(sv.status()["javascript"])
+        self.found_with_no_restart()
+        self.winget_folders()
+
+    def found_with_no_restart(self):
+        """A program installed after Deja Vu1 started, whose PATH is then an old one."""
+        with tempfile.TemporaryDirectory() as folder:
+            with mock.patch.object(sv.shutil, "which", lambda name: None), \
+                    mock.patch.object(sv, "_more_folders", lambda: [os.path.join(folder, "gone"), folder]):
+                self.assertIsNone(sv.find_program("ffmpeg"))
+                path = os.path.join(folder, "ffmpeg.exe" if os.name == "nt" else "ffmpeg")
+                with open(path, "w") as fh:
+                    fh.write("#!/bin/sh\n")
+                os.chmod(path, 0o755)
+                self.assertEqual(sv.ffmpeg_command(), path)
+                self.assertIn(folder, sv._env()["PATH"].split(os.pathsep))
+
+    def winget_folders(self):
+        with tempfile.TemporaryDirectory() as base:
+            packages = os.path.join(base, "Microsoft", "WinGet", "Packages")
+            yt = os.path.join(packages, "yt-dlp.yt-dlp_Microsoft.Winget.Source_8wekyb3d8bbwe")
+            ff = os.path.join(packages, "Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe", "ffmpeg-8.0-full_build", "bin")
+            for made in (yt, ff):
+                os.makedirs(made)
+            with mock.patch.object(sv, "_registry_path", lambda: ["C:\\new"]):
+                found = sv._more_folders(windows=True, env={"LOCALAPPDATA": base})
+            self.assertEqual(found[:2], ["C:\\new", os.path.join(base, "Microsoft", "WinGet", "Links")])
+            self.assertIn(yt, found)
+            self.assertIn(ff, found)
 
 class StandInPrinter:
     def __init__(self, url="http://192.168.1.50:7125"):

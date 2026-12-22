@@ -106,7 +106,7 @@ window.ScreenRemote = (() => {
     }
     if (!s.seen) {
       say(watching ? 'wait' : 'idle', watching
-        ? t('Asking the printer\u2019s screen\u2026 If nothing comes in about ten seconds, the screen on the printer may be Snapmaker\u2019s, or a Deja Vu1 screen older than this version. Put it on my printer above brings it up to date.')
+        ? t('Asking the printer\u2019s screen\u2026 If nothing comes in about ten seconds, the screen on the printer may be Snapmaker\u2019s, or a Deja Vu1 screen older than this version. You can still pick a look here: it is sent either way.')
         : t('Not watching'));
       return;
     }
@@ -145,9 +145,18 @@ window.ScreenRemote = (() => {
     readTimer = setTimeout(read, READ_MS);
   }
 
-  async function ask(look) {
+  /* The printer keeps only the newest ask and reads it every two seconds, so an ask that follows a pick carries the pick
+     along: without that, "keep watching" replaced the look before the screen had read it. */
+  const PICK_KEPT_MS = 15000;
+  let picked = null;
+
+  async function ask(look, seconds) {
     if (tour()) return { ok: true, body: { asked: true, look, demo: true } };
-    return postJSON(api('/api/screen-remote/ask'), look ? { look, seconds: WATCH_S } : { seconds: watching ? WATCH_S : 0 });
+    const mine = typeof currentPrinter === 'undefined' ? '' : currentPrinter;
+    if (look) picked = { look, at: Date.now(), printer: mine };
+    const kept = picked && picked.printer === mine && Date.now() - picked.at < PICK_KEPT_MS ? picked.look : '';
+    const body = { seconds: seconds != null ? seconds : look || watching ? WATCH_S : 0 };
+    return postJSON(api('/api/screen-remote/ask'), kept ? { look: kept, seconds: body.seconds } : body);
   }
 
   async function startWatching() {
@@ -172,7 +181,7 @@ window.ScreenRemote = (() => {
     setWatching(false);
     clearTimeout(readTimer);
     clearTimeout(askTimer);
-    if (tellPrinter && !tour()) await postJSON(api('/api/screen-remote/ask'), { seconds: 0 });
+    if (tellPrinter && !tour()) await ask('', 0);
     if (lastState) paintState(Object.assign({}, lastState, { live: false, checking: false }));
     else say('idle', t('Not watching'));
   }
@@ -196,6 +205,15 @@ window.ScreenRemote = (() => {
     lastFrames = null;
     if (!watching) startWatching();
     else read();
+  }
+
+  /* The looks can be picked before the screen has sent a picture: a screen that can't be watched can still be switched. */
+  async function readLooks() {
+    if (demo() || watching) return;
+    const s = await getJSON(api('/api/screen-remote')).catch(() => null);
+    if (!s || watching || !Array.isArray(s.looks) || !s.looks.length) return;
+    lastState = s;
+    paintLooks(s);
   }
 
   async function readLog() {
@@ -246,7 +264,18 @@ window.ScreenRemote = (() => {
     return `<p class="ps-hint">${esc(t('Type these in a terminal on this computer, then press Check again:'))}</p><ul class="ps-video-install">${rows}</ul>${js}`;
   }
 
-  async function readVideo() {
+  /* Check again: say that it is looking, so a second answer that reads the same is still seen to be a new one. */
+  async function checkVideo() {
+    const button = el('ps-video-read');
+    const say = el('ps-video-say');
+    if (!button || button.disabled) return;
+    button.disabled = true;
+    if (say) say.textContent = t('Looking for the programs on this computer\u2026');
+    await Promise.all([readVideo(true), new Promise(done => setTimeout(done, 600))]);
+    button.disabled = false;
+  }
+
+  async function readVideo(pressed) {
     const say = el('ps-video-say');
     const more = el('ps-video-more');
     if (!say || !more) return;
@@ -285,13 +314,16 @@ window.ScreenRemote = (() => {
     const steps = d.enabled ? videoSteps(d) : '';
     more.innerHTML = steps;
     more.hidden = !steps;
+    if (pressed === true && steps) {
+      more.insertAdjacentHTML('beforeend', `<p class="ps-hint">${esc(t('Checked just now. If the terminal says a program is already installed, close Deja Vu1, open it again and check once more.'))}</p>`);
+    }
   }
 
   function wire() {
     if (wired || !el('ps-live')) return;
     wired = true;
     el('ps-netlog-read')?.addEventListener('click', readLog);
-    el('ps-video-read')?.addEventListener('click', readVideo);
+    el('ps-video-read')?.addEventListener('click', checkVideo);
     el('ps-video-more')?.addEventListener('click', e => {
       if (e.target.closest('[data-turn-on]')) setTimeout(readVideo, 1500);
     });
@@ -311,11 +343,11 @@ window.ScreenRemote = (() => {
     document.addEventListener('visibilitychange', () => { if (watching && visible()) read(); });
   }
 
-  window.addEventListener('dv-printer', () => { if (el('tab-screen') && !el('tab-screen').hidden) readLog(); });
+  window.addEventListener('dv-printer', () => { if (el('tab-screen') && !el('tab-screen').hidden) { readLog(); readLooks(); } });
   window.addEventListener('dv-tab', e => {
-    if (e.detail && e.detail.tab === 'screen') { wire(); readLog(); readVideo(); if (watching) read(); }
+    if (e.detail && e.detail.tab === 'screen') { wire(); readLog(); readVideo(); readLooks(); if (watching) read(); }
     else if (watching) stopWatching(true);
   });
-  if (document.body && document.body.dataset.tab === 'screen') { wire(); readLog(); readVideo(); }
+  if (document.body && document.body.dataset.tab === 'screen') { wire(); readLog(); readVideo(); readLooks(); }
   return { pick, start: startWatching, stop: stopWatching, wire, readLog, readVideo };
 })();
