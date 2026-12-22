@@ -27,7 +27,7 @@ def notes(version):
               'No code: download `Deja_VU1.zip` below, extract it, and double-click the launcher for '
               'your computer. Step by step: '
               '[getting started](https://github.com/Jbyjre/Deja_VU1/blob/main/docs/getting-started.md).',
-              '- **Try it first:** the [online demo](https://deja-vu1.jmath1110.workers.dev/?demo) needs no install.',
+              '- **Try it first:** the [online demo](https://deja-vu1.pages.dev/?demo) needs no install.',
               '- **Check a download:** `SHA256SUMS.txt` below lists the SHA-256 checksum of each zip.',
               '', 'In the app, Settings › Updates shows this version and can take you on a tour of it.']
     return '\n'.join(lines) + '\n'

@@ -1,10 +1,11 @@
 {
+  // The public site is the Cloudflare Pages project "deja-vu1" (https://deja-vu1.pages.dev), which publishes frontend/ by itself.
+  // This Worker holds the site's first address. It publishes one rule that sends every visitor to the same page at the new one.
   "name": "deja-vu1",
   "compatibility_date": "2026-09-19",
   "assets": {
-    "directory": "./frontend"
+    "directory": "./tools/old-address"
   },
-  // Cloudflare builds every pull request branch with `wrangler preview`, which reads this block and fails at once without it.
-  // It may stay empty: the preview publishes the same frontend/ folder as the production Worker.
+  // Cloudflare builds a branch with `wrangler preview`, which reads this block and fails at once without it. It may stay empty.
   "previews": {}
 }

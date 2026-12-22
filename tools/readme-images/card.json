@@ -9,7 +9,7 @@
     "evidence": "Actual app · demo printers",
     "limit": "Free · tested on a real U1",
     "cta": "Explore the demo",
-    "caption": "Deja Vu1 brings U1 printer status into one local dashboard. The three printers pictured are the built-in demo. Try it: https://deja-vu1.jmath1110.workers.dev/?demo The cobalt loop is AI-generated conceptual brand art, not hardware or a print result.",
+    "caption": "Deja Vu1 brings U1 printer status into one local dashboard. The three printers pictured are the built-in demo. Try it: https://deja-vu1.pages.dev/?demo The cobalt loop is AI-generated conceptual brand art, not hardware or a print result.",
     "design": "fleet",
     "lines": [
       "Your U1s.",
@@ -17,7 +17,7 @@
     ],
     "detail": "ACTUAL APP / DEMO PRINTERS",
     "annotation": "CONCEPTUAL BRAND ART",
-    "destination": "deja-vu1.jmath1110.workers.dev",
+    "destination": "deja-vu1.pages.dev",
     "stage": "Discover",
     "purpose": "Invite a first visit to the demo",
     "primaryText": "See the fleet. Prepare the next plate."
