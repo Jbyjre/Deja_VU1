@@ -134,13 +134,13 @@ def scan(lines):
     """
     state, layers, settings = _State(), [], {}
     minutes, kind, row, start_count = None, "", None, 0
-    speed = FIRST_SPEED_MM_S
+    speed, feed, clock = FIRST_SPEED_MM_S, 3000.0, 0.0       # the clock runs only for a file that does not say its own minutes
     for line in lines:
         line = line.rstrip("\r\n")
         if line.startswith(";"):
             if line.startswith(";LAYER_CHANGE"):
                 row = {"z": None, "height": None, "minutes": minutes, "before": dict(state.pushed), "low": None, "area": 0.0,
-                       "volume": 0.0}
+                       "volume": 0.0, "clock": clock}
                 layers.append(row)
                 start_count = 0
             elif row and row["z"] is None and line.startswith(";Z:"):
@@ -157,7 +157,13 @@ def scan(lines):
         if not code:
             continue
         if _is_move(code):
+            was = (state.x, state.y, state.z)
             step, moved = state.move(code)
+            if minutes is None:
+                said = _F.search(code)
+                feed = float(said.group(1)) or feed if said else feed
+                gone = sum((a - b) ** 2 for a, b in zip((state.x, state.y, state.z), was) if a is not None and b is not None) ** 0.5
+                clock += (gone or abs(step)) / feed
             if step > 0 and moved and row is not None:
                 if row["low"] is None or (state.z or 0.0) < row["low"]:
                     row["low"] = state.z or 0.0
@@ -176,8 +182,12 @@ def scan(lines):
         speed = float(re.split(r"[,;%]", settings.get("initial_layer_speed", ""))[0])
     except ValueError:
         pass
+    said = gcode_tools._duration_to_hours(next((settings[k] for k in settings if k.startswith("estimated printing time")), "")) or 0
     last = 0.0
     for row in layers:
+        started = row.pop("clock")
+        if row["minutes"] is None and minutes is None and said and clock:
+            row["minutes"] = round(said * 60 * (1 - started / clock), 1)     # the slicer's total, shared out by how long the moves take
         if row["z"] is None:
             continue
         if not row["height"]:
@@ -186,7 +196,7 @@ def scan(lines):
         row["area"] = round(row.pop("volume") / max(0.04, row["height"]) / 100, 1)
     return {"layers": layers, "used": dict(state.pushed), "reason": _why_not(layers, settings, start_count),
             "speed": speed if 5 <= speed <= 200 else FIRST_SPEED_MM_S,
-            "objects": settings.get("print_sequence")}
+            "objects": settings.get("print_sequence"), "lists": {k: settings[k] for k in _LISTS if k in settings}}
 
 
 def _why_not(layers, settings, homes):
@@ -348,6 +358,8 @@ def rest(lines, info, layer, name="the first print"):
     plan_ = plan(info, layer)
     limit = info["speed"] * 60
     state, start, totals = _State(), None, {}
+    for key, value in info["lists"].items():          # the totals can stand above the lists they add up
+        _comment(f"; {key} = {value}", plan_, totals)
     count, preextrude, open_object, last_bare = 0, False, False, None
     waiting = set()                     # heads whose pulled-back filament has not been matched to the first print yet
     owed = 0.0                          # filament to pull back once the head just picked up has been primed
