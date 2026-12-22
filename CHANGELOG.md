@@ -483,6 +483,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.22.5 (22 December 2026): Show Deja Vu1 on a real U1, and fix the demo and phone screens
+
+- Show Deja Vu1 on a real U1, and fix the demo and phone screens
+
 ## 0.22.4 (22 December 2026): An update that was put back is announced once, with what to do
 
 - **One message for each try.** When an update did not start and the version before it was put back, the red message came again on
