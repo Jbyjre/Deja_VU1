@@ -490,18 +490,18 @@ def fenced(path):
 
 
 def block_problems():
-    """The paste blocks in the AI docs must be the README's, character for character."""
+    """The paste blocks in the AI docs must be the ones in docs/getting-started.md, character for character."""
     bad = []
-    readme = fenced("README.md")
+    guide = fenced("docs/getting-started.md")
     for path, kinds in (("docs/ai/install.md", ("install",)), ("docs/ai/run-and-update.md", ("update", "start"))):
         have = fenced(path)
         for kind in kinds:
             for lang in ("powershell", "bash"):
                 if (kind, lang) not in have:
-                    bad.append("%s: no %s block for %s (paste the README's)" % (path, kind, lang))
+                    bad.append("%s: no %s block for %s (paste the one in docs/getting-started.md)" % (path, kind, lang))
         for key, block in have.items():
-            if readme.get(key) != block:
-                bad.append("%s: the %s block for %s differs from the README's" % (path, key[0], key[1]))
+            if guide.get(key) != block:
+                bad.append("%s: the %s block for %s differs from docs/getting-started.md" % (path, key[0], key[1]))
     return bad
 
 

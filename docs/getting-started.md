@@ -371,6 +371,24 @@ it would overwrite a file you edited by hand. Then start the launcher again.
 The terminal steps were tested on Linux against a rehearsal of the rewrite.
 The GitHub Desktop steps have not been tried on Windows or macOS.
 
+## Questions
+
+**Is it free?** Yes, MIT licensed, with nothing to buy and no account.
+
+**Do I need to install anything on the printer?** No. Deja Vu1 talks to Moonraker, which every U1 already runs. The
+printer's own screen is an extra you choose.
+
+**Does it replace Snapmaker Orca?** It can slice with the Snapmaker Orca engine. Keep slicing in Orca if you like:
+open the file in Deja Vu1, or use the plugin in [`orca-plugin/`](../orca-plugin/README.md).
+
+**Does it work with other printers?** Any Klipper printer with Moonraker adds the same way. The plate, twin and checks
+are made for the U1.
+
+**Can it break my printer?** It sends ordinary Klipper commands and checks them first: heater limits, the printer's
+size, no moves before homing. Watch your first prints, as with any new tool. [Terms of use](terms.md)
+
+**Who made it?** One maker, writing with an AI coding assistant, with help from U1 owners who test it.
+
 ## What has been tested
 
 Deja Vu1 has been tested on a real Snapmaker U1 with stock firmware 2.1.2, from a

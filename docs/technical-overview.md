@@ -4,6 +4,8 @@ A ten-minute read for a reviewer: the parts of Deja Vu1, how it talks to a Snapm
 on screen comes from, how it fails safely, how it is tested and what has run on a real printer. Each section
 links to the longer document. Written for release 0.20.72 and checked against the code on 12 December 2026.
 
+![By the numbers: 4608 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](img/explainer-by-the-numbers.jpg)
+
 ## The parts
 
 | Part | What it is | Where |
