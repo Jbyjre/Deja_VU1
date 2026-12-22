@@ -50,6 +50,11 @@ def main():
     for name in (slow + fast)[part - 1::of]:
         waiting.put(name)
     print("%d test files in three chunks, output in %s" % (waiting.qsize(), out), flush=True)
+    dirty = subprocess.run(["git", "-C", ROOT, "status", "--porcelain"], capture_output=True, text=True).stdout.splitlines()
+    untested = ""
+    if args.commit == "HEAD" and dirty:
+        untested = "WARNING: %d files have changes that are not committed. They are NOT tested here; commit first." % len(dirty)
+        print(untested, flush=True)
     results = []
 
     def work(key):
@@ -96,6 +101,8 @@ def main():
     print("%d tests in %d files, %d skipped, %d files failed%s" % (sum(r[2] for r in results), len(results), sum(r[3] for r in results),
                                                                   len(bad), ": " + ", ".join(bad) if bad else ""))
     print("The trees are left in %s; remove one with `git worktree remove --force <tree>`." % out)
+    if untested:
+        print(untested)
     return 1 if bad else 0
 
 
