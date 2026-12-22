@@ -242,11 +242,11 @@ class LiveTwin(Inbox):
             self.pill(cv, 230, 8, 58, "Live", "live_follow", True)
         self.layer_slider(cv)
 
-    def pill(self, cv, x, y, w, label, action, on=False, h=28):
-        pressed = self.pressed_on(action, None)
+    def pill(self, cv, x, y, w, label, action, on=False, h=28, arg=None):
+        pressed = self.pressed_on(action, arg)
         cv.rrect(x, y, w, h, h // 2, mix(SCENE, INK, 0.28 if pressed or on else 0.12))
         cv.text_center(x + w / 2.0, y + (h - font("small").line) // 2, label, INK, "small")
-        self.hits.append((x, y, w, h, action, None))
+        self.hits.append((x, y, w, h, action, arg))
 
     def angle_pill(self, cv, x, y):
         """The three buttons over the machine: its angle, its style and Spin."""
@@ -319,6 +319,7 @@ class LiveTwin(Inbox):
         self.live_picture(cv, 0, y, vw, h)
         cv.set_clip()
         self.angle_pill(cv, 8, y + 8)
+        self.pill(cv, 8, y + h - 8 - 40, 88, "Settings", "nav", h=40, arg="settings")
         rx = vw + GAP
         rw = self.w - MARGIN - rx
         top = y + 4

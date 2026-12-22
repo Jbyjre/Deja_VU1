@@ -289,7 +289,7 @@ class NoteCase(unittest.TestCase):
             stopped = screen_remote.read_note("p", json.dumps({"beat": 5, "live_left_s": 97}).encode())
             self.assertFalse(stopped["live"])
             self.assertFalse(stopped["checking"])
-        self.assertEqual(screen_remote.read_note("p", b"not json"), {"seen": False, "live": False, "checking": False})
+        self.assertEqual(screen_remote.read_note("p", b"not json"), {"seen": False, "live": False, "checking": False, "looks": screen_remote.builtin_looks()})
 
     def test_the_ask_has_a_new_id_each_time_and_a_capped_time(self):
         a, b = (json.loads(screen_remote.ask_body("dots", 99999)) for _ in range(2))
@@ -546,17 +546,18 @@ const tick = () => new Promise(r => setImmediate(r));
         self.assertEqual(got.returncode, 0, got.stderr)
         out = json.loads(got.stdout.strip().splitlines()[-1])
         # Opening the place reads the connection log once (a file read, nothing asked of the screen) and whether this
-        # computer can play videos on the printer (its own tools, nothing asked of the printer); the screen is asked for
-        # nothing until Watch
-        self.assertEqual(out["atStart"], ["GET /api/screen-remote/network-log", "GET /api/screen-video"])
-        self.assertEqual(out["afterWatch"][2:4], ['POST /api/screen-remote/ask {"seconds":180}', "GET /api/screen-remote"])
+        # computer can play videos on the printer (its own tools, nothing asked of the printer), and lists the looks (a read of
+        # the screen's last note); the screen is asked for nothing until Watch
+        self.assertEqual(out["atStart"], ["GET /api/screen-remote/network-log", "GET /api/screen-video", "GET /api/screen-remote"])
+        self.assertEqual(out["afterWatch"][3:5], ['POST /api/screen-remote/ask {"seconds":180}', "GET /api/screen-remote"])
         self.assertEqual(out["sayChecking"], "Asking the printer\u2019s screen\u2026")
         self.assertEqual(out["pressed"], "true")
         self.assertEqual(out["picture"], "/api/screen-remote/picture?n=1")
         self.assertIn('data-ps-look="dots"', out["list"])
         self.assertIn('aria-pressed="true"', out["list"])
         self.assertIn('POST /api/screen-remote/ask {"look":"dots","seconds":180}', out["afterPick"])
-        self.assertEqual(out["afterStop"], ['POST /api/screen-remote/ask {"seconds":0}'])
+        # The printer keeps only the newest ask, so one sent right after a pick still names the look
+        self.assertEqual(out["afterStop"], ['POST /api/screen-remote/ask {"look":"dots","seconds":0}'])
         self.assertIn("Not watching", out["sayStopped"])
         self.assertNotRegex(source, r"\son[a-z]+=")                # no inline handlers in markup the script builds
         self.assertNotIn("innerHTML = `${", source.replace(" ", ""))

@@ -56,6 +56,14 @@ def check_look(key, choices=None):
     raise ValueError("That isn't a look the printer's screen knows")
 
 
+def builtin_looks():
+    """The looks every copy of the screen has, for picking one before the screen has sent its own list."""
+    if not screen_looks.screen_looks:
+        return []
+    labels = getattr(screen_looks.screen_looks, "BUILTIN", {})
+    return [{"key": k, "label": str(labels.get(k, {}).get("label") or k)} for k in getattr(screen_looks.screen_looks, "ORDER", [])]
+
+
 def read_note(printer_id, raw):
     """What the screen's note says, plus whether it is still live (its beat moved recently on this computer's clock)."""
     now = time.monotonic()
@@ -66,7 +74,7 @@ def read_note(printer_id, raw):
         except (ValueError, UnicodeDecodeError):
             note = None
     if not isinstance(note, dict):
-        return {"seen": False, "live": False, "checking": False}
+        return {"seen": False, "live": False, "checking": False, "looks": builtin_looks()}
     beat = note.get("beat")
     with _lock:
         last = _seen.get(printer_id)
@@ -129,13 +137,11 @@ def demo_network_log():
 # -- the demo: a picture drawn here, never sent anywhere ----------------------------------------------------------------
 
 def demo_state():
-    builtin = list(getattr(screen_looks.screen_looks, "ORDER", []) or []) if screen_looks.screen_looks else []
-    labels = getattr(screen_looks.screen_looks, "BUILTIN", {}) if screen_looks.screen_looks else {}
     with _lock:
         look, until = _demo["look"], _demo["until"]
     left = max(0, int(until - time.monotonic()))
     return {"seen": True, "live": left > 0, "checking": False, "quiet_s": 0.0, "look": look, "showing": look, "page": "home",
-            "asleep": False, "looks": [{"key": k, "label": str(labels.get(k, {}).get("label") or k)} for k in builtin],
+            "asleep": False, "looks": builtin_looks(),
             "live_left_s": left, "picture_age_s": 0.0, "frames": None, "version": None, "demo": True}
 
 
