@@ -145,9 +145,9 @@ class Judging(unittest.TestCase):
         cls.first = two_benchies()
         cls.h = layer_picture.camera()
 
-    def judge(self, colours=ORANGE_BLACK, fault=None, light=(1.0, 1.0, 1.0), frames=None):
+    def judge(self, colours=ORANGE_BLACK, fault=None, light=(1.0, 1.0, 1.0), frames=None, heads_at=None):
         frames = frames or [layer_picture.draw(self.first, colours, fault=fault, light=light)]
-        return layer_check.judge(frames, self.first, self.h, colours)
+        return layer_check.judge(frames, self.first, self.h, colours, heads_at)
 
     def test_a_good_first_layer_looks_right(self):
         result = self.judge()
@@ -185,6 +185,10 @@ class Judging(unittest.TestCase):
         clean = layer_picture.draw(self.first, ORANGE_BLACK)
         frames = [moving_head(clean, 150, 170), moving_head(clean, 240, 150), moving_head(clean, 330, 190)]
         self.assertEqual(self.judge(frames=frames)["verdict"], "ok")
+        # A head resting over one part hides it, so it is neither passed nor called missing; the other part is judged.
+        result = self.judge(fault="missing", heads_at=[[(128.0, 185.0)]])
+        self.assertEqual(by_tool(result), {"T0": "ok", "T1": "hidden"}, result["heads"])
+        self.assertEqual(result["verdict"], "cannot_tell")
 
     def test_a_dark_picture_says_so(self):
         result = self.judge(light=(0.04, 0.04, 0.04))

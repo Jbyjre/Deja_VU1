@@ -160,7 +160,7 @@ Labels follow `docs/testing.md`: Real U1, Stand-in, Not built. See `status-and-e
 - **One screen for every printer.** Cards for up to 12 printers; what needs attention sits at the top: a fault, a paused print, a finished plate, upkeep that is due. Real U1 for one printer; more printers are Stand-in.
 - **Live readings and a 3D twin.** The four extruders, the bed, the chamber, fans, lights and the print job update about four times a second. The twin follows the printer's head and draws the print layer by layer from the G-code. Real U1.
 - **Confirm Print.** Before a print starts it reads the file and the printer together: moves outside the 270 mm build volume (with line numbers), the heads and temperatures the file uses, the colour loaded in each head, spool weight, overdue care and whether the bed is clear. It blocks, warns or clears in words, and the server checks again when Start is pressed. It never locks the person out: Print anyway starts the job when they mean it. Real U1. The newer line on what the colour changes cost (head changes, prime tower grams, money) is Stand-in.
-- **First layer check.** After layer one, the printer's camera picture is compared with where the file puts each colour. It reports two spools swapped, a wrong colour, a head that printed nothing or a missing piece, says when it cannot tell, and can pause the print (never in Watch-only mode). The camera is set up once with four printed shapes. It is arithmetic on the person's computer, with no AI service. Stand-in: drawn pictures and a stand-in printer; it has not looked through a real U1's camera (`docs/layer-check.md`).
+- **First layer check.** After layer one, the printer's camera picture is compared with where the file puts each colour. It reports two spools swapped, a wrong colour, a head that printed nothing or a missing piece, leaves out what the print head covers, says when it cannot tell, and can pause the print (never in Watch-only mode). The camera is set up once with four printed shapes. It is arithmetic on the person's computer, with no AI service. Stand-in: drawn pictures and a stand-in printer; it has not looked through a real U1's camera (`docs/layer-check.md`).
 - **File checks without the app.** `tools/check-gcode.py`, from the source code, runs Confirm Print's file checks on a sliced file, and `action.yml` runs them as a GitHub Action in the person's own repository. Stand-in: the Action has not run on GitHub (`docs/check-gcode.md`).
 - **A slicer on the U1's plate.** Place, turn, cut and paint models, give each part a head (T0 to T3), choose from 122 print settings with a note beside each, use per-head layer heights, calibration towers and print-by-object, and look at the result layer by layer. It slices with Snapmaker Orca. STL, 3MF, OBJ and STEP load; projects from eight slicers open and convert. Real U1 for slicing on Windows and one two-colour print; the painting, cutting and several-plate features are Stand-in against the real engine (`docs/engine-support.md`).
 - **Files and queue.** A library with folders, the printer's own files, a print queue, and Send to phone. Real U1 for upload, library and queue.
@@ -4290,8 +4290,11 @@ out of backups, and they are shown only while the camera bridge is switched on i
    Cura comment styles): where each head puts plastic, square millimetre by square millimetre. It leaves out the
    skirt, the prime tower, supports and sparse infill.
 2. **The camera.** The four shapes you pressed give the mapping from bed millimetres to picture pixels.
-3. **The pictures.** Three pictures, two seconds apart. For each spot it keeps the middle reading of the pictures
-   that agree, so a print head moving through the view is ignored.
+3. **The pictures.** Three pictures, two seconds apart. The printer reports where its print head is, so the check
+   leaves out the spots within 45 mm of it, and while the head is over the parts it waits for it to move off (a tool
+   change does that). For each spot it then keeps the middle reading of the pictures that agree, so anything else
+   moving through the view is ignored. A part that stayed behind the head is not judged: the result says so, and when
+   it runs by itself it looks again after the next layer, up to layer 4.
 4. **The judgement.** Colours are compared with CIEDE2000, the standard formula for how different two colours look
    (checked against its published test values in `tests/test_layer_check.py`). A head is there when at least 80% of
    its spots differ from the bare plate. Under 25% means nothing printed; in between means patchy. Missing or patchy
@@ -4310,6 +4313,8 @@ out of backups, and they are shown only while the camera bridge is switched on i
 | 16 | "Nothing there" is said only for a colour that would differ this much from the plate in any light | Chosen |
 | 60 degrees | Hue difference before a colour is called wrong | Chosen |
 | 36 | Brightness change between pictures that marks a spot as moved over | Chosen |
+| 45 mm | Spots this close to the nozzle are behind the print head and left out | Chosen; to be checked on a real U1 |
+| 20 s | The longest it waits, over the three pictures, for the head to leave the parts | Chosen |
 | 900 spots a head, 3 pictures 2 s apart | Keeps it quick on a small computer | Chosen |
 | Layers 2 to 10 | When it runs by itself: after the first layer, before the print grows out of the fit | Chosen |
 
@@ -4321,7 +4326,8 @@ No number comes from a U1 camera yet. They are named at the top of `backend/laye
 - A colour close to the plate in that light (white on a light plate, black on a dark one): it says it cannot tell.
 - Thin lines, gaps in sparse infill, supports, the skirt and the prime tower are left out on purpose.
 - It looks once after the first layer. A part that comes loose at layer 40 is for the print watch.
-- The camera must see the print. A head or a door in the way for all three pictures leaves that spot out.
+- The camera must see the print. A head resting over a small part for the whole of layers 2 to 4 leaves that part
+  unjudged: the check says so instead of guessing. A door or a hand in the way leaves those spots out.
 
 ## What has been tested
 

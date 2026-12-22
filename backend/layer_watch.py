@@ -29,13 +29,14 @@ FRAMES = 3
 FRAME_GAP_S = 2.0
 AUTO_LAYERS = (2, 4)            # check once the first layer is done, while the bed is still at the top
 LAST_LAYER = 10                 # past this the bed has moved down too far for the setup to still fit
+WAIT_CLEAR_S = 20.0             # in all, how long to wait for the print head to leave the part (a tool change does it)
 KINDS = ("last", "setup")
 HEAD_BYTES, TAIL_BYTES = 64 * 1024, 256 * 1024
 _COLOUR_LINE = re.compile(r"^;\s*(?:filament_colou?r|extruder_colou?r)\s*=\s*(#[0-9A-Fa-f;#\s]+)$", re.M)
 
 _lock = threading.Lock()
 _running = set()                # printers being checked right now
-_done = {}                      # printer -> file already looked at during this print
+_done = {}                      # printer -> (file, layer, settled): settled False looks again after a later layer
 
 
 def _path(printer_id):
@@ -183,20 +184,41 @@ def _decode(raw):
     return jpeg_reader.decode(raw, scale=1) if picture_.full[0] < 1000 else picture_
 
 
-def _capture(count, gap, sleep):
+def _head_at(printer_id):
+    """Where the nozzle is on the bed, in the file's millimetres, or None when the printer does not say."""
+    live = (_state(printer_id).get("sync") or {}).get("live")
+    return (live[0], live[1]) if live else None
+
+
+def _over(at, box):
+    """Whether the print head, with its nozzle at `at`, is over the printed area `box` (x0, y0, x1, y1 in bed mm)."""
+    dx = max(box[0] - at[0], 0.0, at[0] - box[2])
+    dy = max(box[1] - at[1], 0.0, at[1] - box[3])
+    return dx * dx + dy * dy < layer_check.HEAD_HIDES_MM ** 2
+
+
+def _capture(count, gap, sleep, where=None, box=None):
     """
-    `count` camera pictures `gap` seconds apart, as (decoded, as sent) pairs. A picture that cannot be read (torn while the
-    camera was writing it, or a placeholder while it starts) is skipped, with two extra tries; two good ones are enough.
+    `count` camera pictures `gap` seconds apart, as (decoded, as sent, nozzle places) rows. A picture that cannot be read
+    (torn while the camera was writing it, or a placeholder while it starts) is skipped, with two extra tries; two good
+    ones are enough. `where` tells where the nozzle is; it is noted before and after each picture, and while the head is
+    over the printed area `box` the next picture waits for it to move away, up to WAIT_CLEAR_S over all of them.
     """
-    good, problem = [], None
+    good, problem, waited = [], None, 0.0
     for k in range(count + 2):
         if k:
             sleep(gap)
+        at = where() if where else None
+        while at and box and waited < WAIT_CLEAR_S and _over(at, box):
+            sleep(0.25)
+            waited += 0.25
+            at = where()
         try:
             data, mime = mock_moonraker.camera_snapshot()
             if mime != "image/jpeg":
                 raise ValueError("The camera did not send a JPEG picture")
-            good.append((_decode(data), data))
+            after = where() if where else None
+            good.append((_decode(data), data, [p for p in (at, after) if p]))
         except ValueError as exc:
             problem = exc
             continue
@@ -283,7 +305,7 @@ def take_setup_picture(printer_id, sleep=time.sleep):
         bed = layer_check.setup_points(first)
         if bed is None:
             raise ValueError("This print is not the setup shapes. Print the file Deja Vu1 added to Files")
-        picture, data = _capture(2, FRAME_GAP_S, sleep)[-1]        # the newest: the first can be an old one
+        picture, data, _at = _capture(2, FRAME_GAP_S, sleep)[-1]   # the newest: the first can be an old one
     size = list(picture.full)
     _keep_picture(printer_id, "setup", data, ".jpg")
     _update(printer_id, lambda d: d.update(setup={"file": name, "at": time.time(), "bed": bed, "size": size}))
@@ -346,16 +368,20 @@ def _run(printer_id, auto, fault, sleep, publish):
         if first.get("reason"):
             raise ValueError(first["reason"])
         colours = _colours(name)
+        heads_at = None
         if real:
-            pairs = _capture(FRAMES, FRAME_GAP_S, sleep)
-            frames, shown = [frame for frame, _raw in pairs], pairs[len(pairs) // 2][1]
+            cells = [spot for tool in first["tools"] for spot in first["cells"][tool]]
+            box = (min(i for i, _ in cells), min(j for _, j in cells), max(i for i, _ in cells), max(j for _, j in cells))
+            pairs = _capture(FRAMES, FRAME_GAP_S, sleep, lambda: _head_at(printer_id), box)
+            frames, shown = [frame for frame, _raw, _at in pairs], pairs[len(pairs) // 2][1]
+            heads_at = [at for _frame, _raw, at in pairs]
             camera = data["camera"]
             h = layer_check.homography(camera["bed"], camera["points"])
             ext = ".jpg"
         else:
             drawn = layer_picture.draw(first, colours, fault=fault if fault in layer_picture.FAULTS else None, width=960, height=540)
             frames, shown, h, ext = [drawn], drawn.png(), layer_picture.camera(), ".png"
-        found = layer_check.judge(frames, first, h, colours)
+        found = layer_check.judge(frames, first, h, colours, heads_at)
     heads = _heads(state)
     for row in found["heads"]:
         row["head"] = heads.get(row["tool"], row["tool"])
@@ -421,27 +447,30 @@ def watch(printer_id, state, publish=None):
     name, layer = state.get("current_file"), _layer(state)
     if state.get("state") != "printing" or not name or layer is None:
         return None
-    if not AUTO_LAYERS[0] <= layer <= AUTO_LAYERS[1] or _done.get(printer_id) == name:
+    tried = _done.get(printer_id)
+    if not AUTO_LAYERS[0] <= layer <= AUTO_LAYERS[1] or (tried and tried[0] == name and (tried[2] or layer <= tried[1])):
         return None
-    _done[printer_id] = name
+    _done[printer_id] = (name, layer, True)
     if not modules.is_enabled(MODULE) or not modules.is_enabled("camera"):
         return None
     data = load(printer_id)
     is_setup = "camera setup" in name.lower().replace("_", " ").replace("-", " ")
     if not (is_setup or (data["auto"] and data.get("camera"))):
         return None
-    worker = threading.Thread(target=_watched, args=(printer_id, is_setup, publish), daemon=True,
+    worker = threading.Thread(target=_watched, args=(printer_id, is_setup, publish, (name, layer)), daemon=True,
                               name=f"first-layer-{printer_id}")
     worker.start()
     return worker
 
 
-def _watched(printer_id, is_setup, publish):
+def _watched(printer_id, is_setup, publish, tried):
     try:
         if is_setup:
             take_setup_picture(printer_id)
         else:
-            run(printer_id, auto=True, publish=publish)
+            result = run(printer_id, auto=True, publish=publish)
+            if result["verdict"] == "cannot_tell" and any(row["verdict"] == "hidden" for row in result["heads"]):
+                _done[printer_id] = (tried[0], tried[1], False)      # something was in the way: look again next layer
     except Exception as exc:                  # noqa: BLE001 - a background look never takes anything down
         console.write(f"  first-layer check on {printer_id}: {exc}\n")
 
