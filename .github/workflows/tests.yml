@@ -11,7 +11,9 @@ permissions:
 
 jobs:
   test:
-    name: Python ${{ matrix.python-version }}
+    # Every test file runs on every Python version. Two computers share the files and each runs three at once, so a run
+    # takes minutes where one after another took most of an hour.
+    name: Python ${{ matrix.python-version }} (${{ matrix.part }})
     # Pinned rather than ubuntu-latest: GitHub's Python 3.8 builds stop at
     # Ubuntu 24.04, so a newer "latest" would break the oldest entry.
     runs-on: ubuntu-24.04
@@ -19,6 +21,7 @@ jobs:
       fail-fast: false
       matrix:
         python-version: ['3.8', '3.10', '3.12', '3.13']
+        part: ['1/2', '2/2']
 
     steps:
       - name: Check out repository
@@ -37,4 +40,4 @@ jobs:
         # and any failure's details) never reached the log, even on a green run.
         env:
           PYTHONUNBUFFERED: '1'
-        run: python -m unittest discover tests
+        run: python tools/test-chunks.py --part ${{ matrix.part }}

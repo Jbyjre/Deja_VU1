@@ -26,8 +26,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
+  version:
+    name: Decide the version
     runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      sha: ${{ steps.version.outputs.sha }}
+      publish: ${{ steps.version.outputs.publish }}
     steps:
       - name: Check out main with its tags
         uses: actions/checkout@v5
@@ -82,26 +87,62 @@ jobs:
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "publish=true" >> "$GITHUB_OUTPUT"
 
+  # The whole suite on the exact commit that is published: three computers share the files and each runs three at once.
+  tests:
+    name: Test the release (${{ matrix.part }})
+    needs: version
+    if: needs.version.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        part: ['1/3', '2/3', '3/3']
+    steps:
+      - name: Check out the release commit
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
       - name: Run test suite
-        if: steps.version.outputs.publish == 'true'
-        run: python -m unittest discover tests
+        env:
+          PYTHONUNBUFFERED: '1'
+        run: python tools/test-chunks.py --part ${{ matrix.part }}
+
+  release:
+    needs: [version, tests]
+    if: needs.version.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out the release commit
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
 
       - name: Build the update package and notes
-        if: steps.version.outputs.publish == 'true'
         run: |
           # Deja_VU1.zip holds every app file: first downloads, the paste blocks and updaters from 0.20.94 on use it.
           python tools/package-update.py "$RUNNER_TEMP/Deja_VU1.zip"
           # deja-vu1-update.zip is the name older updaters look for. It leaves out the folders updaters from before
           # 0.20.89 refuse, so those copies can still update; the new version then offers the rest as an Install.
           python tools/package-update.py --legacy "$RUNNER_TEMP/deja-vu1-update.zip"
-          python tools/release-notes.py "${{ steps.version.outputs.version }}" > "$RUNNER_TEMP/notes.md"
+          python tools/release-notes.py "${{ needs.version.outputs.version }}" > "$RUNNER_TEMP/notes.md"
 
       - name: Publish the release
-        if: steps.version.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version="${{ steps.version.outputs.version }}"
+          version="${{ needs.version.outputs.version }}"
           gh release create "v$version" "$RUNNER_TEMP/deja-vu1-update.zip" "$RUNNER_TEMP/Deja_VU1.zip" \
             --title "Deja Vu1 $version" --notes-file "$RUNNER_TEMP/notes.md" \
-            --target "${{ steps.version.outputs.sha }}" --latest
+            --target "${{ needs.version.outputs.sha }}" --latest

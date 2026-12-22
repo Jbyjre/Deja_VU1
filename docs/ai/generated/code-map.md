@@ -144,7 +144,7 @@ The server is plain Python with no packages. `app.py` is the web server; its ans
 | `backend/screen_looks.py` | The look maker for Deja Vu1's screen on the printer (onprinter/dvscreen): design a look, see the real screen drawn with it, keep it, and put it on the printer. |
 | `backend/screen_remote.py` | pick the look Deja Vu1's screen on the printer uses, from the computer, and watch what that screen shows. |
 | `backend/screen_setup.py` | The Printer screen place: puts Deja Vu1's screen on a Snapmaker U1 from this computer, one plain step at a time. |
-| `backend/screen_video.py` | play Snapmaker's error-code videos on the printer's own screen ("Play here"). |
+| `backend/screen_video.py` | play YouTube videos on the printer's own screen: Snapmaker's one for an error ("Play here"), or a link sent from Deja Vu1 on the computer or phone. |
 | `backend/security_headers.py` | The security headers the server sends with its pages, in one place so the server, the tests, docs/security.md and Settings > Security all say the same thing. |
 | `backend/selfcheck.py` | "Check it yourself": a handful of real checks run inside the copy of Deja Vu1 you are using, in a couple of seconds, so anyone can see the safety features work instead... |
 | `backend/sensor_calibration.py` | Turns a companion's raw channel counts into a colour, from references the owner records in the sensor's own housing. |
