@@ -120,8 +120,8 @@ window.BlackBox = (() => {
     if (open) show();
   }
 
-  // Counts what this page asked for: an answer that set out before a newer question or a change is out of date and is dropped.
-  let asked = 0;
+  // Questions are numbered: an answer older than what is on the screen (a slow computer, or a change made meanwhile) is dropped.
+  let asked = 0, shown = 0;
 
   async function load() {
     if (!$('pp-box-body')) return;
@@ -130,7 +130,8 @@ window.BlackBox = (() => {
     const turn = ++asked;
     try {
       const body = await getJSON(api('/api/blackbox'));
-      if (mine !== currentPrinter || turn !== asked) return;
+      if (mine !== currentPrinter || turn < shown) return;
+      shown = turn;
       data = body;
     } catch (_) { return; }
     if (!open) draw();
@@ -163,10 +164,9 @@ window.BlackBox = (() => {
   }
 
   async function post(verb, body) {
-    asked += 1;
     const r = await postJSON(api(`/api/blackbox/${verb}`), body || {});
     if (!r.ok) { toast(r.body.error || `HTTP ${r.status}`, 'warn', 8000); return null; }
-    asked += 1;
+    shown = ++asked;
     data = r.body;
     return r.body;
   }

@@ -157,12 +157,16 @@ window.LayerCheck = (() => {
     chip();
   }
 
+  // Questions are numbered: an answer older than what is on the screen (a slow computer, or a change made meanwhile) is dropped.
+  let asked = 0, shown = 0;
+
   async function load() {
     if (!$('pp-layer-body')) return;
-    const mine = currentPrinter;
+    const mine = currentPrinter, turn = ++asked;
     let body = null;
     try { body = await getJSON(api('/api/layercheck')); } catch (_) { return; }
-    if (mine !== currentPrinter) return;
+    if (mine !== currentPrinter || turn < shown) return;
+    shown = turn;
     data = body;
     readAt = Date.now();
     draw();
@@ -176,7 +180,7 @@ window.LayerCheck = (() => {
     busy = '';
     if (!result.ok) toast(result.body.error || `HTTP ${result.status}`, 'warn', 8000);
     else if (verb === 'setup-model') toast(`Added ${result.body.name} to Files. Slice it and print it.`, 'ok', 8000);
-    else { data = result.body; if (verb === 'corners') { picking = []; showSetup = false; toast('The camera is set up.', 'ok'); } }
+    else { shown = ++asked; data = result.body; if (verb === 'corners') { picking = []; showSetup = false; toast('The camera is set up.', 'ok'); } }
     draw();
   }
 
