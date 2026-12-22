@@ -21,6 +21,7 @@ raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`)
 - **The Filament screen starts with the colour checker**, and the dock rings come after it.
 - **Asking your AI to change a part finds the part you mean.** "Headphone hook" and "Headphone-hook" are now one name, so a change
   is saved as the next version instead of a new part.
+- **On a phone, a pop-up message covers nothing you need.** The print's progress and the printer's own buttons stay free to press.
 - **A smaller download.** The film, the documentation pictures and the demo's recording stay online; the app never used them.
 - Checked in Chromium at computer and phone width. The film's player was not tried in Safari or on an iPhone.
 
