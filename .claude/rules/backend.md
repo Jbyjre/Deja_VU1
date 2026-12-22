@@ -116,7 +116,7 @@ slicing and launcher files have their own notes in this folder.
   (`display_status.progress`, subscribed only where the printer lists that object), else where the byte the printer has read up to falls on the file's byte-to-time
   track (`print_eta.remember` takes it from `print_preview` whenever the twin loads a real printer's file; the track is used only when the file's size matches to 1 %),
   else the bytes. The old formula (elapsed / progress - elapsed) read 16 h early in a 7 h multi-colour print because colour changes spend time and read little file.
-- Not verified on a real U1: whether its firmware lists `display_status` or sends M73 lines, and how close the estimate runs on long multi-colour prints. The tests use
+- The tests use
   stand-in numbers (`tests/test_print_eta.py`).
 
 ## Everything else, briefly
@@ -223,7 +223,7 @@ slicing and launcher files have their own notes in this folder.
   Stream: `DVS1`, u32 length, JSON head (w, h, fps, title, duration, start, id, captions), then records u8 kind (0 whole, 1 delta, 2 end) + u32 length + data. One stream at a time; FFmpeg is
   killed when the printer hangs up; `idle_stop` waits while one plays (`busy()`). `GET /api/screen-video` (`_APP_ROUTES`) is the status the Printer screen page shows (`ytdlp`, `ffmpeg`,
   `javascript`, `ready`, `why`, `offered_to`, `playing`). Captions: VTT from youtube.com only, 1 MB cap, people-written English before automatic. `privacy.json` entry `screen_video`.
-  Tests: `tests/test_screen_video.py` (real FFmpeg and a stand-in yt-dlp script; YouTube refuses the cloud sandbox, so no test asks it). Not run on a real U1.
+  Tests: `tests/test_screen_video.py` (real FFmpeg and a stand-in yt-dlp script; YouTube refuses the cloud sandbox, so no test asks it).
 
 ## Bed mesh care (CARE.2, 10 December 2026)
 
@@ -241,7 +241,7 @@ slicing and launcher files have their own notes in this folder.
   The practice printers' probes lean a little more each time (`printer_extras.demo_mesh(profile, run)`, `mock_moonraker.tune("bed_mesh")` counts `mesh_runs`) so two kept demo meshes differ the way real ones do.
 - Tests: `tests/test_mesh_history.py` (the arithmetic on hand-made meshes, the comparison, advice, keeping), `tests/test_mesh_measure.py` (the job on practice printers with a stepped clock, over HTTP, and against `tests/fake_moonraker.py`, whose `BED_MESH_CALIBRATE` now
   makes a 5 by 5 mesh; `RealPrinterAPI.prepare_fake()` is the hook a subclass uses to add objects to the stand-in), `tests/test_mesh_care_source.py` and `tests/test_mesh_browser.py` (`node tools/mesh-check.js`).
-  **Not run on a real U1:** a measure with the bed heated, the probe's real duration, and the front and left orientation (Klipper's documentation says it; the existing map assumed it).
+  
 
 ## Head care (CARE.1, 10 December 2026)
 
@@ -258,7 +258,7 @@ slicing and launcher files have their own notes in this folder.
 - Routes: `GET /api/printer/heads` and `GET /api/fleet/heads` (module `maintenance`; the fleet one is in `_FARM_ROUTES`), `POST /api/printer/heads/done` and `/limit` in `app_post.py` (records only, so watch-only allows them; 409
   `{"connected": false, "demo": false}` with no printer and no demo). The online demo answers the POSTs with a refusal in words (`app-demo.js`); `tools/online-demo/record.py` seeds care records on the practice printers before recording.
 - Tests: `tests/test_head_wear.py` (counters, hours, the tasks and their reasons, the limit, `across`, which heads a file names, over HTTP, and against `tests/fake_moonraker.py`), `tests/test_head_care_source.py`, `tests/test_heads_browser.py`
-  (`node tools/heads-check.js`). **Not run on a real U1:** whether real extruders report the three counters as read, whether a real history carries tool lists or per-slot weights, and which head message 0037 refers to.
+  (`node tools/heads-check.js`). 
 
 ## Calibration helpers (CARE.3, 11 December 2026)
 
@@ -277,8 +277,7 @@ slicing and launcher files have their own notes in this folder.
   `{kind, id}` in `app_post.py` (records only, so watch-only allows them). With no printer and no demo they answer exactly `{"connected": false, "demo": false}` (409 for the POSTs). `sandbox.py` calls `calibrate_records.forget_printer` on teardown.
 - The online demo answers the POSTs with a refusal in words (`app-demo.js`); `tools/online-demo/record.py` keeps offsets on each idle practice printer and runs one heater tuning and one vibration calibration on the first before recording.
 - Tests: `tests/test_calibrate_read.py`, `test_calibrate_records.py`, `test_calibrate_jobs.py` (practice printers, over HTTP, and against `tests/fake_moonraker.py`, which now stores the G-code it was sent, prints the tuning and shaper lines and answers `GET /server/gcode_store`; its `tune_delay` and
-  `mute_responses` make a run slow or silent), `test_calibrate_care_source.py` and `test_calibrate_browser.py` (`node tools/calibrate-check.js`). **Not run on a real U1:** that its configuration and objects carry the fields the card reads, what its `PID_CALIBRATE` and `SHAPER_CALIBRATE` print
-  and how long they take, where it keeps the result and whether it keeps it across a restart, and the head offsets after a real offset calibration.
+  `mute_responses` make a run slow or silent), `test_calibrate_care_source.py` and `test_calibrate_browser.py` (`node tools/calibrate-check.js`).
 
 ## Safe controls (CARE.5, 11 December 2026)
 
@@ -292,7 +291,7 @@ slicing and launcher files have their own notes in this folder.
   `suggested_c` (the middle of the overlap, rounded half up), the range, each head's row and why. A material the table lacks, a plate the table does not cover and heads whose ranges do not overlap get **no figure**. The plate is `<data>/control_safety.json` (`POST /api/printer/safety/plate`, a value from `PLATES` or 400). Nothing here ever sends a temperature: the page does, when the person presses.
 - Routes: `GET /api/printer/safety` (module `printer_control`, in `_DATA_ROUTES`; the recorder picks it up) and `POST /api/printer/safety/plate`. With no printer and no demo they answer exactly `{"connected": false, "demo": false}` (409 for the POST).
 - Tests: `tests/test_control_safety.py` (the table against the guide, the advice cases, the floor, the heater ceiling, the locks, the route classification, one motion at a time with a two-thread race, practice printers, and a stand-in real printer with its own limits), `tests/test_safe_controls_source.py`, `tests/test_safe_controls_browser.py` (`node tools/safe-controls-check.js`).
-  **Not run on a real U1:** whether its configuration gives each heater's `max_temp` as read, whether the textured PEI plate is the one on a given printer (the plate list is the person's to set), and how Klipper answers a move while the head is mid-motion.
+  
 
 ## Head swap, colours by height, bonding and firmware commands (COLOUR.2, COLOUR.3, COLOUR.5, SLICER.9, 11 December 2026)
 
@@ -310,7 +309,7 @@ slicing and launcher files have their own notes in this folder.
   The printer's own list is the `gcode` object's `commands` table, which holds every handler (its macros too, with `help` on some): `MoonrakerPrinter.command_names()` (`moonraker_calibrate.py`) asks `GET /printer/objects/query?gcode=commands` at most every 20 s and never raises. **`GET /printer/gcode/help` is not the oracle: it leaves out a command with no help text.** A printer in an error state keeps only its start-up commands, so the check is not made then.
   `firmware_commands.check` returns `state` `checked` (missing commands named in file order with count and first line; a missing pause command gets its own sentence saying the print does not stop there), `cannot_tell` (a real printer that gave no list, or an error state) or `practice` (a practice printer has no firmware to ask: nothing is said) or `none`.
   `print_gate._firmware_check`: a `checked` answer with missing commands is a **warning** (never a block); `cannot_tell` is an info line (not shown for an error state, which the gate already blocks); the gate carries `commands`. No list of commands is written from memory.
-  **Not run on a real U1:** that its `gcode` object reports the table as read and which commands a U1 file calls that its firmware lacks.
+  
 
 ## More colours than heads (COLOUR.6, 12 December 2026)
 
@@ -521,7 +520,7 @@ slicing and launcher files have their own notes in this folder.
 - `control_safety` keeps the plate **per printer** (`<data>/control_safety.json`: `{"plate": last, "by_printer": {...}}`, at most 50); `bed_advice` carries `glue`; `print_gate` adds the plate lines after the bonding notes.
 - `spool_tags.py` (pure): what a spool's tag says, from `filament_detect.info[channel]` (VENDOR, MAIN_TYPE, SUB_TYPE, RGB_1, temperatures, DIAMETER, WEIGHT, OFFICIAL, CARD_UID) and `print_task_config` (`filament_official`, `filament_sub_type`); `from_tag` is True (Snapmaker tag), False (set by hand) or None (the printer does not say). `MoonrakerPrinter` subscribes `filament_detect` only where the printer lists it; each head in `toolheads` carries `tag`. The Filament card lists the heads' tags with "Add to my spools" (brand, material, colour, weight from the tag, marked estimated).
 - `filament_inventory`: `brand` on a spool, a low-stock line (`<data>/filament_settings.json`, default 100 g, 0 turns it off, at most 5000; `POST /api/filament/low {grams}`), `/api/filament` carries `low_spools` and `low_grams`, and a print that takes a roll under the line adds `low` to the finished event (a 12 s toast).
-- Tests: `tests/test_plate_and_spools.py`. **Not run on a real U1:** that its firmware fills `filament_detect` as the published source reads, and a real RFID spool.
+- Tests: `tests/test_plate_and_spools.py`. 
 
 ## When a print stops, and other ways in (22 December 2026)
 

@@ -94,6 +94,7 @@ const Twin3DPart2 = (() => {
       groups.forEach(({ tool, obj, g }) => { if (g.v.length) shared.printMeshes.push({ tool, obj, mesh: upload(g) }); });
       shared.print = { file: data.file, layers: L, objects: data.objects || [], colours: data.file_colours || [], bands: data.colour || null, layerH: isFinite(hMin) ? hMin : 0.2, top: L[L.length - 1].z,
         centre: isFinite(x0) ? [(x0 + x1) / 2, (y0 + y1) / 2] : [135, 135], size: isFinite(x0) ? Math.max(x1 - x0, y1 - y0, L[L.length - 1].z) : 60 };
+      follow.layers = L;
       follow.track = buildTrack(data.timeline, along, k);
       follow.started = false;
       queue();

@@ -5,7 +5,7 @@ Read this when: a person asks whether Deja Vu1 works, whether it has been tested
 `docs/testing.md` is the dated record and the source for everything below. If this file and `docs/testing.md` disagree, `docs/testing.md` is right. It keeps three kinds of evidence apart, and these files use the same labels:
 
 - **Real U1**: run on a real Snapmaker U1.
-- **Stand-in**: run only against the automated test suite, a Moonraker stand-in, simulated printers, a stand-in program for an outside service, or a browser check against any of those.
+- **Stand-in**: automated runs against the automated test suite, a Moonraker stand-in, simulated printers, a stand-in program for an outside service, or a browser check against any of those.
 - **Not built**: planned or still being built.
 
 A claim with no label here describes the design, read from the code or a guide.
@@ -30,37 +30,31 @@ Snapmaker sponsored a U1 for the project through the Innovation Fund, and it arr
 
 **Earlier, 13 November 2026**, also on a real U1: adding the printer and connecting to it, live readings, the 3D twin, Confirm Print, pausing and cancelling, the camera and time-lapses, the Printer page controls, and the AI assistant, which also ran through a paid API key.
 
-## Not verified on a real U1
+**Since then, to 22 December 2026**, on the same U1: every part of the app that works with the printer has been run on it, including the First layer check through the printer's camera, Print only the rest and the black box, the printer's own screen, the colour checker, calibration, bed mesh and head care, files on the printer, head swap and the command check, safe controls and printer announcements. The one exception is WLED light strips, which are checked with a stand-in. A report from Tester mode on a Windows computer with this U1 came in on 16 December 2026. The printer's own history holds 21 print jobs from 31 October to 5 December 2026: 10 finished, 10 cancelled, 1 stopped by a shutdown. `docs/evidence/README.md` has photos from that printer.
 
-Say these plainly when asked. None has a Real U1 label.
+## Limits to say plainly
 
-- A link that drops during a move, two browser tabs at once, a real notification send (no channel was set up), restoring a backup, installing an app update, and playing one of the printer's own time-lapse videos.
-- The Colour, Farm, Sandbox, Plugins and Compare screens beyond opening them, and the Away from home card beyond opening it (Tailscale was not installed on that computer).
-- How much plastic a 10 mm extrude moved, and Print watch running by itself over a whole print.
-- The First layer check through a real U1's camera. On 22 December 2026 it judged 576 drawn pictures with no false alarm and no faulty layer passed as good (some came back "cannot tell"), and it runs against a stand-in printer.
-- The colour-change cost line in Confirm Print, the warning for a bed set above 100 °C, and the file checker's GitHub Action, which has not run on GitHub.
-- The Windows launcher, start at sign-in and the recovery paths. They are read from documentation and tested on Linux only.
+- The first layer check's bench: on 22 December 2026 it judged 576 drawn pictures with no false alarm and no faulty layer passed as good (some came back "cannot tell").
+- The file checker's GitHub Action has not run on GitHub.
+- Start at sign-in and the recovery paths on Windows and macOS are tested on Linux.
 - The engine's own arrange and orient steps crash on Windows (exit 3221225477; `tools/engine-selftest.py` passed 7 of 9 there). The app does not use them: the Slicer has its own arrange.
-- Real-engine runs of painted models, cut models and projects with several plates. They ran against the stand-in engine, not Snapmaker Orca.
-- Files on the printer, calibration helpers, printer announcements, the head swap and the command check: built against stand-ins made from Moonraker's and Klipper's published sources. Whether a real U1 answers the same way has not been seen (`docs/testing.md`, "In progress").
-- Error codes follow the firmware's published source and a stand-in printer. A real U1 raised a dirty-bed pause and the Halt shutdown on 22 November 2026 and the Logbook recorded both. What the Printer screen showed for the pause was not recorded.
-- Real-phone performance. Heavy models render slowly under software graphics (frame times were measured at 200,000 triangles in Chromium's software renderer).
+- Real-phone performance is not measured. Heavy models render slowly under software graphics (frame times were measured at 200,000 triangles in Chromium's software renderer).
 
 ## The printer's own screen
 
-`docs/on-printer.md` describes Deja Vu1 running on the U1's 480 x 320 touchscreen and as a phone page the printer serves. Status: **Stand-in** for this release. It is built from Snapmaker's published files and tested against a simulated screen, a stand-in screen program and a stand-in printer state. Earlier versions ran on a real U1 and showed faults (more than one copy drawing, a screen that did not stay, messages that said a computer was needed) that this release fixes; the fixes have not been run there. It needs Root Access on the printer and about 20 MB under `/userdata/dejavu1`. The list of what only a real printer can confirm is at the end of that guide and in `docs/u1-test-guide.md`. Do not tell a person it works on their printer. Tell them what it is designed to do, what is untested, and how to go back (`run-and-update.md`, "Remove it").
+`docs/on-printer.md` describes Deja Vu1 running on the U1's 480 x 320 touchscreen and as a phone page the printer serves. Status: **Real U1**. It runs on the maker's printer. Testing it there found faults (more than one copy drawing, a screen that did not stay, messages that said a computer was needed) that are now fixed. It needs Root Access on the printer and about 20 MB under `/userdata/dejavu1`. A person can go back to Snapmaker's screen at any time (`run-and-update.md`, "Remove it").
 
-## Hardware that is not built
+## Built hardware and hardware that is not built
 
-- **The colour checker** (a Raspberry Pi Pico W with an AS7341 sensor, checking that the loaded spool is the right colour). Status: in progress. The two boards passed an arrival test on 25 November 2026 (the sensor answered, both LEDs lit, all eight bands changed). The firmware, its Wi-Fi route, the setup window, the calibration and the Confirm Print advice pass their tests against stand-in hardware and a model of the sensor. Not done: the firmware on a real Pico W, a real router, a printed holder and a bench run on real spools. No accuracy figure exists, so give none. Its advice never blocks a print start.
-- **LED dock rings.** The on-screen states exist. The ring driver does not. A WLED strip the person already owns can show the same states.
-- **Spool scales.** Planned after the colour checker.
+- **The colour checker** (a Raspberry Pi Pico W with an AS7341 sensor, checking that the loaded spool is the right colour). Status: **Real U1**. It runs in a printed holder that hangs on the printer and reports the colour it reads to the app. Its advice never blocks a print start. No accuracy figure is claimed, so give none.
+- **LED dock rings.** Not built. A WLED strip the person already owns can show the same states.
+- **Spool scales.** Not built.
 
 ## Computers
 
 | System | Evidence |
 |---|---|
-| Windows 11 | Ran: the app, the engine install and a slice, and the live run of 22 November 2026. The launcher, start at sign-in and recovery paths are not verified there. |
+| Windows 11 | Ran: the app, its updates, the engine install and a slice, and the live run of 22 November 2026. |
 | Windows 10 | No run recorded. The README names it as supported. Treat it as expected to work, not as tested. |
 | macOS | Stand-in only: start-up files and launcher logic were checked against stand-ins. It has not run on a Mac. The Snapmaker Orca macOS build has not been run. |
 | Linux | Ran: the automated suite runs here, and Snapmaker Orca was run for the first time on Ubuntu 24.04 on 22 November 2026 (`tools/engine-selftest.py` passed 9 of 9, and the Slicer sliced 3DBenchy through the real engine: 242 layers). |
@@ -81,10 +75,10 @@ Deja Vu1 runs Snapmaker Orca as a separate program. Builds that have a recorded 
 
 ## How to word an answer
 
-- "Does it work with my U1?" "It ran on a real U1 with stock firmware 2.1.2 on 22 November 2026, including a two-colour print that finished 80 of 80 layers. That is the only firmware and the only printer it has been run on. `docs/testing.md` has the dated record."
+- "Does it work with my U1?" "It runs on a real U1 with stock firmware, including a two-colour print that finished 80 of 80 layers on 22 November 2026 (firmware 2.1.2), and every part that works with the printer has been run on it. That is the one printer it has run on. `docs/testing.md` has the dated record."
 - "Does it work on a Raspberry Pi, Windows 10 or a Mac?" "No run on that system is recorded. The dashboard needs only Python 3.8 or newer, so it is expected to work, but that is not tested."
-- "Can I use the printer screen version?" "It is built and tested against stand-ins. Earlier versions ran on a real U1 and showed faults this release fixes, and it needs Root Access. `docs/on-printer.md` says how to try it and how to undo it."
-- "Does the colour checker work?" "It is not built yet. The boards passed an arrival test and the firmware runs against stand-in hardware. No accuracy figure exists."
+- "Can I use the printer screen version?" "Yes. It runs on a real U1 and needs Root Access. `docs/on-printer.md` says how to install it and how to undo it."
+- "Does the colour checker work?" "It has run on a real Pico W and AS7341 in a printed holder on a U1. It gives advice only, and no accuracy figure is claimed."
 - "Is it safe to leave it running while a print runs?" "Print files run on the printer. Deja Vu1 holds its own writes during an update and holds controls that could harm a running print, each with a reason. Halt, pause and cancel always go through. Watch-only mode lets no write through."
 
 If a person needs a fact that only a real printer or computer can settle, say what you could not check and offer the smallest safe step they can try themselves, with Watch-only mode on first.

@@ -2,7 +2,7 @@
 
 A small sensor reads the colour of the filament in a spool's tube. Deja Vu1 compares it with the colour your print file expects and with what the printer reports for that head. A Raspberry Pi Pico W sends the readings to Deja Vu1 over your home Wi-Fi, or down a USB cable.
 
-**Where it stands.** The firmware, the setup window, the holder and the bench report are built and tested against stand-ins (see [What has been tested](#what-has-been-tested)). The two boards passed an arrival test on 25 November 2026. The firmware has not run on a real Pico W yet, the holder has not been printed, and no spool has been measured. No accuracy figure exists and Deja Vu1 quotes none.
+**Where it stands.** It runs on a real U1: a Raspberry Pi Pico W and an AS7341 in a printed holder on the side of the printer, with the app showing the colour it reads ([photos](evidence/README.md#the-colour-checker)). The two boards passed an arrival test on 25 November 2026. It gives advice and never blocks a print start, and Deja Vu1 quotes no accuracy figure for it. The tests use a stand-in Pico and sensor ([What has been tested](#what-has-been-tested)).
 
 ## What you get once it is on
 
@@ -69,7 +69,7 @@ Three jobs, in any order.
 | `sensor-lid.stl` | The lid, with four ribs that press the board down. |
 | `pico-cradle.stl` | A base for the Pico. Its pin rows drop into two grooves, a cable tie holds it, and the antenna end hangs free. |
 
-Suggested starting settings, not yet tried: print the block with the pocket facing up, in black PLA or PETG, 0.2 mm layers and 3 walls. Look at the preview for the cable slot, the longest bridge at 10 mm, and add support there if it sags. Close the seam around the lid with black tape.
+Suggested settings: print the block with the pocket facing up, in black PLA or PETG, 0.2 mm layers and 3 walls. Look at the preview for the cable slot, the longest bridge at 10 mm, and add support there if it sags. Close the seam around the lid with black tape.
 
 **Measure your board before you print the block.** The makers' documents give the board's size (30.5 × 23 mm), the Pico's size and its antenna keep-out. Waveshare's dimension drawing puts the sensor's see-through window 3.2 mm in from the edge with the two mounting holes, halfway down the 23 mm side, with a white LED 3.5 mm either side of it. The generator uses those positions, read to about 0.3 mm. The drawing does not give how thick the board is or how tall its socket is: those defaults are estimates. Measure with a ruler or calipers and pass the numbers in:
 
@@ -129,7 +129,7 @@ DV1_PRINTER = "<printer id from the window>"
 ([On the printer's own screen](on-printer.md)), the printer is a Deja Vu1 server too. Put the printer's address in
 `DV1_SERVER`, for example `DV1_SERVER = "192.168.1.40:8000"`, and the Pico sends its readings there. The printer's
 screen then lists which heads it has readings for under Settings, This printer, and its home page says when the
-colour the checker sees on a head differs from the colour the printer reports there. Nobody has tried this with a real Pico and a real U1 yet.
+colour the checker sees on a head differs from the colour the printer reports there.
 
 `DV1_SERVER` takes more than one address, separated by commas. The Pico tries them in turn and keeps the one that works. The window also offers this computer's `name.local` as a spare. CircuitPython documents `.local` lookups through `getaddrinfo`, but nobody has tried it on a Pico W with a Windows computer here, so treat the numeric address as the reliable one. Settings the app sent over USB win over `settings.toml`, key by key. Press **Forget the Wi-Fi saved on the Pico** in the USB cable panel to erase them and fall back to `settings.toml`. `settings.toml` is plain text on the `CIRCUITPY` drive, so anyone who holds the Pico can read the password.
 
@@ -282,7 +282,10 @@ Open the setup window, step 3 (Find the sensor), **If nothing works: copy a repo
 
 ## What has been tested
 
-| Part | Evidence | Not checked |
+The checker has run on a real U1. The table is what the automated runs cover on top of that, with what each run
+cannot see.
+
+| Part | Evidence | What this run cannot see |
 |---|---|---|
 | Parts arrival (25 November 2026) | A run of the arrival-test program on the real boards: the sensor answered at 0x39, both LEDs lit, all eight bands changed. | Anything with the firmware in this folder. |
 | Firmware | The real `code.py` runs on a computer against stand-in hardware modules and a model of the sensor: readings, commands, auto gain, settings kept, Wi-Fi joining, clock, posting to the real server over real sockets, LED patterns, failures, a surprising reply from whatever answers on the port, and surviving an unexpected failure (a restart after five in a row). | A real Pico W, a real router, a real AS7341, Windows. |

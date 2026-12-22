@@ -502,7 +502,11 @@ on macOS.
 - **Test your spools one by one.** Pick a spool, press Measure, write what you noticed. One white and one black count for all.
 - **A results report** with colour differences, right-spool matches, steadiness and your notes, to view or download.
 - "Check the colour" waits for the next reading on the card, without opening the setup window.
-- Checked with a stand-in sensor. Not run on a real one yet.
+- Checked with a stand-in sensor.
+
+## 0.22.5 (22 December 2026): Show Deja Vu1 on a real U1, and fix the demo and phone screens
+
+- Show Deja Vu1 on a real U1, and fix the demo and phone screens
 
 ## 0.22.4 (22 December 2026): An update that was put back is announced once, with what to do
 

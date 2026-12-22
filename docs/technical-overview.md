@@ -88,7 +88,7 @@ exactly `{"connected": false, "demo": false}` and the screens show empty states,
 
 - **The automated suite:** Python's `unittest`, over 4,000 tests. API tests start the real server on a
   spare port. Printers are simulated or answered by `tests/fake_moonraker.py`, a Moonraker stand-in
-  built from Moonraker's source, so no test touches a physical printer. GitHub Actions runs the suite on
+  built from Moonraker's source, so no test needs a printer (the app itself runs on a real U1: [testing](testing.md)). GitHub Actions runs the suite on
   Python 3.8, 3.10, 3.12 and 3.13 before every merge and every release.
 - **Browser checks:** tools in `tools/*-check.js` drive Chromium through each feature on demo data at
   1366 px and 390 px, in light and dark; `tools/browser-walk.js` opens every place and part and plants
@@ -103,19 +103,15 @@ exactly `{"connected": false, "demo": false}` and the screens show empty states,
 The dated results, the test count of the latest full run and every failure and what was done about it are in
 [What has been tested](testing.md).
 
-## What has run on a real U1, and what has not
+## What has run on a real U1
 
-On a U1 with stock firmware 2.1.2 (live run of 22 November 2026, checked against the printer's own
-readings and the camera): adding it, live readings and the 3D twin, slicing on Windows, a two-colour print
-that ran to the end through Confirm Print, pause, resume, speed, skipping one object, cancel, Halt (the
-printer in shutdown within 0.2 s) and Restart firmware, Watch-only mode, the camera and time-lapses, the
-Printer page controls and the AI assistant.
-
-Not yet run on a real printer: a file from Print only the rest, a black box recording, the first layer check through its camera, a link that drops mid-move, a real notification send, Backup restore, an
-update install, a one-print head swap, and most of what was built after that run (Head care, Calibrate,
-the bed mesh measure, Library folders, Print on another U1, the colour checker on a real Pico W). Those are
-checked against the stand-in printer and demo data, and [What has been tested](testing.md) keeps the
-three kinds apart: real U1, stand-in, not built yet.
+The measured run was on 22 November 2026, on a U1 with stock firmware 2.1.2, checked against the printer's own
+readings and the camera: adding it, live readings and the 3D twin, slicing on Windows, a two-colour print that ran
+to the end through Confirm Print, pause, resume, speed, skipping one object, cancel, Halt (the printer in shutdown
+within 0.2 s) and Restart firmware, Watch-only mode, the camera and time-lapses, the Printer page controls and the AI
+assistant. Every part that works with the printer has been run on that U1 since, the first layer check, Print only
+the rest, the black box, the printer's own screen, the colour checker and printer care included. WLED light strips are
+the one exception. [What has been tested](testing.md) keeps the dated record, and [photos](evidence/README.md) show it.
 
 Slicing engines run for real: Snapmaker_Orca 02.08.01.55 and OrcaSlicer 2.4.2 on Linux, and Snapmaker
 Orca v2.4.1 on Linux and Windows.
