@@ -87,6 +87,23 @@ def _note_repair(path, source):
     sys.stderr.write(f"  Note: {entry['file']} was damaged and has been repaired from {source}\n")
 
 
+REPLACE_TRIES = 8
+
+
+def replace_file(source, target):
+    """
+    os.replace, tried again for a moment. On Windows an antivirus or the search indexer can hold the old file open for an
+    instant, and the swap then fails with "access is denied"; that once stopped an update.
+    """
+    for attempt in range(REPLACE_TRIES):
+        try:
+            return os.replace(source, target)
+        except PermissionError:
+            if attempt == REPLACE_TRIES - 1:
+                raise
+            time.sleep(0.05 * (attempt + 1))         # at most about 1.4 s in all
+
+
 def _write_atomic(path, text):
     folder = os.path.dirname(path) or "."
     fd, tmp = tempfile.mkstemp(prefix=".tmp-", suffix=".json", dir=folder)
@@ -95,7 +112,7 @@ def _write_atomic(path, text):
             fh.write(text)
             fh.flush()
             os.fsync(fh.fileno())
-        os.replace(tmp, path)
+        replace_file(tmp, path)
     except BaseException:
         try:
             os.remove(tmp)
@@ -171,7 +188,7 @@ def save_json(path, data, indent=2):
             os.fsync(fh.fileno())
         if os.path.exists(path):
             _keep_previous(path)
-        os.replace(tmp, path)
+        replace_file(tmp, path)
     except BaseException:
         try:
             os.remove(tmp)

@@ -864,7 +864,7 @@ def apply_pending(root, health_check):
             dest.parent.mkdir(parents=True, exist_ok=True)
             temp = dest.with_name(dest.name + '.update-tmp')
             shutil.copy2(base / 'stage' / name, temp)
-            os.replace(temp, dest)
+            storage.replace_file(temp, dest)
         if not health_check(plan['version']):
             raise ValueError(f"Version {plan['version']} did not start")
     except Exception as exc:
