@@ -38,7 +38,7 @@ TALLY = 200
 COLD_C = 10.0                   # a head this far under its target is worth saying
 CHANGE_S = 15.0                 # a head change this close to the stop is worth saying
 COUNTED = ("problem", "failed")  # a pause or a cancel is often on purpose, so neither is held against a head
-_ID = re.compile(r"^[0-9]{8}-[0-9]{6}(-\d+)?$")
+_ID = re.compile(r"[0-9]{8}-[0-9]{6}(-[0-9]+)?")
 
 _lock = threading.RLock()
 _boxes = {}                     # printer -> _Box
@@ -73,7 +73,7 @@ def _path(printer_id):
 
 
 def _folder(printer_id, record_id=None):
-    if record_id is not None and not _ID.match(str(record_id)):
+    if record_id is not None and not _ID.fullmatch(str(record_id)):
         raise ValueError("That recording no longer exists")
     return os.path.join(_DATA_DIR, "black_box", printer_id, record_id or "")
 
@@ -100,7 +100,7 @@ def _records(printer_id):
     """Newest first: [(id, record)]."""
     folder = _folder(printer_id)
     try:
-        ids = sorted((d for d in os.listdir(folder) if _ID.match(d)), reverse=True)
+        ids = sorted((d for d in os.listdir(folder) if _ID.fullmatch(d)), reverse=True)
     except OSError:
         return []
     found = ((rid, storage.load_json(os.path.join(folder, rid, "record.json"), None)) for rid in ids)
@@ -314,7 +314,7 @@ def _count(printer_id, rec):
 # ---------------------------------------------------------------------------
 
 _WORDS = {"failed": "The print failed", "paused": "The print paused", "cancelled": "The print was cancelled",
-          "asked": "Kept because you asked", "example": "An example"}
+          "asked": "Kept because you asked", "example": "Example: a head change that went wrong"}
 
 
 def headline(rec):
@@ -336,12 +336,11 @@ def signs(rec):
     bed = last.get("bed") or [None, None]
     if bed[0] is not None and bed[1] and bed[1] - bed[0] >= COLD_C:
         out.append(f"The bed was {bed[1] - bed[0]:.0f} °C below its target.")
-    changes = [(b["t"], a.get("head"), b.get("head")) for a, b in zip(printing, printing[1:])
-               if b.get("head") and a.get("head") != b.get("head")]
+    held = [r for r in printing if r.get("head")]           # between two heads the carriage holds none
+    changes = [(b["t"], a["head"], b["head"]) for a, b in zip(held, held[1:]) if a["head"] != b["head"]]
     if changes and -changes[-1][0] <= CHANGE_S:
         t, old, new = changes[-1]
-        out.append(f"The printer had changed from {old} to {new} {-t:.0f} s before." if old else
-                   f"The printer had picked up {new} {-t:.0f} s before.")
+        out.append(f"The printer had changed from {old} to {new} {-t:.0f} s before.")
     elif last.get("head") is None:
         out.append("No head was on the carriage: it stopped during a head change.")
     first, final = rows[0].get("heads") or {}, rec["readings"][-1].get("heads") or {}
@@ -378,7 +377,7 @@ def status(printer_id):
     rows = [dict({k: rec.get(k) for k in ("id", "at", "kind", "words", "code", "file", "head", "layer", "layers", "z", "kept",
                                          "practice")}, pictures=len(rec.get("frames") or []))
             for _rid, rec in _records(printer_id)]
-    stops = [s for s in data["stops"] if bool(s.get("practice")) == practice]
+    stops = data["stops"]
     heads = Counter(s["head"] for s in stops if s.get("head"))
     return {"printer": printer_id, "practice": practice, "on": bool(data["on"]), "camera": modules.is_enabled("camera"),
             "recording": live, "records": rows, "stops": len(stops), "by_head": dict(sorted(heads.items())),
