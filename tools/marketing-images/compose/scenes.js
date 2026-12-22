@@ -367,8 +367,8 @@ const scenes = [
         stat(864, '0.13', 's', 'from pressing Halt to the printer shutting down') +
         stat(1248, '12.7', 's', 'to slice 3DBenchy with the engine the app installed') +
         '<div class="abs" style="left:96px;top:640px;width:1408px;height:1px;background:var(--rule)"></div>' +
-        K.sub('<strong style="color:var(--fg);font-weight:600">Automated:</strong> 4481 tests passed on 22 December 2026, against a Moonraker stand-in and stand-ins for the outside services.', { x: 96, y: 672, w: 650, size: 25 }) +
-        K.sub('<strong style="color:var(--fg);font-weight:600">Not yet run on a real U1:</strong> the first layer check, the newest screen app fixes, sound from it, the colour checker, and an update over a running copy.', { x: 790, y: 672, w: 714, size: 25 }) +
+        K.sub('<strong style="color:var(--fg);font-weight:600">Automated:</strong> 4579 tests passed on 22 December 2026, against a Moonraker stand-in and stand-ins for the outside services.', { x: 96, y: 672, w: 650, size: 25 }) +
+        K.sub('<strong style="color:var(--fg);font-weight:600">Not yet run on a real U1:</strong> a file from Print only the rest, the first layer check, the newest screen app fixes, sound from it, the colour checker, and an update over a running copy.', { x: 790, y: 672, w: 714, size: 25 }) +
         K.mono('The dated record: docs/testing.md', { x: 96, y: 836, size: 17, raw: true, color: 'var(--faint)' })
       );
     }
@@ -388,11 +388,12 @@ const scenes = [
         ['Send an alert', 'ntfy, Discord or Telegram', 'Only if you added one in Settings.'],
         ['Paste a model link', 'The site in the link', 'Public https sites only.'],
         ['Use it away from home', 'Tailscale, which you install', 'When you press Share.'],
+        ['Play the radio', 'Radio Browser and the station', 'When you press Search or Play.'],
         ['Click a link', 'Your browser opens the site', 'Nothing is sent from Deja Vu1.'],
         ['Play a video on the printer screen', 'YouTube', 'An extra that starts off.']
       ];
-      const y0 = 396;
-      const rh = 52;
+      const y0 = 390;
+      const rh = 47;
       return (
         K.brand({ x: 96, y: 58, size: 34 }) +
         K.mono(REPO, { x: 332, y: 70, size: 17, raw: true, color: 'var(--faint)' }) +

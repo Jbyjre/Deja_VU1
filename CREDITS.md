@@ -30,6 +30,13 @@ OrcaSlicer's AGPL 3.0 for that folder.
   source. It fetches a troubleshooting guide only when you ask for one and keeps it on your computer. The wiki states no
   licence for its text, so the repository holds the table of short facts and no guide text. Snapmaker's videos play in
   YouTube's own player after you press play.
+- **Radio Browser** (radio-browser.info), a public list of internet radio stations run by volunteers. Deja Vu1 asks it only
+  when you search for a station, and holds no copy.
+- **Model Context Protocol** (modelcontextprotocol.io), the open standard AI apps use to reach other programs. Deja Vu1's end
+  of it is written from the published specification, without its software kits.
+- **Colour blindness simulation:** the matrices published by G. M. Machado, M. M. Oliveira and L. A. F. Fernandes, "A
+  Physiologically-based Model for Simulation of Color Vision Deficiency", IEEE Transactions on Visualization and Computer
+  Graphics, 2009. Confirm Print uses them to say when two colours look alike.
 - **Services you choose to connect:** Spoolman, WLED, Home Assistant, ntfy, Discord, Telegram, Tailscale, Cloudflare
   Tunnel and the AI providers in Settings. Deja Vu1 uses each one's public API with your own account or key.
 
