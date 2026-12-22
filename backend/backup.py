@@ -30,7 +30,8 @@ _EXCLUDED = {
     'snapshots',
     'tester',
     'layer_pictures',
-}  # snapshots: memory.py's safety copies; tester: Tester mode's own record; layer_pictures: camera pictures
+    'black_box',
+}  # snapshots: memory.py's safety copies; tester: Tester mode's own record; layer_pictures, black_box: camera pictures
 # Who may use the dashboard is a decision about this computer's network, not data to carry to another one: a restored
 # backup must never bring back a device that was unpaired since, and a shared backup must not carry device key hashes.
 # An older backup that still holds these files has them left out when it is restored (_validate).

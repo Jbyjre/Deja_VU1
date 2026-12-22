@@ -40,6 +40,7 @@ import cost_calculator
 import filament_inventory
 import fleet
 import logbook
+import black_box
 import layer_watch
 import mock_moonraker
 import print_queue
@@ -507,6 +508,7 @@ def _side_effects(printer_id, state, count, simulated, side_effects, now):
 
     if not simulated:
         layer_watch.watch(printer_id, state, publish_event)
+        black_box.watch(printer_id, state, publish_event)
     print_track.sample(printer_id, state, now, timelapse.frames_taken(printer_id))
     samples = _climate.setdefault(printer_id, deque(maxlen=CHAMBER_SAMPLES))
     if not samples or now - samples[-1]["t"] >= CHAMBER_SAMPLE_SECONDS:
