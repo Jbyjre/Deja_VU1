@@ -1,7 +1,7 @@
 # Evidence
 
 Deja Vu1 runs on a real Snapmaker U1. These pictures come from that printer, and the print totals below come
-from its own history. What has run where is written up in [What has been tested](../testing.md).
+from its own history. What has run where is written up in [What has been tested](../testing.md). The 3D viewer's timings are in [the native Slicer's validation](../native-studio-validation.md).
 
 ## The printer
 
@@ -48,4 +48,4 @@ Between 31 October and 5 December 2026 the history on this U1 holds 21 print job
 
 The `.json` files in this folder are saved results from engine runs and browser checks. They are
 described where they are used: [the Slicer's validation](../slicer-workspace-validation.md) and
-[What has been tested](../testing.md).
+[What has been tested](../testing.md). The 3D viewer's timings are in [the native Slicer's validation](../native-studio-validation.md).
