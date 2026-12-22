@@ -67,6 +67,22 @@ class Picture:
         return out
 
 
+# Cameras that stream Motion JPEG often leave the decoding tables out and count on the standard ones from the JPEG
+# standard (ITU-T T.81, Annex K.3). These are the four of them, written as a DHT segment holds them.
+_STANDARD_TABLES = bytes.fromhex(
+    "0000010501010101010100000000000000000102030405060708090a0b"
+    "100002010303020403050504040000017d01020300041105122131410613516107227114328191a1082342b1c11552d1"
+    "f02433627282090a161718191a25262728292a3435363738393a434445464748494a535455565758595a636465666768"
+    "696a737475767778797a838485868788898a92939495969798999aa2a3a4a5a6a7a8a9aab2b3b4b5b6b7b8b9bac2c3c4"
+    "c5c6c7c8c9cad2d3d4d5d6d7d8d9dae1e2e3e4e5e6e7e8e9eaf1f2f3f4f5f6f7f8f9fa"
+    "0100030101010101010101010000000000000102030405060708090a0b"
+    "1100020102040403040705040400010277000102031104052131061241510761711322328108144291a1b1c109233352"
+    "f0156272d10a162434e125f11718191a262728292a35363738393a434445464748494a535455565758595a6364656667"
+    "68696a737475767778797a82838485868788898a92939495969798999aa2a3a4a5a6a7a8a9aab2b3b4b5b6b7b8b9bac2"
+    "c3c4c5c6c7c8c9cad2d3d4d5d6d7d8d9dae2e3e4e5e6e7e8e9eaf2f3f4f5f6f7f8f9fa"
+)
+
+
 def _huffman(counts, values):
     """A 16-bit peek table: entry = (symbol << 8) | code length."""
     table = [0] * 65536
@@ -83,6 +99,27 @@ def _huffman(counts, values):
             code += 1
         code <<= 1
     return table
+
+
+def _read_tables(body, dc_tables, ac_tables):
+    """The Huffman tables of one DHT segment (or of the standard set) into the two dictionaries."""
+    i = 0
+    while i < len(body):
+        kind, ident = body[i] >> 4, body[i] & 15
+        counts = list(body[i + 1:i + 17])
+        total = sum(counts)
+        values = list(body[i + 17:i + 17 + total])
+        i += 17 + total
+        (ac_tables if kind else dc_tables)[ident] = _huffman(counts, values)
+
+
+def _fill_standard(dc_tables, ac_tables):
+    """Adds the standard tables for any number the picture left out; the picture's own tables win."""
+    dc, ac = {}, {}
+    _read_tables(_STANDARD_TABLES, dc, ac)
+    for found, standard in ((dc_tables, dc), (ac_tables, ac)):
+        for ident, table in standard.items():
+            found.setdefault(ident, table)
 
 
 def _basis(n):
@@ -158,14 +195,7 @@ def _parse(data):
                     quant[ident] = list(body[i:i + 64])
                     i += 64
         elif marker == 0xC4:
-            i = 0
-            while i < len(body):
-                kind, ident = body[i] >> 4, body[i] & 15
-                counts = list(body[i + 1:i + 17])
-                total = sum(counts)
-                values = list(body[i + 17:i + 17 + total])
-                i += 17 + total
-                (ac_tables if kind else dc_tables)[ident] = _huffman(counts, values)
+            _read_tables(body, dc_tables, ac_tables)
         elif marker in (0xC0, 0xC1):
             if body[0] != 8:
                 raise ValueError("Only 8-bit camera pictures are read")
@@ -192,6 +222,8 @@ def _parse(data):
                 comp = next((c for c in frame[2] if c["id"] == ident), None)
                 if comp is None:
                     raise ValueError("The camera picture is damaged")
+                if tables >> 4 not in dc_tables or tables & 15 not in ac_tables:
+                    _fill_standard(dc_tables, ac_tables)
                 comp["dc"], comp["ac"] = dc_tables[tables >> 4], ac_tables[tables & 15]
             for comp in frame[2]:
                 comp["quant"] = quant[comp["q"]]

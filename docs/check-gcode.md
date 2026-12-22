@@ -4,14 +4,16 @@
 slicer before it reaches the printer. It needs Python 3.8 or newer and nothing else, changes nothing and sends
 nothing anywhere.
 
+It comes with the source code (`git clone` or the green Code button on GitHub), not with the app download.
+
 ```bash
 python3 tools/check-gcode.py my_print.gcode
 ```
 
 For each file it prints a verdict (`clear`, `check` or `blocked`), the time and grams per head, the number of head
 changes and what the prime tower takes, then every problem with its line number: a move outside the 270 mm build
-volume, a command the U1's firmware refuses (such as an arc it cannot run), a temperature over the limits, a head the
-U1 does not have, and settings commands a print file has no reason to send. It reads `.gcode` files and the sliced
+volume, a command the U1's firmware refuses (such as an arc it cannot run), a temperature over the limits (and a bed
+above the U1's 100 °C rating, as a warning), a head the U1 does not have, and settings commands a print file has no reason to send. It reads `.gcode` files and the sliced
 plates inside `.gcode.3mf` files.
 
 - `--strict` fails on warnings too.

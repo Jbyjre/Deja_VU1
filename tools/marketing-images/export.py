@@ -74,6 +74,12 @@ def layer_check():
     save_jpeg(crop_css(shot('layer-light'), 0, 0, 672, 552), 'frontend/img/layer-check.jpg', 88)
 
 
+def printer_screen():
+    """The screen app's pages for the product page, drawn by printer_screens.py at twice the touchscreen's size."""
+    for scene, name in (('home-printing', 'screen-home'), ('error-message', 'screen-error'), ('filament', 'screen-filament')):
+        save_jpeg(Image.open(need(os.path.join(OUT, 'screens', 'enhanced-' + scene + '.png'))), 'frontend/img/' + name + '.jpg', 90)
+
+
 def readme_and_previews():
     for name in README_SET:
         save_jpeg(Image.open(need(os.path.join(IMG, name + '.png'))), 'docs/img/marketing/' + name + '.jpg', 90)
@@ -106,4 +112,5 @@ if __name__ == '__main__':
     else:
         product_page()
         layer_check()
+        printer_screen()
         readme_and_previews()

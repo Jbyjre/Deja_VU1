@@ -26,6 +26,17 @@ def read(name):
         return f.read()
 
 
+def without_tables(data):
+    """The JPEG with its Huffman table segments (DHT) taken out, as some camera streams send it."""
+    out, pos = bytearray(data[:2]), 2
+    while data[pos + 1] != 0xDA:
+        length = (data[pos + 2] << 8) | data[pos + 3]
+        if data[pos + 1] != 0xC4:
+            out += data[pos:pos + 2 + length]
+        pos += 2 + length
+    return bytes(out + data[pos:])
+
+
 class Decoding(unittest.TestCase):
     def test_full_size_matches_a_reference_decoder(self):
         for name, size in SIZES.items():
@@ -52,6 +63,8 @@ class Decoding(unittest.TestCase):
                             for a, b in zip(got_pixel, want_pixel):
                                 self.assertLessEqual(abs(a - b), 5, (name, x, y, got_pixel, tuple(want_pixel)))
                 self.assertGreater(flat, 10)
+                # A camera that leaves the decoding tables out means the standard ones: the picture reads the same.
+                self.assertEqual(jpeg_reader.decode(without_tables(read(name + ".jpg"))).rgb(), got)
 
     def test_smaller_sizes_keep_the_colours(self):
         for name in ("blocks_444", "blocks_422_restart", "blocks_420"):

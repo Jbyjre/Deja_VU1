@@ -239,6 +239,8 @@ window.LayerCheck = (() => {
     if (!host) return;
     host.addEventListener('click', onClick);
     host.addEventListener('keydown', onKey);
+    // Opening the card reads at once rather than at the next poll, so it never sits on "Reading the printer…".
+    document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-open="layer"]')) load(); });
     host.addEventListener('change', e => {
       const key = e.target.dataset && e.target.dataset.lck;
       if (key === 'auto' || key === 'pause') post('settings', { [key]: e.target.checked });

@@ -6,6 +6,36 @@
   },
   "versions": [
     {
+      "version": "0.21.0",
+      "date": "2026-12-22",
+      "name": "The printer's camera checks the first layer against the file",
+      "published": true,
+      "summary": "7 improvements, listed below.",
+      "changes": [
+        "The printer's camera checks the first layer against the file",
+        "It says when two spools are swapped, a colour is wrong, a head printed nothing or a piece is missing, and can pause the print",
+        "Try it on a practice printer with Try a swapped spool; on your printer, set up the camera once with four printed shapes",
+        "Confirm Print shows what the colour changes cost: head changes, prime tower grams and money",
+        "Check any sliced file from the source code with tools/check-gcode.py, or in your own GitHub repository with the bundled Action",
+        "A bed temperature above the U1's 100 °C rating is warned about before a print",
+        "An update or a save no longer fails when Windows holds a file for a moment"
+      ],
+      "highlights": [
+        {
+          "title": "First layer check",
+          "tab": "control",
+          "target": "#pp-layer",
+          "text": "After layer one, the camera looks at the bed and says if two spools are swapped, a colour is wrong or a part is missing. Set the camera up here once."
+        },
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.20.105",
       "date": "2026-12-21",
       "name": "The printer's text console stays off Snapmaker's screen as well as Deja Vu1's",
