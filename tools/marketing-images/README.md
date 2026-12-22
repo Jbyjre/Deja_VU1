@@ -8,8 +8,7 @@ The pictures are built in three steps, so a change in the app is one command awa
 1. **Shots.** `node tools/marketing-images/shots.js` starts the app in a temporary folder with the sample printers, opens
    each screen in a real browser at 1440 by 900 (and 390 by 844 for the phone), in light and dark, and saves
    2x PNGs to `out/shots/`. Pass `--only name,name`, `--theme light` or `--force` to take some again.
-   `app_for_pictures.py` gives the three sample printers plain names (Workshop U1, Office U1, Garage U1) before
-   the app starts, and `lib.js` hides what a picture should not carry: camera panels, connection chips and the labels that
+   `app_for_pictures.py` starts the app with its three practice printers (Lenny, Big Bertha, Walter), and `lib.js` hides what a picture should not carry: camera panels, connection chips and the labels that
    mark the sample printers. The app's own code is not changed.
 2. **Printer screen.** `python3 tools/marketing-images/printer_screens.py` draws the printer's 480 by 320 screen pages with the
    screen app's own code and saves them at 960 by 640 to `out/screens/`.

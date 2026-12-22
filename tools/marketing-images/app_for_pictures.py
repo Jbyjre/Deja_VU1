@@ -1,7 +1,7 @@
 """Starts the app for the marketing pictures.
 
-The three practice printers are named the way an owner would name them, so no picture says "Demo printer 1".
-Nothing in the app changes: this script renames them in memory and then runs backend/app.py as usual.
+The three practice printers already carry names (Lenny, Big Bertha, Walter), so this only starts backend/app.py as usual. It stays a
+file of its own because the pictures may want another name one day: NAMES changes one in memory, never in the app.
 Used by lib.js; run it by hand the same way as the app (PORT=8796 python3 tools/marketing-images/app_for_pictures.py).
 """
 import os
@@ -12,7 +12,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 BACKEND = os.path.join(ROOT, "backend")
 sys.path.insert(0, BACKEND)
 
-NAMES = {"u1-workshop": "Workshop U1", "u1-studio": "Office U1", "u1-garage": "Garage U1"}
+NAMES = {}
 
 import mock_moonraker_part1  # noqa: E402
 
