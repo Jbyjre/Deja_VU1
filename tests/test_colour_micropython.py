@@ -4,7 +4,7 @@ CircuitPython, the Pico's interpreter, is built on MicroPython, and ordinary Pyt
 tests run hardware/colour-checker/code.py with tools/colour_micropython_run.py (the sensor, the radio and the memory are
 stand-ins in tools/mp_shim/) and read what it prints. They skip where the `micropython` program is not installed
 (Ubuntu: `sudo apt install micropython`, version 1.22 was used). It is close to the Pico's interpreter, not the same:
-nothing here ran on a real Pico W.
+these tests use no real Pico W.
 """
 
 import json
