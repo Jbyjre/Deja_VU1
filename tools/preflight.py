@@ -77,7 +77,8 @@ def worker_config():
         report(False, "wrangler.jsonc is valid JSON with comments", exc)
         return
     report("previews" in config, 'wrangler.jsonc has a "previews" block (Cloudflare builds pull request branches with it)')
-    report(config.get("assets", {}).get("directory") == "./frontend", "wrangler.jsonc publishes ./frontend")
+    report(config.get("assets", {}).get("directory") == "./tools/old-address",
+           "wrangler.jsonc publishes ./tools/old-address (the old address forwards; Cloudflare Pages publishes frontend/)")
 
 
 def version_agrees():

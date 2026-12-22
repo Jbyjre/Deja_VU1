@@ -5,7 +5,7 @@
 **Deja Vu1 gives a Snapmaker U1 its own AI, a new touchscreen and a filament colour checker.** It is also the
 dashboard and slicer you run the printer from, on your computer and your phone. Free, MIT licensed, no account.
 
-**[Download](https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip)** · **[Online demo](https://deja-vu1.jmath1110.workers.dev/?demo)** · [Install](#install) · [What has been tested](#what-has-been-tested) · [Guides](#guides) · [Changelog](CHANGELOG.md)
+**[Download](https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip)** · **[Online demo](https://deja-vu1.pages.dev/?demo)** · [Install](#install) · [What has been tested](#what-has-been-tested) · [Guides](#guides) · [Changelog](CHANGELOG.md)
 
 [![Latest release](https://img.shields.io/github/v/release/Jbyjre/Deja_VU1?label=release&color=2f6fe4)](https://github.com/Jbyjre/Deja_VU1/releases/latest)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-2f6fe4)](LICENSE)
@@ -84,7 +84,7 @@ it. WLED light strips are the one exception. Snapmaker sponsored that printer th
 
 ## Try it first
 
-The [online demo](https://deja-vu1.jmath1110.workers.dev/?demo) is the whole app with three sample printers, in your browser. Click anything: nothing there
+The [online demo](https://deja-vu1.pages.dev/?demo) is the whole app with three sample printers, in your browser. Click anything: nothing there
 reaches a printer.
 
 ## Install

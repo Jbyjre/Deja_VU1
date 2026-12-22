@@ -311,11 +311,12 @@ code can sit in more than one part: search the family (`grep -n "function render
   reverse; give new computer-only cards `desk-only`. Keep the first phone screen short.
 - `sw.js` caches only `offline.html`, never API replies or commands.
 - `welcome.html` is the product page; on a static host `/api/modules` returns 404 and `app.js` hands
-  over to it. `/?demo` and `/?dashboard` skip that. Social-card tags use the published worker's
+  over to it. `/?demo` and `/?dashboard` skip that. Social-card tags use the public site's
   absolute URL (`test_link_preview_image_is_the_bundled_card`).
-- Each pull request gets a Cloudflare "Workers Builds" check and a preview-URL comment. A local
-  static check doesn't prove the public deployment; check the network policy before opening a
-  `*.workers.dev` preview.
+- **The public site** is the Cloudflare Pages project `deja-vu1` (https://deja-vu1.pages.dev): it publishes `frontend/` from `main` when a file there
+  changed, about a minute after the merge, with no build command. `frontend/404.html` is read by that host only. Keep it: without it Pages answers every unknown
+  address with `index.html` and 200, and `/api/modules` no longer says "no server here". Files are at most 25 MiB each. The first address, a workers.dev
+  one, belongs to the Worker in `wrangler.jsonc`, which publishes `tools/old-address/_redirects` and forwards every page. Never put it back in a link.
 - `desk.js` (Farm desk in Printers), `telemetry.js` (Overview readout, fed by workshop's `dv-state`
   event), `logbook.js` (Care), `insights.js`, `printroom.js` (four-head editor), `backup.js`.
 

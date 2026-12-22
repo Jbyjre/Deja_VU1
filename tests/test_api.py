@@ -217,7 +217,8 @@ class TestRoutingAndErrors(APITestCase):
         # crawlers need a full address. The test above skips absolute URLs, so
         # this one checks the file behind the address ships in frontend/, is
         # served as a PNG, matches the size the tags declare, and sits on the
-        # worker wrangler.jsonc publishes; otherwise shared links show no picture.
+        # public site (a Pages project with the same name as the Worker in
+        # wrangler.jsonc); otherwise shared links show no picture.
         import re
         import struct
         from urllib.parse import urlparse

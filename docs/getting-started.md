@@ -12,7 +12,7 @@ Computer running Deja Vu1 ── home network ── U1 printer
       Phone browser
 ```
 
-The [public website](https://deja-vu1.jmath1110.workers.dev/?demo) plays a
+The [public website](https://deja-vu1.pages.dev/?demo) plays a
 recording of simulated printers. It cannot connect to or control your printer.
 You need your own running copy for real readings.
 
