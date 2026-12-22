@@ -699,6 +699,7 @@ const ColourSetup = (() => {
         <p class="field-hint">Put a strand of filament in the holder. The colour appears here and on the Right colour loaded? card. It is advice: Confirm Print never blocks a start because of it.</p>
         <div id="cs-done-live" class="cs-live"></div>
         <details class="cs-way" id="cs-bench"><summary>Bench test: measure spools whose colour you know (optional)</summary>
+          <p>Testing many spools? The <a href="bench.html">bench test page</a> has one button per spool, uses one white and one black for all of them, keeps your notes and writes the results for you.</p>
           <p class="field-hint">Take a spool, say what it is and the colour on its label or listing, put its strand in the holder and take three readings. Take the strand out and put it back for each new insertion. Hold a few spools back as <strong>blind</strong>: do not adjust anything because of them. The report needs at least 10 spools before it will quote a rate, and it shows its counts and a 95 % range.</p>
           <div class="field-row"><label class="field"><span>Brand</span><input id="cs-b-brand" type="text" maxlength="40" autocomplete="off"></label>
             <label class="field"><span>Material</span><input id="cs-b-material" type="text" maxlength="40" autocomplete="off" placeholder="PLA"></label>

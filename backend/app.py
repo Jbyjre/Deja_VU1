@@ -126,6 +126,12 @@ API endpoints
   POST /api/colorcheck/bench         {"toolhead", "spool": {brand, material, name, hex}, "blind", "insertion", "mode"} keep the latest reading
   POST /api/colorcheck/bench/delete  {"id"} or {"spool": key} remove bench readings
   GET  /api/colorcheck/overrides     prints started against the colour sensor's reading, newest first
+  GET  /api/benchtest                the bench test page: spools, references, the latest reading, what was measured
+  GET  /api/benchtest/results        the bench test's scores, patterns and every spool compared
+  GET  /api/benchtest/report.html    the same as one page (also readings.csv, everything.json, summary.md)
+  POST /api/benchtest/measure        {"kind": "spool"|"white"|"dark", "spool", "count"} collect the next readings
+  POST /api/benchtest/reading        one reading from a colour checker on USB
+  POST /api/benchtest/note|spool|delete|restore|stop|command   notes, spools, undo, stop, the sensor's brightness
   GET  /api/printer                  raw mock printer state
   GET  /api/printer/job              the running job: file, time, grams, what each toolhead prints
   GET  /api/chamber                  chamber temperature now + last 30 minutes
@@ -799,7 +805,8 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
             console.write(f"  {command} {path}: {fmt % args}\n")
             return
         status = str(args[1])
-        quiet = ("/api/live/snapshot", "/api/live/events", "/api/app/ready", "/api/colorcheck/readings")
+        quiet = ("/api/live/snapshot", "/api/live/events", "/api/app/ready", "/api/colorcheck/readings",
+                 "/api/benchtest/reading")
         if status[:1] not in ("4", "5") and (command in ("GET", "HEAD") or path in quiet):
             return
         # console.write never raises: with no window (sys.stderr missing) a log line

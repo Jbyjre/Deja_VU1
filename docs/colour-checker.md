@@ -204,7 +204,22 @@ The setup window ends with Options. They change only what the screens say; a col
 
 The options are kept on this computer in the data folder (`colour_checker_prefs.json`).
 
-## Bench test (optional)
+## Bench test page
+
+For testing many spools in one sitting. Open it with **Bench test** on the Filament screen, **Bench test your spools** on the Right colour loaded? card, "Colour bench test" in the search bar, or at `http://localhost:8000/bench.html`. It switches the colour checker on for you if it is off.
+
+1. **Connect the sensor.** Plug in its USB cable and press **Connect the sensor by USB** (Chrome or Edge), or power it on Wi-Fi. The dashboard lets go of the cable while this page is open and takes it back after.
+2. **Set the light and record the cards once.** White card in front of the sensor: press **Set brightness**, then **Record white**. Card away: **Record black**. The two count for every spool and are still there after a restart.
+3. **Pick the spool in your hand** in the photo of the stacks, in the list or with the arrows, and press **Measure this spool** (or the space bar). Enter goes to the next spool that has no reading.
+4. **Write what you noticed**, or tap a tag. Notes save by themselves.
+
+Nothing is refused for being too bright, too dim or moving. The page shows the sensor's warning and keeps the reading. If the light setting changes after the white card, the counts are scaled, the colour is marked as adjusted and a button sets the light back.
+
+**Results** show, for each spool, how far the reading is from the maker's or a published colour (ΔE, the CIEDE2000 colour difference: 0 is identical, under 3 is hard to see, over 12 is clearly different), whether the nearest colour on your list is the right spool, whether a spool measured twice is recognised, how steady the sensor is, a table comparing ways of reading the same numbers, and your notes. Download it as one web page with charts, every reading as a spreadsheet, everything as one file, or a short summary.
+
+The list starts with the 22 spools of the first test: brand, material, colour and photo. A colour the label does not name was matched by eye, is marked as a best match and does not count towards the colour score. A colour nobody publishes is marked as an estimate. Maker colours are the makers' published codes; measured ones are colour meter readings from [FilamentColors.xyz](https://filamentcolors.xyz) (CC BY 4.0). Correct any spool or add your own on the page. Everything is saved as it arrives, in `bench_test.json` in the data folder, and goes into backups.
+
+## Bench test in the setup window
 
 Open **Bench test** in the setup window. For each spool, say what it is, pick the colour on its label or listing, put the strand in and take three readings. Take the strand out and put it back for each new insertion. Hold a few spools back as **blind** and adjust nothing because of them. Press **Download all readings** and run:
 
@@ -278,6 +293,7 @@ Open the setup window, step 3 (Find the sensor), **If nothing works: copy a repo
 | Reading in the app | A stand-in Pico's reading shown in words on the Filament card beside a stand-in printer's report, the "Use this colour" button filling the spool form without adding a spool, and the Printer screen's spool card building its Colour checker line from that reading (the card's text was checked; a spool was not pressed with a real pointer). | A real sensor on a real spool, and pressing a spool on the Printer screen. |
 | Holder | Closed meshes, a strand channel that runs straight through, a chimney between chip and LEDs, walls over 0.8 mm. | Printing it, fitting a real board, light leaks. |
 | Bench report | Hand-made data and the tool's own synthetic data. | Any real spool. |
+| Bench test page (22 December 2026) | Chromium on Linux at 1366 and 390 px, light and dark, with the firmware as a stand-in Pico on a fake USB port: connecting, brightness, one white and black for every spool, measuring, notes, removing and undoing, a server restart, the results and downloads (`node tools/bench-check.js`). | A real sensor on a real spool. |
 | Easy-to-read view (18 December 2026) | Every state of a head's checker (no checker, no reading, old reading, unreadable, no white card, settings changed, unsure, a colour, a demo) gives a title, words and a tone in Node; the fix button opens the right step; text from a sensor or a file is escaped; the colour's name matches the server's. The U1 screen's Filament sheet was drawn by the screen simulator and looked at. | The setup window, the Filament card, Confirm Print and the top-bar button were not looked at in a browser: the sandbox they were built in has no Chromium. A real sensor. |
 
-The tests are `tests/test_colour_firmware.py`, `tests/test_colour_wifi.py`, `tests/test_colour_lan.py` (skips on a computer with no network address besides loopback), `tests/test_colour_micropython.py` (skips without the `micropython` program, `sudo apt install micropython`), `tests/test_colour_library_contract.py` (skips without the Adafruit library's source, see its docstring), `tests/test_sensor_settings.py`, `tests/test_sensor_wifi.py`, `tests/test_colour_holder.py`, `tests/test_colour_bench.py`, `tests/test_colour_guide.py`, `tests/test_colour_look.py`, `tests/test_colour_checker_files.py` and `tests/test_colour_setup_browser.py` (which runs `node tools/colour-setup-check.js`). [docs/testing.md](testing.md) holds the dated record and the [API](colour-sensor-api.md) describes the messages.
+The tests are `tests/test_colour_firmware.py`, `tests/test_colour_wifi.py`, `tests/test_colour_lan.py` (skips on a computer with no network address besides loopback), `tests/test_colour_micropython.py` (skips without the `micropython` program, `sudo apt install micropython`), `tests/test_colour_library_contract.py` (skips without the Adafruit library's source, see its docstring), `tests/test_sensor_settings.py`, `tests/test_sensor_wifi.py`, `tests/test_colour_holder.py`, `tests/test_colour_bench.py`, `tests/test_bench_test.py`, `tests/test_colour_guide.py`, `tests/test_colour_look.py`, `tests/test_colour_checker_files.py` and `tests/test_colour_setup_browser.py` (which runs `node tools/colour-setup-check.js`). [docs/testing.md](testing.md) holds the dated record and the [API](colour-sensor-api.md) describes the messages.
