@@ -499,6 +499,6 @@
   greeting();
   // versions.js loads after this file, so wait until every script has run.
   const allLoaded=new Promise(r=>document.readyState==='loading'?addEventListener('DOMContentLoaded',r,{once:true}):r());
-  Promise.all([serverReady(),allLoaded,loadLanguages()]).then(async()=>{await Versions.ready;info=Versions.info();renderDesktop();if(viaPhoneLink)save(seenKey,'1');else if(!read(seenKey)&&!tourOn())open();});
+  Promise.all([serverReady(),allLoaded,loadLanguages()]).then(async()=>{await Versions.ready;info=Versions.info();renderDesktop();if(viaPhoneLink)save(seenKey,'1');else if(!read(seenKey)&&!tourOn()&&!new URLSearchParams(location.search).has('demo'))open();});
   if('serviceWorker' in navigator && window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();

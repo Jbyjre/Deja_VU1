@@ -289,7 +289,8 @@ def simulated_frame(state, job):
         '<stop offset="0" stop-color="#1b2230"/><stop offset="1" stop-color="#0c1018"/></linearGradient></defs>'
         '<rect width="400" height="300" fill="url(#bg)"/>'
         '<rect x="40" y="262" width="320" height="10" rx="2" fill="#3a4454"/>'
-        f'<rect x="{x0:.1f}" y="{262 - part_h:.1f}" width="{part_w:.1f}" height="{part_h:.1f}" rx="3" fill="{colour}"/>'
+        # The outline keeps a black part visible on the dark background.
+        f'<rect x="{x0:.1f}" y="{262 - part_h:.1f}" width="{part_w:.1f}" height="{part_h:.1f}" rx="3" fill="{colour}" stroke="#aab4c8" stroke-width="1.5"/>'
         f'{stripes}'
         f'<rect x="20" y="{head_y - 18:.1f}" width="360" height="6" rx="3" fill="#56627a"/>'
         f'<rect x="{head_x - 16:.1f}" y="{head_y - 26:.1f}" width="32" height="30" rx="5" fill="#d9dee8"/>'

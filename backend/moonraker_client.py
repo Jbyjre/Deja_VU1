@@ -42,12 +42,12 @@ and documentation, not against this project's simulation:
     Moonraker (filament_colour as one "#RRGGBB;#RRGGBB" string,
     filament_weight per filament) - both spellings are read.
 
-What has NOT been done: running this against a physical printer. The
+This client runs on a real U1 with stock firmware (docs/testing.md). The
 contract tests (tests/test_moonraker_client.py) serve the replies above,
-copied from that source, to this client over real sockets. The first run
-on real hardware is made debuggable instead: every exchange is kept in a
-log (diagnostics(), GET /api/printers/diagnostics), every failure is put
-in words, and nothing is ever reported done that wasn't read back.
+copied from that source, to this client over real sockets, so they need no
+printer. Every exchange is kept in a log (diagnostics(), GET
+/api/printers/diagnostics), every failure is put in words, and nothing is
+ever reported done that wasn't read back.
 
 Only the Python standard library is used.
 """

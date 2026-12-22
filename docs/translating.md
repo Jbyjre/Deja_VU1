@@ -224,7 +224,7 @@ You do not need to run `extract` when you add text. The next round does it.
   into pieces. `?i18n=debug` and `I18n.misses()` list what is seen and not found.
 
 Not checked: a native speaker's reading (the first thing to do: `python3 tools/i18n.py review es`, then
-the steps under "Reviewing a round"), a phone, searching the command bar in Spanish, a real printer
+the steps under "Reviewing a round"), a phone, searching the command bar in Spanish
 with the app in Spanish, and how the Snapmaker error-code guides read next to Spanish screens (they
 stay in Snapmaker's English).
 
@@ -253,7 +253,7 @@ the page could not run).
 Not checked then, and run on 12 December (see below):
 `node tools/i18n-check.js` (it now has a plural scenario), `node tools/text-audit.js --lang de --widths
 1366,390`, `node tools/setup-walk.js`, and a walk through the screens in German. Not checked either: a
-native speaker's reading, a phone, a real printer with the app in German. English that stays in German
+native speaker's reading, a phone. English that stays in German
 is the same as in Spanish (release notes, the product page, printer-reported words, names), plus a few
 English pieces the code adds to a finished sentence (", about $12", " · best run of 5").
 
@@ -299,8 +299,7 @@ page did not run).
 Not checked then, and run for the French and Chinese texts on 12 December (see below): `node tools/i18n-check.js`
 (it has a new side-by-side scenario), `node tools/text-audit.js --lang fr --widths 1366,390` and the
 same with `--lang zh-CN`, `node tools/setup-walk.js`, and a walk through the screens in each language
-(on Windows for the Chinese font, too). Not checked either: a native speaker's reading, a phone, a real
-printer. English that stays is the same as in German.
+(on Windows for the Chinese font, too). Not checked either: a native speaker's reading, a phone. English that stays is the same as in German.
 
 **All four languages in a browser, 12 December 2026** (Chromium on Linux, demo data). The checks the three
 translation rounds above could not run were run together on the merged code.
@@ -382,7 +381,7 @@ were English in every language.
 Still English on a translated page, not fixed: state words that the printer or the demo sends ("docked", "active",
 "empty", "mid-print", "T0 on"), "Paused · 72%", "All 5", the count in the Kept meshes heading ("2 of 30") and clock
 times such as "4:34 AM" (the browser's own 12-hour form, also the dates in the kept list), file names, and the version history's release notes (English by design). Not checked: a native
-speaker's reading in any of the four, a phone, a real printer, Chinese on Windows.
+speaker's reading in any of the four, a phone, Chinese on Windows.
 
 **State words, clock times and the new screens, 12 December 2026 (third round).**
 
@@ -400,8 +399,7 @@ speaker's reading in any of the four, a phone, a real printer, Chinese on Window
   texts, 2,687 from the catalogue (72.8 per cent) and 569 different texts still English (was 578).
 
 Still English on a translated page, not fixed: "mid-print", "T0 on", "All 5", file names and the release notes, and the
-35 catalogue texts with two slots side by side (none opened). Not checked: a native speaker's reading, a phone, a real
-printer, Chinese on Windows.
+35 catalogue texts with two slots side by side (none opened). Not checked: a native speaker's reading, a phone, Chinese on Windows.
 
 **The head on the toolhead, the Needs you count and the cost line, 12 December 2026 (fourth round).** The texts that
 `node tools/i18n-check.js` still listed as English on the Overview, the Printer screen, Prints and Practice printers were

@@ -181,13 +181,14 @@ class Server:
 
 
 def record_layer_check(srv, printers, posts, pictures):
-    """The first layer check on each printing practice printer: a good print and one with two spools swapped, with the drawn picture of each."""
+    """The first layer check on each printing practice printer: a good print and one with two spools swapped, with the drawn picture of each.
+    The swap goes last, so it is what the demo opens on: the check catching a mistake, the same on the print card, the alert and "See the check"."""
     for pid in printers:
         _, now = srv.get("/api/printer", demo=1, printer=pid)
         if (now or {}).get("state") != "printing":
             continue
         where = f"?demo=1&printer={pid}"
-        for kind, body in (("swap", {"fault": "swap"}), ("ok", {})):    # "ok" last: it is what the recorded status shows
+        for kind, body in (("ok", {}), ("swap", {"fault": "swap"})):    # the last one is what the recorded status shows
             status, answer = srv.post("/api/layercheck/run" + where, body)
             if status != 200:
                 raise RuntimeError(f"The layer check did not run on {pid}: {answer}")
