@@ -6,6 +6,7 @@
 window.Versions = (() => {
   const SEEN = 'dejavu1.seen-version';
   const LEFT_OUT = 'dejavu1.update-left-out';
+  const PUT_BACK = 'dejavu1.update-put-back';
   let history = [], info = null, told = '';
   const loaded = fetch('versions.json', { cache: 'no-cache' })
     .then(r => (r.ok ? r.json() : { versions: [] }))
@@ -44,6 +45,17 @@ window.Versions = (() => {
   // A check made on the other channel no longer applies; a git copy's answer always does.
   const current = () => { const l = info && info.latest; return l && (l.kind === 'git' || !l.channel || l.channel === info.channel) ? l : null; };
 
+  // The last try, while it still says something: under two days old, and the version it put back is the one running.
+  const putBack = last => !!last && last.ok === false && Date.now() / 1000 - (last.at || 0) < 172800 && last.previous === installed();
+  function putBackText(last) {
+    const when = new Date(last.at * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+    // A bare Python error comes from a launcher that has been open since an older version: opening it again is the cure.
+    const why = /^(Attribute|Import|ModuleNotFound|Name|Type)Error\b/.test(last.message || '')
+      ? `Deja Vu1 has been open since an older version. Press Stop Deja Vu1 below, open it again and install once more. For a bug report: ${sentence(last.message)}`
+      : sentence(last.message);
+    return `Last try, ${when}: version ${last.previous} was put back. ${why}`;
+  }
+
   function renderCard() {
     const v = installed(), e = entry(v), latest = current();
     $('vc-number').textContent = v ? `v${v}` : 'Unknown';
@@ -77,7 +89,7 @@ window.Versions = (() => {
       // Without the launcher, a git copy can still pull; the person restarts it afterwards.
       git.hidden = !(info.install_kind === 'git' && info.git_found && !info.launcher);
       $('app-update-note').textContent = !install.hidden ? 'Installing restarts the dashboard and reloads this page. It waits while a real printer is busy or out of reach.'
-        : !git.hidden ? 'Update with git, then restart Deja Vu1.' : '';
+        : !git.hidden ? 'Update with git, then restart Deja Vu1.' : putBack(info.last_update) ? putBackText(info.last_update) : '';
     }
     manageState();
     const coming = $('vc-coming'), changes = (latest && latest.changes) || [];
@@ -157,7 +169,6 @@ window.Versions = (() => {
     Guide.start(steps, { name: `What’s new in v${e.version}`, doneLabel: 'Done' });
   }
 
-  let toldUndone = null;
   async function refresh() {
     await loaded;
     if (!offline()) {
@@ -168,9 +179,11 @@ window.Versions = (() => {
     if (job && (job.state === 'working' || job.state === 'restarting')) { showJob(job); followJob(); }
     else if (job && job.state === 'failed') $('app-update-status').textContent = `The last install didn’t finish: ${sentence(job.message)} Nothing was changed.`;
     const last = info && info.last_update;
-    if (last && last.ok === false && Date.now() / 1000 - (last.at || 0) < 172800 && toldUndone !== last.at) {
-      toldUndone = last.at;
-      toast(`The update didn’t start, so version ${last.previous} was put back. Your settings and files are safe. ${sentence(last.message)}`, 'bad', 15000,
+    // Said once for each try: shown on every visit, an old message reads as if the update had just failed again.
+    if (putBack(last) && store.get(PUT_BACK) !== String(last.at)) {
+      store.set(PUT_BACK, String(last.at));
+      const next = 'Show me says what to do.';
+      toast(`The update didn’t start, so version ${last.previous} was put back. Your settings and files are safe. ${next}`, 'bad', 15000,
         { action: { label: 'Show me', run: openCard } });
     }
     // An update that went in with a file or two left out says which, once.
