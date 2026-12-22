@@ -7,7 +7,7 @@ against the file through the printer's camera, head by head. Around those two ch
 workspace for the U1, on your computer and your phone. There is no account, no cloud and nothing to install on the
 printer. It is free and MIT licensed, and it needs Python 3.8 or newer and nothing else.
 
-**[Download](https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip)** · **[Online demo](https://deja-vu1.jmath1110.workers.dev/?demo)** · [Install](#install) · [What has been tested](#what-has-been-tested) ·
+**[Download](https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip)** · **[Online demo](https://deja-vu1.pages.dev/?demo)** · [Install](#install) · [What has been tested](#what-has-been-tested) ·
 [Documentation](#documentation) · [Changelog](CHANGELOG.md)
 
 [![Latest release](https://img.shields.io/github/v/release/Jbyjre/Deja_VU1?label=release&color=2f6fe4)](https://github.com/Jbyjre/Deja_VU1/releases/latest)
@@ -113,7 +113,7 @@ itself. [The printer screen guide](docs/on-printer.md)
 
 ## Try it first
 
-The [online demo](https://deja-vu1.jmath1110.workers.dev/?demo) plays a recording of three sample printers in your browser. Click anything: nothing there
+The [online demo](https://deja-vu1.pages.dev/?demo) plays a recording of three sample printers in your browser. Click anything: nothing there
 reaches a printer.
 
 ## Install

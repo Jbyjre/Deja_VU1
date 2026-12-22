@@ -19,7 +19,7 @@ the one exception. [Photos from the printer](evidence/README.md).
 
 ## Ten minutes, no printer needed
 
-1. **Look at it.** The [online demo](https://deja-vu1.jmath1110.workers.dev/?demo) plays a recording
+1. **Look at it.** The [online demo](https://deja-vu1.pages.dev/?demo) plays a recording
    of three simulated printers. It never connects to a printer.
 2. **Run it.** Follow the [install steps](../README.md#install). You need Python 3.8 or newer and
    nothing else. Open <http://localhost:8000/?demo> for three simulated printers with no setup steps
