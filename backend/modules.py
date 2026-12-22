@@ -84,8 +84,8 @@ REGISTRY = [
     {
         "id": "screen_video",
         "name": "Videos on the printer screen",
-        "description": "Plays Snapmaker's video for an error code on the U1's own screen (Play here), with "
-                        "captions. Needs yt-dlp and FFmpeg on this computer, which fetch the video from YouTube.",
+        "description": "Plays a YouTube link you send, and Snapmaker's video for an error code (Play here), on the U1's own "
+                        "screen with captions. Needs yt-dlp and FFmpeg on this computer, which fetch the video from YouTube.",
         "status": "ready",
         "default_enabled": False,
     },

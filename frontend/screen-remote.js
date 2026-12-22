@@ -291,6 +291,7 @@ window.ScreenRemote = (() => {
       d = { error: e && e.message };
     }
     if (d && d.module_disabled) {
+      if (el('ps-video-send')) el('ps-video-send').hidden = true;
       say.textContent = t('Switched off. Turn it on to offer Play here on the printer’s screen.');
       more.innerHTML = '<button class="btn small" type="button" data-turn-on="screen_video">' + esc(t('Turn on')) + '</button>';
       more.hidden = false;
@@ -311,6 +312,8 @@ window.ScreenRemote = (() => {
     } else {
       say.textContent = d.why || t('Not ready yet.');
     }
+    const form = el('ps-video-send');
+    if (form) form.hidden = !(d.enabled && d.ytdlp && d.ffmpeg);
     const steps = d.enabled ? videoSteps(d) : '';
     more.innerHTML = steps;
     more.hidden = !steps;
@@ -319,11 +322,73 @@ window.ScreenRemote = (() => {
     }
   }
 
+  /* A YouTube link: tried here (one real picture from it comes back), or played on the printer's own screen. "Playing" is
+     said only once the printer has asked this computer for the pictures. */
+  const SENT_WAIT_MS = 30000;
+  let sending = false;
+
+  async function sendVideo(where) {
+    const said = el('ps-video-sent');
+    const link = (el('ps-video-link').value || '').trim();
+    if (sending) return;
+    if (!link) {
+      said.textContent = t('Paste a YouTube link first.');
+      el('ps-video-link').focus();
+      return;
+    }
+    sending = true;
+    const buttons = [el('ps-video-try'), el('ps-video-play')];
+    buttons.forEach(b => { b.disabled = true; });
+    el('ps-video-shot').hidden = true;
+    said.textContent = t('Asking YouTube for the video. This can take up to a minute…');
+    try {
+      const { ok, body } = await postJSON(api('/api/screen-video/' + where), { link });
+      if (!ok || !body || body.error) said.textContent = (body && body.error) || t('Deja Vu1 didn’t answer. Press Check again in a moment.');
+      else if (where === 'try') showTry(body);
+      else await waitForPrinter(body);
+    } finally {
+      sending = false;
+      buttons.forEach(b => { b.disabled = false; });
+    }
+  }
+
+  function showTry(d) {
+    const said = el('ps-video-sent');
+    const shot = el('ps-video-shot');
+    if (String(d.picture).startsWith('data:image/png;base64,')) {
+      shot.src = d.picture;
+      shot.hidden = false;
+    }
+    const values = { title: d.title, rate: Math.floor(d.rate), needs: d.needs };
+    said.textContent = d.rate >= d.needs
+      ? t('It works on this computer: this picture is from “{title}”. It makes {rate} pictures a second and the printer needs {needs}.', values)
+      : t('This picture is from “{title}”, but this computer makes only {rate} pictures a second and the printer needs {needs}. It will play with pauses.', values);
+  }
+
+  async function waitForPrinter(sent) {
+    const said = el('ps-video-sent');
+    said.textContent = t('Sent “{title}”. Waiting for the printer’s screen to ask for it…', { title: sent.title });
+    const until = Date.now() + SENT_WAIT_MS;
+    while (Date.now() < until) {
+      await new Promise(done => setTimeout(done, 1500));
+      let d = null;
+      try { d = await getJSON(api('/api/screen-video')); } catch (e) { d = null; }
+      if (d && d.asked === sent.id && d.problem) { said.textContent = d.problem; return; }
+      if (d && d.asked === sent.id) {
+        said.textContent = t('Playing “{title}” on the printer’s screen.', { title: sent.title });
+        return;
+      }
+    }
+    said.textContent = t('The printer’s screen did not ask for the video. Press Put it on my printer again so the screen has this version, and let Python through this computer’s firewall for private networks.');
+  }
+
   function wire() {
     if (wired || !el('ps-live')) return;
     wired = true;
     el('ps-netlog-read')?.addEventListener('click', readLog);
     el('ps-video-read')?.addEventListener('click', checkVideo);
+    el('ps-video-send')?.addEventListener('submit', e => { e.preventDefault(); sendVideo('try'); });
+    el('ps-video-play')?.addEventListener('click', () => sendVideo('play'));
     el('ps-video-more')?.addEventListener('click', e => {
       if (e.target.closest('[data-turn-on]')) setTimeout(readVideo, 1500);
     });

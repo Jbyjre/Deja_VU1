@@ -483,6 +483,18 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.22.3 (22 December 2026): Play any YouTube video on the printer's own screen
+
+- **Send a YouTube link to the U1's screen.** Printer screen has a box for it: Play on the printer starts the video there
+  within a few seconds, with pause, 10 seconds back and forward, and captions. There is no sound.
+- **See that it works before you walk to the printer.** Try it on this computer fetches a few seconds and shows a picture
+  from the video, or says what is missing. After Play, the page says "Playing" once the printer has asked for the video.
+- **Videos on the printer's screen run at their full 12 pictures a second.** The screen waited too long between pictures.
+- A video that YouTube offers only in pieces plays too, and a link that ran out is asked for again.
+- Checked with the real yt-dlp and FFmpeg on a film served in the test machine, and the screen's own program. YouTube
+  refuses that machine, so YouTube itself and a real U1 are not tested yet.
+- New versions arrive sooner: the same tests now run side by side before each release.
+
 ## 0.22.2 (22 December 2026): Updates install again on a copy that has been open since an older version
 
 - **An update no longer stops with "AttributeError: module 'storage' has no attribute 'replace_file'".** It happened when Deja Vu1

@@ -121,7 +121,11 @@ class Loop:
     # -- the pieces ---------------------------------------------------------------------------------------------------
     def pace(self):
         ok, wait = self.attempt("working out how long to wait", self.app.wait_time)
-        return wait if ok and isinstance(wait, (int, float)) else 0.2
+        wait = wait if ok and isinstance(wait, (int, float)) else 0.2
+        if self.app.tube_moving():
+            # A video: wait only for what is left of this picture's time, or the drawing itself slows the film down.
+            wait = max(0.005, wait - max(0.0, self.clock() - self.last_frame))
+        return wait
 
     def listen(self):
         """The touches since the last pass, waiting for them for as long as the screen can afford to."""
@@ -196,6 +200,11 @@ class Loop:
         self.app.video_offer = getattr(self.asks, "player", None)      # where the computer sends videos (tube.py)
         if wanted:
             remote.use_look(self.app, wanted)
+        take = getattr(self.asks, "take_video", None)
+        sent = take() if take else None
+        if sent:
+            self.wake = True                    # someone at the computer wants to see it, so a dark screen lights up
+            self.app.tube_sent(sent)
 
     def reader_pace(self):
         fast = self.app.wants_fast()

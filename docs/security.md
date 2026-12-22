@@ -232,8 +232,10 @@ runs them.
   carries that key (compared in constant time); a wrong or missing key is 403 and goes in the activity list as
   `video_key`. With "paired devices only" the key stands in for pairing on this one route, because the printer cannot
   pair; with "only this computer" the server listens on loopback and the printer cannot reach it at all. The video id
-  must be one Snapmaker's error table links (a fixed list of YouTube ids), so the route cannot be used to fetch any
-  other video or address. yt-dlp and FFmpeg run as separate programs with an argument list (no shell), one stream at a
+  must be one Snapmaker's error table links (a fixed list of YouTube ids) or one that a person sent from the Printer
+  screen page since Deja Vu1 started, so the printer's key cannot be used to fetch any other video or address. Sending one
+  (`POST /api/screen-video/play`, or `/try` for a test on the computer) takes a link to YouTube only, keeps its 11-character
+  id and nothing else of it, and is open to the devices that may use the app. The printer reads the id from the key `video`. yt-dlp and FFmpeg run as separate programs with an argument list (no shell), one stream at a
   time, and FFmpeg is stopped when the printer hangs up. Captions are read only from a youtube.com address, at most
   1 MB. `GET /api/screen-video` only reports whether the tools are installed.
 

@@ -127,7 +127,7 @@ soften the AI-assistance disclosure. Details: `.claude/rules/public-text.md`.
 python3 start.py                            # the launcher: starts the server, opens the browser
 python3 backend/app.py                      # the server alone, http://localhost:8000 (binds 0.0.0.0)
 PORT=8791 python3 backend/app.py            # another port
-python3 -m unittest discover tests          # the full suite: about 50 minutes in CI, longer with browser checks; count in docs/testing.md
+python3 -m unittest discover tests          # the full suite one after another (50 minutes); tools/test-chunks.py runs three at once, as CI does; count in docs/testing.md
 python3 -m unittest tests.test_api          # one module
 python3 -m unittest tests.test_api.TestRoutingAndErrors.test_every_file_the_pages_load_is_served
 ruff check --select E701,E702 backend tests tools   # must stay clean

@@ -12,7 +12,7 @@ The server enforces every switch: with a module off, its routes answer 403 and i
 | `printer_control` | Printer control | `ready` | on | none | Pause, resume, cancel, set temperatures, home axes, and send G-code. |
 | `led_status` | Dock status rings | `hardware_pending` | on | Settings, Advanced, Optional extras | WS2812 rings on the dock, or the same state on a WLED strip you already own. |
 | `color_check` | Right colour loaded? | `hardware_pending` | on | Settings, Advanced, Optional extras | Checks each loaded filament's colour with a sensor before a print starts. |
-| `screen_video` | Videos on the printer screen | `ready` | off | Settings, Advanced, Optional extras | Plays Snapmaker's video for an error code on the U1's own screen (Play here), with captions. |
+| `screen_video` | Videos on the printer screen | `ready` | off | Settings, Advanced, Optional extras | Plays a YouTube link you send, and Snapmaker's video for an error code (Play here), on the U1's own screen with captions. |
 | `notifications` | Push notifications | `ready` | on | none | Alerts on print finish/fail via ntfy.sh, Discord, or Telegram. |
 | `filament_inventory` | Filament inventory | `optional` | on | none | Tracks spools on hand, flags files needing a colour you don't have, nudges on idle spools. |
 | `sanity_check` | Pre-print sanity check | `optional` | on | none | Combines maintenance, dock, and colour status into one verdict before you print. |
