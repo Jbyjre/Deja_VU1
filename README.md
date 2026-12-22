@@ -13,7 +13,7 @@ dashboard and slicer you run the printer from, on your computer and your phone. 
 ![Python 3.8 or newer](https://img.shields.io/badge/Python-3.8%2B-lightgrey)
 
 <!-- The film. A new cut goes in every place that .claude/rules/film.md lists. -->
-[![Watch the Deja Vu1 film, 4 minutes: a real U1, its own AI, the new screen and the colour checker](docs/img/film.jpg)](https://deja-vu1.pages.dev/welcome#film)
+[![Watch the Deja Vu1 film, 4 minutes 30 seconds: a real U1, your own AI, the colour checker and the new screen](docs/img/film.jpg)](https://deja-vu1.pages.dev/welcome#film)
 
 ## What it adds to your U1
 
