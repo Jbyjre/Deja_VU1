@@ -1,6 +1,6 @@
 """
-The video player page of Deja Vu1's screen ("Play here"): Snapmaker's video for an error code, played on this screen with
-the pictures made by Deja Vu1 on the computer (tube.py reads them, backend/screen_video.py sends them).
+The video player page of Deja Vu1's screen ("Play here", or a link sent from the computer): a video played on
+this screen with the pictures made by Deja Vu1 on the computer (tube.py reads them, backend/screen_video.py sends them).
 
 The picture fills the top 480 x 270; the controls sit in the 50 px under it: back ten seconds, pause, forward ten seconds,
 the time and Close. A tap on the picture pauses it too. Captions sit over the bottom of the picture when YouTube has them.
@@ -18,6 +18,8 @@ class TubePlayer(Plus):
     tube = None
     tube_from = None                 # the help links the player was opened from, to go back to the phone sheet
 
+    tube_back = None                 # for a video sent from the computer: the problem card it covers, to put back after
+
     def video_offer_ready(self):
         return tube.offer_from(getattr(self, "video_offer", None)) is not None
 
@@ -32,11 +34,31 @@ class TubePlayer(Plus):
         if self.state.get("state") == "printing":
             self.say("Videos play here while the printer is not printing", 4.0, bad=True)
             return
+        self.tube_start(offer, vid, link[3], links)
+
+    def tube_start(self, offer, vid, title, links):
         if self.tube is not None:
             self.tube.close()
-        self.tube = tube.Player(offer, vid, link[3])
-        self.tube_from = links
+        self.tube = tube.Player(offer, vid, title)
+        self.tube_from, self.tube_back = links, None
         self.overlay = "tube"
+
+    def tube_sent(self, sent):
+        """A video sent from Deja Vu1 on the computer (remote.py). It starts by itself; Close goes back to where you were."""
+        vid = tube.video_id(tube.WATCH + str(sent.get("v") or ""))
+        offer = tube.offer_from(getattr(self, "video_offer", None))
+        self.dirty = True
+        if not vid or offer is None:
+            self.say("The computer sent a video this screen can't get", 4.0, bad=True)
+            return False
+        if self.state.get("state") in ("printing", "paused"):
+            self.say("A video was sent. Videos play here when no print is running", 4.0, bad=True)
+            return False
+        back = (self.overlay, self.overlay_arg) if self.overlay == "error" else self.tube_back
+        self.glance = False
+        self.tube_start(offer, vid, sent.get("title") or "YouTube video", None)
+        self.tube_back = back or (None, None)
+        return True
 
     def tube_close(self, back=True):
         p = self.tube
@@ -63,7 +85,11 @@ class TubePlayer(Plus):
         if action == "tube_play":
             self.tube_open(arg)
         elif action == "tube_close":
-            self.tube_close()
+            back = self.tube_back
+            self.tube_close(back=back is None)
+            if back is not None:
+                self.overlay, self.overlay_arg = back
+                self.tube_back = None
         elif action == "tube_toggle" and self.tube:
             if self.tube.state == "ended":
                 self.tube.skip(-10 ** 6)
@@ -72,6 +98,7 @@ class TubePlayer(Plus):
         elif action == "tube_skip" and self.tube:
             self.tube.skip(arg)
         elif action == "tube_phone":
+            self.tube_back = None
             self.tube_close()
         else:
             return False

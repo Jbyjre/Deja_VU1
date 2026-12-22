@@ -115,8 +115,9 @@ class Stream:
         except (URLError, OSError, ValueError):
             # Videos are the one thing that needs Deja Vu1 running on a computer (it fetches them and makes the
             # pictures), so say that plainly, and say the rest of the screen does not.
-            return self._fail("Videos are made by Deja Vu1 on a computer, and it isn't answering. Start it there, or "
-                              "scan the code to watch on your phone. The rest of this screen works without it.")
+            return self._fail("Videos are made by Deja Vu1 on a computer, and it isn't answering. Start it there and "
+                              "let Python through its firewall, or scan the code to watch on your phone. The rest of "
+                              "this screen works without it.")
         try:
             self._read()
         except (OSError, ValueError, struct.error, zlib.error):

@@ -179,6 +179,12 @@
 .ps-video-install li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; font-size: 13px; }
 .ps-video-install b { min-width: 5.5em; }
 .ps-video-install code { font-size: 12px; padding: 2px 6px; border-radius: 6px; background: var(--hair); overflow-wrap: anywhere; user-select: all; }
+#tab-screen .ps-video-send { display: grid; gap: 8px; margin: 12px 0 0; max-width: 560px; }
+#tab-screen .ps-video-send label { font-size: 13px; font-weight: 600; }
+#tab-screen .ps-video-send input { width: 100%; }
+#tab-screen .ps-video-send .setup-choices { margin: 0; }
+#tab-screen .ps-video-shot { display: block; width: 100%; max-width: 480px; height: auto; margin: 10px 0 0; border-radius: 10px; background: #000; }
+#tab-screen .ps-video-shot[hidden] { display: none; }
 .ps-netlog-list time { color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media (max-width: 720px) {
   .ps-netlog-list li { grid-template-columns: 1fr; gap: 2px; }

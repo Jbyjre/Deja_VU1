@@ -77,6 +77,7 @@ import timelapse
 import tool_setup
 import plate_project
 import model_maker
+import screen_video
 import update_hold
 import remote
 import ai_assistant
@@ -1199,6 +1200,24 @@ class PostRoutes:
                 name = str(body.get("name") or "")
                 screen_looks.check_printer_name(name)
                 return self._send_json(mock_moonraker.remove_screen_look(name))
+
+        if route in ("/api/screen-video/try", "/api/screen-video/play"):
+            # A YouTube link: tried on this computer (nothing is sent to a printer), or played on the printer's own screen.
+            if self._module_blocked("screen_video"):
+                return None
+            link = self._read_json_body().get("link")
+            try:
+                if route.endswith("/try"):
+                    return self._send_json(screen_video.try_here(link))
+                if force_disconnected or not connected or not mock_moonraker.is_real(printer_id):
+                    return self._send_json({"connected": False, "demo": False,
+                                            "error": "Connect a real U1 first: this plays on its own screen."}, status=409)
+                if update_hold.active():
+                    raise update_hold.UpdateHold(update_hold.MESSAGE)
+                state = (live_feed.snapshot(printer_id).get("state") or {}).get("state")
+                return self._send_json(screen_video.send_to(mock_moonraker.real_printer(printer_id), link, printer_id, state))
+            except screen_video.VideoProblem as exc:
+                return self._send_json({"error": str(exc)}, status=409)
 
         if route == "/api/screen-remote/ask":
             # Switch the look Deja Vu1's screen on the printer uses, and/or have it send its picture for a few minutes.
