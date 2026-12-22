@@ -81,11 +81,15 @@ MATCH_TOLERANCE = 40
 WARN_TOLERANCE = 90
 
 # DEMO SETTING - has no effect once real hardware is connected.
-# With no sensor attached, every reading would otherwise come back as a
-# perfect match, so the dashboard would only ever show green ticks and the
-# mismatch warning would never be visible. Listing a toolhead here makes the
-# simulation report the wrong spool for it, so a demo shows both outcomes.
+# The simulated sensor reads the spool that is loaded, so it disagrees with a
+# file only when the wrong spool is on the head. When the demo printers start
+# in trouble (mock_moonraker.start_in_trouble), the heads listed here read a
+# wrong spool on top of that, for the tests and pictures of the warning.
 DEMO_MISMATCH_TOOLHEADS = {"T1"}
+
+
+def _demo_wrong_spool(toolhead_id):
+    return toolhead_id in DEMO_MISMATCH_TOOLHEADS and mock_moonraker.in_trouble()
 
 # A reference reading must be this fresh, so the white target is already in the housing when it is taken.
 REFERENCE_MAX_AGE_S = 5
@@ -273,9 +277,7 @@ def read_sensor(toolhead_id):
     For a real printer, returns the assigned sensor's current status, never a
     simulated value. For demo printers, this returns the color the mock
     printer says is loaded, then adds a small random wobble so the numbers
-    look like a real measurement rather than a perfect copy. For toolheads
-    listed in DEMO_MISMATCH_TOOLHEADS it deliberately reports the wrong spool,
-    so the mismatch warning is visible in a demo instead of only green ticks.
+    look like a real measurement rather than a perfect copy.
 
     No calibrated value is derived from raw channels here.
     """
@@ -289,7 +291,7 @@ def read_sensor(toolhead_id):
     base_hex = loaded.get("filament_color_hex", "#808080")
 
     # Demo only: pretend the user grabbed the wrong spool for this toolhead.
-    if toolhead_id in DEMO_MISMATCH_TOOLHEADS:
+    if _demo_wrong_spool(toolhead_id):
         base_hex = "#f2f2f0"      # white loaded where black was expected
 
     # Add sensor noise: a few points of drift on each channel.
@@ -335,7 +337,7 @@ def evidence(toolhead_id, state, expected_hex):
         if not loaded.get("filament_color_hex"):
             return None
         item = {"status": "reading", "age_s": 0, "message": "Simulated reading.", "simulated": True,
-                "hex": "#f2f2f0" if toolhead_id in DEMO_MISMATCH_TOOLHEADS else loaded["filament_color_hex"]}
+                "hex": "#f2f2f0" if _demo_wrong_spool(toolhead_id) else loaded["filament_color_hex"]}
     item["name"] = colour_map.colour_name(item["hex"]) if item["hex"] else None
     if item["hex"] and expected_hex:
         verdict = compare_reading(expected_hex, item["hex"])

@@ -125,12 +125,14 @@ class TestColorCheckJob(unittest.TestCase):
         expected = mock_moonraker.get_current_job_requirements()["required_filament"]
         self.assertEqual(len(self.data["checks"]), len(expected))
 
-    def test_the_demo_shows_both_a_match_and_a_mismatch(self):
-        # A demo where everything passes never shows the warning UI, which is
-        # the whole point of the module.
-        verdicts = {c["verdict"] for c in self.data["checks"]}
-        self.assertIn("match", verdicts)
-        self.assertIn("mismatch", verdicts)
+    def test_the_simulated_sensor_objects_only_to_a_wrong_spool(self):
+        # The demo printers are loaded with what their files ask for, so nothing is wrong until someone swaps a spool.
+        self.assertEqual({c["verdict"] for c in self.data["checks"]}, {"match"})
+        self.addCleanup(mock_moonraker.reset_all)
+        with mock_moonraker.use_printer("u1-workshop"):
+            mock_moonraker.load_filament("T1", 1)                       # white, where the file asks for black
+            swapped = {c["toolhead"]: c["verdict"] for c in color_check.check_current_job()["checks"]}
+        self.assertEqual(swapped, {"T0": "match", "T1": "mismatch"})
 
     def test_overall_verdict_reflects_the_worst_check(self):
         verdicts = [c["verdict"] for c in self.data["checks"]]

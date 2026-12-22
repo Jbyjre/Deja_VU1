@@ -64,7 +64,7 @@ async function startServer() {
   const port = await freePort();
   const data = fs.mkdtempSync(path.join(os.tmpdir(), 'dejavu-pagebar-'));
   // Tester mode off for this run: its welcome panel would sit over the bar.
-  const env = { ...process.env, PORT: String(port), DEJAVU_DATA_DIR: data, DEJAVU_NO_BROWSER: '1', DEJAVU_TESTER: '0' };
+  const env = { ...process.env, PORT: String(port), DEJAVU_DATA_DIR: data, DEJAVU_NO_BROWSER: '1', DEJAVU_TESTER: '0', DEJAVU_DEMO_TROUBLE: '1' };
   const child = spawn('python3', [path.join(ROOT, 'backend', 'app.py')], { cwd: ROOT, env, stdio: 'ignore' });
   const base = 'http://127.0.0.1:' + port;
   for (let i = 0; i < 100; i++) {
@@ -265,11 +265,11 @@ async function walk(browser, server, shots) {
   await page.click('#rail-switch');
   await page.waitForTimeout(400);
   const menu = await page.evaluate(() => [...document.querySelectorAll('#rail-menu [data-printer]')].map(b => b.textContent.replace(/\s+/g, ' ').trim()));
-  check(menu.length === 3 && menu.every(t => /^Demo printer \d/.test(t)), 'The sidebar lists the three demo printers to pick from: ' + JSON.stringify(menu));
+  check(menu.length === 3 && ['Lenny', 'Big Bertha', 'Walter'].every((n, i) => menu[i].startsWith(n)), 'The sidebar lists the three demo printers to pick from: ' + JSON.stringify(menu));
   await page.click('#rail-menu [data-printer]:nth-child(2)');
   await page.waitForTimeout(1500);
   const sel = await page.evaluate(() => ({ rail: document.getElementById('rail-printer').textContent, tab: document.body.dataset.tab }));
-  check(/Demo printer 2/.test(sel.rail) && sel.tab === 'control', 'Picking a printer in the sidebar selects it and opens its Printer screen: ' + JSON.stringify(sel));
+  check(/Big Bertha/.test(sel.rail) && sel.tab === 'control', 'Picking a printer in the sidebar selects it and opens its Printer screen: ' + JSON.stringify(sel));
   await page.evaluate(() => Workshop.selectPrinter(document.querySelector('#rail-menu [data-printer]') ? 'u1-workshop' : 'u1-workshop', null, true));
   await page.waitForTimeout(900);
 
@@ -282,11 +282,11 @@ async function walk(browser, server, shots) {
   check(haltSeen.printer && Object.entries(haltSeen).every(([d, v]) => d === 'printer' || !v), 'Halt is on screen on the Printer screen and nowhere else: ' + JSON.stringify(haltSeen));
   await go(page, 'printer');
   const before = await page.evaluate(() => ({ disabled: document.getElementById('strip-halt').disabled, label: document.getElementById('strip-halt').getAttribute('aria-label') }));
-  check(!before.disabled && /^Halt Demo printer 1/.test(before.label), 'Halt names the selected printer: ' + JSON.stringify(before));
+  check(!before.disabled && /^Halt Lenny/.test(before.label), 'Halt names the selected printer: ' + JSON.stringify(before));
   await page.click('#strip-halt');
   await page.waitForTimeout(1500);
   let halted = await page.evaluate(() => ({ note: (document.getElementById('strip-halted').textContent || '').replace(/\s+/g, ' ').trim(), shown: !document.getElementById('strip-halted').hidden, restart: !!document.getElementById('strip-restart') }));
-  check(halted.shown && /Demo printer 1 halted: motors and heaters off/.test(halted.note) && halted.restart, 'One press of Halt stops the printer and says so in words, with Restart firmware: ' + JSON.stringify(halted));
+  check(halted.shown && /Lenny halted: motors and heaters off/.test(halted.note) && halted.restart, 'One press of Halt stops the printer and says so in words, with Restart firmware: ' + JSON.stringify(halted));
   await page.click('#strip-restart');
   await page.waitForTimeout(1800);
   halted = await page.evaluate(() => !document.getElementById('strip-halted').hidden);

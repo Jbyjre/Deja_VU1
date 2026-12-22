@@ -629,11 +629,11 @@ function demoWatch() {
       severities: ['cosmetic', 'fixable', 'failing', 'crash'], actions: ['note', 'notify', 'pause', 'decide'],
       looks: ['spaghetti', 'detached', 'blob', 'layer_shift'], sensitivity: 'normal', notes: '', minutes_range: [2, 60],
       looks_known: { spaghetti: 'loose strands like spaghetti, or plastic laid in mid-air', detached: 'a part knocked loose, moved or toppled on the bed', blob: 'a large blob of plastic building up around a nozzle', layer_shift: 'layers suddenly offset sideways', warping: 'corners or edges lifting off the bed', stringing: 'fine strings between parts' },
-      log: [{ id: 'demo000001', at: Date.now() / 1000 - 240, verdict: 'ok', severity: 'none', why: 'Clean walls, both parts still stuck down.', printer_name: 'Demo printer 1', reason: 'every 10 minutes', confidence: 0.9, action: 'none',
+      log: [{ id: 'demo000001', at: Date.now() / 1000 - 240, verdict: 'ok', severity: 'none', why: 'Clean walls, both parts still stuck down.', printer_name: 'Lenny', reason: 'every 10 minutes', confidence: 0.9, action: 'none',
           reasoning: 'Compared with the picture ten minutes ago the walls are taller and straight, and both parts sit where they started. No strings or blobs near the nozzles.' },
-        { id: 'demo000002', at: Date.now() / 1000 - 840, verdict: 'worry', severity: 'cosmetic', why: 'Thin strings between the two towers.', printer_name: 'Demo printer 1', reason: 'every 10 minutes', confidence: 0.7, action: 'note',
+        { id: 'demo000002', at: Date.now() / 1000 - 840, verdict: 'worry', severity: 'cosmetic', why: 'Thin strings between the two towers.', printer_name: 'Lenny', reason: 'every 10 minutes', confidence: 0.7, action: 'note',
           reasoning: 'A few fine strings cross the gap between the towers. They are light and the walls under them are clean, so the parts will be fine after a quick clean-up.', action_why: 'Your policy for a cosmetic flaw: note it.' },
-        { id: 'demo000003', at: Date.now() / 1000 - 1500, verdict: 'ok', severity: 'none', why: 'The first layer is down evenly.', printer_name: 'Demo printer 1', reason: 'first layers', confidence: 0.85, action: 'none',
+        { id: 'demo000003', at: Date.now() / 1000 - 1500, verdict: 'ok', severity: 'none', why: 'The first layer is down evenly.', printer_name: 'Lenny', reason: 'first layers', confidence: 0.85, action: 'none',
           reasoning: 'The first lines are flat and joined, with no gaps and no corners lifting.' }],
       usage: {}, pictures: [], next_in_s: {} }, w);
   }

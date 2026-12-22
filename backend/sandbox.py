@@ -100,6 +100,8 @@ PRESETS = [
 ]
 
 _lock = threading.RLock()
+NAMES = ("Dolly", "Moose", "Gertrude", "Biscuit", "Hank", "Mabel", "Otis", "Pearl", "Clyde")   # more of the family
+
 _state = {"running": False, "speed": 1.0, "clock_s": 0.0, "steps": [], "log": [], "seed": 1,
           "scenario_name": None, "previous": None, "rng": random.Random(1)}
 
@@ -143,7 +145,7 @@ def build_farm(count, busy_fraction=0.5, seed=None):
     rng.shuffle(busy_flags)
     added = []
     for i, busy in enumerate(busy_flags):
-        pid = mock_moonraker.add_printer(f"Demo printer {existing + i + 4}", rng.randrange(1, 10 ** 6),
+        pid = mock_moonraker.add_printer(NAMES[(existing + i) % len(NAMES)], rng.randrange(1, 10 ** 6),
                                          _scenario_for(rng, busy), jobs=rng.randrange(6, 30),
                                          days=rng.randrange(14, 60))
         with mock_moonraker.use_printer(pid):

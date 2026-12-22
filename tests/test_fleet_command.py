@@ -24,14 +24,14 @@ import printer_control  # noqa: E402
 
 class FleetCommandTest(unittest.TestCase):
     def setUp(self):
-        mock_moonraker.reset_all()
+        mock_moonraker.start_in_trouble()             # the second printer paused on a fault, a dock error on the third
         fleet.reset()
         print_queue.reset()
         file_library.reset()
         maintenance.reset_all_logs()
 
     def tearDown(self):
-        mock_moonraker.reset_all()
+        mock_moonraker.start_in_trouble(False)
         fleet.reset()
         print_queue.reset()
         file_library.reset()
@@ -50,7 +50,7 @@ class TestBroadcast(FleetCommandTest):
         self.assertIn("Nothing is printing", rows["u1-garage"]["error"])
         self.assertFalse(result["all_ok"])
         self.assertEqual((result["ok_count"], result["failed_count"]), (1, 2))
-        self.assertIn("Demo printer 2", result["headline"])
+        self.assertIn("Big Bertha", result["headline"])
         self.assertNotIn("all", result["headline"].split(":")[1])
 
     def test_printer_failure_is_reported_as_the_printer_s(self):
@@ -156,7 +156,7 @@ class TestRouting(FleetCommandTest):
 
     def test_send_a_file_to_another_printer_s_queue(self):
         result = fleet.route_file("3dbenchy_pla.gcode", "u1-garage")
-        self.assertEqual(result["to_name"], "Demo printer 3")
+        self.assertEqual(result["to_name"], "Walter")
         self.assertEqual([i["filename"] for i in print_queue.get("u1-garage")["items"]],
                          ["3dbenchy_pla.gcode"])
 

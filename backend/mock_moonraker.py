@@ -75,7 +75,7 @@ from mock_moonraker_part1 import (  # noqa: F401  (split out 19 November 2026; n
     _build_print_history, _demo_objects, _demo_tuning, _fleet_lock, _plate, _point_on_rectangle,
     _attach_problem, _clear_problem, _record_failed_job, _selected, _stop_with_error, any_connected, attach_real_printer, detach_real_printer,
     diagnostics, is_sandbox_printer, retry_link, printer_ids, real_printer, real_printer_ids, selection_only,
-    simulated_printer_ids,
+    simulated_printer_ids, starting_scenario, _trouble,
 )
 
 
@@ -100,7 +100,7 @@ class SimulatedPrinter:
 
     def reset(self):
         with self.lock:
-            s = self._spec["scenario"]
+            s = starting_scenario(self._spec)
             self.live = self._initial_live_state(s)
             self.console = []
             self.files = set(_JOB_NAMES)
@@ -1199,6 +1199,16 @@ def get_time_scale():
 def reset_live_state():
     """Restore the selected printer to its starting point. Useful for tests."""
     _sim().reset()
+
+
+def start_in_trouble(on=True):
+    """The demo printers start with their faults (tests, the marketing pictures of an error), or on a good day again."""
+    _trouble["on"] = bool(on)
+    reset_all()
+
+
+def in_trouble():
+    return _trouble["on"]
 
 
 def reset_all():
