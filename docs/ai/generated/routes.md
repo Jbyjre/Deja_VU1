@@ -6,12 +6,14 @@ How to read it: a route under Reads answers GET (the server only reads). A route
 
 With no printer connected and demo data off, a data route answers exactly `{"connected": false, "demo": false}`.
 
-160 read routes, 178 action routes.
+169 read routes, 183 action routes.
 
 ## Reads (GET)
 
 | Route | Module switch |
 |---|---|
+| `/api/ai-bridge` |  |
+| `/api/ai-bridge/tools` | `ai_assistant` |
 | `/api/app/alive` |  |
 | `/api/app/info` |  |
 | `/api/app/memory` |  |
@@ -23,6 +25,10 @@ With no printer connected and demo data off, a data route answers exactly `{"con
 | `/api/automations` | `automations` |
 | `/api/automations/log` | `automations` |
 | `/api/backup` |  |
+| `/api/blackbox` | `black_box` |
+| `/api/blackbox/frame` |  |
+| `/api/blackbox/record` | `black_box` |
+| `/api/blackbox/share` |  |
 | `/api/camera` | `camera` |
 | `/api/camera/live` |  |
 | `/api/camera/settings` | `camera` |
@@ -58,6 +64,7 @@ With no printer connected and demo data off, a data route answers exactly `{"con
 | `/api/filament/forecast` | `filament_inventory` |
 | `/api/files` | `file_library` |
 | `/api/files/analysis` | `file_library` |
+| `/api/files/finish` | `file_library` |
 | `/api/files/lines` | `file_library` |
 | `/api/files/plates` | `file_library` |
 | `/api/files/raw` |  |
@@ -137,6 +144,8 @@ With no printer connected and demo data off, a data route answers exactly `{"con
 | `/api/projects` | `file_library` |
 | `/api/projects/thumb` |  |
 | `/api/queue` | `print_queue` |
+| `/api/radio` | `sounds` |
+| `/api/radio/search` | `sounds` |
 | `/api/remote` |  |
 | `/api/sandbox` |  |
 | `/api/sanity` | `sanity_check` |
@@ -179,6 +188,8 @@ Prefixes the GET handlers test: `/api/*`, `/api/fleet/broadcast*`, `/api/live*`,
 
 | Route | Module switch |
 |---|---|
+| `/api/ai-bridge/call` |  |
+| `/api/ai-bridge/level` |  |
 | `/api/app/autostart` |  |
 | `/api/app/desktop` |  |
 | `/api/app/memory/restore` |  |
@@ -224,6 +235,7 @@ Prefixes the GET handlers test: `/api/*`, `/api/fleet/broadcast*`, `/api/live*`,
 | `/api/filament/spools` |  |
 | `/api/files/delete` |  |
 | `/api/files/edit` |  |
+| `/api/files/finish` |  |
 | `/api/files/folder/create` |  |
 | `/api/files/folder/delete` |  |
 | `/api/files/folder/move` |  |
@@ -329,6 +341,8 @@ Prefixes the GET handlers test: `/api/*`, `/api/fleet/broadcast*`, `/api/live*`,
 | `/api/queue/move` |  |
 | `/api/queue/remove` |  |
 | `/api/queue/start-next` |  |
+| `/api/radio/keep` |  |
+| `/api/radio/remove` |  |
 | `/api/remote/link` |  |
 | `/api/remote/share` |  |
 | `/api/remote/stop` |  |
