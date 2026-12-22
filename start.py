@@ -675,6 +675,10 @@ def show_port_in_use():
 
 
 def main(args):
+    if "--terminal" in args:
+        import terminal
+        os.environ["DEJAVU_NO_BROWSER"] = "1"
+        return terminal.main(args[args.index("--terminal") + 1:], ensure=start_in_background)
     if "--check" in args:
         return check_only()
     if "--from-link" in args:

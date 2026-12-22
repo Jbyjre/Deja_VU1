@@ -119,6 +119,15 @@ class TheRestIsTheSame(unittest.TestCase):
                     out, plan, _ = finish_print.make(text, layer, name)
                     self.assertEqual(compare(text, out, layer, plan["down"]), [], name)
 
+    def test_a_file_without_minutes_shares_out_its_own_time_and_weight(self):
+        name = next(n for n in sample_files.SAMPLES if n.startswith("3dbenchy") and n.endswith(".gcode"))
+        text = sample_files.build(name).decode()
+        whole = finish_print.make(text, 2, name)[2]
+        _, plan, half = finish_print.make(text, len(finish_print.scan(text.splitlines())["layers"]) // 2, name)
+        self.assertEqual(half["filament_grams_source"], "slicer")
+        self.assertLess(half["filament_grams"], whole["filament_grams"] * 0.7)
+        self.assertTrue(0 < plan["minutes"] < plan["minutes_all"] * 0.8)
+
     def test_the_checker_notices_a_change(self):
         """A test of the test: one wrong number anywhere in the new file is reported."""
         text = sliced()
