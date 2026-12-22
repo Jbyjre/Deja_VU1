@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Deja Vu1: U1 Dashboard &amp; Model Preparation</title>
+<title>Deja Vu1 for the Snapmaker U1</title>
 <!-- Link previews. On the public static copy, a shared link to "/" is read by
      crawlers from this file (they don't run app.js, which hands over to
      welcome.html), so it carries the same card as the product page. -->
-<meta name="description" content="See which Snapmaker U1 needs attention. Prepare plates, inspect G-code and review print checks in a free, open-source workspace on your own computer.">
-<meta property="og:title" content="Deja Vu1: one screen for every Snapmaker U1 you run">
-<meta property="og:description" content="One screen for your U1 printers, from plate preparation to print checks. Free and open source. Try the demo in your browser.">
+<meta name="description" content="A free app for the Snapmaker U1. Your own AI watches prints and designs parts, the touchscreen gets a new face, and a sensor you build reads each spool’s colour. Slicer included.">
+<meta property="og:title" content="Deja Vu1: your own AI, a new screen and a colour checker for the Snapmaker U1">
+<meta property="og:description" content="Your AI watches prints and designs parts. The U1’s touchscreen gets a new face. A sensor you build reads each spool’s colour. Free and open source, slicer included.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://deja-vu1.pages.dev/img/social-card.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Deja Vu1: Your U1s. One workspace. Printer cards from the actual app, with demo printers, over conceptual blue loop art.">
+<meta property="og:image:alt" content="Your own AI, a new screen and a colour checker for your U1, beside a photo of Deja Vu1’s screen on a real Snapmaker U1.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%234a8df8' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%234a8df8'/%3E%3C/svg%3E">
 <!-- Add to Home Screen: a real icon and name, opening without browser chrome where the phone allows. -->
@@ -1392,27 +1392,8 @@
 
     <!-- Folded into this tab so every section is always in the tab bar. -->
     <section id="tab-filament" class="tab-sub" aria-labelledby="sub-filament-title">
-      <div class="tab-sub-head"><h2 class="tab-sub-title" id="sub-filament-title">Filament & colour</h2><p>Dock rings, the colour check, your spools and what changed</p></div>
+      <div class="tab-sub-head"><h2 class="tab-sub-title" id="sub-filament-title">Filament & colour</h2><p>The colour checker, your spools, dock rings and what changed</p></div>
       <div class="grid-2" style="margin-bottom:20px;">
-        <section class="card liquid-glass">
-          <div class="card-head">
-            <div><h2>Dock status rings</h2><p class="card-sub">WS2812 rings, or a WLED strip you already own</p></div>
-            <span class="badge badge-sim">Optional</span>
-          </div>
-          <div id="rings" class="rings">
-            <div class="empty">
-              <span class="empty-mark" aria-hidden="true"></span>
-              <p class="empty-title">No signal</p>
-              <p class="empty-sub">Ring colours follow live printer state.</p>
-            </div>
-          </div>
-          <p class="log-empty" id="rings-note" hidden>Showing what the LEDs would display.</p>
-          <p class="field-hint keep">The rings are not built yet. The WLED bridge can send the same colours to a WLED strip you already own.</p>
-          <div class="card-actions">
-            <button class="btn small" type="button" data-find-card="WLED bridge">Set up a WLED strip</button>
-          </div>
-        </section>
-
         <section class="card liquid-glass">
           <div class="card-head">
             <div><h2>Right colour loaded?</h2><p class="card-sub">Optical check before the print starts</p></div>
@@ -1431,6 +1412,25 @@
             </div>
           </div>
           <p class="log-empty" id="colors-note" hidden>Detected values are demo data.</p>
+        </section>
+
+        <section class="card liquid-glass">
+          <div class="card-head">
+            <div><h2>Dock status rings</h2><p class="card-sub">WS2812 rings, or a WLED strip you already own</p></div>
+            <span class="badge badge-sim">Optional</span>
+          </div>
+          <div id="rings" class="rings">
+            <div class="empty">
+              <span class="empty-mark" aria-hidden="true"></span>
+              <p class="empty-title">No signal</p>
+              <p class="empty-sub">Ring colours follow live printer state.</p>
+            </div>
+          </div>
+          <p class="log-empty" id="rings-note" hidden>Showing what the LEDs would display.</p>
+          <p class="field-hint keep">The rings are not built yet. The WLED bridge can send the same colours to a WLED strip you already own.</p>
+          <div class="card-actions">
+            <button class="btn small" type="button" data-find-card="WLED bridge">Set up a WLED strip</button>
+          </div>
         </section>
       </div>
 

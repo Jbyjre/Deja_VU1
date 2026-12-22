@@ -23,6 +23,7 @@ disagree, trust the code and fix the note.
    | The 3D twin | `.claude/rules/twin.md` |
    | Tests | `.claude/rules/tests.md` |
    | README, docs, CHANGELOG, pictures | `.claude/rules/public-text.md` |
+   | **The film: every place a new cut has to reach** | `.claude/rules/film.md` |
 
 2. **The private repository `Jbyjre/Deja-VU1-Studio` is attached to every build session.** Its
    `NEXT.md` says what the last one or two sessions did and which cluster comes next (its `CLAUDE.md` loads it by
@@ -169,7 +170,7 @@ screenshots at 1366 px and 390 px and look at them. To mimic the public static h
   the table in `reference/`), and one module per feature.
 - `frontend/`: published as the product page and online demo. `index.html` + `app.js` and its six parts (shared
   globals) + one script per feature, `rail.js` (sidebar) last; `welcome.html` (product page);
-  `demo/` (the recording); `media/` (the launch film).
+  `demo/` (the recording); `media/film/` (the film in short pieces, played by `film.js`).
 - `tests/`: unittest; `fake_moonraker.py` is a Moonraker stand-in.
 - `tools/`: release tools, the online-demo recorder, `readme-images/` (README pictures),
   `engine-fixtures.py`, `i18n.py` + `i18n_scan.py` + `translate.py` (translations), `i18n-check.js`.

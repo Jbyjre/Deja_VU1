@@ -13,7 +13,7 @@ to hear a sentence such as "Workshop needs you. Filament ran out."
 - A problem can repeat every minute until someone touches the page, ten times at most.
 - One stop is told once, even when the printer reports it in three ways.
 - Browsers allow sound only after you have tapped the page once, and the page has to stay open. For an alert on a locked
-  phone use [ntfy, Discord or Telegram](../README.md#what-is-in-it).
+  phone use [ntfy, Discord or Telegram](../README.md#everything-else).
 
 The voice is the one your device already has. No sound files, no service, no account.
 

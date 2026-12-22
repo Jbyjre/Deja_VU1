@@ -74,7 +74,7 @@ Preview parts, `frontend/slicer*.js`; "The Slicer" below). The first Files › S
   U1 when its name says U1 or its `compatible_printers` names a Snapmaker U1: the 0.4 mm stock
   materials are "Generic PLA" and so on. The Slicer's slice bar draws a failure's cause (`slicer-preview.js`, **Why?**).
 - Evidence: `docs/slicer-workspace-validation.md` (engine output; its plate-editor sections are history), `docs/native-studio-validation.md`,
-  `docs/viewer-performance.json`. Real Orca 2.4.2, Snapmaker Orca 02.08.01.55 and Snapmaker Orca v2.4.1 (build 01.10.01.50, the managed download) Linux
+  `docs/evidence/viewer-performance.json`. Real Orca 2.4.2, Snapmaker Orca 02.08.01.55 and Snapmaker Orca v2.4.1 (build 01.10.01.50, the managed download) Linux
   slices are recorded, and so is a Windows 11 run of v2.4.1 (install, slices, a real print; its own arrange and orient crash, exit 3221225477); a macOS engine run is not (`tools/engine-selftest.py` is a run on a computer that has the engine).
 - v2.4.1 names itself two ways: `--help` says `01.10.01.50`, its exported settings say `"version": "2.4.1"`, and a Windows engine can only be read
   through the settings file. `engine_support.RELEASE_BUILDS` makes them one build. Its command line refuses a 3MF its own window saved (file

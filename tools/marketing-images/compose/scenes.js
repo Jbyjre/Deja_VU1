@@ -8,22 +8,27 @@ const REPO = 'github.com/Jbyjre/Deja_VU1';
 const W = 1600;
 const H = 900;
 
-// The cards GitHub and link previews show: name, one line, and a photo of the printer it runs on.
+// The cards GitHub and link previews show: what it is, in one sentence, beside Deja Vu1's own screen on a real U1.
 const card = (w, h) => () => {
-  const left = 64;
+  const left = 60;
   const u = w / 1280;
-  const px0 = Math.round(600 * u);
+  const px0 = Math.round(640 * u);
   return (
-    K.photo('printer', { x: px0, y: 0, w: w - px0, h, focus: [0.42, 0.5], radius: 0 }) +
-    K.brand({ x: left, y: 54, size: 46 }) +
-    K.h1('Checks your<br><em>U1</em> print<br>twice.', { x: left, y: Math.round(158 * u), w: Math.round(500 * u), size: Math.round(78 * u) }) +
-    K.sub('A free dashboard and slicer for the Snapmaker U1.', { x: left, y: Math.round(408 * u), w: Math.round(440 * u), size: Math.round(27 * u) }) +
-    K.dots({ x: left, y: h - 138 }) +
-    K.mono('Free · Open source', { x: left, y: h - 106, size: 19 }) +
-    K.mono('Independent project.<br>Not made or endorsed by Snapmaker.', { x: left, y: h - 70, size: 14, raw: true, color: 'var(--faint)' }) +
-    K.tag('Run on a real U1', { x: px0 + 22, y: h - 62, size: 19 })
+    K.photo('screen', { x: px0, y: 0, w: w - px0, h, focus: [0.42, 0.42], radius: 0 }) +
+    K.brand({ x: left, y: 50, size: 44 }) +
+    K.h1('Your own AI, a new screen and a <em>colour checker</em> for your U1.', { x: left, y: Math.round(144 * u), w: Math.round(550 * u), size: Math.round(66 * u) }) +
+    K.sub('A free app for the Snapmaker U1, with a slicer built in.', { x: left, y: Math.round(382 * u), w: Math.round(520 * u), size: Math.round(27 * u) }) +
+    K.mono('Free · Open source', { x: left, y: h - 98, size: 19 }) +
+    K.cap('Independent project. Not made or endorsed by Snapmaker.', { x: left, y: h - 62, size: 15, color: 'var(--faint)' }) +
+    K.tag('Real U1, stock firmware', { x: px0 + 24, y: h - 62, size: 19 })
   );
 };
+
+// The top of every feature picture: the name, the headline and one line under it.
+const top = (head, line, { w = 1408, size = 92, subW = 1408, lineY } = {}) =>
+  K.brand({ x: 96, y: 50, size: 32 }) +
+  K.h1(head, { x: 96, y: 118, w, size }) +
+  (line ? K.sub(line, { x: 96, y: lineY || 118 + size + 20, w: subW, size: 29 }) : '');
 
 // The usual feature picture: words and a numbered list on the left, one zoomed cut of the app on the right with matching
 // pins. `plate` is the K.plate spec; `pins` give points in the screenshot's own points and where the number sits (as an
@@ -68,36 +73,144 @@ const wide = o => () => {
 };
 
 const scenes = [
-  { name: 'social-preview', w: 1280, h: 640, body: card(1280, 640) },
-  { name: 'social-card', w: 1200, h: 630, body: card(1200, 630) },
+  { name: 'social-preview', w: 1280, h: 640, theme: 'room', body: card(1280, 640) },
+  { name: 'social-card', w: 1200, h: 630, theme: 'room', body: card(1200, 630) },
 
   {
-    // The top of the README: the two checks, a photo of the printer with the laptop beside it, and the app connected to it.
+    // The top of the README and the forum post: three things that are new for a U1, each with a real photo.
     name: 'hero',
     w: W,
     h: H,
+    theme: 'room',
     scales: [1, 1.2],
     body: () =>
-      K.brand({ x: 96, y: 52, size: 34 }) +
-      K.mono('Independent project. Not made or endorsed by Snapmaker.', { x: 940, y: 66, size: 15, raw: true, color: 'var(--faint)' }) +
-      K.h1('Checks your <em>U1</em> print twice.', { x: 96, y: 128, w: 1408, size: 98 }) +
-      K.sub('Before it starts, it reads the file against the printer. After layer one, it looks through the camera.<br>A free dashboard and slicer workspace for the Snapmaker U1, on your own computer.', { x: 96, y: 244, w: 1408, size: 29 }) +
-      K.mono('A real U1 and the laptop', { x: 96, y: 342, size: 17, raw: true, color: 'var(--fg)' }) +
-      K.mono('Deja Vu1 connected to it: live head position and the printer\'s own camera', { x: 440, y: 342, size: 17, raw: true, color: 'var(--fg)' }) +
-      K.photo('moving', { x: 96, y: 376, w: 320, h: 524, focus: [0.3, 0.5], radius: '18px 18px 0 0' }) +
-      K.photo('app-connected', { x: 440, y: 376, w: 1064, h: 524, focus: [0.5, 0], radius: '18px 18px 0 0' })
+      K.brand({ x: 96, y: 50, size: 34 }) +
+      K.h1('Your own AI, a new screen and<br>a <em>colour checker</em> for your U1.', { x: 96, y: 112, w: 1450, size: 100 }) +
+      K.photo('screen', { x: 96, y: 330, w: 560, h: 440, focus: [0.4, 0.4], radius: 22 }) +
+      K.photo('strand', { x: 680, y: 330, w: 460, h: 440, focus: [0.62, 0.8], radius: 22 }) +
+      K.tag('Worth a look: a loose strand', { x: 700, y: 350, size: 19 }) +
+      K.photo('checker-on-printer', { x: 1164, y: 330, w: 340, h: 440, focus: [0.5, 0.45], radius: 22 }) +
+      K.cap('<b>Deja Vu1\'s screen</b> on the printer', { x: 100, y: 786, size: 23, color: 'var(--fg)' }) +
+      K.cap('<b>Your AI</b> finds a loose strand', { x: 684, y: 786, size: 23, color: 'var(--fg)' }) +
+      K.cap('<b>The checker</b> going on', { x: 1168, y: 786, size: 23, color: 'var(--fg)' }) +
+      K.cap('Free and open source, with a slicer built in. Photos from a real Snapmaker U1.', { x: 96, y: 838, size: 23 }) +
+      K.cap(FINE, { x: 1066, y: 842, size: 17, color: 'var(--faint)' })
+  },
+
+  {
+    // The parts are in docs/colour-checker.md. No accuracy figure anywhere: the project quotes none.
+    name: 'colour-checker',
+    w: W,
+    h: H,
+    theme: 'room',
+    scales: [1, 1.2],
+    body: () =>
+      top('It reads the colour <em>before you print.</em>', 'The colour checker is a small sensor you build for the side of your U1. Wrong spool? Confirm Print tells you.') +
+      K.photo('checker-build', { x: 96, y: 300, w: 330, h: 390, focus: [0.5, 0.55], radius: 22 }) +
+      K.photo('checker-on-printer', { x: 450, y: 300, w: 500, h: 390, focus: [0.4, 0.52], radius: 22 }) +
+      K.photo('checker-reading', { x: 974, y: 300, w: 530, h: 390, focus: [0.5, 0.2], radius: 22 }) +
+      K.steps(
+        [
+          ['Print the case', 'Add an AS7341 colour sensor and a Pico W.'],
+          ['Hang it on the U1', 'Filament runs past the sensor.'],
+          ['Read it in the app', 'Here it says red, on a laptop.']
+        ],
+        { x: 96, y: 724, w: 1408, cols: 3, gap: 30 }
+      )
+  },
+
+  {
+    // A frame from the printer's own camera. The words are what the AI wrote about it (a saved time-lapse of a real
+    // print, 19 December 2026). That print finished fine, so nothing here says the AI saved it.
+    name: 'print-watch',
+    w: W,
+    h: H,
+    theme: 'night',
+    scales: [1, 1.2],
+    body: () =>
+      K.photo('strand', { x: 0, y: 0, w: W, h: H, radius: 0 }) +
+      `<div class="scrim"></div>` +
+      top('Your AI <em>watches the print.</em>', 'It looks through the U1\'s camera every few minutes and tells you what it sees.') +
+      `<div class="frame" style="left:694px;top:404px;width:420px;height:326px"></div>` +
+      K.pane(
+        `<div class="who">${K.mark(34)}Your AI<small>Worth a look</small></div><h4>A thin loose strand of filament arcs across the top of the duck print.</h4><p>Cosmetic flaw. You choose what it does about each kind: note it, alert you, or pause.</p>`,
+        { x: 1130, y: 398, w: 400 }
+      ) +
+      K.cap('The printer\'s own camera. Duck model: The Duck Vault', { x: 96, y: 842, size: 20 })
+  },
+
+  {
+    // A real conversation with a Claude plan, on the app connected to a real U1, 19 December 2026 (src/part-chat.jpg).
+    name: 'ai-design',
+    w: W,
+    h: H,
+    theme: 'room',
+    scales: [1, 1.2],
+    body: () =>
+      top('Describe a part. <em>Your AI builds it.</em>', 'It makes a model you can print, measures it, and changes it when you ask. Every version is kept.') +
+      K.src('part-chat', { x: 96, y: 290, w: 440, crop: [1382, 118, 526, 690], base: [1920, 1080], radius: 22 }) +
+      K.src('part-chat', { x: 566, y: 290, w: 938, crop: [300, 248, 712, 438], base: [1920, 1080], radius: 22 })
+  },
+
+  {
+    // mine/ holds the two small files that made this card; the app loaded them the way it loads anyone's.
+    name: 'ai-code',
+    w: W,
+    h: H,
+    theme: 'room',
+    scales: [1, 1.2],
+    body: () =>
+      top('Want it different? <em>Tell your AI.</em>', 'Claude Code, Codex or any AI that edits files can change how Deja Vu1 looks and works.') +
+      K.pane(
+        `<div style="text-align:right"><span class="ask">Add a card with my four heads: colour, temperature and how many swaps. Make it orange.</span></div><p>It writes two small files in your own folder.</p>`,
+        { x: 96, y: 300, w: 470 }
+      ) +
+      K.steps([['Your folder, your files', 'The app itself is never changed.'], ['Updates leave it alone', 'Your changes stay.'], ['One switch turns it off', 'In Settings, Your changes.']], { x: 96, y: 566, w: 470, gap: 8 }) +
+      K.plate('mine-light', { x: 610, y: 318, w: 990, crop: [478, 268, 950, 560], radius: '22px 0 0 0' })
+  },
+
+  {
+    name: 'printer-screen',
+    w: W,
+    h: H,
+    theme: 'room',
+    scales: [1, 1.2],
+    body: () =>
+      top('A new screen <em>for the printer itself.</em>', 'Live drawing, filament, files, error help and ten looks. Snapmaker\'s own screen stays one tap away.') +
+      K.photo('screen', { x: 96, y: 306, w: 800, h: 530, focus: [0.4, 0.38], radius: 24 }) +
+      K.bezel('enhanced-home-printing', { x: 924, y: 306, w: 282 }) +
+      K.bezel('dashboard-home-printing', { x: 1222, y: 306, w: 282 }) +
+      K.bezel('halo-home-printing', { x: 924, y: 512, w: 282 }) +
+      K.bezel('daylight-home-printing', { x: 1222, y: 512, w: 282 }) +
+      K.cap('Left: a photo of it on a U1.', { x: 924, y: 738, size: 23, color: 'var(--fg)' }) +
+      K.cap('Above: four of the ten looks, drawn by the<br>screen\'s own code. Or make your own look.', { x: 924, y: 772, size: 23 })
+  },
+
+  {
+    // Play here: the video is Snapmaker's own, from its wiki page for the error.
+    name: 'screen-video',
+    w: W,
+    h: H,
+    theme: 'room',
+    scales: [1, 1.2],
+    body: () =>
+      top('Watch the fix <em>on the printer.</em>', 'Snapmaker\'s own video for 165 error codes, played on the U1\'s screen. Any YouTube link works too.') +
+      K.photo('screen-video', { x: 660, y: 306, w: 844, h: 500, focus: [0.5, 0.72], radius: 24 }) +
+      K.bezel('enhanced-error-message', { x: 96, y: 306, w: 380 }) +
+      K.steps([['The error, in plain words', 'With the steps to clear it.'], ['Press Play here', 'Pause, 10 s back, 10 s on.'], ['Hands on the printer', 'Nothing to look up on a phone.']], { x: 96, y: 600, w: 520, gap: 16 }) +
+      K.cap('Photo of a real U1. Video: Snapmaker on YouTube', { x: 664, y: 822, size: 21 })
   },
 
   {
     name: 'needs-you',
     w: W,
     h: H,
-    theme: 'paper',
+    theme: 'room',
     scales: [1, 1.2],
     body: feature({
       tag: 'Overview',
       head: 'Problems come first.',
-      sub: 'Overview sorts what needs you across every printer: errors, pauses, runouts and overdue upkeep.',
+      sub: 'Errors, pauses, runouts and overdue upkeep, across every printer.',
       subY: 376,
       legend: [
         { title: 'The error, named', text: 'Which printer, which dock, what it reported.' },
@@ -115,6 +228,7 @@ const scenes = [
     name: 'twin',
     w: W,
     h: H,
+    theme: 'room',
     scales: [1, 1.2],
     body: feature({
       tag: 'Printer · 3D twin',
@@ -139,6 +253,7 @@ const scenes = [
     name: 'confirm',
     w: W,
     h: H,
+    theme: 'room',
     scales: [1, 1.2],
     body: feature({
       tag: 'Confirm Print',
@@ -166,6 +281,7 @@ const scenes = [
     name: 'layer-check',
     w: W,
     h: H,
+    theme: 'room',
     scales: [1, 1.2],
     body: () =>
       feature({
@@ -195,6 +311,7 @@ const scenes = [
     name: 'finish',
     w: W,
     h: H,
+    theme: 'room',
     scales: [1, 1.2],
     body: feature({
       tag: 'Print only the rest',
@@ -222,16 +339,17 @@ const scenes = [
     name: 'slicer',
     w: W,
     h: H,
+    theme: 'room',
     scales: [1, 1.2],
     body: feature({
       tag: 'Slicer',
-      head: 'Four heads,<br>one plate.',
-      sub: 'Arrange models, give each one a head and slice in the dashboard.',
+      head: 'Slice it<br><em>right here.</em>',
+      sub: 'Snapmaker Orca\'s own slicing engine, installed with one press.',
       subY: 408,
       legend: [
         { title: 'A head for each object', text: 'T0 to T3, with its own filament.' },
         { title: 'Colour picks the head', text: 'Name the colour you want. Deja Vu1 finds the spool.' },
-        { title: 'Slice plate', text: 'Runs the slicing engine you installed.' }
+        { title: 'Slice plate', text: 'Then Confirm Print, then the printer.' }
       ],
       legendY: 516,
       legendW: 440,
@@ -247,7 +365,7 @@ const scenes = [
     name: 'phone',
     w: W,
     h: H,
-    theme: 'paper',
+    theme: 'room',
     scales: [1, 1.2],
     body: () =>
       K.brand({ x: 96, y: 58, size: 34 }) +
@@ -271,6 +389,7 @@ const scenes = [
     name: 'screen',
     w: W,
     h: H,
+    theme: 'room',
     scales: [1, 1.2],
     body: () =>
       K.brand({ x: 96, y: 58, size: 34 }) +
@@ -291,7 +410,7 @@ const scenes = [
     name: 'looks',
     w: W,
     h: H,
-    theme: 'paper',
+    theme: 'room',
     scales: [1, 1.2],
     body: () => {
       const items = [
@@ -354,7 +473,7 @@ const scenes = [
     name: 'tested',
     w: W,
     h: H,
-    theme: 'paper',
+    theme: 'room',
     scales: [1, 1.2],
     body: () => {
       const cell = (name, col, row, caption, focus) => {
@@ -385,6 +504,7 @@ const scenes = [
     name: 'privacy',
     w: W,
     h: H,
+    theme: 'room',
     scales: [1, 1.2],
     body: () => {
       const rows = [
@@ -429,13 +549,13 @@ const scenes = [
     name: 'errors',
     w: W,
     h: H,
-    theme: 'paper',
+    theme: 'room',
     scales: [1, 1.2],
     body: feature({
       tag: 'Error codes',
       head: 'Every U1 error, explained.',
       headSize: 88,
-      sub: 'Type a code from the printer screen. Deja Vu1 explains it from Snapmaker\'s table of 413 codes.',
+      sub: 'Type the code. All 413 are in Snapmaker\'s own words, with the steps.',
       subY: 388,
       legend: [
         { title: 'The code, in parts', text: 'Level, module, sub-module, issue.' },
@@ -459,12 +579,13 @@ const scenes = [
     name: 'maintenance',
     w: W,
     h: H,
+    theme: 'room',
     scales: [1, 1.2],
     body: feature({
       tag: 'Maintenance',
       head: 'Upkeep that<br>counts itself.',
       headSize: 88,
-      sub: 'Tasks come due by print hours, or by days. Overdue ones turn red and appear on Overview.',
+      sub: 'Tasks come due by print hours, or by days. Overdue ones turn red.',
       subY: 380,
       subW: 540,
       legend: [
@@ -484,6 +605,7 @@ const scenes = [
     name: 'fleet',
     w: W,
     h: H,
+    theme: 'room',
     scales: [1, 1.2],
     body: wide({
       tag: 'All printers',
@@ -499,7 +621,7 @@ const scenes = [
     name: 'farm',
     w: W,
     h: H,
-    theme: 'paper',
+    theme: 'room',
     scales: [1, 1.2],
     body: wide({
       tag: 'Farm',
@@ -525,6 +647,7 @@ const scenes = [
     name: 'gcode',
     w: W,
     h: H,
+    theme: 'room',
     scales: [1, 1.2],
     body: wide({
       tag: 'Files',
@@ -546,7 +669,7 @@ const scenes = [
     name: 'readings',
     w: W,
     h: H,
-    theme: 'paper',
+    theme: 'room',
     scales: [1, 1.2],
     body: wide({
       tag: 'Printer · Readings',
@@ -571,7 +694,7 @@ const scenes = [
     name: 'automations',
     w: W,
     h: H,
-    theme: 'paper',
+    theme: 'room',
     scales: [1, 1.2],
     body: wide({
       tag: 'Automations',
@@ -589,6 +712,7 @@ const scenes = [
     name: 'ai',
     w: W,
     h: H,
+    theme: 'room',
     scales: [1, 1.2],
     body: wide({
       tag: 'AI assistant',
@@ -604,7 +728,7 @@ const scenes = [
     name: 'library',
     w: W,
     h: H,
-    theme: 'paper',
+    theme: 'room',
     scales: [1, 1.2],
     body: wide({
       tag: 'Files · Slicer profiles',

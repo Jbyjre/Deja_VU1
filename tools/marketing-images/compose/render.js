@@ -77,7 +77,7 @@ fs.mkdirSync(path.join(kit.out, 'html'), { recursive: true });
         // Text must stay on the canvas, off its edges, and no two pieces of text may sit on top of each other.
         const layout = await page.evaluate(() => {
           const c = document.querySelector('.canvas').getBoundingClientRect();
-          const els = [...document.querySelectorAll('.h1,.h2,.sub,.mono,.call,.chip,.big,.legend,.note,.brand')].filter(
+          const els = [...document.querySelectorAll('.h1,.h2,.sub,.mono,.call,.chip,.big,.legend,.note,.brand,.steps,.cap,.pane')].filter(
             e => e.getBoundingClientRect().width > 0
           );
           const name = e => (e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 34);

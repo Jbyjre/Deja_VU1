@@ -25,8 +25,13 @@ Settings, Social preview). `export.py --library DIR` writes the whole set at 192
 The "By the numbers" picture is not part of this: `tools/readme-images/render.js` draws it from `boards.html` and
 `tests/test_public_numbers.py` keeps its figures in step with the code.
 
+Two folders hold what the shots need: `src/part-chat.jpg` is a real conversation with a Claude plan that built a phone stand, on the
+app connected to a U1 (19 December 2026), and `mine/` holds the two "Your changes" files behind the orange "My heads" card.
+
 ## Rules for new pictures
 
+- The big features lead: the colour checker, the AI, the printer's screen and its video, the slicer. `hero` holds the one line that the
+  README, the product page and both link previews share, so change all of them together.
 - Figures come from the code or the docs, with the file named in a comment next to the figure. Do not show anything the app
   has not done.
 - Photos and video frames from the printer live in `docs/img/u1/` (see `docs/evidence/README.md`) and are cut into a
