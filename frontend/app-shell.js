@@ -772,7 +772,7 @@ const SECTIONS = {
     ['updates', 'Updates', ['#version-card', '#desktop-card', '#about-card']],
     ['plugins', 'Plugins', ['#plugins-card']],
     ['yours', 'Your changes', ['#yours-card']],
-    ['advanced', 'Advanced', ['#demo-card', '#demo-tools-card', '#memory-card', 'optional extras']],
+    ['advanced', 'Advanced', ['#ai-apps-card', '#demo-card', '#demo-tools-card', '#memory-card', 'optional extras']],
     ['help', 'Help', ['.setup-settings', '#privacy-card']],
   ],
 };
