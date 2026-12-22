@@ -512,6 +512,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.23.4 (22 December 2026): Watch the film, and see the AI, the new screen and the colour checker first
+
+- Watch the film, and see the AI, the new screen and the colour checker first
+
 ## 0.23.3 (22 December 2026): A shorter address for the site and demo: deja-vu1.pages.dev
 
 - A shorter address for the site and demo: deja-vu1.pages.dev

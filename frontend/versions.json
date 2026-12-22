@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.23.4",
+      "date": "2026-12-22",
+      "name": "Watch the film, and see the AI, the new screen and the colour checker first",
+      "published": true,
+      "summary": "Watch the film, and see the AI, the new screen and the colour checker first.",
+      "changes": [
+        "Watch the film, and see the AI, the new screen and the colour checker first"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.23.3",
       "date": "2026-12-22",
       "name": "A shorter address for the site and demo: deja-vu1.pages.dev",
