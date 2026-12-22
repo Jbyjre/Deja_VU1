@@ -58,6 +58,8 @@ Read this when: you want a short, checked answer to a common question. Each answ
 
 **What does Confirm Print do, and can it stop me?** It reads the file and the printer together before a print: moves outside the 270 mm build volume, the colour and material loaded against what the file uses, spool weight, overdue care, whether the bed is clear. It lists reasons with line numbers and blocks, warns or clears. It does not lock the person out: **Print anyway** starts a job the person meant. The server runs the check again at Start. Source: `safety-and-limits.md`.
 
+**Can it tell that two spools are swapped?** Yes, two ways. Confirm Print compares the colours the printer reports loaded with the colours the file asks for before the print. The First layer check then looks through the printer's camera after layer one and reports swapped spools, a wrong colour, a head that printed nothing or a missing piece; it can pause the print. The camera check has been run on drawn pictures and a stand-in printer only, not yet through a real U1's camera. Source: `docs/layer-check.md`, `status-and-evidence.md`.
+
 **Which files does the Slicer take?** STL, 3MF, OBJ and STEP. It also opens projects from eight slicers on the same computer (Snapmaker Orca, OrcaSlicer, Bambu Studio, Creality Print, Elegoo Slicer, QIDI Studio, Flashforge Orca and PrusaSlicer) after the person says yes. Source: `README.md`, `slicing.md`.
 
 **How do I slice?** In the Slicer, press **Engine** to install Snapmaker Orca (about 4 minutes on the test computer), place the model on the U1's plate, give each part a head, then **Slice plate**. 3DBenchy sliced in 12.7 s on the real-U1 test computer. Source: `slicing.md`.
