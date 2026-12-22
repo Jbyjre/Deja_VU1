@@ -183,7 +183,7 @@ async function checkServer() {
  * shows its figures as real. */
 const realFetch = window.fetch.bind(window);
 const tour = { on: false, rec: null, started: 0, misses: new Set(),
-  sim: { printers: {}, added: [], deleted: new Set(), folders: [], folderOf: {}, console: {}, queued: {}, logbook: {}, maint: {}, bedClear: {} } };
+  sim: { printers: {}, added: [], deleted: new Set(), folders: [], folderOf: {}, console: {}, queued: {}, logbook: {}, maint: {}, bedClear: {}, layer: {} } };
 const TOUR_SPEED = 12;          // simulated prints run at 12x so a demo visitor sees them move
 const TOUR_REFUSED = "This is the online demo: a recording of the demo printers, so nothing here reaches a printer. "
   + "Run Deja Vu1 on your own computer to use this.";
@@ -274,6 +274,7 @@ async function tourGet(url) {
       return tourReply(body, tour.rec.bodies[rec].status);
     }
   }
+  if (path === '/api/layercheck' && tour.sim.layer[printer]) return tourReply(tour.sim.layer[printer].body, tour.sim.layer[printer].status);
   if (path === '/api/maintenance' || path === '/api/maintenance/history') {
     // "Mark done" in the online demo: the recorded task starts its count again here.
     const rec = tour.rec.get[tourKey(path, new URLSearchParams({ printer }))];

@@ -40,6 +40,7 @@ import cost_calculator
 import filament_inventory
 import fleet
 import logbook
+import layer_watch
 import mock_moonraker
 import print_queue
 import print_record
@@ -504,6 +505,8 @@ def _side_effects(printer_id, state, count, simulated, side_effects, now):
                 # A printer that does not say its layer still gets frames, by time (timelapse.GAP_SECONDS).
                 timelapse.request_camera(printer_id, layer if isinstance(layer, int) else None)
 
+    if not simulated:
+        layer_watch.watch(printer_id, state, publish_event)
     print_track.sample(printer_id, state, now, timelapse.frames_taken(printer_id))
     samples = _climate.setdefault(printer_id, deque(maxlen=CHAMBER_SAMPLES))
     if not samples or now - samples[-1]["t"] >= CHAMBER_SAMPLE_SECONDS:

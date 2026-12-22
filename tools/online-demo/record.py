@@ -70,7 +70,9 @@ NOT_RECORDED = {"/api/files/raw", "/api/files/thumb", "/api/projects/thumb", "/a
                 # Your changes live in a folder on the computer that runs Deja Vu1; the card says the demo has none.
                 "/api/your-changes",
                 # A day plan is clock times from the moment it is asked, in the visitor's time zone: a recording would be stale.
-                "/api/day-plan"}
+                "/api/day-plan",
+                # The first layer check's pictures are written to demo/ as two files (record_layer_check).
+                "/api/layercheck/picture"}
 # Routes that need a file name, and the parameter it goes in.
 PER_FILE = {"/api/files/analysis": "name", "/api/files/plates": "name", "/api/print/confirm": "file",
             "/api/colours/plan": "name", "/api/colours/split": "name", "/api/print/preview": "file", "/api/print/colours": "file", "/api/prints/recall": "file",
@@ -174,6 +176,26 @@ class Server:
         self.proc.wait(10)
 
 
+def record_layer_check(srv, printers, posts, pictures):
+    """The first layer check on each printing practice printer: a good print and one with two spools swapped, with the drawn picture of each."""
+    for pid in printers:
+        _, now = srv.get("/api/printer", demo=1, printer=pid)
+        if (now or {}).get("state") != "printing":
+            continue
+        where = f"?demo=1&printer={pid}"
+        for kind, body in (("swap", {"fault": "swap"}), ("ok", {})):    # "ok" last: it is what the recorded status shows
+            status, answer = srv.post("/api/layercheck/run" + where, body)
+            if status != 200:
+                raise RuntimeError(f"The layer check did not run on {pid}: {answer}")
+            if kind == "swap":
+                posts["/api/layercheck/run?fault=swap&printer=" + pid] = {"status": status, "body": answer}
+            else:
+                posts["/api/layercheck/run?printer=" + pid] = {"status": status, "body": answer}
+            status, _, raw = srv._open(f"/api/layercheck/picture{where}&kind=last")
+            if status == 200 and raw.startswith(b"\x89PNG"):
+                pictures[kind] = raw
+
+
 def record():
     data_dir = tempfile.mkdtemp(prefix="dejavu-demo-")
     os.environ["DEJAVU_DATA_DIR"] = data_dir
@@ -246,6 +268,10 @@ def record():
                 srv.post("/api/printer/control/filament?demo=1&printer=u1-garage",
                          {"toolhead": head, "color_hex": colour, "material": material})
 
+        posts, converted = {}, {}
+        layer_pictures = {}
+        record_layer_check(srv, printers, posts, layer_pictures)
+
         bodies, index, get = [], {}, {}
         VARIANTS.update(error_variants())
 
@@ -288,7 +314,6 @@ def record():
 
         # The converter, run for real on each sample project, so the online
         # demo can show its actual reports and open the converted files.
-        posts, converted = {}, {}
         for name in [n for n in names if n.endswith(".3mf")]:
             status, body = srv.post("/api/convert", {"name": name})
             posts["/api/convert?name=" + name] = {"status": status, "body": body}
@@ -306,6 +331,9 @@ def record():
         shutil.rmtree(OUT, ignore_errors=True)
         os.makedirs(os.path.join(OUT, "files"))
         os.makedirs(os.path.join(OUT, "thumbs"))
+        for kind, raw in layer_pictures.items():
+            with open(os.path.join(OUT, f"layer-check-{kind}.png"), "wb") as f:
+                f.write(raw)
         thumbs = []
         for name in names + list(converted):
             status, raw = srv.get("/api/files/raw", name=name)

@@ -138,6 +138,11 @@ function onEvent(event) {
       const effect = { paused: ' The print is paused.', stopped: ' The print was stopped.' }[p.effect] || '';
       toast(`${event.printer_name}: ${what}.${effect}`, p.level >= 3 ? 'bad' : 'warn', 20000,
         window.ErrorHelp ? { action: { label: 'What does this mean?', run: () => ErrorHelp.open(p.code, event.printer) } } : undefined);
+    } else if (event.type === 'layer_check') {
+      // backend/layer_watch.py: the first layer does not show what the file asked for.
+      const paused = event.paused ? ' The print is paused.' : '';
+      toast(`${event.printer_name}: ${event.headline}${paused}`, 'bad', 30000,
+        window.Cockpit ? { action: { label: 'See the check', run: () => { if (typeof showTab === 'function') showTab('control'); Cockpit.open('layer'); } } } : undefined);
     } else if (event.type === 'printer_notice') {
       // backend/live_feed.py: the printer announced an update waiting or a throttled processor (the same words sit in "What the printer said lately").
       toast(`${event.printer_name}: ${event.text}`, 'warn', 20000);

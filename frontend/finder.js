@@ -95,6 +95,7 @@ window.Finder = (() => {
   const ACTIONS = [
     ['Halt the selected printer', 'Do', 'halt stop emergency estop e-stop m112 kill motors heaters', () => window.Strip && Strip.halt(), 'H H'],
     ['Restart the printer\'s firmware', 'Do', 'restart firmware klipper recover error after halt', () => window.Strip && Strip.restart()],
+    ['Check the first layer', 'Do', 'first layer camera check colour swapped spool missing adhesion verify', () => { showTab('control'); window.Cockpit && Cockpit.open('layer'); }],
     ['Narrow or widen the sidebar', 'Do', 'sidebar narrow wide fold collapse icons labels', () => window.Rail && Rail.toggleNarrow(), '['],
     ['Switch between light and dark', 'Do', 'dark light theme mode night day appearance', () => window.DVTheme && DVTheme.set(DVTheme.current() === 'dark' ? 'light' : 'dark')],
     ['Play the opening scene', 'Do', 'intro opening scene animation start twin printer replay welcome', () => { if (window.DVIntro) DVIntro.replay(); }],

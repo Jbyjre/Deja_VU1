@@ -32,6 +32,12 @@ class GateCase(unittest.TestCase):
 
 
 class TestGate(GateCase):
+    def test_colour_changes_come_with_a_cost(self):
+        gate = print_gate.summary("two_benchies_two_colours.gcode")
+        self.assertEqual(gate["colour_changes"]["head_changes"], 240)
+        self.assertIsNone(gate["colour_changes"]["tower_cost"])            # no prime tower in this file
+        self.assertIsNone(print_gate.summary("3dbenchy_pla.gcode")["colour_changes"])
+
     def test_busy_printer_blocks(self):
         gate = print_gate.summary("3dbenchy_pla.gcode")
         self.assertEqual(gate["verdict"], "blocked")

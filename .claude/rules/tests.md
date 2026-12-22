@@ -69,7 +69,7 @@ paths:
   `storage`), never the real `backend/data/`. `test_tests_never_touch_the_real_data_folder` checks
   every module.
 - Run the module you changed while working (`python3 -m unittest tests.test_api`), the full suite
-  once before pushing (`python3 -m unittest discover tests`, about 15 minutes). Don't run an app or
+  once before pushing (`python3 -m unittest discover tests`, about 50 minutes in CI; `python3 tools/test-chunks.py` runs it in three parts at once). Don't run an app or
   demo server while the full suite runs; one run failed an automation test that passed on its own.
 - Count the tests with
   `python3 -c "import unittest; print(unittest.defaultTestLoader.discover('tests').countTestCases())"`.

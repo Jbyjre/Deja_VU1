@@ -122,6 +122,29 @@ const SHOTS = [
     }
   },
   {
+    name: 'layer',
+    run: async page => {
+      // The printer that is printing the two benchies, with the swapped-spool fault: what the check is for.
+      await page.evaluate(async () => {
+        await Workshop.selectPrinter('u1-workshop', null, true);
+      });
+      await L.wait(1200);
+      await page.evaluate(() => {
+        showTab('control');
+        Cockpit.open('layer');
+      });
+      await page.locator('#pp-layer-body [data-lck="swap"]').click();
+      await page.locator('#pp-layer-body image').waitFor();
+      await L.wait(2000);
+      await page.addStyleTag({ content: '#pp-layer-body [data-lck="swap"], #pp-layer-body [data-lck="wide"] { display: none !important }' });
+    },
+    element: '#pp-layer',
+    after: async page => {
+      await page.keyboard.press('Escape');
+      await L.wait(600);
+    }
+  },
+  {
     name: 'confirm',
     run: async page => {
       // The idle printer, so "the printer is busy" is not one of the findings.
