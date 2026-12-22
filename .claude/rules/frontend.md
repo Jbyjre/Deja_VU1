@@ -86,7 +86,7 @@ code can sit in more than one part: search the family (`grep -n "function render
   Installed: es, de, fr, zh-CN (11 Dec 2026), zh-TW (14 Dec 2026, converted from zh-CN with OpenCC `s2twp`; `html:lang(zh-TW)` names the Traditional fonts), it, pt-BR, ja and ko (14 Dec 2026, written by an AI; `html:lang(ja)` and `html:lang(ko)` name each system's Japanese and Korean fonts, Korean keeps words whole with `word-break: keep-all`, Italian and Portuguese break at a syllable like German and French). Ten languages with English is the limit for now. Two pieces side by side in English (`{0}{1}`) stay side by side in a translation unless one is a choice
   slot with no default (the loader then reads it as one of its English pieces); `tests/test_i18n.py` checks it. Chinese gets system CJK fonts from
   `html:lang(zh-CN)` in `style.css` (nothing downloaded); German and French break long words at a syllable (`:lang(de)`, `:lang(fr)`).
-  **A line joined from pieces matches no sentence:** translate each piece first (`I18n.t(`${n} printing`)`, or `I18n.t('{name} is paused', { name })` when a printer's name leads, because a demo name such as "Demo printer 2" otherwise matches its own pattern), then join (Overview's Needs you and progress line, 14 December 2026). A server or page sentence with a changing word is written as one whole sentence per case, never `${n === 1 ? 'task' : 'tasks'}` (`TestSentencesStayWhole`). Check a screen with `node tools/i18n-check.js` and its fit with `node tools/text-audit.js --lang pseudo`.
+  **A line joined from pieces matches no sentence:** translate each piece first (`I18n.t(`${n} printing`)`, or `I18n.t('{name} is paused', { name })` when a printer's name leads, because a name that is itself a sentence pattern otherwise matches it), then join (Overview's Needs you and progress line, 14 December 2026). A server or page sentence with a changing word is written as one whole sentence per case, never `${n === 1 ? 'task' : 'tasks'}` (`TestSentencesStayWhole`). Check a screen with `node tools/i18n-check.js` and its fit with `node tools/text-audit.js --lang pseudo`.
 
 - Escape everything that reaches `innerHTML` with `esc()`, including file metadata.
 - Panels on the 5-second refresh render through `paint()`; it skips unchanged HTML and stops the
@@ -310,7 +310,15 @@ code can sit in more than one part: search the family (`grep -n "function render
 - - Phone layout (≤ 720 px, end of `theme.css`): `.desk-only` cards hide on phones, `.phone-only` the
   reverse; give new computer-only cards `desk-only`. Keep the first phone screen short.
 - `sw.js` caches only `offline.html`, never API replies or commands.
-- `welcome.html` is the product page; on a static host `/api/modules` returns 404 and `app.js` hands
+- **Product page** (`welcome.html`, `welcome.css`, `welcome.js`, 22 December 2026): the film first, then real photos you point at. Nothing appears on scroll; a
+  picture answers a pointer, a tap or a key (`data-spot`, `data-swap`, the lens over the duck, the wipe slider, the spools from `benchmark/data.js`).
+  Handwriting is `CoveredByYourGrace`, on photos only: blue on white, yellow on dark. Pictures come from `tools/marketing-images/export.py`.
+- **Benchmark page** (`benchmark.html`, `benchmark/`): `benchmark/data.js` is written by `tools/bench-score.py`; `tests/test_bench_score.py` holds the figures. Every
+  chart there says its date and sample size.
+- **The demo is calm and the visitor runs it.** Nothing is broken until they break it. `demo-controls.js` is the bar at the bottom of the Printer screen (time, speed,
+  spools, trouble, names; it folds to a small button on other screens) and `demo-camera.js` draws the camera. The trouble it offers is recorded by
+  `tools/online-demo/record.py --trouble`. Neither file does anything outside the online demo.
+- `welcome.html` is served first on a static host: `/api/modules` returns 404 there and `app.js` hands
   over to it. `/?demo` and `/?dashboard` skip that. Social-card tags use the public site's
   absolute URL (`test_link_preview_image_is_the_bundled_card`).
 - **The public site** is the Cloudflare Pages project `deja-vu1` (https://deja-vu1.pages.dev): it publishes `frontend/` from `main` when a file there

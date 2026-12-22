@@ -42,7 +42,7 @@ names and the nine-stop tour) and adds `phone-connect` and `help-note`.
 | `dock-rings.jpg` | The "Dock status rings" card (`#rings`) |
 | `modules.jpg` | Settings: the Optional extras card, grouped (`capture-round-six.js`) |
 | `photo-studio.jpg` | Photo studio → Try a test pattern |
-| `twin-health-chamber.jpg` | Overview: the twin row (`.now-row`: 3D model, Printer control, Print health), printer Demo printer 1; hide `.topbar` and `.live-pill` first so they don't overlap |
+| `twin-health-chamber.jpg` | Overview: the twin row (`.now-row`: 3D model, Printer control, Print health), printer Lenny (called Demo printer 1 when this was taken); hide `.topbar` and `.live-pill` first so they don't overlap |
 | `skip-object.jpg` | Control: the "Objects on the plate" card, with one object picked |
 | `twin-detail.jpg` | Overview: the digital twin (`#twin-card`) in 3D model mode, the T0 chip clicked so its details show |
 | `layer-planner.jpg` | Files: the Layer stack card (`.lp-card`) → Try a detail + speed example (`capture-round-four.js`) |
@@ -124,7 +124,7 @@ named in text.
 - `setup-phone.png`, `launch-overview.png`, `launch-phone.png` and `native-*`:
   earlier setup/studio captures, retained as historical comparisons.
 
-The boards' page uses the **4608-test** suite count. The By the numbers picture was rendered again with `node tools/readme-images/render.js` on 20 December 2026 at 4282 and again at 4285, on 21 December 2026 at 4399 and again at 4424, and on 22 December 2026 at 4481 and again at 4579, 4582 and 4607, in a session with a browser (`DEJAVU_BROWSER=/opt/pw-browsers/chromium`). Between 16 and 18 December 2026 (from 3648, last 4142) its count was changed fourteen times by drawing the digits in the page's own number font (Bricolage Grotesque) from the font file with Pillow, because those sessions had no browser. Re-render it with `node tools/readme-images/render.js` whenever the count changes.
+The boards' page uses the **4630-test** suite count. The By the numbers picture was rendered again with `node tools/readme-images/render.js` on 20 December 2026 at 4282 and again at 4285, on 21 December 2026 at 4399 and again at 4424, and on 22 December 2026 at 4481 and again at 4579, 4582, 4607 and 4630, in a session with a browser (`DEJAVU_BROWSER=/opt/pw-browsers/chromium`). Between 16 and 18 December 2026 (from 3648, last 4142) its count was changed fourteen times by drawing the digits in the page's own number font (Bricolage Grotesque) from the font file with Pillow, because those sessions had no browser. Re-render it with `node tools/readme-images/render.js` whenever the count changes.
 Historical engine screenshots keep their original provenance.
 
 [Workspace validation](../../docs/slicer-workspace-validation.md) records engine,

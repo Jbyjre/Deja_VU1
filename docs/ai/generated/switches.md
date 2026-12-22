@@ -58,6 +58,7 @@ Set one before the program starts. Names starting `DEJAVU_` plus `PORT`. A name 
 | `DEJAVU_BACKGROUND_PARENT` | `backend/readiness.py`, `start.py` |
 | `DEJAVU_BOOT_FILE` | `backend/on_printer.py` |
 | `DEJAVU_DATA_DIR` | `backend/app_updates.py`, `backend/backup.py`, `backend/storage.py`, `start.py` |
+| `DEJAVU_DEMO_TROUBLE` | `backend/mock_moonraker_part1.py` |
 | `DEJAVU_DIR` | `backend/on_printer.py` |
 | `DEJAVU_ENGINE_FEED` | `backend/engine_installer.py` |
 | `DEJAVU_ENGINE_PLATFORM` | `backend/engine_installer.py` |

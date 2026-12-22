@@ -153,4 +153,4 @@ const chip = (text, { x, y, color } = {}) => `<div class="chip" style="${px({ le
 const tag = (text, { x, y, size = 20 }) =>
   `<div class="chip" style="${px({ left: x, top: y, 'font-size': size })};background:rgba(8,12,18,.84);color:#eef3f9">${text}</div>`;
 
-module.exports = { root, out, esc, px, doc, h1, h2, sub, mono, big, dots, mark, brand, plate, plateHeight, phone, phoneHeight, bezel, bezelHeight, pins, legend, notes, mapper, chip, tag, photo, src, pane, steps, cap, shotUrl, screenUrl };
+module.exports = { root, out, esc, px, doc, h1, h2, sub, mono, big, dots, mark, brand, plate, plateHeight, phone, phoneHeight, bezel, bezelHeight, pins, legend, notes, mapper, chip, tag, photo, src, pane, steps, cap, shotUrl, screenUrl, photoUrl };
