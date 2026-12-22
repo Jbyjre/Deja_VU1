@@ -32,7 +32,7 @@ _PATH = os.path.join(_DATA_DIR, "access_log.json")
 MAX_ENTRIES = 200
 REPEAT_SECONDS = 60
 # Posts a page or a sensor sends all the time. They are not "commands" in the sense this list is for.
-QUIET = ("/api/tester/events", "/api/colorcheck/readings", "/api/pairing/status", "/api/live", "/api/app/alive")
+QUIET = ("/api/tester/events", "/api/colorcheck/readings", "/api/benchtest/reading", "/api/pairing/status", "/api/live", "/api/app/alive")
 _lock = threading.Lock()
 
 KINDS = ("command", "refused")

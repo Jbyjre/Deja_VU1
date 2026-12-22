@@ -10,6 +10,20 @@ the app's version history (Settings → Version & updates, from
 From 0.9.0 on, every merge to `main` publishes a release: a merge that does not
 raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`).
 
+**22 December 2026: a bench test page for the colour checker**
+
+- **One page for testing your spools.** Pick the spool in your hand (tap it in the photo of the stacks), press Measure or the
+  space bar, and go to the next with Enter. Open it from the Filament screen, the Right colour loaded? card or the search bar.
+- **One white and one black for every spool.** Recorded once, they count for all of them and are still there after a restart.
+  Before, a reference applied only while the sensor's brightness stayed exactly the same.
+- **Nothing gets in the way.** A reading that is too bright, too dim or moving is kept and labelled. Every reading is saved as
+  it arrives, with your notes and tags.
+- **Results you can show.** How far each colour is from the maker's or a published one, whether the right spool is the nearest
+  match, whether it is recognised again, how steady it is, and a table comparing ways of reading. Download as one web page,
+  a spreadsheet, a data file or a short summary.
+- "Check the colour" on the old card now waits for the next reading there, without opening the setup window.
+- Checked in Chromium with the sensor's firmware as a stand-in. Not run on a real sensor yet.
+
 **22 December 2026: see why a print stopped, print only the part that is missing, and use Deja Vu1 by ear, in a terminal
 or from your own AI app**
 
@@ -482,6 +496,13 @@ on Linux against a stand-in printer, with the switch off (the browser sends noth
 recording cost on the Printer page with the 3D twin, measured over 24 alternating pairs: press to next paint +2.5 %,
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
+
+## 0.23.0 (22 December 2026): A bench test page for the colour checker
+
+- **Test your spools one by one.** Pick a spool, press Measure, write what you noticed. One white and one black count for all.
+- **A results report** with colour differences, right-spool matches, steadiness and your notes, to view or download.
+- "Check the colour" waits for the next reading on the card, without opening the setup window.
+- Checked with a stand-in sensor. Not run on a real one yet.
 
 ## 0.22.4 (22 December 2026): An update that was put back is announced once, with what to do
 

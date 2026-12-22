@@ -107,6 +107,7 @@ window.Finder = (() => {
     ['Hints: I know my way around', 'Do', 'experience hints words text less explainers expert', () => window.DVTheme && DVTheme.setExperience('know')],
     ['Hints: New to 3D printing', 'Do', 'experience hints words text more explainers beginner new', () => window.DVTheme && DVTheme.setExperience('new')],
     ['Set up the colour checker', 'Do', 'colour color checker sensor pico wifi wi-fi usb setup set up connect spool match as7341 right colour loaded', () => window.ColourSetup && ColourSetup.open(null)],
+    ['Colour bench test', 'Do', 'bench test colour color checker sensor spools measure accuracy results report benchmark swatch', () => location.assign('bench.html')],
     ['Open the camera', 'Do', 'camera live view webcam watch', () => go('#pp-camera-card')],
     ['Ask the assistant', 'Do', 'ai assistant chat ask help claude chatgpt codex gemini grok api key explain', () => window.Assistant && Assistant.open()],
     ['Keyboard shortcuts', 'Do', 'keyboard shortcuts keys hotkeys go to power user fast', () => window.Rail && Rail.keys && Rail.keys()],

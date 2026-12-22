@@ -62,6 +62,9 @@ const ColourBridge = (() => {
   }
   function emit() { listeners.forEach(fn => { try { fn(state); } catch (err) { console.error(err); } }); }
   function on(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+  // Every reading off the cable, one by one. `on` hears of changes in the link; it does not fire for each reading.
+  const readers = new Set();
+  function onReading(fn) { readers.add(fn); return () => readers.delete(fn); }
 
   /* Which sensors have a head, and the app's clock, from one ordinary read. Asked at most every 10 seconds. */
   async function loadAssigned(force) {
@@ -113,6 +116,7 @@ const ColourBridge = (() => {
       if (state.status !== 'reading') set('reading', 'Readings are arriving over USB.');
       state.viaWifi = viaWifi();
       post(message);
+      readers.forEach(fn => { try { fn(message); } catch (err) { console.error(err); } });
     } else if (message.t === 'error') {
       set('trouble', message.message || 'The Pico reported a problem.');
     } else if (message.t === 'net') {
@@ -194,6 +198,8 @@ const ColourBridge = (() => {
     if (port) return true;
     const known = (await navigator.serial.getPorts()).filter(p => (p.getInfo().usbVendorId || VENDOR) === VENDOR);
     if (known.length && !choose) return open(known[0]);
+    // Nothing remembered is plugged in: the browser only lets a click ask for a port, so wait for one quietly.
+    if (!choose) return false;
     try {
       return await open(await navigator.serial.requestPort({ filters: [{ usbVendorId: VENDOR }] }));
     } catch (error) {
@@ -206,13 +212,18 @@ const ColourBridge = (() => {
 
   /* On page load: reconnect only when the person connected before and the Pico is still plugged in. */
   async function resume() {
-    if (!supported() || !remembered() || port) return;
+    if (!supported() || !remembered() || port || lent) return;
     try { await connect({ choose: false }); } catch (_) { /* nothing plugged in: stay quiet */ }
   }
 
   async function disconnect() {
-    closing = true;
     remember(false);
+    await release('Disconnected.');
+  }
+
+  /* Close the port without forgetting it, so it can be opened again later. */
+  async function release(message) {
+    closing = true;
     waiting.forEach(item => { clearTimeout(item.timer); item.resolve(null); });
     waiting = [];
     try { if (reader) await reader.cancel(); } catch (_) { /* done */ }
@@ -220,8 +231,26 @@ const ColourBridge = (() => {
     try { if (port) await port.close(); } catch (_) { /* done */ }
     port = null; writer = null; reader = null;
     state.hello = null; state.lastReading = null;
-    set('off', 'Disconnected.');
+    set('off', message);
   }
+
+  /* One page at a time can hold the cable. The bench test page (bench.html) asks the others to let go when it opens
+   * ("take") and hands it back when it closes ("give"), so nobody sees "the USB port is busy". */
+  const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('dejavu1.colour') : null;
+  let lent = false;
+  if (channel) {
+    channel.addEventListener('message', event => {
+      if (event.data === 'take') {
+        lent = true; // also stops a reconnect that is still waiting to happen
+        if (port) release('The bench test page is using the USB cable.');
+      } else if (event.data === 'give' && lent) {
+        lent = false;
+        setTimeout(resume, 800); // the other page needs a moment to close the port
+      }
+    });
+  }
+  const take = () => { if (channel) channel.postMessage('take'); };
+  const give = () => { if (channel) channel.postMessage('give'); };
 
   async function send(body) {
     if (!writer) return false;
@@ -245,7 +274,7 @@ const ColourBridge = (() => {
   }
   document.addEventListener('DOMContentLoaded', () => { setTimeout(resume, 1500); });
 
-  return { supported, why, viaWifi, connect, disconnect, resume, send, request, on, state, parseLine, stamp, refreshAssignments: () => loadAssigned(true),
+  return { supported, why, viaWifi, connect, disconnect, resume, send, request, on, onReading, state, parseLine, stamp, take, give, refreshAssignments: () => loadAssigned(true),
     setOffset: value => { offset = value; }, remembered };
 })();
 window.ColourBridge = ColourBridge;
