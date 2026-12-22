@@ -22,7 +22,7 @@ SHOTS = os.path.join(OUT, 'shots')
 IMG = os.path.join(OUT, 'img')
 
 # The pictures the README uses (compose/scenes.js names).
-README_SET = ['hero', 'needs-you', 'twin', 'confirm', 'slicer', 'errors', 'screen', 'tested', 'privacy']
+README_SET = ['hero', 'needs-you', 'layer-check', 'twin', 'confirm', 'slicer', 'errors', 'screen', 'tested', 'privacy']
 
 
 def need(path):
@@ -69,6 +69,17 @@ def product_page():
               'frontend/img/readings.jpg', 86)
 
 
+def layer_check():
+    """The First layer check card for the product page: the headline, the picture and the two heads."""
+    save_jpeg(crop_css(shot('layer-light'), 0, 0, 672, 552), 'frontend/img/layer-check.jpg', 88)
+
+
+def printer_screen():
+    """The screen app's pages for the product page, drawn by printer_screens.py at twice the touchscreen's size."""
+    for scene, name in (('home-printing', 'screen-home'), ('error-message', 'screen-error'), ('filament', 'screen-filament')):
+        save_jpeg(Image.open(need(os.path.join(OUT, 'screens', 'enhanced-' + scene + '.png'))), 'frontend/img/' + name + '.jpg', 90)
+
+
 def readme_and_previews():
     for name in README_SET:
         save_jpeg(Image.open(need(os.path.join(IMG, name + '.png'))), 'docs/img/marketing/' + name + '.jpg', 90)
@@ -100,4 +111,6 @@ if __name__ == '__main__':
         library(sys.argv[sys.argv.index('--library') + 1])
     else:
         product_page()
+        layer_check()
+        printer_screen()
         readme_and_previews()

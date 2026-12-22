@@ -359,6 +359,11 @@ def summary(filename, printer_state=None):
     cost = cost_calculator.compute_job_cost(material, analysis["filament_grams"],
                                             analysis["estimated_hours"])
 
+    changes = analysis.get("colour_changes")
+    if changes:
+        tower = cost_calculator.compute_job_cost(material, changes["tower_grams"], 0)
+        changes = dict(changes, tower_cost=tower["material_cost"] if changes["tower_grams"] else None)
+
     # -- your plugins' own checks (house rules such as "no PETG on the smooth plate") ----------
     p_refuse, p_warn = plugins.gate_checks({
         "materials": [r.get("expected_material") for r in rows if r.get("expected_material")]
@@ -404,6 +409,7 @@ def summary(filename, printer_state=None):
         "maintenance": {"overdue": overdue, "due_soon": [t["name"] for t in maint["tasks"]
                                                          if t["status"] == "due_soon"]},
         "cost": cost,
+        "colour_changes": changes,
         "health": health(pre, rows, maint, blocking),
         "job": {
             "estimated_hours": analysis["estimated_hours"],

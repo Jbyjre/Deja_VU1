@@ -44,6 +44,7 @@ import idle_stop
 import home_assistant_bridge
 import insights
 import led_status
+import layer_watch
 import live_feed
 import logbook
 import maintenance
@@ -194,6 +195,7 @@ _DATA_ROUTES = {
     "/api/printer/macros": ("printer_control", lambda q: mock_moonraker.printer_reading("macros")),
     "/api/printer/mesh": ("printer_control", lambda q: mock_moonraker.printer_reading("mesh")),
     "/api/printer/heads": ("maintenance", lambda q: _head_wear()),
+    "/api/layercheck": ("layer_check", lambda q: layer_watch.status(mock_moonraker.selected_printer_id())),
     "/api/printer/mesh/history": ("printer_control", lambda q: _mesh_history(_q(q, "layer", ""))),
     "/api/printer/mesh/measure": ("printer_control", lambda q: mesh_measure.status()),
     "/api/printer/safety": ("printer_control", lambda q: control_view.view()),
@@ -479,6 +481,7 @@ def module_routes():
     routes["/api/printer/files/thumb"] = "printer_control"
     routes["/api/printer/files/download"] = "printer_control"
     routes["/api/camera/snapshot"] = "camera"
+    routes["/api/layercheck/picture"] = "layer_check"
     routes["/api/assistant/watch/picture"] = "ai_assistant"
     routes["/api/camera/stream"] = "camera"
     routes["/api/camera/live"] = "camera"

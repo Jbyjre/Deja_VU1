@@ -10,6 +10,23 @@ the app's version history (Settings → Version & updates, from
 From 0.9.0 on, every merge to `main` publishes a release: a merge that does not
 raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`).
 
+**22 December 2026: the printer's camera checks the first layer, any sliced file can be checked, and colour changes show
+their cost**
+
+- **First layer check.** After the first layer, Deja Vu1 looks at the bed with the printer's camera and says for each head
+  whether the plastic is there and in the colour the file asks for: two spools swapped, a wrong colour, a head that printed
+  nothing or a missing piece. It can check by itself and pause the print. You set the camera up once with four printed
+  shapes. It is arithmetic on your computer, with no AI service. It leaves out what the print head covers, waits for the
+  head to move off and looks again a layer later when it could not see. Checked on 576 drawn camera pictures (no false
+  alarm and no silent miss) and against a stand-in printer; not yet run on a real U1's camera.
+- **Check a sliced file.** `tools/check-gcode.py`, from the source code, and a GitHub Action report moves outside the bed,
+  refused commands and temperatures over the limits, with line numbers.
+- **What colour changes cost.** Confirm Print shows the head changes, the prime tower's grams and their price.
+- **Updates on Windows.** A file that Windows holds for a moment no longer stops an update or a save.
+- **The product page** shows the two checks and the printer's own screen app.
+- Checked in Chromium at 1366 and 390 px: the First layer card light and dark, with and without demo data, Confirm
+  Print's new line, and the product page. Not checked on a real phone.
+
 **20 December 2026: the search opens full width, the printer's password is named where you type it**
 
 - **Search (Ctrl+K) opens as one full-width sheet.** In the Glass look its results were squeezed into a narrow column beside the
@@ -441,6 +458,16 @@ on Linux against a stand-in printer, with the switch off (the browser sends noth
 recording cost on the Printer page with the 3D twin, measured over 24 alternating pairs: press to next paint +2.5 %,
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
+
+## 0.21.0 (22 December 2026): The printer's camera checks the first layer against the file
+
+- The printer's camera checks the first layer against the file
+- It says when two spools are swapped, a colour is wrong, a head printed nothing or a piece is missing, and can pause the print
+- Try it on a practice printer with Try a swapped spool; on your printer, set up the camera once with four printed shapes
+- Confirm Print shows what the colour changes cost: head changes, prime tower grams and money
+- Check any sliced file from the source code with tools/check-gcode.py, or in your own GitHub repository with the bundled Action
+- A bed temperature above the U1's 100 °C rating is warned about before a print
+- An update or a save no longer fails when Windows holds a file for a moment
 
 ## 0.20.105 (21 December 2026): The printer's text console stays off Snapmaker's screen as well as Deja Vu1's
 

@@ -35,6 +35,7 @@ BUILD_X, BUILD_Y, BUILD_Z = 270.0, 270.0, 270.0   # Snapmaker U1, mm
 BOUNDS_SLACK = 1.5
 TRAVEL_SLACK = 5.0
 VALID_TOOLS = {0, 1, 2, 3}
+_TOWER = re.compile(r"(?:prime|wipe)[ _-]?tower", re.I)   # OrcaSlicer, Snapmaker Orca, PrusaSlicer and Cura name it so
 MAX_NOZZLE_C = 300
 MAX_COMMAND_LENGTH = 200
 MAX_COMMAND_NAMES = 300        # different command words kept per file, for the check against the printer's own list
@@ -211,6 +212,8 @@ _ARGS_R = re.compile(r"([A-Z_]+|[A-Z*/])")
 _OTHER_BREAKS = ("\r", "\x0b", "\x0c", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029")
 _EXT_PARAM = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=(\S+)")
 MAX_BED_C = 120
+# Snapmaker's U1 specifications give 100 °C as the bed's maximum (snapmaker.com/snapmaker-u1/specs, read 22 December 2026).
+U1_BED_C = 100
 
 
 MAX_OBJECTS = 64
@@ -353,6 +356,7 @@ def analyze(text, want_toolpath=True, machine=None):
     markers = []
     feature_names = ["Unspecified"]
     feature = 0
+    tower_features, tower_mm, last_printing, head_changes = set(), {}, None, 0
     extrusion_balance, extrusion_peak = {}, {}
     layer_table=[]
     layer_index=-1
@@ -380,6 +384,8 @@ def analyze(text, want_toolpath=True, machine=None):
             name=feature_match.group(1).strip()
             if name not in feature_names and len(feature_names) < 80:
                 feature_names.append(name)
+                if _TOWER.search(name):
+                    tower_features.add(len(feature_names) - 1)
             feature=feature_names.index(name) if name in feature_names else 0
         head, params, code = klipper_command(raw)
         if not head:
@@ -465,6 +471,9 @@ def analyze(text, want_toolpath=True, machine=None):
                     flag("error", "bed_too_hot" if bed else "nozzle_too_hot", line_no,
                          f"Sets the bed to {s:.0f}°C; this dashboard allows at most {top}°C" if bed
                          else f"Sets the nozzle to {s:.0f}°C; this dashboard allows at most {top}°C")
+                elif bed and s > U1_BED_C and m.get("reference"):
+                    flag("warning", "bed_over_u1", line_no,
+                         f"Sets the bed to {s:.0f}°C; the U1's bed is rated to {U1_BED_C}°C, so the printer may refuse it")
                 if s >= 150 and not bed:
                     heated = True
             continue
@@ -527,7 +536,14 @@ def analyze(text, want_toolpath=True, machine=None):
                 markers.append({"kind":"retraction","line":line_no,"tool":tool,"layer":layer_index,"position":[start['X'],start['Y'],start['Z']]})
             if e_delta > 0:
                 extruding = True
-                filament_mm[tool] = filament_mm.get(tool, 0.0) + max(0,balance-old_peak)
+                fresh = max(0, balance - old_peak)       # pushing back what was retracted is no new plastic
+                filament_mm[tool] = filament_mm.get(tool, 0.0) + fresh
+                if fresh:
+                    if tool != last_printing:
+                        head_changes += last_printing is not None
+                        last_printing = tool
+                    if feature in tower_features:
+                        tower_mm[tool] = tower_mm.get(tool, 0.0) + fresh
 
         # Every point the nozzle passes: for an arc, points along the curve
         # (it can bulge past its end points), otherwise just the end.
@@ -601,13 +617,18 @@ def analyze(text, want_toolpath=True, machine=None):
              "No PRINT_START line. Snapmaker Orca's U1 profile starts every print with "
              "PRINT_START (homing, auto-feed, flow calibration); this file skips it")
 
-    grams_by_tool = {}
     types = meta.get("filament_types") or []
     area = math.pi * (FILAMENT_DIAMETER_MM / 2) ** 2
-    for t, length in filament_mm.items():
+
+    def grams(t, length):
         material = (types[t] if t < len(types) else (types[0] if types else "PLA")).upper()
-        density = DENSITY.get(material.split("-")[0], 1.24)
-        grams_by_tool[f"T{t}"] = round(length * area * density / 1000.0, 2)
+        return length * area * DENSITY.get(material.split("-")[0], 1.24) / 1000.0
+
+    grams_by_tool = {f"T{t}": round(grams(t, length), 2) for t, length in filament_mm.items()}
+    tower = sum(grams(t, length) for t, length in tower_mm.items())
+    total = sum(grams(t, length) for t, length in filament_mm.items())
+    colour_changes = ({"head_changes": head_changes, "tower_grams": round(tower, 2),
+                       "tower_share": round(100.0 * tower / total, 1) if total else 0.0} if head_changes else None)
 
     for f in findings:
         extra = counts[f["code"]] - 5
@@ -640,6 +661,8 @@ def analyze(text, want_toolpath=True, machine=None):
         "objects": objects,
         "filament_mm": {f"T{t}": round(v, 1) for t, v in filament_mm.items()},
         "filament_grams_by_tool": grams_by_tool,
+        # What printing several colours costs: how often it swaps heads and the plastic that goes into the prime tower.
+        "colour_changes": colour_changes,
         "filament_grams": meta.get("filament_grams") or round(sum(grams_by_tool.values()), 2),
         "filament_grams_source": "slicer" if meta.get("filament_grams") else "calculated from extrusion; assumes 1.75 mm filament and reference densities (PLA if material is unknown)",
         "estimated_hours": meta.get("estimated_hours") or round(time_s / 3600.0, 3),

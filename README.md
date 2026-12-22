@@ -6,9 +6,9 @@ Deja Vu1 is a dashboard and slicer workspace for the Snapmaker U1. It runs on yo
 its own window or on your phone. It reads your printers over your network, so there is no account, no cloud and nothing
 to install on the printer. It is free and MIT licensed, and it needs Python 3.8 or newer and nothing else.
 
-The U1 has four toolheads, which makes some mistakes expensive: a wrong colour in a head, a move past the bed, a print
-that starts while the printer is busy. Deja Vu1 shows every printer in one place and checks a file against the printer
-before the print starts.
+The U1 has four toolheads, which makes some mistakes expensive: a wrong colour in a head, a spool in the wrong place,
+hours of printing on top of a part that never stuck. Deja Vu1 shows every printer in one place and checks twice: the
+file against the printer before the print starts, then the first layer against the file through the printer's camera.
 
 **[Download](https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip)** · **[Online demo](https://deja-vu1.jmath1110.workers.dev/?demo)** · [Install](#install) · [What has been tested](#what-has-been-tested) ·
 [Documentation](#documentation) · [Changelog](CHANGELOG.md)
@@ -21,15 +21,31 @@ before the print starts.
 Independent project. Not made or endorsed by Snapmaker. It was tested on a real U1 with stock firmware 2.1.2, and a
 two-colour print ran to the end with it. Snapmaker sponsored that printer through its Innovation Fund.
 
+## It checks twice
+
+**Before the print,** Confirm Print reads the G-code and the printer together. It lists what is wrong with its line
+number: a colour in the wrong head, a move past the 270 mm build volume, a command the firmware refuses. It also says
+how many times the file changes head and what the prime tower costs.
+
+**After the first layer,** the First layer check looks at the bed with the printer's camera. It knows from the file
+where each head's colour should be, and says if two spools are swapped, a colour is wrong, or a part is missing or
+patchy. It runs by itself and can pause the print. No AI service: camera pictures and arithmetic on your computer.
+
+![The First layer check: two benchies whose spools were swapped, with every spot it judged marked in the colour the file asks for, and the verdict naming T0 and T1](docs/img/marketing/layer-check.jpg)
+
+The plate in that picture is drawn. The check has been tested with drawn pictures and a stand-in printer, and has not
+looked through a U1's camera yet. [How it works, what was measured and how to test it on your U1](docs/layer-check.md)
+
 ## What is in it
 
 - One screen for every printer, up to 12. What needs you sits at the top: a fault, a paused print, a finished plate,
   maintenance that is due.
 - A slicer laid out on the U1's plate. Drop in STL, 3MF, OBJ or STEP, give each part a head from T0 to T3 and slice with
   the Snapmaker Orca engine, which Deja Vu1 installs for you. It also opens projects from eight slicers.
-- A check before every print. Confirm Print reads the file and the printer together and lists what is wrong with its
-  line number: a colour in the wrong head, a move past the 270 mm build volume. It never locks you out. Print anyway
-  starts the job when you meant it.
+- Checks that never lock you out. Print anyway starts the job when you meant it, and the first-layer pause is a
+  choice you make.
+- The file checks on their own: [check any sliced file](docs/check-gcode.md) from the command line, or on every push
+  with the GitHub Action.
 - A 3D twin that follows the printer and draws your print layer by layer from the G-code. Press a head, a spool or the
   bed to control it.
 - All 413 of Snapmaker's error codes in plain words, with Snapmaker's own text and video.
@@ -198,7 +214,9 @@ cd ~/Documents/Deja_VU1 && python3 start.py --background
 - **On a real U1** (stock firmware 2.1.2, 22 November 2026): live readings and the twin, slicing on Windows, a
   two-colour print run to the end through Confirm Print, pause, resume, skipping an object, cancel, Halt, Restart
   firmware, Watch-only mode, the camera and time-lapses, and the AI assistant.
-- **Automated:** 4424 tests passed on 21 December 2026, run with stand-in printers. GitHub Actions runs them on
+- **Tested with drawn pictures and a stand-in printer:** the first layer check (576 drawn cases with no false alarm
+  and no silent miss on 22 December 2026; `python3 tools/layer-check-bench.py`).
+- **Automated:** 4481 tests passed on 22 December 2026, run with stand-in printers. GitHub Actions runs them on
   Python 3.8, 3.10, 3.12 and 3.13.
 - **On a real U1, with faults found:** the printer's own screen and its install (18 and 21 December 2026). The fixes
   since are tested against stand-ins only.
@@ -207,7 +225,8 @@ cd ~/Documents/Deja_VU1 && python3 start.py --background
 
 ![What ran on a real U1: a two-colour print finished 80 of 80 layers, corner moves within 0.1 mm, a Halt in 0.13 seconds and a 3DBenchy sliced in 12.7 seconds, next to what has not run on real hardware yet](docs/img/marketing/tested.jpg)
 
-[What has been tested](docs/testing.md) keeps every run with its date. A filament colour sensor for the U1 is in the
+[What has been tested](docs/testing.md) keeps every run with its date, and [Check Deja Vu1 yourself](docs/for-reviewers.md)
+lists what you can run. A filament colour sensor for the U1 is in the
 works, and [the colour checker guide](docs/colour-checker.md) says how far it has got.
 
 ## What leaves this computer
@@ -252,6 +271,8 @@ size, no moves before homing. Watch your first prints, as with any new tool. [Te
 | [Getting started](docs/getting-started.md) | Every way to install, step by step |
 | [Connecting a printer](docs/real-printer.md) | Finding a U1, adding one by address, Watch-only mode |
 | [The printer's own screen](docs/on-printer.md) | Installing the touchscreen app, its looks and its limits |
+| [First layer check](docs/layer-check.md) | How the camera checks the first layer, its limits and a test to run on your U1 |
+| [Check a sliced file](docs/check-gcode.md) | Check G-code from any slicer without the app, or on every push with the GitHub Action |
 | [Slicing and models](docs/slicing-and-models.md) | Preparing a plate, the engine and what the slicer reads |
 | [Error codes](docs/error-codes.md) | How the error help works and where its text comes from |
 | [The AI assistant](docs/ai-assistant.md) | Connecting your own AI and the limits it works inside |
@@ -273,7 +294,7 @@ Python's standard library and plain HTML, CSS and JavaScript. No packages, no fr
 from a CDN. The printer's screen draws every pixel itself in Python. Deja Vu1 is written with the help of an AI coding
 assistant, [Claude Code](https://claude.com/claude-code), and every change is in the public history.
 
-![By the numbers: 4424 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
+![By the numbers: 4481 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
 
 To work on it, run `git clone https://github.com/Jbyjre/Deja_VU1.git`, then `python3 start.py`. The tests run with
 `python3 -m unittest discover tests`. [CONTRIBUTING.md](CONTRIBUTING.md) has the house rules and [CLAUDE.md](CLAUDE.md)

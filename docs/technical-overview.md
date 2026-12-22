@@ -65,6 +65,8 @@ exactly `{"connected": false, "demo": false}` and the screens show empty states,
 - **The AI assistant works on a short lead.** It asks for named steps and the server checks each one
   (heater limits, the printer's size, no moves before homing, the nozzle 2 mm off the bed). It can open
   Confirm Print and cannot press Start. Nothing in the app needs it.
+- **The first layer check only looks.** It pauses a print only if you turn that on, never cancels, and says "cannot
+  tell" for a colour it cannot see against the plate.
 - **A lost link says so.** The connection orb on every screen shows live, slow, quiet or offline with the
   measured delay, and the 3D twin's quiet line says how old its reading is.
 - **Updates never wait for a print.** The printer runs its file by itself; Deja Vu1 holds printer writes
@@ -88,6 +90,9 @@ exactly `{"connected": false, "demo": false}` and the screens show empty states,
   script payloads in names to prove they show as text; `tools/text-audit.js` fails on text that is
   clipped, overlapping or too small. They run where Node, Playwright and Chromium are installed and skip
   elsewhere.
+- **The first layer check:** `tools/layer-check-bench.py` draws 576 first layers (colours, lights, plates and planted
+  faults) and fails on a false alarm or a silent miss. [The guide](layer-check.md) has the last results and every number
+  the check uses.
 - **The real engine:** `tools/engine-selftest.py` slices with the installed engine on your own computer.
 
 The dated results, the test count of the latest full run and every failure and what was done about it are in
@@ -101,7 +106,7 @@ that ran to the end through Confirm Print, pause, resume, speed, skipping one ob
 printer in shutdown within 0.2 s) and Restart firmware, Watch-only mode, the camera and time-lapses, the
 Printer page controls and the AI assistant.
 
-Not yet run on a real printer: a link that drops mid-move, a real notification send, Backup restore, an
+Not yet run on a real printer: the first layer check through its camera, a link that drops mid-move, a real notification send, Backup restore, an
 update install, a one-print head swap, and most of what was built after that run (Head care, Calibrate,
 the bed mesh measure, Library folders, Print on another U1, the colour checker on a real Pico W). Those are
 checked against the stand-in printer and demo data, and [What has been tested](testing.md) keeps the
@@ -116,6 +121,9 @@ Orca v2.4.1 on Linux and Windows.
 |---|---|
 | The route tables and the security checks | `backend/app.py` (its GET and POST answers in `app_get.py` and `app_post.py`) |
 | Confirm Print | `backend/print_gate.py` |
+| The first layer check | `backend/layer_check.py` (the judgement) and `backend/layer_watch.py` (camera, setup, pause) |
+| The file checks on their own | `tools/check-gcode.py`, `action.yml` |
+| The printer's own screen | `onprinter/` |
 | The printer link | `backend/moonraker_client.py`; the simulated printers in `backend/mock_moonraker.py` share its interface |
 | The Slicer | `frontend/slicer*.js`, `backend/slicer_bridge.py` |
 | The 3D twin | `frontend/twin3d-part1.js`, `frontend/twin3d.js` |

@@ -97,6 +97,18 @@ function bedBlock(b) {
       <label class="gate-bed-tick"><input type="checkbox" id="confirm-bed-clear"> <span>I looked at the bed and it is clear</span></label></div></div>`;
   }
 
+// What several colours cost, read from the file itself: how often the printer swaps heads and what the prime tower takes.
+// Each sentence is its own element, so each is translated as a whole.
+function changesLine(c) {
+  const swaps = c.head_changes === 1 ? '1 head change.' : `${c.head_changes} head changes.`;
+  const g = c.tower_grams < 10 ? c.tower_grams.toFixed(1) : Math.round(c.tower_grams);
+  let tower = 'This file has no prime tower.';
+  if (c.tower_grams) tower = c.tower_cost
+    ? `The prime tower uses ${g} g (${c.tower_share}% of the plastic), about ${money(c.tower_cost)}.`
+    : `The prime tower uses ${g} g (${c.tower_share}% of the plastic).`;
+  return `<p class="gate-changes"><span>${esc(swaps)}</span> <span>${esc(tower)}</span></p>`;
+}
+
 function renderGate(gate) {
     const go = $('confirm-go');
     const panel = qs('#confirm-dialog .dialog-panel');
@@ -136,6 +148,7 @@ function renderGate(gate) {
         <div><span class="stat-key">Cost</span><b>${money(gate.cost.total_cost)}</b></div>
         <div><span class="stat-key">Pre-flight</span><b>${{ clear: 'Clear', check: 'Warnings', blocked: 'Blocked' }[gate.preflight.verdict]}</b></div>
       </div>
+      ${gate.colour_changes ? changesLine(gate.colour_changes) : ''}
       ${gate.preflight.checked_against && gate.preflight.checked_against !== 'Snapmaker U1'
         ? `<p class="field-hint">Checked against this printer's own report: ${esc(gate.preflight.checked_against)}.</p>` : ''}
       <h3 class="fd-h" id="gate-fil-h">Filament, as the printer reports it loaded</h3>

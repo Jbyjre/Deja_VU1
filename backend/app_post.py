@@ -40,6 +40,7 @@ import handoff
 import webrtc_camera
 import home_assistant_bridge
 import live_feed
+import layer_watch
 import layer_planner
 import maintenance
 import mock_moonraker
@@ -94,6 +95,9 @@ from app_part1 import (  # noqa: F401
 _install_update = None
 phone_link = None
 
+
+_LAYER_ROUTES = {f"/api/layercheck/{verb}" for verb in
+                 ("run", "setup-model", "setup-picture", "corners", "forget", "settings")}
 
 class PostRoutes:
     """Methods of DejaVuHandler (app.py), kept here by area."""
@@ -435,6 +439,31 @@ class PostRoutes:
                 return self._send_json(head_wear.set_limit(printer_id, demo, body.get("limit")))
             head_wear.mark_done(printer_id, demo, body.get("head"), body.get("task"), on=body.get("on"))
             return self._send_json(head_wear.status(printer_id, demo))
+
+        if route in _LAYER_ROUTES:
+            # The first-layer check. It reads the printer and the camera and writes only its own records; the one
+            # command it can send is a pause, when the person asked for that, and watch-only refuses it.
+            if self._module_blocked(layer_watch.MODULE):
+                return None
+            if force_disconnected or (not connected and not self._wants_demo()):
+                return self._send_json({"connected": False, "demo": False}, status=409)
+            body = self._read_json_body()
+            verb = route.rsplit("/", 1)[1]
+            if verb == "setup-model":
+                if self._module_blocked("file_library"):
+                    return None
+                return self._send_json({"name": layer_watch.add_setup_model()})
+            if verb == "run":
+                layer_watch.run(printer_id, fault=body.get("fault"), publish=live_feed.publish_event)
+            elif verb == "setup-picture":
+                layer_watch.take_setup_picture(printer_id)
+            elif verb == "corners":
+                layer_watch.set_corners(printer_id, body.get("points") or [])
+            elif verb == "forget":
+                layer_watch.forget_setup(printer_id)
+            else:
+                layer_watch.set_options(printer_id, auto=body.get("auto"), pause=body.get("pause"))
+            return self._send_json(layer_watch.status(printer_id))
 
         if route == "/api/printer/safety/plate":
             # CARE.5: which build plate the bed suggestion is for. A setting of this computer; nothing is sent to the printer.

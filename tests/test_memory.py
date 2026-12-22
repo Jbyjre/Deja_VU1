@@ -8,6 +8,7 @@ import os
 import sys
 import time
 import unittest
+from unittest import mock
 from unittest.mock import patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
@@ -31,6 +32,36 @@ class MemoryCase(unittest.TestCase):
         if os.path.isdir(memory.SNAP_DIR):
             for name in os.listdir(memory.SNAP_DIR):
                 os.remove(os.path.join(memory.SNAP_DIR, name))
+
+
+class TestBusyFile(MemoryCase):
+    """Windows can refuse to swap in a file while an antivirus holds the old one; the save tries again."""
+
+    def busy(self, times):
+        real, left = os.replace, [times]
+
+        def replace(source, target):
+            if left[0]:
+                left[0] -= 1
+                raise PermissionError(13, "Access is denied")
+            real(source, target)
+        return mock.patch.object(storage.os, "replace", replace), mock.patch.object(storage.time, "sleep", lambda s: None)
+
+    def test_a_file_held_for_a_moment_is_saved_on_a_later_try(self):
+        storage.save_json(self.path, {"n": 1})
+        held, quick = self.busy(3)
+        with held, quick:
+            storage.save_json(self.path, {"n": 2})
+        self.assertEqual(storage.load_json(self.path, {}), {"n": 2})
+
+    def test_a_file_that_stays_held_is_reported_and_left_as_it_was(self):
+        storage.save_json(self.path, {"n": 1})
+        held, quick = self.busy(storage.REPLACE_TRIES)
+        with held, quick, self.assertRaises(PermissionError):
+            storage.save_json(self.path, {"n": 2})
+        self.assertEqual(storage.load_json(self.path, {}), {"n": 1})
+        folder = os.path.dirname(self.path)
+        self.assertEqual([n for n in os.listdir(folder) if n.startswith(".tmp-")], [])
 
 
 class TestRepair(MemoryCase):

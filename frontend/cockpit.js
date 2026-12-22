@@ -24,6 +24,7 @@
     mesh: 'M4 8l8-4 8 4-8 4zM4 12l8 4 8-4M4 16l8 4 8-4',
     heads: 'M8 4h8v5l-2.5 3h-3L8 9zM12 12v5M10.5 20l1.5-3 1.5 3',
     calibrate: 'M12 3v3M12 18v3M3 12h3M18 12h3M12 9a3 3 0 100 6 3 3 0 000-6z',
+    layer: 'M4 7h16M4 7l2-3h12l2 3M4 7v10h16V7M8 13l3 3 5-6',
     macros: 'M5 5h6v6H5zM13 5h6v6h-6zM5 13h6v6H5zM16 13v6M13 16h6',
     console: 'M4 5h16v14H4zM7.5 10l3 2.5-3 2.5M12.5 15h4',
     print: 'M7 4h10v5H7zM5 9h14v8h-3v3H8v-3H5zM8 14h8',
@@ -44,12 +45,13 @@
     mesh: { title: 'Bed mesh', main: ['pp-mesh'], side: ['twin-card'], icon: ICON.mesh },
     heads: { title: 'Head care', main: ['pp-heads'], side: ['twin-card'], icon: ICON.heads },
     calibrate: { title: 'Calibrate', main: ['pp-calibrate'], side: ['twin-card'], icon: ICON.calibrate },
+    layer: { title: 'First layer check', main: ['pp-layer'], side: ['pp-camera-card', 'twin-card'], icon: ICON.layer },
     macros: { title: "Printer's own buttons", main: ['pp-macros'], side: ['twin-card', 'pp-camera-card'], icon: ICON.macros },
     console: { title: 'G-code console', main: ['pp-console'], side: ['pp-camera-card'], icon: ICON.console },
     print: { title: 'Print a file', main: ['pp-print'], side: [], icon: ICON.print },
     camera: { title: 'Camera', main: ['pp-camera-card'], side: [], icon: ICON.camera },
   };
-  const DOCK = [['temps', 'Temperatures'], ['move', 'Move'], ['extrude', 'Extrude'], ['outputs', 'Fans & lights'], ['mesh', 'Bed mesh'], ['heads', 'Head care', 'maintenance'], ['calibrate', 'Calibrate'], ['macros', 'Buttons'], ['console', 'Console'], ['print', 'Print']];
+  const DOCK = [['temps', 'Temperatures'], ['move', 'Move'], ['extrude', 'Extrude'], ['outputs', 'Fans & lights'], ['mesh', 'Bed mesh'], ['layer', 'First layer', 'layer_check'], ['heads', 'Head care', 'maintenance'], ['calibrate', 'Calibrate'], ['macros', 'Buttons'], ['console', 'Console'], ['print', 'Print']];
   const svg = d => `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="${d}"/></svg>`;
 
   let grid = null, deck = null, state = null;
@@ -116,7 +118,7 @@
     const actions = head && head.querySelector('.pp-actions');
     if (actions) $('cp-job-actions').append(actions);
 
-    ['pp-heaters', 'pp-move', 'pp-extrude', 'pp-tune', 'pp-outputs', 'pp-mesh', 'pp-heads', 'pp-calibrate', 'pp-macros', 'pp-console', 'pp-print', 'ctrl-plate'].forEach(id => put(id, hold));
+    ['pp-heaters', 'pp-move', 'pp-extrude', 'pp-tune', 'pp-outputs', 'pp-mesh', 'pp-heads', 'pp-layer', 'pp-calibrate', 'pp-macros', 'pp-console', 'pp-print', 'ctrl-plate'].forEach(id => put(id, hold));
     put('pp-camera-card', $('cp-cam-slot'));
     panel.querySelectorAll('.pp-stage, .pp-side, .grid-2').forEach(el => { if (!el.querySelector('.card')) el.remove(); });
     panel.querySelectorAll(':scope > div[data-module-body]').forEach(el => { if (!el.children.length) el.remove(); });
