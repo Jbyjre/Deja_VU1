@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.23.3",
+      "date": "2026-12-22",
+      "name": "A shorter address for the site and demo: deja-vu1.pages.dev",
+      "published": true,
+      "summary": "A shorter address for the site and demo: deja-vu1.pages.dev.",
+      "changes": [
+        "A shorter address for the site and demo: deja-vu1.pages.dev"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.23.2",
       "date": "2026-12-22",
       "name": "The guides now say the colour checker and printer screen run on a real U1",
