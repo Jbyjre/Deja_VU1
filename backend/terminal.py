@@ -320,6 +320,11 @@ def command(link, words, options, say=print, ink=None):
         show(link.ask(f"/api/printer/control/{verb}", {}), [{"pause": "Paused", "resume": "Resumed", "cancel": "Cancelled"}[verb]])
         return 0
     if verb == "wait":
+        for _ in range(5):                  # a print sent a moment ago may not show yet
+            if row.get("state") in ("printing", "paused", "error"):
+                break
+            time.sleep(3)
+            row = next((r for r in link.printers() if r["id"] == link.printer), row)
         while row.get("state") in ("printing", "paused"):
             if not raw and sys.stdout.isatty():
                 sys.stdout.write("\r" + fit(one_line(row, ink), shutil.get_terminal_size((100, 30)).columns - 1))

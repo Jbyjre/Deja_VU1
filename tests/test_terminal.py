@@ -187,6 +187,13 @@ class Commands(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.run_it("rest", "cup.gcode")
 
+    def test_wait_gives_a_new_print_a_moment(self):
+        link, seen = FakeLink(), ["ready", "printing", "printing", "ready"]
+        link.printers = lambda: [dict(FLEET[0], state=seen.pop(0) if len(seen) > 1 else seen[0])]
+        with mock.patch.object(terminal.time, "sleep"):
+            self.assertEqual(self.run_it("wait", link=link)[0], 0)
+        self.assertEqual(seen, ["ready"])
+
     def test_unknown_words_are_refused_not_ignored(self):
         for args in (["--yess"], ["--printer"]):
             with self.assertRaises(ValueError):

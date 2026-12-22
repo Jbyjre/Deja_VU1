@@ -145,6 +145,22 @@ const SHOTS = [
     }
   },
   {
+    name: 'finish',
+    run: async page => {
+      // The two benchies stopped 20 mm up: what is left, against starting again.
+      await page.evaluate(() => FinishPrint.open('two_benchies_two_colours.gcode', document.body));
+      await page.locator('#fin-mm').waitFor({ timeout: 60000 });
+      await page.fill('#fin-mm', '20');
+      await L.wait(1200);
+      await page.evaluate(() => document.activeElement.blur());
+    },
+    element: '#finish-dialog',
+    after: async page => {
+      await page.keyboard.press('Escape');
+      await L.wait(600);
+    }
+  },
+  {
     name: 'confirm',
     run: async page => {
       // The idle printer, so "the printer is busy" is not one of the findings.
