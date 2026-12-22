@@ -28,11 +28,12 @@ it. WLED light strips are the one exception. Snapmaker sponsored that printer th
   resume, skipping an object, cancel, Halt and Watch-only mode (measured on 22 November 2026, firmware 2.1.2), and
   since then the first layer check, Print only the rest and the black box, the printer's own screen, the colour
   checker, printer care and the rest of the app.
-- **Automated:** 4582 tests passed on 22 December 2026, run with stand-in printers. GitHub Actions runs them on
+- **Automated:** 4608 tests passed on 22 December 2026, run with stand-in printers. GitHub Actions runs them on
   Python 3.8, 3.10, 3.12 and 3.13.
 - **Drawn-picture bench:** the first layer check judged 576 drawn first layers with no false alarm and no silent miss
   (`python3 tools/layer-check-bench.py`).
-- **With stand-ins:** WLED light strips, macOS start-up and the links to Home Assistant, go2rtc and Spoolman.
+- **With stand-ins:** WLED light strips, the colour bench test page, macOS start-up and the links to Home Assistant,
+  go2rtc and Spoolman.
 
 [Every run with its date](docs/testing.md) · [Photos from the printer](docs/evidence/README.md) ·
 [Check it yourself](docs/for-reviewers.md)
@@ -79,6 +80,8 @@ installed on the printer.
 - A slicer on the U1's plate: STL, 3MF, OBJ or STEP, a head from T0 to T3 for each part, and the Snapmaker Orca
   engine, installed for you. It also opens projects from eight slicers.
 - A 3D twin that follows the printer and draws your print layer by layer from the G-code.
+- A [bench test page](docs/colour-checker.md) for the colour checker: measure your spools one at a time and get a
+  report with the colour differences.
 - All 413 of Snapmaker's error codes in plain words, with Snapmaker's own text and video.
 - Upkeep counted in print hours, a logbook and a filament inventory.
 - Your own AI, if you want one (a local model or a key from any of 29 services), and
@@ -309,7 +312,7 @@ Python's standard library and plain HTML, CSS and JavaScript. No packages, no fr
 from a CDN. The printer's screen draws every pixel itself in Python. Deja Vu1 is written with the help of an AI coding
 assistant, [Claude Code](https://claude.com/claude-code), and every change is in the public history.
 
-![By the numbers: 4582 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
+![By the numbers: 4608 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](docs/img/explainer-by-the-numbers.jpg)
 
 To work on it, run `git clone https://github.com/Jbyjre/Deja_VU1.git`, then `python3 start.py`. The tests run with
 `python3 -m unittest discover tests`. [CONTRIBUTING.md](CONTRIBUTING.md) has the house rules and [CLAUDE.md](CLAUDE.md)

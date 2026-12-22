@@ -19,6 +19,7 @@ import print_record
 import camera
 import color_check
 import colour_bench
+import bench_test
 import colour_prefs
 import companion_sensor
 import access_log
@@ -141,8 +142,19 @@ class PostRoutes:
             if self._module_blocked("color_check"):
                 return None
             body = self._read_json_body()
+            if route.endswith("/readings"):
+                # The bench test keeps a copy of every Wi-Fi reading, even from a sensor no head is assigned to yet.
+                bench_test.observe(body, "wifi", printer_id)
             action = companion_sensor.configure if route.endswith("/sensors") else companion_sensor.ingest
             return self._send_json(action(body))
+
+        if route.startswith("/api/benchtest/"):
+            if self._module_blocked("color_check"):
+                return None
+            action = bench_test.POSTS.get(route[len("/api/benchtest/"):])
+            if not action:
+                return self._send_json({"error": "Unknown endpoint"}, status=404)
+            return self._send_json(action(self._read_json_body()))
 
         if route in ("/api/colorcheck/bench", "/api/colorcheck/bench/delete"):
             if self._module_blocked("color_check"):

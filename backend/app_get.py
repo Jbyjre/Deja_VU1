@@ -15,6 +15,7 @@ import access_log
 import ai_bridge
 import rate_limit
 import backup
+import bench_report
 import control_safety
 import discovery
 import security_headers
@@ -372,6 +373,12 @@ class GetRoutes:
             if self._module_blocked("file_library"):
                 return None
             return self._send_json(model_inbox.status(here=self._this_computer()))
+
+        if route.startswith("/api/benchtest/") and route[len("/api/benchtest/"):] in bench_report.DOWNLOADS:
+            if self._module_blocked("color_check"):
+                return None
+            data, kind, filename, csp = bench_report.download(route[len("/api/benchtest/"):], _q(query, "save", "0") == "1")
+            return self._send_bytes(data, kind, filename=filename, csp=csp)
 
         if route in _APP_ROUTES:
             module_id, producer = _APP_ROUTES[route]
