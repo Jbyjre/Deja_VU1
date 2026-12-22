@@ -143,6 +143,10 @@ function onEvent(event) {
       const paused = event.paused ? ' The print is paused.' : '';
       toast(`${event.printer_name}: ${event.headline}${paused}`, 'bad', 30000,
         window.Cockpit ? { action: { label: 'See the check', run: () => { if (typeof showTab === 'function') showTab('control'); Cockpit.open('layer'); } } } : undefined);
+    } else if (event.type === 'black_box') {
+      // backend/black_box.py: a print stopped and its last seconds are saved.
+      toast(`${event.printer_name}: ${event.words}. The last seconds are saved.`, 'warn', 20000,
+        window.Cockpit ? { action: { label: 'See what happened', run: () => { if (typeof showTab === 'function') showTab('control'); Cockpit.open('box'); if (window.BlackBox) BlackBox.pick(event.record); } } } : undefined);
     } else if (event.type === 'printer_notice') {
       // backend/live_feed.py: the printer announced an update waiting or a throttled processor (the same words sit in "What the printer said lately").
       toast(`${event.printer_name}: ${event.text}`, 'warn', 20000);
