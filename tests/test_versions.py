@@ -141,6 +141,9 @@ class EveryMergeIsARelease(unittest.TestCase):
         self.assertEqual(long[len(stem)], ' ')          # the cut fell between two words
         source = (ROOT / 'frontend/versions.js').read_text(encoding='utf-8')
         self.assertRegex(source, r'\[\.!\?…\]\$/\.test\(')   # the toast leaves out its own full stop after "..."
+        # An update that was put back is announced once for each try, not on every visit.
+        self.assertIn("store.get(PUT_BACK) !== String(last.at)", source)
+        self.assertIn("store.set(PUT_BACK, String(last.at))", source)
 
     def test_release_notes_take_the_pull_requests_title_and_never_a_sign_off_line(self):
         """0.20.71 to .73 and .79 to .80 were named "Co-Authored-By: ..." because the title sat on the merge's first line."""
