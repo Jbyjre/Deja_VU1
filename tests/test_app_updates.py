@@ -184,6 +184,19 @@ class AppUpdates(unittest.TestCase):
         self.assertEqual(check, ['0.2.0'])
         self.assertEqual((self.root / 'backend/app.py').read_text(), '# new')
         self.assertEqual((self.root / 'backend/data/fleet.json').read_text(), 'private settings')
+        self.a_launcher_from_an_older_version_applies_it()
+
+    def a_launcher_from_an_older_version_applies_it(self):
+        """The launcher stays open through updates, so its storage can be older than the app_updates it loads again."""
+        (self.root / 'backend/app.py').write_text('# old')
+        self.stage()
+        script = ('import importlib, sys; sys.path.insert(0, sys.argv[1]); import storage, app_updates; '
+                  'del storage.replace_file; importlib.reload(app_updates); '
+                  'print(app_updates.apply_pending(sys.argv[2], lambda v: True), app_updates.last_error)')
+        got = subprocess.run([sys.executable, '-c', script, str(Path(updates.__file__).parent), str(self.root)],
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, timeout=60)
+        self.assertEqual(got.stdout.split(), ['True'], got.stdout + got.stderr)
+        self.assertEqual((self.root / 'backend/app.py').read_text(), '# new')
 
     def test_failed_start_rolls_back_and_removes_new_files(self):
         self.stage()
