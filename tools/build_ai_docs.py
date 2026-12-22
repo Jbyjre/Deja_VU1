@@ -41,7 +41,7 @@ GENERATED = ["routes", "code-map", "switches"]
 # The guides llms-full.txt holds after the AI docs: what an assistant needs to install, run, explain and judge the app.
 GUIDES = ["README.md", "docs/getting-started.md", "docs/first-connection.md", "docs/real-printer.md", "docs/how-it-runs.md",
           "docs/remote-access.md", "docs/backup-and-recovery.md", "docs/privacy.md", "docs/engine-support.md",
-          "docs/error-codes.md", "docs/technical-overview.md", "docs/for-reviewers.md", "docs/security.md",
+          "docs/error-codes.md", "docs/layer-check.md", "docs/check-gcode.md", "docs/technical-overview.md", "docs/for-reviewers.md", "docs/security.md",
           "SECURITY.md", "CREDITS.md", "CONTRIBUTING.md"]
 # The language files in frontend/strings that are not a language.
 NOT_LANGUAGES = {"meta", "languages"}

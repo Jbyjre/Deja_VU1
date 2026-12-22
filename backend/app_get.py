@@ -19,6 +19,7 @@ import discovery
 import security_headers
 import webrtc_relay
 import file_library
+import layer_watch
 import live_feed
 import mock_moonraker
 import model_inbox
@@ -270,6 +271,16 @@ class GetRoutes:
                 return self._send_json({"connected": False, "demo": False})
             data, mime = mock_moonraker.camera_snapshot()
             return self._send_bytes(data, mime)
+
+        if route == "/api/layercheck/picture":
+            if self._module_blocked(layer_watch.MODULE):
+                return None
+            if force_disconnected or (not connected and not _demo(query)):
+                return self._send_json({"connected": False, "demo": False})
+            found = layer_watch.picture(mock_moonraker.selected_printer_id(), query.get("kind", ["last"])[0])
+            if not found:
+                return self._send_json({"error": "No picture yet"}, status=404)
+            return self._send_bytes(*found)
 
         if route == "/api/camera/stream":
             if self._module_blocked("camera"):

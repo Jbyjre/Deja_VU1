@@ -259,6 +259,7 @@
 .gate-bed-text { flex: 1 1 200px; min-width: 0; display: grid; gap: 6px; }
 .gate-bed-text p { margin: 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
 .gate-bed-tick { display: flex; gap: 8px; align-items: center; font-weight: 600; font-size: 14px; min-height: 28px; }
+.gate-changes { margin: 2px 0 10px; font-size: 13.5px; line-height: 1.45; color: var(--text-dim); }
 .gate-banner { padding: 12px 14px; border-radius: 14px; font-weight: 700; font-size: 14px; margin-bottom: 12px; }
 .gate-banner.blocked { background: color-mix(in srgb, var(--bad) 12%, white); color: color-mix(in srgb, var(--bad) 75%, black); }
 .gate-banner.confirm { background: color-mix(in srgb, var(--warn) 22%, white); color: color-mix(in srgb, var(--warn) 35%, black); }

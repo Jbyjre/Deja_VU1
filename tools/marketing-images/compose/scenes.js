@@ -161,6 +161,34 @@ const scenes = [
   },
 
   {
+    name: 'layer-check',
+    w: W,
+    h: H,
+    scales: [1, 1.2],
+    body: () =>
+      feature({
+        tag: 'First layer check',
+        head: 'Looks at<br>layer one.',
+        headSize: 84,
+        sub: 'The file says where each colour goes. The camera says where it went.',
+        subY: 394,
+        legend: [
+          { title: 'Swapped spools', text: 'It names the two heads that are the wrong way round.' },
+          { title: 'It shows its work', text: 'Every spot it judged is drawn on the picture.' },
+          { title: 'Said per head', text: 'Missing, patchy or the wrong colour.' }
+        ],
+        legendY: 484,
+        shot: 'layer-light',
+        plate: { x: 812, y: 150, w: 680, crop: [0, 0, 672, 552], base: [672, 738], radius: 22 },
+        pins: [
+          { at: [508, 28], off: [180, 0] },
+          { at: [462, 158], off: [248, 0] },
+          { at: [290, 500], off: [430, 0] }
+        ]
+      })() + K.mono('No AI service. Arithmetic on your computer.', { x: 96, y: 846, size: 17, color: 'var(--faint)' })
+  },
+
+  {
     name: 'slicer',
     w: W,
     h: H,
@@ -311,8 +339,8 @@ const scenes = [
         stat(864, '0.13', 's', 'from pressing Halt to the printer shutting down') +
         stat(1248, '12.7', 's', 'to slice 3DBenchy with the engine the app installed') +
         '<div class="abs" style="left:96px;top:640px;width:1408px;height:1px;background:var(--rule)"></div>' +
-        K.sub('<strong style="color:var(--fg);font-weight:600">Automated:</strong> 4424 tests passed on 21 December 2026, against a Moonraker stand-in and stand-ins for the outside services.', { x: 96, y: 672, w: 650, size: 25 }) +
-        K.sub('<strong style="color:var(--fg);font-weight:600">Not yet run on a real U1:</strong> the fixes made to the screen app since its first run, sound from it, the colour checker, and an update installed over a running copy.', { x: 790, y: 672, w: 714, size: 25 }) +
+        K.sub('<strong style="color:var(--fg);font-weight:600">Automated:</strong> 4481 tests passed on 22 December 2026, against a Moonraker stand-in and stand-ins for the outside services.', { x: 96, y: 672, w: 650, size: 25 }) +
+        K.sub('<strong style="color:var(--fg);font-weight:600">Not yet run on a real U1:</strong> the first layer check, the newest screen app fixes, sound from it, the colour checker, and an update over a running copy.', { x: 790, y: 672, w: 714, size: 25 }) +
         K.mono('The dated record: docs/testing.md', { x: 96, y: 836, size: 17, raw: true, color: 'var(--faint)' })
       );
     }

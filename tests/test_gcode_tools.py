@@ -69,6 +69,30 @@ class TestAnalysis(unittest.TestCase):
         self.assertEqual(len(result["toolpath"]["segments"]), gcode_tools.MAX_SEGMENTS)
 
 
+class TestColourChanges(unittest.TestCase):
+    HEAD = "; filament_type = PLA;PLA\nPRINT_START\nM83\nM109 S220\nG1 Z0.2\n"
+
+    def test_head_changes_and_prime_tower_are_counted_from_the_file(self):
+        text = (self.HEAD + ";TYPE:Outer wall\nT0\nG1 X20 E2\n"
+                ";TYPE:Prime tower\nT1\nG1 X40 E1\n;TYPE:Outer wall\nG1 X60 E2\n"
+                "T0\n;TYPE:Prime tower\nG1 X80 E1\n;TYPE:Outer wall\nG1 X90 E2\n")
+        changes = gcode_tools.analyze(text)["colour_changes"]
+        self.assertEqual(changes["head_changes"], 2)
+        self.assertAlmostEqual(changes["tower_share"], 25.0, delta=0.1)       # 2 of 8 mm went into the tower
+        self.assertGreater(changes["tower_grams"], 0)
+
+    def test_one_head_has_nothing_to_report(self):
+        self.assertIsNone(gcode_tools.analyze(self.HEAD + "T0\nG1 X20 E2\nT0\nG1 X40 E2\n")["colour_changes"])
+
+    def test_a_selection_that_prints_nothing_is_no_change_and_unretracting_is_no_plastic(self):
+        text = self.HEAD + "T0\nG1 X20 E2\nT1\nT0\nG1 E-1\nG1 E1\n;TYPE:Prime tower\nG1 E-1\nG1 E1\n"
+        self.assertIsNone(gcode_tools.analyze(text)["colour_changes"])
+
+    def test_two_heads_without_a_tower_say_so(self):
+        changes = gcode_tools.analyze(sample_files.build("two_benchies_two_colours.gcode").decode())["colour_changes"]
+        self.assertEqual((changes["head_changes"], changes["tower_grams"], changes["tower_share"]), (240, 0, 0.0))
+
+
 class TestPreflight(unittest.TestCase):
     def codes(self, text):
         pre = gcode_tools.preflight(text)

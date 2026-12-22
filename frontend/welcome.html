@@ -480,6 +480,18 @@ footer p { max-width: 70ch; }
     </div>
   </section>
 
+  <section class="band" id="twice" aria-labelledby="twice-title">
+    <div class="wrap">
+      <p class="eyebrow">Two checks</p>
+      <h2 id="twice-title">Before the print starts, and after the first layer.</h2>
+      <p class="intro">Confirm Print reads the file against the printer. After layer one, the <b>First layer check</b> looks through the printer’s camera and says if two spools are swapped, a colour is wrong or a part is missing. It runs on your computer, with no AI service.</p>
+      <figure class="shot glass" style="max-width:720px;margin:36px auto 0">
+        <img src="img/layer-check.jpg" width="1344" height="1104" loading="lazy" alt="The First layer check: two parts whose spools were swapped, with every spot it judged marked in the colour the file asks for, and the verdict naming T0 and T1.">
+      </figure>
+      <p class="caption">A drawn plate with two spools swapped: the check names both heads.</p>
+    </div>
+  </section>
+
   <section class="band" id="inside" aria-labelledby="inside-title">
     <div class="wrap">
       <p class="eyebrow">What's inside</p>
@@ -576,6 +588,7 @@ footer p { max-width: 70ch; }
             <li>Tested on a real Snapmaker U1 with its stock firmware (2.1.2, 22 November 2026): adding the printer, live readings and the 3D twin, slicing a two-colour plate and printing it to the end through Confirm Print, pausing, resuming, skipping one object and cancelling, Halt and Restart firmware, Watch-only mode, the camera and time-lapses, the Printer page controls, and the AI assistant, which has also run through a paid API key.</li>
             <li>The printer connection follows the Moonraker, Klipper and U1 source code Snapmaker publishes. A stand-in Moonraker built from that source tests it on every release, over real network connections.</li>
             <li>Automated tests run with nothing but Python; see the repository for current results.</li>
+            <li>The First layer check judged 576 drawn camera pictures with no false alarm and no missed fault, and runs against a stand-in printer in the tests.</li>
             <li>The Slicer's browser checks passed in Chromium at 1366 and 390 pixels against a stand-in engine: editing, settings, slicing, the Preview and Confirm Print entry. Snapmaker's own engine (v2.4.1) has sliced through the Slicer on Linux and on Windows.</li>
             <li>Different physical-head heights were verified in actual Linux engine output. Backup recovery and its generated Linux launcher were exercised.</li>
             <li>WLED, Home Assistant, ntfy, Discord and Telegram checked against each service's own source or documentation.</li>

@@ -1,0 +1,26 @@
+name: Check Snapmaker U1 G-code
+description: >-
+  Checks sliced files for a Snapmaker U1 before anyone prints them: moves outside the build volume, commands the
+  firmware refuses, temperatures over the limits, with the line number. Uses Deja Vu1's checks. Nothing is uploaded.
+inputs:
+  files:
+    description: File patterns to check, separated by spaces or new lines
+    required: false
+    default: "**/*.gcode **/*.gcode.3mf"
+  strict:
+    description: Set to "true" to fail on warnings too
+    required: false
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        # Through the environment, so a pattern is never read as part of the command.
+        CHECK_PATTERNS: ${{ inputs.files }}
+        CHECK_STRICT: ${{ inputs.strict }}
+        CHECK_SCRIPT: ${{ github.action_path }}/tools/check-gcode.py
+      run: |
+        extra=""
+        if [ "$CHECK_STRICT" = "true" ]; then extra="--strict"; fi
+        python3 "$CHECK_SCRIPT" --patterns "$CHECK_PATTERNS" $extra
