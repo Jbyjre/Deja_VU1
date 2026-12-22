@@ -40,11 +40,31 @@ class TestRecording(unittest.TestCase):
             if isinstance(body, dict) and body.get("connected"):
                 self.assertTrue(body.get("demo"), body)
 
-    def test_the_live_feed_loops_and_the_jam_is_in_it(self):
+    def test_the_live_feed_is_calm(self):
+        # A visitor's first minute: prints that go well. Trouble comes only when they press Break something.
         self.assertGreaterEqual(len(self.rec["frames"]), 60)
-        self.assertTrue(any(e["event"].get("event") == "failed" for e in self.rec["events"]))
+        self.assertFalse([e for e in self.rec["events"] if e["event"].get("event") in ("failed", "printer_problem")])
         for frame in self.rec["frames"]:
             self.assertEqual(set(frame["state"]), set(self.rec["printers"]))
+            for pid, state in frame["state"].items():
+                self.assertIn(state["state"], ("printing", "ready", "complete"), pid)
+        names = [p["name"] for p in self.rec["frames"][0]["fleet"]]
+        self.assertEqual(names, ["Lenny", "Big Bertha", "Walter"])
+
+    def test_the_trouble_a_visitor_can_make_is_recorded(self):
+        for kind in RECORDER["TROUBLE"]:
+            self.assertTrue(self.rec["trouble"][kind], kind)
+            for pid in self.rec["trouble"][kind]:
+                self.assertIn(pid, self.rec["printers"])
+
+    def test_the_spools_a_visitor_can_load_are_the_bench_ones(self):
+        with open(os.path.join(ROOT, "frontend", "benchmark", "data.js"), encoding="utf-8") as f:
+            text = f.read()
+        bench = {s["id"]: s for s in json.loads(text[text.index("{"):text.rindex("}") + 1])["spools"]}
+        self.assertEqual([s["id"] for s in self.rec["spools"]], list(RECORDER["SPOOLS"]))
+        for spool in self.rec["spools"]:
+            self.assertEqual(spool["hex"], bench[spool["id"]]["hex"], spool["id"])
+            self.assertIn(spool["name"], bench[spool["id"]]["name"])
 
     def test_every_answer_points_at_a_body_and_every_file_is_there(self):
         for key, i in self.rec["get"].items():
@@ -78,6 +98,22 @@ class TestFirstLook(unittest.TestCase):
         # one press away under Preferences, Replay setup.
         self.assertIn("elseif(!read(seenKey)&&!tourOn()&&!newURLSearchParams(location.search).has('demo'))open();",
                       _compact("launchpad.js"))
+
+    def test_the_visitor_runs_the_demo(self):
+        # The bar and the drawn camera load only in the online demo, and nothing of either is in the app's own page.
+        page = _compact("index.html")
+        demo = _compact("app-demo.js")
+        for part in ("demo-controls.js", "demo-controls.css", "demo-camera.js"):
+            self.assertNotIn(part, page)
+            self.assertIn(part, demo)
+        bar = _compact("demo-controls.js")
+        for kind in RECORDER["TROUBLE"]:
+            self.assertIn(kind + ":{", bar)
+
+    def test_the_first_card_has_the_film_and_one_way_in(self):
+        demo = _compact("app-demo.js")
+        for piece in ("data-film-play", "data-dw-run", "data-dw-tour"):
+            self.assertIn(piece, demo)
 
     def test_cameras_ask_again_when_demo_data_or_the_printer_changes(self):
         src = _compact("printer-page.js")
