@@ -483,6 +483,16 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.22.1 (22 December 2026): The printer's screen always has a way to Settings
+
+- **Settings on every look.** The Twin and Timer looks had no way from Home to Settings, so the look could not be changed on
+  the printer. Both have a Settings button now, while printing too, and a test presses it on every look.
+- **Pick a look from the computer at any time.** Printer screen lists the looks before the printer has sent a picture, so a
+  screen that cannot be watched can still be switched. A look picked there is no longer lost when the page asks for the
+  next picture straight after it.
+- **Check again finds new programs.** On Windows, yt-dlp, FFmpeg and Deno installed while Deja Vu1 was open are found with no
+  restart, and the button shows that it is looking. Tested with stand-in folders, not on a Windows computer.
+
 ## 0.22.0 (22 December 2026): See why a print stopped, and print only the part that is missing
 
 - Black box: the last 45 seconds before a print stops, as pictures with the head in use and its temperature

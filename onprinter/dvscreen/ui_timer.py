@@ -92,6 +92,7 @@ class TimerHome(StockPages):
         # the lower row
         ly = top + hero_h + GAP + self.rise(1, 30)
         lh = bot - (top + hero_h + GAP)
+        full, lh = lh, lh - 38 - GAP            # the filament card gives up a strip, so Settings is always one tap away
         self.st_card(cv, MARGIN, ly, 232, lh, "filament_open", None)
         heads = s.get("heads") or []
         for i in range(4):
@@ -113,6 +114,8 @@ class TimerHome(StockPages):
                 self.soft_ring(cv, mid, cy, 19, 2, self.c("accent"))
             mat = (hd or {}).get("material") or "-"
             cv.text_center(mid, cy + 22, mat, self.c("muted"), "small", maxw=54)
+        self.st_pill(cv, MARGIN, ly + lh + GAP, 232, 38, "Settings", "nav", "settings", icon="settings", fontname="body")
+        lh = full
         rx = MARGIN + 232 + GAP
         rw = self.w - MARGIN - rx
         self.st_card(cv, rx, ly, rw, lh)
