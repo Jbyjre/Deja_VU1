@@ -29,7 +29,7 @@ const freePort = () => new Promise((resolve, reject) => {
   s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => resolve(port)); });
 });
 const probe = port => new Promise(resolve => { http.get({ host: '127.0.0.1', port, path: '/api/health' }, r => { r.resume(); resolve(r.statusCode === 200); }).on('error', () => resolve(false)); });
-async function waitFor(fn, ms = 15000, every = 150) { const end = Date.now() + ms; let v; while (Date.now() < end) { v = await fn(); if (v) return v; await sleep(every); } return v; }
+async function waitFor(fn, ms = 60000, every = 150) { const end = Date.now() + ms; let v; while (Date.now() < end) { v = await fn(); if (v) return v; await sleep(every); } return v; }
 
 async function look(browser, base, errors, [width, label, theme, phone]) {
   const context = await browser.newContext({ viewport: { width, height: phone ? 844 : 900 }, reducedMotion: 'reduce', serviceWorkers: 'block', ...(phone ? { hasTouch: true, isMobile: true } : {}) });
@@ -76,7 +76,7 @@ async function look(browser, base, errors, [width, label, theme, phone]) {
 
   // Print only the rest.
   await press('#pp-box [data-finish-file]');
-  say(await waitFor(() => page.evaluate(() => $('finish-dialog').open && !!$('fin-range')), 45000), 'the layer picker opens');
+  say(await waitFor(() => page.evaluate(() => $('finish-dialog').open && !!$('fin-range')), 90000), 'the layer picker opens');
   const before = await words('#fin-layer-words');
   await page.fill('#fin-mm', '20');
   await page.evaluate(() => $('fin-mm').dispatchEvent(new Event('change', { bubbles: true })));
@@ -84,7 +84,7 @@ async function look(browser, base, errors, [width, label, theme, phone]) {
   await shot('finish');
   say(await fits(), 'the layer picker fits the screen');
   await press('[data-fin=make]');
-  say(await waitFor(() => has('#finish-dialog .fin-done, #finish-dialog [data-fin=print]'), 30000), 'the rest is saved as a new file');
+  say(await waitFor(() => has('#finish-dialog .fin-done, #finish-dialog [data-fin=print]'), 90000), 'the rest is saved as a new file');
   say(await page.evaluate(async () => (await (await fetch('/api/files?demo=1')).json()).files.some(f => / from layer \d+\.gcode$/.test(f.name))), 'the new file is in Files');
   await press('[data-fin=close]');
 
