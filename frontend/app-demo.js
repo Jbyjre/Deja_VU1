@@ -320,6 +320,7 @@ async function tourPost(url, body) {
     tour.sim.bedClear[pid] = parsed.job_key;
     return tourReply({ bed: { state: 'clear' }, printer: pid, items: [], auto_advance: false, connected: true, demo: true });
   }
+  if (url.pathname.startsWith('/api/layercheck/')) return tourLayerCheck(url.pathname.slice('/api/layercheck/'.length), pid, parsed);
   if (url.pathname === '/api/app/watch-only') return tourReply({ error: 'The online demo has no real printers to protect. Watch-only mode works in the copy you install.' }, 400);
   if (url.pathname === '/api/maintenance/done') {
     const rec = tour.rec.get[tourKey('/api/maintenance', new URLSearchParams({ printer: pid }))];
@@ -430,6 +431,18 @@ function tourFolders(verb, parsed) {
   sim.folders = sim.folders.filter(x => !same(x, current)).concat(to);
   Object.keys(sim.folderOf).forEach(n => { if (same(sim.folderOf[n], current)) sim.folderOf[n] = to; });
   return answer();
+}
+
+/* The first layer check in the online demo: the two recorded answers, one good and one with two spools swapped (tools/online-demo/record.py
+ * ran the real check on drawn pictures). Which one shows is remembered until the page is reloaded. */
+function tourLayerCheck(verb, pid, body) {
+  if (verb !== 'run') {
+    return tourReply({ error: 'The online demo has no camera to set up. In the installed app this works with your printer\u2019s own camera.' }, 400);
+  }
+  const hit = (tour.rec.posts || {})[`/api/layercheck/run?${body.fault === 'swap' ? 'fault=swap&' : ''}printer=${pid}`];
+  if (!hit) return tourReply({ error: 'This practice printer is not printing. Choose Demo printer 1, which is.' }, 400);
+  tour.sim.layer[pid] = hit;
+  return tourReply(hit.body, hit.status);
 }
 
 function tourFetch(input, init) {

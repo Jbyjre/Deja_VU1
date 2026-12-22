@@ -28,10 +28,15 @@ change is in the public git history.
    `unsafe_example_purge_past_bed.gcode` and press **Print…**. Deja Vu1 refuses it and says why: the
    file moves outside the U1's 270 mm build volume. The server checks again at the moment a print
    starts, so a changed printer state cannot slip past a dialog that was drawn earlier.
-5. **Run the checks.**
+5. **See the first layer check.** With demo data on, open the Printer page for Demo printer 1, press **First layer**,
+   then **Try a swapped spool**. Deja Vu1 names the two heads that are the wrong way round and marks every spot it
+   judged. The plate is drawn by Deja Vu1, not photographed.
+6. **Run the checks.**
 
    ```bash
-   python3 -m unittest discover tests     # the test suite, about 15 minutes
+   python3 -m unittest discover tests     # the test suite
+   python3 tools/layer-check-bench.py     # 576 drawn first layers; fails on a false alarm or a silent miss
+   python3 tools/check-gcode.py frontend/demo/files/hex_coaster_three_colour.gcode
    node tools/browser-walk.js             # every screen and the main workflows in a real browser
    ```
 
@@ -48,10 +53,13 @@ change is in the public git history.
 
 Phase 1 (the entry of 5 August 2026) ran on simulated printers only.
 
-| Area | Now (version 0.20.72, 12 December 2026) | Where to look |
+| Area | Now (22 December 2026) | Where to look |
 |---|---|---|
 | Real printers | A Moonraker client: live state over a WebSocket, commands over HTTP, up to 12 printers, a watch-only mode that lets no write through. Run on a real U1 with stock firmware 2.1.2: adding it, live readings and the 3D twin, a two-colour print sliced in the app that ran to the end through Confirm Print, pause, resume, skipping one object, cancel, Halt and Restart firmware, Watch-only, the camera and time-lapses, the Printer page controls (live run of 22 November, dated detail in testing.md). | [testing.md](testing.md), [real-printer.md](real-printer.md) |
 | Before a print | Confirm Print reads the file and the printer: moves outside the build volume, the loaded colour and material against the file, spool weight, bed clearance, overdue care. It blocks, warns or clears, and the server runs it again at the start. | [architecture.md](architecture.md) |
+| After the first layer | The First layer check reads the print's G-code and looks through the printer's camera: swapped spools, a wrong colour, a missing or patchy part. It runs by itself after layer one and pauses only if you turn that on. No AI service. Tested on drawn pictures and a stand-in printer; not yet through a U1's camera. | [layer-check.md](layer-check.md) |
+| Any sliced file | `tools/check-gcode.py` runs the same file checks from the command line, and a GitHub Action runs them on every push, so other projects can use them. | [check-gcode.md](check-gcode.md) |
+| The printer's own screen | An optional screen app for the U1's touchscreen, with a way back to Snapmaker's. Earlier versions ran on the U1 and showed faults; the fixes since are tested against stand-ins. | [on-printer.md](on-printer.md) |
 | Prepare, slice, inspect | A Slicer screen on the U1's own plate: models placed, turned, cut and given a head (by hand or by the colour each should be), 122 print settings with a note beside each, per-head layer heights, calibration towers, one object at a time, and a layer-by-layer Preview. It installs Snapmaker Orca for you and slices with it. Engine support is listed per build. | [slicing-and-models.md](slicing-and-models.md), [engine-support.md](engine-support.md) |
 | Files | Projects from Snapmaker Orca, OrcaSlicer, Bambu Studio, PrusaSlicer and other slicers on the computer (after you say yes), converted to the U1 as they open; a library with folders; the printer's own files; Send to phone. | [README](../README.md#what-you-can-do) |
 | Care | Each head's wear, the bed mesh kept with its date and compared with the last, calibration helpers, errors explained from Snapmaker's table, and controls that are held while a print runs. Checked against the stand-in printer. | [testing.md](testing.md) |
@@ -62,8 +70,10 @@ Phase 1 (the entry of 5 August 2026) ran on simulated printers only.
 
 ## What is not done
 
-These are the limits as of 12 December 2026.
+These are the limits as of 22 December 2026.
 
+- **The first layer check through a U1's camera.** It has judged drawn pictures and a stand-in printer's camera only.
+- **The printer's own screen on the newest firmware.** The latest fixes have run against stand-ins only.
 - **The colour checker on real parts.** The firmware, the setup window and the app's use of a reading run
   against a simulated Pico W and AS7341. No spool has been measured, so there is no accuracy figure.
 - **LED dock rings and spool scales.** The on-screen states exist. The hardware does not.
@@ -74,8 +84,8 @@ These are the limits as of 12 December 2026.
 - **What the live run on the real U1 did not cover** (firmware 2.1.2, 22 November): a link that drops
   during a move, two browser tabs at once, a real notification send, Backup restore, an update install,
   and the features built after that run (Head care, Calibrate, the bed mesh measure, a one-print head
-  swap, Print on another U1, Library folders). Those run against the stand-in printer. The list is in
-  testing.md.
+  swap, Print on another U1, Library folders, the first layer check). Those run against the stand-in printer or
+  drawn data. The list is in testing.md.
 - **Translations** have not been read by a native speaker.
 
 If you find a claim that this page or the README cannot back up, please open an issue.

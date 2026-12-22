@@ -146,6 +146,14 @@ REGISTRY = [
         "default_enabled": True,
     },
     {
+        "id": "layer_check",
+        "name": "First layer check",
+        "description": "Looks at the first layer with the printer's camera and says if a colour is wrong, two "
+                        "spools are swapped or plastic is missing. Runs on this computer, with no AI service.",
+        "status": "ready",
+        "default_enabled": True,
+    },
+    {
         "id": "webrtc_camera",
         "name": "Low-latency camera",
         "description": "Plays the camera with almost no delay. Needs go2rtc, a "

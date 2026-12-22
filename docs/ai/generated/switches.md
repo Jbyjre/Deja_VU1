@@ -20,6 +20,7 @@ The server enforces every switch: with a module off, its routes answer 403 and i
 | `updates` | Update checker | `ready` | on | none | Reads Moonraker's update-status API and flags when Klipper or Moonraker have updates. |
 | `backup` | Config backup | `ready` | on | none | One-click archive of this dashboard's settings and history to a local file. |
 | `camera` | Camera bridge | `ready` | on | its own card in Settings | Brings the printer's camera feed in, with a watchdog that flags a frozen stream. |
+| `layer_check` | First layer check | `ready` | on | none | Looks at the first layer with the printer's camera and says if a colour is wrong, two spools are swapped or plastic is missing. |
 | `webrtc_camera` | Low-latency camera | `optional` | off | Settings, Advanced, Optional extras | Plays the camera with almost no delay. Needs go2rtc, a separate program you install. |
 | `cost_calculator` | Print cost calculator | `ready` | on | none | Prices filament by material and adds electricity, for past jobs and the one currently running. |
 | `wled_bridge` | WLED bridge | `optional` | off | Settings, Advanced, Optional extras | Sends the dock ring colours to a WLED light strip you already own. |

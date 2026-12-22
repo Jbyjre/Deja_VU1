@@ -283,6 +283,9 @@ API endpoints
   POST /api/security/log/clear       empty the record of commands from other devices (this computer only)
   POST /api/share                    {"kind": "library"|"timelapse", "name"} a ten-minute link and QR code to one file (this computer only)
   GET  /api/share                    the open links (no keys) (this computer only)
+  GET  /api/layercheck               the first-layer check: setup, settings and the latest results
+  GET  /api/layercheck/picture       ?kind=last|setup the camera picture that was judged or set up
+  POST /api/layercheck/...           run, setup-model, setup-picture, corners, forget, settings
   POST /api/share/stop               {"id"} or {"all": true} end a link (this computer only)
   GET  /s/<key>                      the shared file as a download; the key is the only credential (share_links.py)
   GET  /api/handoff?device=          "continue where another device was"

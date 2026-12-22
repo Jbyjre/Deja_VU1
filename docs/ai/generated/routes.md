@@ -6,7 +6,7 @@ How to read it: a route under Reads answers GET (the server only reads). A route
 
 With no printer connected and demo data off, a data route answers exactly `{"connected": false, "demo": false}`.
 
-158 read routes, 178 action routes.
+160 read routes, 178 action routes.
 
 ## Reads (GET)
 
@@ -76,6 +76,8 @@ With no printer connected and demo data off, a data route answers exactly `{"con
 | `/api/homeassistant/settings` | `home_assistant_bridge` |
 | `/api/import/orca` | `file_library` |
 | `/api/insights` |  |
+| `/api/layercheck` | `layer_check` |
+| `/api/layercheck/picture` |  |
 | `/api/leds` | `led_status` |
 | `/api/live/events` |  |
 | `/api/live/snapshot` |  |
