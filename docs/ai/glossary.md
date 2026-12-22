@@ -70,7 +70,7 @@ Read this when: a person uses a word you need to be sure of, or you need a one-l
 
 **Snapmaker Orca.** Snapmaker's slicer, a fork of OrcaSlicer. Deja Vu1 runs its engine as a separate program. Release 2.4.1 is the one the Slicer installs.
 
-**Spoolman.** A separate self-hosted filament inventory. Deja Vu1 can import its spools (tested against a stand-in built from its API source).
+**Spoolman.** A separate self-hosted filament inventory. Deja Vu1 can import its spools (used with a real Spoolman; its automated tests use a stand-in built from its API source).
 
 **Stand-in.** A program or a set of tests that behaves like an outside thing so Deja Vu1 can be tested without it: `tests/fake_moonraker.py` for Moonraker, `tools/stand-in-printer.py`, `tools/stand-in-engine.py`. A stand-in shows that Deja Vu1 follows the thing's published rules. It does not show that the real thing behaves the same way.
 

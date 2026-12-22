@@ -84,8 +84,9 @@ These are the limits as of 22 December 2026.
 
 - **No accuracy figure for the colour checker.** It gives advice and never blocks a start.
 - **LED dock rings and spool scales.** Not built.
-- **Other hardware and software.** macOS, Android AR, a second printer, the Extended Firmware, Spoolman,
-  WLED, Home Assistant, go2rtc and Tailscale are tested with stand-ins that the suite names. The Windows
+- **Other hardware and software.** macOS, Android AR, a second printer, the Extended Firmware, WLED and
+  Tailscale are tested with stand-ins that the suite names. Spoolman, Home Assistant and go2rtc have also been
+  used for real. The Windows
   engine ran for real on 22 November (its own arrange and orient crash there; the app does not use them).
 - **Translations** have not been read by a native speaker.
 
