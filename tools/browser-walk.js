@@ -303,6 +303,25 @@ const FLOWS = [
   ['a slow Confirm Print answer for an earlier file stays out of the dialog', async s => {
     const { page } = s;
     const [a, b] = ['3dbenchy_pla.gcode', 'hex_coaster_three_colour.gcode'];
+    // Lines join the dialog after its verdict (colours by height, the day plan, the file's history). Read it once their
+    // answers are in and its words have stopped changing, or a busy computer compares a half-drawn dialog.
+    const asked = new Set();
+    const forDialog = r => /\/api\/(print\/|prints\/|day-plan)/.test(r.url());
+    const sent = r => forDialog(r) && asked.add(r);
+    const answered = r => asked.delete(r);
+    page.on('request', sent);
+    page.on('requestfinished', answered);
+    page.on('requestfailed', answered);
+    const settle = async () => {
+      let last = null;
+      for (let quiet = 0, tries = 0; quiet < 3 && tries < 120; tries++) {
+        await page.waitForTimeout(250);
+        const now = (await readDialog(page)).body;
+        quiet = !asked.size && now === last ? quiet + 1 : 0;
+        last = now;
+      }
+      return readDialog(page);
+    };
     await page.route('**/api/print/confirm?**', async route => {
       if (route.request().url().includes(a)) await new Promise(r => setTimeout(r, 2500));
       await route.continue();
@@ -313,7 +332,7 @@ const FLOWS = [
     };
     await open(b);
     await page.locator('#confirm-body .gate-banner').waitFor({ timeout: 20000 });
-    const settled = await readDialog(page);
+    const settled = await settle();
     await closeConfirm(page);
     await open(a);
     await page.waitForTimeout(300);
@@ -323,10 +342,13 @@ const FLOWS = [
     await open(b);
     await page.locator('#confirm-body .gate-banner').waitFor({ timeout: 20000 });
     await page.waitForTimeout(2800);
-    const after = await readDialog(page);
+    const after = await settle();          // includes the slow answer for the earlier file
     s.check(after.sub.startsWith(b) && after.health === settled.health && after.body === settled.body, 'a late answer for ' + a + ' replaced the verdict for ' + b);
     await closeConfirm(page);
     await page.unroute('**/api/print/confirm?**');
+    page.off('request', sent);
+    page.off('requestfinished', answered);
+    page.off('requestfailed', answered);
   }],
 
   ['add to and remove from the queue', async s => {
