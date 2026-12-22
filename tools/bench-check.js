@@ -245,6 +245,17 @@ async function main() {
     const saved = await state();
     check(saved.general_note === 'Kitchen table, holder lid on.' && saved.spools.some(s => s.my_note === 'Held it flat, 5 mm away.' && s.tags.includes('Looks right')), 'so are the notes and tags');
 
+    /* The program stops answering as a note is typed and the page is closed: the words are sent later, not lost. */
+    await page.route('**/api/benchtest/note', route => route.abort('connectionrefused'));
+    await page.locator('#list button[data-spool="R1"]').click();
+    await page.fill('#note', 'Typed while it was not answering.');
+    await until(() => document.getElementById('note-state').textContent.startsWith('Not saved yet'), 'a note that cannot be saved says so');
+    await page.reload({ waitUntil: 'load' });
+    await until(() => document.getElementById('note').value === 'Typed while it was not answering.', 'it is still in the box after a reload');
+    await page.unroute('**/api/benchtest/note');
+    await until(() => document.getElementById('note-state').textContent === 'Saved', 'and it is saved once the program answers');
+    check((await state()).spools.some(s => s.id === 'R1' && s.my_note === 'Typed while it was not answering.'), 'the note is in the bench file');
+
     await page.setViewportSize({ width: 390, height: 844 });
     await sleep(800);
     check(await page.evaluate(() => document.documentElement.scrollWidth <= 390), 'nothing is wider than a phone screen');
