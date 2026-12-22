@@ -10,7 +10,7 @@
       "date": "2026-12-22",
       "name": "See why a print stopped, and print only the part that is missing",
       "published": true,
-      "summary": "8 improvements, listed below.",
+      "summary": "10 improvements, listed below.",
       "changes": [
         "Black box: the last 45 seconds before a print stops, as pictures with the head in use and its temperature",
         "It says what the readings show and which head keeps failing, and saves a recording as one file to share",
@@ -19,7 +19,9 @@
         "Deja Vu1 in a terminal: a full screen over SSH, or one command for a script",
         "Your own AI app can read your printer through Deja Vu1; it never heats, cancels or starts a print",
         "Confirm Print names the layer a short spool runs dry on",
-        "Confirm Print says when two colours in a file look alike, also with colour blindness"
+        "Confirm Print says when two colours in a file look alike, also with colour blindness",
+        "The 3D twin's card keeps what you are typing when a reading changes, and stays clear of the other heads' labels when it can",
+        "AI Check now no longer sends an alert about an empty bed when nothing is printing"
       ],
       "highlights": [
         {

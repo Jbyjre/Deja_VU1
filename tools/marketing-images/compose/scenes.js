@@ -367,7 +367,7 @@ const scenes = [
         stat(864, '0.13', 's', 'from pressing Halt to the printer shutting down') +
         stat(1248, '12.7', 's', 'to slice 3DBenchy with the engine the app installed') +
         '<div class="abs" style="left:96px;top:640px;width:1408px;height:1px;background:var(--rule)"></div>' +
-        K.sub('<strong style="color:var(--fg);font-weight:600">Automated:</strong> 4579 tests passed on 22 December 2026, against a Moonraker stand-in and stand-ins for the outside services.', { x: 96, y: 672, w: 650, size: 25 }) +
+        K.sub('<strong style="color:var(--fg);font-weight:600">Automated:</strong> 4581 tests passed on 22 December 2026, against a Moonraker stand-in and stand-ins for the outside services.', { x: 96, y: 672, w: 650, size: 25 }) +
         K.sub('<strong style="color:var(--fg);font-weight:600">Not yet run on a real U1:</strong> a file from Print only the rest, the first layer check, the newest screen app fixes, sound from it, the colour checker, and an update over a running copy.', { x: 790, y: 672, w: 714, size: 25 }) +
         K.mono('The dated record: docs/testing.md', { x: 96, y: 836, size: 17, raw: true, color: 'var(--faint)' })
       );
