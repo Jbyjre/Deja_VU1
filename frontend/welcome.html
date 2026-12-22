@@ -3,588 +3,252 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Deja Vu1: your own AI, a new screen and a colour checker for the Snapmaker U1</title>
-<meta name="description" content="A free app for the Snapmaker U1. Your own AI watches prints and designs parts, the touchscreen gets a new face, and a sensor you build reads each spool’s colour. Slicer included.">
-<meta property="og:title" content="Deja Vu1: your own AI, a new screen and a colour checker for the Snapmaker U1">
-<meta property="og:description" content="Your AI watches prints and designs parts. The U1’s touchscreen gets a new face. A sensor you build reads each spool’s colour. Free and open source, slicer included.">
+<title>Deja Vu1: give your Snapmaker U1 an AI, a new screen and an eye for colour</title>
+<meta name="description" content="A free app for the Snapmaker U1. Your own AI watches prints and designs parts, the touchscreen gets a new face, and a sensor you build picks the right spool 97 times in 100. Slicer included.">
+<meta property="og:title" content="Give your Snapmaker U1 an AI, a new screen and an eye for colour">
+<meta property="og:description" content="Deja Vu1 is free. Your AI watches prints and designs parts, the touchscreen gets a new face, and a sensor you build tells one spool from another. Slicer included.">
 <meta property="og:type" content="website">
-<!-- Link previews: crawlers need an absolute address, so this points at the
-     published copy (wrangler.jsonc). 1200 x 630 is Meta's recommended size. -->
+<!-- Link previews: crawlers need an absolute address, so this points at the published copy. 1200 x 630 is Meta's recommended size. -->
 <meta property="og:image" content="https://deja-vu1.pages.dev/img/social-card.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Your own AI, a new screen and a colour checker for your U1, beside a photo of Deja Vu1’s screen on a real Snapmaker U1.">
+<meta property="og:image:alt" content="Two hands fitting the colour checker to the side of a Snapmaker U1, with the words: give your U1 an AI, a new screen and an eye for colour.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#edf1f5">
+<meta name="theme-color" content="#fbfbfa">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%23e8692a' stroke-width='4'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23e8692a'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/BricolageGrotesque-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/InstrumentSans-var.woff2" as="font" type="font/woff2" crossorigin>
-<style>
-/* ==========================================================================
-   Deja Vu1 - product page. Same materials as the dashboard (theme.css):
-   layer lines lit by filament colour, glass only on the controls, paper
-   for content, three bundled typefaces. Nothing loads from another site.
-   ========================================================================== */
-
-@font-face { font-family: "Bricolage Grotesque"; src: url("fonts/BricolageGrotesque-var.woff2") format("woff2");
-  font-weight: 200 800; font-stretch: 75% 100%; font-display: swap; }
-@font-face { font-family: "Instrument Sans"; src: url("fonts/InstrumentSans-var.woff2") format("woff2");
-  font-weight: 400 700; font-stretch: 75% 100%; font-display: swap; }
-@font-face { font-family: "IBM Plex Mono"; src: url("fonts/IBMPlexMono-500.woff2") format("woff2");
-  font-weight: 400 500; font-display: swap; }
-@font-face { font-family: "IBM Plex Mono"; src: url("fonts/IBMPlexMono-600.woff2") format("woff2");
-  font-weight: 600 700; font-display: swap; }
-
-:root {
-  color-scheme: light;
-  --display: "Bricolage Grotesque", "Instrument Sans", system-ui, sans-serif;
-  --sans: "Instrument Sans", -apple-system, "Segoe UI", system-ui, sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
-
-  --bg: oklch(95.4% 0.004 250);
-  --ink: oklch(22% 0.014 265);         /* 15:1 on --bg */
-  --ink-dim: oklch(37% 0.014 265);     /* 9.2:1 */
-  --ink-faint: oklch(49% 0.012 265);   /* 5.5:1 */
-  --hair: oklch(30% 0.02 265 / .1);
-  --layer: oklch(30% 0.03 265 / .025);
-  --paper: oklch(99% 0.002 250 / .82);
-  --paper-solid: oklch(98.6% 0.002 250);
-
-  /* Match the dashboard’s blue accent and cool background. */
-  --fil-a: oklch(68% 0.12 255);
-  --fil-b: oklch(72% 0.09 170);
-  --accent: oklch(65% 0.17 255);
-  --accent-ink: oklch(16% 0.04 255);
-  --accent-text: oklch(43% 0.14 255);
-
-  --radius: 28px;
-  --shadow-card: 0 1px 2px oklch(25% 0.02 265 / .05), 0 10px 28px oklch(25% 0.02 265 / .08);
-}
-
-* { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; scroll-padding-top: 96px; }
-body {
-  background: var(--bg); color: var(--ink);
-  font: 17px/1.6 var(--sans);
-  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
-  overflow-x: hidden;
-}
-img { max-width: 100%; display: block; }
-a { color: var(--accent-text); text-underline-offset: 3px; }
-:focus-visible { outline: 2.5px solid var(--accent-text); outline-offset: 3px; border-radius: 6px; }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-
-/* ---- the room ---------------------------------------------------------- */
-.room { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
-.room::before {
-  content: ""; position: absolute; inset: 0;
-  background: repeating-linear-gradient(180deg, var(--layer) 0 1px, transparent 1px 5px);
-  -webkit-mask: radial-gradient(150% 95% at 50% 0%, #000 30%, rgba(0, 0, 0, .3) 65%, transparent 95%);
-          mask: radial-gradient(150% 95% at 50% 0%, #000 30%, rgba(0, 0, 0, .3) 65%, transparent 95%);
-}
-.glow { position: absolute; border-radius: 50%; filter: blur(110px); }
-.glow.a { width: 58vw; height: 58vw; top: -22vw; left: -6vw; opacity: .34;
-  background: radial-gradient(circle, var(--fil-a), transparent 66%); animation: drift 38s ease-in-out infinite alternate; }
-.glow.b { width: 46vw; height: 46vw; top: 18vh; right: -16vw; opacity: .22;
-  background: radial-gradient(circle, var(--fil-b), transparent 68%); animation: drift 46s ease-in-out infinite alternate-reverse; }
-@keyframes drift { to { transform: translate3d(5vw, 4vh, 0) scale(1.08); } }
-
-/* ---- glass (controls only) ------------------------------------------------ */
-.glass {
-  position: relative; isolation: isolate;
-  background: rgba(255, 255, 255, .34);
-  border: 1px solid rgba(255, 255, 255, .7);
-  backdrop-filter: blur(14px) saturate(1.6);
-  -webkit-backdrop-filter: blur(14px) saturate(1.6);
-}
-/* Chromium understands the lens inside backdrop-filter; others drop this
-   declaration whole and keep the blur above. */
-.glass { backdrop-filter: blur(.5px) saturate(1.5) url(#lens); }
-.glass::before {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
-  background: radial-gradient(220px 220px at var(--mx, 30%) var(--my, 10%), rgba(255, 255, 255, .8), transparent 70%);
-  mix-blend-mode: overlay; opacity: .5; transition: opacity .3s ease;
-}
-.glass:hover::before { opacity: .8; }
-.glass::after {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 1px;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 1), rgba(255, 255, 255, .15) 40%, rgba(255, 255, 255, .1) 62%, rgba(255, 255, 255, .7));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor; mask-composite: exclude;
-}
-
-/* ---- layout -------------------------------------------------------------- */
-.wrap { width: min(1180px, 100% - 32px); margin-inline: auto; }
-
-.nav {
-  position: sticky; top: 14px; z-index: 20;
-  width: min(1180px, 100% - 32px); margin: 14px auto 0;
-  display: flex; align-items: center; gap: 18px;
-  padding: 8px 8px 8px 18px; border-radius: 999px;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 1px 2px oklch(25% 0.02 265 / .05), 0 10px 26px oklch(25% 0.02 265 / .09);
-  background: rgba(255, 255, 255, .55);
-}
-/* The nav is sticky, so page text passes under it: it keeps a real frost
-   (lensing on top in Chromium) instead of the clear glass used on the
-   screenshots, or the words behind would compete with its own. */
-.nav.glass { backdrop-filter: blur(18px) saturate(1.6); -webkit-backdrop-filter: blur(18px) saturate(1.6); }
-.nav.glass { backdrop-filter: blur(14px) saturate(1.6) url(#lens); }
-.mark { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); margin-right: auto; }
-.mark-ring { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--accent); display: grid; place-items: center; flex: 0 0 auto; }
-.mark-ring::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
-.mark b { font: 700 19px/1 var(--display); letter-spacing: -.025em; font-stretch: 92%; }
-.nav-links { display: flex; gap: 4px; list-style: none; }
-.nav-links a {
-  display: block; padding: 10px 14px; border-radius: 999px;
-  color: var(--ink-dim); text-decoration: none; font: 600 14.5px/1 var(--sans); white-space: nowrap;
-}
-/* Seven links: tighter on a narrower window, and on a tablet the first two give way. */
-@media (max-width: 1040px) { .nav-links { gap: 0; } .nav-links a { padding-inline: 9px; font-size: 14px; } }
-@media (max-width: 900px) { .nav-links .nav-wide { display: none; } }
-.nav-links a:hover { background: rgba(255, 255, 255, .55); color: var(--ink); }
-
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 9px;
-  min-height: 44px; padding: 12px 20px; border-radius: 999px;
-  font: 650 15px/1 var(--sans); text-decoration: none; white-space: nowrap; cursor: pointer;
-  color: var(--ink); background: rgba(255, 255, 255, .6); border: 1px solid rgba(255, 255, 255, .9);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 6px 16px oklch(25% 0.02 265 / .08);
-  transition: transform .18s cubic-bezier(.2, .8, .2, 1), box-shadow .18s ease, background .18s ease;
-}
-.btn:hover { transform: translateY(-1px); background: rgba(255, 255, 255, .85); }
-.btn:active { transform: scale(.97); }
-.btn.primary {
-  color: var(--accent-ink); background: var(--accent);
-  border-color: color-mix(in oklch, var(--accent) 70%, white);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), inset 0 -1px 0 rgba(0, 0, 0, .1), 0 8px 20px color-mix(in srgb, var(--accent) 34%, transparent);
-}
-.btn.primary:hover { background: color-mix(in oklch, var(--accent) 88%, white); }
-.btn svg { width: 18px; height: 18px; flex: 0 0 auto; }
-
-/* ---- hero ------------------------------------------------------------------ */
-.hero { padding: clamp(40px, 5.4vw, 72px) 0 0; }
-.kicker {
-  display: inline-flex; align-items: center; gap: 10px;
-  font: 600 12px/1 var(--mono); letter-spacing: .09em; text-transform: uppercase; color: var(--ink-dim);
-}
-.kicker::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: oklch(68% 0.17 150); box-shadow: 0 0 0 4px oklch(68% 0.17 150 / .18); }
-.hero h1 {
-  margin-top: 20px; max-width: 16ch;
-  font: 700 clamp(40px, 5.1vw, 64px)/.99 var(--display);
-  letter-spacing: -.028em; font-stretch: 90%;
-  text-wrap: balance;
-}
-.hero h1 em { font-style: normal; color: var(--accent-text); }
-.hero-lede {
-  margin-top: 26px; max-width: 58ch;
-  font-size: clamp(18px, 1.6vw, 21px); line-height: 1.55; color: var(--ink-dim); text-wrap: pretty;
-}
-.hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; align-items: center; }
-.hero-note { font: 500 13px/1.4 var(--mono); color: var(--ink-faint); }
-
-.shot {
-  margin-top: clamp(44px, 6vw, 72px);
-  padding: 10px; border-radius: var(--radius);
-  box-shadow: 0 2px 4px oklch(25% 0.02 265 / .08), 0 30px 80px oklch(25% 0.02 265 / .18);
-}
-.shot img { border-radius: calc(var(--radius) - 10px); width: 100%; height: auto; background: var(--paper-solid); }
-.film img { display: block; width: 100%; height: auto; aspect-ratio: 2732 / 1720; border-radius: calc(var(--radius) - 10px); background: oklch(95% 0.01 250); }
-.film-link { position: relative; display: block; border-radius: calc(var(--radius) - 10px); }
-.film-play { position: absolute; right: 6%; bottom: 25%; padding: 10px 18px; border-radius: 999px;
-  background: oklch(22% 0.02 250 / 0.78); color: #fff; font-weight: 600; font-size: 15px; white-space: nowrap;
-  box-shadow: 0 2px 4px rgba(0,0,0,.18), 0 12px 30px rgba(0,0,0,.28); transition: transform .2s ease, background .2s ease; }
-.film-link:hover .film-play, .film-link:focus-visible .film-play { transform: translateY(-2px); background: oklch(22% 0.02 250 / 0.92); }
-.film-link:focus-visible { outline: 3px solid var(--accent, #2f6fdf); outline-offset: 4px; }
-@media (prefers-reduced-motion: reduce) { .film-play { transition: none; } }
-@media (max-width: 520px) { .film-play { font-size: 12px; padding: 7px 12px; right: 3%; bottom: 12%; } }
-.caption { margin-top: 12px; font: 500 12.5px/1.5 var(--mono); color: var(--ink-faint); text-align: center; }
-
-/* ---- sections ------------------------------------------------------------- */
-section.band { padding: clamp(72px, 10vw, 132px) 0 0; }
-.eyebrow { font: 600 12px/1 var(--mono); letter-spacing: .09em; text-transform: uppercase; color: var(--accent-text); }
-.band h2 {
-  margin-top: 14px; max-width: 20ch;
-  font: 700 clamp(32px, 4.6vw, 58px)/1.02 var(--display); letter-spacing: -.026em; font-stretch: 92%;
-  text-wrap: balance;
-}
-.band .intro { margin-top: 18px; max-width: 60ch; color: var(--ink-dim); text-wrap: pretty; }
-
-.hero-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: clamp(28px, 4vw, 56px); align-items: center; }
-.hero-top .hero-lede { margin-top: 20px; font-size: clamp(17px, 1.35vw, 19px); }
-.hero-top .hero-cta { margin-top: 26px; }
-.film-frame { position: relative; border-radius: var(--radius); overflow: hidden; background: #0b0f18; aspect-ratio: 16 / 9;
-  box-shadow: 0 0 0 1px oklch(30% 0.02 265 / .12), 0 2px 4px oklch(25% 0.02 265 / .08), 0 30px 70px -18px oklch(25% 0.02 265 / .42); }
-.film-frame video, .film-frame img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.film-press { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; }
-.film-go { position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 10px; padding: 13px 20px 13px 16px;
-  border-radius: 999px; background: #111827; color: #fff; font: 650 16px/1 var(--sans); white-space: nowrap; box-shadow: 0 10px 28px rgba(0, 0, 0, .3); transition: background .2s ease; }
-.film-go svg { width: 18px; height: 18px; }
-.film-go i { font: 500 13px/1 var(--mono); opacity: .8; }
-.film-press:hover .film-go { background: #1d5fc8; }
-.film-press:focus-visible { outline-offset: -5px; }
-.film-parts { margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 14px; color: var(--ink-dim); }
-.film-parts button { min-height: 30px; padding: 5px 12px; border-radius: 99px; border: 1px solid var(--hair); background: oklch(100% 0 0 / .6); color: var(--ink); font: 600 13.5px/1 var(--sans); cursor: pointer; }
-.film-parts button:hover { background: #fff; }
-.film-failed { position: absolute; inset: auto 0 0; padding: 12px 16px; background: #111827; color: #fff; font-size: 14px; }
-
-/* ---- the big features ------------------------------------------------------ */
-.photos { margin-top: clamp(36px, 5vw, 60px); display: grid; grid-template-columns: 1.27fr 1.05fr .78fr; gap: 16px; }
-.photos figure { margin: 0; min-width: 0; }
-.photos img, .pic { width: 100%; object-fit: cover; border-radius: var(--radius); background: var(--paper-solid);
-  box-shadow: 0 0 0 1px oklch(30% 0.02 265 / .1), 0 2px 4px oklch(25% 0.02 265 / .08), 0 24px 56px -14px oklch(25% 0.02 265 / .3); }
-.photos img { height: clamp(210px, 31vw, 380px); }
-.photos figcaption, .under { margin-top: 12px; font-size: 15px; line-height: 1.45; color: var(--ink-dim); }
-.photos figcaption b, .under b { color: var(--ink); }
-.pic { height: auto; display: block; }
-.stage { margin-top: 36px; display: grid; gap: 20px; }
-.stage figure { margin: 0; min-width: 0; }
-.stage.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.stage.wide-left { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: start; }
-.stage .fit { height: clamp(300px, 36vw, 460px); }
-.watch { position: relative; margin-top: 40px; border-radius: var(--radius); overflow: hidden; background: #05070c; box-shadow: 0 30px 80px -20px oklch(25% 0.02 265 / .5); }
-.watch img { width: 100%; height: auto; }
-.watch .say { position: absolute; right: 3.2%; bottom: 7%; width: min(340px, 40%); padding: 18px 20px; border-radius: 18px; background: rgba(244, 247, 252, .95); color: #11141b; font-size: 14.5px; line-height: 1.45; }
-.watch .say b { display: block; margin: 8px 0 6px; font: 700 18px/1.22 var(--display); letter-spacing: -.012em; }
-.watch .say i { font: 600 12.5px/1 var(--sans); padding: 5px 11px; border-radius: 99px; background: #fdecc8; color: #7a4b00; display: inline-block; }
-.band h3.big { margin-top: clamp(56px, 7vw, 88px); max-width: 32ch; font: 700 clamp(26px, 3.1vw, 38px)/1.06 var(--display); letter-spacing: -.022em; font-stretch: 92%; text-wrap: balance; }
-.band h3.big + .intro { margin-top: 12px; }
-.facts { margin-top: 34px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 34px; }
-.facts div { border-top: 2px solid var(--accent); padding-top: 14px; }
-.facts dt { font: 650 18px/1.25 var(--display); letter-spacing: -.012em; }
-.facts dd { margin-top: 5px; font-size: 15.5px; line-height: 1.5; color: var(--ink-dim); }
-.links { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 8px 24px; font-weight: 600; }
-.links a { min-height: 24px; }
-
-/* Problems: a ledger, not a card grid. */
-.ledger { margin-top: 40px; border-top: 1px solid var(--hair); }
-.ledger-row {
-  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 12px 48px;
-  padding: 28px 0; border-bottom: 1px solid var(--hair);
-}
-.ledger-row h3 { font: 650 clamp(22px, 2.4vw, 30px)/1.12 var(--display); letter-spacing: -.02em; }
-.ledger-row p { color: var(--ink-dim); }
-.ledger-row p b { color: var(--ink); font-weight: 650; }
-
-/* The printer's own screen: three pages side by side, one under another on a phone. */
-.trio { margin-top: 36px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-.trio figure { margin: 0; }
-.trio .shot { margin: 0; }
-/* Run it. */
-.installs { display: grid; gap: 14px; min-width: 0; }
-.installs .terminal { min-width: 0; }
-.dl-btn { font-size: 16px; padding: 13px 22px; }
-.os-list { list-style: none; margin: 4px 0 18px; padding: 0; display: grid; gap: 10px; }
-.os-list li { display: grid; grid-template-columns: 9.5em auto 1fr; gap: 4px 14px; align-items: baseline; padding: 12px 14px; border: 1px solid var(--hair); border-radius: 14px; background: oklch(100% 0 0 / .55); }
-.os-list b { color: var(--ink); }
-.os-list code { font: 500 13px var(--mono); }
-.os-list span { color: var(--ink-dim); font-size: 14.5px; }
-@media (max-width: 720px) { .os-list li { grid-template-columns: 1fr; } }
-.install-more { margin-top: 10px; }
-.install-more > summary { cursor: pointer; font-weight: 600; color: var(--ink); padding: 8px 0; }
-.install-more[open] > summary { margin-bottom: 8px; }
-.install-lead { color: var(--ink); font-size: 17px; }
-.install-note { color: var(--ink-dim); font-size: 14.5px; margin-top: -4px; }
-.install-note code { font: 500 .9em var(--mono); background: oklch(100% 0 0 / .7); padding: 1px 6px; border-radius: 6px; border: 1px solid var(--hair); overflow-wrap: anywhere; }
-.installs .terminal pre { font-size: 13px; line-height: 1.7; }
-.run { margin-top: 40px; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 28px; align-items: start; }
-.terminal {
-  border-radius: var(--radius); overflow: hidden;
-  background: oklch(21% 0.015 265); color: oklch(93% 0.01 265);
-  box-shadow: 0 2px 4px oklch(25% 0.02 265 / .1), 0 24px 60px oklch(25% 0.02 265 / .22);
-}
-.term-bar { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 12px 20px; border-bottom: 1px solid oklch(100% 0 0 / .08); }
-.term-bar span { font: 500 12.5px/1 var(--mono); color: oklch(75% 0.01 265); }
-.copy {
-  font: 600 13px/1 var(--sans); color: oklch(93% 0.01 265); cursor: pointer;
-  padding: 9px 14px; min-height: 34px; border-radius: 999px;
-  background: oklch(100% 0 0 / .08); border: 1px solid oklch(100% 0 0 / .14);
-}
-.copy:hover { background: oklch(100% 0 0 / .14); }
-.terminal pre { padding: 22px 22px 26px; overflow-x: auto; font: 500 15px/1.85 var(--mono); }
-.terminal pre .p { color: var(--fil-a); user-select: none; }
-.terminal pre .c { color: oklch(68% 0.01 265); }
-.steps { list-style: none; counter-reset: step; }
-.steps li { counter-increment: step; position: relative; padding: 0 0 22px 46px; color: var(--ink-dim); }
-.steps li::before {
-  content: counter(step); position: absolute; left: 0; top: 0;
-  width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
-  font: 600 13px/1 var(--mono); color: var(--ink); background: var(--paper-solid); border: 1px solid var(--hair);
-}
-.steps b { color: var(--ink); }
-.steps code { font: 500 .9em var(--mono); background: oklch(100% 0 0 / .7); padding: 1px 6px; border-radius: 6px; border: 1px solid var(--hair); }
-
-/* Closing call and footer. */
-.closer { padding: clamp(80px, 11vw, 140px) 0 clamp(48px, 6vw, 72px); text-align: center; }
-.closer h2 { margin: 0 auto; max-width: 18ch; font: 700 clamp(36px, 5.6vw, 72px)/1 var(--display); letter-spacing: -.028em; font-stretch: 90%; text-wrap: balance; }
-.closer .hero-cta { justify-content: center; }
-footer { border-top: 1px solid var(--hair); padding: 28px 0 40px; }
-footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 28px; justify-content: space-between; font-size: 13.5px; color: var(--ink-faint); }
-footer p { max-width: 70ch; }
-
-/* ---- motion: one entrance, then stillness ---------------------------------- */
-.rise { animation: rise .8s cubic-bezier(.2, .8, .2, 1) both; }
-.rise.d1 { animation-delay: .06s; } .rise.d2 { animation-delay: .14s; } .rise.d3 { animation-delay: .22s; } .rise.d4 { animation-delay: .34s; }
-@keyframes rise { from { opacity: 0; transform: translateY(18px); } }
-
-/* ---- small screens ---------------------------------------------------------- */
-@media (max-width: 960px) {
-  .hero-top { grid-template-columns: minmax(0, 1fr); }
-  .run { grid-template-columns: 1fr; }
-}
-@media (max-width: 720px) {
-  body { font-size: 16px; }
-  .nav { padding-left: 14px; gap: 8px; }
-  .nav-links { display: none; }
-  .ledger-row { grid-template-columns: 1fr; padding: 22px 0; }
-  .photos { grid-template-columns: 1fr 1fr; gap: 12px; }
-  .photos figure:first-child { grid-column: 1 / -1; }
-  .photos img { height: 52vw; border-radius: 20px; }
-  .photos figure:first-child img { height: 62vw; }
-  .film-frame { border-radius: 20px; }
-  .film-go { bottom: 4%; padding: 9px 14px 9px 11px; font-size: 14px; }
-  .stage.two, .stage.wide-left, .facts { grid-template-columns: minmax(0, 1fr); }
-  .pic, .watch { border-radius: 20px; }
-  .watch .say { position: static; width: auto; border-radius: 0; }
-  .trio { grid-template-columns: minmax(0, 440px); justify-content: center; }
-  .shot { padding: 6px; border-radius: 22px; }
-  .shot img, .film img { border-radius: 16px; }
-  .terminal pre { font-size: 13.5px; padding: 18px; }
-}
-
-/* ---- the settings people rely on ---------------------------------------------- */
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  .glow, .rise { animation: none; }
-  .btn, .glass::before { transition: none; }
-}
-@media (prefers-reduced-transparency: reduce) {
-  .glass { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--paper-solid); }
-  .glass::before { display: none; }
-  .room::before { display: none; }
-}
-@media (prefers-contrast: more) {
-  :root { --ink-faint: oklch(38% 0.012 265); --hair: oklch(30% 0.02 265 / .35); }
-  .room::before { display: none; }
-  .glass { background: var(--paper-solid); border: 1.5px solid oklch(30% 0.02 265 / .5); backdrop-filter: none; }
-}
-</style>
+<link rel="stylesheet" href="welcome.css">
 </head>
 <body>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-  <defs>
-    <!-- Edge lensing for the glass: one slow octave of noise, so the layer
-         lines behind it stay lines and visibly shift where the glass bends. -->
-    <filter id="lens" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-      <feTurbulence type="fractalNoise" baseFrequency="0.0035 0.009" numOctaves="1" seed="4" result="noise"/>
-      <feDisplacementMap in="SourceGraphic" in2="noise" scale="14" xChannelSelector="R" yChannelSelector="G"/>
-    </filter>
-  </defs>
-</svg>
-
-<div class="room" aria-hidden="true"><div class="glow a"></div><div class="glow b"></div></div>
-
-<header class="nav glass">
-  <a class="mark" href="#top" aria-label="Deja Vu1, back to top"><span class="mark-ring" aria-hidden="true"></span><b>Deja&nbsp;Vu1</b></a>
-  <nav aria-label="Page sections">
-    <ul class="nav-links">
-      <li><a href="#film">Film</a></li>
-      <li class="nav-wide"><a href="#checker">Colour checker</a></li>
-      <li><a href="#ai">AI</a></li>
+<header class="top wrap">
+  <a class="mark" href="#top">Deja Vu1</a>
+  <nav aria-label="On this page">
+    <ul>
+      <li><a href="#checker">Colour checker</a></li>
+      <li><a href="#ai">Your AI</a></li>
       <li><a href="#screen">Printer screen</a></li>
-      <li class="nav-wide"><a href="#slicer">Slicer</a></li>
+      <li><a href="#slicer">Slicer</a></li>
       <li><a href="#real">Tested</a></li>
-      <li><a href="#install">Install</a></li>
-      <li><a href="./?demo">Demo</a></li>
+      <li><a href="https://github.com/Jbyjre/Deja_VU1">GitHub</a></li>
     </ul>
   </nav>
-  <a class="btn primary" href="https://github.com/Jbyjre/Deja_VU1">
-    <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.34.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
-    GitHub
-  </a>
+  <a class="btn plain" href="./?demo">Try the demo</a>
+  <a class="btn" href="#install">Download</a>
 </header>
 
 <main id="top">
-  <div class="wrap hero">
-    <div class="hero-top">
-      <div>
-        <p class="kicker rise">Free · open source · for the Snapmaker U1</p>
-        <h1 class="rise d1">Your own AI, a new screen and a <em>colour checker</em> for your U1.</h1>
-        <p class="hero-lede rise d2">
-          Deja Vu1 is a free app for the Snapmaker U1, with a slicer built in. Your AI watches prints and designs parts. The
-          printer’s touchscreen gets a new face. A small sensor you build reads each spool’s colour before you print.
-        </p>
-        <div class="hero-cta rise d3">
-          <a class="btn primary" href="./?demo">Try the demo</a>
-          <a class="btn" href="#install">Download it free</a>
-          <a class="btn" href="https://github.com/Jbyjre/Deja_VU1">Read the code</a>
-          <span class="hero-note">No account · Windows, Mac, Linux, Raspberry Pi</span>
-        </div>
+  <div class="hero wrap">
+    <h1>Give your U1 an AI, a new screen and an eye for colour.</h1>
+    <!-- The film. A new cut goes in every place that .claude/rules/film.md lists; the small pictures come from tools/film_stills.py. -->
+    <div class="reel" id="film">
+      <div class="film" data-film>
+        <button type="button" class="film-press" data-film-play aria-label="Watch the Deja Vu1 film, 4 minutes">
+          <img src="img/film-poster.jpg" width="1280" height="720" fetchpriority="high" alt="The film’s title: deja vU1, hardware and software for the Snapmaker U1.">
+          <img class="film-peek" alt="" hidden>
+          <span class="film-go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z" fill="currentColor"/></svg><span data-film-words>Watch the film</span><i data-film-clock>4:00</i></span>
+        </button>
       </div>
-      <!-- The film. A new cut goes in every place that .claude/rules/film.md lists. -->
-      <div class="film-box rise d2" id="film">
-        <div class="film-frame" data-film>
-          <button type="button" class="film-press" data-film-play aria-label="Watch the Deja Vu1 film, 4 minutes">
-            <img src="img/film-poster.jpg" width="1280" height="720" fetchpriority="high" alt="The film’s title: deja vU1, a free desktop app for the Snapmaker U1, with AI built in. Hardware and software.">
-            <span class="film-go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>Watch the film<i>4:00</i></span>
-          </button>
-        </div>
-        <p class="film-parts">Jump to
-          <button type="button" data-film-at="17">Colour checker</button>
-          <button type="button" data-film-at="65">AI print watch</button>
-          <button type="button" data-film-at="110">Design a part</button>
-          <button type="button" data-film-at="189">Printer screen</button>
-        </p>
+      <div class="parts" role="group" aria-label="Start the film at a part">
+        <button type="button" data-film-at="17" data-film-still="24"><img src="img/film/17.jpg" width="960" height="540" alt=""><span><b>Wrong spool</b><i>0:17</i></span></button>
+        <button type="button" data-film-at="65" data-film-still="74"><img src="img/film/65.jpg" width="960" height="540" alt=""><span><b>AI on watch</b><i>1:05</i></span></button>
+        <button type="button" data-film-at="110" data-film-still="118"><img src="img/film/110.jpg" width="960" height="540" alt=""><span><b>Design a part</b><i>1:50</i></span></button>
+        <button type="button" data-film-at="150" data-film-still="155"><img src="img/film/150.jpg" width="960" height="540" alt=""><span><b>Photo to print</b><i>2:30</i></span></button>
+        <button type="button" data-film-at="171" data-film-still="175"><img src="img/film/171.jpg" width="960" height="540" alt=""><span><b>Tap the bed</b><i>2:51</i></span></button>
+        <button type="button" data-film-at="188" data-film-still="192"><img src="img/film/188.jpg" width="960" height="540" alt=""><span><b>The new screen</b><i>3:08</i></span></button>
       </div>
     </div>
-    <div class="photos rise d4">
-      <figure><img src="img/u1-screen.jpg" width="1036" height="921" fetchpriority="high" style="object-position:40% 38%" alt="A photo of Deja Vu1’s screen on a U1: a live drawing of the printer, the time, the four heads and a Start a print button."><figcaption><b>Deja Vu1’s screen</b> on the printer</figcaption></figure>
-      <figure><img src="img/u1-strand.jpg" width="1280" height="720" style="object-position:62% 80%" alt="A printed red and yellow duck seen through the U1’s own camera, with a thin loose strand of filament down its front."><figcaption><b>Your AI</b> finds a loose strand</figcaption></figure>
-      <figure><img src="img/u1-checker-fit.jpg" width="766" height="888" style="object-position:50% 45%" alt="Two hands fitting the colour checker to the side of a U1."><figcaption><b>The colour checker</b> going on</figcaption></figure>
+    <div class="pitch">
+      <p class="say">Deja Vu1 is a free app for the Snapmaker U1, with a slicer built in and a small sensor you can build. It runs on your own Windows PC, Mac, Linux box or Raspberry Pi. <b>There is no account to make.</b></p>
+      <p class="doors"><a class="btn" href="#install">Download it free</a><a class="btn plain" href="./?demo">Try it on a practice printer</a></p>
     </div>
   </div>
 
-  <section class="band" id="checker" aria-labelledby="checker-title">
+  <section class="band" aria-labelledby="point-title">
     <div class="wrap">
-      <p class="eyebrow">Colour checker</p>
-      <h2 id="checker-title">It reads the colour before you print.</h2>
-      <p class="intro">Load the wrong spool and you find out hours later. The colour checker is a sensor on the side of the U1 that looks at the filament itself. If it isn’t the colour your file asks for, Confirm Print says so before you start.</p>
-      <div class="stage two">
-        <figure><img class="pic fit" src="img/u1-checker-build.jpg" width="766" height="888" loading="lazy" style="object-position:50% 60%" alt="Hands holding the printed sensor case, with the Raspberry Pi Pico W and its wires behind it."><figcaption class="under"><b>Print the case.</b> Inside is an AS7341 colour sensor, wired to a Raspberry Pi Pico W.</figcaption></figure>
-        <figure><img class="pic fit" src="img/u1-checker-red.jpg" width="1140" height="1000" loading="lazy" style="object-position:50% 20%" alt="A laptop beside the printer showing Deja Vu1’s Right colour loaded card. The checker sees red."><figcaption class="under"><b>Red goes in, it says red.</b> The reading sits beside what the printer reports.</figcaption></figure>
+      <h2 id="point-title">Point at a part of the printer.</h2>
+      <p class="say">Every circle opens what Deja Vu1 does there.</p>
+    </div>
+    <div class="point">
+      <div class="point-pic" id="point">
+        <div class="point-map"><img src="img/u1-point.jpg" width="1600" height="900" alt="A white Snapmaker U1 against a brick wall, seen from the front corner: heads at the back, the touchscreen at the right, filament feeders on the left side.">
+    <button type="button" class="spot on-white" style="left:86.6%;top:37%" data-spot="screen" aria-expanded="false" aria-controls="peek-screen" aria-label="The touchscreen"><svg viewBox="0 0 100 100" aria-hidden="true"><path pathLength="100" d="M58 5C31 0 6 18 4 48c-2 28 19 48 47 48 27 0 46-19 45-47C95 24 76 6 46 9"/></svg><span class="pen" style="right:114%;top:14%;transform:rotate(-3deg)" aria-hidden="true">new screen</span></button>
+    <button type="button" class="spot" style="left:37.5%;top:9.5%" data-spot="heads" aria-expanded="false" aria-controls="peek-heads" aria-label="The heads"><svg viewBox="0 0 100 100" aria-hidden="true"><path pathLength="100" d="M58 5C31 0 6 18 4 48c-2 28 19 48 47 48 27 0 46-19 45-47C95 24 76 6 46 9"/></svg><span class="pen" style="right:112%;top:46%;transform:rotate(-2deg)" aria-hidden="true">four heads</span></button>
+    <button type="button" class="spot on-white" style="left:17.4%;top:66%" data-spot="checker" aria-expanded="false" aria-controls="peek-checker" aria-label="The filament tube"><svg viewBox="0 0 100 100" aria-hidden="true"><path pathLength="100" d="M58 5C31 0 6 18 4 48c-2 28 19 48 47 48 27 0 46-19 45-47C95 24 76 6 46 9"/></svg><span class="pen" style="left:112%;top:30%;transform:rotate(-2deg)" aria-hidden="true">colour checker clips on here</span></button>
+    <button type="button" class="spot" style="left:70.5%;top:78%" data-spot="camera" aria-expanded="false" aria-controls="peek-camera" aria-label="The camera"><svg viewBox="0 0 100 100" aria-hidden="true"><path pathLength="100" d="M58 5C31 0 6 18 4 48c-2 28 19 48 47 48 27 0 46-19 45-47C95 24 76 6 46 9"/></svg><span class="pen" style="left:-46%;top:102%;transform:rotate(-2deg)" aria-hidden="true">the camera’s in here</span></button>
+        </div>
+    <div class="peek" id="peek-screen" style="right:19%;top:9%" hidden><img src="img/looks/enhanced.webp" width="840" height="560" loading="lazy" alt="Deja Vu1’s screen during a print: a live drawing of the printer, 42 percent, the time left and the temperatures."><div><h3>The touchscreen</h3><p>Your print, spools, files, error help and video, on the printer itself. Snapmaker’s own screen stays one tap away.</p><a href="#screen">See the looks</a></div></div>
+    <div class="peek" id="peek-heads" style="left:49%;top:7%" hidden><img src="img/app-twin.jpg" width="1600" height="1000" loading="lazy" alt="The Printer page: a 3D copy of the U1 with the temperature of each head on it."><div><h3>The heads</h3><p>A 3D copy of your printer shows each head’s spool and heat. Press one to warm it up, load it or pick it up.</p><a href="#watch">See it print</a></div></div>
+    <div class="peek" id="peek-checker" style="left:27%;top:19%" hidden><img src="img/u1-checker-fit.jpg" width="766" height="888" loading="lazy" alt="Two hands fitting the colour checker to the side of a U1."><div><h3>The filament tube</h3><p>A sensor you print and wire yourself looks at the plastic going in. Load the wrong spool and Confirm Print tells you before you start.</p><a href="#checker">Try it with real spools</a></div></div>
+    <div class="peek" id="peek-camera" style="right:37%;top:24%" hidden><img src="img/u1-strand.jpg" width="1280" height="720" loading="lazy" alt="The printer’s own camera on a red and yellow duck."><div><h3>The camera</h3><p>Your AI looks through it while you’re out. The app also uses it to compare the first layer with your file.</p><a href="#ai">See what it spotted</a></div></div>
       </div>
-      <dl class="facts">
-        <div><dt>Any brand of filament</dt><dd>The U1 knows a colour from a tag or from what you typed. This looks at the plastic.</dd></div>
-        <div><dt>Everything is included</dt><dd>The printable holder, the sensor’s program and a setup window that takes you through seven steps.</dd></div>
-        <div><dt>It advises, you decide</dt><dd>A mismatch is a warning. It never blocks a print.</dd></div>
-      </dl>
-      <p class="links"><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/colour-checker.md">Build one</a></p>
     </div>
   </section>
 
-  <section class="band" id="ai" aria-labelledby="ai-title">
-    <div class="wrap">
-      <p class="eyebrow">Your own AI</p>
-      <h2 id="ai-title">Your AI watches the print.</h2>
-      <p class="intro">Connect a Claude or ChatGPT plan you already have, a key from any of 29 services, or a model on your own computer. Then it can look through the printer’s camera while you’re somewhere else.</p>
-      <div class="watch">
-        <img src="img/u1-strand.jpg" width="1280" height="720" loading="lazy" alt="The U1’s own camera on a printed duck. A thin strand of filament hangs down the front.">
-        <div class="say"><i>Worth a look</i><b>A thin loose strand of filament arcs across the top of the duck print.</b>Cosmetic flaw. You choose what it does about each kind: note it, alert your phone, or pause.</div>
-      </div>
-      <p class="under">A frame from the printer’s own camera, and what the AI wrote about it. Duck: The Duck Vault.</p>
-
-      <h3 class="big">Describe a part. It builds it.</h3>
-      <p class="intro">“Design a phone stand for me, with a slot for the charging cable.” It makes the model, measures it and tells you if it’s ready to slice. Ask for it 5 mm taller and you get a second version beside the first.</p>
-      <div class="stage wide-left">
-        <figure><img class="pic" src="img/ai-part.jpg" width="1424" height="876" loading="lazy" alt="The Parts card: a blue phone stand in 3D, 78 by 90 by 60 mm, 247.4 g if solid, closed and ready to slice."></figure>
-        <figure><img class="pic" src="img/ai-part-chat.jpg" width="1052" height="1380" loading="lazy" alt="The conversation: the request for a phone stand, the AI’s plan, the built model with Open in Slicer and Slice it, and its size."></figure>
-      </div>
-      <p class="under">A real conversation, on the app connected to a U1.</p>
-
-      <h3 class="big">Want the app different? Tell your AI.</h3>
-      <p class="intro">Start Claude Code, Codex or any AI that edits files in the folder Deja Vu1 sets up, and say what you want: another colour, a new button, a card of your own. Updates never touch that folder.</p>
-      <figure class="stage" style="display:block"><img class="pic" src="img/ai-code.jpg" width="1880" height="1144" loading="lazy" alt="The Printer screen with an orange accent and an added card, My heads, listing the colour, temperature and swaps of each head."></figure>
-      <p class="under">“Add a card with my four heads: colour, temperature and how many swaps. Make it orange.”</p>
-      <dl class="facts">
-        <div><dt>It can’t start a print</dt><dd>It opens Confirm Print. Your tap starts it.</dd></div>
-        <div><dt>It starts off</dt><dd>With no AI connected, nothing in the app mentions one.</dd></div>
-        <div><dt>Your AI app can ask too</dt><dd>Claude Desktop and others can read the printer over MCP, and only read it.</dd></div>
-      </dl>
-      <p class="links"><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/ai-assistant.md">Connect an AI</a><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/your-changes.md">Your changes</a><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/ai-apps.md">Your AI app</a></p>
-    </div>
-  </section>
-
-  <section class="band" id="screen" aria-labelledby="screen-title">
-    <div class="wrap">
-      <p class="eyebrow">On the printer</p>
-      <h2 id="screen-title">A new screen for the U1 itself.</h2>
-      <p class="intro">Live drawing, filament, files, controls and error help on the printer’s own touchscreen. You put it on from the app, and Snapmaker’s screen stays one tap away.</p>
-      <div class="stage two">
-        <figure><img class="pic" src="img/u1-screen-video.jpg" width="1036" height="700" loading="lazy" alt="A photo of a U1 playing Snapmaker’s Toolhead Swapping Anomaly video on its own screen, with Pause, 10 seconds back and forward, and Close."><figcaption class="under"><b>It plays video.</b> 165 error codes come with Snapmaker’s own video, and you can send it any YouTube link. Video: Snapmaker on YouTube.</figcaption></figure>
-        <figure><img class="pic" src="img/screen-looks.jpg" width="960" height="646" loading="lazy" alt="Four looks of the printer screen during the same print: Enhanced, Dashboard with dials, Halo with one big ring, and Daylight."><figcaption class="under"><b>Ten looks, or your own.</b> Four of them, drawn by the screen’s own code.</figcaption></figure>
-      </div>
-      <p class="links"><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/on-printer.md">Put it on your U1</a></p>
-    </div>
-  </section>
-
-  <section class="band" id="slicer" aria-labelledby="slicer-title">
-    <div class="wrap">
-      <p class="eyebrow">Slicer</p>
-      <h2 id="slicer-title">Snapmaker Orca’s engine, in the same app.</h2>
-      <p class="intro">Put models on the U1’s own plate, give each part a head, slice, look through every layer and send it. One press installs the engine from Snapmaker’s release.</p>
-      <figure class="shot glass" style="margin:32px 0 12px">
-        <img src="img/workspace.png" width="1366" height="900" loading="lazy" alt="The Slicer with a 3DBenchy on the U1's plate: printer, heads and print settings at the left, the object's position, size and head at the right.">
+  <section class="band wrap" id="checker" aria-labelledby="checker-title">
+    <div class="duo">
+      <figure>
+        <div class="photo"><img src="img/spools.jpg" width="1400" height="1259" loading="lazy" alt="Three stacks of filament spools on a wooden floor in the sun: black and grey, white to blue, and green to pink."><span class="pen" style="left:5%;top:7%;transform:rotate(-3deg)">which one’s<br>in head 2?</span></div>
       </figure>
-      <dl class="facts">
-        <div><dt>Projects from eight slicers</dt><dd>Bambu Studio, OrcaSlicer, PrusaSlicer and more. You get a U1 copy; your original is never changed.</dd></div>
-        <div><dt>122 print settings</dt><dd>Each with a plain-words note and a way back to the preset.</dd></div>
-        <div><dt>More colours than heads</dt><dd>It splits the job, or writes the pauses for a hand swap.</dd></div>
-      </dl>
-      <p class="links"><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/slicing-and-models.md">Slicing and models</a></p>
-
-      <h3 class="big">Then watch it in 3D.</h3>
-      <p class="intro">The twin follows the printer: every head, spool and temperature, and the print layer by layer. Press a part to move it, heat it or load it.</p>
-      <figure class="shot glass film" style="margin-top:28px" id="look">
-        <a href="./?demo" class="film-link" aria-label="Open the online demo">
-          <img src="img/printer.jpg" width="2732" height="1720" loading="lazy" alt="The Printer screen: a 3D copy of a U1 mid-print with each head's temperature on it, the print card and the tool palette.">
-          <span class="film-play">Open the live demo</span>
-        </a>
-      </figure>
+      <div>
+        <h2 id="checker-title">It looks at the plastic before you print.</h2>
+        <p class="say">Load the wrong spool and you usually find out hours later. The U1 knows a colour from a tag, or from what you typed in. This sensor reads the filament itself, whoever made it.</p>
+        <div class="tryit" id="tryit">
+          <p>Your file wants <i class="chip" id="ty-want"></i> <span id="ty-want-name"></span> <button type="button" class="quiet" id="ty-next">Pick another</button></p>
+          <div class="reels" id="ty-reels" role="group" aria-label="Load a spool"></div>
+          <div class="seen"><span>Your file asks for<i id="ty-asked"></i></span><span>The sensor saw<i id="ty-saw"></i></span></div>
+          <p class="verdict" id="ty-say" role="status"></p>
+        </div>
+        <p class="under">Real spools, real readings, and the same sums the app does.</p>
+      </div>
     </div>
-  </section>
 
-  <section class="band" id="inside" aria-labelledby="inside-title">
-    <div class="wrap">
-      <p class="eyebrow">Also in it</p>
-      <h2 id="inside-title">The rest of the app.</h2>
-      <div class="ledger">
-        <div class="ledger-row"><h3>First layer check</h3><p>Compares layer one with the file, head by head, through the camera, and names the two spools you swapped. No AI needed. <a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/layer-check.md">How it works</a></p></div>
-        <div class="ledger-row"><h3>When a print stops</h3><p>Play back the last 45 seconds. If the bottom half came out well, print only the rest and glue it on. <a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/when-a-print-stops.md">Both, explained</a></p></div>
-        <div class="ledger-row"><h3>Error codes</h3><p>All 413 of Snapmaker’s codes in plain words, with the steps, and Snapmaker’s own video for 165 of them.</p></div>
-        <div class="ledger-row"><h3>Every printer, on your phone</h3><p>Up to 12 U1s on one screen, with what needs you at the top. Scan a code to open it on your phone, at home or away. Alerts go to ntfy, Discord or Telegram.</p></div>
-        <div class="ledger-row"><h3>Around the shop</h3><p>Filament stock, upkeep counted in print hours, time-lapses, automations, Home Assistant, sounds and radio, a terminal, ten languages, and ten games for the long prints.</p></div>
+    <div class="score">
+      <div>
+        <h3>Measured on 22 real spools, then made better by what they showed.</h3>
+        <p class="say">On 22 December 2026 the sensor took 244 readings of 22 spools from five makers. They showed the old version leaning too hard on brightness, which changes with how the strand sits in the holder. The app now puts colour first. That took it from 91 right in 100 to 97.</p>
+        <p class="more"><a href="benchmark.html">Every spool, every reading and the ones it still gets wrong</a><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/colour-checker.md">Build one</a></p>
+      </div>
+      <div class="chart" role="group" aria-label="Results with four spools loaded, over 1,365 combinations of 15 solid spools">
+        <div><h4>Four spools loaded: it names the right one</h4>
+          <p class="row"><span>Guessing</span><i style="--n:.25" data-n="25%"></i></p><p class="row"><span>Before</span><i style="--n:.913" data-n="91.3%"></i></p><p class="row now"><span>Now</span><i style="--n:.971" data-n="97.1%"></i></p></div>
+        <div><h4>It gets all four right at once</h4>
+          <p class="row"><span>Guessing</span><i style="--n:.004" data-n="0.4%"></i></p><p class="row"><span>Before</span><i style="--n:.67" data-n="67.0%"></i></p><p class="row now"><span>Now</span><i style="--n:.943" data-n="94.3%"></i></p></div>
+        <p class="under">15 solid spools with a published colour, in all 1,365 sets of four.</p>
       </div>
     </div>
   </section>
 
-  <section class="band" id="real" aria-labelledby="real-title">
-    <div class="wrap">
-      <p class="eyebrow">Tested</p>
-      <h2 id="real-title">Run on a real Snapmaker U1.</h2>
-      <p class="intro">Every part that works with the printer has run on this one, on stock firmware. WLED light strips are the one exception. Over 4,600 automated tests run before each release.</p>
-      <div class="trio">
-        <figure>
-          <div class="shot glass"><img src="img/u1-heads.jpg" width="960" height="540" loading="lazy" alt="A real Snapmaker U1 from above, with its four tool heads."></div>
-          <figcaption class="caption">The printer and its four heads</figcaption>
-        </figure>
-        <figure>
-          <div class="shot glass"><img src="img/u1-app-connected.jpg" width="960" height="540" loading="lazy" alt="Deja Vu1’s Printer page connected to the U1: the head’s live position, the temperatures and the printer’s own camera."></div>
-          <figcaption class="caption">Deja Vu1 connected to it</figcaption>
-        </figure>
-        <figure>
-          <div class="shot glass"><img src="img/u1-camera.jpg" width="960" height="540" loading="lazy" alt="A two-colour print on the U1’s plate, seen through the printer’s own camera."></div>
-          <figcaption class="caption">A two-colour print through its camera</figcaption>
-        </figure>
+  <section class="dark" id="ai" aria-labelledby="ai-title">
+    <div class="watch">
+      <div class="glass" id="glass"><img src="img/u1-duck.jpg" width="1600" height="900" loading="lazy" alt="A red and yellow duck on the U1’s plate, through the printer’s own camera. A thin strand of filament hangs down its front."><i class="lens" id="lens" hidden></i><span class="pen">find the loose strand</span></div>
+      <div class="watch-side">
+        <h2 id="ai-title">Your AI checks on the print while you’re out.</h2>
+        <p class="say">Use the Claude or ChatGPT plan you already pay for, a key from any of 29 services, or a model on your own computer. It looks through the printer’s camera and writes to your phone when something is off.</p>
+        <div class="note"><b>“A thin loose strand of filament arcs across the top of the duck print.”</b>What it wrote about this picture. It called it a cosmetic flaw. You decide whether a flaw like that gets a note, a message or a pause.</div>
+        <p class="say" style="margin-top:20px"><b style="color:#fff">It can’t start a print.</b> It opens Confirm Print and your tap starts it. With no AI connected, the app never mentions one.</p>
+        <p class="more"><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/ai-assistant.md">Connect an AI</a></p>
       </div>
-      <p class="links"><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/testing.md">Every run, with its date</a><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/evidence/README.md">More photos</a><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/for-reviewers.md">Check it yourself in ten minutes</a></p>
     </div>
   </section>
 
-  <section class="band" id="run" aria-labelledby="run-title">
-    <div class="wrap">
-      <p class="eyebrow">Run it</p>
-      <h2 id="run-title">Your computer runs it.<br>Your phone opens it.</h2>
+  <section class="band wrap" aria-labelledby="ask-title">
+    <h2 id="ask-title">Tell it what you want.</h2>
+    <div class="swap asks" data-swap>
+      <div>
+        <ul>
+          <li><button type="button" data-pic="img/ai-part.jpg" data-alt="The Parts card: a blue phone stand in 3D, 78 by 90 by 60 mm, closed and ready to slice." data-say="It built the model, measured it at 78 × 90 × 60 mm and checked that it would slice. From a real conversation, with the app connected to a U1." aria-pressed="true">“Design a phone stand, with a slot for the charging cable.”</button></li>
+          <li><button type="button" data-pic="img/ai-code.jpg" data-alt="The Printer screen with an orange accent and an added card, My heads, listing the colour, temperature and swaps of each head." data-say="Claude Code, Codex or any AI that edits files can change the app. Your changes live in a folder that updates leave alone." aria-pressed="false">“Add a card with my four heads, and make the whole thing orange.”</button></li>
+          <li><button type="button" data-pic="img/looks/my-blueprint.webp" data-alt="The printer’s screen drawn like a blueprint, white lines on blue." data-say="Give any AI the guide and it writes one small file. Send that to the printer and it shows up beside the built-in looks." aria-pressed="false">“Make my printer’s screen look like an old blueprint.”</button></li>
+        </ul>
+        <p class="more" style="margin-top:26px"><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/your-changes.md">How to change the app</a><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/ai-apps.md">Ask from Claude Desktop</a></p>
+      </div>
+      <figure class="swap-pic"><img src="img/ai-part.jpg" width="1424" height="876" loading="lazy" alt="The Parts card: a blue phone stand in 3D, 78 by 90 by 60 mm, closed and ready to slice."><p></p></figure>
+    </div>
+  </section>
+
+  <section class="band wrap" id="screen" aria-labelledby="screen-title">
+    <h2 id="screen-title">The U1’s own touchscreen, redone.</h2>
+    <p class="say">You put it on from the app. Snapmaker’s screen stays one tap away, and one button takes ours off again.</p>
+    <div class="swap looks" data-swap>
+      <figure class="swap-pic"><div class="panel"><img src="img/looks/dashboard.webp" width="840" height="560" loading="lazy" alt="The Dashboard look during a print."></div><p></p></figure>
+      <div>
+        <h3>Ten looks to pick from</h3>
+        <ul>
+          <li><button type="button" data-pic="img/looks/dashboard.webp" data-alt="The Dashboard look during a print." data-say="Dials, like a car. They turn amber while something heats." aria-pressed="true">Dashboard</button></li>
+          <li><button type="button" data-pic="img/looks/halo.webp" data-alt="The Halo look during a print." data-say="One big ring for progress." aria-pressed="false">Halo</button></li>
+          <li><button type="button" data-pic="img/looks/enhanced.webp" data-alt="The Live drawing look during a print." data-say="The printer, drawn as it moves. Turn it with a finger." aria-pressed="false">Live drawing</button></li>
+          <li><button type="button" data-pic="img/looks/light.webp" data-alt="The Light look during a print." data-say="Snapmaker’s layout in white." aria-pressed="false">Light</button></li>
+          <li><button type="button" data-pic="img/looks/timer.webp" data-alt="The Timer look during a print." data-say="Counts down like an oven clock." aria-pressed="false">Timer</button></li>
+          <li><button type="button" data-pic="img/looks/big.webp" data-alt="The Big and simple look during a print." data-say="For gloves, or for reading from across the room." aria-pressed="false">Big and simple</button></li>
+          <li><button type="button" data-pic="img/looks/twin.webp" data-alt="The Twin look during a print." data-say="The printer itself on the home page." aria-pressed="false">Twin</button></li>
+          <li><button type="button" data-pic="img/looks/dots.webp" data-alt="The Dots look during a print." data-say="A field of dots that leans toward your finger." aria-pressed="false">Dots</button></li>
+          <li><button type="button" data-pic="img/looks/night.webp" data-alt="The Night look during a print." data-say="Dim enough for a bedroom." aria-pressed="false">Night</button></li>
+          <li><button type="button" data-pic="img/looks/contrast.webp" data-alt="The High contrast look during a print." data-say="Black, white and larger words." aria-pressed="false">High contrast</button></li>
+        </ul>
+        <h3>Or mix your own</h3>
+        <ul>
+          <li><button type="button" data-pic="img/looks/my-ember.webp" data-alt="The Ember look during a print." data-say="The Timer layout with orange over it." aria-pressed="false">Ember</button></li>
+          <li><button type="button" data-pic="img/looks/my-neon.webp" data-alt="The Neon look during a print." data-say="The Halo layout in purple and cyan." aria-pressed="false">Neon</button></li>
+          <li><button type="button" data-pic="img/looks/my-sunset.webp" data-alt="The Sunset look during a print." data-say="Snapmaker’s layout in plum and gold." aria-pressed="false">Sunset</button></li>
+          <li><button type="button" data-pic="img/looks/my-sky.webp" data-alt="The Sky look during a print." data-say="The Dashboard layout in pale blue." aria-pressed="false">Sky</button></li>
+          <li><button type="button" data-pic="img/looks/my-carbon.webp" data-alt="The Carbon look during a print." data-say="The Dashboard layout over carbon weave." aria-pressed="false">Carbon</button></li>
+        </ul>
+        <p class="under">Drawn by the code that runs on the printer.</p>
+        <p class="more"><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/on-printer.md">Put it on your U1</a></p>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><div class="photo"><img src="img/u1-screen.jpg" width="1036" height="921" loading="lazy" style="object-position:40% 100%" alt="A photo of Deja Vu1’s screen on a U1: a live drawing of the printer, the time, the four heads and a Start a print button."><span class="pen" style="right:5%;bottom:5%;transform:rotate(-2deg);color:#1c4fd6;text-shadow:none">the real thing</span></div><p class="under">A photo of it on a U1.</p></figure>
+      <figure><div class="photo"><img src="img/u1-screen-video.jpg" width="1036" height="700" loading="lazy" alt="A photo of a U1 playing Snapmaker’s Toolhead Swapping Anomaly video on its own screen, with Pause, 10 seconds back and forward, and Close."></div><p class="under">It plays video too. 165 error codes come with Snapmaker’s own video, and you can send it any YouTube link. Video: Snapmaker on YouTube.</p></figure>
+    </div>
+  </section>
+
+  <section class="band wrap" id="slicer" aria-labelledby="slicer-title">
+    <h2 id="slicer-title">Slice it here, then watch it print.</h2>
+    <p class="say">The slicer runs Snapmaker Orca’s own engine, set up in one press. It opens projects from Bambu Studio, OrcaSlicer, PrusaSlicer and five others, and saves a U1 copy so your original stays as it was.</p>
+    <div class="wipe" id="watch">
+      <img src="img/app-slicer.jpg" width="1600" height="1000" loading="lazy" alt="The Slicer with an orange Benchy on the U1’s plate, print settings at the left and the part’s size and head at the right.">
+      <img class="over" src="img/app-twin.jpg" width="1600" height="1000" loading="lazy" alt="The Printer page during a print: a 3D copy of the U1 with the temperature of each head on it.">
+      <input type="range" min="0" max="100" value="50" step="1" aria-label="Slide between the Slicer and the Printer page">
+      <span class="grip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#14171b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg></span>
+    </div>
+    <p class="ends"><span>The Slicer, with a Benchy on the plate</span><span>The Printer page, following a print</span></p>
+    <p class="more"><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/slicing-and-models.md">Slicing and models</a><a href="./?demo">Run a practice print</a></p>
+  </section>
+
+  <section class="band wrap" aria-labelledby="rest-title">
+    <h2 id="rest-title">What else is in there.</h2>
+    <div class="swap rest" data-swap>
+      <figure class="swap-pic"><img src="img/app-layer.jpg" width="1100" height="715" loading="lazy" alt="The first layer check: two boats on the plate, with the words T0 and T1 look swapped."><p></p></figure>
+      <div>
+        <ul>
+          <li><button type="button" data-pic="img/app-layer.jpg" data-alt="The first layer check: two boats on the plate, with the words T0 and T1 look swapped." data-say="A drawn plate with the spools of heads T0 and T1 swapped." aria-pressed="true"><b>First layer check</b>After layer one it compares the plate with your file, head by head, and names the two spools you mixed up. No AI needed.</button></li>
+          <li><button type="button" data-pic="img/app-error.jpg" data-alt="Error 0002-0523-0000-0038 with Snapmaker’s explanation and its video." data-say="One of the 165 codes that come with Snapmaker’s own video." aria-pressed="false"><b>Error codes</b>All 413 of Snapmaker’s codes in plain words, with the steps to fix each one.</button></li>
+          <li><button type="button" data-pic="img/app-phone.jpg" data-alt="The Overview on a phone, with the camera picture and what the printer is doing." data-say="The whole app, opened by scanning a code." aria-pressed="false"><b>Your phone</b>Same printer, same buttons, at home or away. Alerts go to ntfy, Discord or Telegram.</button></li>
+          <li><button type="button" data-pic="img/film/150.jpg" data-alt="A photo of the Eiffel Tower beside the same picture as a coloured print on the plate." data-say="From the film." aria-pressed="false"><b>Photo to print</b>Hand it a picture and it works out a print in the colours you have loaded.</button></li>
+          <li><button type="button" data-pic="img/app-fleet.jpg" data-alt="Three printers called Lenny, Big Bertha and Walter, two of them printing." data-say="Give them names. Everybody does anyway." aria-pressed="false"><b>More than one U1</b>Up to 12 on a page, with whichever one needs you at the top.</button></li>
+          <li><button type="button" data-pic="img/app-finish.jpg" data-alt="Print only the rest: a drawing of a part cut at 20 mm, with 27 minutes left to print instead of an hour and a half." data-say="Measure the good part, print the rest, glue it on." aria-pressed="false"><b>When a print stops</b>Play back the last 45 seconds to see why. If the bottom came out fine, print only the top.</button></li>
+        </ul>
+        <p class="say" style="margin-top:20px">Also: filament stock, upkeep counted in print hours, time-lapses, automations, Home Assistant, ten languages, and ten games for the long prints.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="dark wide" id="real" aria-labelledby="real-title" style="background:none;color:inherit">
+    <img src="img/u1-plate.jpg" width="1600" height="667" loading="lazy" alt="A two-colour duck on the plate of a real U1, seen through the printer’s own camera.">
+  </section>
+  <div class="wrap truth">
+    <div>
+      <h2 id="real-title">It runs on a real U1.</h2>
+      <p class="say" style="color:var(--dim)">Every part that works with the printer has run on one, on stock firmware. That duck came off its plate. Over 4,600 automated tests run before each release.</p>
+      <p class="more"><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/testing.md">Every run, with its date</a><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/evidence/README.md">More photos</a><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/for-reviewers.md">Check it yourself in ten minutes</a></p>
+    </div>
+    <div>
+      <h3>Good to know first</h3>
+      <ul>
+        <li>The checker gives advice. It never blocks a print, and it can’t tell PLA from PETG.</li>
+        <li>There is no login. Keep it on your home network, or put Tailscale in front.</li>
+        <li>WLED light strips are the one part that hasn’t met the real hardware yet.</li>
+        <li>One maker writes it with an AI coding tool, and says so. U1 owners test it.</li>
+      </ul>
+    </div>
+  </div>
+
+  <section class="band wrap" id="run" aria-labelledby="run-title">
+    <h2 id="run-title">Your computer runs it. Your phone opens it.</h2>
       <div class="run">
         <div class="installs" id="install">
-          <p class="install-lead"><b>Download, unzip, double-click.</b> Put the <b>Deja_VU1</b> folder in Documents and open the launcher for your computer. Your browser opens on Deja Vu1.</p>
+          <p class="say"><b>Download, unzip, double-click.</b> Put the <b>Deja_VU1</b> folder in Documents and open the launcher for your computer. Your browser opens on Deja Vu1.</p>
           <p><a class="btn primary dl-btn" href="https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip">Download Deja_VU1.zip</a></p>
           <ul class="os-list">
             <li><b>Windows</b><code>start-windows.bat</code><span>No Python yet? The window offers to install it. If a blue “Windows protected your PC” box appears, press More info, then Run anyway.</span></li>
             <li><b>Mac</b><code>start-mac.command</code><span>The first time, open System Settings › Privacy &amp; Security and press Open Anyway. Or paste the Terminal block below, which skips that step.</span></li>
             <li><b>Linux, Raspberry Pi</b><code>start-linux.sh</code><span>Most systems already have Python 3.8 or newer.</span></li>
           </ul>
-          <p class="install-lead"><b>Or paste one block.</b> It downloads the newest release into Documents and starts it. Run it again any time to repair the app; your data stays.</p>
+          <p class="say"><b>Or paste one block.</b> It downloads the newest release into Documents and starts it. Run it again any time to repair the app; your data stays.</p>
           <div class="terminal">
             <div class="term-bar"><span>Windows · paste into PowerShell</span><button class="copy" type="button" data-copy="$ProgressPreference = &#x27;SilentlyContinue&#x27;&#10;$dest = Join-Path ([Environment]::GetFolderPath(&#x27;MyDocuments&#x27;)) &#x27;Deja_VU1&#x27;&#10;Invoke-WebRequest &#x27;https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip&#x27; -OutFile &quot;$env:TEMP\dejavu1.zip&quot;&#10;Expand-Archive &quot;$env:TEMP\dejavu1.zip&quot; -DestinationPath $dest -Force&#10;Set-Location $dest&#10;if (Get-Command py -ErrorAction SilentlyContinue) { py -3 start.py --background } else { python start.py --background }">Copy</button></div>
             <pre><code>$ProgressPreference = 'SilentlyContinue'
@@ -604,7 +268,7 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre>
           <p class="install-note">If a Mac asks to install the command line developer tools, click Install, then paste the block again: that is how macOS adds Python.</p>
           <p class="install-note"><b>No code?</b> Install <a href="https://www.python.org/downloads/">Python 3.8+</a>, download the <a href="https://github.com/Jbyjre/Deja_VU1/releases/latest">newest release ZIP</a> (or clone it with GitHub Desktop), and double-click the launcher. This website plays a demo recording; real readings need your own running copy.</p>
           <details class="install-more"><summary>Already installed? Update in one paste</summary>
-          <p class="install-lead"><b>Already installed? Update in one paste.</b> It stops Deja Vu1 in Documents, installs the newest release over it and starts it again. Your data stays. The app has the same block under Settings → Version &amp; updates.</p>
+          <p class="say"><b>Already installed? Update in one paste.</b> It stops Deja Vu1 in Documents, installs the newest release over it and starts it again. Your data stays. The app has the same block under Settings → Version &amp; updates.</p>
           <div class="terminal">
             <div class="term-bar"><span>Windows · update · paste into PowerShell</span><button class="copy" type="button" data-copy="$ProgressPreference = &#x27;SilentlyContinue&#x27;&#10;$dest = Join-Path ([Environment]::GetFolderPath(&#x27;MyDocuments&#x27;)) &#x27;Deja_VU1&#x27;&#10;try { Invoke-RestMethod -Method Post &#x27;http://localhost:8000/api/app/stop&#x27; -Body &#x27;{&quot;for_update&quot;:true}&#x27; -ContentType &#x27;application/json&#x27; -TimeoutSec 5 | Out-Null; Start-Sleep 2 } catch {}&#10;Get-CimInstance Win32_Process -Filter &quot;Name LIKE &#x27;python%&#x27;&quot; | Where-Object { $_.CommandLine -like &#x27;*Deja_VU1*app.py*&#x27; } | ForEach-Object { $p = Get-CimInstance Win32_Process -Filter &quot;ProcessId=$($_.ParentProcessId)&quot;; if ($p.CommandLine -like &#x27;*start.py*&#x27;) { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue }; Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }&#10;Invoke-WebRequest &#x27;https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip&#x27; -OutFile &quot;$env:TEMP\dejavu1.zip&quot;&#10;Expand-Archive &quot;$env:TEMP\dejavu1.zip&quot; -DestinationPath $dest -Force&#10;Set-Location $dest&#10;if (Get-Command py -ErrorAction SilentlyContinue) { py -3 start.py --background } else { python start.py --background }">Copy</button></div>
             <pre><code>$ProgressPreference = 'SilentlyContinue'
@@ -635,50 +299,30 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre>
           <li><b>Stay up to date.</b> Settings → Version &amp; updates checks GitHub and installs the new version, for downloaded and GitHub Desktop copies alike. Your settings stay put.</li>
         </ol>
       </div>
-      <p><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/getting-started.md">Exact setup and firewall steps</a> · <a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/remote-access.md">Private remote access</a></p>
-      <p class="intro">An optional name stays only in your browser. Automatic update checks are off until you turn them on in Settings; a check sends neither your name nor printer details.</p>
-    </div>
+      <p class="more"><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/getting-started.md">Exact setup and firewall steps</a><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/remote-access.md">Private remote access</a></p>
   </section>
 
   <section class="closer wrap" aria-labelledby="closer-title">
-    <h2 id="closer-title">Take a look around.<br>You don’t need a printer.</h2>
-    <div class="hero-cta">
-      <a class="btn primary" href="./?demo">Try the demo</a>
-      <a class="btn" href="https://github.com/Jbyjre/Deja_VU1">Get the code on GitHub</a>
-      <a class="btn" href="#run">How to run it</a>
+    <div>
+      <h2 id="closer-title">No U1 here? Borrow Lenny.</h2>
+      <p class="say">He’s a practice printer and he’s halfway through two boats. Swap his spools, speed him up, unplug his Wi-Fi. He won’t mind.</p>
+      <p class="doors"><a class="btn" href="./?demo">Try the demo</a><a class="btn plain" href="https://github.com/Jbyjre/Deja_VU1">Get the code on GitHub</a></p>
     </div>
+    <a href="./?demo" tabindex="-1" aria-hidden="true"><img src="img/app-twin.jpg" width="1600" height="1000" loading="lazy" alt=""></a>
   </section>
 </main>
 
-<footer>
-  <div class="wrap">
-    <p>Deja Vu1 is an independent open-source project under the MIT licence. Not affiliated with or endorsed by Snapmaker. Snapmaker and U1 are trademarks of Snapmaker. <a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/terms.md">Terms of use</a> · <a href="https://github.com/Jbyjre/Deja_VU1/blob/main/CREDITS.md">Credits</a> · <a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/privacy.md">What leaves your computer</a></p>
-    <p>Typefaces: Bricolage Grotesque, Instrument Sans and IBM Plex Mono, under the SIL Open Font License.</p>
-  </div>
+<footer class="wrap">
+  <p>Deja Vu1 is an independent open-source project under the MIT licence. Not affiliated with or endorsed by Snapmaker. Snapmaker and U1 are trademarks of Snapmaker. <a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/terms.md">Terms of use</a>, <a href="https://github.com/Jbyjre/Deja_VU1/blob/main/CREDITS.md">credits</a>, <a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/privacy.md">what leaves your computer</a>.</p>
+  <p>Duck model: The Duck Vault. Typefaces: Bricolage Grotesque, Instrument Sans, IBM Plex Mono and Covered By Your Grace, under the SIL Open Font License.</p>
 </footer>
 
 <script src="film.js" defer></script>
+<script src="benchmark/data.js" defer></script>
+<script src="welcome.js" defer></script>
 <script>
-/* The glass highlight follows the pointer (skipped when reduced motion is on),
-   and each Copy button copies its install block. That's all the script does. */
+/* Each Copy button copies its install block. */
 (() => {
-  const glass = [...document.querySelectorAll('.glass')];
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    let queued = false;
-    addEventListener('pointermove', (e) => {
-      if (queued) return;
-      queued = true;
-      requestAnimationFrame(() => {
-        queued = false;
-        for (const el of glass) {
-          const r = el.getBoundingClientRect();
-          if (e.clientX < r.left - 80 || e.clientX > r.right + 80 || e.clientY < r.top - 80 || e.clientY > r.bottom + 80) continue;
-          el.style.setProperty('--mx', `${((e.clientX - r.left) / r.width) * 100}%`);
-          el.style.setProperty('--my', `${((e.clientY - r.top) / r.height) * 100}%`);
-        }
-      });
-    }, { passive: true });
-  }
   for (const btn of document.querySelectorAll('[data-copy]')) {
     btn.addEventListener('click', async () => {
       const text = btn.dataset.copy;
