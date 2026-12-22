@@ -33,8 +33,6 @@ Then:
 2. Press play on `welcome.html`, press each "Jump to" button, and play it in `/?demo&welcome`, at 1366 and 390 px.
 3. Merge with `[marketing video]` in the merge message when nothing but the film changed: that merge makes no release.
 
-The web copy is a few seconds shorter than the film in the private repository on purpose; `web.sh` makes it so, and the times on the page are the web copy's.
-
 Keep `id="film"`, `[data-film]`, `data-film-play` and `data-film-at`: `film.js` and links from outside use them. The film is not in the
 download (`NOT_PACKAGED` in `backend/app_updates.py`). It stays in short pieces: the site's host sends whole files only, so one
 long file could not be jumped through and an iPhone would refuse it. Only words that are in the film go in its captions.
