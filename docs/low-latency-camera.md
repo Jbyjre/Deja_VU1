@@ -105,4 +105,4 @@ password masked afterwards.
   with a second browser page standing in for go2rtc. Real WebRTC video
   played, the label said "Low latency · WebRTC", and when that peer went
   away the picture switched to MJPEG by itself.
-- Next: a recorded run with a real go2rtc install.
+- Also used with a real go2rtc install. No figures were recorded from that use.

@@ -90,7 +90,7 @@ Read this when: you want a short, checked answer to a common question. Each answ
 
 **Which languages?** Ten: English, Spanish, German, French, Italian, Brazilian Portuguese, Simplified and Traditional Chinese, Japanese and Korean. The nine translations were written by an AI and no native speaker has read them yet. Source: `generated/switches.md`, `docs/translating.md`.
 
-**Can it send alerts or drive lights?** Alerts go to ntfy, Discord or Telegram. It can drive a WLED strip and exposes 28 sensors to Home Assistant. All were tested against stand-ins, not against the real services. Source: `status-and-evidence.md`.
+**Can it send alerts or drive lights?** Alerts go to ntfy, Discord or Telegram. It can drive a WLED strip and exposes 28 sensors to Home Assistant. The automated tests use stand-ins. The Home Assistant link has also been used with a real Home Assistant; the WLED one has not run on a real strip. Source: `status-and-evidence.md`.
 
 ## Contributing and reporting
 

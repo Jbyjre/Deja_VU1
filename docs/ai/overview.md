@@ -44,7 +44,7 @@ Labels follow `docs/testing.md`: Real U1, Stand-in, Not built. See `status-and-e
 - **Camera and time-lapse.** Live view, snapshots, and time-lapses saved on the computer. Real U1.
 - **Error codes.** Type or receive a code such as `0002-0523-0000-0038` and get Snapmaker's explanation, guide and video. The table is read from Snapmaker's wiki. A real U1 raised a dirty-bed pause and the Halt shutdown on 22 November 2026 and the logbook recorded both (`docs/error-codes.md`). Real U1.
 - **Upkeep.** Maintenance counted in print hours, a logbook, each head's wear, the bed mesh kept with its date, a filament inventory and print cost from the person's own prices. Real U1.
-- **Alerts.** ntfy, Discord or Telegram, a WLED light strip, and Home Assistant sensors (28). The WLED strip and Home Assistant are Stand-in.
+- **Alerts.** ntfy, Discord or Telegram, a WLED light strip, and Home Assistant sensors (28). Home Assistant has been used for real; the WLED strip is Stand-in.
 - **An optional AI assistant.** Works on a short lead: it asks for named steps, the server checks each one, it can open Confirm Print and cannot press Start. Nothing in the app needs it. The person connects a model on their own computer or a key from one of 29 services. Real U1 with one provider.
 - **Phone and away.** Open the dashboard from a phone on the same network by scanning a QR code. Away from home through Tailscale. Tailscale is Stand-in.
 - **A printer-screen app.** Deja Vu1 can also run on the U1's own 480 by 320 touchscreen, in ten looks, with a way back to Snapmaker's screen. It needs Root Access on the printer. Real U1 (`docs/on-printer.md`).
