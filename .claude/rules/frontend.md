@@ -539,3 +539,7 @@ refuses unless the printer reports an error, as the server does. `/api/print/pre
 - **`strip.js` recentres a focused control under the floating dock only for the keyboard** (`:focus-visible`) and never for a scroll area. It used to centre the focused pane on every press
   on plain text, so a radio or checkbox row in a scrolled Settings group moved under the pointer and the click was lost (38 px at every window size). `tools/security-check.js` presses a
   row with the real mouse and fails when the screen moves.
+- **When a print stops (22 December 2026).** `black-box.js` (`#pp-box`, Cockpit sheet `box`), `finish-print.js` (`#finish-dialog`; any `[data-finish-file]` button opens it), `sounds.js` (two cards
+  in Settings, Alerts; settings belong to the device in `localStorage`), `ai-apps.js` (Settings, Advanced), all styled in `print-care.css`, between `printer.css` and `guide.css`.
+  One stop reaches the page as up to three events: `Sounds.onEvent` says only the most urgent. Text that must always show is not a `.field-hint` (the short-text setting hides those).
+  Check with `node tools/print-care-check.js`.

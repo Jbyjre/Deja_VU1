@@ -522,3 +522,18 @@ slicing and launcher files have their own notes in this folder.
 - `spool_tags.py` (pure): what a spool's tag says, from `filament_detect.info[channel]` (VENDOR, MAIN_TYPE, SUB_TYPE, RGB_1, temperatures, DIAMETER, WEIGHT, OFFICIAL, CARD_UID) and `print_task_config` (`filament_official`, `filament_sub_type`); `from_tag` is True (Snapmaker tag), False (set by hand) or None (the printer does not say). `MoonrakerPrinter` subscribes `filament_detect` only where the printer lists it; each head in `toolheads` carries `tag`. The Filament card lists the heads' tags with "Add to my spools" (brand, material, colour, weight from the tag, marked estimated).
 - `filament_inventory`: `brand` on a spool, a low-stock line (`<data>/filament_settings.json`, default 100 g, 0 turns it off, at most 5000; `POST /api/filament/low {grams}`), `/api/filament` carries `low_spools` and `low_grams`, and a print that takes a roll under the line adds `low` to the finished event (a 12 s toast).
 - Tests: `tests/test_plate_and_spools.py`. **Not run on a real U1:** that its firmware fills `filament_detect` as the published source reads, and a real RFID spool.
+
+## When a print stops, and other ways in (22 December 2026)
+
+- `black_box.py`: `watch(pid, state, tell)` runs on every live tick for real printers only; frames and readings stay in memory until a stop, then `_write` saves
+  `<data>/black_box/<pid>/<id>/`. Ids must match `_ID` in full (an empty id would name the whole folder). A cancelled print shows as `ready` on a real U1.
+  Pauses and cancels never count in the tally (`COUNTED`). `memory.py` and `backup.py` skip the folder.
+- `finish_print.py` (pure) + `finish_job.py` (reads the file, saves the new one). `_State` follows the skipped layers, `_join` hands them over. The proof is
+  `tests/finish_print_reader.py`, which shares no code with it: change one, never both together. A file without M73 minutes gets its layers' share of the slicer's total.
+- `print_ahead.py`: the layer a short spool runs dry on (`finish_print.scan`, last three files kept) and colours that look alike (CIELAB, Machado 2009). Advice only.
+- `terminal.py` (`start.py --terminal`) and `mcp_server.py` (`start.py --mcp`) are clients of the running app over 127.0.0.1: no rule of the app is repeated in them.
+  Everything a printer or a file names goes through `terminal.plain` before it is drawn (control characters could steer the terminal).
+- `ai_bridge.py` decides what another AI app may do. It uses the assistant's `TOOLS`, `_check_allowed` and `_needs_yes`; levels ask, handoff and proposal, and `_NEVER`, are always
+  refused. A new assistant tool is offered by its level alone, so give it the right one. `/api/ai-bridge/*` POSTs answer this computer only.
+- `mcp_server.py` speaks both eras of the protocol (per-request `_meta` from 2026-07-28, `initialize` before). Nothing but messages may reach standard output.
+- `radio.py`: the search goes through `outbound.send`; the browser plays the station itself (`media-src` in the page policy).

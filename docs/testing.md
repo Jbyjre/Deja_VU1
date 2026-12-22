@@ -75,6 +75,15 @@ AI assistant, which also ran through a paid API key.
 
 - **The test suite:** 4481 tests passed or were skipped on Python 3.13.18 (Linux, 22 December 2026, release 0.20.105 plus the first layer check, the file checker and its GitHub Action, what the colour changes cost and the update fix), except one browser check on the 3D twin's touch card, which also fails without these changes (a live refresh can replace a typed temperature before Set is pressed). Run in three parallel parts with `tools/test-chunks.py` (1408, 1736 and 1337 tests, 44, 31 and 31 minutes), 9 skipped. Three more failed in that run and then passed: the Slicer's browser check (run again alone, 143 of 143), the browser walk, which had read Confirm Print before its line about colours by height arrived (fixed, then run again), and the check of this count, which was waiting for this sentence. The two first layer check test files also pass on Python 3.8 (36 tests).
 
+- **When a print stops (22 December 2026):** the files from Print only the rest are read back by a separate reader that shares no
+  code with the writer and compares position, filament, temperature, fan, pressure advance and head on every kept layer
+  (`tests/test_finish_print.py`). Six planted mistakes in the writer were each caught. The same reader passed on 28 files sliced for
+  the U1 with Snapmaker Orca 2.4.0, 2.4.1, 2.4.2 and 2.5.0 and OrcaSlicer 2.4.2 and 2.5.0-rc. The black box ran against stand-in
+  events (`tests/test_black_box.py`). No such file has been printed and no stop recorded on a real U1.
+- **Sounds, radio, the terminal and AI apps (22 December 2026):** `node tools/print-care-check.js` walks the black box, Print only the
+  rest, sounds, radio and the AI card in Chromium at 1366 and 390 px, light and dark. The radio's search was tried once against the real
+  directory; the tests answer for it. The terminal ran in a Linux terminal against practice printers, not on Windows. The MCP
+  connection was tested with messages in both protocol versions, not inside an AI app.
 - **The first layer check (22 December 2026):** `python3 tools/layer-check-bench.py` judged 576 drawn first layers (six
   colour pairs, six lights, four plates, a good print and three planted faults) with no false alarm and no silent miss;
   "cannot tell" came only for colours close to the plate in that light. The check, its setup, the pause and the Logbook

@@ -118,5 +118,6 @@ if __name__ == '__main__':
     else:
         product_page()
         layer_check()
+        finish_print()
         printer_screen()
         readme_and_previews()

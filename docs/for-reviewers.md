@@ -31,7 +31,12 @@ change is in the public git history.
 5. **See the first layer check.** With demo data on, open the Printer page for Demo printer 1, press **First layer**,
    then **Try a swapped spool**. Deja Vu1 names the two heads that are the wrong way round and marks every spot it
    judged. The plate is drawn by Deja Vu1, not photographed.
-6. **Run the checks.**
+6. **Finish a print that failed.** With demo data on, open Files, pick `two_benchies_two_colours.gcode`, press **Print only
+   the rest** and type 20 mm. Make the file, then open it: 140 layers, both heads primed, and the same file checks passed.
+   Under Printer, **Black box**, press **Show an example** for the recording of a stop.
+7. **Use it without a browser.** `python3 start.py --terminal --demo` draws the dashboard in the terminal, camera included.
+   `python3 start.py --mcp` is the end an AI app talks to ([Your own AI app](ai-apps.md)).
+8. **Run the checks.**
 
    ```bash
    python3 -m unittest discover tests     # the test suite
@@ -58,6 +63,8 @@ Phase 1 (the entry of 5 August 2026) ran on simulated printers only.
 | Real printers | A Moonraker client: live state over a WebSocket, commands over HTTP, up to 12 printers, a watch-only mode that lets no write through. Run on a real U1 with stock firmware 2.1.2: adding it, live readings and the 3D twin, a two-colour print sliced in the app that ran to the end through Confirm Print, pause, resume, skipping one object, cancel, Halt and Restart firmware, Watch-only, the camera and time-lapses, the Printer page controls (live run of 22 November, dated detail in testing.md). | [testing.md](testing.md), [real-printer.md](real-printer.md) |
 | Before a print | Confirm Print reads the file and the printer: moves outside the build volume, the loaded colour and material against the file, spool weight, bed clearance, overdue care. It blocks, warns or clears, and the server runs it again at the start. | [architecture.md](architecture.md) |
 | After the first layer | The First layer check reads the print's G-code and looks through the printer's camera: swapped spools, a wrong colour, a missing or patchy part. It runs by itself after layer one and pauses only if you turn that on. No AI service. Tested on drawn pictures and a stand-in printer; not yet through a U1's camera. | [layer-check.md](layer-check.md) |
+| When a print stops | The black box keeps the 45 seconds before a stop with the readings beside the pictures. Print only the rest writes a new file with the missing layers and hands over the heads, temperatures, retraction, fans and pressure advance; a separate reader compares it with the original move by move. Practice and stand-in printers only. | [when-a-print-stops.md](when-a-print-stops.md) |
+| Other ways in | A terminal version and commands with exit codes for scripts, a connection for AI apps over MCP (off by default, it can never heat, cancel or start), sounds, spoken alerts and radio on any device. | [terminal.md](terminal.md), [ai-apps.md](ai-apps.md), [sounds-and-radio.md](sounds-and-radio.md) |
 | Any sliced file | `tools/check-gcode.py` runs the same file checks from the command line, and a GitHub Action runs them on every push, so other projects can use them. | [check-gcode.md](check-gcode.md) |
 | The printer's own screen | An optional screen app for the U1's touchscreen, with a way back to Snapmaker's. Earlier versions ran on the U1 and showed faults; the fixes since are tested against stand-ins. | [on-printer.md](on-printer.md) |
 | Prepare, slice, inspect | A Slicer screen on the U1's own plate: models placed, turned, cut and given a head (by hand or by the colour each should be), 122 print settings with a note beside each, per-head layer heights, calibration towers, one object at a time, and a layer-by-layer Preview. It installs Snapmaker Orca for you and slices with it. Engine support is listed per build. | [slicing-and-models.md](slicing-and-models.md), [engine-support.md](engine-support.md) |
@@ -73,6 +80,8 @@ Phase 1 (the entry of 5 August 2026) ran on simulated printers only.
 These are the limits as of 22 December 2026.
 
 - **The first layer check through a U1's camera.** It has judged drawn pictures and a stand-in printer's camera only.
+- **A finished-later print on a real U1.** The files from Print only the rest are checked by reading them, not by printing them.
+  The black box has not recorded a stop on a real U1.
 - **The printer's own screen on the newest firmware.** The latest fixes have run against stand-ins only.
 - **The colour checker on real parts.** The firmware, the setup window and the app's use of a reading run
   against a simulated Pico W and AS7341. No spool has been measured, so there is no accuracy figure.
