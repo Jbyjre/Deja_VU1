@@ -114,7 +114,7 @@ paths:
 - GitHub Actions runs the suite on Python 3.8, 3.10, 3.12 and 3.13 (Ubuntu 24.04). Write no
   parenthesised `with (a, b):`; `ruff check --select E701,E702 backend tests tools` must stay clean.
 - **Before every push: `python3 tools/preflight.py`** (stdlib only, under a minute): every tracked `.py` file parses with Python 3.8's grammar, `compileall`
-  (what CI runs first), ruff E701/E702 when ruff is installed, `wrangler.jsonc` keeps its `previews` block and `assets.directory`, `VERSION` matches `frontend/versions.json`.
+  (what CI runs first), ruff E701/E702 when ruff is installed, `wrangler.jsonc` keeps its `previews` block and publishes `tools/old-address`, `VERSION` matches `frontend/versions.json`.
   Then the whole suite once for any change to tests, screens or stylesheets. **After the push: `python3 tools/preflight.py --after-push`** lists the check runs
   for HEAD (Python 3.8, 3.10, 3.12, 3.13 and Cloudflare's "Workers Builds") and exits 1 on a red one. A test that pins a list (the last ten stylesheets in
   `test_dark_theme.py` and `test_pagebar.py`, load orders) changes in the same commit as the list: 9 December 2026 two new stylesheets went into the page and

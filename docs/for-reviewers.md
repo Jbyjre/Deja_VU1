@@ -19,7 +19,7 @@ the one exception. [Photos from the printer](evidence/README.md).
 
 ## Ten minutes, no printer needed
 
-1. **Look at it.** The [online demo](https://deja-vu1.jmath1110.workers.dev/?demo) plays a recording
+1. **Look at it.** The [online demo](https://deja-vu1.pages.dev/?demo) plays a recording
    of three simulated printers. It never connects to a printer.
    The three big parts are one press each on its first card: the AI, the printer's screen and the colour checker. Their photos
    from a real U1 are in [Evidence](evidence/README.md).
