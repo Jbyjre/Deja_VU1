@@ -2,7 +2,7 @@
 
 A small sensor reads the colour of the filament in a spool's tube. Deja Vu1 compares it with the colour your print file expects and with what the printer reports for that head. A Raspberry Pi Pico W sends the readings to Deja Vu1 over your home Wi-Fi, or down a USB cable.
 
-**Where it stands.** It runs on a real U1: a Raspberry Pi Pico W and an AS7341 in a printed holder on the side of the printer, with the app showing the colour it reads ([photos](evidence/README.md#the-colour-checker)). The two boards passed an arrival test on 25 November 2026. It gives advice and never blocks a print start, and Deja Vu1 quotes no accuracy figure for it. The tests use a stand-in Pico and sensor ([What has been tested](#what-has-been-tested)).
+**Where it stands.** It runs on a real U1: a Raspberry Pi Pico W and an AS7341 in a printed holder on the side of the printer, with the app showing the colour it reads ([photos](evidence/README.md#the-colour-checker)). The two boards passed an arrival test on 25 November 2026. It gives advice and never blocks a print start, and with four spools loaded it names the right one 97 times in 100 ([measured on 22 real spools](colour-checker-benchmark.md)). The software tests use a stand-in Pico and sensor ([What has been tested](#what-has-been-tested)).
 
 ## What you get once it is on
 
@@ -28,7 +28,7 @@ With the module off, or with demo data on, the setup is still easy to find: the 
 | Raspberry Pi Pico **W** with pins soldered on | Plain Pico boards have no Wi-Fi. A Pico W only joins 2.4 GHz networks. |
 | A micro-USB cable that carries data | A charge-only cable powers the board but no drive appears on your computer. |
 | A USB wall charger (5 V) | Any phone charger. It powers the Pico, and the Pico powers the sensor. |
-| Black PLA or PETG | For the holder. Light filament lets room light in and changes every reading. |
+| White PLA or PETG | For the holder. The first one was black and read everything too dark ([the benchmark](colour-checker-benchmark.md#what-the-readings-changed)). |
 
 ## The seven steps
 
@@ -52,7 +52,7 @@ Before you start:
 
 ### How it is laid out
 
-The sensor sits inside a black block, with the filament strand 1 to 2 mm below it. The Pico sits outside the block, beside it, within the sensor's 20 cm cable. One USB wall charger plugs into the Pico and powers both boards.
+The sensor sits inside a closed block, with the filament strand 1 to 2 mm below it. The Pico sits outside the block, beside it, within the sensor's 20 cm cable. One USB wall charger plugs into the Pico and powers both boards.
 
 Never power the Pico from the printer, and connect nothing to the printer's electronics. The block stands beside the filament path on a table or on a mount you add.
 
@@ -65,11 +65,11 @@ Three jobs, in any order.
 | File | What it is |
 |---|---|
 | `test-coupon.stl` | A short piece with the board's pocket, the chimney and a piece of the channel. Print this first. |
-| `sensor-block.stl` | The black block: the strand channel, a chimney that shuts the chip off from the board's own LEDs, a slit that limits what the chip sees, and sockets for PTFE tube at both ends. |
+| `sensor-block.stl` | The block: the strand channel, a chimney that shuts the chip off from the board's own LEDs, a slit that limits what the chip sees, and sockets for PTFE tube at both ends. |
 | `sensor-lid.stl` | The lid, with four ribs that press the board down. |
 | `pico-cradle.stl` | A base for the Pico. Its pin rows drop into two grooves, a cable tie holds it, and the antenna end hangs free. |
 
-Suggested settings: print the block with the pocket facing up, in black PLA or PETG, 0.2 mm layers and 3 walls. Look at the preview for the cable slot, the longest bridge at 10 mm, and add support there if it sags. Close the seam around the lid with black tape.
+Suggested settings: print the block with the pocket facing up, in white PLA or PETG, 0.2 mm layers and 3 walls. Look at the preview for the cable slot, the longest bridge at 10 mm, and add support there if it sags. Close the seam around the lid with black tape.
 
 **Measure your board before you print the block.** The makers' documents give the board's size (30.5 × 23 mm), the Pico's size and its antenna keep-out. Waveshare's dimension drawing puts the sensor's see-through window 3.2 mm in from the edge with the two mounting holes, halfway down the 23 mm side, with a white LED 3.5 mm either side of it. The generator uses those positions, read to about 0.3 mm. The drawing does not give how thick the board is or how tall its socket is: those defaults are estimates. Measure with a ruler or calipers and pass the numbers in:
 
@@ -206,10 +206,12 @@ The options are kept on this computer in the data folder (`colour_checker_prefs.
 
 ## Bench test page
 
+The first run, on 22 real spools: [the benchmark](colour-checker-benchmark.md).
+
 For testing many spools in one sitting. Open it with **Bench test** on the Filament screen, **Bench test your spools** on the Right colour loaded? card, "Colour bench test" in the search bar, or at `http://localhost:8000/bench.html`. If the colour checker is switched off, the page says so and has a **Switch it on** button.
 
 1. **Connect the sensor.** Plug in its USB cable and press **Connect USB** (Chrome or Edge), or power it on Wi-Fi. The dashboard lets go of the cable while this page is open and takes it back after.
-2. **Set the light and record the cards once.** White card in front of the sensor: press **Set brightness**, then **Record white**. Card away: **Record black**. The two count for every spool and are still there after a restart.
+2. **Set the light and record the cards once.** White card in front of the sensor: press **Set brightness**, then **Record white**. Then your blackest filament in its place: **Record black**. The two count for every spool and are still there after a restart.
 3. **Pick the spool in your hand** in the photo of the stacks, in the list or with the arrows, and press **Measure this spool** (or the space bar). Enter goes to the next spool that has no reading.
 4. **Write what you noticed**, or tap a tag. Notes save by themselves; one typed while Deja Vu1 is not answering is kept in the browser and saved when it answers.
 
@@ -295,8 +297,7 @@ cannot see.
 | Setup window | Chromium on Linux at 1366 and 390 px: both routes, the settings file, the channel test, brightness, references, a colour, Confirm Print, the override record, the bench. | Chrome on Windows 11. A fake USB port stood in for Web Serial. |
 | Reading in the app | A stand-in Pico's reading shown in words on the Filament card beside a stand-in printer's report, the "Use this colour" button filling the spool form without adding a spool, and the Printer screen's spool card building its Colour checker line from that reading (the card's text was checked; a spool was not pressed with a real pointer). | A real sensor on a real spool, and pressing a spool on the Printer screen. |
 | Holder | Closed meshes, a strand channel that runs straight through, a chimney between chip and LEDs, walls over 0.8 mm. | Printing it, fitting a real board, light leaks. |
-| Bench report | Hand-made data and the tool's own synthetic data. | Any real spool. |
-| Bench test page (22 December 2026) | Chromium on Linux at 1366 and 390 px, light and dark, with the firmware as a stand-in Pico on a fake USB port: connecting, brightness, one white and black for every spool, measuring, notes, removing and undoing, a server restart, the results and downloads (`node tools/bench-check.js`). | A real sensor on a real spool. |
+| Bench test page (22 December 2026) | Chromium on Linux at 1366 and 390 px, light and dark, with the firmware as a stand-in Pico on a fake USB port: connecting, brightness, one white and black for every spool, measuring, notes, removing and undoing, a server restart, the results and downloads (`node tools/bench-check.js`). Used the same day with the real sensor on 22 real spools ([the benchmark](colour-checker-benchmark.md)). | A second sensor or another U1. |
 | Easy-to-read view (18 December 2026) | Every state of a head's checker (no checker, no reading, old reading, unreadable, no white card, settings changed, unsure, a colour, a demo) gives a title, words and a tone in Node; the fix button opens the right step; text from a sensor or a file is escaped; the colour's name matches the server's. The U1 screen's Filament sheet was drawn by the screen simulator and looked at. | The setup window, the Filament card, Confirm Print and the top-bar button were not looked at in a browser: the sandbox they were built in has no Chromium. A real sensor. |
 
 The tests are `tests/test_colour_firmware.py`, `tests/test_colour_wifi.py`, `tests/test_colour_lan.py` (skips on a computer with no network address besides loopback), `tests/test_colour_micropython.py` (skips without the `micropython` program, `sudo apt install micropython`), `tests/test_colour_library_contract.py` (skips without the Adafruit library's source, see its docstring), `tests/test_sensor_settings.py`, `tests/test_sensor_wifi.py`, `tests/test_colour_holder.py`, `tests/test_colour_bench.py`, `tests/test_bench_test.py`, `tests/test_colour_guide.py`, `tests/test_colour_look.py`, `tests/test_colour_checker_files.py` and `tests/test_colour_setup_browser.py` (which runs `node tools/colour-setup-check.js`). [docs/testing.md](testing.md) holds the dated record and the [API](colour-sensor-api.md) describes the messages.

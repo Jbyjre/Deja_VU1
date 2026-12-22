@@ -289,11 +289,54 @@ def _exposure(settings):
     return float(s.get("gain", 1)) * float(light or 1) * (s.get("atime", 0) + 1) * (s.get("astep", 0) + 1)
 
 
-def compute(data, raw, settings, identity):
+def strays(data):
+    """
+    Measurements that caught the strand before them: {id: the spool they really show}. Pressing Measure before the new
+    strand is in gives one, and it looks like a wild miss. Only claimed when the counts repeat the spool measured just
+    before and the same spool's next measurement is nothing like them, so a true pair of twins is left alone.
+    """
+    rows = sorted((m for m in data["measurements"] if m.get("readings") and not m.get("deleted")), key=lambda m: m["at"])
+    out = {}
+    for before, row, after in zip(rows, rows[1:], rows[2:]):
+        if row["spool"] == before["spool"] or after["spool"] != row["spool"]:
+            continue
+        old, here, new = (mean_raw(m["readings"]) for m in (before, row, after))
+        if _alike(here, old, 0.05) and not _alike(here, new, 0.3):
+            out[row["id"]] = before["spool"]
+    return out
+
+
+def _alike(first, second, within):
+    """Do two sets of counts agree on every band, within this share?"""
+    return all(abs(value - second.get(name, 0)) <= within * max(value, second.get(name, 0), 1)
+               for name, value in first.items())
+
+
+def black_for(data, settings, identity, but_not=None):
+    """
+    The black reference in force for these settings: the recorded one, lowered band by band by the darkest strands
+    measured the same way (sensor_calibration.darkest says why). `but_not` leaves one spool's own strands out, so no
+    spool ever corrects its own reading.
+    """
+    dark = reference_for(data, "dark", settings, identity)
+    if not dark:
+        return None
+    left_out = strays(data)
+    seen = [mean_raw(m["readings"]) for m in data["measurements"]
+            if m.get("done") and m.get("readings") and not m.get("deleted") and m["id"] not in left_out
+            and m["spool"] != but_not and m["identity"] == identity
+            and sensor_calibration.same_settings(m["readings"][-1]["settings"], settings)]
+    # The same guard as the live colour check: far below the reference is a light that failed, not a strand.
+    seen = [raw for raw in seen if all(raw.get(name, 0) >= sensor_calibration.LIGHT_OUT * value
+                                       for name, value in dark["raw"].items() if name.lower().startswith("f"))]
+    return dict(dark, raw=sensor_calibration.darkest(dark["raw"], seen))
+
+
+def compute(data, raw, settings, identity, black=None):
     """
     The colour of one set of counts against the references: {"hex", "ratio", "approx", ...}, {"error": words}, or
     None before a white reference exists. `approx` means the brightness differed from the white reference's and the
-    counts were scaled to match it.
+    counts were scaled to match it. `black` is a black reference to use in place of the recorded one.
     """
     white = reference_for(data, "white", settings, identity)
     approx = False
@@ -305,7 +348,7 @@ def compute(data, raw, settings, identity):
         factor = _exposure(white["settings"]) / (_exposure(settings) or 1)
         raw = {name: value * factor for name, value in raw.items()}
         approx = True
-    dark = reference_for(data, "dark", white["settings"], identity)
+    dark = black or reference_for(data, "dark", white["settings"], identity)
     try:
         hex_colour, flags = sensor_calibration.colour_from(identity["sensor_model"], white["raw"],
                                                            dark and dark["raw"], raw)
@@ -323,12 +366,16 @@ def compute(data, raw, settings, identity):
             "dark": dark and dark["id"]}
 
 
-def measurement_view(data, entry, spool):
-    """One measurement as it is shown: the mean reading's colour, how it compares, and how steady it was."""
+def measurement_view(data, entry, spool, corrected=True):
+    """
+    One measurement as it is shown: the mean reading's colour, how it compares, and how steady it was. `corrected`
+    False leaves the black reference as it was recorded, for the before and after in the report.
+    """
     readings = entry["readings"]
     raw = mean_raw(readings)
     settings = readings[-1]["settings"]
-    colour = compute(data, raw, settings, entry["identity"]) or {}
+    black = black_for(data, settings, entry["identity"], but_not=spool["id"]) if corrected else None
+    colour = compute(data, raw, settings, entry["identity"], black) or {}
     flags = {}
     for reading in readings:
         for flag in reading["flags"]:
@@ -339,16 +386,16 @@ def measurement_view(data, entry, spool):
            "source": entry.get("source"), "compare": None, "noise": None}
     if out["hex"]:
         out["compare"] = bench_colour.compare(out["hex"], spool["hex"])
-        out["noise"] = noise(data, readings, entry["identity"], out["hex"])
+        out["noise"] = noise(data, readings, entry["identity"], out["hex"], black)
     return out
 
 
-def noise(data, readings, identity, mean_hex):
+def noise(data, readings, identity, mean_hex, black=None):
     """The average difference (CIEDE2000) of each reading from the mean of them: how steady it was."""
     centre = bench_colour.lab(mean_hex)
     found = []
     for reading in readings:
-        colour = compute(data, reading["raw"], reading["settings"], identity)
+        colour = compute(data, reading["raw"], reading["settings"], identity, black)
         if colour and colour.get("hex"):
             found.append(bench_colour.de2000(centre, bench_colour.lab(colour["hex"])))
     return round(sum(found) / len(found), 2) if found else None

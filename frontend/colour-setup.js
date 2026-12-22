@@ -285,7 +285,7 @@ const ColourSetup = (() => {
     const button = (step, label, primary) => `<button type="button" class="btn small${primary ? ' primary' : ''}" data-cs-cal="${step}"${busy ? ' disabled' : ''}>${busy === step ? 'Waiting for a steady reading…' : label}</button>`;
     return `<div class="cs-ways cs-refs">
       <div><strong>White reference</strong><span class="field-hint">Put the white target where the filament goes. In the holder, or on the bench: white paper or white filament held flat and still about 5 mm in front of the sensor. Then press the button. The window waits for a steady reading by itself, and sets the brightness first when it has to.</span>${button('white', 'Record white reference', true)}</div>
-      <div><strong>Dark reference (optional)</strong><span class="field-hint">Take the white target away. In the holder, leave it empty with the lid on. On the bench, point the sensor into open space at least 20 cm from anything. It helps with dark filaments.</span>${button('dark', 'Record dark reference', false)}</div>
+      <div><strong>Dark reference (optional)</strong><span class="field-hint">Put your blackest filament where the white target was and close the lid. Dark colours read far better with it.</span>${button('dark', 'Record dark reference', false)}</div>
     </div>${c.has_white || c.has_dark ? `<div class="field-row"><button type="button" class="btn small" data-cs-cal="clear"${busy ? ' disabled' : ''}>Forget references</button></div>` : ''}`;
   }
 
@@ -618,15 +618,15 @@ const ColourSetup = (() => {
         <li>A Waveshare AS7341 colour sensor</li>
         <li>A Raspberry Pi Pico W with its pins soldered on</li>
         <li>A micro-USB cable that carries data, and a USB wall charger</li>
-        <li>Black PLA or PETG for the holder</li>
+        <li>White PLA or PETG for the holder</li>
       </ul>
     </div>
     <div id="cs-next" class="cs-live" role="status"></div>
     <ol class="cs-steps">
       <li class="cs-step"><h3><span class="cs-mark" id="cs-mark-build" data-state="todo"></span>Print the holder, load the program, wire the sensor</h3>
-        <p class="field-hint">Three jobs, in any order. The sensor sits in the black block; the Pico sits beside it, within the sensor's 20 cm cable, on its own USB wall charger. Never power the Pico from the printer, and connect nothing to the printer.</p>
-        <details class="cs-way" open><summary>Print the black holder and the Pico's cradle</summary>
-          <p class="field-hint">Use black PLA or PETG: a light colour lets room light in and changes every reading. Print the short test piece first and check that the board fits and the chip sits over the slit, then print the block.</p>
+        <p class="field-hint">Three jobs, in any order. The sensor sits in the holder; the Pico sits beside it, within the sensor's 20 cm cable, on its own USB wall charger. Never power the Pico from the printer, and connect nothing to the printer.</p>
+        <details class="cs-way" open><summary>Print the holder and the Pico's cradle</summary>
+          <p class="field-hint">Use white PLA or PETG: a black holder read every spool too dark. Print the short test piece first and check that the board fits and the chip sits over the slit, then print the block.</p>
           <p class="cs-files"><a class="btn small" href="colour-checker/holder/test-coupon.stl" download>test-coupon.stl</a> <a class="btn small" href="colour-checker/holder/sensor-block.stl" download>sensor-block.stl</a> <a class="btn small" href="colour-checker/holder/sensor-lid.stl" download>sensor-lid.stl</a> <a class="btn small" href="colour-checker/holder/pico-cradle.stl" download>pico-cradle.stl</a></p>
         </details>
         <details class="cs-way"><summary>Put the program on the Pico</summary>

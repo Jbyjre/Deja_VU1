@@ -9,10 +9,13 @@ on. Readings are notes only: a mismatch never stops a print.
 
 import http.client
 import json
+import math
 import urllib.request
 
-MATCH = 40          # the same tolerances as Deja Vu1's colour check (RGB distance)
-WARN = 90
+# The same limits as Deja Vu1's colour check gives a colour the sensor read (CIEDE2000 with lightness counting half:
+# a strand reads brighter or darker with where it sits). Kept equal to backend/bench_colour.py by a test.
+MATCH = 9
+WARN = 14
 
 
 def _rgb(hexstr):
@@ -23,18 +26,54 @@ def _rgb(hexstr):
         return None
 
 
+def _lab(rgb):
+    """CIELAB of an sRGB colour (D65)."""
+    r, g, b = [c / 3294.6 if c <= 10.31475 else ((c / 255.0 + 0.055) / 1.055) ** 2.4 for c in rgb]
+    xyz = ((0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047,
+           0.2126729 * r + 0.7151522 * g + 0.0721750 * b,
+           (0.0193339 * r + 0.1191920 * g + 0.9503041 * b) / 1.08883)
+    fx, fy, fz = [t ** (1.0 / 3) if t > (6.0 / 29) ** 3 else t / (3 * (6.0 / 29) ** 2) + 4.0 / 29 for t in xyz]
+    return 116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)
+
+
 def distance(a, b):
+    """How far apart two colours look: CIEDE2000 (2:1:1), 0 when they are identical."""
     ra, rb = _rgb(a), _rgb(b)
     if ra is None or rb is None:
         return None
-    return sum((x - y) ** 2 for x, y in zip(ra, rb)) ** 0.5
+    (l1, a1, b1), (l2, a2, b2) = _lab(ra), _lab(rb)
+    mean_c = (math.hypot(a1, b1) + math.hypot(a2, b2)) / 2
+    g = 1.5 - 0.5 * math.sqrt(mean_c ** 7 / (mean_c ** 7 + 25.0 ** 7))
+    a1, a2 = a1 * g, a2 * g
+    c1, c2 = math.hypot(a1, b1), math.hypot(a2, b2)
+    h1 = math.degrees(math.atan2(b1, a1)) % 360 if (a1 or b1) else 0.0
+    h2 = math.degrees(math.atan2(b2, a2)) % 360 if (a2 or b2) else 0.0
+    turn = 0.0 if not c1 * c2 else (h2 - h1 + 180) % 360 - 180
+    if not c1 * c2:
+        mean_h = h1 + h2
+    elif abs(h1 - h2) <= 180:
+        mean_h = (h1 + h2) / 2
+    else:
+        mean_h = (h1 + h2 + (360 if h1 + h2 < 360 else -360)) / 2
+    mean_l, mean_c = (l1 + l2) / 2, (c1 + c2) / 2
+
+    def cos(angle):
+        return math.cos(math.radians(angle))
+    t = (1 - 0.17 * cos(mean_h - 30) + 0.24 * cos(2 * mean_h) + 0.32 * cos(3 * mean_h + 6)
+         - 0.20 * cos(4 * mean_h - 63))
+    d_l = (l2 - l1) / (2 * (1 + 0.015 * (mean_l - 50) ** 2 / math.sqrt(20 + (mean_l - 50) ** 2)))
+    d_c = (c2 - c1) / (1 + 0.045 * mean_c)
+    d_h = 2 * math.sqrt(c1 * c2) * math.sin(math.radians(turn) / 2) / (1 + 0.015 * mean_c * t)
+    twist = -2 * math.sqrt(mean_c ** 7 / (mean_c ** 7 + 25.0 ** 7)) * math.sin(
+        math.radians(60 * math.exp(-((mean_h - 275) / 25.0) ** 2)))
+    return math.sqrt(max(0.0, d_l ** 2 + d_c ** 2 + d_h ** 2 + twist * d_c * d_h))
 
 
 def _follow(prefs):
-    """Use the sensitivity chosen in Deja Vu1 (its match and close distances), when it sends sensible ones."""
+    """Use the sensitivity chosen in Deja Vu1 (its limits for a reading), when it sends sensible ones."""
     global MATCH, WARN
-    match, close = prefs.get("match"), prefs.get("close")
-    if isinstance(match, (int, float)) and isinstance(close, (int, float)) and 0 < match <= close <= 442:
+    match, close = prefs.get("reading_match"), prefs.get("reading_close")
+    if isinstance(match, (int, float)) and isinstance(close, (int, float)) and 0 < match <= close <= 100:
         MATCH, WARN = match, close
 
 

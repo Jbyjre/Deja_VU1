@@ -286,7 +286,9 @@ class TheResults(Bench):
         self.assertEqual(result["recognition"], {"tried": 44, "right": 44})
         self.assertEqual(result["steadiness"], 0.0)
         names = [m["name"] for m in result["methods"]]
-        self.assertEqual(names, ["Deja Vu1 as it is", "White only", "With a learned correction"])
+        self.assertEqual(names, ["Deja Vu1 as it is", "Black as recorded", "White only"])   # too few to learn from
+        with mock.patch.object(bench_report, "MIN_FOR_CORRECTION", 8):
+            self.assertEqual(bench_report.analyse()["methods"][-1]["name"], "With a learned correction")
         self.assertTrue(result["patterns"])
 
     def test_the_report_is_one_page_with_no_script_and_every_reading(self):
