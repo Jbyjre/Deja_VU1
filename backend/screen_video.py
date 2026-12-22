@@ -1,5 +1,6 @@
 """
-screen_video.py: play Snapmaker's error-code videos on the printer's own screen ("Play here").
+screen_video.py: play YouTube videos on the printer's own screen: Snapmaker's one for an error ("Play here"), or a link sent
+from Deja Vu1 on the computer or phone.
 
 The printer's screen has no browser and no video decoder, so this computer does the work and the screen only shows
 pictures (onprinter/dvscreen/tube.py is the other end):
@@ -7,8 +8,8 @@ pictures (onprinter/dvscreen/tube.py is the other end):
   1. While the extra is on, Deja Vu1 leaves an offer in each connected U1's Moonraker database (namespace "dejavu1", key
      "player"): this computer's home-network address, the stream route and a key made fresh at each start.
   2. A tap on Play here makes the screen ask that address for one video by its YouTube id. Only the videos Snapmaker's
-     wiki links from the error table can be asked for (`allowed_ids`), so nobody on the network can use this computer to
-     fetch anything else.
+     wiki links from the error table (`allowed_ids`) and the ones a person sent from Deja Vu1 since it started (`send_to`)
+     can be asked for, so the printer's key fetches nothing else.
   3. yt-dlp (a separate program the owner installs) finds the video's picture stream; FFmpeg (also separate) turns it
      into small pictures the size of the screen's video area, a few a second; this file packs them and sends them over
      the open connection. The screen reads them as they come, so nothing is saved on either side.
@@ -21,6 +22,7 @@ with a JSON note ({"done": true} or {"why": words}). A whole picture comes every
 There is no sound: the screen has no speaker of its own. Captions come with the video when YouTube has them.
 YouTube's terms ask that videos be watched through its own players; this extra is off until the owner switches it on.
 """
+import base64
 import glob
 import html
 import json
@@ -35,7 +37,7 @@ import sys
 import threading
 import time
 import zlib
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 from urllib.request import Request, urlopen
 
 import console
@@ -53,6 +55,9 @@ INFO_KEEP_S = 1800             # what yt-dlp found is used again this long (YouT
 INFO_TIMEOUT_S = 60
 CAPTION_MAX_BYTES = 1024 * 1024
 MAX_CUES = 3000
+PICKED_MAX = 40                # videos sent from Deja Vu1 that may be asked for again
+TRY_SECONDS = 3                # how much of a video Try it here turns into pictures
+TRY_LIMIT_S = 40
 _ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
 _KEY = re.compile(r"^[A-Za-z0-9_-]{16,64}$")
 _LOW = (bytes(v & 0xF8 for v in range(256)), bytes(v & 0xFC for v in range(256)))
@@ -61,8 +66,9 @@ _lock = threading.Lock()
 _token = secrets.token_urlsafe(24)
 _info = {}                     # video id -> (monotonic time, info dict)
 _offered = {}                  # printer id -> (offer, monotonic time written)
-_live = {"gen": 0, "playing": None, "since": 0.0}
-_thread = {"started": False}
+_live = {"gen": 0, "playing": None, "since": 0.0, "asked": None, "problem": ""}
+_picked = {}                   # video id -> title: sent from Deja Vu1, oldest first
+_thread = {"started": False, "port": None}
 
 
 # ---- the programs it needs ----------------------------------------------------------------------------------------
@@ -181,11 +187,11 @@ def status():
     else:
         why = ""
     with _lock:
-        playing = _live["playing"]
+        playing, asked, problem = _live["playing"], _live["asked"], _live["problem"]
         offered = sorted(_offered)
     js = bool(find_program("deno") or find_program("node"))
     return {"enabled": on, "ytdlp": bool(yt), "ffmpeg": bool(ff), "javascript": js, "ready": on and not why, "why": why,
-            "offered_to": offered, "playing": playing, "videos": len(allowed_ids())}
+            "offered_to": offered, "playing": playing, "asked": asked, "problem": problem, "videos": len(allowed_ids())}
 
 
 def _listening_here_only():
@@ -219,8 +225,44 @@ def allowed_ids():
     return ids
 
 
+_YOUTUBE = ("youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "www.youtube-nocookie.com")
+
+
+def id_from_link(text):
+    """The YouTube id in a link as people copy it (watch, youtu.be, Shorts, live, embed) or a bare id. Raises VideoProblem."""
+    text = str(text or "").strip()[:500]
+    if _ID.match(text):
+        return text
+    try:
+        parts = urlparse(text if "://" in text else "https://" + text)
+        host, path = (parts.hostname or "").lower(), [p for p in parts.path.split("/") if p]
+    except ValueError:
+        host, path = "", []
+    found = ""
+    if host in ("youtu.be", "www.youtu.be") and path:
+        found = path[0]
+    elif host in _YOUTUBE:
+        if path[:1] == ["watch"]:
+            found = (parse_qs(parts.query).get("v") or [""])[0]
+        elif len(path) > 1 and path[0] in ("shorts", "live", "embed", "v"):
+            found = path[1]
+    if not _ID.match(found):
+        raise VideoProblem("That is not a link to one YouTube video. Open the video, press Share and copy its link.")
+    return found
+
+
+def may_play(video_id):
+    with _lock:
+        if video_id in _picked:
+            return True
+    return video_id in allowed_ids()
+
+
 def title_of(video_id):
     import error_codes
+    with _lock:
+        if _picked.get(video_id):
+            return _picked[video_id]
     entry = (error_codes._table().get("videos") or {}).get(video_id) or {}
     return str(entry.get("title") or "Snapmaker's video")[:120]
 
@@ -256,6 +298,37 @@ def offer_for(printer_url, port):
     return {"v": 1, "ready": True, "url": "http://%s:%d%s" % (here, int(port), ROUTE), "key": _token}
 
 
+def send_to(printer, link, name=None, state=None):
+    """
+    Play a YouTube link on one printer's screen: check that this computer can get the video, then leave the ask and a fresh
+    offer in that printer's database. The screen reads it within a few seconds and asks for the pictures itself.
+    """
+    st = status()
+    if not st["ready"]:
+        raise VideoProblem(st["why"])
+    video_id = id_from_link(link)
+    if state in ("printing", "paused"):
+        raise VideoProblem("The printer is busy with a print. Videos play on its screen when no print is running.")
+    offer = offer_for(printer.url, _thread["port"] or 8000)
+    if not offer["ready"]:
+        raise VideoProblem(offer["why"])
+    info = video_info(video_id)
+    pick_format(info)
+    title = str(info.get("title") or "YouTube video")[:120]
+    with _lock:
+        _picked.pop(video_id, None)
+        _picked[video_id] = title
+        while len(_picked) > PICKED_MAX:
+            _picked.pop(next(iter(_picked)))
+        _live["asked"], _live["problem"] = None, ""
+    printer._db_put("player", offer, "video offer")
+    if name is not None:
+        with _lock:
+            _offered[name] = (offer, time.monotonic())
+    printer._db_put("video", {"id": secrets.token_hex(8), "v": video_id, "title": title}, "video")
+    return {"sent": True, "id": video_id, "title": title, "duration": float(info.get("duration") or 0)}
+
+
 def offer_round(port, now=None):
     """Write each connected real printer's offer when it changed, or every OFFER_AGAIN_S. Never raises."""
     import mock_moonraker
@@ -287,7 +360,7 @@ def start_offers(port):
     with _lock:
         if _thread["started"]:
             return
-        _thread["started"] = True
+        _thread["started"], _thread["port"] = True, port
 
     def loop():
         while True:
@@ -344,16 +417,20 @@ def video_info(video_id, now=None):
 
 
 def pick_format(info):
-    """The picture stream to read: one FFmpeg can open directly, the smallest at or above 360 lines, H.264 first."""
+    """The picture stream to read: one FFmpeg can open directly, the smallest at or above 360 lines, H.264 first. A playlist
+    of pieces (HLS) comes after a plain address: some videos have nothing else."""
     best = None
     for f in info.get("formats") or []:
-        if not isinstance(f, dict) or not f.get("url") or f.get("vcodec") in (None, "none"):
+        if not isinstance(f, dict) or not f.get("url") or f.get("vcodec") == "none":
             continue
-        if str(f.get("protocol") or "https") not in ("https", "http", "file"):
+        protocol = str(f.get("protocol") or "https")
+        if protocol not in ("https", "http", "file", "m3u8", "m3u8_native"):
             continue
         height = int(f.get("height") or 0)
         codec = str(f.get("vcodec") or "")
-        rank = (0 if 360 <= height <= 480 else 1 if height > 480 else 2,
+        rank = (0 if codec else 1,                     # yt-dlp says "none" for no picture and nothing when it can't tell
+                1 if protocol.startswith("m3u8") else 0,
+                0 if 360 <= height <= 480 else 1 if height > 480 else 2,
                 0 if codec.startswith("avc1") else 1,
                 height if height >= 360 else -height)
         if best is None or rank < best[0]:
@@ -495,6 +572,8 @@ def ffmpeg_args(ffmpeg, url, headers, start, fps):
         args += ["-user_agent", agent]
     if headers and not url.startswith("file:") and "://" in url:
         args += ["-headers", "".join("%s: %s\r\n" % (k, v) for k, v in headers.items())]
+    if url.startswith(("https://", "http://")):
+        args += ["-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "5"]     # a dropped line picks up again
     args += ["-i", url, "-an", "-sn",
              "-vf", "fps=%d,scale=%d:%d:force_original_aspect_ratio=decrease:flags=bilinear,pad=%d:%d:(ow-iw)/2:(oh-ih)/2"
              % (fps, W, H, W, H),
@@ -504,8 +583,9 @@ def ffmpeg_args(ffmpeg, url, headers, start, fps):
 
 def plan(video_id, start, fps):
     """Everything a stream needs before the first picture: the head and the FFmpeg command. Raises VideoProblem."""
-    if video_id not in allowed_ids():
-        raise VideoProblem("Only Snapmaker's videos for the U1's error codes play here.")
+    if not may_play(video_id):
+        raise VideoProblem("Deja Vu1 plays Snapmaker's videos for the U1's error codes here, and links sent from its Printer "
+                           "screen page. Send this one again from there.")
     ffmpeg = ffmpeg_command()
     if not ffmpeg:
         raise VideoProblem("FFmpeg is not installed on this computer.")
@@ -517,6 +597,74 @@ def plan(video_id, start, fps):
             "duration": round(duration, 2), "start": round(start, 2), "id": video_id,
             "captions": captions(info)}
     return head, ffmpeg_args(ffmpeg, url, dict(headers), start, fps)
+
+
+def asked_for(video_id, problem=""):
+    """The printer's screen asked for this video (and why it could not have it): what the computer's page waits to see."""
+    with _lock:
+        _live["asked"], _live["problem"] = video_id, problem
+
+
+def forget_info(video_id):
+    with _lock:
+        _info.pop(video_id, None)
+
+
+def png(rgb, w, h):
+    """A PNG of one picture (standard library only)."""
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+    rows = b"".join(b"\0" + rgb[y * w * 3:(y + 1) * w * 3] for y in range(h))
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + \
+        chunk(b"IDAT", zlib.compress(rows, 6)) + chunk(b"IEND", b"")
+
+
+def try_here(link, popen=subprocess.Popen):
+    """
+    The whole road short of the printer: yt-dlp, FFmpeg and the packing, on the first seconds of the video. Returns one of
+    its pictures and how fast they were made, so a person sees on this computer that videos work, or reads why not.
+    """
+    st = status()
+    ffmpeg = ffmpeg_command()
+    if not (st["enabled"] and st["ytdlp"] and ffmpeg):
+        raise VideoProblem(st["why"])
+    video_id = id_from_link(link)
+    why = "no reason given"
+    for _again in range(2):                    # YouTube's addresses run out: a kept one that fails is asked for again
+        began = time.monotonic()
+        info = video_info(video_id)
+        found_s = time.monotonic() - began
+        url, headers = pick_format(info)
+        duration = float(info.get("duration") or 0)
+        start = min(5.0, duration / 3) if duration else 0.0
+        proc = popen(ffmpeg_args(ffmpeg, url, dict(headers), start, FPS_DEFAULT), stdin=subprocess.DEVNULL,
+                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, **_quiet())
+        stopper = threading.Timer(TRY_LIMIT_S, proc.kill)
+        stopper.start()
+        packer, last, size, first = Packer(), None, 0, None
+        try:
+            while packer.count < TRY_SECONDS * FPS_DEFAULT:
+                data = _read_exact(proc.stdout, W * H * 3)
+                if len(data) < W * H * 3:
+                    break
+                first = first or time.monotonic()
+                last = data
+                size += len(packer.add(data))
+        finally:
+            stopper.cancel()
+            proc.kill()
+            why = " ".join(proc.stderr.read(4000).decode("utf-8", "replace").split())[-200:] or why
+            proc.wait()
+            proc.stdout.close()
+            proc.stderr.close()
+        if last is not None:
+            took = max(0.001, time.monotonic() - first)
+            return {"id": video_id, "title": str(info.get("title") or "YouTube video")[:120], "duration": duration,
+                    "pictures": packer.count, "rate": round(packer.count / took, 1), "needs": FPS_DEFAULT,
+                    "kb_s": int(size / 1024.0 / (packer.count / float(FPS_DEFAULT))), "found_s": round(found_s, 1),
+                    "picture": "data:image/png;base64," + base64.b64encode(png(last, W, H)).decode("ascii")}
+        forget_info(video_id)
+    raise VideoProblem("FFmpeg could not read the video: %s" % why)
 
 
 def clamp_fps(value):
@@ -567,6 +715,7 @@ def stream(write, head, args, popen=subprocess.Popen):
         note = {"done": True} if ended in ("done", "replaced") else \
             {"why": "The video stopped on this computer: %s" % ((errors[-1] if errors else "") or ended)[:200]}
         if ended == "no pictures":
+            forget_info(video_id)              # its address may have run out: the next try asks YouTube for a new one
             note = {"why": "FFmpeg could not read the video: %s" % ((errors[-1] if errors else "") or "no reason")[:200]}
         write(record(2, json.dumps(note).encode("utf-8")))
         return ended

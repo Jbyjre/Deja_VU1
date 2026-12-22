@@ -66,6 +66,8 @@ class Remote:
         self.beat = 0
         self.frames = 0
         self.player = None          # the computer's video offer (tube.offer_from checks it)
+        self.video = None           # a video sent from the computer, until the screen takes it
+        self.video_seen = None      # the last one that was there at start-up or was taken
         self.trouble = None         # where a surprise is written down (safety.Trouble), set by the program
 
     # -- the database: read on a thread of its own, so a slow Moonraker never holds up drawing --------------------------
@@ -102,12 +104,28 @@ class Remote:
             got, looks = client.db_get(DB_NAMESPACE, "looks")
             if got is not None:
                 self.sync_looks(looks if isinstance(looks, dict) else {})
+        got, sent = client.db_get(DB_NAMESPACE, "video")
+        new = None
+        if got is not None:
+            sent = sent if isinstance(sent, dict) else {}
+            sent_id = str(sent.get("id") or "")[:64]
+            if self.video_seen is not None and sent_id and sent_id != self.video_seen:
+                new = {"v": str(sent.get("v") or "")[:20], "title": str(sent.get("title") or "")[:120]}
+                self.player_at = now - LOOKS_EVERY_S          # read where to get it before saying it is here
+            self.video_seen = sent_id                         # whatever was waiting at start-up is not a new one
         if now - getattr(self, "player_at", -LOOKS_EVERY_S) >= LOOKS_EVERY_S:
             # Where Deja Vu1 on the computer sends error-code videos to this screen (tube.py), every 10 s.
             self.player_at = now
             got, player = client.db_get(DB_NAMESPACE, "player")
             if got is not None:
                 self.player = player if isinstance(player, dict) else None
+        if new:
+            self.video = new
+
+    def take_video(self):
+        """The video the computer just sent ({"v", "title"}), once."""
+        sent, self.video = self.video, None
+        return sent
 
     def sync_looks(self, looks):
         """Copy the looks the computer keeps in the database into the screen's looks folder; drop ones it removed."""

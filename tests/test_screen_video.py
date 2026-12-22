@@ -8,6 +8,7 @@ Videos on the printer screen ("Play here"): backend/screen_video.py and onprinte
   OverHttp         the real server with FFmpeg and a stand-in yt-dlp: the key, the module switch, the access choice, a whole stream
 No test asks YouTube: the stand-in yt-dlp hands over a video FFmpeg made in a temporary folder.
 """
+import base64
 import io
 import json
 import os
@@ -95,9 +96,24 @@ class WhichVideos(unittest.TestCase):
             with self.assertRaises(sv.VideoProblem) as caught:
                 sv.plan("dQw4w9WgXcQ", 0, 12)
             info.assert_not_called()
-        self.assertIn("Only Snapmaker's videos", str(caught.exception))
+        self.assertIn("Deja Vu1 plays Snapmaker's videos", str(caught.exception))
+
+    def links_as_people_copy_them(self):
+        for link in ("dQw4w9WgXcQ", "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=x", "youtu.be/dQw4w9WgXcQ?t=4",
+                     "https://m.youtube.com/watch?app=desktop&v=dQw4w9WgXcQ", " https://youtube.com/shorts/dQw4w9WgXcQ?feature=share ",
+                     "https://www.youtube.com/live/dQw4w9WgXcQ", "https://www.youtube.com/embed/dQw4w9WgXcQ"):
+            self.assertEqual(sv.id_from_link(link), "dQw4w9WgXcQ", link)
+        for link in ("", None, "https://www.youtube.com/@someone", "https://youtube.com.example.com/watch?v=dQw4w9WgXcQ",
+                     "https://example.com/dQw4w9WgXcQ", "--exec=x", "https://youtu.be/"):
+            with self.assertRaises(sv.VideoProblem):
+                sv.id_from_link(link)
+        only_pieces = {"formats": [{"url": "https://x/a.m3u8", "vcodec": "avc1", "height": 360, "protocol": "m3u8_native"}]}
+        self.assertEqual(sv.pick_format(only_pieces)[0], "https://x/a.m3u8")
+        only_pieces["formats"].append({"url": "https://x/b.mp4", "vcodec": "vp9", "height": 1080, "protocol": "https"})
+        self.assertEqual(sv.pick_format(only_pieces)[0], "https://x/b.mp4")
 
     def test_the_stream_it_picks(self):
+        self.links_as_people_copy_them()
         formats = [{"url": "https://a", "vcodec": "avc1", "height": 1080, "protocol": "https"},
                    {"url": "https://b", "vcodec": "vp9", "height": 360, "protocol": "https"},
                    {"url": "https://c", "vcodec": "avc1.4d401e", "height": 360, "protocol": "https",
@@ -108,7 +124,7 @@ class WhichVideos(unittest.TestCase):
         self.assertEqual((url, headers), ("https://c", {"User-Agent": "UA"}))
         self.assertEqual(sv.pick_format({"formats": formats[:1]})[0], "https://a")
         with self.assertRaises(sv.VideoProblem):
-            sv.pick_format({"formats": formats[3:]})
+            sv.pick_format({"formats": formats[4:]})
 
     def test_youtubes_refusals_in_words(self):
         self.assertIn("sign in", sv._words_from("ERROR: [youtube] x: Sign in to confirm you're not a bot."))
@@ -522,7 +538,7 @@ class OverHttp(unittest.TestCase):
     def test_another_video_and_a_missing_program_are_refused_in_words(self):
         code, body = self.refused(self.url(vid="dQw4w9WgXcQ"))
         self.assertEqual(code, 409)
-        self.assertIn("Only Snapmaker's videos", body["error"])
+        self.assertIn("Deja Vu1 plays Snapmaker's videos", body["error"])
         with mock.patch.dict(os.environ, {"DEJAVU_YTDLP": os.path.join(self.folder, "missing")}):
             sv._info.clear()
             self.assertIn("yt-dlp is not installed", self.refused(self.url())[1]["error"])
@@ -537,7 +553,77 @@ class OverHttp(unittest.TestCase):
             self.assertEqual(reply.read(4), b"DVS1")
             reply.close()
 
+    def post(self, verb, link):
+        request = urllib.request.Request("http://127.0.0.1:%d/api/screen-video/%s" % (self.port, verb),
+                                         json.dumps({"link": link}).encode(), {"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(request, timeout=60) as reply:
+                return reply.status, json.loads(reply.read())
+        except urllib.error.HTTPError as exc:
+            return exc.code, json.loads(exc.read() or b"{}")
+
+    def a_link_is_tried_here(self):
+        """Try it on this computer: a real picture from the video comes back."""
+        status, got = self.post("try", "https://youtu.be/dQw4w9WgXcQ?si=abc")
+        self.assertEqual(status, 200, got)
+        self.assertEqual((got["id"], got["title"]), ("dQw4w9WgXcQ", "Stand-in video"))
+        self.assertGreater(got["pictures"], 10)
+        picture = base64.b64decode(got["picture"].split(",", 1)[1])
+        self.assertEqual(struct.unpack(">II", picture[16:24]), (480, 270))
+        self.assertEqual(self.post("try", "https://example.com/watch?v=dQw4w9WgXcQ")[0], 409)
+        self.assertEqual(self.post("play", "dQw4w9WgXcQ")[0], 409)            # no printer connected
+        modules.set_enabled("screen_video", False)
+        self.assertEqual(self.post("try", "dQw4w9WgXcQ")[0], 403)
+
+    def a_link_sent_from_the_computer_plays(self):
+        """The whole road: the ask in the printer's database, the screen reading it, and the pictures from this server."""
+        from dvscreen import remote, sim
+        kept = {}
+
+        class Printer(StandInPrinter):
+            def _db_put(self, key, value, what):
+                kept[key] = value
+
+        class Client:
+            def db_get(self, namespace, key):
+                return (True, kept[key]) if key in kept else (False, None)
+        vid = "dQw4w9WgXcQ"
+        self.addCleanup(sv._picked.clear)
+        self.assertEqual(self.refused(self.url(vid=vid))[0], 409)             # not sent yet: the key alone is not enough
+        asks = remote.Remote(tempfile.mkdtemp(dir=self.folder), self.folder)
+        asks.attach(Client(), start=False)
+        asks.db_step(0.0)
+        with mock.patch.object(sv, "address_towards", lambda host, port=7125: "localhost"), \
+                mock.patch.object(sv, "_listening_here_only", lambda: False), \
+                mock.patch.dict(sv._thread, {"port": self.port}):
+            with self.assertRaisesRegex(sv.VideoProblem, "busy with a print"):
+                sv.send_to(Printer(), vid, state="printing")
+            self.assertEqual(kept, {})
+            sent = sv.send_to(Printer(), "https://www.youtube.com/watch?v=%s&t=9s" % vid, state="standby")
+        self.assertEqual((sent["id"], sent["title"]), (vid, "Stand-in video"))
+        self.assertIsNone(sv.status()["asked"])
+        asks.db_step(2.0)                                                     # the next look, two seconds later
+        app = sim.make([sc for sc in sim.scenes() if sc[0] == "help-play"][0][1], "twin")
+        app.state["state"], app.overlay = "standby", None
+        app.video_offer = asks.player
+        self.assertTrue(app.tube_sent(asks.take_video()))
+        self.assertIsNone(asks.take_video())
+        self.addCleanup(app.tube.close)
+        deadline = time.monotonic() + 20
+        while app.tube.picture is None and app.tube.state != "failed" and time.monotonic() < deadline:
+            app.tube.tick()
+            time.sleep(0.02)
+        self.assertIsNotNone(app.tube.picture, app.tube.stream.why)
+        self.assertEqual(app.tube.picture[:2], (480, 270))
+        self.assertGreater(len(set(app.tube.picture[2])), 20)                 # a real picture, not one flat colour
+        self.assertEqual((sv.status()["asked"], sv.status()["problem"]), (vid, ""))
+        app.act("tube_close")
+        self.assertEqual((app.overlay, app.tube), (None, None))               # back to Home, not to a phone sheet
+
     def test_the_status_route(self):
+        self.a_link_sent_from_the_computer_plays()
+        self.a_link_is_tried_here()
+        modules.set_enabled("screen_video", True)
         with urllib.request.urlopen("http://127.0.0.1:%d/api/screen-video" % self.port, timeout=10) as reply:
             body = json.loads(reply.read())
         self.assertTrue(body["enabled"])

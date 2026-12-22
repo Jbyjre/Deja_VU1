@@ -1154,12 +1154,22 @@
         <div class="ps-live-head">
           <div>
             <h3 id="ps-video-title">Videos on the printer's screen</h3>
-            <p class="card-sub">When the printer shows an error, Video &amp; help offers Play here: Snapmaker's video for that error plays on the U1's own screen, with captions and no sound. This computer fetches the video and sends the pictures over your network, so Deja Vu1 must be running here.</p>
+            <p class="card-sub">Send any YouTube link to the U1's own screen. When the printer shows an error, its Video &amp; help offers Snapmaker's video for that error too. Videos play with captions and no sound. This computer fetches the video and sends the pictures over your network, so Deja Vu1 must be running here.</p>
           </div>
           <button class="btn" type="button" id="ps-video-read">Check again</button>
         </div>
         <p class="ps-hint keep" id="ps-video-say" role="status">Opens when you come to this page.</p>
         <div class="ps-video-more" id="ps-video-more" hidden></div>
+        <form class="ps-video-send" id="ps-video-send" hidden>
+          <label for="ps-video-link">YouTube link</label>
+          <input id="ps-video-link" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://youtu.be/&hellip;">
+          <div class="setup-choices">
+            <button class="btn" type="submit" id="ps-video-try">Try it on this computer</button>
+            <button class="btn" type="button" id="ps-video-play">Play on the printer</button>
+          </div>
+        </form>
+        <p class="ps-hint keep" id="ps-video-sent" role="status"></p>
+        <img class="ps-video-shot" id="ps-video-shot" alt="A picture from the video" width="480" height="270" hidden>
       </section>
 
       <section class="card liquid-glass ps-back" aria-labelledby="ps-back-title">

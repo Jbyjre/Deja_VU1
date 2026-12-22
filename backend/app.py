@@ -83,6 +83,8 @@ API endpoints
   GET  /api/screen-remote/picture     the picture that screen last copied while watched (PNG)
   GET  /api/screen-remote/network-log the printer's connection log in words, newest first (Wi-Fi, SSH, memory)
   POST /api/screen-remote/ask         {"look"?, "seconds"?} switch the screen's look and/or have it send its picture
+  POST /api/screen-video/try          {"link"} make a few seconds of a YouTube video into pictures here and return one
+  POST /api/screen-video/play         {"link"} play a YouTube video on the selected printer's own screen
   POST /api/screen-remote/back        bring Deja Vu1's screen back after a visit to Snapmaker's screen
   GET  /api/app/watch-only            is watch-only mode on (no command reaches a real printer)?
   POST /api/app/watch-only            {"on": true|false}
@@ -1162,7 +1164,7 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
 
     def _screen_video_stream(self, query):
         """
-        One of Snapmaker's error-code videos as small pictures for the printer's own screen (screen_video.py). Asked for
+        A video (Snapmaker's for an error code, or a link sent from Deja Vu1) as small pictures for the printer's own screen (screen_video.py). Asked for
         by the printer with the key from the offer it read in its database; any other caller gets a 403.
         """
         if not screen_video.key_ok(_q(query, "key", "")):
@@ -1176,7 +1178,9 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
         try:
             head, args = screen_video.plan(_q(query, "v", ""), start, screen_video.clamp_fps(_q(query, "fps", "")))
         except screen_video.VideoProblem as exc:
+            screen_video.asked_for(_q(query, "v", "")[:20], str(exc))
             return self._send_json({"error": str(exc)}, status=409)
+        screen_video.asked_for(head["id"])
         self.send_response(200)
         self.send_header("Content-Type", "application/octet-stream")
         self.send_header("Cache-Control", "no-store")

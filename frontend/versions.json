@@ -6,6 +6,27 @@
   },
   "versions": [
     {
+      "version": "0.22.3",
+      "date": "2026-12-22",
+      "name": "Play any YouTube video on the printer's own screen",
+      "published": true,
+      "summary": "4 improvements, listed below.",
+      "changes": [
+        "Paste a YouTube link on Printer screen and play it on the U1's own screen",
+        "Try it on this computer shows a picture from the video first, or says what is missing",
+        "Videos on the printer's screen run at their full 12 pictures a second",
+        "New versions arrive sooner, with the same tests"
+      ],
+      "highlights": [
+        {
+          "title": "A YouTube video on the printer",
+          "tab": "screen",
+          "target": "#ps-video",
+          "text": "Paste a link here. Try it on this computer first, then play it on the U1's own screen. It needs yt-dlp and FFmpeg; the card says what is missing."
+        }
+      ]
+    },
+    {
       "version": "0.22.2",
       "date": "2026-12-22",
       "name": "Updates install again on a copy that has been open since an older version",
