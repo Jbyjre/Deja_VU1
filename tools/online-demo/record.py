@@ -222,11 +222,11 @@ def _action(tool, **args):
 
 SAMPLE_TURNS = [
     ("I need a wall hook for my headphones, with two screw holes.",
-     ["Building it now.\n" + _action("build_model", parts=_hook(46), name="Headphone hook"),
+     ["Building it now.\n" + _action("build_model", detail="draft", parts=_hook(46), name="Headphone hook"),
       "Here is your headphone hook: a 30 by 80 mm back plate with two 4.5 mm screw holes, an arm, and a lip so the band can't slide off. "
       "The 3D view and its measurements are on this screen. Tell me what to change."]),
     ("Make the arm longer, I want room for two headsets.",
-     [_action("build_model", parts=_hook(72), name="Headphone hook", part="Headphone hook"),
+     [_action("build_model", detail="draft", parts=_hook(72), name="Headphone hook", part="Headphone hook"),
       "Done. The arm is 26 mm longer, so two headsets hang side by side. The first one is kept as version 1. "
       "Press Open in Slicer when it looks right."]),
 ]
@@ -256,6 +256,11 @@ def record_ai_sample(srv):
         address = f"http://127.0.0.1:{stand_in.server_address[1]}/v1"
         srv.post("/api/assistant/key", {"provider": "ollama", "base_url": address})
         srv.post("/api/assistant/select", {"provider": "ollama", "model": "sample"})
+        replies.append("OK")    # the connection test asks once; without a passed test the chat answers "Connect an AI first"
+        status, said = srv.post("/api/assistant/test", {"provider": "ollama", "model": "sample"})
+        if status != 200 or not said.get("ok", True):
+            raise RuntimeError(f"The stand-in AI did not pass the connection test: {said}")
+        replies.clear()
         for text, answers in SAMPLE_TURNS:
             replies.extend(answers)
             status, said = srv.post("/api/assistant/chat?demo=1", {"thread": "online-demo", "text": text})

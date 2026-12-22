@@ -1,7 +1,7 @@
 {
-  "name": "Deja Vu1 - U1 Dashboard & Model Preparation",
+  "name": "Deja Vu1 for the Snapmaker U1",
   "short_name": "Deja Vu1",
-  "description": "See which U1 needs attention. Prepare plates, inspect layers and review print checks on your own computer. Slicing needs a separate engine.",
+  "description": "Your own AI, a new screen and a colour checker for the Snapmaker U1, with a slicer built in.",
   "start_url": "./?dashboard",
   "scope": "./",
   "display": "standalone",

@@ -19,6 +19,19 @@ from its own history. What has run where is written up in [What has been tested]
 
 The print in this frame is a two-colour duck from The Duck Vault on MakerWorld.
 
+## The new screen on the printer
+
+![Deja Vu1's screen on the U1: a live drawing of the printer, the time, the four heads and Start a print](../img/u1/screen.jpg)
+
+![Snapmaker's Toolhead Swapping Anomaly video playing on the U1's own screen, with Pause, 10 seconds back and forward, and Close](../img/u1/screen-video.jpg)
+
+## What the AI looked at
+
+![A frame from the U1's camera of the same duck: a thin loose strand of filament hangs down its front](../img/u1/strand.jpg)
+
+An AI connected to Deja Vu1 read this frame and wrote: "A thin loose strand of filament arcs across the top of the duck
+print." It called it a cosmetic flaw, and the print finished fine. The frame comes from the print's own time-lapse, checked afterwards.
+
 ## The colour checker
 
 A Raspberry Pi Pico W and an AS7341 colour sensor in a printed holder that hangs on the U1.

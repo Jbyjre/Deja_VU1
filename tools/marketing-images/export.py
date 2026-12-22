@@ -22,7 +22,11 @@ SHOTS = os.path.join(OUT, 'shots')
 IMG = os.path.join(OUT, 'img')
 
 # The pictures the README uses (compose/scenes.js names).
-README_SET = ['hero', 'needs-you', 'layer-check', 'finish', 'twin', 'confirm', 'slicer', 'errors', 'screen', 'tested', 'privacy']
+README_SET = ['hero', 'colour-checker', 'print-watch', 'ai-design', 'ai-code', 'printer-screen', 'screen-video', 'slicer', 'twin', 'layer-check', 'tested']
+
+
+# Four of the printer screen's ten looks, for the product page.
+LOOKS = ['enhanced', 'dashboard', 'halo', 'daylight']
 
 
 def need(path):
@@ -61,12 +65,6 @@ def product_page():
     save_jpeg(twin.crop(box).resize((2732, 1720), Image.LANCZOS), 'frontend/img/printer.jpg', 86)
     slicer = shot('slicer-light')
     save_png(crop_css(slicer, 37, 0, 1366, 900).resize((1366, 900), Image.LANCZOS), 'frontend/img/workspace.png')
-    save_jpeg(shot('overview-light').resize((1440, 900), Image.LANCZOS), 'frontend/img/overview.jpg', 86)
-    save_jpeg(crop_css(shot('fleet-light'), 84, 100, 1048, 594), 'frontend/img/fleet.jpg', 86)       # 2096 x 1188
-    save_jpeg(shot('phone-printer-light'), 'frontend/img/phone.jpg', 88)                              # 780 x 1688
-    save_jpeg(shot('twin-card-light').resize((1412, 1946), Image.LANCZOS), 'frontend/img/twin.jpg', 86)
-    save_jpeg(crop_css(shot('readings-tall-light'), 0, 0, 1010, 940).resize((1412, 1316), Image.LANCZOS),
-              'frontend/img/readings.jpg', 86)
 
 
 def real_photos():
@@ -77,21 +75,29 @@ def real_photos():
         save_jpeg(image.resize((960, 540), Image.LANCZOS), 'frontend/img/u1-' + name + '.jpg', 82)
 
 
-def layer_check():
-    """The First layer check card for the product page: the headline, the picture and the two heads."""
-    save_jpeg(crop_css(shot('layer-light'), 0, 0, 672, 552), 'frontend/img/layer-check.jpg', 88)
-
-
-def finish_print():
-    """The Print only the rest window for the product page."""
-    image = shot('finish-light')
-    save_jpeg(image, 'frontend/img/finish.jpg', 88)
-
-
-def printer_screen():
-    """The screen app's pages for the product page, drawn by printer_screens.py at twice the touchscreen's size."""
-    for scene, name in (('home-printing', 'screen-home'), ('error-message', 'screen-error'), ('filament', 'screen-filament')):
-        save_jpeg(Image.open(need(os.path.join(OUT, 'screens', 'enhanced-' + scene + '.png'))), 'frontend/img/' + name + '.jpg', 90)
+def big_features():
+    """The product page's pictures of the big features: real photos cut to size, the AI's own work and the screen's looks."""
+    photos = os.path.join(ROOT, 'docs', 'img', 'u1')
+    for source, name, box, size in (
+            ('screen', 'u1-screen', None, None),
+            ('screen-video', 'u1-screen-video', (0, 190, 1036, 890), None),
+            ('strand', 'u1-strand', None, (1280, 720)),
+            ('checker-on-printer', 'u1-checker-fit', None, None),
+            ('checker-build', 'u1-checker-build', None, None),
+            ('checker-reading', 'u1-checker-red', None, None)):
+        image = Image.open(need(os.path.join(photos, source + '.jpg'))).convert('RGB')
+        image = image.crop(box) if box else image
+        save_jpeg(image.resize(size, Image.LANCZOS) if size else image, 'frontend/img/' + name + '.jpg', 84)
+    chat = Image.open(need(os.path.join(os.path.dirname(__file__), 'src', 'part-chat.jpg'))).convert('RGB')
+    save_jpeg(chat.crop((300, 248, 1012, 686)).resize((1424, 876), Image.LANCZOS), 'frontend/img/ai-part.jpg', 88)
+    save_jpeg(chat.crop((1382, 118, 1908, 808)).resize((1052, 1380), Image.LANCZOS), 'frontend/img/ai-part-chat.jpg', 88)
+    save_jpeg(crop_css(shot('mine-light'), 460, 262, 960, 572), 'frontend/img/ai-code.jpg', 86)
+    looks = Image.new('RGB', (960, 1320), (236, 240, 246))
+    for i, look in enumerate(LOOKS):
+        tile = Image.open(need(os.path.join(OUT, 'screens', look + '-home-printing.png'))).convert('RGB').resize((960, 640), Image.LANCZOS)
+        tile = tile.resize((470, 313), Image.LANCZOS)
+        looks.paste(tile, ((i % 2) * 490, (i // 2) * 333))
+    save_jpeg(looks.crop((0, 0, 960, 646)), 'frontend/img/screen-looks.jpg', 90)
 
 
 def readme_and_previews():
@@ -125,8 +131,6 @@ if __name__ == '__main__':
         library(sys.argv[sys.argv.index('--library') + 1])
     else:
         product_page()
-        layer_check()
-        finish_print()
-        printer_screen()
         real_photos()
+        big_features()
         readme_and_previews()

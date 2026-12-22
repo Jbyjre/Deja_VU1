@@ -23,6 +23,9 @@ const themes = arg('theme') && arg('theme') !== true ? [arg('theme')] : ['dark',
 const force = !!arg('force');
 const port = Number(arg('port')) || 8795;
 
+// Buttons that float over a screen and are not what a picture is about.
+const quiet = '#ai-launch,.tester-note,#tester-note-btn{display:none!important}';
+
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
 
@@ -133,7 +136,8 @@ const SHOTS = [
         showTab('control');
         Cockpit.open('layer');
       });
-      await page.locator('#pp-layer-body [data-lck="swap"]').click();
+      // Pressed from the script: the row it sits in is folded on a screen that already shows a check.
+      await page.locator('#pp-layer-body [data-lck="swap"]').evaluate(b => b.click());
       await page.locator('#pp-layer-body image').waitFor();
       await L.wait(2000);
       await page.addStyleTag({ content: '#pp-layer-body [data-lck="swap"], #pp-layer-body [data-lck="wide"] { display: none !important }' });
@@ -172,7 +176,7 @@ const SHOTS = [
         await Workshop.openFile('unsafe_example_purge_past_bed.gcode');
       });
       await L.wait(1500);
-      await page.locator('#fd-print').click();
+      await page.locator('#fd-print').evaluate(b => b.click());
       await page.locator('#confirm-dialog').waitFor();
       await L.wait(1800);
     }
@@ -243,6 +247,35 @@ const SHOTS = [
     }
   },
   {
+    // "Your changes" at work: mine/ holds a style.css and a script.js like the ones an AI writes into the person's folder.
+    // The app loads them the usual way, through /api/your-changes. Taken last on the desktop, and taken out again after.
+    name: 'mine',
+    run: async (page, app) => {
+      const post = body => page.evaluate(b => postJSON('/api/your-changes', b), body);
+      await post({ action: 'setup' });
+      for (const file of ['style.css', 'script.js']) {
+        fs.copyFileSync(path.join(__dirname, 'mine', file), path.join(app.data, 'your-changes', file));
+      }
+      await post({ action: 'on', on: true });
+      await L.wait(1500);
+      await page.reload();
+      await L.wait(2500);
+      await page.addStyleTag({ content: quiet });
+      await page.evaluate(() => {
+        if (!demoOn) document.querySelector('label[for="demo-toggle"]').click();
+      });
+      await L.wait(2500);
+      await L.go(page, '#/overview', 1200);
+      await L.go(page, '#/printer', 5000);
+      await page.locator('.mine-heads p').first().waitFor();
+    },
+    after: async page => {
+      await page.evaluate(() => postJSON('/api/your-changes', { action: 'on', on: false }));
+      await page.reload();
+      await L.wait(1500);
+    }
+  },
+  {
     name: 'phone-maintenance',
     size: PHONE,
     run: async page => {
@@ -272,7 +305,6 @@ const SHOTS = [
   }
 ];
 
-const quiet = '#ai-launch,.tester-note,#tester-note-btn{display:none!important}';
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });
@@ -288,6 +320,7 @@ const quiet = '#ai-launch,.tester-note,#tester-note-btn{display:none!important}'
   const app = await L.startApp(port, { engine: needsEngine });
   const browser = await L.openBrowser();
   const report = [];
+  const failed = [];
   try {
     for (const theme of themes) {
       for (const sizeKey of ['desktop', 'phone']) {
@@ -298,13 +331,36 @@ const quiet = '#ai-launch,.tester-note,#tester-note-btn{display:none!important}'
           jobs.unshift({ s: SHOTS.find(x => x.name === 'gcode'), t: theme, file: null });
         }
         const size = sizeKey === 'phone' ? PHONE : DESKTOP;
-        const { page, context } = await L.openPage(browser, app.base, { ...size, scale: 2, theme });
         const errors = [];
-        page.on('pageerror', e => errors.push(e.message));
-        await page.addStyleTag({ content: quiet });
+        const fresh = async () => {
+          const opened = await L.openPage(browser, app.base, { ...size, scale: 2, theme });
+          opened.page.on('pageerror', e => errors.push(e.message));
+          opened.page.setDefaultTimeout(15000);
+          await opened.page.addStyleTag({ content: quiet });
+          return opened;
+        };
+        let { page, context } = await fresh();
         for (const job of jobs) {
           const started = Date.now();
-          await job.s.run(page);
+          // A shot that fails gets one more try on a new page, because an earlier shot can leave a screen open. After that the
+          // rest still run, and the failures are listed at the end.
+          let failure = null;
+          for (let attempt = 0; attempt < 2; attempt++) {
+            try {
+              await job.s.run(page, app);
+              failure = null;
+              break;
+            } catch (e) {
+              failure = e;
+              await context.close();
+              ({ page, context } = await fresh());
+            }
+          }
+          if (failure) {
+            failed.push(`${job.s.name}-${theme}: ${failure.message.split('\n')[0]}`);
+            console.log('FAILED', failed[failed.length - 1]);
+            continue;
+          }
           if (!job.file) continue;
           await L.wait(400);
           await page.mouse.move(size.width - 40, size.height / 2);
@@ -327,6 +383,7 @@ const quiet = '#ai-launch,.tester-note,#tester-note-btn{display:none!important}'
       }
     }
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 1));
+    if (failed.length) throw new Error('These shots failed:\n' + failed.join('\n'));
   } finally {
     await browser.close();
     app.stop();

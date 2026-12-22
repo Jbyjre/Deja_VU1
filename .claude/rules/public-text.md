@@ -29,6 +29,10 @@ Load the stop-slop skill before writing.
 - Keep the README short: what it is, how to try it, how to install, what was tested, where the
   docs are. History goes in the CHANGELOG; evidence in `docs/testing.md`.
 
+- Lead with the big features, by size: the colour checker, the AI (print watch, part design, changes to the app), the printer's new
+  screen and its video, the slicer. Confirm Print, the black box and Print only the rest are supporting details, never a headline.
+- The film sits near the top of the README, the product page and the demo's first card: `film.md` lists every place a new cut goes.
+
 ## Claims
 
 - Deja Vu1 runs on a real Snapmaker U1 with stock firmware, and every part that works with the printer has been run on it
@@ -72,7 +76,7 @@ Load the stop-slop skill before writing.
   the guides it lists. They hold no version number or date, so a release never makes them stale. Run it after a route, module,
   script, test file name, `DEJAVU_*` setting, module switch, language or listed guide changes. `python3 tools/build_ai_docs.py --check`
   is part of `tools/preflight.py`. Resolve a merge conflict in a generated file by running the script again.
-- The paste blocks in `docs/ai/install.md` and `run-and-update.md` must equal the README's (the script checks).
+- The paste blocks in `docs/ai/install.md` and `run-and-update.md` must equal the ones in `docs/getting-started.md` (the script checks). The README holds the install block only.
 - `llms-full.txt` never holds `CLAUDE.md` or `.claude/rules/`, which tell the maintainer's sessions to merge their own work.
   `AGENTS.md` tells outside agents to open a pull request and leave the merge to the maintainer.
 - No demo address in any of them: link to the README's "Try it first" (`tools/demo-address.py` allows one host).

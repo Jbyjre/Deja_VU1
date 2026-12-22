@@ -12,7 +12,8 @@ dashboard and slicer you run the printer from, on your computer and your phone. 
 [![Tested on a real U1](https://img.shields.io/badge/tested%20on-a%20real%20U1-2f9e5b)](docs/testing.md)
 ![Python 3.8 or newer](https://img.shields.io/badge/Python-3.8%2B-lightgrey)
 
-<!-- The film goes here. A new cut goes in every place that .claude/rules/film.md lists. -->
+<!-- The film. A new cut goes in every place that .claude/rules/film.md lists. -->
+[![Watch the Deja Vu1 film, 4 minutes: a real U1, its own AI, the new screen and the colour checker](docs/img/film.jpg)](https://deja-vu1.pages.dev/welcome#film)
 
 ## What it adds to your U1
 
@@ -48,7 +49,7 @@ in ten looks or one you make. You put it on from the app, and Snapmaker's own sc
 
 ![A new screen for the printer itself. A photo of Deja Vu1's screen on a U1, beside four of its ten looks](docs/img/marketing/printer-screen.jpg)
 
-It plays video too. An error comes with Snapmaker's video for that code, on the printer, and any YouTube link works.
+It plays video too. 165 error codes come with Snapmaker's own video, played on the printer, and you can send it any YouTube link.
 
 ![Watch the fix on the printer. A photo of a U1 playing Snapmaker's troubleshooting video on its own touchscreen](docs/img/marketing/screen-video.jpg)
 

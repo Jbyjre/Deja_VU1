@@ -1,6 +1,6 @@
 """The copy-and-paste blocks. The one source is backend/paste_blocks.py, which
 travels with every update; this file keeps the old names for the tests and the
-docs. README, getting started, the product page, Settings and the offline page
+docs. The README (install only), getting started, the product page, Settings and the offline page
 show these exact lines (tests/test_install_blocks.py).
 """
 from pathlib import Path
