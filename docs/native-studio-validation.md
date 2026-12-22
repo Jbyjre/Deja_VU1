@@ -82,5 +82,5 @@ An isolated comparison with Chromium’s ANGLE/SwiftShader software renderer
 These heavy scenes are not smooth on this cloud software renderer. The model
 frame intervals did not improve; physical-device performance remains a launch
 check. Toolpath batching substantially reduced this measured workload’s interval.
-The [raw measurements](viewer-performance.json) also distinguish browser render-call
+The [raw measurements](evidence/viewer-performance.json) also distinguish browser render-call
 cost from animation intervals. A phone-sized viewport is not a phone test.

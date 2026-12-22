@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""Checks that every place the film appears shows the same cut: python3 tools/film_check.py
+
+The places are listed in .claude/rules/film.md. The film's own tool writes media/film/, the poster and the README picture; this
+finds what a session forgot: a piece from an older cut, a length that no longer fits, a jump button past the end.
+"""
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PIECES = ROOT / "frontend" / "media" / "film"
+LIMIT = 25 * 1024 * 1024    # Cloudflare refuses a bigger file
+
+
+def problems():
+    found = []
+    needed = [PIECES / n for n in ("film.json", "film.m3u8", "start.mp4", "captions.vtt")]
+    needed += [ROOT / "frontend/img/film-poster.jpg", ROOT / "docs/img/film.jpg", ROOT / "frontend/film.js"]
+    missing = [str(p.relative_to(ROOT)) for p in needed if not p.exists()]
+    if missing:
+        return ["missing " + ", ".join(missing)]
+    info = json.loads((PIECES / "film.json").read_text(encoding="utf-8"))
+    names = sorted(p.name for p in PIECES.glob("*.m4s"))
+    if len(names) != len(info["pieces"]):
+        found.append(f"film.json counts {len(info['pieces'])} pieces, the folder holds {len(names)}")
+    mark = hashlib.sha256()
+    for name in ["start.mp4"] + names:
+        data = (PIECES / name).read_bytes()
+        mark.update(data)
+        if len(data) > LIMIT:
+            found.append(f"{name} is over 25 MiB")
+    if mark.hexdigest() != info["sha256"]:
+        found.append("the pieces are not the ones film.json was made from: run the film's web.sh again")
+    if abs(sum(info["pieces"]) - info["seconds"]) > 1:
+        found.append("the pieces do not add up to the film's length")
+    minutes = f"{round(info['seconds'] / 60)} minutes"
+    page = (ROOT / "frontend/welcome.html").read_text(encoding="utf-8")
+    demo = (ROOT / "frontend/app-demo.js").read_text(encoding="utf-8")
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    for name, text in (("welcome.html", page), ("app-demo.js", demo), ("README.md", readme)):
+        if f"film, {minutes}" not in text:
+            found.append(f"{name} does not say the film is {minutes} long")
+    if f"<i>{info['clock']}</i>" not in page:
+        found.append(f"welcome.html's play button does not say {info['clock']}")
+    for at in re.findall(r'data-film-at="(\d+)"', page):
+        if int(at) >= info["seconds"]:
+            found.append(f"welcome.html jumps to {at} s, past the end")
+    if "docs/img/film.jpg" not in readme or "#film" not in readme:
+        found.append("README.md does not link its film picture to the product page")
+    if 'id="film"' not in page or "data-film-play" not in demo:
+        found.append("the product page or the demo's first card lost the film")
+    return found
+
+
+if __name__ == "__main__":
+    bad = problems()
+    print("\n".join(bad) if bad else "The film is the same cut in every place.")
+    sys.exit(1 if bad else 0)

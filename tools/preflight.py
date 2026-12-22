@@ -114,6 +114,13 @@ def after_push():
     return 1 if any(c in ("failure", "timed_out", "cancelled", "action_required") for _, _, c in rows) else 0
 
 
+def film_agrees():
+    sys.path.insert(0, str(ROOT / "tools"))
+    import film_check
+    problems = film_check.problems()
+    report(not problems, "the film is the same cut everywhere (.claude/rules/film.md)", "; ".join(problems))
+
+
 def main():
     if "--after-push" in sys.argv:
         return after_push()
@@ -123,6 +130,7 @@ def main():
     worker_config()
     version_agrees()
     ai_docs_current()
+    film_agrees()
     if FAILED:
         print(f"\n{len(FAILED)} check(s) failed: fix them before pushing")
         return 1

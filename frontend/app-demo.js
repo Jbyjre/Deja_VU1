@@ -485,13 +485,13 @@ function tourFetch(input, init) {
  * goes stale. */
 const DEMO_WELCOMED = 'dejavu1.demo.welcomed';
 const DEMO_TRIES = [
-  ['printer', 'Watch a print in 3D', 'The twin moves with the printer, layer by layer.'],
-  ['overview', 'See what needs you', 'Faults, paused jobs and finished plates come first.'],
+  ['ai', 'An AI that designs and watches', 'Describe a part and it builds it. It checks prints through the camera.'],
+  ['screen', 'New screens on the printer', 'Ten looks for the U1’s own touchscreen, and YouTube played on it.'],
+  ['filament', 'A colour checker you build', 'A small sensor on the printer says which colour is really loaded.'],
+  ['printer', 'Run the printer in 3D', 'The twin moves with the print. Press the bed and the head goes there.'],
   ['slice', 'Slice a plate', 'Give each object a head from T0 to T3, then slice.'],
-  ['files', 'Check a file before it prints', 'Confirm Print compares the file with the printer.'],
-  ['ai', 'Ask the assistant', 'It reads the printer and explains what an error means.'],
   ['desk', 'Run several printers', 'The farm desk plans which printer takes which job.'],
-  ['maintenance', 'Keep each printer healthy', 'Upkeep, head care, filament and a logbook.'],
+  ['overview', 'See what needs you', 'Faults, paused jobs and finished plates come first.'],
   ['look', 'Make it yours', 'Ten languages, three looks and your own changes.']
 ];
 
@@ -556,8 +556,10 @@ function openDemoWelcome() {
       <button class="dw-x" type="button" data-dw-close aria-label="Close">&times;</button>
       <p class="dw-eyebrow">Online demo</p>
       <h2 class="dw-title" id="dw-title">You're looking at Deja Vu1</h2>
-      <p class="dw-lead">A free program for Snapmaker U1 owners. It runs on your own computer and puts your printers, your plates and
-        the checks before a print on one screen. This page plays a recording of three demo printers, so click anything you like.</p>
+      <div class="dw-top"><p class="dw-lead">AI, new screens and a colour sensor for your Snapmaker U1, with a dashboard and slicer around them. Free, on your
+        own computer. This page plays a recording of three demo printers, so click anything you like.</p>
+      <div class="dw-film" data-film><button type="button" class="dw-film-press" data-film-play aria-label="Watch the Deja Vu1 film, 4 minutes"><img
+        src="img/film-poster.jpg" width="1280" height="720" alt=""><span>&#9654; Watch the film</span></button></div></div>
       <ul class="dw-grid">${tries}</ul>
       <p class="dw-pace" id="dw-pace" hidden></p>
       <div class="dw-actions">
@@ -567,6 +569,9 @@ function openDemoWelcome() {
       </div>
     </section>`;
   document.body.append(wrap);
+  if (!document.querySelector('script[src="film.js"]')) {    // the film's player, only where the demo's card is shown
+    document.body.append(Object.assign(document.createElement('script'), { src: 'film.js' }));
+  }
   requestAnimationFrame(() => wrap.classList.add('is-in'));
   const close = then => {
     document.removeEventListener('keydown', onKey, true);
@@ -590,7 +595,7 @@ function openDemoWelcome() {
     else if (e.target.closest('[data-dw-go]')) close(() => {});     // the link itself changes the screen
     else if (e.target.closest('[data-dw-tour]')) close(() => { if (window.Guide && Guide.everything) Guide.everything(); });
   });
-  wrap.querySelector('[data-dw-tour]').focus();
+  wrap.querySelector('[data-dw-tour]').focus({ preventScroll: true });    // a phone shows the top of the card, with the film
   demoPace().then(text => {
     const el = $('dw-pace');
     if (el && text) { el.textContent = text; el.hidden = false; }

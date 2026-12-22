@@ -76,11 +76,16 @@ def _find_file(data, file):
 
 
 def _by_name(data, word):
-    word = str(word or "").strip().lower()
+    """The part someone means by a name. "Phone stand", "phone-stand" and "phone_stand" are one name: a part is called after its
+    file, where a space becomes a hyphen, and people and assistants write the space."""
+    def plain(text):
+        return re.sub(r"[\s_-]+", " ", str(text or "")).strip().lower()
+
+    word = plain(word)
     if not word:
         return None
     for part in data["parts"]:
-        if part["id"].lower() == word or part["name"].lower() == word:
+        if plain(part["id"]) == word or plain(part["name"]) == word:
             return part
     return None
 

@@ -24,6 +24,7 @@ GET route the server has is in the recording.
 """
 
 import datetime
+import http.server
 import json
 import os
 import shutil
@@ -31,6 +32,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.parse
 import urllib.request
@@ -184,13 +186,13 @@ class Server:
 
 def record_layer_check(srv, printers, posts, pictures):
     """The first layer check on each printing practice printer: a good print and one with two spools swapped, with the drawn picture of each.
-    The swap goes last, so it is what the demo opens on: the check catching a mistake, the same on the print card, the alert and "See the check"."""
+    The good one goes last, so the demo opens on a print that is fine; "Try a swapped spool" still shows the catch."""
     for pid in printers:
         _, now = srv.get("/api/printer", demo=1, printer=pid)
         if (now or {}).get("state") != "printing":
             continue
         where = f"?demo=1&printer={pid}"
-        for kind, body in (("ok", {}), ("swap", {"fault": "swap"})):    # the last one is what the recorded status shows
+        for kind, body in (("swap", {"fault": "swap"}), ("ok", {})):    # the last one is what the recorded status shows
             status, answer = srv.post("/api/layercheck/run" + where, body)
             if status != 200:
                 raise RuntimeError(f"The layer check did not run on {pid}: {answer}")
@@ -201,6 +203,84 @@ def record_layer_check(srv, printers, posts, pictures):
             status, _, raw = srv._open(f"/api/layercheck/picture{where}&kind=last")
             if status == 200 and raw.startswith(b"\x89PNG"):
                 pictures[kind] = raw
+
+
+# The sample conversation the demo's AI screen opens with. The words are written here; everything they ask for is done by the real assistant on
+# the real server, so the part, its measurements, its 3D view and its two versions are what the app makes for anyone.
+def _hook(arm):
+    """A headphone hook: a plate with two screw holes, an arm and a lip at its end."""
+    hole = {"shape": "cylinder", "diameter": 4.5, "height": 8, "rotate": [-90, 0, 0], "op": "cut"}
+    return [{"shape": "box", "width": 30, "depth": 6, "height": 80},
+            {"shape": "box", "width": 30, "depth": arm, "height": 8, "at": [0, 5, 8]},
+            {"shape": "box", "width": 30, "depth": 6, "height": 18, "at": [0, arm - 1, 8]},
+            {**hole, "at": [15, -1, 68]}, {**hole, "at": [15, -1, 30]}]
+
+
+def _action(tool, **args):
+    return "```action\n" + json.dumps({"tool": tool, "args": args}) + "\n```"
+
+
+SAMPLE_TURNS = [
+    ("I need a wall hook for my headphones, with two screw holes.",
+     ["Building it now.\n" + _action("build_model", detail="draft", parts=_hook(46), name="Headphone hook"),
+      "Here is your headphone hook: a 30 by 80 mm back plate with two 4.5 mm screw holes, an arm, and a lip so the band can't slide off. "
+      "The 3D view and its measurements are on this screen. Tell me what to change."]),
+    ("Make the arm longer, I want room for two headsets.",
+     [_action("build_model", detail="draft", parts=_hook(72), name="Headphone hook", part="Headphone hook"),
+      "Done. The arm is 26 mm longer, so two headsets hang side by side. The first one is kept as version 1. "
+      "Press Open in Slicer when it looks right."]),
+]
+
+
+def record_ai_sample(srv):
+    """Have the sample conversation with a stand-in AI on this computer, so the demo's AI screen shows the assistant designing a part."""
+    replies = []
+
+    class StandInAI(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            text = replies.pop(0) if replies else "That is everything in this sample."
+            body = json.dumps({"model": "sample", "choices": [{"message": {"content": text}}]}).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    stand_in = http.server.ThreadingHTTPServer(("127.0.0.1", 0), StandInAI)
+    threading.Thread(target=stand_in.serve_forever, daemon=True).start()
+    try:
+        address = f"http://127.0.0.1:{stand_in.server_address[1]}/v1"
+        srv.post("/api/assistant/key", {"provider": "ollama", "base_url": address})
+        srv.post("/api/assistant/select", {"provider": "ollama", "model": "sample"})
+        replies.append("OK")    # the connection test asks once; without a passed test the chat answers "Connect an AI first"
+        status, said = srv.post("/api/assistant/test", {"provider": "ollama", "model": "sample"})
+        if status != 200 or not said.get("ok", True):
+            raise RuntimeError(f"The stand-in AI did not pass the connection test: {said}")
+        replies.clear()
+        for text, answers in SAMPLE_TURNS:
+            replies.extend(answers)
+            status, said = srv.post("/api/assistant/chat?demo=1", {"thread": "online-demo", "text": text})
+            if status != 200:
+                raise RuntimeError(f"The sample chat was refused: {said}")
+            for _ in range(200):
+                _, now = srv.get("/api/assistant/thread", id="online-demo")
+                if not now.get("busy"):
+                    break
+                time.sleep(0.1)
+            if replies or now.get("busy") or now.get("pending"):
+                raise RuntimeError(f"The sample chat did not finish: {json.dumps(now)[-800:]}")
+        _, made = srv.get("/api/parts")
+        versions = [v for part in made.get("parts", []) for v in part.get("versions", [])]
+        if len(versions) != len(SAMPLE_TURNS):
+            raise RuntimeError(f"The sample chat did not make its part: {json.dumps(made)[:800]}")
+    finally:
+        srv.post("/api/assistant/forget", {"provider": "ollama"})    # the demo shows no connected AI of anyone's
+        stand_in.shutdown()
+        stand_in.server_close()
 
 
 def record():
@@ -217,6 +297,7 @@ def record():
                 srv.post(f"/api/modules/{m['id']}/toggle", {"enabled": True})
         _, fleet = srv.get("/api/fleet", demo=1)
         printers = [p["id"] for p in fleet["printers"]]
+        record_ai_sample(srv)    # before the list of files is read, so the part it makes is one of the demo's files
         _, files = srv.get("/api/files")
         names = [f["name"] for f in files["files"]]
         gcode = [n for n in names if n.endswith(".gcode")]
@@ -382,7 +463,8 @@ def record():
                 frame["state"][pid] = snap["state"]
             for e in srv.get("/api/live/events", demo=1, since=seen)[1].get("events", []):
                 seen = max(seen, e["id"])
-                events.append({"frame": i, "event": e})
+                if e.get("type") != "layer_check":    # the swap was run to record its answer: no visitor should be met by its warning
+                    events.append({"frame": i, "event": e})
             frames.append(frame)
             time.sleep(max(0.0, start + i + 1 - time.monotonic()))
     finally:

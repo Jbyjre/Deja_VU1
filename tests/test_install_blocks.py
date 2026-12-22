@@ -77,11 +77,10 @@ class InstallBlocks(unittest.TestCase):
 
 
 class UpdateBlocks(unittest.TestCase):
-    """Another way to update: the same two blocks in the README, the guide, the product page and Settings."""
+    """Another way to update: the same two blocks in the guide the README links to, the product page and Settings."""
 
     def test_every_copy_matches_the_one_source(self):
         source = {'powershell': update_blocks.POWERSHELL, 'bash': update_blocks.BASH}
-        self.assertEqual(markdown_blocks('README.md', update=True), source)
         self.assertEqual(markdown_blocks('docs/getting-started.md', update=True), source)
         self.assertEqual(page_blocks(update=True), source)
         self.assertEqual(app_blocks(), source)
@@ -102,11 +101,10 @@ if __name__ == '__main__':
 
 
 class StartBlocks(unittest.TestCase):
-    """Start and check: the same two blocks in the README, the guide, Settings and the offline page."""
+    """Start and check: the same two blocks in the guide the README links to, Settings and the offline page."""
 
     def test_every_copy_matches_the_one_source(self):
         source = {'powershell': update_blocks.START_POWERSHELL, 'bash': update_blocks.START_BASH}
-        self.assertEqual(markdown_blocks('README.md', start=True), source)
         self.assertEqual(markdown_blocks('docs/getting-started.md', start=True), source)
         self.assertEqual({k: v for k, (v,) in html_blocks('frontend/index.html', 'data-start-block').items()}, source)
         offline = html_blocks('frontend/offline.html', 'data-block')

@@ -67,3 +67,32 @@ em { font-style: normal; color: var(--accent); }
 .note { position: absolute; border-top: 3px solid var(--accent); padding-top: 16px; }
 .note strong { display: block; font-family: "Instrument", sans-serif; font-weight: 600; font-size: 29px; line-height: 1.12; letter-spacing: -0.01em; color: var(--fg); }
 .note span { display: block; margin-top: 8px; font-size: 24px; line-height: 1.3; color: var(--dim); }
+
+/* The room: the app's own pale field with a fine dot grid, the same look the film has. The feature pictures use it. */
+.room { --bg: #edf2f8; --fg: #11141b; --dim: #46505f; --faint: #6b7686; --rule: rgba(20, 30, 60, .14); --layer: transparent; --plate: #ffffff; --accent: #1d5fc8; --mark: #d9561a; --pin: #1d5fc8; --pin-ink: #fff; color: var(--fg);
+  background: radial-gradient(circle, rgba(40, 60, 100, .15) 1.4px, transparent 1.6px) 0 0 / 28px 28px, radial-gradient(circle 1440px at 82% 104%, rgba(150, 224, 220, .62), rgba(150, 224, 220, 0)), radial-gradient(circle 1150px at 6% -4%, rgba(146, 194, 255, .55), rgba(146, 194, 255, 0)), var(--bg); }
+.night { --bg: #05070c; --fg: #f5f8fc; --dim: #c3cedd; --faint: #93a1b3; --rule: rgba(200, 215, 235, .2); --layer: transparent; --plate: #0d131c; --accent: #7db2ff; --mark: #f2a33a; --pin: #7db2ff; --pin-ink: #06122a; background: var(--bg); color: var(--fg); }
+.room .plate, .room .bezel { box-shadow: 0 0 0 1px rgba(20, 30, 60, .1), 0 4px 10px rgba(20, 30, 60, .1), 0 30px 60px -18px rgba(20, 30, 60, .38); }
+.room .dots i:nth-child(4) { box-shadow: 0 0 0 1.5px rgba(14, 20, 28, .35) inset; }
+.room .chip { background: rgba(255, 255, 255, .72); }
+
+/* A pane of the app's glass, for a few words beside or over a photo. */
+.pane { position: absolute; border-radius: 24px; padding: 26px 30px; background: rgba(255, 255, 255, .8); color: #11141b; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .85) inset, 0 2px 5px rgba(20, 30, 60, .1), 0 24px 60px -10px rgba(20, 30, 60, .32); }
+.night .pane { background: rgba(240, 244, 250, .93); }
+.pane h4 { font-family: "Bricolage", sans-serif; font-weight: 700; font-size: 31px; line-height: 1.12; letter-spacing: -.018em; }
+.pane p { font-size: 25px; line-height: 1.32; color: #3c4655; margin-top: 10px; }
+.pane .who { display: flex; align-items: center; gap: 14px; font-size: 21px; font-weight: 600; margin-bottom: 16px; color: #11141b; }
+.pane .who small { margin-left: auto; font-size: 18px; font-weight: 600; padding: 5px 15px; border-radius: 99px; background: #fdecc8; color: #7a4b00; }
+.pane .ask { display: inline-block; background: #2f6fe0; color: #fff; border-radius: 20px 20px 5px 20px; padding: 15px 21px; font-size: 25px; line-height: 1.3; }
+
+/* Steps in a row or a column: a number, a title and one line. */
+.steps { position: absolute; display: grid; }
+.steps div { display: grid; grid-template-columns: 46px 1fr; column-gap: 18px; align-items: start; align-content: start; }
+.steps b { grid-row: span 2; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--pin-ink); font-family: "Plex", monospace; font-size: 23px; font-weight: 600; }
+.steps strong { font-size: 30px; line-height: 1.15; font-weight: 600; letter-spacing: -.01em; padding-top: 5px; }
+.steps span { font-size: 24px; line-height: 1.3; color: var(--dim); margin-top: 4px; }
+.steps div > :nth-child(3) { grid-column: 2; }
+
+.frame { position: absolute; border: 4px solid #f2b13a; border-radius: 16px; box-shadow: 0 0 0 2px rgba(0, 0, 0, .35); }
+.scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(4, 7, 12, .94) 0%, rgba(4, 7, 12, .8) 28%, rgba(4, 7, 12, 0) 46%), linear-gradient(0deg, rgba(4, 7, 12, .7), rgba(4, 7, 12, 0) 22%); }
+.cap { position: absolute; font-size: 21px; font-weight: 500; line-height: 1.3; color: var(--dim); white-space: nowrap; }
