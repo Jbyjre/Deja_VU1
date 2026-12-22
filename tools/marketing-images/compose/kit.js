@@ -60,6 +60,13 @@ const plate = (name, { x, y, w, crop, base = [1440, 900], radius = 16, style = '
   );
 };
 
+// A photo or video frame from the printer (docs/img/u1/), cut to fill a box. focus is the part of the photo (0 to 1
+// across and down) the cut keeps in view.
+const photoUrl = name => fileUrl(path.join(root, 'docs', 'img', 'u1', name + '.jpg'));
+const photo = (name, { x, y, w, h, focus = [0.5, 0.5], radius = 16 }) =>
+  `<div class="plate" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:${typeof radius === 'number' ? radius + 'px' : radius}">` +
+  `<img src="${photoUrl(name)}" style="left:0;top:0;width:${w}px;height:${h}px;object-fit:cover;object-position:${focus[0] * 100}% ${focus[1] * 100}%"></div>`;
+
 // A phone: the 390 x 844 shot inside a plain black body. w is the width of the glass.
 const phone = (name, { x, y, w, crop }) => {
   const [cx, cy, cw, ch] = crop || [0, 0, 390, 844];
@@ -122,5 +129,8 @@ const notes = (items, { x, y, w, gap = 40 }) => {
 };
 
 const chip = (text, { x, y, color } = {}) => `<div class="chip" style="${px({ left: x, top: y, color })}">${text}</div>`;
+// A label that sits on top of a photo, so it needs its own dark backing.
+const tag = (text, { x, y, size = 20 }) =>
+  `<div class="chip" style="${px({ left: x, top: y, 'font-size': size })};background:rgba(8,12,18,.84);color:#eef3f9">${text}</div>`;
 
-module.exports = { root, out, esc, px, doc, h1, h2, sub, mono, big, dots, mark, brand, plate, plateHeight, phone, phoneHeight, bezel, bezelHeight, pins, legend, notes, mapper, chip, shotUrl, screenUrl };
+module.exports = { root, out, esc, px, doc, h1, h2, sub, mono, big, dots, mark, brand, plate, plateHeight, phone, phoneHeight, bezel, bezelHeight, pins, legend, notes, mapper, chip, tag, photo, shotUrl, screenUrl };

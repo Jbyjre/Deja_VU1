@@ -19,8 +19,10 @@ const Twin3DPart3 = (() => {
     function renderTags(M) {
       const placed = [];
       const list = shared.labels.map(l => ({ ...l, p: project(M.VP, ...l.at) })).sort((a, b) => b.p[1] - a.p[1]);
+      // How wide a tag is drawn, its care note included: the placing and the off-picture test must agree, or one tag lands on another.
+      const wide = l => 26 + 7.2 * (l.text.length + (typeof l.temp === 'number' ? 5 : 0) + (l.say ? 3 + l.say.length : 0) + (l.care ? 3 + l.care.length : 0));
       list.forEach(l => {
-        const w = 26 + 7.2 * (l.text.length + (typeof l.temp === 'number' ? 5 : 0) + (l.say ? 3 + l.say.length : 0)), h = 28;
+        const w = wide(l), h = 28;
         let y = l.p[1];
         for (let tries = 0; tries < 6; tries++) {
           const hit = placed.find(p => Math.abs(p.x - l.p[0]) < (p.w + w) / 2 && Math.abs(p.y - y) < h);
@@ -32,7 +34,7 @@ const Twin3DPart3 = (() => {
       // A tag is a button: the keyboard reaches it (Tab), Enter or Space opens the part's card. A tag with less than half of it inside the
       // picture (the twin in a small sheet) is neither read out nor tabbed to: the keyboard would land on something nobody can see.
       const off = l => {
-        const w = 26 + 7.2 * (l.text.length + (typeof l.temp === 'number' ? 5 : 0) + (l.say ? 3 + l.say.length : 0) + (l.care ? 3 + l.care.length : 0));
+        const w = wide(l);
         const across = Math.max(0, Math.min(l.p[0] + w / 2, shared.W) - Math.max(l.p[0] - w / 2, 0)) / w;
         const down = Math.max(0, Math.min(l.p[1], shared.H) - Math.max(l.p[1] - 28, 0)) / 28;
         return across * down < 0.5;

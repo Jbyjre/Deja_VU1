@@ -1,8 +1,7 @@
-# Trying Deja Vu1's printer screen on a real U1 in 30 minutes
+# Trying Deja Vu1's printer screen on your U1 in 30 minutes
 
-This walks through every part of [Deja Vu1 on the printer's own screen](on-printer.md) that this release has not yet run on a
-real U1, in an order where each step can be undone. Write down what you see in the table at the end; a photo of the screen is
-the best record. Every step leaves Snapmaker's screen one restart away.
+This walks through every part of [Deja Vu1 on the printer's own screen](on-printer.md), in an order where each step can
+be undone. Write down what you see in the table at the end; a photo of the screen is the best record. Every step leaves Snapmaker's screen one restart away.
 
 ## Before you start (5 minutes)
 

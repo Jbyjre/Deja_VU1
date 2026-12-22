@@ -177,8 +177,9 @@ window.PrinterPage = (() => {
     setText(cam.mode, 'Connecting…');
     setText(cam.host.querySelector('.pcam-empty'), 'Connecting…');
     note(cam, '');
-    if (tourOn()) { stopCam(cam, 'No live camera in the online demo'); note(cam, 'This public demo is a recording. Run your own copy to see your printer.'); return; }
-    const settings = await getJSON('/api/camera/settings').catch(() => null);
+    // The online demo has no camera: it shows a labelled drawing of the practice printer, one still picture at a time.
+    const drawn = tourOn();
+    const settings = drawn ? null : await getJSON('/api/camera/settings').catch(() => null);
     if (run !== cam.run) return;
     if (settings && settings.error && /module/i.test(settings.error)) { stopCam(cam, 'Camera switched off'); note(cam, 'Switch on Use the camera in Printer › Camera & time-lapses.'); return; }
     if (settings && settings.stream_url && cam.noStream !== pkey()) {
@@ -197,7 +198,7 @@ window.PrinterPage = (() => {
       cam.img.src = `/api/camera/stream?t=${Date.now()}`;
       return;
     }
-    if (!demoOn && window.RTCPeerConnection && cam.noRtc !== currentPrinter) {
+    if (!demoOn && !drawn && window.RTCPeerConnection && cam.noRtc !== currentPrinter) {
       const rtc = await getJSON(api('/api/camera/webrtc')).catch(() => null);
       if (run !== cam.run) return;
       if (rtc && rtc.available) {
@@ -212,7 +213,7 @@ window.PrinterPage = (() => {
     // A real printer's built-in camera comes as one live stream (Deja Vu1 fetches each new
     // picture as soon as the last arrived). Demo data, or a stream that won't start, uses
     // single pictures below, which also show the reason when the camera can't start.
-    if (!demoOn && cam.noLive !== pkey()) {
+    if (!demoOn && !drawn && cam.noLive !== pkey()) {
       let live = false;
       note(cam, fellBack(cam));
       cam.img.onload = () => {
@@ -258,10 +259,10 @@ window.PrinterPage = (() => {
         const secs = (performance.now() - began) / 1000;
         const rate = shown > 2 && secs > 0 ? `${(shown / secs).toFixed(1)} pictures a second` : 'Pictures';
         setText(cam.mode, blob.type.includes('svg') ? 'Demo picture, not a photo' : rate);
-        note(cam, fellBack(cam));
+        note(cam, drawn ? 'This public demo is a recording: the picture is a drawing of the practice printer.' : fellBack(cam));
         // Ask again as soon as this one is up: at most five a second, so a fast
         // printer camera can't flood the Wi-Fi.
-        cam.timer = setTimeout(next, Math.max(0, 200 - (performance.now() - asked)));
+        cam.timer = setTimeout(next, Math.max(0, (drawn ? 1000 : 200) - (performance.now() - asked)));
       } catch (e) {
         if (run !== cam.run) return;
         if (e && e.noPrinter) {

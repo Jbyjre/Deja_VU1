@@ -11,6 +11,8 @@ window.Orb = (() => {
   const dock = $('orb-dock'), orb = $('orb'), stack = $('toasts'), panel = $('orb-panel');
   const list = $('orb-list'), count = $('orb-count'), app = $('orb-app');
   const MAX_SHOWN = 3, KEEP = 30;
+  // A phone shows one message at a time, so pop-ups never bury the page under them; the rest wait in the orb.
+  const maxShown = () => (matchMedia('(max-width: 720px)').matches ? 1 : MAX_SHOWN);
   const history = [];
   let unread = 0, appStatus = null;
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -125,8 +127,9 @@ window.Orb = (() => {
     wrap.addEventListener('focusout', () => arm(item, item.left));
     swipeAway(bubble, item);
     wrap._item = item;
-    const shown = live();
-    shown.slice(0, Math.max(0, shown.length - MAX_SHOWN)).forEach(old => remove(old, false));
+    // Problems stay longest: over the limit, the oldest of the others goes first.
+    const shown = live().sort((a, b) => (a.kind === 'bad') - (b.kind === 'bad'));
+    shown.slice(0, Math.max(0, shown.length - maxShown())).forEach(old => remove(old, false));
     requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('is-in')));
     orb.dataset.kind = kind;
     arm(item);

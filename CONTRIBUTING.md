@@ -9,7 +9,7 @@ tested on one real U1, and yours is on another network with other filaments
 
 ```bash
 python3 backend/app.py                 # http://localhost:8000
-python3 -m unittest discover tests     # the whole suite: about 11 to 15 minutes
+python3 tools/test-chunks.py           # the whole suite, three parts at once: about 36 minutes
 ```
 
 Python 3.8 or newer, nothing else. Flip **Demo data** in the header to try
@@ -60,8 +60,8 @@ very good reason.
 - Reports from your Snapmaker U1: what Moonraker sends, what the
   dashboard got right and wrong ([docs/first-connection.md](docs/first-connection.md)).
   Other firmware versions and the Extended Firmware are the most useful.
-- Drivers for the LED dock rings and the colour sensor, once the hardware
-  exists ([docs/hardware-modules.md](docs/hardware-modules.md)).
+- Readings from your own colour checker next to filament of known colour
+  ([docs/colour-checker.md](docs/colour-checker.md)).
 - Maintenance intervals backed by Snapmaker's documentation or measured
   wear.
 - Accessibility fixes, clearer error messages, and tests for edge cases.

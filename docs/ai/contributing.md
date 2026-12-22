@@ -97,7 +97,7 @@ Pull request titles (they become release notes), commit messages, the CHANGELOG 
 - No personal information: no names, school, location, email addresses, chat history, or phrases such as "the owner said".
 - No em dashes. No "not X, it's Y" turns. No stock praise or marketing adjectives. No adverbs for emphasis. No lists of three by habit.
 - Never remove or soften the AI-assistance disclosure in `README.md`, `CREDITS.md` or commit trailers.
-- Hardware that is not built (the colour checker, the LED dock rings, the spool scales) is "in progress" or "planned", never working.
+- Hardware that is not built (the LED dock rings, the spool scales) is "not built", never working.
 - An engine build is "Tested" only with a recorded run (`backend/engine_support.py`).
 - Quote a test count and a date only from a run you made, and update every copy.
 - Keep `README.md` short. History goes in the CHANGELOG and evidence in `docs/testing.md`.
@@ -118,7 +118,7 @@ Commit the result. `tools/preflight.py` runs the check. A merge conflict in `llm
 1. Branch from `main` (the default branch). Name it for the change.
 2. Commit with a message that says what a U1 owner can now do. Add a co-author trailer if an assistant wrote the change.
 3. Push, then open the pull request. Fill in the repository's template (`.github/pull_request_template.md`): **What a U1 owner can now do**, **How it was checked**, **Anything a reviewer should know**. The title becomes the release note.
-4. In the description, say what ran and what did not: tests, browser checks at 1366 px and 390 px in light and dark, and whether anything ran on a real printer (it almost certainly did not).
+4. In the description, say what ran and what did not: tests, browser checks at 1366 px and 390 px in light and dark, and whether you ran anything on a real printer yourself.
 5. Stop. The maintainer merges. Every merge to `main` publishes a release (`docs/releasing.md`).
 
 Bugs and ideas go to GitHub issues (https://github.com/Jbyjre/Deja_VU1/issues), with the templates for a bug, an idea and a printer report. A security problem goes through `SECURITY.md`, not a public issue.

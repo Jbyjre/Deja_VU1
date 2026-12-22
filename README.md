@@ -1,15 +1,11 @@
 # Deja Vu1
 
-![Run your U1 from any browser: Deja Vu1 on a computer and on a phone, with a 3D twin of a printer in the middle of a print](docs/img/marketing/hero.jpg)
+![Deja Vu1 checks your U1 print twice: a real Snapmaker U1 photographed beside Deja Vu1 connected to it, showing the head's live position and the printer's own camera](docs/img/marketing/hero.jpg)
 
-Deja Vu1 is a dashboard and slicer workspace for the Snapmaker U1. It runs on your computer and opens in a browser, in
-its own window or on your phone. It reads your printers over your network, so there is no account, no cloud and nothing
-to install on the printer. It is free and MIT licensed, and it needs Python 3.8 or newer and nothing else.
-
-The U1 has four toolheads, which makes some mistakes expensive: a wrong colour in a head, a spool in the wrong place,
-hours of printing on top of a part that never stuck. Deja Vu1 shows every printer in one place and checks twice: the
-file against the printer before the print starts, then the first layer against the file through the printer's camera.
-When a print stops anyway, it shows you what happened and can print only the part that is missing.
+**Deja Vu1 checks a Snapmaker U1 print twice:** the file against the printer before it starts, then the first layer
+against the file through the printer's camera, head by head. Around those two checks it is a dashboard and slicer
+workspace for the U1, on your computer and your phone. There is no account, no cloud and nothing to install on the
+printer. It is free and MIT licensed, and it needs Python 3.8 or newer and nothing else.
 
 **[Download](https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip)** · **[Online demo](https://deja-vu1.jmath1110.workers.dev/?demo)** · [Install](#install) · [What has been tested](#what-has-been-tested) ·
 [Documentation](#documentation) · [Changelog](CHANGELOG.md)
@@ -19,8 +15,27 @@ When a print stops anyway, it shows you what happened and can print only the par
 [![Tested on a real U1](https://img.shields.io/badge/tested%20on-a%20real%20U1-2f9e5b)](docs/testing.md)
 ![Python 3.8 or newer](https://img.shields.io/badge/Python-3.8%2B-lightgrey)
 
-Independent project. Not made or endorsed by Snapmaker. It was tested on a real U1 with stock firmware 2.1.2, and a
-two-colour print ran to the end with it. Snapmaker sponsored that printer through its Innovation Fund.
+Independent project. Not made or endorsed by Snapmaker.
+
+## What has been tested
+
+Deja Vu1 runs on a real Snapmaker U1 with stock firmware, and every part that works with the printer has been run on
+it. WLED light strips are the one exception. Snapmaker sponsored that printer through its Innovation Fund.
+
+![Run on a real Snapmaker U1: photos of the printer and its four heads, a print seen through its camera, the colour checker holder being fitted to the side, the reading on the laptop and Deja Vu1 connected to the printer](docs/img/marketing/tested.jpg)
+
+- **On the real U1:** a two-colour print run to the end through Confirm Print, live readings and the 3D twin, pause,
+  resume, skipping an object, cancel, Halt and Watch-only mode (measured on 22 November 2026, firmware 2.1.2), and
+  since then the first layer check, Print only the rest and the black box, the printer's own screen, the colour
+  checker, printer care and the rest of the app.
+- **Automated:** 4582 tests passed on 22 December 2026, run with stand-in printers. GitHub Actions runs them on
+  Python 3.8, 3.10, 3.12 and 3.13.
+- **Drawn-picture bench:** the first layer check judged 576 drawn first layers with no false alarm and no silent miss
+  (`python3 tools/layer-check-bench.py`).
+- **With stand-ins:** WLED light strips, macOS start-up and the links to Home Assistant, go2rtc and Spoolman.
+
+[Every run with its date](docs/testing.md) · [Photos from the printer](docs/evidence/README.md) ·
+[Check it yourself](docs/for-reviewers.md)
 
 ## It checks twice
 
@@ -35,8 +50,8 @@ patchy. It runs by itself and can pause the print. No AI service: camera picture
 
 ![The First layer check: two benchies whose spools were swapped, with every spot it judged marked in the colour the file asks for, and the verdict naming T0 and T1](docs/img/marketing/layer-check.jpg)
 
-The plate in that picture is drawn. The check has been tested with drawn pictures and a stand-in printer, and has not
-looked through a U1's camera yet. [How it works, what was measured and how to test it on your U1](docs/layer-check.md)
+The plate in that picture is drawn, to show what a swap looks like.
+[How it works, what was measured and how to tune it on your U1](docs/layer-check.md)
 
 ## When a print still stops
 
@@ -48,31 +63,29 @@ layers above it, with each head as warm and as primed as it would have been. Pri
 
 ![Print only the rest: a two-colour print that stopped 20 mm up, with the part you have in grey and the 140 layers still to print in blue, 27 minutes against 1 hour 35 for starting again](docs/img/marketing/finish.jpg)
 
-A separate reader checks every one of these files move by move in the tests. None has been printed on a real U1 yet.
+A separate reader checks every one of these files move by move in the tests.
 [How both work and when they refuse](docs/when-a-print-stops.md)
+
+## How it differs
+
+A dashboard shows you the printer. Deja Vu1 also compares the print with what the file asked for: the file against
+the heads, spools and plate before you start, each head's colour after the first layer, and after a stop, the last 45
+seconds and a new file with only the missing layers. The checks run on your computer, with no AI service and nothing
+installed on the printer.
 
 ## What is in it
 
-- One screen for every printer, up to 12. What needs you sits at the top: a fault, a paused print, a finished plate,
-  maintenance that is due.
-- A slicer laid out on the U1's plate. Drop in STL, 3MF, OBJ or STEP, give each part a head from T0 to T3 and slice with
-  the Snapmaker Orca engine, which Deja Vu1 installs for you. It also opens projects from eight slicers.
-- Checks that never lock you out. Print anyway starts the job when you meant it, and the first-layer pause is a
-  choice you make.
-- The file checks on their own: [check any sliced file](docs/check-gcode.md) from the command line, or on every push
-  with the GitHub Action.
-- A 3D twin that follows the printer and draws your print layer by layer from the G-code. Press a head, a spool or the
-  bed to control it.
+- One screen for up to 12 printers, with what needs you at the top.
+- A slicer on the U1's plate: STL, 3MF, OBJ or STEP, a head from T0 to T3 for each part, and the Snapmaker Orca
+  engine, installed for you. It also opens projects from eight slicers.
+- A 3D twin that follows the printer and draws your print layer by layer from the G-code.
 - All 413 of Snapmaker's error codes in plain words, with Snapmaker's own text and video.
-- Upkeep counted in print hours, with a logbook and a filament inventory.
-- Your own AI, if you want one: a model on your computer or a key from any of 29 services. Print watch looks at the
-  camera and follows your rule.
-- The AI app you already use can [read your printer too](docs/ai-apps.md), over MCP. It starts off, and heating or starting
-  a print stays with you.
-- [Sounds and radio](docs/sounds-and-radio.md): the tablet in the workshop says "Filament ran out" out loud, and plays
-  internet radio until then.
-- [In a terminal](docs/terminal.md) over SSH: the heads, the camera and your files, or one command for a script.
-- Alerts to ntfy, Discord or Telegram, a WLED strip, Home Assistant (28 sensors), ten languages, light and dark.
+- Upkeep counted in print hours, a logbook and a filament inventory.
+- Your own AI, if you want one (a local model or a key from any of 29 services), and
+  [your AI app can read your printer](docs/ai-apps.md) over MCP. It starts off.
+- Alerts to ntfy, Discord or Telegram, a WLED strip, Home Assistant (28 sensors),
+  [sounds and radio](docs/sounds-and-radio.md), [a terminal](docs/terminal.md), ten languages, light and dark.
+- [Check any sliced file](docs/check-gcode.md) from the command line, or on every push with the GitHub Action.
 
 <table>
 <tr>
@@ -89,13 +102,11 @@ A separate reader checks every one of these files move by move in the tests. Non
 
 Deja Vu1 also comes as a screen app for the U1's 480 by 320 touchscreen, so a printer with no computer nearby still has
 the dashboard: status, filament, files, controls and error help, in ten looks. You install it from the dashboard, and
-**Back to Snapmaker's screen** undoes it. The pictures here are drawn by the screen app itself.
+**Back to Snapmaker's screen** undoes it. It runs on a real U1; testing it there found faults (two copies drawing at
+once, a screen that did not stay on the printer) that are now fixed. The pictures here are drawn by the screen app
+itself. [The printer screen guide](docs/on-printer.md)
 
 ![Three pages of the U1 touchscreen app: Home with a print running, an error with its steps, and the filament page](docs/img/marketing/screen.jpg)
-
-Earlier versions ran on a real U1 and showed faults: more than one copy drawing at once, a screen that did not stay
-on the printer, and messages that said a computer was needed. This release fixes each cause it found, and the fixes are
-tested against stand-ins only. [The printer screen guide](docs/on-printer.md) lists what is and is not verified.
 
 ## Try it first
 
@@ -229,28 +240,6 @@ cd ~/Documents/Deja_VU1 && python3 start.py --background
 
 </details>
 
-## What has been tested
-
-- **On a real U1** (stock firmware 2.1.2, 22 November 2026): live readings and the twin, slicing on Windows, a
-  two-colour print run to the end through Confirm Print, pause, resume, skipping an object, cancel, Halt, Restart
-  firmware, Watch-only mode, the camera and time-lapses, and the AI assistant.
-- **Tested with drawn pictures and a stand-in printer:** the first layer check (576 drawn cases with no false alarm
-  and no silent miss on 22 December 2026; `python3 tools/layer-check-bench.py`).
-- **Tested with practice and stand-in printers:** the black box, Print only the rest, sounds and radio, the terminal and
-  the connection for AI apps (22 December 2026).
-- **Automated:** 4582 tests passed on 22 December 2026, run with stand-in printers. GitHub Actions runs them on
-  Python 3.8, 3.10, 3.12 and 3.13.
-- **On a real U1, with faults found:** the printer's own screen and its install (18 and 21 December 2026). The fixes
-  since are tested against stand-ins only.
-- **Not yet on real hardware:** sound through a speaker, the colour checker, and Windows and macOS start-up, which ran
-  with stand-ins.
-
-![What ran on a real U1: a two-colour print finished 80 of 80 layers, corner moves within 0.1 mm, a Halt in 0.13 seconds and a 3DBenchy sliced in 12.7 seconds, next to what has not run on real hardware yet](docs/img/marketing/tested.jpg)
-
-[What has been tested](docs/testing.md) keeps every run with its date, and [Check Deja Vu1 yourself](docs/for-reviewers.md)
-lists what you can run. A filament colour sensor for the U1 is in the
-works, and [the colour checker guide](docs/colour-checker.md) says how far it has got.
-
 ## What leaves this computer
 
 Deja Vu1 sends no usage counts, no analytics and no crash reports, and it needs no account. A connection to the
@@ -325,6 +314,16 @@ assistant, [Claude Code](https://claude.com/claude-code), and every change is in
 To work on it, run `git clone https://github.com/Jbyjre/Deja_VU1.git`, then `python3 start.py`. The tests run with
 `python3 -m unittest discover tests`. [CONTRIBUTING.md](CONTRIBUTING.md) has the house rules and [CLAUDE.md](CLAUDE.md)
 the notes for AI coding sessions.
+
+## Build on it
+
+Parts you can use without the app, all MIT licensed:
+
+- [`tests/fake_moonraker.py`](tests/fake_moonraker.py), a stand-in for the printer's Moonraker service, so you can
+  build a U1 tool with no printer on your desk.
+- [`tools/check-gcode.py`](docs/check-gcode.md) and `action.yml`, which check a sliced file in your own scripts or on
+  GitHub.
+- The [colour sensor contract](docs/colour-sensor-api.md), for a sensor of your own design.
 
 ## Credits and licence
 

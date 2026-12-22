@@ -101,6 +101,8 @@
 .pcam-frame {
   position: relative; aspect-ratio: 16 / 10; border-radius: 18px; overflow: hidden;
   background: #111214; display: grid; place-items: center;
+  /* One cell exactly the frame's size, so a picture taller than the frame is fitted into it rather than cut off. */
+  grid-template: minmax(0, 100%) / minmax(0, 100%);
 }
 .pcam-img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .pcam-frame:has(.pcam-img:not([hidden])) .pcam-empty { display: none; }

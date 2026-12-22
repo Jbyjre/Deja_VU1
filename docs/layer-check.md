@@ -72,13 +72,13 @@ out of backups, and they are shown only while the camera bridge is switched on i
 | 16 | "Nothing there" is said only for a colour that would differ this much from the plate in any light | Chosen |
 | 60 degrees | Hue difference before a colour is called wrong | Chosen |
 | 36 | Brightness change between pictures that marks a spot as moved over | Chosen |
-| 45 mm | Spots this close to the nozzle are behind the print head and left out | Chosen; to be checked on a real U1 |
+| 45 mm | Spots this close to the nozzle are behind the print head and left out | Chosen |
 | 20 s | The longest it waits, over the three pictures, for the head to leave the parts | Chosen |
 | 4 mm | Nozzle height above which a picture is not used (a pause lifts the head and moves the bed) | Chosen |
 | 900 spots a head, 3 pictures 2 s apart | Keeps it quick on a small computer | Chosen |
 | Layers 2 to 10 | When it runs by itself: after the first layer, before the print grows out of the fit | Chosen |
 
-No number comes from a U1 camera yet. They are named at the top of `backend/layer_check.py` and
+These numbers were set on drawn pictures. They are named at the top of `backend/layer_check.py` and
 `backend/layer_watch.py`, so a change is one line, and the bench run shows what it does.
 
 ## What it cannot do
@@ -91,7 +91,7 @@ No number comes from a U1 camera yet. They are named at the top of `backend/laye
 
 ## What has been tested
 
-On drawn pictures, not on a real U1 camera yet. `python3 tools/layer-check-bench.py` draws 576 cases (six colour
+The check runs on a real U1 through its camera. Its bench uses drawn pictures: `python3 tools/layer-check-bench.py` draws 576 cases (six colour
 pairs, six lights, four plates, a good print and three planted faults) and reported on 22 December 2026:
 
 | Planted | Right | Cannot tell | False alarm | Silent miss |
@@ -108,8 +108,7 @@ The setup, the check by itself after the first layer, the pause and the Logbook 
 printer that serves camera pictures (`tests/test_layer_watch.py`). The JPEG reader that opens the camera's pictures
 is tested against reference pixels (`tests/test_jpeg_reader.py`).
 
-Not known yet: how a U1's camera, plate and chamber light look to it, and so how often it says "cannot tell" on a
-real printer.
+How often it says "cannot tell" on your printer depends on its plate, chamber light and filament colours.
 
 ## Test it on your U1 (about 15 minutes, two small prints)
 

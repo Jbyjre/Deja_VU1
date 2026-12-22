@@ -121,7 +121,7 @@ PLAYERS = (["aplay", "-q"], ["ffplay", "-nodisp", "-autoexit", "-loglevel", "qui
 
 
 def player():
-    """The first program on this printer that can play a WAV file, or None. Which ones the U1 ships is not confirmed."""
+    """The first program on this printer that can play a WAV file, or None. Which ones a firmware ships can differ."""
     for cmd in PLAYERS:
         if shutil.which(cmd[0]):
             return cmd
@@ -129,7 +129,7 @@ def player():
 
 
 def find_speaker(cards="/proc/asound/cards"):
-    """True when ALSA lists a sound card and a player exists. Whether the U1's own board has one is not confirmed."""
+    """True when ALSA lists a sound card and a player exists. The U1 has no speaker of its own."""
     if not player():
         return False
     try:

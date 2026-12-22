@@ -1,8 +1,8 @@
 """
 Contract tests for backend/moonraker_client.py - the real printer connection.
 
-There is no physical printer here, so these check the client against
-Moonraker's own contract instead: replies copied from Moonraker's
+These need no printer: they check the client against
+Moonraker's own contract (the client itself runs on a real U1): replies copied from Moonraker's
 documentation (docs/external_api/*.md at Arksine/moonraker 1cfb0c4) and a
 stand-in server (fake_moonraker.py) whose every behaviour is taken from
 Moonraker's, Klipper's and Snapmaker's U1 source. They talk over real

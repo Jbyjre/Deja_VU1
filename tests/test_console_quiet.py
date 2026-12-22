@@ -3,7 +3,8 @@ The printer's text console stays off the screen, so no line it writes (the addre
 lands on Snapmaker's screen: onprinter/scripts/console-quiet.sh against a stand-in /sys and /dev/vcs, and the places that
 run it (the start and stop scripts, the start-up file and the install check). The stand-in for Snapmaker's screen is tested
 in tests/test_onprinter_screen.py (StandInCase) and the screen program's own part in tests/test_screen_private.py. Checked
-with the real scripts against temporary folders; not run on a real U1.
+with the real scripts against temporary folders.
+The test uses a stand-in; the feature itself runs on a real U1 (docs/testing.md).
 
     python3 -m unittest tests.test_console_quiet
 """
