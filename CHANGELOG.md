@@ -17,7 +17,7 @@ raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`)
 - **One white and one black for every spool.** Recorded once, they count for all of them and are still there after a restart.
   Before, a reference applied only while the sensor's brightness stayed exactly the same.
 - **Nothing gets in the way.** A reading that is too bright, too dim or moving is kept and labelled. Every reading is saved as
-  it arrives, with your notes and tags.
+  it arrives, with your notes and tags. A note typed while Deja Vu1 is not answering is saved when it is back.
 - **Results you can show.** How far each colour is from the maker's or a published one, whether the right spool is the nearest
   match, whether it is recognised again, how steady it is, and a table comparing ways of reading. Download as one web page,
   a spreadsheet, a data file or a short summary.

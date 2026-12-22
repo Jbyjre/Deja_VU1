@@ -231,6 +231,18 @@ class TheFlow(Bench):
         bench_test.restore_last({"spool": "M1"})
         self.assertEqual(len(self.spool_view("M1")["measurements"]), 1)
 
+    def test_bringing_back_takes_the_one_removed_last(self):
+        self.references()
+        self.collect("spool", "M1", level=0.7)
+        self.collect("spool", "M1", level=0.6)
+        older, newer = [m["id"] for m in self.spool_view("M1")["measurements"]]
+        with mock.patch("bench_test.time.time", return_value=100.0):
+            bench_test.delete({"measurement": newer})
+        with mock.patch("bench_test.time.time", return_value=200.0):
+            bench_test.delete({"measurement": older})
+        bench_test.restore_last({"spool": "M1"})
+        self.assertEqual([m["id"] for m in self.spool_view("M1")["measurements"]], [older])
+
     def test_spools_can_be_corrected_added_and_removed(self):
         bench_test.spool({"spool": "M5", "brand": "Anycubic", "material": "PLA", "name": "Lavender", "hex": "#8877CC"})
         self.assertEqual((self.spool_view("M5")["name"], self.spool_view("M5")["hex"]), ("Lavender", "#8877cc"))

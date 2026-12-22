@@ -78,7 +78,7 @@ AI assistant, which also ran through a paid API key.
 - **Before that:** 4481 tests passed or were skipped on Python 3.13.18 (Linux, 22 December 2026, release 0.20.105 plus the first layer check, the file checker and its GitHub Action, what the colour changes cost and the update fix), except one browser check on the 3D twin's touch card, which also fails without these changes (a live refresh can replace a typed temperature before Set is pressed). Run in three parallel parts with `tools/test-chunks.py` (1408, 1736 and 1337 tests, 44, 31 and 31 minutes), 9 skipped. Three more failed in that run and then passed: the Slicer's browser check (run again alone, 143 of 143), the browser walk, which had read Confirm Print before its line about colours by height arrived (fixed, then run again), and the check of this count, which was waiting for this sentence. The two first layer check test files also pass on Python 3.8 (36 tests).
 
 - **Colour bench test page (22 December 2026):** `node tools/bench-check.js` drives it in Chromium at 1366 and 390 px against
-  the real server, with the sensor's firmware running as a stand-in Pico on a fake USB port (48 checks: one white and black for
+  the real server, with the sensor's firmware running as a stand-in Pico on a fake USB port (52 checks: one white and black for
   every spool, measuring, notes, a server restart, results and downloads). Not run on a real sensor.
 - **When a print stops (22 December 2026):** the files from Print only the rest are read back by a separate reader that shares no
   code with the writer and compares position, filament, pull-back, temperature and head on every kept layer; fans and pressure advance have tests of their own

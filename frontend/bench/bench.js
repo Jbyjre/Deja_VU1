@@ -34,10 +34,16 @@ var demoOn = false;
   let pollTimer = 0;
   let asking = false;
   let askAgain = false;
-  let draft = null; // {spool, note, tags} typed and not yet saved
+  // Words typed and not yet saved are kept in the browser too, so a closed page or a stopped server loses none of them.
+  const kept = key => { try { return JSON.parse(store.get(key, '')); } catch (_) { return null; } };
+  const unsaved = new Map(Object.entries(kept('unsaved') || {}) // spool id -> {note, tags}
+    .filter(([, n]) => n && typeof n.note === 'string' && Array.isArray(n.tags)));
+  const justSaved = new Map(); // spool id -> {note, tags, at}: an answer asked for before the save still has the old words
+  const warned = new Set();
+  let noteSending = Promise.resolve();
   let noteFor = ''; // whose note is in the box
   let noteTimer = 0;
-  let generalDirty = false;
+  let generalDraft = typeof kept('general') === 'string' ? kept('general') : null; // the session note, until it is saved
   let generalTimer = 0;
   let resultsFor = null;
   let setupOpen = null; // null: open until there is a white reference
@@ -65,12 +71,18 @@ var demoOn = false;
     clearTimeout(pollTimer);
     if (asking) { askAgain = true; return; }
     asking = true;
+    const started = Date.now();
     const reply = window.DVStaticHost ? { ok: false, status: 404, body: {} } : await request('api/benchtest');
     asking = false;
     moduleOff = reply.status === 403 && reply.body.module_disabled === true;
     offline = '';
     if (reply.ok) {
       S = reply.body;
+      for (const [id, saved] of justSaved) {
+        const row = byId(id);
+        if (saved.at < started) justSaved.delete(id);
+        else if (row) { row.my_note = saved.note; row.tags = saved.tags; }
+      }
     } else if (!moduleOff) {
       offline = reply.status === 404
         ? 'The bench test needs Deja Vu1 running on your own computer, with the sensor connected.'
@@ -159,7 +171,7 @@ var demoOn = false;
 
   function choose(id, how) {
     if (!byId(id)) return;
-    flushNote();
+    flushNotes();
     if (id !== selected && doneSpool !== id) doneSpool = '';
     selected = id;
     store.set('spool', id);
@@ -416,9 +428,8 @@ var demoOn = false;
   }
 
   /* -- notes ---------------------------------------------------------------------------------------------------------- */
-  function noteNow(spool) {
-    return draft && draft.spool === spool.id ? draft : { spool: spool.id, note: spool.my_note, tags: spool.tags };
-  }
+  const noteNow = spool => unsaved.get(spool.id) || { note: spool.my_note, tags: spool.tags };
+  const keepUnsaved = () => store.set('unsaved', JSON.stringify(Object.fromEntries(unsaved)));
 
   function renderNotes() {
     const spool = current();
@@ -432,8 +443,8 @@ var demoOn = false;
     const now = noteNow(spool);
     for (const button of holder.children) button.setAttribute('aria-pressed', String(now.tags.includes(button.dataset.tag)));
     const box = $('note');
-    if (noteFor !== spool.id || (document.activeElement !== box && !(draft && draft.spool === spool.id))) {
-      if (noteFor !== spool.id) say($('note-state'), '');
+    if (noteFor !== spool.id || (document.activeElement !== box && !unsaved.has(spool.id))) {
+      if (noteFor !== spool.id) say($('note-state'), unsaved.has(spool.id) ? 'Not saved yet, trying again' : '');
       if (box.value !== now.note) box.value = now.note;
       noteFor = spool.id;
     }
@@ -443,31 +454,49 @@ var demoOn = false;
     const spool = current();
     if (!spool) return;
     const now = noteNow(spool);
-    draft = { spool: spool.id, note: now.note, tags: now.tags.slice() };
-    change(draft);
+    const next = { note: now.note, tags: now.tags.slice() };
+    change(next);
+    unsaved.set(spool.id, next);
+    keepUnsaved();
     say($('note-state'), 'Saving…');
     clearTimeout(noteTimer);
-    noteTimer = setTimeout(flushNote, 700);
+    noteTimer = setTimeout(flushNotes, 700);
     renderNotes();
     renderSide();
   }
 
-  async function flushNote(keepalive) {
+  // One save after another, so an older one never lands after a newer one. A page that is closing sends at once.
+  function flushNotes(closing) {
+    if (closing === true) return sendNotes(true);
+    noteSending = noteSending.then(() => sendNotes(false)).catch(err => console.error(err));
+    return noteSending;
+  }
+
+  async function sendNotes(closing) {
     clearTimeout(noteTimer);
-    if (!draft) return true;
-    const sent = draft;
-    const reply = await request('api/benchtest/note', { spool: sent.spool, note: sent.note, tags: sent.tags }, keepalive === true);
-    if (reply.ok) {
-      const spool = byId(sent.spool);
-      if (spool) { spool.my_note = sent.note.trim(); spool.tags = sent.tags; }
-      if (draft === sent) draft = null;
-      if (selected === sent.spool) say($('note-state'), 'Saved');
-      return true;
-    }
-    if (selected === sent.spool) say($('note-state'), `Not saved yet: ${reply.body.error || 'trying again'}`);
-    else toast(`A note for ${sent.spool} is not saved yet: ${reply.body.error || 'trying again'}`, { bad: true });
-    noteTimer = setTimeout(flushNote, 3000);
-    return false;
+    const waiting = [...unsaved];
+    const replies = await Promise.all(waiting.map(([spool, sent]) =>
+      request('api/benchtest/note', { spool, note: sent.note, tags: sent.tags }, closing)));
+    let again = false;
+    waiting.forEach(([spool, sent], i) => {
+      const reply = replies[i];
+      if (reply.ok) {
+        justSaved.set(spool, { note: sent.note.trim(), tags: sent.tags, at: Date.now() });
+        const row = byId(spool);
+        if (row) { row.my_note = sent.note.trim(); row.tags = sent.tags; }
+        if (unsaved.get(spool) === sent) unsaved.delete(spool);
+        warned.delete(spool);
+        if (selected === spool && !unsaved.has(spool)) say($('note-state'), 'Saved');
+        return;
+      }
+      const why = reply.body.error || 'trying again';
+      if (selected === spool) say($('note-state'), `Not saved yet: ${why}`);
+      else if (!warned.has(spool)) toast(`A note for ${spool} is not saved yet: ${why}`, { bad: true });
+      warned.add(spool);
+      if (reply.status !== 400) again = true; // refused words stay here to be changed; anything else is tried again
+    });
+    keepUnsaved();
+    if (again) noteTimer = setTimeout(flushNotes, 3000);
   }
 
   /* -- every number ------------------------------------------------------------------------------------------------ */
@@ -594,18 +623,20 @@ var demoOn = false;
   function renderResults() {
     if (tab !== 'results' || !S) return;
     const general = $('general-note');
-    if (!generalDirty && document.activeElement !== general && general.value !== S.general_note) general.value = S.general_note;
+    const words = generalDraft === null ? S.general_note : generalDraft;
+    if (document.activeElement !== general && general.value !== words) general.value = words;
     const stamp = `${S.saved_at}`;
     if (resultsFor !== stamp) { resultsFor = stamp; loadResults(); }
   }
 
-  async function saveGeneral() {
+  async function saveGeneral(closing) {
     clearTimeout(generalTimer);
-    if (!generalDirty) return;
-    const value = $('general-note').value;
-    const reply = await request('api/benchtest/note', { note: value });
+    if (generalDraft === null) return;
+    const value = generalDraft;
+    const reply = await request('api/benchtest/note', { note: value }, closing === true);
     if (reply.ok) {
-      generalDirty = $('general-note').value !== value;
+      if (S) S.general_note = value.trim();
+      if (generalDraft === value) { generalDraft = null; store.set('general', ''); }
       say($('general-state'), 'Saved');
     } else {
       say($('general-state'), `Not saved yet: ${reply.body.error || 'trying again'}`);
@@ -620,16 +651,17 @@ var demoOn = false;
       $(`view-${key}`).hidden = key !== name;
     }
     if (name === 'results') resultsFor = null;
-    flushNote();
+    flushNotes();
     render();
   }
 
   /* -- what finished -------------------------------------------------------------------------------------------------- */
   function announce() {
     const last = S.last;
-    if (lastSeq === null) { lastSeq = last ? last.seq : 0; return; }
-    if (!last || last.seq === lastSeq) return;
-    lastSeq = last.seq;
+    const key = last ? `${last.seq}:${last.id}` : ''; // the count starts again when the server does; the id does not
+    if (lastSeq === null) { lastSeq = key; return; }
+    if (!last || key === lastSeq) return;
+    lastSeq = key;
     if (last.discarded) {
       toast(last.n ? 'Thrown away, nothing kept.' : 'No readings arrived, so nothing was kept.', { bad: !last.n });
       return;
@@ -670,7 +702,7 @@ var demoOn = false;
     const spool = current();
     if (kind === 'spool' && !spool) return;
     doneSpool = '';
-    await flushNote();
+    await flushNotes();
     const body = kind === 'spool' ? { kind, spool: spool.id, count: Number($('count').value) } : { kind };
     const reply = await request('api/benchtest/measure', body);
     if (!reply.ok) toast(reply.body.error || 'That did not start.', { bad: true });
@@ -740,10 +772,12 @@ var demoOn = false;
     const dimmer = !result.ok && result.code === 'too_bright' ? ColourGuide.dimmer(waited.led) : null;
     if (result.ok) brightSaid = `Set: ${result.message || 'the brightness is right.'} Now record the white card.`;
     else if (dimmer !== null) {
+      brightBusy = true;
       await sendWifi({ cmd: 'set', led_ma: dimmer });
       await new Promise(resolve => setTimeout(resolve, 3000)); // one reading carries the change before the next command
       const queued = await sendWifi({ cmd: 'autogain' });
       if (queued) wifiWait = { id: queued.id, led: dimmer, since: Date.now() };
+      brightBusy = false;
     } else brightSaid = result.message || 'The brightness could not be set.';
   }
 
@@ -878,9 +912,10 @@ var demoOn = false;
       });
     });
     $('note').addEventListener('input', () => edit(d => { d.note = $('note').value; }));
-    $('note').addEventListener('blur', () => { if (draft) flushNote(); });
+    $('note').addEventListener('blur', () => { if (unsaved.size) flushNotes(); });
     $('general-note').addEventListener('input', () => {
-      generalDirty = true;
+      generalDraft = $('general-note').value;
+      store.set('general', JSON.stringify(generalDraft));
       say($('general-state'), 'Saving…');
       clearTimeout(generalTimer);
       generalTimer = setTimeout(saveGeneral, 700);
@@ -894,8 +929,8 @@ var demoOn = false;
     $('f-reset').addEventListener('click', () => saveSpool({ spool: editing.spool, reset: true }));
     $('f-remove').addEventListener('click', () => saveSpool({ remove: editing.spool }));
     document.addEventListener('keydown', onKey);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); else flushNote(true); });
-    window.addEventListener('pagehide', () => { flushNote(true); saveGeneral(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); else flushNotes(true); });
+    window.addEventListener('pagehide', () => { flushNotes(true); saveGeneral(true); });
   }
 
   function goNext() {
@@ -934,5 +969,8 @@ var demoOn = false;
     if (ColourBridge.take) ColourBridge.take(); // another Deja Vu1 page may be holding the cable
   }
   window.addEventListener('pagehide', () => { if (window.ColourBridge && ColourBridge.give) ColourBridge.give(); });
-  refresh();
+  refresh().then(() => { // words that did not get through last time
+    if (unsaved.size) flushNotes();
+    saveGeneral();
+  });
 })();

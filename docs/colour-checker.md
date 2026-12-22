@@ -206,12 +206,12 @@ The options are kept on this computer in the data folder (`colour_checker_prefs.
 
 ## Bench test page
 
-For testing many spools in one sitting. Open it with **Bench test** on the Filament screen, **Bench test your spools** on the Right colour loaded? card, "Colour bench test" in the search bar, or at `http://localhost:8000/bench.html`. It switches the colour checker on for you if it is off.
+For testing many spools in one sitting. Open it with **Bench test** on the Filament screen, **Bench test your spools** on the Right colour loaded? card, "Colour bench test" in the search bar, or at `http://localhost:8000/bench.html`. If the colour checker is switched off, the page says so and has a **Switch it on** button.
 
-1. **Connect the sensor.** Plug in its USB cable and press **Connect the sensor by USB** (Chrome or Edge), or power it on Wi-Fi. The dashboard lets go of the cable while this page is open and takes it back after.
+1. **Connect the sensor.** Plug in its USB cable and press **Connect USB** (Chrome or Edge), or power it on Wi-Fi. The dashboard lets go of the cable while this page is open and takes it back after.
 2. **Set the light and record the cards once.** White card in front of the sensor: press **Set brightness**, then **Record white**. Card away: **Record black**. The two count for every spool and are still there after a restart.
 3. **Pick the spool in your hand** in the photo of the stacks, in the list or with the arrows, and press **Measure this spool** (or the space bar). Enter goes to the next spool that has no reading.
-4. **Write what you noticed**, or tap a tag. Notes save by themselves.
+4. **Write what you noticed**, or tap a tag. Notes save by themselves; one typed while Deja Vu1 is not answering is kept in the browser and saved when it answers.
 
 Nothing is refused for being too bright, too dim or moving. The page shows the sensor's warning and keeps the reading. If the light setting changes after the white card, the counts are scaled, the colour is marked as adjusted and a button sets the light back.
 

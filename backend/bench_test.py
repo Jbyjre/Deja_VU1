@@ -542,18 +542,23 @@ def delete(body):
         if row is None:
             raise ValueError("That is not in the bench file")
         row["deleted"] = not restore
+        if restore:
+            row.pop("deleted_at", None)
+        else:
+            row["deleted_at"] = time.time()
         _save(data)
         return {"id": key, "deleted": row["deleted"], "saved_at": data["saved_at"]}
 
 
 def restore_last(body):
-    """Bring back the newest hidden measurement of one spool."""
+    """Bring back the measurement of one spool that was removed last."""
     spool_id = _object(body).get("spool")
     with _lock:
-        hidden = [m["id"] for m in load()["measurements"] if m["spool"] == spool_id and m.get("deleted")]
+        hidden = [m for m in load()["measurements"] if m["spool"] == spool_id and m.get("deleted")]
     if not hidden:
         raise ValueError("Nothing removed from this spool to bring back")
-    return delete({"measurement": hidden[-1], "restore": True})
+    newest = max(hidden, key=lambda m: m.get("deleted_at", 0))
+    return delete({"measurement": newest["id"], "restore": True})
 
 
 def usb_reading(body):
