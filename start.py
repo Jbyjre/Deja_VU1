@@ -679,6 +679,10 @@ def main(args):
         import terminal
         os.environ["DEJAVU_NO_BROWSER"] = "1"
         return terminal.main(args[args.index("--terminal") + 1:], ensure=start_in_background)
+    if "--mcp" in args:
+        import mcp_server
+        os.environ["DEJAVU_NO_BROWSER"] = "1"
+        return mcp_server.main(args, ensure=start_in_background)
     if "--check" in args:
         return check_only()
     if "--from-link" in args:

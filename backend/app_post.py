@@ -41,6 +41,7 @@ import webrtc_camera
 import home_assistant_bridge
 import live_feed
 import black_box
+import ai_bridge
 import finish_job
 import radio
 import layer_watch
@@ -181,6 +182,17 @@ class PostRoutes:
             if verb == "forget":
                 return self._send_json(part_versions.forget(body.get("part")))
             return self._send_json({"error": "Unknown endpoint"}, status=404)
+
+        if route in ("/api/ai-bridge/level", "/api/ai-bridge/call"):
+            # An AI app of the owner's, on this computer only (ai_bridge.py). Off until it is switched on in Settings.
+            if self._module_blocked("ai_assistant"):
+                return None
+            if not self._this_computer():
+                raise PermissionError("Other AI apps can only be used on the computer running Deja Vu1")
+            body = self._read_json_body()
+            if route.endswith("/level"):
+                return self._send_json(ai_bridge.set_level(body.get("level")))
+            return self._send_json(ai_bridge.call(body.get("name"), body.get("arguments"), self._wants_demo()))
 
         if route.startswith("/api/assistant/"):
             if self._module_blocked("ai_assistant"):

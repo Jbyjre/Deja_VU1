@@ -12,6 +12,7 @@ import time
 import traceback
 from urllib.parse import urlparse
 import access_log
+import ai_bridge
 import rate_limit
 import backup
 import control_safety
@@ -282,6 +283,11 @@ class GetRoutes:
             if not found:
                 return self._send_json({"error": "No picture yet"}, status=404)
             return self._send_bytes(*found)
+
+        if route == "/api/ai-bridge":
+            if self._module_blocked("ai_assistant"):
+                return None
+            return self._send_json(ai_bridge.status(self._this_computer()))
 
         if route in ("/api/blackbox/frame", "/api/blackbox/share"):
             if self._module_blocked(black_box.MODULE):

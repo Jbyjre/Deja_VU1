@@ -45,6 +45,7 @@ import home_assistant_bridge
 import insights
 import led_status
 import black_box
+import ai_bridge
 import finish_job
 import radio
 import layer_watch
@@ -277,6 +278,7 @@ _APP_ROUTES = {
     "/api/filament/charges": ("filament_inventory", lambda q: {"charges": filament_inventory.recent_charges(
         q.get("printer", [None])[0])}),
     "/api/remote": (None, lambda q: remote.status(PORT)),
+    "/api/ai-bridge/tools": ("ai_assistant", lambda q: {"tools": ai_bridge.tools()}),
     "/api/assistant": ("ai_assistant", lambda q: ai_assistant.status()),
     "/api/assistant/chats": ("ai_assistant", lambda q: ai_assistant.chats()),
     "/api/parts": ("ai_assistant", lambda q: part_versions.listing()),
@@ -491,6 +493,7 @@ def module_routes():
     routes["/api/printer/files/download"] = "printer_control"
     routes["/api/camera/snapshot"] = "camera"
     routes["/api/layercheck/picture"] = "layer_check"
+    routes["/api/ai-bridge"] = "ai_assistant"
     routes["/api/blackbox/frame"] = "black_box"
     routes["/api/blackbox/share"] = "black_box"
     routes["/api/assistant/watch/picture"] = "ai_assistant"
