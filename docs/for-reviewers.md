@@ -33,7 +33,7 @@ the one exception. [Photos from the printer](evidence/README.md).
    `unsafe_example_purge_past_bed.gcode` and press **Print…**. Deja Vu1 refuses it and says why: the
    file moves outside the U1's 270 mm build volume. The server checks again at the moment a print
    starts, so a changed printer state cannot slip past a dialog that was drawn earlier.
-5. **See the first layer check.** With demo data on, open the Printer page for Demo printer 1, press **First layer**,
+5. **See the first layer check.** With demo data on, open the Printer page for Lenny, press **First layer**,
    then **Try a swapped spool**. Deja Vu1 names the two heads that are the wrong way round and marks every spot it
    judged. The plate is drawn by Deja Vu1, not photographed.
 6. **Finish a print that failed.** With demo data on, open Files, pick `two_benchies_two_colours.gcode`, press **Print only

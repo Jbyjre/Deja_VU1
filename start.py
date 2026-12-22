@@ -291,7 +291,7 @@ def ready_report():
         demo = json.loads(local("/api/printer?demo=1&printer=u1-workshop", timeout=10)[1])
         if not demo.get("state"):
             raise ValueError("no reading came back")
-        checks = [readiness._check("demo", "Demo data", "ok", f"Demo printer 1 answers ({demo['state']})")
+        checks = [readiness._check("demo", "Demo data", "ok", f"Practice printer Lenny answers ({demo['state']})")
                   if c["id"] == "demo" and c["state"] == "ok" else c for c in checks]
     except (OSError, ValueError, AttributeError) as exc:
         checks = [c for c in checks if c["id"] != "demo"]

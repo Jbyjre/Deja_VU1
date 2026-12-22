@@ -18,8 +18,8 @@ import mock_moonraker   # noqa: E402
 import modules   # noqa: E402
 import tester   # noqa: E402
 
-STUDIO = "u1-studio"        # Demo printer 2: paused on 0002-0523-0000-0038 (Printing Anomaly, toolhead 1)
-WORKSHOP = "u1-workshop"    # Demo printer 1: printing
+STUDIO = "u1-studio"        # Big Bertha: paused on 0002-0523-0000-0038 (Printing Anomaly, toolhead 1)
+WORKSHOP = "u1-workshop"    # Lenny: printing
 
 
 def problem_events():
@@ -29,7 +29,8 @@ def problem_events():
 class FeedCase(unittest.TestCase):
     def setUp(self):
         modules.reset_state()
-        mock_moonraker.reset_all()
+        mock_moonraker.start_in_trouble()           # the second printer paused on a fault
+        self.addCleanup(mock_moonraker.start_in_trouble, False)
         live_feed.reset()
         automations.reset()
         logbook.reset()

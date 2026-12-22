@@ -56,8 +56,8 @@ slicing and launcher files have their own notes in this folder.
 - `machines.py`: printer profiles. `machines.U1` is the reference and default; any other Klipper
   printer is `from_klipper()`, built only from what it reports. An unreported size disables the
   bounds check with a warning, never a guess.
-- Demo printers show as "Demo printer 1/2/3" (ids `u1-workshop`/`u1-studio`/`u1-garage`, kept so
-  saved records match). Demo printer 1 prints `two_benchies_two_colours.gcode`.
+- Demo printers are called Lenny, Big Bertha and Walter (ids `u1-workshop`/`u1-studio`/`u1-garage`, kept so
+  saved records match). Lenny prints `two_benchies_two_colours.gcode`.
 
 ## Modules and switches (`modules.py`)
 

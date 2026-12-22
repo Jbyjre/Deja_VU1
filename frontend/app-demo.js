@@ -22,6 +22,10 @@ function tourConsole(pid) {
   return base.concat(tour.sim.console[pid] || []);
 }
 function tourState(pid) {
+  const st = tourPlain(pid);
+  return window.DemoDeck && st ? DemoDeck.state(pid, st) : st;      // what the visitor set on the "You run it" bar (demo-controls.js)
+}
+function tourPlain(pid) {
   const base = tourFrame().frame.state[pid];
   const sim = tour.sim.printers[pid];
   if (!base) return base;
@@ -38,11 +42,11 @@ function tourState(pid) {
     });
   }
   if (sim.mode === 'printing' && sim.file) {
-    const elapsedH = (now - sim.startedAt) / 3600000 * TOUR_SPEED + (sim.doneBefore || 0);
+    const elapsedH = (now - sim.startedAt) / 3600000 * (sim.speed || TOUR_SPEED) + (sim.doneBefore || 0);
     const progress = Math.min(1, elapsedH / sim.totalHours);
     Object.assign(st, { state: progress >= 1 ? 'complete' : 'printing', current_file: sim.file, progress,
       print_duration_hours: Math.round(elapsedH * 1000) / 1000,
-      state_message: progress >= 1 ? `Finished ${sim.file} (online demo)` : `Printing layer ${Math.max(1, Math.ceil(progress * sim.layers))} of ${sim.layers} · online demo, ${TOUR_SPEED}× speed`,
+      state_message: progress >= 1 ? `Finished ${sim.file}` : `Printing layer ${Math.max(1, Math.ceil(progress * sim.layers))} of ${sim.layers}`,
       layer: { current: Math.max(1, Math.ceil(progress * sim.layers)), total: sim.layers }, active_toolhead: sim.tool || 'T0' });
     st.objects = { list: sim.objects || [], excluded: sim.excluded || [], current: (sim.objects || []).find(o => !(sim.excluded || []).includes(o.name))?.name || null };
     steadyHeads(st, sim.targets);
@@ -106,7 +110,7 @@ function tourTuning(st, tune) {
 }
 function tourFleetCard(card) {
   if (!tour.sim.printers[card.id]) return card;
-  const st = tourState(card.id), out = { ...card };
+  const st = tourState(card.id), out = window.DemoDeck ? DemoDeck.card(card) : { ...card };
   Object.assign(out, { state: st.state, state_message: st.state_message, current_file: st.current_file, progress: st.progress,
     active_toolhead: st.active_toolhead });
   if (st.state === 'printing' && tour.sim.printers[card.id].totalHours) {
@@ -114,9 +118,16 @@ function tourFleetCard(card) {
   } else if (st.state !== 'printing') out.remaining_hours = null;
   return out;
 }
-/* The picture a practice printer's camera gives in the online demo: the same drawing the server makes for a simulated
- * printer (backend/timelapse.py simulated_frame), labelled as simulated on the image. A real photo is never faked. */
-function tourCameraFrame(pid) {
+/* The picture a practice printer's camera gives in the online demo: the layers of the file on its plate, drawn as a camera would see them
+ * (demo-camera.js). Every place that shows it says "Demo picture, not a photo". A real photo is never faked. */
+async function tourCameraFrame(pid) {
+  if (!window.DemoCamera) return tourCameraSketch(pid);
+  const st = tourState(pid) || {}, key = st.current_file && tour.rec.get[tourKey('/api/print/preview', new URLSearchParams({ printer: pid, file: st.current_file }))];
+  const preview = key === undefined || !st.current_file ? null : (await tourBody(key)).body;
+  return DemoCamera.frame(pid, st, preview);
+}
+/* The plainer drawing shown until demo-camera.js has loaded. */
+function tourCameraSketch(pid) {
   const st = tourState(pid) || {}, layer = st.layer || {};
   const now = +layer.current || 0, total = Math.max(1, +layer.total || 1), frac = Math.min(1, now / total);
   const partW = 100, partH = 8 + 150 * frac, x0 = 200 - partW / 2;
@@ -467,7 +478,7 @@ function tourLayerCheck(verb, pid, body) {
     return tourReply({ error: 'The online demo has no camera to set up. In the installed app this works with your printer\u2019s own camera.' }, 400);
   }
   const hit = (tour.rec.posts || {})[`/api/layercheck/run?${body.fault === 'swap' ? 'fault=swap&' : ''}printer=${pid}`];
-  if (!hit) return tourReply({ error: 'This practice printer is not printing. Choose Demo printer 1, which is.' }, 400);
+  if (!hit) return tourReply({ error: 'This practice printer is not printing. Choose Lenny, which is.' }, 400);
   tour.sim.layer[pid] = hit;
   return tourReply(hit.body, hit.status);
 }
@@ -480,23 +491,20 @@ function tourFetch(input, init) {
 }
 
 /* The online demo's own frame: an "Online demo" button in the toolbar on every screen (the full-window printer covered the old
- * banner on the Printer screen), and a welcome panel that says what Deja Vu1 is, who it is for and what to try. The panel opens
- * once, after the opening scene, and again from the button. Its version line is counted from versions.json, so it never
- * goes stale. */
+ * banner on the Printer screen), and a welcome card: the film, whose printers these are, and one button that hands over the controls. The
+ * card opens once, after the opening scene, and again from the button. */
 const DEMO_WELCOMED = 'dejavu1.demo.welcomed';
-const DEMO_TRIES = [
-  ['ai', 'An AI that designs and watches', 'Describe a part and it builds it. It checks prints through the camera.'],
-  ['screen', 'New screens on the printer', 'Ten looks for the U1’s own touchscreen, and YouTube played on it.'],
-  ['filament', 'A colour checker you build', 'A small sensor on the printer says which colour is really loaded.'],
-  ['printer', 'Run the printer in 3D', 'The twin moves with the print. Press the bed and the head goes there.'],
-  ['slice', 'Slice a plate', 'Give each object a head from T0 to T3, then slice.'],
-  ['desk', 'Run several printers', 'The farm desk plans which printer takes which job.'],
-  ['overview', 'See what needs you', 'Faults, paused jobs and finished plates come first.'],
-  ['look', 'Make it yours', 'Ten languages, three looks and your own changes.']
-];
+const DEMO_TRIES = [['ai', 'The AI that designs parts'], ['screen', 'The printer’s new screen'], ['filament', 'The colour checker'], ['slice', 'The slicer']];
+
+/* The drawn camera and the "You run it" bar: only the public demo loads them. */
+function loadDemoParts() {
+  document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'demo-controls.css' }));
+  ['demo-camera.js', 'demo-controls.js'].forEach(src => document.body.append(Object.assign(document.createElement('script'), { src, async: false })));
+}
 
 function showTourBar() {
   if ($('tour-bar')) return;
+  loadDemoParts();
   const pill = document.createElement('button');
   pill.id = 'tour-bar';
   pill.type = 'button';
@@ -528,20 +536,6 @@ function welcomeWhenReady() {
   }, 150);
 }
 
-async function demoPace() {
-  try {
-    const r = await realFetch('versions.json', { cache: 'no-cache' });
-    const list = (await r.json()).versions || [];
-    if (list.length < 2) return '';
-    const lang = document.documentElement.lang || undefined;
-    const day = d => new Date(`${d}T12:00:00`).toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' });
-    return I18n.t('{count} versions since {first}. The newest came out on {last}.',
-      { count: list.length, first: day(list[list.length - 1].date), last: day(list[0].date) });
-  } catch (_) {
-    return '';
-  }
-}
-
 function openDemoWelcome() {
   if ($('demo-welcome')) return;
   try { localStorage.setItem(DEMO_WELCOMED, '1'); } catch (_) { /* private window */ }
@@ -549,23 +543,22 @@ function openDemoWelcome() {
   const wrap = document.createElement('div');
   wrap.id = 'demo-welcome';
   wrap.className = 'dw-wrap';
-  const tries = DEMO_TRIES.map(([dest, title, line]) =>
-    `<li><a class="dw-try" href="#/${esc(dest)}" data-dw-go><strong>${esc(title)}</strong><span>${esc(line)}</span></a></li>`).join('');
+  const tries = DEMO_TRIES.map(([dest, title]) => `<a href="#/${esc(dest)}" data-dw-go>${esc(title)}</a>`).join('');
   wrap.innerHTML = `<div class="dw-scrim" data-dw-close></div>
-    <section class="dw liquid-glass deep" role="dialog" aria-modal="true" aria-labelledby="dw-title">
+    <section class="dw" role="dialog" aria-modal="true" aria-labelledby="dw-title">
       <button class="dw-x" type="button" data-dw-close aria-label="Close">&times;</button>
-      <p class="dw-eyebrow">Online demo</p>
-      <h2 class="dw-title" id="dw-title">You're looking at Deja Vu1</h2>
-      <div class="dw-top"><p class="dw-lead">AI, new screens and a colour sensor for your Snapmaker U1, with a dashboard and slicer around them. Free, on your
-        own computer. This page plays a recording of three demo printers, so click anything you like.</p>
       <div class="dw-film" data-film><button type="button" class="dw-film-press" data-film-play aria-label="Watch the Deja Vu1 film, 4 minutes"><img
-        src="img/film-poster.jpg" width="1280" height="720" alt=""><span>&#9654; Watch the film</span></button></div></div>
-      <ul class="dw-grid">${tries}</ul>
-      <p class="dw-pace" id="dw-pace" hidden></p>
-      <div class="dw-actions">
-        <button class="btn primary" type="button" data-dw-tour>Take the one-minute tour</button>
-        <button class="btn" type="button" data-dw-close>Look around</button>
-        <a class="dw-get" href="welcome.html#install">Get it for your U1</a>
+        src="img/film-poster.jpg" width="1280" height="720" alt=""><span>&#9654; Watch the film, 4 minutes</span></button></div>
+      <div class="dw-body">
+        <h2 class="dw-title" id="dw-title">Meet Lenny, Big Bertha and Walter</h2>
+        <p class="dw-lead">Three practice printers, and you run them. Speed up a print, load the wrong spool, unplug the Wi-Fi. Deja Vu1 answers the way it
+          would with your own U1.</p>
+        <div class="dw-actions">
+          <button class="btn primary" type="button" data-dw-run>Take the controls</button>
+          <button class="btn" type="button" data-dw-tour>Show me around first</button>
+          <a class="dw-get" href="welcome.html#install">Get it for your U1</a>
+        </div>
+        <p class="dw-straight">Or go straight to ${tries}</p>
       </div>
     </section>`;
   document.body.append(wrap);
@@ -593,13 +586,10 @@ function openDemoWelcome() {
   wrap.addEventListener('click', e => {
     if (e.target.closest('[data-dw-close]')) close();
     else if (e.target.closest('[data-dw-go]')) close(() => {});     // the link itself changes the screen
+    else if (e.target.closest('[data-dw-run]')) close(() => { location.hash = '#/printer'; });
     else if (e.target.closest('[data-dw-tour]')) close(() => { if (window.Guide && Guide.everything) Guide.everything(); });
   });
-  wrap.querySelector('[data-dw-tour]').focus({ preventScroll: true });    // a phone shows the top of the card, with the film
-  demoPace().then(text => {
-    const el = $('dw-pace');
-    if (el && text) { el.textContent = text; el.hidden = false; }
-  });
+  wrap.querySelector('[data-dw-run]').focus({ preventScroll: true });    // a phone shows the top of the card, with the film
 }
 
 function serverReady() {
