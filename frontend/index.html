@@ -1925,6 +1925,23 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
           <div data-module-off="notifications" hidden></div>
         </section>
 
+        <section class="card liquid-glass" data-module-body="sounds">
+          <div class="card-head"><div><h2>Sounds</h2><p class="card-sub">This device plays a tune or says it when a printer needs you</p></div>
+            <label class="switch" for="sounds-on"><span class="switch-label">Sounds on this device</span><input type="checkbox" id="sounds-on"><span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span></label></div>
+          <div id="sounds-body" class="snd" hidden></div>
+        </section>
+
+        <section class="card liquid-glass" data-module-body="sounds">
+          <div class="card-head"><div><h2>Radio</h2><p class="card-sub">Internet radio while you work. It turns itself down when a printer speaks.</p></div></div>
+          <form id="radio-form" class="field-row field-row-end">
+            <label class="field">Station, music or address<input type="search" id="radio-q" placeholder="jazz" autocomplete="off" spellcheck="false"></label>
+            <label class="field">Country<input type="text" id="radio-country" placeholder="any" autocomplete="off"></label>
+            <button class="btn" type="submit">Search</button>
+            <label class="field snd-vol">Volume<input type="range" id="radio-volume" min="0" max="100"></label>
+          </form>
+          <div id="radio-lists" class="lck"></div>
+        </section>
+
         <section class="card liquid-glass desk-only">
           <div class="card-head"><div><h2>Printer firmware &amp; app recovery</h2><p class="card-sub">App updates are above. Back up app data, then validate and restore into a separate recovery folder. Printer firmware and external engine installations are separate.</p></div></div>
           <div id="updates-body" class="log-empty">—</div>
@@ -2349,6 +2366,7 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
 <script src="layer-check.js"></script>
 <script src="black-box.js"></script>
 <script src="finish-print.js"></script>
+<script src="sounds.js"></script>
 <script src="safe-controls.js"></script>
 <script src="head-swap.js"></script>
 <script src="colour-runs.js"></script>

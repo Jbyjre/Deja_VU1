@@ -76,6 +76,8 @@ window.Finder = (() => {
     ['Your data is safe · safety copies', 'Settings', 'safety copy snapshot restore undo lost settings memory data recover', 'Your data is safe'],
     ['About Deja Vu1 · check it yourself', 'Settings', 'about version credits licence check it yourself self test verify proof', 'About Deja Vu1'],
     ['Preferences', 'Settings › Preferences', 'units celsius fahrenheit accent preferences warm up preheat presets pla petg tpu start screen camera celebrate step', 'Preferences'],
+    ['Sounds and spoken alerts', 'Settings', 'sound chime tune speaker voice speak say audio alarm quiet volume', 'Sounds'],
+    ['Radio', 'Settings', 'radio music internet station audio listen', 'Radio'],
     ['Notifications', 'Settings', 'ntfy discord telegram push email notify alerts', 'Notifications'],
     ['Tester mode · save a tester report', 'Settings', 'tester mode report beta testing record bugs slow lag log zip forum questions answers', 'Tester mode'],
     ['Backup, firmware & recovery', 'Settings', 'backup restore recovery firmware update snapshot', 'Printer firmware & app recovery'],

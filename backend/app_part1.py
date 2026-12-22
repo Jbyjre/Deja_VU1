@@ -46,6 +46,7 @@ import insights
 import led_status
 import black_box
 import finish_job
+import radio
 import layer_watch
 import live_feed
 import logbook
@@ -301,6 +302,8 @@ _APP_ROUTES = {
         "low_grams": filament_inventory.get_low_grams(),
         "spoolman": spoolman_bridge.get_settings(),
     }),
+    "/api/radio": ("sounds", lambda q: radio.kept()),
+    "/api/radio/search": ("sounds", lambda q: radio.search(_q(q, "q", ""), _q(q, "country", ""))),
     "/api/notifications/settings": ("notifications", lambda q: notifications.public_settings()),
     "/api/notifications/queue": ("notifications", lambda q: {"queue": notifications.get_queue()}),
     "/api/cost/settings": ("cost_calculator", lambda q: cost_calculator.get_settings()),

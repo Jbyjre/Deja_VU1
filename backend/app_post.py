@@ -42,6 +42,7 @@ import home_assistant_bridge
 import live_feed
 import black_box
 import finish_job
+import radio
 import layer_watch
 import layer_planner
 import maintenance
@@ -1029,6 +1030,14 @@ class PostRoutes:
             spool = filament_inventory.update_grams(spool_id, body.get("grams_remaining"),
                                                     body.get("weight_source") or "weighed")
             return self._send_json(spool)
+
+        if route in ("/api/radio/keep", "/api/radio/remove"):
+            if self._module_blocked(radio.MODULE):
+                return None
+            body = self._read_json_body()
+            if route.endswith("/keep"):
+                return self._send_json(radio.keep(body.get("name"), body.get("url")))
+            return self._send_json(radio.remove(body.get("url")))
 
         if route == "/api/notifications/settings":
             if self._module_blocked("notifications"):
