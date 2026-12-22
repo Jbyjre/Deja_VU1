@@ -28,12 +28,12 @@ it. WLED light strips are the one exception. Snapmaker sponsored that printer th
   resume, skipping an object, cancel, Halt and Watch-only mode (measured on 22 November 2026, firmware 2.1.2), and
   since then the first layer check, Print only the rest and the black box, the printer's own screen, the colour
   checker, printer care and the rest of the app.
+- **With the real services:** the links to Home Assistant, go2rtc and Spoolman.
 - **Automated:** 4608 tests passed on 22 December 2026, run with stand-in printers. GitHub Actions runs them on
   Python 3.8, 3.10, 3.12 and 3.13.
 - **Drawn-picture bench:** the first layer check judged 576 drawn first layers with no false alarm and no silent miss
   (`python3 tools/layer-check-bench.py`).
-- **With stand-ins:** WLED light strips, the colour bench test page, macOS start-up and the links to Home Assistant,
-  go2rtc and Spoolman.
+- **With stand-ins only:** WLED light strips, the colour bench test page and macOS start-up.
 
 [Every run with its date](docs/testing.md) · [Photos from the printer](docs/evidence/README.md) ·
 [Check it yourself](docs/for-reviewers.md)
