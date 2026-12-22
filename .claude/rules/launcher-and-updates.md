@@ -64,6 +64,7 @@ Installing and updating must work every time, including while a print runs.
   installs by itself; `allowed_path` stays the narrower list a package is built from and Newest files downloads. Only a
   name that `escapes()` stops the update; any other odd file is left out and named (`left_out_words`, shown once by
   `versions.js` after the restart). `tests/test_release_left_out.py`.
+- `NOT_PACKAGED` in `app_updates.py` (`docs/img/`, `frontend/demo/`) is in no package and no Newest files download: nothing an installed copy runs may read those folders.
 - `offline.html` is cached by `sw.js`: bump `OFFLINE_CACHE` when it changes.
 - Never change the first lines of `start-windows.bat`: a running batch file is re-read from its old
   position after an update.
