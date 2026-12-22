@@ -10,6 +10,21 @@ the app's version history (Settings → Version & updates, from
 From 0.9.0 on, every merge to `main` publishes a release: a merge that does not
 raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`).
 
+**22 December 2026: the colour checker measured on 22 real spools, and a demo you run**
+
+- **The colour checker names the right spool 97 times in 100 with four loaded** (91 before). 244 readings of 22 real spools showed
+  what to change: brightness counts half, black corrects itself, and the printed holder is white. It no longer warns about a spool that
+  was right (3 of 16 before). The printer's own screen uses the same rule.
+- **See every reading.** The benchmark page has a chart you can load with any four of those spools, the raw counts to download, and a list of what it
+  still gets wrong: azure and cyan are the pair it mixes up.
+- **Run the demo yourself.** Lenny, Big Bertha and Walter print quietly until you do something. Drag a print back and forth, speed it up,
+  swap a spool, jam a head or pull the network cable, and rename them if you like. On other screens the controls fold away.
+- **A new product page.** The film is first. Point at the photo of the printer to see what each part does, try the checker with real spools, and
+  look at the AI's find through a magnifier.
+- **New pictures and README**, from photos of a real U1 with notes drawn on them.
+- **[How it decides](docs/how-it-decides.md)** is one page on what stops a print, where the checker's lines are and what the AI may not do.
+- Checked in Chromium at computer and phone width.
+
 **22 December 2026: a film, and pages that show the big features first**
 
 - **Watch the film.** Four minutes on a real U1: the AI, the printer's new screen and the colour checker. It is at the top of the
