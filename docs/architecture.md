@@ -1106,6 +1106,27 @@ recipes. G-code layer records follow file order rather than assuming height only
 rises. See `slicing-and-models.md` for the workflow and remaining format limits.
 
 
+## Checks after the start, and when a print stops
+
+`backend/layer_watch.py` waits for the end of layer one on a real printer and asks `backend/layer_check.py`, which compares the camera's
+picture with where the G-code puts each colour (`docs/layer-check.md`).
+
+`backend/black_box.py` keeps a short rolling record of readings and small camera pictures for each printing machine. A pause, a failure, a
+cancel or a reported problem closes it into a recording in the data folder: 45 seconds before, 20 after. The newest 12 stay, plus the
+ones you keep. `frontend/black-box.js` plays one, and `/api/blackbox/share` draws it as one web page with nothing outside itself.
+
+`backend/finish_print.py` holds no state and touches no printer: `scan()` reads a sliced file's layers, `make()` returns a new file from a
+chosen layer on, moved down to the plate, with each head's temperature, pull-back, fan, pressure advance and speed limits as they stood there. It
+raises `ValueError`, in words for the person, for a file it cannot do this to. `backend/finish_job.py` finds the file, runs that as a
+background job and saves the result in the library, where Confirm Print checks it like any other file.
+
+`backend/print_ahead.py` gives Confirm Print the layer a short spool runs dry on and the pairs of colours that look alike.
+
+`backend/terminal.py` (`start.py --terminal`) and `backend/mcp_server.py` (`start.py --mcp`) are separate programs. Both talk to the running
+server on `127.0.0.1` through its public routes, so every check that guards a browser guards them too. The AI connection also passes
+`backend/ai_bridge.py`, which decides what an outside AI app may ask. `backend/radio.py` searches a station directory; the browser plays
+the sound (`frontend/sounds.js`).
+
 ## Slicing and isolated recovery
 
 The Slicer (`slicer*.js`) keeps one settings store, the working profile (`slicer_working.py`), which the dock's printer, heads and process
