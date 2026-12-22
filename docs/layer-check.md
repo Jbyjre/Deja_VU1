@@ -48,8 +48,11 @@ out of backups, and they are shown only while the camera bridge is switched on i
    Cura comment styles): where each head puts plastic, square millimetre by square millimetre. It leaves out the
    skirt, the prime tower, supports and sparse infill.
 2. **The camera.** The four shapes you pressed give the mapping from bed millimetres to picture pixels.
-3. **The pictures.** Three pictures, two seconds apart. For each spot it keeps the middle reading of the pictures
-   that agree, so a print head moving through the view is ignored.
+3. **The pictures.** Three pictures, two seconds apart. The printer reports where its print head is, so the check
+   leaves out the spots within 45 mm of it, and while the head is over the parts it waits for it to move off (a tool
+   change does that). For each spot it then keeps the middle reading of the pictures that agree, so anything else
+   moving through the view is ignored. A part that stayed behind the head is not judged: the result says so, and when
+   it runs by itself it looks again after the next layer, up to layer 4.
 4. **The judgement.** Colours are compared with CIEDE2000, the standard formula for how different two colours look
    (checked against its published test values in `tests/test_layer_check.py`). A head is there when at least 80% of
    its spots differ from the bare plate. Under 25% means nothing printed; in between means patchy. Missing or patchy
@@ -68,6 +71,8 @@ out of backups, and they are shown only while the camera bridge is switched on i
 | 16 | "Nothing there" is said only for a colour that would differ this much from the plate in any light | Chosen |
 | 60 degrees | Hue difference before a colour is called wrong | Chosen |
 | 36 | Brightness change between pictures that marks a spot as moved over | Chosen |
+| 45 mm | Spots this close to the nozzle are behind the print head and left out | Chosen; to be checked on a real U1 |
+| 20 s | The longest it waits, over the three pictures, for the head to leave the parts | Chosen |
 | 900 spots a head, 3 pictures 2 s apart | Keeps it quick on a small computer | Chosen |
 | Layers 2 to 10 | When it runs by itself: after the first layer, before the print grows out of the fit | Chosen |
 
@@ -79,7 +84,8 @@ No number comes from a U1 camera yet. They are named at the top of `backend/laye
 - A colour close to the plate in that light (white on a light plate, black on a dark one): it says it cannot tell.
 - Thin lines, gaps in sparse infill, supports, the skirt and the prime tower are left out on purpose.
 - It looks once after the first layer. A part that comes loose at layer 40 is for the print watch.
-- The camera must see the print. A head or a door in the way for all three pictures leaves that spot out.
+- The camera must see the print. A head resting over a small part for the whole of layers 2 to 4 leaves that part
+  unjudged: the check says so instead of guessing. A door or a hand in the way leaves those spots out.
 
 ## What has been tested
 

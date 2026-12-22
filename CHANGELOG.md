@@ -16,8 +16,9 @@ their cost**
 - **First layer check.** After the first layer, Deja Vu1 looks at the bed with the printer's camera and says for each head
   whether the plastic is there and in the colour the file asks for: two spools swapped, a wrong colour, a head that printed
   nothing or a missing piece. It can check by itself and pause the print. You set the camera up once with four printed
-  shapes. It is arithmetic on your computer, with no AI service. Checked on 576 drawn camera pictures (no false alarm and
-  no silent miss) and against a stand-in printer; not yet run on a real U1's camera.
+  shapes. It is arithmetic on your computer, with no AI service. It leaves out what the print head covers, waits for the
+  head to move off and looks again a layer later when it could not see. Checked on 576 drawn camera pictures (no false
+  alarm and no silent miss) and against a stand-in printer; not yet run on a real U1's camera.
 - **Check a sliced file.** `tools/check-gcode.py`, from the source code, and a GitHub Action report moves outside the bed,
   refused commands and temperatures over the limits, with line numbers.
 - **What colour changes cost.** Confirm Print shows the head changes, the prime tower's grams and their price.

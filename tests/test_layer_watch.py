@@ -130,6 +130,8 @@ class OnARealPrinter(RealPrinterAPI):
         super().setUp()
         gap, layer_watch.FRAME_GAP_S = layer_watch.FRAME_GAP_S, 0.1       # the pictures are two seconds apart on a printer
         self.addCleanup(setattr, layer_watch, "FRAME_GAP_S", gap)
+        wait, layer_watch.WAIT_CLEAR_S = layer_watch.WAIT_CLEAR_S, 0.5   # and the wait for the head to move off is longer
+        self.addCleanup(setattr, layer_watch, "WAIT_CLEAR_S", wait)
         layer_watch.reset()
         layer_watch.forget_printer(self.pid)
         logbook.reset()
@@ -157,6 +159,12 @@ class OnARealPrinter(RealPrinterAPI):
         self.fake.files[name] = file_library.read_bytes(name)        # the printer holds the file it prints
         self.fake.begin_print(name, info={"total_layer": 240, "current_layer": layer})
         self.assertTrue(wait_for(lambda: (self.status()["file"], self.status()["layer"]) == (name, layer)))
+        self.head(10.0, 260.0)                                        # off the plate's parts, as at a tool change
+
+    def head(self, x, y):
+        """Puts the stand-in's print head at x, y and waits until the app has read it."""
+        self.fake.set("motion_report", live_position=[x, y, 0.4, 0.0])
+        self.assertTrue(wait_for(lambda: layer_watch._head_at(self.pid) == (x, y)))
 
     def calibrate(self):
         self.printing(SETUP_PRINT, 3)
@@ -242,6 +250,12 @@ class OnARealPrinter(RealPrinterAPI):
         self.calibrate()
         self.fake.webcam_picture = jpeg("layer_swap")
         self.printing(TWO_BENCHIES, 2)
+        self.head(128.0, 135.0)                                       # resting over both parts: nothing is called wrong
+        layer_watch.watch(self.pid, layer_watch._state(self.pid)).join(30)
+        hidden = layer_watch.load(self.pid)["results"][0]
+        self.assertEqual((hidden["verdict"], [r["verdict"] for r in hidden["heads"]]), ("cannot_tell", ["hidden"] * 2))
+        self.assertIsNone(layer_watch.watch(self.pid, layer_watch._state(self.pid)))   # not again on the same layer
+        self.printing(TWO_BENCHIES, 3)                                # the next layer, the head out of the way
         layer_watch.watch(self.pid, layer_watch._state(self.pid)).join(30)
         result = layer_watch.load(self.pid)["results"][0]
         self.assertEqual((result["verdict"], result["paused"]), ("look", False))

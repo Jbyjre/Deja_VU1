@@ -27,6 +27,7 @@ MIN_DIFFERENCE = 9.0            # CIEDE2000 a spot must differ from the plate (r
 MUST_SHOW = 16.0                # "nothing there" means something only for a colour that would differ this much in any light
 EXPOSURES = (0.45, 0.7, 1.0, 1.35)
 UNSTABLE = 36                   # brightness change between pictures that says something moved over the spot
+HEAD_HIDES_MM = 45.0            # a spot this close to the nozzle is behind the print head: the picture says nothing of it
 ORDER = ("square", "circle", "triangle", "ring")
 # Lines the camera should not be asked about: the purge lines and tower mix colours, supports and sparse infill
 # are printed with gaps on purpose, and a skirt is one thin line.
@@ -355,8 +356,17 @@ def _pixels(h, spots, width, height):
     for i, j in spots:
         at = project(h, i + 0.5, j + 0.5)
         if at and 0 <= at[0] < 1 and 0 <= at[1] < 1:
-            out.append((int(at[0] * width), int(at[1] * height), at[0], at[1]))
+            out.append((int(at[0] * width), int(at[1] * height), at[0], at[1], i, j))
     return out
+
+
+def _open(frames, heads_at, i, j):
+    """The pictures in which the print head was not over the spot (bed mm). `heads_at` holds each picture's nozzle places."""
+    if not heads_at:
+        return frames
+    near = HEAD_HIDES_MM * HEAD_HIDES_MM
+    return [frame for frame, places in zip(frames, heads_at)
+            if all((i + 0.5 - x) ** 2 + (j + 0.5 - y) ** 2 > near for x, y in places)]
 
 
 def _read(frames, px, py):
@@ -364,6 +374,8 @@ def _read(frames, px, py):
     The middle colour of a spot over the pictures; None when no two of them agree, because something moved
     across it. With three pictures a moving head that covers a spot once does not count.
     """
+    if not frames:
+        return None
     values = [frame.pixel(px, py) for frame in frames]
     if len(values) > 1:
         light = sorted((r + g + b) / 3 for r, g, b in values)
@@ -372,7 +384,7 @@ def _read(frames, px, py):
     return _middle(values)
 
 
-def _plate(frames, h, grown, width, height, box):
+def _plate(frames, h, grown, width, height, box, heads_at=None):
     """Bare plate near a head's printing: at least 6 mm from anything printed, close to the head's own spots."""
     x0, y0, x1, y1 = box
     near, far = [], []
@@ -383,16 +395,17 @@ def _plate(frames, h, grown, width, height, box):
                 continue
             (near if x0 - 35 <= i <= x1 + 35 and y0 - 35 <= j <= y1 + 35 else far).append((i, j))
     chosen = near if len(near) >= 60 else near + far
-    values = [c for c in (_read(frames, px, py) for px, py, _u, _v in
+    values = [c for c in (_read(_open(frames, heads_at, i, j), px, py) for px, py, _u, _v, i, j in
                           _pixels(h, _spread(chosen, 500), width, height)) if c is not None]
     return values
 
 
-def judge(frames, first, h, colours):
+def judge(frames, first, h, colours, heads_at=None):
     """
     What the pictures show for each head of the first layer. `frames` are pictures of one size taken a few
     seconds apart (the middle value hides a moving head), `first` is `read_first_layer`'s answer, `h` the bed to
-    picture map and `colours` {"T0": "#rrggbb" or None}. Returns {"verdict", "heads", "dots"}; verdict is "look"
+    picture map and `colours` {"T0": "#rrggbb" or None}. `heads_at` gives, for each picture, the places (bed mm)
+    the nozzle was as it was taken: spots behind the print head are left out of that picture. Returns {"verdict", "heads", "dots"}; verdict is "look"
     (something is wrong), "ok" (every head is there in its colour) or "cannot_tell".
     """
     width, height = frames[0].width, frames[0].height
@@ -411,13 +424,13 @@ def judge(frames, first, h, colours):
         inside = _pixels(h, spots, width, height)
         if len(inside) < max(10, 0.6 * len(spots)):
             continue
-        read = [(_read(frames, px, py), u, v) for px, py, u, v in inside]
+        read = [(_read(_open(frames, heads_at, i, j), px, py), u, v) for px, py, u, v, i, j in inside]
         values = [(c, u, v) for c, u, v in read if c is not None]
         if len(values) < max(10, 0.4 * len(inside)):
             head["verdict"] = "hidden"
             continue
         box = (min(i for i, _ in spots), min(j for _, j in spots), max(i for i, _ in spots), max(j for _, j in spots))
-        plate = _plate(frames, h, grown, width, height, box)
+        plate = _plate(frames, h, grown, width, height, box, heads_at)
         if len(plate) < 30:
             head["verdict"] = "hidden"
             continue
@@ -437,9 +450,11 @@ def judge(frames, first, h, colours):
     for head, tool, expected, seen, plate_lab, threshold, coverage, visible in measured:
         head["verdict"] = _verdict(expected, lab(seen), plate_lab, coverage, visible, threshold, light)
         if head["verdict"] == "ok":
-            worst = _worst_part(frames, first, tool, h, width, height, plate_lab, threshold)
+            worst, blocked = _worst_part(frames, first, tool, h, width, height, plate_lab, threshold, heads_at)
             if worst is not None and worst < 0.55:
                 head["verdict"] = "patchy"
+            elif blocked:
+                head["verdict"] = "hidden"      # one of its parts was behind the print head: not judged, so not passed
     _find_swaps(heads)
     return {"verdict": _overall(heads), "heads": heads, "dots": _spread(dots, 1200)}
 
@@ -484,23 +499,29 @@ def _verdict(expected, seen, plate, coverage, visible, threshold, light=None):
     return "patchy" if coverage >= NOTHING else "missing"
 
 
-def _worst_part(frames, first, tool, h, width, height, plate_lab, threshold):
-    """With several objects on a head, one missing object hides in the head's average: judge each alone."""
+def _worst_part(frames, first, tool, h, width, height, plate_lab, threshold, heads_at=None):
+    """
+    With several objects on a head, one missing object hides in the head's average: judge each alone. Returns the
+    worst share of an object that shows, and whether the print head hid most of one of them.
+    """
     parts = [spots for (t, _obj), spots in first["parts"].items() if t == tool]
     if len(parts) < 2:
-        return None
-    worst = None
+        return None, False
+    worst, blocked = None, False
     for spots in parts[:32]:
         inner = sorted(interior(spots))
         if len(inner) < 40:
             continue
-        values = [c for c in (_read(frames, px, py) for px, py, _u, _v in
-                              _pixels(h, _spread(inner, 250), width, height)) if c is not None]
+        spots = [(px, py, _open(frames, heads_at, i, j)) for px, py, _u, _v, i, j in
+                 _pixels(h, _spread(inner, 250), width, height)]
+        if heads_at and sum(1 for _px, _py, clear in spots if clear) < 0.5 * len(spots):
+            blocked = True
+        values = [c for c in (_read(clear, px, py) for px, py, clear in spots) if c is not None]
         if len(values) < 20:
             continue
         share = sum(de2000(lab(c), plate_lab) > threshold for c in values) / len(values)
         worst = share if worst is None else min(worst, share)
-    return worst
+    return worst, blocked
 
 
 def _find_swaps(heads):
