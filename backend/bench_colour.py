@@ -48,8 +48,14 @@ def lab_to_hex(value):
     return "#%02x%02x%02x" % tuple(out)
 
 
-def de2000(first, second):
-    """CIEDE2000 difference between two CIELAB colours."""
+# How much a lightness step counts against a hue or strength step when a strand is matched to a colour. A strand sits a
+# little nearer to or further from the sensor each time, which changes how bright it reads and leaves its hue alone.
+# 2 is the published weighting for materials like that (CIEDE2000 2:1:1, used for textiles since CIE 142-2001).
+STRAND_LIGHTNESS = 2.0
+
+
+def de2000(first, second, k_lightness=1.0):
+    """CIEDE2000 difference between two CIELAB colours. `k_lightness` 2 halves the weight of a lightness step."""
     L1, a1, b1 = first
     L2, a2, b2 = second
     mean_c = (math.hypot(a1, b1) + math.hypot(a2, b2)) / 2
@@ -86,8 +92,13 @@ def de2000(first, second):
     s_c = 1 + 0.045 * mean_cp
     s_h = 1 + 0.015 * mean_cp * t
     r_t = -math.sin(math.radians(2 * theta)) * r_c
-    return math.sqrt((d_lightness / s_l) ** 2 + (d_chroma / s_c) ** 2 + (d_big_hue / s_h) ** 2
+    return math.sqrt((d_lightness / (k_lightness * s_l)) ** 2 + (d_chroma / s_c) ** 2 + (d_big_hue / s_h) ** 2
                      + r_t * (d_chroma / s_c) * (d_big_hue / s_h))
+
+
+def strand_difference(measured_hex, reference_hex):
+    """How far a strand's reading is from a colour, for deciding which spool it is (0 is identical)."""
+    return de2000(lab(reference_hex), lab(measured_hex), STRAND_LIGHTNESS)
 
 
 def compare(measured_hex, reference_hex):

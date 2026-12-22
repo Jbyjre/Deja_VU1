@@ -3,7 +3,7 @@
 Deja Vu1 can receive colour-sensor observations from a separate companion device. This is the
 software contract for that device. Firmware for a Raspberry Pi Pico W with a Waveshare AS7341 ships in
 `hardware/colour-checker/` ([the guide](colour-checker.md)). The tests use synthetic messages, a stand-in
-Pico and a stand-in printer. No physical accuracy result exists.
+Pico and a stand-in printer. The physical result is [the benchmark](colour-checker-benchmark.md): 22 real spools.
 
 Raw channels stay raw. A companion can send raw counts only: once a head has a white reference
 recorded in Deja Vu1 (see Calibrate a sensor), Deja Vu1 works out the colour and keeps it with

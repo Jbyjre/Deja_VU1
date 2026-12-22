@@ -84,7 +84,8 @@ Phase 1 (the entry of 5 August 2026) ran on simulated printers only.
 
 These are the limits as of 22 December 2026.
 
-- **No accuracy figure for the colour checker.** It gives advice and never blocks a start.
+- **The colour checker mixes up near shades.** Azure and cyan are the pair it gets wrong; the rest is in
+  [the benchmark](colour-checker-benchmark.md) (22 real spools, 22 December 2026). It gives advice and never blocks a start.
 - **LED dock rings and spool scales.** Not built.
 - **Other hardware and software.** macOS, Android AR, a second printer, the Extended Firmware, WLED and
   Tailscale are tested with stand-ins that the suite names. Spoolman, Home Assistant and go2rtc have also been

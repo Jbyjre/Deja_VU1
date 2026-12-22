@@ -78,7 +78,7 @@ it. WLED light strips are the one exception. Snapmaker sponsored that printer th
 
 - **Automated:** 4608 tests passed on 22 December 2026, run with stand-in printers, on Python 3.8 to 3.13.
 - **With stand-ins only:** WLED light strips, the colour bench test page and macOS start-up.
-- No accuracy figure is claimed for the colour checker. It advises; you decide.
+- **Colour checker:** measured on 22 real spools on 22 December 2026. With four loaded it names the right one 97 times in 100 ([the benchmark](docs/colour-checker-benchmark.md)). It advises; you decide.
 
 [Every run with its date](docs/testing.md) · [Photos from the printer](docs/evidence/README.md) · [Check it yourself](docs/for-reviewers.md)
 

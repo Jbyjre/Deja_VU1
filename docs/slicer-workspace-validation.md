@@ -142,8 +142,7 @@ need a final pass; no public deployment or stable update package is claimed.
 Remaining software limits: complete texture/subdivided-paint semantics, arbitrary
 vendor per-part fidelity, edited AR geometry, simultaneous multi-plate editing,
 feeder control and geographic terrain/full CAD. Real-phone frame timing,
-Windows/macOS engine runs and recovery launchers, and measured colour accuracy
-remain unverified.
+macOS engine runs and Windows/macOS recovery launchers remain unverified.
 
 Evidence: [engine output](evidence/round-three-engine-output.json),
 [renderer](evidence/round-three-performance-final.json),
