@@ -40,6 +40,8 @@ import handoff
 import webrtc_camera
 import home_assistant_bridge
 import live_feed
+import black_box
+import finish_job
 import layer_watch
 import layer_planner
 import maintenance
@@ -96,6 +98,7 @@ _install_update = None
 phone_link = None
 
 
+_BOX_ROUTES = {f"/api/blackbox/{verb}" for verb in ("settings", "save", "keep", "delete", "example")}
 _LAYER_ROUTES = {f"/api/layercheck/{verb}" for verb in
                  ("run", "setup-model", "setup-picture", "corners", "forget", "settings")}
 
@@ -440,6 +443,25 @@ class PostRoutes:
             head_wear.mark_done(printer_id, demo, body.get("head"), body.get("task"), on=body.get("on"))
             return self._send_json(head_wear.status(printer_id, demo))
 
+        if route in _BOX_ROUTES:
+            # The black box: its switch and its own recordings. Nothing here reaches the printer.
+            if self._module_blocked(black_box.MODULE):
+                return None
+            if force_disconnected or (not connected and not self._wants_demo()):
+                return self._send_json({"connected": False, "demo": False}, status=409)
+            body, verb, made = self._read_json_body(), route.rsplit("/", 1)[1], None
+            if verb == "example":
+                made = black_box.example(printer_id)
+            elif verb == "save":
+                made = black_box.save_now(printer_id)
+            elif verb == "keep":
+                black_box.keep(printer_id, body.get("id"), body.get("on") is not False)
+            elif verb == "delete":
+                black_box.delete(printer_id, body.get("id"))
+            else:
+                black_box.set_options(printer_id, on=body.get("on"))
+            return self._send_json({**black_box.status(printer_id), "made": made and made["id"]})
+
         if route in _LAYER_ROUTES:
             # The first-layer check. It reads the printer and the camera and writes only its own records; the one
             # command it can send is a pause, when the person asked for that, and watch-only refuses it.
@@ -622,6 +644,10 @@ class PostRoutes:
                 return self._send_json(file_library.save_edit(body.get("name"), body.get("edits")))
             if route == "/api/files/restore":
                 return self._send_json(file_library.restore_original(body.get("name")))
+            if route == "/api/files/finish":
+                # The rest of a stopped print, as a new library file. The first file stays as it is and nothing is printed.
+                return self._send_json(finish_job.make(body.get("name"), printer_id, body.get("layer"), body.get("height"),
+                                                       body.get("from") == "printer"))
             if route == "/api/files/opened":
                 file_library.touch(body.get("name"), "last_opened")
                 return self._send_json({"ok": True})

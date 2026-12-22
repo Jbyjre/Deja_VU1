@@ -38,6 +38,7 @@ from datetime import datetime
 
 import file_library
 import head_wear
+import black_box
 import layer_watch
 import live_feed
 import maintenance
@@ -169,6 +170,7 @@ def teardown():
         mesh_history.forget_printer(pid)
         calibrate_records.forget_printer(pid)
         layer_watch.forget_printer(pid)
+        black_box.forget_printer(pid)
     if removed:
         _log(None, "farm", True, f"Removed {len(removed)} sandbox printer(s)")
     return status()

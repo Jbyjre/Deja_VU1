@@ -44,6 +44,8 @@ import idle_stop
 import home_assistant_bridge
 import insights
 import led_status
+import black_box
+import finish_job
 import layer_watch
 import live_feed
 import logbook
@@ -196,6 +198,8 @@ _DATA_ROUTES = {
     "/api/printer/mesh": ("printer_control", lambda q: mock_moonraker.printer_reading("mesh")),
     "/api/printer/heads": ("maintenance", lambda q: _head_wear()),
     "/api/layercheck": ("layer_check", lambda q: layer_watch.status(mock_moonraker.selected_printer_id())),
+    "/api/blackbox": ("black_box", lambda q: black_box.status(mock_moonraker.selected_printer_id())),
+    "/api/blackbox/record": ("black_box", lambda q: black_box.detail(mock_moonraker.selected_printer_id(), _q(q, "id", ""))),
     "/api/printer/mesh/history": ("printer_control", lambda q: _mesh_history(_q(q, "layer", ""))),
     "/api/printer/mesh/measure": ("printer_control", lambda q: mesh_measure.status()),
     "/api/printer/safety": ("printer_control", lambda q: control_view.view()),
@@ -266,6 +270,8 @@ _APP_ROUTES = {
     "/api/slicer/catalog": ("auto_print", lambda q: slicer_bridge.installed_catalog()),
     "/api/slicer/schema": ("auto_print", lambda q: process_settings.schema()),
     "/api/logbook": ("maintenance", lambda q: logbook.entries(None, demo=not mock_moonraker.is_connected(), query=q.get("q", [None])[0])),
+    "/api/files/finish": ("file_library", lambda q: finish_job.offer(
+        _q(q, "name", ""), mock_moonraker.selected_printer_id(), _q(q, "from", "") == "printer")),
     "/api/tools/assignments": ("filament_inventory", lambda q: tool_setup.get()),
     "/api/filament/charges": ("filament_inventory", lambda q: {"charges": filament_inventory.recent_charges(
         q.get("printer", [None])[0])}),
@@ -482,6 +488,8 @@ def module_routes():
     routes["/api/printer/files/download"] = "printer_control"
     routes["/api/camera/snapshot"] = "camera"
     routes["/api/layercheck/picture"] = "layer_check"
+    routes["/api/blackbox/frame"] = "black_box"
+    routes["/api/blackbox/share"] = "black_box"
     routes["/api/assistant/watch/picture"] = "ai_assistant"
     routes["/api/camera/stream"] = "camera"
     routes["/api/camera/live"] = "camera"
