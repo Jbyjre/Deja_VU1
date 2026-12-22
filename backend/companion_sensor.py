@@ -149,10 +149,9 @@ def configure(body):
         return status()
 
 
-def ingest(body):
-    """Accept one observation only for an explicitly bound physical sensor identity."""
+def parse(body):
+    """One message from a colour checker, checked: (identity, reading, command_result). Raises ValueError in words."""
     _version(body)
-    pid = _printer()
     identity = {key: _identifier(body.get(key), key) for key in
                 ("device_id", "channel_id", "sensor_id", "sensor_model")}
     captured = _number(body.get("captured_at"), "captured_at", 0, 10 ** 12)
@@ -183,6 +182,27 @@ def ingest(body):
     result = _small(body.get("command_result"), "command_result", text=True)
     reading = {**identity, "captured_at": captured, "received_at": received,
                "raw": raw, "calibrated": calibrated, "quality_flags": flags, "settings": settings, "info": info}
+    return identity, reading, result
+
+
+def bindings(pid):
+    """The sensor assignments saved for one printer."""
+    return list(_bindings().get(pid, []))
+
+
+def bound_heads(identity):
+    """Every (printer, head) this exact physical sensor is assigned to."""
+    return [(pid, row["toolhead"]) for pid, rows in _bindings().items() for row in rows
+            if all(row.get(key) == value for key, value in identity.items())]
+
+
+def ingest(body):
+    """Accept one observation only for an explicitly bound physical sensor identity."""
+    _version(body)
+    pid = _printer()
+    identity, reading, result = parse(body)
+    captured, raw, settings = reading["captured_at"], reading["raw"], reading["settings"]
+    flags = reading["quality_flags"]
     with _lock:
         binding = next((b for b in _bindings().get(pid, []) if
                         all(b[key] == value for key, value in identity.items())), None)

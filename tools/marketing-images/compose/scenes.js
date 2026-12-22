@@ -370,7 +370,7 @@ const scenes = [
         K.mono(REPO, { x: 332, y: 64, size: 17, raw: true, color: 'var(--faint)' }) +
         K.h1('Run on a real U1.', { x: 96, y: 128, w: 800, size: 96 }) +
         K.sub('WLED light strips, macOS start-up and the links to Home Assistant, go2rtc and Spoolman are tested with stand-ins.', { x: 930, y: 134, w: 574, size: 22, color: 'var(--dim)' }) +
-        K.mono('Stock firmware 2.1.2 · 21 print jobs in its history, 31 October to 5 December 2026 · 4582 automated tests', { x: 96, y: 252, size: 19, raw: true, color: 'var(--fg)' }) +
+        K.mono('Stock firmware 2.1.2 · 21 print jobs in its history, 31 October to 5 December 2026 · 4608 automated tests', { x: 96, y: 252, size: 19, raw: true, color: 'var(--fg)' }) +
         cell('heads', 0, 0, 'The printer and its four heads', [0.5, 0.45]) +
         cell('camera', 1, 0, 'Through its camera. Duck: The Duck Vault', [0.55, 0.5]) +
         cell('app-connected', 2, 0, 'Deja Vu1 connected to it', [0.5, 0.2]) +

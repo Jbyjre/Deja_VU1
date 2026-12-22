@@ -6,7 +6,7 @@ How to read it: a route under Reads answers GET (the server only reads). A route
 
 With no printer connected and demo data off, a data route answers exactly `{"connected": false, "demo": false}`.
 
-169 read routes, 185 action routes.
+172 read routes, 185 action routes.
 
 ## Reads (GET)
 
@@ -25,6 +25,9 @@ With no printer connected and demo data off, a data route answers exactly `{"con
 | `/api/automations` | `automations` |
 | `/api/automations/log` | `automations` |
 | `/api/backup` |  |
+| `/api/benchtest` | `color_check` |
+| `/api/benchtest/` |  |
+| `/api/benchtest/results` | `color_check` |
 | `/api/blackbox` | `black_box` |
 | `/api/blackbox/frame` |  |
 | `/api/blackbox/record` | `black_box` |
@@ -182,7 +185,7 @@ With no printer connected and demo data off, a data route answers exactly `{"con
 | `/api/wled/settings` | `wled_bridge` |
 | `/api/your-changes` |  |
 
-Prefixes the GET handlers test: `/api/*`, `/api/fleet/broadcast*`, `/api/live*`, `/api/printer/control/*`, `/api/your-changes/*`.
+Prefixes the GET handlers test: `/api/*`, `/api/benchtest/*`, `/api/fleet/broadcast*`, `/api/live*`, `/api/printer/control/*`, `/api/your-changes/*`.
 
 ## Actions (POST)
 
@@ -374,4 +377,4 @@ Prefixes the GET handlers test: `/api/*`, `/api/fleet/broadcast*`, `/api/live*`,
 | `/api/wled/test` |  |
 | `/api/your-changes` |  |
 
-Prefixes the POST handlers test: `/api/assistant/*`, `/api/automations*`, `/api/demo/*`, `/api/filament/charges/*`, `/api/filament/spools/*`, `/api/files/*`, `/api/fleet/registry/*`, `/api/logbook*`, `/api/modules/*`, `/api/pairing/devices/*`, `/api/parts/*`, `/api/printer-screen/*`, `/api/sandbox/*`, `/api/screen-looks/*`, `/api/slicer/*`.
+Prefixes the POST handlers test: `/api/assistant/*`, `/api/automations*`, `/api/benchtest/*`, `/api/demo/*`, `/api/filament/charges/*`, `/api/filament/spools/*`, `/api/files/*`, `/api/fleet/registry/*`, `/api/logbook*`, `/api/modules/*`, `/api/pairing/devices/*`, `/api/parts/*`, `/api/printer-screen/*`, `/api/sandbox/*`, `/api/screen-looks/*`, `/api/slicer/*`.

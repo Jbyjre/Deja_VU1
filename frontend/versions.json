@@ -6,6 +6,32 @@
   },
   "versions": [
     {
+      "version": "0.23.0",
+      "date": "2026-12-22",
+      "name": "A bench test page for the colour checker",
+      "published": true,
+      "summary": "3 improvements, listed below.",
+      "changes": [
+        "A bench test page: pick a spool, press Measure, write what you noticed. One white and one black count for every spool",
+        "A results report with colour differences, right-spool matches, steadiness and your notes, to view or download",
+        "\"Check the colour\" waits for the next reading on the card, without opening the setup window"
+      ],
+      "highlights": [
+        {
+          "title": "Bench test your spools",
+          "tab": "maintenance",
+          "target": "#colour-bench-open",
+          "text": "One button per spool, one white and black for all of them, and a report of the results."
+        },
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.22.5",
       "date": "2026-12-22",
       "name": "Show Deja Vu1 on a real U1, and fix the demo and phone screens",

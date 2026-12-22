@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deja Vu1: colour bench test</title>
+<meta name="theme-color" content="#f0f1f5">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%234a8df8' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%234a8df8'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="bench/bench.css">
+<script src="theme-boot.js"></script>
+</head>
+<body>
+<header class="bt-top">
+  <a class="bt-back" href="./">&larr; Deja Vu1</a>
+  <h1>Colour bench test</h1>
+  <div class="bt-tabs" role="tablist" aria-label="Bench test">
+    <button type="button" role="tab" id="tab-test" aria-selected="true" aria-controls="view-test">Test</button>
+    <button type="button" role="tab" id="tab-results" aria-selected="false" aria-controls="view-results">Results</button>
+  </div>
+  <div class="bt-status">
+    <button type="button" class="bt-chip" id="chip-sensor" data-state="wait">Sensor: looking&hellip;</button>
+    <button type="button" class="bt-chip" id="chip-white" data-state="wait">White: not yet</button>
+    <button type="button" class="bt-chip" id="chip-black" data-state="off">Black: not yet</button>
+    <span class="bt-progress" title="Spools measured"><span><b id="progress-n">0</b> of <span id="progress-of">22</span> measured</span><span class="bt-track"><span id="progress-bar"></span></span></span>
+  </div>
+</header>
+
+<div class="bt-banner" id="banner" hidden><span id="banner-text"></span><button type="button" class="bt-btn primary" id="banner-button" hidden></button></div>
+
+<main class="bt-main" id="view-test" role="tabpanel" aria-labelledby="tab-test">
+  <section class="bt-work">
+    <section class="bt-panel bt-setup" id="setup" aria-label="Get ready">
+      <div class="bt-setup-head">
+        <h2>Get ready</h2>
+        <p id="setup-line">Once, before the first spool. The white and black readings then count for every spool.</p>
+        <button type="button" class="bt-btn quiet" id="setup-toggle" aria-expanded="true">Hide</button>
+      </div>
+      <ol class="bt-steps" id="steps">
+        <li id="step-sensor" data-state="wait">
+          <h3><span>1</span> Sensor</h3>
+          <p id="sensor-text">Plug the sensor into this computer with a USB cable, then press Connect.</p>
+          <div class="bt-row">
+            <button type="button" class="bt-btn" id="usb-connect">Connect USB</button>
+            <button type="button" class="bt-btn quiet" id="usb-disconnect" hidden>Disconnect</button>
+          </div>
+        </li>
+        <li id="step-bright" data-state="off">
+          <h3><span>2</span> Brightness</h3>
+          <p id="bright-text">Put the white card where the filament goes. This sets the sensor's light.</p>
+          <div class="bt-row"><button type="button" class="bt-btn" id="bright-button">Set brightness</button></div>
+        </li>
+        <li id="step-white" data-state="wait">
+          <h3><span>3</span> White card</h3>
+          <p id="white-text">White card in front of the sensor, then press the button.</p>
+          <div class="bt-row"><button type="button" class="bt-btn" id="white-button">Record white</button></div>
+        </li>
+        <li id="step-black" data-state="off">
+          <h3><span>4</span> Black <em>optional</em></h3>
+          <p id="black-text">Nothing in front of the sensor (open room or lid on), then press the button.</p>
+          <div class="bt-row"><button type="button" class="bt-btn" id="black-button">Record black</button></div>
+        </li>
+      </ol>
+      <div class="bt-running" id="ref-running" hidden>
+        <span class="bt-track big"><span id="ref-bar"></span></span>
+        <span id="ref-text" role="status"></span>
+        <button type="button" class="bt-btn quiet" id="ref-cancel">Cancel</button>
+      </div>
+    </section>
+
+    <div class="bt-col">
+      <section class="bt-panel bt-spool" aria-labelledby="spool-name">
+        <div class="bt-spool-head">
+          <button type="button" class="bt-arrow" id="prev" aria-label="Previous spool" title="Previous spool (Left arrow)">&lsaquo;</button>
+          <div class="bt-spool-title">
+            <p class="bt-where" id="spool-where"></p>
+            <h2 id="spool-name">Loading&hellip;</h2>
+            <p class="bt-sub" id="spool-sub"></p>
+          </div>
+          <button type="button" class="bt-arrow" id="next" aria-label="Next spool" title="Next spool (Right arrow)">&rsaquo;</button>
+        </div>
+        <img class="bt-strip" id="spool-strip" alt="" hidden>
+        <div class="bt-compare">
+          <figure class="bt-swatch">
+            <div class="bt-patch" id="ref-patch"></div>
+            <figcaption><span id="ref-label">Published colour</span><code id="ref-hex"></code></figcaption>
+          </figure>
+          <figure class="bt-swatch">
+            <div class="bt-patch empty" id="seen-patch"></div>
+            <figcaption><span id="seen-label">What the sensor read</span><code id="seen-hex"></code></figcaption>
+          </figure>
+        </div>
+        <p class="bt-verdict" id="verdict" role="status"></p>
+        <div class="bt-go">
+          <button type="button" class="bt-measure" id="measure">Measure this spool <kbd>Space</kbd></button>
+          <label class="bt-count">Readings <select id="count">
+            <option value="5">5 (about 10 s)</option>
+            <option value="10" selected>10 (about 20 s)</option>
+            <option value="20">20 (about 40 s)</option>
+          </select></label>
+          <div class="bt-running" id="running" hidden>
+            <span class="bt-track big"><span id="run-bar"></span></span>
+            <span id="run-text" role="status"></span>
+            <button type="button" class="bt-btn" id="stop">Stop and keep <kbd>Esc</kbd></button>
+            <button type="button" class="bt-btn quiet" id="cancel">Throw away</button>
+          </div>
+          <button type="button" class="bt-btn primary wide" id="next-todo" hidden></button>
+        </div>
+        <div class="bt-row bt-spool-tools">
+          <button type="button" class="bt-btn quiet" id="edit-spool">Correct this spool</button>
+          <span class="bt-small" id="spool-note"></span>
+        </div>
+      </section>
+
+      <section class="bt-panel bt-notes" aria-labelledby="notes-head">
+        <div class="bt-head"><h2 id="notes-head">Your notes on this spool</h2><span class="bt-small" id="note-state" role="status"></span></div>
+        <div class="bt-tags" id="tags" role="group" aria-label="Quick notes"></div>
+        <textarea id="note" rows="3" maxlength="4000" placeholder="Anything you noticed. It saves by itself." aria-label="Notes on this spool"></textarea>
+      </section>
+    </div>
+
+    <div class="bt-col">
+      <section class="bt-panel bt-live" aria-labelledby="live-head">
+        <div class="bt-head"><h2 id="live-head">What the sensor sees now</h2><span class="bt-small" id="live-age"></span></div>
+        <div class="bt-live-top">
+          <span class="bt-live-patch" id="live-patch"></span>
+          <div><code id="live-hex">no reading</code><p class="bt-small" id="live-words"></p></div>
+        </div>
+        <div class="bt-spectrum" id="spectrum" aria-label="Light at each of the eight colours the sensor measures"></div>
+        <p class="bt-small" id="live-extra"></p>
+        <div class="bt-note" id="bright-note" hidden><span>The sensor's light is set differently from the white card, so colours are adjusted to match.</span>
+          <button type="button" class="bt-btn" id="bright-restore">Use the white card's setting</button></div>
+      </section>
+
+      <section class="bt-panel bt-history" aria-labelledby="history-head">
+        <div class="bt-head"><h2 id="history-head">Readings of this spool</h2><span class="bt-small" id="history-summary"></span></div>
+        <div id="history"></div>
+      </section>
+
+      <details class="bt-panel bt-numbers" id="numbers">
+        <summary>All the numbers</summary>
+        <div id="numbers-body"></div>
+      </details>
+    </div>
+  </section>
+
+  <aside class="bt-side" aria-label="Your spools">
+    <section class="bt-panel">
+      <div class="bt-head"><h2>Your stacks</h2><span class="bt-small">Tap a spool</span></div>
+      <div class="bt-photo" id="photo"><img src="bench/stacks.jpg" alt="The three stacks of spools as photographed"></div>
+      <label class="bt-order">Order
+        <select id="order">
+          <option value="right">Right stack first, top down</option>
+          <option value="left">Left stack first, top down</option>
+          <option value="shot">The order you photographed them</option>
+        </select>
+      </label>
+      <ol class="bt-list" id="list"></ol>
+      <div class="bt-row">
+        <button type="button" class="bt-btn quiet" id="add-spool">Add a spool</button>
+        <label class="bt-check"><input type="checkbox" id="beep" checked> Beep when done</label>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<main class="bt-results" id="view-results" role="tabpanel" aria-labelledby="tab-results" hidden>
+  <section class="bt-panel bt-downloads">
+    <div class="bt-head"><h2>Your results</h2><span class="bt-small" id="results-when"></span></div>
+    <div class="bt-row">
+      <a class="bt-btn primary" href="api/benchtest/report.html" target="_blank" rel="noopener">View the full report (new tab)</a>
+      <a class="bt-btn" href="api/benchtest/report.html?save=1" download>Save report (.html)</a>
+      <a class="bt-btn" href="api/benchtest/readings.csv" download>Save every reading (.csv)</a>
+      <a class="bt-btn" href="api/benchtest/everything.json" download>Save everything (.json)</a>
+      <a class="bt-btn" href="api/benchtest/summary.md" download>Save summary (.md)</a>
+    </div>
+  </section>
+  <div id="results-body"></div>
+  <p class="bt-small">Reference colours and transmission distances are the makers' published figures, or readings published by
+    <a href="https://filamentcolors.xyz" target="_blank" rel="noopener noreferrer">FilamentColors.xyz</a> (CC BY 4.0).</p>
+  <section class="bt-panel bt-notes">
+    <div class="bt-head"><h2>Notes about the whole session</h2><span class="bt-small" id="general-state" role="status"></span></div>
+    <textarea id="general-note" rows="4" maxlength="4000" placeholder="The room, the holder, anything that applies to every spool. It saves by itself." aria-label="Notes about the whole session"></textarea>
+  </section>
+</main>
+
+<dialog id="spool-dialog" aria-labelledby="dialog-head">
+  <form method="dialog" id="spool-form">
+    <h2 id="dialog-head">Correct this spool</h2>
+    <label>Maker <input id="f-brand" maxlength="60" required></label>
+    <label>Material <input id="f-material" maxlength="60" required></label>
+    <label>Colour name <input id="f-name" maxlength="60" required></label>
+    <label class="bt-colour">Real colour <input type="color" id="f-hex"></label>
+    <p class="bt-small" id="f-error" role="alert"></p>
+    <div class="bt-row">
+      <button type="submit" class="bt-btn primary" id="f-save">Save</button>
+      <button type="button" class="bt-btn" id="f-close">Cancel</button>
+      <button type="button" class="bt-btn quiet" id="f-reset" hidden>Back to the original</button>
+      <button type="button" class="bt-btn quiet" id="f-remove" hidden>Remove this spool</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="bt-toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<script src="colour-bridge.js"></script>
+<script src="colour-guide.js"></script>
+<script src="bench/bench.js"></script>
+</body>
+</html>

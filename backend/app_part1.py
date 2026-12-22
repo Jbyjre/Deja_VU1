@@ -15,6 +15,8 @@ import camera
 import color_check
 import colour_bench
 import colour_prefs
+import bench_test
+import bench_report
 import screen_video
 import colour_map
 import colour_split
@@ -259,6 +261,8 @@ _DATA_ROUTES = {
 # Not gated by connected/demo; some are still gated by their module toggle.
 _APP_ROUTES = {
     "/api/colorcheck/prefs": ("color_check", lambda q: colour_prefs.get()),
+    "/api/benchtest": ("color_check", lambda q: bench_test.state()),
+    "/api/benchtest/results": ("color_check", lambda q: bench_report.analyse()),
     "/api/screen-video": ("screen_video", lambda q: screen_video.status()),
     "/api/errors/reference": ("error_help", lambda q: error_codes.reference()),
     "/api/errors/search": ("error_help", lambda q: error_codes.search(_q(q, "q", ""))),
@@ -501,6 +505,8 @@ def module_routes():
     routes["/api/camera/live"] = "camera"
     routes["/api/screen-video/stream"] = "screen_video"
     routes["/api/camera/webrtc"] = "camera"
+    for name in bench_report.DOWNLOADS:
+        routes["/api/benchtest/" + name] = "color_check"
     routes["/api/tester/report.html"] = "tester"
     routes["/api/tester/report.zip"] = "tester"
     return routes

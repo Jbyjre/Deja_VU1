@@ -52,6 +52,8 @@ NOT_RECORDED = {"/api/files/raw", "/api/files/thumb", "/api/projects/thumb", "/a
                 # A recording needs its id (recorded below); its pictures travel inside a drawn one, and the shared page is a download.
                 # Names this computer's folders; the demo shows the card switched off (ai-apps.js).
                 "/api/ai-bridge", "/api/ai-bridge/tools",
+                # The bench test needs a real sensor on this computer; its page says so on a static host (bench.js).
+                "/api/benchtest", "/api/benchtest/results",
                 "/api/blackbox/record", "/api/blackbox/frame", "/api/blackbox/share",
                 # Progress of a copy of a real printer's video; demo printers record no videos, so there is never one to report.
                 "/api/timelapse/jobs",

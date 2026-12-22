@@ -222,6 +222,18 @@ function bindCalibration() {
     const use = e.target.closest('[data-use-colour]');
     if (use) { useMeasuredColour(use.dataset.useColour); return; }
     const fix = e.target.closest('[data-cl-step]');
+    // "Check the colour" only needs the next reading, so it refreshes this card instead of opening the setup window.
+    if (fix && fix.dataset.clStep === 'done') {
+      const words = fix.textContent;
+      fix.disabled = true;
+      fix.textContent = 'Looking…';
+      setTimeout(async () => {
+        await loadColorCheck();
+        fix.disabled = false;
+        fix.textContent = words;
+      }, 2500);
+      return;
+    }
     if (fix && typeof ColourSetup !== 'undefined') { ColourSetup.open(fix, { head: fix.dataset.clHead, step: fix.dataset.clStep }); return; }
     const button = e.target.closest('[data-cal]');
     if (!button) return;
