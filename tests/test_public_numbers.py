@@ -37,7 +37,7 @@ class PublicNumbers(unittest.TestCase):
         how = f"The suite has {counted} tests. Update every copy together (see this file's docstring)."
         readme = text("README.md")
         self.assertEqual(int(one(r"\*\*Automated:\*\* (\d+) tests passed", readme, "README")), counted, how)
-        self.assertEqual(int(one(r"By the numbers: (\d+) automated tests", readme, "README picture")), counted, how)
+        self.assertEqual(int(one(r"By the numbers: (\d+) automated tests", text("docs", "technical-overview.md"), "overview picture")), counted, how)
         self.assertEqual(int(one(r"<b>(\d+)</b><span>automated tests", text("tools", "readme-images", "boards.html"),
                                  "board")), counted, how)
         self.assertEqual(int(one(r"\*\*The test suite:\*\* (\d+) tests passed", text("docs", "testing.md"),
@@ -46,7 +46,7 @@ class PublicNumbers(unittest.TestCase):
         self.assertIn(f"**{counted}-test**", text("tools", "readme-images", "README.md"), how)
 
     def test_the_numbers_in_the_readme_picture_match_the_code(self):
-        picture = one(r"!\[By the numbers: ([^\]]*)\]", text("README.md"), "README picture")
+        picture = one(r"!\[By the numbers: ([^\]]*)\]", text("docs", "technical-overview.md"), "overview picture")
         key_services = sum(1 for row in ai_providers.PROVIDERS if row["kind"] == "key")
         # A U1 with its four heads, a bed and a chamber sensor, as the bridge publishes them (no extras).
         head = {"temperature": 200.0, "target_temperature": 210.0, "status": "ready", "filament_loaded": True,
