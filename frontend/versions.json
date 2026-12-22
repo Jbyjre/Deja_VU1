@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.23.1",
+      "date": "2026-12-22",
+      "name": "Say which links have been used for real, and Play here on a real U1",
+      "published": true,
+      "summary": "Say which links have been used for real, and Play here on a real U1.",
+      "changes": [
+        "Say which links have been used for real, and Play here on a real U1"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.23.0",
       "date": "2026-12-22",
       "name": "A bench test page for the colour checker",
