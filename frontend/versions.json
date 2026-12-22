@@ -6,6 +6,25 @@
   },
   "versions": [
     {
+      "version": "0.22.2",
+      "date": "2026-12-22",
+      "name": "Updates install again on a copy that has been open since an older version",
+      "published": true,
+      "summary": "2 improvements, listed below.",
+      "changes": [
+        "An update no longer stops with an AttributeError when Deja Vu1 has stayed open since an older version",
+        "An update that does not start says to press Stop Deja Vu1, open it again and install once more"
+      ],
+      "highlights": [
+        {
+          "title": "If an update is put back",
+          "tab": "prefs",
+          "target": "#app-stop",
+          "text": "Press Stop Deja Vu1, open it again and install once more. Your settings and files stay as they are."
+        }
+      ]
+    },
+    {
       "version": "0.22.1",
       "date": "2026-12-22",
       "name": "The printer's screen always has a way to Settings",

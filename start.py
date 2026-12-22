@@ -48,8 +48,8 @@ CRASH_WINDOW = 600
 START_WAIT = 90                # seconds a new version gets to answer before the old one is put back
 HELPER_QUIT_GRACE = 10         # seconds the window still waits after the helper that starts the server has quit
 # Said after an update that didn't start: what to do next.
-UPDATE_NEXT = (". Press Check for updates and Install to try again. If it stops again, Settings, Version & updates "
-               "has a block to paste that puts fresh app files in place")
+UPDATE_NEXT = (". Press Check for updates and Install to try again. If it stops again, press Stop Deja Vu1 on the same page, open "
+               "Deja Vu1 again and install once more. The page also has a block to paste that puts fresh app files in place")
 HEALTH_EVERY = 20              # seconds between the launcher's checks that the server still answers
 HEALTH_MISSES = 5              # unanswered checks in a row (about 2 minutes) before a stuck server is restarted
 HEARTBEAT_EVERY = 5            # seconds between the launcher's "I am here" notes
@@ -479,7 +479,8 @@ def supervise(ensure=False):
         """Install a staged update. Whatever goes wrong, the dashboard still starts afterwards."""
         nonlocal child
         try:
-            importlib.reload(app_updates)     # the newest installed rules for applying it
+            importlib.reload(app_updates)     # the newest installed rules for applying it (it loads storage again too)
+            importlib.reload(readiness)
         except Exception as exc:
             log(f"Couldn't reload the updater, using the one already loaded: {exc!r}")
         before = app_updates.version()

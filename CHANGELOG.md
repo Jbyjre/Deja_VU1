@@ -483,6 +483,15 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.22.2 (22 December 2026): Updates install again on a copy that has been open since an older version
+
+- **An update no longer stops with "AttributeError: module 'storage' has no attribute 'replace_file'".** It happened when Deja Vu1
+  had stayed open since version 0.20.x and had already updated itself to 0.21.0 or 0.22.0. The previous version was put back each time and no
+  data was lost.
+- **If you see that message now:** press Stop Deja Vu1 in Settings > Version & updates, open Deja Vu1 again and install
+  once more. A copy on 0.22.1 or older needs this once; it cannot be mended from outside.
+- An update that does not start now says this step too.
+
 ## 0.22.1 (22 December 2026): The printer's screen always has a way to Settings
 
 - **Settings on every look.** The Twin and Timer looks had no way from Home to Settings, so the look could not be changed on
