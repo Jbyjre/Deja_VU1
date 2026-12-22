@@ -182,7 +182,8 @@ window.Versions = (() => {
     // Said once for each try: shown on every visit, an old message reads as if the update had just failed again.
     if (putBack(last) && store.get(PUT_BACK) !== String(last.at)) {
       store.set(PUT_BACK, String(last.at));
-      toast(`The update didn’t start, so version ${last.previous} was put back. Your settings and files are safe. Show me says what to do.`, 'bad', 15000,
+      const next = 'Show me says what to do.';
+      toast(`The update didn’t start, so version ${last.previous} was put back. Your settings and files are safe. ${next}`, 'bad', 15000,
         { action: { label: 'Show me', run: openCard } });
     }
     // An update that went in with a file or two left out says which, once.
