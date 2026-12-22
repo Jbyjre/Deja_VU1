@@ -120,6 +120,22 @@ html[data-theme="dark"] #st-stack {
   border-color: var(--edge);
   color: var(--text);
 }
+/* Status words that mix in black for a light page mix in white here. */
+html[data-theme="dark"] :is(.pf-head.clear, .pf-ok, .gc-edit-msg.is-ok, .gate-fil.match .gf-status, .rb-live) { color: color-mix(in srgb, var(--ok) 60%, white); }
+html[data-theme="dark"] :is(.pf-head.check, .gate-fil.close .gf-status, .rb-live[data-mode="poll"]) { color: color-mix(in srgb, var(--warn) 65%, white); }
+html[data-theme="dark"] :is(.rl-row.bad .rl-text, .diff-table.compact .diff-row.changed > span:last-child) { color: color-mix(in srgb, var(--bad) 55%, white); }
+/* More of the same: boxes that stayed half white under light text. `:where` keeps this weaker than a rule for a state (a changed row, a chosen tile). */
+html[data-theme="dark"] :where(.fc-preheat, .fc-results, .notif-how, .remote-ways, .pair-code, .macro-form, .mesh-axis, .convert-report, .convert-report-text,
+  .gc-edit, .diff-row, .diff-headrow, .gauge-mini, .rl-row, .guide-x, .mine-side, .tetris-side, .bo-popup, .world-card) {
+  background-color: var(--raised);
+  border-color: var(--edge);
+}
+html[data-theme="dark"] .world-hotbar button:not(.selected),
+html[data-theme="dark"] .touch-pad button,
+html[data-theme="dark"] .pi-copy code,
+html[data-theme="dark"] details.oi-app,
+html[data-theme="dark"] #setup-login { background-color: var(--raised); border-color: var(--edge); }
+html[data-theme="dark"] .orb-list li { background-color: var(--raised); }
 html[data-theme="dark"] :is(.ov-prow, .chip-btn, .sec-track button, .ls-chip, .pchip, .jog, .jog-steps button,
   .st-chip, .sb-tile, .xp-btn, .tips-btn):hover:not([disabled]):not([aria-checked="true"]):not(.is-on) {
   background: #2a394a; color: var(--text);
