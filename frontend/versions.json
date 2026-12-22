@@ -10,7 +10,7 @@
       "date": "2026-12-22",
       "name": "See why a print stopped, and print only the part that is missing",
       "published": true,
-      "summary": "10 improvements, listed below.",
+      "summary": "11 improvements, listed below.",
       "changes": [
         "Black box: the last 45 seconds before a print stops, as pictures with the head in use and its temperature",
         "It says what the readings show and which head keeps failing, and saves a recording as one file to share",
@@ -21,7 +21,8 @@
         "Confirm Print names the layer a short spool runs dry on",
         "Confirm Print says when two colours in a file look alike, also with colour blindness",
         "The 3D twin's card keeps what you are typing when a reading changes, and stays clear of the other heads' labels when it can",
-        "AI Check now no longer sends an alert about an empty bed when nothing is printing"
+        "AI Check now no longer sends an alert about an empty bed when nothing is printing",
+        "In dark mode, help boxes, bed preheat, file reports and the match line in Confirm Print are readable again"
       ],
       "highlights": [
         {

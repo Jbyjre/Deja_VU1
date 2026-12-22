@@ -28,7 +28,8 @@ or from your own AI app**
 - **Confirm Print** names the layer a short spool runs dry on, and two colours in a file that look alike, also to someone
   with colour blindness.
 - **Also fixed.** The 3D twin's card keeps what you are typing when a reading changes and stays clear of the other heads'
-  labels when it can. AI Check now no longer sends an alert about an empty bed when nothing is printing.
+  labels when it can. In dark mode, help boxes, bed preheat, file reports and the match line in Confirm Print are readable
+  again. AI Check now no longer sends an alert about an empty bed when nothing is printing.
 - Checked with practice and stand-in printers, by a separate reader that compares each new file with the original move by
   move, and in Chromium at 1366 and 390 px in light and dark. Not yet run on a real U1.
 
@@ -493,6 +494,7 @@ on macOS.
 - Confirm Print says when two colours in a file look alike, also with colour blindness
 - The 3D twin's card keeps what you are typing when a reading changes, and stays clear of the other heads' labels when it can
 - AI Check now no longer sends an alert about an empty bed when nothing is printing
+- In dark mode, help boxes, bed preheat, file reports and the match line in Confirm Print are readable again
 
 ## 0.21.0 (22 December 2026): The printer's camera checks the first layer against the file
 
