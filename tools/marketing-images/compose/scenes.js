@@ -102,7 +102,7 @@ const scenes = [
         { title: 'A pause with its code', text: 'The error code Snapmaker gives it, and how far the print got.' },
         { title: 'Upkeep that is due', text: 'Overdue tasks link to Maintenance.' }
       ],
-      legendY: 520,
+      legendY: 500,
       shot: 'overview-light',
       plate: { x: 800, y: 120, w: 720, crop: [1064, 72, 372, 356] },
       pins: [{ at: [1110, 167] }, { at: [1110, 255] }, { at: [1110, 358] }]
@@ -186,6 +186,34 @@ const scenes = [
           { at: [290, 500], off: [430, 0] }
         ]
       })() + K.mono('No AI service. Arithmetic on your computer.', { x: 96, y: 846, size: 17, color: 'var(--faint)' })
+  },
+
+  {
+    // The figures are what the app says for the sample file two_benchies_two_colours.gcode, stopped at 20 mm.
+    name: 'finish',
+    w: W,
+    h: H,
+    scales: [1, 1.2],
+    body: feature({
+      tag: 'Print only the rest',
+      head: 'It failed.<br>Keep half.',
+      headSize: 84,
+      sub: 'Deja Vu1 writes a file with only the missing layers. Print it and glue it on.',
+      subY: 394,
+      legend: [
+        { title: '27 minutes, not 95', text: 'Shown beside what starting again would take.' },
+        { title: 'You say how tall it is', text: 'Type the height in mm or move the slider.' },
+        { title: 'The picture shows the cut', text: 'Grey you have. Blue gets printed.' }
+      ],
+      legendY: 500,
+      shot: 'finish-dark',
+      plate: { x: 690, y: 262, w: 830, crop: [0, 0, 980, 448], base: [980, 448], radius: 22 },
+      pins: [
+        { at: [966, 266], off: [48, 0] },
+        { at: [875, 92], off: [0, -118] },
+        { at: [33, 250], off: [-66, 0] }
+      ]
+    })
   },
 
   {
@@ -406,7 +434,7 @@ const scenes = [
         { title: 'Snapmaker\'s own words', text: 'With the date the page was read.' },
         { title: 'Their video, on request', text: 'Nothing loads until you press play.' }
       ],
-      legendY: 520,
+      legendY: 500,
       legendW: 540,
       subW: 540,
       shot: 'errors-dark',
@@ -436,7 +464,7 @@ const scenes = [
         { title: 'Overdue turns red', text: 'It also shows under Needs you.' },
         { title: 'Snooze what can wait', text: 'Tomorrow, in 3 days or in a week.' }
       ],
-      legendY: 520,
+      legendY: 500,
       legendW: 540,
       shot: 'maintenance-light',
       plate: { x: 700, y: 196, w: 800, crop: [96, 118, 890, 560], radius: 22 },

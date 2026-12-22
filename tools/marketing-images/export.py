@@ -22,7 +22,7 @@ SHOTS = os.path.join(OUT, 'shots')
 IMG = os.path.join(OUT, 'img')
 
 # The pictures the README uses (compose/scenes.js names).
-README_SET = ['hero', 'needs-you', 'layer-check', 'twin', 'confirm', 'slicer', 'errors', 'screen', 'tested', 'privacy']
+README_SET = ['hero', 'needs-you', 'layer-check', 'finish', 'twin', 'confirm', 'slicer', 'errors', 'screen', 'tested', 'privacy']
 
 
 def need(path):
@@ -72,6 +72,12 @@ def product_page():
 def layer_check():
     """The First layer check card for the product page: the headline, the picture and the two heads."""
     save_jpeg(crop_css(shot('layer-light'), 0, 0, 672, 552), 'frontend/img/layer-check.jpg', 88)
+
+
+def finish_print():
+    """The Print only the rest window for the product page."""
+    image = shot('finish-light')
+    save_jpeg(image, 'frontend/img/finish.jpg', 88)
 
 
 def printer_screen():

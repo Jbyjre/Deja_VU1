@@ -69,7 +69,7 @@ window.FinishPrint = (() => {
     if (made) {
       paint(host, `<p class="fin-done" role="status">Saved in Files as <b>${esc(made.name)}</b></p>
         <ol class="fin-steps"><li>Print it. It starts flat on the bed and is ${mm(made.height)} mm tall.</li>
-          <li>Sand both faces lightly.</li><li>Glue it to the part you kept. Super glue holds PLA and PETG.</li></ol>
+          <li>Sand both faces lightly.</li><li>Glue it to the part you kept. Super glue holds PLA. For another plastic, look up which glue it takes.</li></ol>
         <div class="dialog-actions"><button class="btn" type="button" data-fin="close">Later</button>
           <button class="btn primary" type="button" data-fin="print">Print it…</button></div>`);
       return;
