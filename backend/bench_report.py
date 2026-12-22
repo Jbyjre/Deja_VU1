@@ -352,7 +352,8 @@ def share(part, whole):
 
 
 CREDIT = ("Colour from: \"maker\" is the maker's published code, \"measured\" is a colour meter reading published by "
-          "FilamentColors.xyz (CC BY 4.0), \"estimate\" means nobody publishes one.")
+          "FilamentColors.xyz (CC BY 4.0), \"estimate\" means nobody publishes one. Transmission distances are Prusa's "
+          "or FilamentColors.xyz's.")
 
 
 def markdown(result):
@@ -417,6 +418,15 @@ def _swatch(colour):
     if not colour:
         return '<span class="sw" title="not measured"></span>'
     return '<span class="sw" style="background:%s" title="%s"></span>' % (_e(colour), _e(colour))
+
+
+def _specs(spool):
+    """The spool's own facts in one line. TD is the maker's or a published transmission distance: how much light passes."""
+    parts = ["Finish: %s" % (spool["finish"] or "standard"), "see-through" if spool["see_through"] else "solid",
+             "published colour %s (%s)" % (spool["hex"], spool["source"])]
+    if spool.get("td"):
+        parts.append("transmission distance %s" % spool["td"])
+    return ", ".join(parts) + "."
 
 
 def _strip(spool_id):
@@ -528,6 +538,7 @@ def report_html(data=None, now=None):
         parts.append('<div class="card"><h3>%s. %s %s (%s)</h3><p class="sub">%d measurements, %d readings. %s</p>'
                      % (_e(spool["id"]), _e(spool["brand"]), _e(spool["name"]), _e(spool["material"]),
                         spool["measurements"], spool["readings"], _e(spool["note"])))
+        parts.append('<p class="sub">%s</p>' % _e(_specs(spool)))
         if picture:
             parts.append('<img alt="Photo of this spool\'s filament" src="%s">' % picture)
         parts.append(_spectrum(spool["ratio"]))
