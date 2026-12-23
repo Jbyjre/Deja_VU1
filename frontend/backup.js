@@ -9,7 +9,7 @@
     if (!file) return;
     preview = null;
     if (typeof tourOn === 'function' && tourOn()) {
-      review.textContent = 'Backup and recovery need the local app. This public demo is a recording.';
+      review.textContent = 'Not in the online demo. The app backs up and restores what is on your computer.';
       return;
     }
     input.disabled = true;

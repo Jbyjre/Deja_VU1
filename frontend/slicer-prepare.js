@@ -853,7 +853,7 @@
   // A STEP file is a design program's exact shape, which the browser cannot draw: the slicing engine on the computer running
   // Deja Vu1 turns it into an STL in the library (POST /api/slicer/step, backend/step_import.py), and that opens on the plate.
   async function addStep(f) {
-    if (typeof tourOn === 'function' && tourOn()) { say('The online demo has no slicing engine to read STEP files. Run Deja Vu1 on your computer to open them.', 'warn'); return; }
+    if (typeof tourOn === 'function' && tourOn()) { say('Not in the online demo. The app opens STEP files with Snapmaker Orca. An STL, 3MF or OBJ works here.', 'warn'); return; }
     note(I18n.t('The slicing engine is turning {name} into a model…', { name: f.name }), 60000);
     const res = await fetch('/api/slicer/step?name=' + encodeURIComponent(f.name), { method: 'POST', body: f }).catch(() => null);
     const body = res ? await res.json().catch(() => ({})) : {};

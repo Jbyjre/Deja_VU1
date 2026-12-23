@@ -58,7 +58,7 @@ It can't start a print. It opens the window where you do. With no AI connected, 
 
 ## A new screen for the printer
 
-![Deja Vu1 running on a U1's touchscreen, beside three of its other looks](docs/img/marketing/printer-screen.jpg)
+![Deja Vu1 running on a U1's touchscreen, beside two of its other looks](docs/img/marketing/printer-screen.jpg)
 
 You put it on from the app. It shows your print, files, spools, controls and error help, in ten looks or one you design.
 It plays Snapmaker's repair videos and YouTube links too. Snapmaker's own screen stays one tap away.
