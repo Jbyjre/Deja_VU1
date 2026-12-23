@@ -20,7 +20,7 @@
   .notice p { font-size: 13.5px; line-height: 1.35; }
   .notice-long { display: none; }
   .notice-short { display: inline; }
-  body:has(.quick-actions:not([hidden])) .status-ribbon { display: none; }
+  body[data-shown~="quick"] .status-ribbon { display: none; }
 
   /* The print bar: one row, thumb height. Control has its own buttons, Games its own screen. */
   .quick-actions { flex-wrap: nowrap; align-items: center; gap: 6px; padding: 6px; border-radius: 22px; }
@@ -52,7 +52,7 @@
   /* The sheet opens above the tab bar, and has the dock to itself while open. */
   .thumb-dock > .bottom-nav { order: 10; }
   .thumb-dock:has(> .more-sheet:not([hidden])) > :not(.more-sheet, .bottom-nav),
-  body:has(.more-sheet:not([hidden])) .orb-dock { display: none; }
+  body[data-shown~="more"] .orb-dock { display: none; }
   .ms-grid b { font: 600 14px/1.15 var(--font-sans); color: var(--text); }
   .ms-grid small { font: 500 11.5px/1.25 var(--font-sans); color: var(--text-faint); }
   .more-sheet .ms-grid button.active, .more-sheet .ms-grid button[aria-current="page"] { border-color: color-mix(in oklch, var(--accent) 55%, transparent); }

@@ -450,7 +450,7 @@ body.ribbon-in-view > .live-pill {
 }
 body > .live-pill { transition: opacity .25s ease, transform .3s cubic-bezier(.2, .8, .2, 1), visibility 0s; }
 /* Room at the very bottom of the page, so the pill never covers the footer. */
-body:has(> .live-pill:not([hidden])) { padding-bottom: 104px; }
+body[data-shown~="pill"] { padding-bottom: 104px; }
 .lp-ring { width: 40px; height: 40px; flex: 0 0 40px; transform: rotate(-90deg); }
 .lp-track { fill: none; stroke: rgba(0, 0, 0, .08); stroke-width: 3.5; }
 .lp-fill { fill: none; stroke: var(--accent); stroke-width: 3.5; stroke-linecap: round; }

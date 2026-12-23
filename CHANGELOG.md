@@ -22,7 +22,10 @@ raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`)
 - **A calmer product page,** with a table of what a U1 does by itself and what this adds.
 - **A shorter README, one page that lists every guide, and new pictures** of the real thing with nothing drawn over them.
 - What has been tested is now one table, with [the full record](docs/evidence/record.md) behind it.
+- **Smoother on a phone.** A phone spent much of its time working out the page's styles again every time a reading changed. That work is down by
+  about 97 % on the screens measured, and the Printer screen went from 23 to 43 pictures a second in the same browser test.
 - On a narrow phone the buttons at the top of a screen wrap onto a second line instead of leaving the screen.
+- Fixed: leaving Games before they had finished loading raised a script error.
 - Fixed: when two prints of a file ended in the same second, the older one could be shown as the last print.
 - Checked in Chromium at computer and phone width.
 
