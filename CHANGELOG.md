@@ -10,6 +10,20 @@ the app's version history (Settings → Version & updates, from
 From 0.9.0 on, every merge to `main` publishes a release: a merge that does not
 raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`).
 
+**23 December 2026: a demo you can press, and a page that shows what is different**
+
+- **Slice in the online demo.** A Benchy is waiting on the plate. Slice it, look at its layers and print it on a practice printer that is free, or drop
+  in an STL of your own. The page has its own small slicer; the app you install uses Snapmaker Orca's.
+- **Press the printer's screen.** Its real pages, in all ten looks, in the demo and on the product page. Pause the print, heat the bed, open a file.
+- **Make a rule and watch it fire.** Rules in the demo run on Lenny, Big Bertha and Walter until you reload the page.
+- **Know what is only a demo.** An "Online demo" button lists seven things to try, says what works there and what needs the app, and turns orange when you
+  press something that needs it.
+- **The colour checker's results in one grid,** before and after, with what got better marked.
+- **A calmer product page,** with a table of what a U1 does by itself and what this adds.
+- **A shorter README, one page that lists every guide, and new pictures** of the real thing with nothing drawn over them.
+- What has been tested is now one table, with [the full record](docs/evidence/record.md) behind it.
+- Checked in Chromium at computer and phone width.
+
 **22 December 2026: the colour checker measured on 22 real spools, and a demo you run**
 
 - **The colour checker names the right spool 97 times in 100 with four loaded** (91 before). 244 readings of 22 real spools showed

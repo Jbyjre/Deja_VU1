@@ -356,17 +356,21 @@ class PageHeaders(Served):
         self.assertNotIn("evil", security_headers.page_policy("a;b script-src evil.example"))
         self.assertNotIn("evil", security_headers.page_policy("localhost:8000 'unsafe-inline'"))
 
-    def test_the_two_pages_with_an_inline_script_are_allowed_by_its_exact_hash(self):
-        for name in ("offline.html", "welcome.html"):
+    def test_every_page_with_an_inline_script_is_allowed_by_its_exact_hash(self):
+        with_one = []
+        for name in sorted(n for n in os.listdir(FRONTEND) if n.endswith(".html")):
             with open(os.path.join(FRONTEND, name), encoding="utf-8") as handle:
                 text = handle.read()
             scripts = [b for a, b in re.findall(r"<script\b([^>]*)>(.*?)</script>", text, re.S | re.I)
                        if "src=" not in a and "ld+json" not in a]
-            self.assertTrue(scripts, name)
+            if not scripts:
+                continue
+            with_one.append(name)
             allowed = self.directives(self.policy("/" + name))["script-src"]
             for body in scripts:
                 digest = base64.b64encode(hashlib.sha256(body.encode("utf-8")).digest()).decode()
                 self.assertIn(f"'sha256-{digest}'", allowed, name)
+        self.assertIn("offline.html", with_one)
 
     def test_the_main_page_has_no_inline_script_to_allow(self):
         self.assertEqual(security_headers.inline_hashes(os.path.join(FRONTEND, "index.html")), ())

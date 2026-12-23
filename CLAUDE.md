@@ -22,39 +22,17 @@ disagree, trust the code and fix the note.
    | Screens, looks, sidebar, online demo | `.claude/rules/frontend.md` |
    | The 3D twin | `.claude/rules/twin.md` |
    | Tests | `.claude/rules/tests.md` |
-   | README, docs, CHANGELOG, pictures | `.claude/rules/public-text.md` |
-   | **The film: every place a new cut has to reach** | `.claude/rules/film.md` |
 
-2. **The private repository `Jbyjre/Deja-VU1-Studio` is attached to every build session.** Its
-   `NEXT.md` says what the last one or two sessions did and which cluster comes next (its `CLAUDE.md` loads it by
-   itself); `FEATURES.md` holds every feature still to build, in keyword clusters, one per session;
-   `context/README.md` says what to read for each task; `STATUS.md` is where the project stands; `context/dependency-map.md`
-   (generated) shows what depends on what. Owner preferences, plans and marketing live there, never here.
-3. **Never read these whole:** `CHANGELOG.md`, `docs/architecture.md`, `frontend/index.html` (the page's markup,
+2. **Never read these whole:** `CHANGELOG.md`, `docs/architecture.md`, `frontend/index.html` (the page's markup,
    128 KB), `llms-full.txt` (400 KB, generated), `docs/ai/generated/code-map.md` (generated) and the generated `frontend/tester-report-sample.html`. Search,
    then read a part with offset and limit. Every other source file is under about 60 KB: the big ones are split into
    parts of one area each (`.claude/rules/frontend.md` and `backend.md`, "Split files"); open only the part you need.
 
-## Skills
-
-Load `anthropic-skills:core` (the owner's standing rules and the source of truth for how every session works) and `anthropic-skills:context-efficient` first in every
-session. For any screen, style or picture
-of the app, then load `anthropic-skills:frontend-design` and `anthropic-skills:liquid-glass` (Glass
-is the default look). For public text, `anthropic-skills:stop-slop`. Others as the job needs
-(`context/skills.md` in the private repository).
-
 ## Working rules
 
-- The owner is not a programmer. Explain changes in plain words and define each technical term the
-  first time you use it. Lead with what works and the next step.
 - Verify before you state anything (APIs, paths, counts, claims about the U1 or other products) and
   say plainly what you could not verify. The product has the same rule: it never invents figures.
-- Do every part of what is asked, exactly, including counts and formats. Whatever the owner
-  emphasises matters most. Before finishing, answer `context/finish-questions.md` (private).
 - Read before editing: grep first, then read with offset and limit. Cap command output.
-- Never spawn subagents, agent teams or workflows, and never start `/loop`, scheduled or background
-  jobs, unless asked in this session. Never change model, effort, fast mode or permission mode
-  unless asked. Never subscribe to PR or CI activity, poll checks or turn on auto-merge unless asked.
 - Confirm before delete, overwrite, force-push or `reset --hard`.
 - **Never push a red pull request.** Before every push run `python3 tools/preflight.py` and, if the change touches tests, a screen or a stylesheet,
   the whole suite once (`python3 -m unittest discover tests`); a test that pins a list (the stylesheet order in `tests/test_dark_theme.py` and
@@ -68,19 +46,13 @@ is the default look). For public text, `anthropic-skills:stop-slop`. Others as t
   code (u1-moonraker, u1-klipper, the Extended Firmware, OrcaSlicer and Snapmaker Orca are GPL or
   AGPL; Deja Vu1 is MIT). Never name a studied project as a feature's source in app text, comments,
   the README or commits.
-- **Merging:** every session that edits this repository merges its own finished work without being
-  told to. Commit on the session's branch, push, open the pull request, check the work (tests,
-  screenshots or measurements the task calls for), then merge it with one merge commit. The one
-  exception: don't merge when the owner says not to. A merge conflict or a failing required check
-  is yours to fix first; if you can't, say what blocks it. Don't wait on pending CI, never
-  force-push, and report what merged and how to undo it (`git revert -m 1 <merge commit>`).
 
 ## Public text
 
 Pull request titles (they become release notes), merge messages, commits, the CHANGELOG and docs
 say what a U1 owner can now do. No personal information: no names, school, location, emails, chat
-history or "the owner said". No em dashes, no "not X, it's Y", no stock praise. Never remove or
-soften the AI-assistance disclosure. Details: `.claude/rules/public-text.md`.
+history. No em dashes, no "not X, it's Y", no stock praise. Never remove or
+soften the AI-assistance disclosure.
 
 ## Rules the code depends on
 
@@ -174,7 +146,7 @@ screenshots at 1366 px and 390 px and look at them. To mimic the public static h
 - `tests/`: unittest; `fake_moonraker.py` is a Moonraker stand-in.
 - `tools/`: release tools, the online-demo recorder, `readme-images/` (README pictures),
   `engine-fixtures.py`, `i18n.py` + `i18n_scan.py` + `translate.py` (translations), `i18n-check.js`.
-- `docs/`: user guides and the evidence (`testing.md`, `slicer-workspace-validation.md`,
+- `docs/`: user guides and the evidence (`testing.md`, `evidence/record.md`,
   `engine-support.md`). `docs/architecture.md` is the long version of this map.
 - Root: `start.py` and the double-click launchers `start-windows.bat`, `start-mac.command`,
   `start-linux.sh`; Cloudflare Pages publishes `frontend/` as https://deja-vu1.pages.dev, and `wrangler.jsonc` only forwards the
@@ -192,5 +164,4 @@ screenshots at 1366 px and 390 px and look at them. To mimic the public static h
   are not built; `led_status.py` holds the rings' decision logic and a simulation.
 - Heavy models render slowly under software graphics; real-phone performance is unmeasured.
 
-When compacting, keep: the files changed, the test commands and their results, open decisions and
-the owner's emphasised requests.
+When compacting, keep: the files changed, the test commands and their results, and open decisions.

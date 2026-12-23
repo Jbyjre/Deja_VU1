@@ -46,7 +46,7 @@ slices files for your own printing; it does not change who owns a model or what 
 
 ## The online demo
 
-The online demo plays a recording of three demo printers in your browser. Its figures are demo data, and nothing you do
+The online demo runs three made-up printers in your browser. Its figures are demo data, and nothing you do
 there reaches a printer.
 
 ## Translations

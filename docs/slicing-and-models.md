@@ -490,5 +490,5 @@ file inspector separately labels nominal distance/speed time, excluding heating,
 acceleration, pauses and macros. Its length-derived weight states the 1.75 mm
 filament/reference-density assumptions. Retraction recovery does not add new
 filament. Preview sampling is disclosed; full pre-flight checks every instruction.
-See [current evidence](slicer-workspace-validation.md) and
+See [current evidence](engine-support.md) and
 [app-data recovery](backup-and-recovery.md).

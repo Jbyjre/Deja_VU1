@@ -10,12 +10,96 @@ still slices, and the engine card in the Slicer shows which builds have recorded
 
 | Engine | Version | System | Shared layer heights | Per-head layer heights | Evidence |
 |---|---|---|---|---|---|
-| Snapmaker_Orca | 02.08.01.55 | Linux | Tested | Tested, three nozzle pairs | [slicer workspace validation](slicer-workspace-validation.md), recorded 21 October 2026 |
+| Snapmaker_Orca | 02.08.01.55 | Linux | Tested | Tested, three nozzle pairs | [Snapmaker Orca 02.08.01.55](#snapmaker-orca-02080155-on-linux), recorded 21 October 2026 |
 | Snapmaker_Orca | 01.10.01.50 (the v2.4.1 release the Slicer installs) | Linux | Tested | Not available: this build has no per-head height options | [The engine Deja Vu1 installs](#the-engine-deja-vu1-installs), recorded 22 November 2026 |
 | Snapmaker_Orca | 01.10.01.50 (the v2.4.1 release the Slicer installs; the Windows engine reads as 2.4.1) | Windows | Tested | Not available: this build has no per-head height options | [The Windows run](#the-windows-run-of-22-november-2026), recorded 22 November 2026 |
-| OrcaSlicer | 2.4.2 | Linux | Tested | Not available: this build has no per-head height options, so Deja Vu1 refuses those profiles | [native studio validation](native-studio-validation.md), [changelog](../CHANGELOG.md) |
+| OrcaSlicer | 2.4.2 | Linux | Tested | Not available: this build has no per-head height options, so Deja Vu1 refuses those profiles | [OrcaSlicer 2.4.2](#orcaslicer-242-on-linux) |
 
 The processor type of the Linux runs was not written down.
+
+## Snapmaker Orca 02.08.01.55 on Linux
+
+Recorded 21 October 2026.
+
+A separately installed Linux build identifies itself as **Snapmaker_Orca
+02.08.01.55**. Its downloaded release and exact studied commits/licences are in
+a private research report. Preset JSON data matched the release's preset
+tree; only its README differed. No engine code, assets or presets are distributed
+in this MIT application. Linux test libraries were isolated under `/tmp`.
+
+The bridge verified version/help and the exported option schema, then passed
+actual physical-head preferences to private working presets. A successful exit
+was not sufficient: output was parsed and pre-flight checked.
+
+| Nozzles T0/T1 | Preferred heights | Model deposition levels T0/T1 | Observed Z steps | Pre-flight |
+| --- | --- | --- | --- | --- |
+| 0.4 / 0.6 mm | 0.14 / 0.28 mm | 179 / 90 | 0.14 / 0.28 mm | Clear |
+| 0.4 / 0.8 mm | 0.2 / 0.4 mm | 125 / 63 | 0.2 / 0.4 mm | Clear |
+| 0.4 / 0.4 mm | 0.1 / 0.2 mm | 250 / 126 | T1 has one 0.1 mm initial step, then 0.2 mm | Clear |
+
+Native and exported profiles both require the actual engine capability, four physical slots and a valid exact grid. Unsupported preferences are refused.
+
+Actual positive extrusion moves establish these levels; travel, retraction
+recovery and labelled non-model operations are excluded. For the first fixture,
+T0's 29.2 mm outer-wall move extrudes 0.78276 mm filament for a declared
+0.5 × 0.14 mm strand. T1's 29.37 mm move extrudes 1.90954 mm for a
+0.63 × 0.28 mm strand. Rounded-rectangle strand area and 1.75 mm filament area
+produce the selected 0.98 material flow ratio in both cases. This checks the
+extrusion amount, not just comments. First layers can be finer. Internal bridges
+also declare a 0.4 mm round strand on T0; that is not a 0.4 mm object-layer step.
+
+The integration intentionally refuses finer coordination grids below a fitted
+nozzle minimum, even where the engine's experimental mode can attempt them.
+These tests do not establish every geometry, nozzle/material combination, head
+clearance or physical print quality.
+
+Other current engine cases:
+
+- All three selected plates from the historical crashing fixture: 125 layers
+  each, clear pre-flight. Engine estimates: 11.89 g / 0.336 h on plate 1;
+  5.97 g / 0.217 h on plates 2 and 3.
+- Two otherwise identical objects with one versus four walls: the one-wall object
+  has no inner-wall moves; the four-wall object has 1,489. Object settings reach
+  the actual engine, with clear pre-flight.
+- Closed 200,000-triangle, 10,000,084-byte sphere: 200 layers, 11.16 g,
+  0.286 h predicted printing, 6.1 seconds external engine execution, clear
+  pre-flight. Time/grams are engine predictions, not physical measurements.
+- Current four-tool mosaic, synthetic layered colour and closed relief fixtures
+  all passed the real engine and pre-flight (6, 8 and 16 layers). The mosaic uses
+  T0–T3 model extrusion. Synthetic measurements test geometry/process binding only.
+
+The early engine crashes were traced to process normalization without nozzle
+context and an obsolete flow marker becoming an empty vector. Working copies
+supply that context and migrate verified standard-flow fields. Another crash
+came from a source's two-material identity arrays being indexed for four selected
+materials; temporary input now reconciles those slots. Original geometry,
+per-part settings, paint and source bytes remain unchanged.
+
+The historical X290/X300 failure came from a generic inherited startup sequence.
+Tested native U1 startup macros passed unchanged. Known literal out-of-volume
+startup extrusion is refused, and full pre-flight still uses 270 mm limits.
+Firmware macros and physical purge behaviour remain unverified.
+
+## OrcaSlicer 2.4.2 on Linux
+
+Recorded in October 2026. The figures come from the engine; nothing here was printed.
+
+| Real-engine case | Reported output | Pre-flight |
+| --- | --- | --- |
+| Closed 200,000-triangle sphere | 200 layers, 11.66 g, 0.336 h; engine processing 5.7 s | Clear |
+| Original bracket | 125 layers, 6.62 g, 0.231 h | Clear |
+| Two-object, T0/T1 plate | 125 layers, 18.0 g, 0.744 h | Clear |
+| Edited plate saved/reopened through browser | 125 layers, 13.04 g, 0.361 h | Clear |
+| Four-colour model through plate save-as | 6 layers, 3.13 g, 0.113 h; T0–T3 retained | Clear |
+| Layered image with synthetic swatch measurements | 8 layers, 4.08 g, 0.149 h | Clear; physical colours unverified |
+| Heightmap relief | 29 layers, 3.47 g, 0.114 h | Clear |
+| Single-plate Bambu-style and Elegoo-style conversions | Each 125 layers, 6.4 g, 0.229 h with installed U1 settings | Clear |
+| Mixed 0.4/0.6 mm, common 0.2 mm layers | 8 layers, 5.15 g, 0.161 h | **Blocked:** preset startup extrudes at X290 |
+| Converted three-plate fixture | Engine crashed with signal 11 | No output accepted |
+
+Times and grams above are engine-reported estimates. They are not measured
+printer duration or weight. Different profiles/geometry produce different
+numbers. The mixed-nozzle output must not be printed or bypass the bounds check.
 
 ## Next to record
 

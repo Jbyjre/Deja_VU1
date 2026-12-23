@@ -157,7 +157,7 @@ class NothingMovesBeforeThePrinterDoes(unittest.TestCase):
         self.assertNotIn("Workshop.", handler)
 
     def test_every_row_of_the_table_names_a_test_that_exists(self):
-        doc = (ROOT / "docs" / "testing.md").read_text(encoding="utf-8")
+        doc = (ROOT / "docs" / "evidence" / "record.md").read_text(encoding="utf-8")
         start = doc.index("### What moves in the 3D twin, and what drives it")
         section = doc[start:doc.index("\n## ", start)]
         rows = [line for line in section.splitlines() if line.startswith("|") and "tests/" in line]

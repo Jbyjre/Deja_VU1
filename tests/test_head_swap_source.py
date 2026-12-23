@@ -43,7 +43,7 @@ class TestTheHeadSwapPage(unittest.TestCase):
         self.assertRegex(script, r"addEventListener\('close', \(\) => \{ if \(!\$\('confirm-dialog'\)\.open\) putBack\(\)")
         demo = read("app-demo.js")
         self.assertIn("/api/printer/control/head-map", demo)
-        self.assertIn("cannot change which head prints which colour", demo)
+        self.assertIn("Not in the online demo. The app changes which head prints which colour while your printer is idle.", demo)
 
 
 if __name__ == "__main__":

@@ -1,166 +1,129 @@
 'use strict';
-// The pictures the README, the product page's link cards and the posts use. One real photo or one real screen fills each picture, a
-// short line sits where the photo is empty, and a paint pen points at things: the way a maker marks up a photo for a friend.
-// Figures come from docs/colour-checker-benchmark.md. Coordinates are CSS pixels on the canvas. render.js checks the words.
+// The pictures the README, the link cards and the posts use. They match the product page and the results grid (bench-grid.js): a pale page, one
+// short line that says what the feature does, and the real thing beside it: a photo from the printer or a screen of the app, whole
+// enough to read. Nothing is drawn on top of a photo. Coordinates are CSS pixels on the canvas. render.js checks the words.
 const path = require('path');
 const K = require('./kit.js');
 
-const YELLOW = '#ffe04a';
-const BLUE = '#1a4fd0';
 const src = name => 'file://' + path.join(__dirname, '..', 'src', name);
-const site = name => 'file://' + path.join(K.root, 'frontend', 'img', name);
+const INK = '#14171b', DIM = '#48505c', BLUE = '#0b56c4';
 
 const CSS = `<style>
-@font-face { font-family: "Pen"; src: url("file://${path.join(K.root, 'frontend', 'fonts', 'CoveredByYourGrace-400.woff2')}") format("woff2"); }
-.canvas { background: #14171b; color: #fff; }
-.pic { position: absolute; display: block; max-width: none; object-fit: cover; }
-.pen { position: absolute; font: 48px/.98 "Pen"; white-space: nowrap; }
-.h1 { letter-spacing: -.024em; line-height: .94; font-stretch: 82%; }
-.sub { color: inherit; opacity: .84; }
-.marks { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.marks path { fill: none; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; filter: url(#hand); }
-.bar { position: absolute; border-radius: 0 6px 6px 0; }
+.canvas { background: radial-gradient(900px 620px at 8% -8%, #cfe0fb, transparent 70%), radial-gradient(900px 640px at 104% 108%, #d3efe6, transparent 70%), linear-gradient(160deg, #f4f7fb, #e6ecf5); color: ${INK}; }
+.h1 { letter-spacing: -.028em; line-height: .96; font-stretch: 84%; font-weight: 780; color: ${INK}; }
+.sub { color: ${DIM}; line-height: 1.36; }
+.shown { position: absolute; overflow: hidden; background: #fff; border-radius: 24px; box-shadow: 0 0 0 8px rgba(255, 255, 255, .72), 0 0 0 9px rgba(20, 40, 80, .1), 0 34px 70px -30px rgba(20, 40, 80, .5); }
+.shown img { position: absolute; display: block; max-width: none; }
+.tile { position: absolute; background: rgba(255, 255, 255, .82); border-radius: 30px; box-shadow: 0 0 0 1px rgba(20, 40, 80, .09), 0 26px 60px -34px rgba(20, 40, 80, .5); }
+.tile .in { position: absolute; left: 14px; right: 14px; top: 14px; overflow: hidden; border-radius: 19px; background: #0b0d10; }
+.tile .in img { position: absolute; display: block; max-width: none; }
+.cap { position: absolute; white-space: normal; font-family: "Instrument", sans-serif; }
+.cap b { display: block; font: 700 30px/1.12 "Bricolage", sans-serif; font-stretch: 90%; letter-spacing: -.018em; color: ${INK}; margin-bottom: 9px; }
+.cap span { font-size: 24px; line-height: 1.32; color: ${DIM}; display: block; }
+.say { position: absolute; padding: 24px 28px; border-radius: 26px 26px 26px 7px; background: #fff; color: ${INK}; font: 500 29px/1.36 "Instrument", sans-serif; box-shadow: 0 0 0 1px rgba(20, 40, 80, .1), 0 24px 50px -26px rgba(20, 40, 80, .6); }
+.say.me { background: ${BLUE}; color: #fff; border-radius: 26px 26px 7px 26px; }
+.say small { display: block; font: 650 21px/1 "Instrument", sans-serif; color: ${DIM}; margin-bottom: 11px; }
+.say.me small { color: #dbe8ff; }
+i.n { font: 780 92px/1 "Bricolage", sans-serif; font-stretch: 84%; letter-spacing: -.03em; color: ${BLUE}; }
+.side { position: absolute; display: flex; flex-direction: column; gap: 30px; }
+.side .h1, .side .sub { position: static; }
 </style>`;
 
-const pic = (url, x, y, w, h, focus = '50% 50%') => `<img class="pic" src="${url}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;object-position:${focus}">`;
-// A cut of a picture whose own size is given: `cut` is [left, top, width] in the picture's own pixels.
-const cut = (url, [bw, bh], [cx, cy, cw], x, y, w, h) => {
-  const k = w / cw;
-  return `<div style="position:absolute;overflow:hidden;left:${x}px;top:${y}px;width:${w}px;height:${h}px"><img src="${url}" style="position:absolute;max-width:none;width:${bw * k}px;height:${bh * k}px;left:${-cx * k}px;top:${-cy * k}px"></div>`;
+// A picture in a white frame. `box` is the part of it to show, [left, top, width] in its own pixels; `size` is the picture's own size.
+const frame = (url, size, box, x, y, w, h, style = '') => {
+  const k = w / box[2];
+  return `<div class="shown" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;${style}"><img src="${url}" style="width:${size[0] * k}px;height:${size[1] * k}px;left:${-box[0] * k}px;top:${-box[1] * k}px"></div>`;
 };
-const shot = (name, box, x, y, w, h) => cut(K.shotUrl(name), [2880, 1800], box, x, y, w, h);
-const pen = (text, x, y, { size = 48, turn = -2, color = YELLOW } = {}) => `<div class="pen" style="left:${x}px;top:${y}px;font-size:${size}px;color:${color};transform:rotate(${turn}deg);transform-origin:0 50%">${text}</div>`;
-// A ring drawn in one go: it overshoots where it started, as a hand does.
-const ring = (cx, cy, rx, ry, color = YELLOW) =>
-  `<path stroke="${color}" d="M${cx + rx * 0.22} ${cy - ry * 0.99}C${cx - rx * 0.5} ${cy - ry * 1.12} ${cx - rx * 1.06} ${cy - ry * 0.55} ${cx - rx} ${cy + ry * 0.06}` +
-  `C${cx - rx * 0.95} ${cy + ry * 0.66} ${cx - rx * 0.4} ${cy + ry * 1.03} ${cx + rx * 0.1} ${cy + ry}C${cx + rx * 0.7} ${cy + ry * 0.95} ${cx + rx * 1.04} ${cy + ry * 0.5} ${cx + rx} ${cy - ry * 0.08}` +
-  `C${cx + rx * 0.95} ${cy - ry * 0.66} ${cx + rx * 0.45} ${cy - ry * 1.02} ${cx - rx * 0.14} ${cy - ry * 0.9}"/>`;
-// An arrow from one point to another; `bend` pushes its middle sideways.
-const arrow = (x1, y1, x2, y2, bend = 40, color = YELLOW) => {
-  const dx = x2 - x1, dy = y2 - y1, l = Math.hypot(dx, dy);
-  const mx = (x1 + x2) / 2 - (dy / l) * bend, my = (y1 + y2) / 2 + (dx / l) * bend;
-  const a = Math.atan2(y2 - my, x2 - mx);
-  const head = t => `${(x2 - 27 * Math.cos(a + t)).toFixed(1)} ${(y2 - 27 * Math.sin(a + t)).toFixed(1)}`;
-  return `<path stroke="${color}" d="M${x1} ${y1}Q${mx.toFixed(1)} ${my.toFixed(1)} ${x2} ${y2}M${head(0.55)}L${x2} ${y2}L${head(-0.5)}"/>`;
-};
-const marks = (...m) => `<svg class="marks"><filter id="hand"><feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="5"/></filter>${m.join('')}</svg>`;
-const block = (x, y, w, h, color) => `<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:${color}"></div>`;
-const cap = (text, x, y, w, size = 24, color) => K.sub(text, { x, y, w, size, color });
+const SHOT = [2880, 1800];
+const photo = K.photoUrl, shot = K.shotUrl;
+const screen = (name, x, y, w) => frame(K.screenUrl(name), [960, 640], [0, 0, 960], x, y, w, Math.round((w * 2) / 3), 'background:#000;box-shadow:0 0 0 12px #1b1e23, 0 30px 60px -28px rgba(20,40,80,.7)');
+const head = (text, x, y, w, size = 88) => K.h1(text, { x, y, w, size });
+const body = (text, x, y, w, size = 32) => K.sub(text, { x, y, w, size });
+// A heading and its line, one under the other.
+const side = (title, words, x, y, w, size = 88, small = 32) => `<div class="side" style="left:${x}px;top:${y}px;width:${w}px"><div class="h1" style="font-size:${size}px">${title}</div><div class="sub" style="font-size:${small}px">${words}</div></div>`;
+const cap = (title, words, x, y, w) => `<div class="cap" style="left:${x}px;top:${y}px;width:${w}px"><b>${title}</b><span>${words}</span></div>`;
+const say = (who, words, x, y, w, me) => `<div class="say${me ? ' me' : ''}" style="left:${x}px;top:${y}px;width:${w}px"><small>${who}</small>${words}</div>`;
 
-const LINE = 'Give your U1 an AI, a new screen and an eye for colour.';
-// How often the checker names the right spool: 15 solid spools with a published colour, 22 December 2026.
-const ROWS = [
-  ['Two spools loaded', 50, 95.7, 99.0],
-  ['Three', 33.3, 93.0, 98.1],
-  ['Four', 25, 91.3, 97.1]
+// One feature on the cover: a picture, its name and one line.
+const tile = (x, y, w, h, inside, [url, size, box], title, words) => {
+  const k = Math.max((w - 28) / box[2], inside / (size[1] - box[1]));
+  return `<div class="tile" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"><div class="in" style="height:${inside}px"><img src="${url}" style="width:${size[0] * k}px;height:${size[1] * k}px;left:${-box[0] * k}px;top:${-box[1] * k}px"></div></div>` +
+    cap(title, words, x + 26, y + inside + 36, w - 44);
+};
+const FEATURES = [
+  [[photo('checker-on-printer'), [766, 888], [150, 130, 600]], 'It knows the colour', 'A sensor reads each spool, whatever the brand.'],
+  [[photo('strand'), [1600, 900], [640, 330, 440]], 'Your AI watches', 'It spots trouble and tells you.'],
+  [[photo('screen'), [1036, 921], [490, 120, 480]], 'A new touchscreen', 'Ten looks, or design your own.'],
+  [[shot('slicer-light'), SHOT, [1000, 560, 1050]], 'The slicer inside', 'Snapmaker Orca\'s engine.']
 ];
 
+const LINE = 'Give your U1 an AI, a new screen and an eye for colour.';
 const link = (w, h) => () => {
-  const split = Math.round(w * 0.535);
-  return CSS + pic(K.photoUrl('checker-on-printer'), split, 0, w - split, h, '50% 40%') +
-    K.h1(LINE, { x: 56, y: 56, w: split - 90, size: Math.round(h * 0.133) }) +
-    K.h2('Deja Vu1', { x: 56, y: h - 118, w: 400, size: 44 }) +
-    cap('Free app for the Snapmaker U1, slicer included', 56, h - 66, split - 80, 24);
+  const side = Math.round(w * 0.4), x = w - side - 44;
+  return CSS + head(LINE, 56, 60, x - 96, Math.round(h * 0.128)) + body('A free app for the Snapmaker U1', 58, h - 144, x - 110, 28) + K.brand({ x: 56, y: h - 88, size: 34, color: INK }) +
+    frame(photo('checker-on-printer'), [766, 888], [0, 160, 766], x, 48, side, Math.round(h * 0.42)) + frame(photo('screen'), [1036, 921], [30, 90, 900], x, 48 + Math.round(h * 0.42) + 32, side, h - 128 - Math.round(h * 0.42));
 };
 
-const W = 1600, H = 900, big = { w: W, h: H, theme: 'ink', layers: false, scales: [1, 1.2] };
+const W = 1600, H = 900, big = { w: W, h: H, theme: 'paper', layers: false, scales: [1, 1.2] };
 module.exports = [
-  { name: 'social-preview', w: 1280, h: 640, theme: 'ink', layers: false, body: link(1280, 640) },
-  { name: 'social-card', w: 1200, h: 630, theme: 'ink', layers: false, body: link(1200, 630) },
+  { name: 'social-preview', w: 1280, h: 640, theme: 'paper', layers: false, body: link(1280, 640) },
+  { name: 'social-card', w: 1200, h: 630, theme: 'paper', layers: false, body: link(1200, 630) },
   {
     ...big, name: 'hero',
-    body: () => CSS + pic(K.photoUrl('printer'), 0, 0, W, H) +
-      marks(ring(1384, 330, 142, 112, BLUE), arrow(1168, 316, 1230, 322, -8, BLUE), ring(600, 88, 176, 76), ring(268, 594, 92, 92, BLUE), arrow(1290, 716, 1246, 800, -22)) +
-      pen('new screen', 912, 292, { color: BLUE, size: 58 }) + pen('all four heads', 118, 62, { size: 58 }) +
-      pen('checks the spool\'s colour', 384, 560, { color: BLUE, size: 58, turn: -3 }) + pen('your AI<br>watches from<br>in here', 1130, 594, { size: 52, turn: -2 }) +
-      K.h1('Deja Vu1', { x: 690, y: 684, w: 640, size: 132 }) + cap('A free app for the Snapmaker U1.', 696, 822, 600, 34)
+    body: () => CSS + head('Deja Vu1', 66, 60, 640, 148) + body('A free app for the Snapmaker U1. It runs on your computer, and your phone opens it.', 860, 84, 660, 36) +
+      FEATURES.map(([p, t, d], i) => tile(56 + i * 378, 262, 354, 574, 402, p, t, d)).join('')
   },
   {
     ...big, name: 'colour-checker',
-    body: () => CSS + pic(K.photoUrl('checker-on-printer'), 0, 0, 780, H, '50% 40%') +
-      marks(arrow(650, 704, 548, 626, 24, BLUE)) + pen('reads the<br>plastic as<br>it goes in', 572, 712, { size: 48, turn: -3, color: BLUE }) +
-      K.h1('Load four spools. It names the right one 97 times in 100.', { x: 840, y: 66, w: 700, size: 100 }) +
-      [['Guessing', 25, '#6b747e'], ['Before', 91.3, '#6b747e'], ['Now', 97.1, YELLOW]].map(([n, v, c], i) =>
-        cap(n, 840, 488 + i * 84, 160, 30) + `<div class="bar" style="left:984px;top:${480 + i * 84}px;width:${v * 4.4}px;height:54px;background:${c}"></div>` +
-        `<div class="cap" style="position:absolute;left:${984 + v * 4.4 + 14}px;top:${488 + i * 84}px;font:700 32px/1.2 Instrument;color:#fff">${v}%</div>`).join('') +
-      cap('244 readings of 22 real spools on 22 December 2026. The sums use the 15 solid ones with a published colour, in all 1,365 sets of four.', 840, 768, 690, 25)
-  },
-  {
-    ...big, name: 'benchmark',
-    body: () => CSS + block(0, 0, W, H, '#fbfbfa') + pic(src('spools.jpg'), 1090, 0, 510, H, '58% 50%') +
-      K.h1('Which spool is that?', { x: 64, y: 56, w: 980, size: 104, color: '#14171b' }) +
-      cap('How often Deja Vu1\'s colour checker names the right one.', 68, 168, 980, 32, '#14171b') +
-      ROWS.map(([n, guess, before, now], i) => {
-        const y = 246 + i * 172;
-        return cap(n, 68, y, 400, 29, '#14171b') + [[guess, '#c3c7cb', 'guessing'], [before, '#8d959d', 'before'], [now, BLUE, 'now']].map(([v, c, word], k) =>
-          `<div class="bar" style="left:68px;top:${y + 42 + k * 38}px;width:${v * 7.7}px;height:34px;background:${c}"></div>` +
-          `<div class="cap" style="position:absolute;left:${68 + v * 7.7 + 12}px;top:${y + 42 + k * 38}px;font:${k === 2 ? 700 : 500} 25px/34px Instrument;color:#14171b">${k ? v.toFixed(1) : Math.round(v)}% <span style="color:#474d55;font-weight:500">${word}</span></div>`).join('');
-      }).join('') +
-      cap('Measured 22 December 2026 on a real bench: 22 spools, 244 readings. Scored on the 15 solid spools with a published colour, every set of two, three and four. Data and method: docs/colour-checker-benchmark.md', 68, 782, 960, 23, '#474d55')
+    body: () => CSS + frame(photo('checker-on-printer'), [766, 888], [0, 0, 766], 64, 68, 660, 764) +
+      side('It reads the plastic, so any brand works.', 'A small sensor in a printed case hangs on the side of the printer. The filament runs past it on the way in.', 800, 84, 720, 90, 33) +
+      cap(`<i class="n">97.1%</i>`, 'names the right one of four loaded spools', 804, 520, 320) + cap(`<i class="n">0 of 16</i>`, 'right spools flagged by mistake', 1180, 520, 320) +
+      body('22 real spools, 244 readings, 22 December 2026', 804, 790, 700, 25)
   },
   {
     ...big, name: 'print-watch',
-    body: () => CSS + pic(K.photoUrl('strand'), 0, 0, W, H) + block(0, 0, W, H, 'linear-gradient(90deg, rgba(8,9,11,.82) 0 24%, rgba(8,9,11,0) 46%)') +
-      `<div style="position:absolute;left:1160px;top:330px;width:380px;height:380px;border-radius:50%;border:7px solid ${YELLOW};background:url(${K.photoUrl('strand')}) ${190 - 832 * 3.1}px ${190 - 552 * 3.1}px/${W * 3.1}px auto"></div>` +
-      marks(ring(830, 560, 66, 92), arrow(906, 540, 1144, 516, -40)) + pen('one loose hair of plastic', 1050, 744, { size: 58, turn: -2 }) +
-      K.h1('Your AI checks the print while you\'re at work.', { x: 60, y: 384, w: 560, size: 100 })
+    body: () => CSS + frame(photo('strand'), [1600, 900], [330, 50, 990], 64, 64, 900, 772) +
+      side('Your AI watches the print.', 'It looks through the printer\'s own camera, tells you what it sees, and pauses if you said it may.', 1030, 84, 510, 92, 33) +
+      say('Your AI, about this picture', 'A thin loose strand of filament arcs across the top of the duck print.', 880, 590, 620)
   },
   {
+    // A real conversation with a Claude plan, on the app connected to a U1 (19 December 2026).
     ...big, name: 'ai-design',
-    body: () => CSS + block(0, 0, W, H, '#fbfbfa') + `<img src="${src('stand.png')}" style="position:absolute;left:836px;top:176px;height:690px">` +
-      marks(arrow(800, 812, 960, 772, 24, BLUE), arrow(1540, 380, 1540, 190, 0, BLUE)) +
-      K.h1('Design a phone stand for me, with a slot for the charging cable.', { x: 64, y: 70, w: 770, size: 98, color: '#14171b' }) +
-      cap('Say it to your AI. It builds the part, measures it and tells you if it will print.', 68, 480, 640, 34, '#474d55') +
-      pen('there\'s the slot', 392, 776, { color: BLUE, size: 64 }) + pen('5 mm taller?<br>just ask', 1240, 58, { color: BLUE, size: 58, turn: -3 })
+    body: () => CSS + head('Ask for a part. It builds it.', 66, 72, 960, 96) + body('It checks the size and whether the shape will print, and keeps every version.', 1000, 80, 530, 31) +
+      frame(src('part-chat.jpg'), [1920, 1080], [303, 247, 724], 64, 226, 880, 610) + frame(src('part-chat.jpg'), [1920, 1080], [1378, 108, 522], 984, 226, 552, 610)
   },
   {
     ...big, name: 'ai-code',
-    body: () => CSS + shot('mine-light', [1000, 40, 1880], 640, 0, 960, H) +
-      marks(arrow(1392, 456, 1400, 556, 12, BLUE)) + pen('it built this', 1240, 384, { color: BLUE, size: 66 }) +
-      block(0, 0, 640, H, '#14171b') + K.h1('Add a card with my four heads. Make it all orange.', { x: 60, y: 66, w: 540, size: 98 }) +
-      cap('Tell Claude Code, Codex or your own AI how the app should look and work. Updates leave your changes alone.', 62, 646, 500, 32)
+    body: () => CSS + frame(shot('mine-light'), SHOT, [940, 60, 1880], 640, 64, 896, 772) +
+      side('Change the app by asking.', 'Claude Code or Codex makes the change on your computer. It stays when the app updates.', 70, 84, 510, 92, 32) +
+      say('You', 'Add a card with my four heads, and make it all orange.', 70, 628, 620, true)
   },
   {
     ...big, name: 'printer-screen',
-    body: () => CSS + pic(K.photoUrl('screen'), 0, 0, 1144, H, '40% 82%') +
-      [['dashboard', 0], ['my-sunset', 1], ['twin', 2]].map(([n, i]) => pic(site(`looks/${n}.webp`), 1150, i * 302, 450, 296)).join('') +
-      K.h1('A new screen for the U1.', { x: 56, y: 790, w: 740, size: 78, color: '#14171b' }) + pen('photo of a real one', 748, 808, { color: BLUE, size: 48, turn: -2 })
+    body: () => CSS + frame(photo('screen'), [1036, 921], [36, 62, 960], 64, 64, 900, 772) +
+      side('A new screen for the U1.', 'A photo of it running, and two more of its ten looks.', 1030, 78, 510, 88, 31) +
+      screen('dashboard-home-printing', 1036, 402, 346) + screen('daylight-home-printing', 1184, 604, 346)
   },
   {
     ...big, name: 'screen-video',
-    body: () => CSS + pic(K.photoUrl('screen-video'), 0, 0, 1036, H, '50% 100%') +
-      marks(ring(376, 720, 96, 48), arrow(500, 838, 424, 776, 18, BLUE)) + pen('a real printer, playing YouTube', 506, 812, { color: BLUE, size: 45 }) +
-      K.h1('Stuck? Watch the fix on the printer.', { x: 1086, y: 70, w: 470, size: 100 }) +
-      cap('165 error codes come with Snapmaker\'s own video. You can also send it any YouTube link.', 1090, 640, 440, 31) + cap('Video: Snapmaker on YouTube', 1090, 826, 440, 23)
+    body: () => CSS + frame(photo('screen-video'), [1036, 906], [30, 62, 980], 64, 64, 900, 772) +
+      side('The repair video, on the printer.', '165 error codes come with a video from Snapmaker, and it plays where you\'re doing the repair. Any YouTube link works too.', 1030, 84, 510, 88, 33) + body('Photo of a real U1. Video: Snapmaker on YouTube', 1032, 764, 460, 24)
   },
   {
     ...big, name: 'slicer',
-    body: () => CSS + shot('slicer-light', [900, 560, 1200], 0, 0, W, H) +
-      K.h1('The slicer<br>is built in.', { x: 60, y: 54, w: 700, size: 96 }) +
-      marks(arrow(1330, 196, 1150, 372, -50)) + pen('Snapmaker Orca\'s<br>own slicing engine', 1140, 70, { size: 56, turn: -2 })
-  },
-  {
-    ...big, name: 'twin',
-    body: () => CSS + pic(K.photoUrl('heads'), 0, 0, 796, 716, '42% 50%') + shot('twin-light', [778, 330, 1300], 804, 0, 796, 716) +
-      pen('the real one', 60, 504, { size: 68 }) + pen('its twin', 832, 44, { size: 66, color: BLUE }) +
-      K.h1('Tap a head. The real one heats up.', { x: 60, y: 764, w: 1480, size: 104 })
+    body: () => CSS + head('The slicer is in there too.', 66, 58, 880, 90) + body('Snapmaker Orca\'s own engine. Pick a head for each part, slice it and send it.', 960, 66, 570, 31) +
+      frame(shot('slicer-light'), SHOT, [150, 330, 2730], 64, 190, 1472, 646)
   },
   {
     ...big, name: 'layer-check',
-    body: () => CSS + cut(K.shotUrl('layer-light'), [1344, 1362], [190, 140, 1112], 0, 0, W, H) +
-      marks(ring(694, 250, 334, 122), ring(688, 776, 350, 112), arrow(1066, 572, 962, 376, 22), arrow(1130, 676, 1044, 746, -24)) +
-      pen('these two are swapped', 1030, 588, { size: 58 }) +
-      K.h1('It looks at layer one before layer two.', { x: 1050, y: 60, w: 500, size: 82 }) + cap('The camera\'s picture against your file, head by head. No AI needed.', 1052, 330, 470, 31)
-  },
-  {
-    ...big, name: 'lenny',
-    body: () => CSS + cut(K.shotUrl('lenny-light'), [3415, 1920], [655, 842, 2365], 0, 170, W, 730) +
-      K.h1('Borrow Lenny.', { x: 60, y: 40, w: 640, size: 108 }) + cap('He\'s a U1 that lives in your browser.', 700, 78, 860, 36) +
-      marks(arrow(270, 640, 470, 784, 36, BLUE), arrow(1380, 600, 1376, 742, -24, BLUE)) + pen('drag his print<br>back and forth', 70, 520, { color: BLUE, size: 60 }) + pen('jam a head.<br>he won\'t mind', 1220, 470, { color: BLUE, size: 60 })
+    body: () => CSS + frame(shot('layer-light'), [1344, 1362], [0, 0, 1344], 64, 64, 856, 772) +
+      side('It checks the first layer against your file.', 'The printer\'s camera looks at layer one, head by head. These two boats came out in each other\'s colour, so it says which spools to swap.', 990, 84, 545, 86, 32)
   },
   {
     ...big, name: 'tested',
-    body: () => CSS + pic(K.photoUrl('camera'), 0, 0, 1060, 442) + pic(K.photoUrl('moving'), 1068, 0, 532, 592, '50% 60%') + pic(K.photoUrl('app-connected'), 0, 450, 700, 450) +
-      pic(K.photoUrl('checker-lit'), 708, 450, 352, 450) + K.h1('It runs on this one.', { x: 1100, y: 612, w: 470, size: 90 }) + cap('A real Snapmaker U1, stock firmware.', 1102, 800, 460, 29)
+    body: () => CSS + head('It runs on a real U1.', 72, 56, 1000, 88) +
+      [[photo('app-connected'), [1600, 900], [660, 110, 560], 'The app, connected', 'Stock firmware, on a home network.'], [photo('camera'), [1600, 667], [700, 0, 470], 'A two-colour print', 'Seen through the printer\'s camera.'],
+        [photo('checker-lit'), [766, 888], [60, 180, 640], 'The colour checker', 'Lit, in its printed case.'], [photo('moving'), [490, 826], [0, 220, 490], 'Heads on the move', 'Homing and tool changes.']]
+        .map(([url, size, box, t, d], i) => tile(56 + i * 378, 190, 354, 640, 460, [url, size, box], t, d)).join('')
   }
 ];

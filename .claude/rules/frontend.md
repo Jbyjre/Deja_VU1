@@ -310,14 +310,18 @@ code can sit in more than one part: search the family (`grep -n "function render
 - - Phone layout (≤ 720 px, end of `theme.css`): `.desk-only` cards hide on phones, `.phone-only` the
   reverse; give new computer-only cards `desk-only`. Keep the first phone screen short.
 - `sw.js` caches only `offline.html`, never API replies or commands.
-- **Product page** (`welcome.html`, `welcome.css`, `welcome.js`, 22 December 2026): the film first, then real photos you point at. Nothing appears on scroll; a
-  picture answers a pointer, a tap or a key (`data-spot`, `data-swap`, the lens over the duck, the wipe slider, the spools from `benchmark/data.js`).
-  Handwriting is `CoveredByYourGrace`, on photos only: blue on white, yellow on dark. Pictures come from `tools/marketing-images/export.py`.
+- **Product page** (`welcome.html`, `welcome.css`, `welcome.js`, 23 December 2026): glass cards, one section per feature, the film first, the results grid, and what a U1 does by
+  itself beside what this adds. No pointers, circles or handwriting on photos and nothing on scroll. Pictures come from `tools/marketing-images/export.py`.
 - **Benchmark page** (`benchmark.html`, `benchmark/`): `benchmark/data.js` is written by `tools/bench-score.py`; `tests/test_bench_score.py` holds the figures. Every
   chart there says its date and sample size.
 - **The demo is calm and the visitor runs it.** Nothing is broken until they break it. `demo-controls.js` is the bar at the bottom of the Printer screen (time, speed,
   spools, trouble, names; it folds to a small button on other screens) and `demo-camera.js` draws the camera. The trouble it offers is recorded by
   `tools/online-demo/record.py --trouble`. Neither file does anything outside the online demo.
+- **What a visitor can do, and what needs the app.** `loadDemoParts()` (`app-demo.js`) loads the demo's own scripts; the app's page never names them.
+  `demo-guide.js` is the "Online demo" button: things to try, what works here, a line on each place that is only shown, and the orange "This needs the app" when a press is refused
+  (every refusal starts "Not in the online demo"). `demo-slicer.js` + `demo-slicer-worker.js` slice the plate in the browser and say so: never call it the app's engine.
+  `demo-screen.js` is the printer's screen to press; its pages come from `tools/online-demo/record_screen.py`, run again after a change in `onprinter/dvscreen`.
+  Rules (Automations) run on the practice printers until a reload.
 - `welcome.html` is served first on a static host: `/api/modules` returns 404 there and `app.js` hands
   over to it. `/?demo` and `/?dashboard` skip that. Social-card tags use the public site's
   absolute URL (`test_link_preview_image_is_the_bundled_card`).
@@ -386,7 +390,7 @@ code can sit in more than one part: search the family (`grep -n "function render
   `send` opens Confirm Print (`Workshop.openConfirm`) or posts `{filename}` to `/api/queue/add`. Stop waits for the job to exist, posts `/api/slicer/jobs/<id>/cancel` **without `api()`** (that adds `?printer=` and the job's own printer must match) and says
   so honestly when the cancel was refused. Never write `{ file }` to the queue route: it reads `filename` (`TestEveryQueueButtonSendsTheKeyTheServerReads` reads every post in the scripts; the Slicer's own Add to the queue menu item was wrong until
   10 December). `tools/parts-check.js` (53 checks, `tests/test_parts_browser.py`) and `tools/plan-check.js` (35, `tests/test_plan_browser.py`) drive both at 1366 and 390 px in light and dark against stand-ins (`STAND_IN_DELAY` slows the
-  stand-in engine so Stop has a job to cancel). The online demo shows the Parts card with a note that the assistant is a recording there.
+  stand-in engine so Stop has a job to cancel). The online demo turns the recorded part in the same 3D view.
 - **Bed mesh care (CARE.2, 10 December 2026; `mesh-care.js`, styles at the end of `printer.css`, `#pp-mesh-care` inside the Bed mesh card).** `MeshCare` (`window.MeshCare`: `load`, `paintTwin`, `twin`) draws four blocks under the map and redraws each alone: what the mesh says
   (the words and the one thing to do from `/api/printer/mesh/history`, a layer height remembered in `dejavu1.meshLayer`, Keep it), the guided measure (a form whose Start stays off until "The bed is clear" is ticked, the job's steps in a `role="status"` list, Stop that
   goes off once probing begins and says why; it polls `/api/printer/mesh/measure` every 2 s only while a job runs), the kept meshes (a thumbnail each on **one shared colour scale**, View, a two-step Forget, the comparison with the mesh before it) and the twin's
