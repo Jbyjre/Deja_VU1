@@ -47,7 +47,7 @@ const FEATURES = [
   [photo('checker-wired'), P32, 'Colour checker'],
   [photo('strand'), [1600, 900], 'Your own AI'],
   [photo('ui-dark'), P32, 'Custom UI'],
-  [shot('slicer-paint-light'), SHOT, 'Full-stack slicer']
+  [shot('slicer-paint-light'), SHOT, 'Bundled slicer']
 ];
 // Two by two in a box: every picture is the same height, whole, on its own card.
 const four = (x, y, w, h, gap, size) => {
@@ -70,7 +70,7 @@ module.exports = [
   { name: 'social-card', w: 1200, h: 630, theme: 'paper', layers: false, body: link(1200, 630) },
   {
     ...big, name: 'hero',
-    body: () => CSS + head(LINE, 64, 72, 500, 96) + body('It checks the colour of every spool, lets your own AI watch the print, puts a custom UI on the touchscreen and has a full-stack slicer built in.', 66, 520, 470, 30) + K.brand({ x: 64, y: 790, size: 44, color: INK }) +
+    body: () => CSS + head(LINE, 64, 72, 500, 96) + body('It checks the colour of every spool, lets your own AI watch the print, puts a custom UI on the touchscreen and comes with a slicer that runs Snapmaker Orca\'s own engine.', 66, 520, 470, 30) + K.brand({ x: 64, y: 790, size: 44, color: INK }) +
       four(620, 56, 924, 788, 26, 32)
   },
   {
@@ -105,7 +105,7 @@ module.exports = [
   },
   {
     ...big, name: 'slicer',
-    body: () => CSS + frame(shot('slicer-paint-light'), SHOT, 500, 64, 1040) + side('A full-stack slicer.', 'Arrange, cut, paint, support, slice, look through the layers and print, in the same window. Snapmaker Orca\'s own engine does the slicing.', 60, 70, 390, 80, 30)
+    body: () => CSS + frame(shot('slicer-paint-light'), SHOT, 500, 64, 1040) + side('The slicer is bundled.', 'Arrange, cut, paint, support, slice, look through the layers and print, in the same window. Snapmaker Orca\'s own engine does the slicing.', 60, 70, 390, 80, 30)
   },
   {
     ...big, name: 'layer-check',

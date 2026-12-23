@@ -1,77 +1,89 @@
-/* The product page's own script: the bench chart, the printer's screen, the glass highlight and the Copy buttons. welcome-parts.js has the
-   other parts to press and film.js plays the film. Nothing runs on scroll. */
+/* The product page's own script: the printer's screen and its tour, the glass highlight and the Copy buttons. welcome-parts.js has the other shows,
+ * welcome-reel.js the four cards, welcome-motion.js what they run on, and film.js the film. */
 (() => {
   'use strict';
-  const results = document.getElementById('results');
-  if (results && window.BENCHMARK && window.drawBenchChart) window.drawBenchChart(results, window.BENCHMARK);
-
-  /* The printer's screen: its own pages, to press (demo-screen.js), loaded when the section comes near. A look somebody designed is a picture over it. */
+  /* The printer's screen: its own pages (demo-screen.js), loaded when the section comes near. "Show me around" goes through them; pressing the screen or a look stops that. */
   const looks = document.getElementById('looks');
   if (looks) {
-    const panel = looks.querySelector('.panel'), picture = panel.querySelector('img');
-    const say = looks.querySelector('.under');
-    const buttons = [...looks.querySelectorAll('[data-look]')];
-    let screen = null;
-    const pages = [...looks.querySelectorAll('[data-page]')], markPage = id => pages.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.page === id)));
-    const VIDEO = 'I filmed this on my U1. Snapmaker has a repair video for 165 of the error codes, and it plays right on the printer while you fix it. You can also paste any YouTube link in the app. The U1 plays it without sound.';
-    const TROUBLE = 'When something goes wrong, the screen tells you what happened and what to do about it. Press the buttons to go through the steps.';
-    let film = null;
-    // The printer playing Snapmaker's video, filmed on a real U1, in place of the screen.
+    const panel = looks.querySelector('.panel'), picture = panel.querySelector('img'), wall = [...document.querySelectorAll('[data-look]')];
+    const { ramp, clamp } = Show;
+    let screen = null, film = null, ready = null;
+    const mark = id => wall.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.look === id)));
+    const nameOf = id => wall.find(b => b.dataset.look === id).textContent.trim();
+    // A look as a picture over the screen: the ones somebody designed exist only as that.
+    const cover = id => { picture.src = `img/looks/${id}.webp`; picture.alt = `The ${nameOf(id)} look during a print.`; picture.hidden = false; mark(id); };
     const endFilm = () => { if (film) { film.remove(); film = null; } };
     const playFilm = () => {
       endFilm();
-      film = Object.assign(document.createElement('video'), { src: 'demo/u1-video.mp4', muted: true, playsInline: true, controls: true, loop: true });
-      film.setAttribute('aria-label', 'A U1 playing Snapmaker’s Toolhead Swapping Anomaly video on its own screen');
-      panel.append(film);
-      film.play().catch(() => {});
-      say.textContent = VIDEO;
+      const video = film = Object.assign(document.createElement('video'), { poster: 'demo/u1-video.webp', loop: true });
+      video.setAttribute('aria-label', 'A U1 playing Snapmaker’s Toolhead Swapping Anomaly video on its own screen');
+      panel.append(video);
+      Film.clip(video, 'demo/u1-video.mp4').then(() => video.play()).catch(() => { video.controls = true; });
     };
-    const openPage = async id => {
-      if (!screen) return;
-      markPage(id);
-      if (id === 'video') { playFilm(); return; }
-      endFilm();
-      const now = buttons.find(b => b.getAttribute('aria-pressed') === 'true');
-      if (now && now.dataset.look.startsWith('my-')) { mark('dashboard'); picture.hidden = true; await screen.look('dashboard'); }
-      if (now) say.textContent = now.dataset.say;
-      if (id === 'home' || id === 'trouble') await screen.start(id === 'home' ? 'printing' : 'trouble');
-      else await screen.open(id);
-      if (id === 'trouble') say.textContent = TROUBLE;
-    };
-    pages.forEach(b => b.addEventListener('click', () => openPage(b.dataset.page)));
-    const mark = id => buttons.forEach(b => {
-      b.setAttribute('aria-pressed', String(b.dataset.look === id));
-      if (b.dataset.look === id) say.textContent = b.dataset.say;
-    });
-    const choose = b => {
-      const id = b.dataset.look, own = id.startsWith('my-');
-      endFilm();
-      mark(id);
-      markPage('home');
-      if (screen && !own) { picture.hidden = true; screen.look(id); return; }
-      picture.src = `img/looks/${id}.webp`;
-      picture.alt = `The ${b.textContent} look during a print.`;
-      picture.hidden = false;
-    };
-    buttons.forEach(b => b.addEventListener('click', () => choose(b)));
-    const load = () => {
-      const style = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'demo-screen.css' });
-      const script = Object.assign(document.createElement('script'), { src: 'demo-screen.js' });
+    const load = () => ready || (ready = new Promise(done => {
+      const style = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'demo-screen.css' }), script = Object.assign(document.createElement('script'), { src: 'demo-screen.js' });
       script.onload = () => {
-        const host = document.createElement('div'), chosen = buttons.find(b => b.getAttribute('aria-pressed') === 'true');
-        const own = chosen.dataset.look.startsWith('my-');
+        const host = document.createElement('div');
         panel.append(host);
-        screen = window.DemoScreen.mount(host, { look: own ? 'dashboard' : chosen.dataset.look });
-        host.addEventListener('ds-look', e => {
-          panel.classList.add('is-live');
-          if (!buttons.find(b => b.getAttribute('aria-pressed') === 'true').dataset.look.startsWith('my-')) picture.hidden = true;
-          if (!picture.hidden) return;
-          mark(e.detail);
-        });
+        screen = window.DemoScreen.mount(host, { look: 'dashboard' });
+        host.addEventListener('ds-look', e => { if (film) return; if (!tour.playing) mark(e.detail); if (!tour.playing || tour.beat < 7) picture.hidden = true; done(); });
       };
       document.head.append(style, script);
-    };
-    new IntersectionObserver((seen, watch) => { if (seen.some(x => x.isIntersecting)) { watch.disconnect(); load(); } }, { rootMargin: '500px' }).observe(looks);
+    }));
+    const go = async (name, start) => { endFilm(); await load(); if (start) await screen.start(start); else await screen.open(name); picture.hidden = true; };
+
+    /* ---- the tour ---- */
+    const tap = Object.assign(document.createElement('span'), { className: 'tap' });
+    panel.append(tap);
+    const order = ['enhanced', 'halo', 'daylight', 'timer', 'big', 'twin', 'dots', 'night', 'contrast', 'my-ember', 'my-neon', 'my-sunset', 'my-sky', 'my-carbon', 'dashboard'];
+    const beats = [
+      { at: 0, say: 'This is a print. You see how far it is, what’s hot and how long it still takes.', run: () => go('', 'printing') },
+      { at: 3.4, tap: 'Stop the print', say: 'If you press Stop it asks first, so a finger in the wrong place doesn’t end the print.' },
+      { at: 6.8, tap: 'Go to files', say: 'Your files are on it, so you can start one without the computer.' },
+      { at: 9.8, tap: 'Filament of a head', say: 'Press a head and it tells you which spool is in it.' },
+      { at: 12.6, tap: 'temps open', say: 'You can heat any head or the bed from here.' },
+      { at: 15.6, say: 'When something goes wrong, it says what happened and what to do about it.', run: () => go('', 'trouble') },
+      { at: 19.6, say: 'It can play Snapmaker’s repair video while you fix it, or any YouTube link you send it. I filmed this one on my U1.', run: playFilm },
+      { at: 25.6, say: 'And you pick how it looks.', run: () => { endFilm(); screen.start('printing'); } }
+    ];
+    let spot = null, shown = '';
+    const tour = Show.frame(looks, { beats, length: 31.8,
+      rest() {},
+      onBeat(i, b) { spot = null; shown = ''; if (i < 7 && !picture.hidden && screen) picture.hidden = true; if (b.run) b.run(); else go(b.tap); },
+      draw(t, i) {
+        // A fingertip on the button that leads to the next page, just before it opens.
+        const next = beats[i + 1], u = next && next.tap && screen ? clamp((t - next.at + .75) / .75) : 0;
+        if (u > 0 && !spot) spot = screen.where(next.tap) || [50, 50];
+        if (u > 0) { tap.style.left = `${spot[0]}%`; tap.style.top = `${spot[1]}%`; }
+        tap.style.opacity = u > 0 ? String(Math.min(1, u * 3) * (1 - ramp(u, .8, 1))) : '0';
+        tap.style.transform = `scale(${(1.5 - ramp(u, 0, .55) * .7 + ramp(u, .75, 1) * .3).toFixed(3)})`;
+        if (i === 7) { const id = order[Math.min(order.length - 1, Math.floor((t - 25.8) / .4))] || order[0]; if (id !== shown) { shown = id; cover(id); } }
+      },
+      onEnd() { looks.querySelector('.show-line').textContent = 'Your turn. Press the screen, or pick a look below.'; endFilm(); picture.hidden = true; mark('dashboard'); if (screen) screen.look('dashboard'); }
+    }, { start: 'Show me around', done: 'Show me again' });
+    panel.addEventListener('pointerdown', () => { if (tour.playing && !film) tour.pause(); });
+    // Nobody should have to work to see it: it starts by itself once most of the screen is in view, waits when the screen leaves and goes on when it
+    // comes back. A press on the screen, a look or the buttons means somebody is using it, and from then on it only does what it is told.
+    let mine = true, waiting = false;
+    const theirs = () => { mine = false; };
+    panel.addEventListener('pointerdown', theirs);
+    looks.querySelector('.show-bar').addEventListener('click', theirs);
+    for (const b of wall) b.addEventListener('click', theirs);
+    if (!Show.still) new IntersectionObserver(seen => {
+      const part = seen[seen.length - 1].intersectionRatio;
+      if (!mine) return;
+      if (part >= .6 && (waiting || (!tour.playing && tour.time === 0))) { waiting = false; tour.play(); }
+      else if (part < .2 && tour.playing) { waiting = true; tour.pause(); }
+    }, { threshold: [0, .2, .6] }).observe(panel);
+    for (const b of wall) b.addEventListener('click', async () => {
+      if (tour.playing) tour.pause();
+      endFilm();
+      const id = b.dataset.look;
+      looks.scrollIntoView({ block: 'nearest', behavior: Show.still ? 'auto' : 'smooth' });
+      cover(id);
+      if (!id.startsWith('my-')) { await load(); await screen.start('printing'); await screen.look(id); }
+    });
+    new IntersectionObserver((seen, watch) => { if (seen.some(x => x.isIntersecting)) { watch.disconnect(); load(); wall.map(b => b.querySelector('img')).forEach(i => { i.loading = 'eager'; }); } }, { rootMargin: '500px' }).observe(looks);
   }
 
   const glass = [...document.querySelectorAll('.glass')];

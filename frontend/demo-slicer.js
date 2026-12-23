@@ -207,6 +207,7 @@ window.DemoSlicer = (() => {
     const wait = setInterval(() => {
       if (!window.SL || !SL.state || !SL.state.model || !SL.openFromLibrary || !SL.state.view) { if (++tries > 60) clearInterval(wait); return; }
       clearInterval(wait);
+      if (SL.settings && SL.settings.refresh) SL.settings.refresh();          // a link straight to the Slicer asked for its engine before this file was here
       if (!SL.state.model.objects.length) SL.openFromLibrary('3dbenchy.stl');
     }, 200);
   }

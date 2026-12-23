@@ -115,7 +115,7 @@ class TestFirstLook(unittest.TestCase):
 
     def test_the_first_card_has_the_film_and_one_way_in(self):
         demo = _compact("app-demo.js")
-        for piece in ("data-film-play", "data-dw-run", "data-dw-tour"):
+        for piece in ("data-film></div>", "data-dw-run", "data-dw-tour"):
             self.assertIn(piece, demo)
 
     def test_every_page_of_the_printers_screen_has_its_picture(self):

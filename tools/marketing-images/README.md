@@ -19,11 +19,16 @@ The pictures are built in three steps, so a change in the app is one command awa
 
 `python3 tools/marketing-images/export.py` then writes the files the repository serves: `frontend/img/*` (product page and
 `social-card.png`, both also used by the README), `docs/img/marketing/*.jpg` (the guides and the forum entry) and
-`docs/img/social-preview-1280x640.png` (upload it under Settings, Social preview). `export.py --library DIR` writes the whole set at 1920 by 1080 for posting.
+`docs/img/social-preview-1280x640.png` (upload it under Settings, Social preview). `export.py --library DIR` writes the whole set at 1920 by 1080 for posting. It also writes the product page's animation pictures: `frontend/img/own-*.webp` (the app before and after
+"it can change the app for you", from step 1) and `frontend/img/reel/*.webp` (the printer screen pages the Custom UI card flips through, from step 2).
 
 The bench chart has its own script. `node tools/marketing-images/bench-chart.js` draws it from `frontend/benchmark/data.js` for the README (light and
 dark) and for link previews. `node tools/marketing-images/slicer-steps.js` takes the layer preview and the Confirm Print pictures from the
 online demo, because the stand-in slicing engine in step 1 only makes cubes.
+
+Two more make the product page's moving parts. `node tools/marketing-images/slicer-clip.js` records the short slicer clip in the Slicer card
+(`frontend/media/slicer.webm` and `.mp4`; it needs ffmpeg). `node tools/marketing-images/stand-shade.js frontend` works out the shade in the
+corners of the 3D phone stand again (`frontend/welcome-stand-shade.js`); run it after changing the stand's shape in `welcome-stand.js`.
 
 The "By the numbers" picture is not part of this: `tools/readme-images/render.js` draws it from `boards.html` and
 `tests/test_public_numbers.py` keeps its figures in step with the code.
@@ -34,7 +39,7 @@ benchmark measured. `mine/` holds the two "Your changes" files behind the orange
 
 ## Rules for new pictures
 
-- The big features lead: the colour checker, the AI, the custom UI and its video, the full-stack slicer. `hero` holds the one line that the
+- The big features lead: the colour checker, the AI, the custom UI and its video, the bundled slicer. `hero` holds the one line that the
   README, the product page and both link previews share, so change all of them together.
 - Figures come from the code or the docs, with the file named in a comment next to the figure. Do not show anything the app
   has not done.
