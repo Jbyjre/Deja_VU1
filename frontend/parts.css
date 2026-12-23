@@ -32,7 +32,7 @@
 .pt-stats > div { min-width: 0; }
 .pt-stats dt { font: 650 11px/1.2 var(--font-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--text-faint); }
 .pt-stats dd { margin: 3px 0 2px; font: 650 16px/1.25 var(--font-mono); color: var(--text); overflow-wrap: anywhere; }
-.pt-stats small { display: block; font: 500 12px/1.4 var(--font-sans); color: var(--text-dim); overflow-wrap: anywhere; }
+.pt-stats .pt-under { margin: 0; font: 500 12px/1.4 var(--font-sans); color: var(--text-dim); overflow-wrap: anywhere; }
 .pt-mat select { min-height: 24px; padding: 1px 4px; font: 600 12px/1.2 var(--font-mono); }
 .pt-change, .pt-stale { margin: 8px 0 0; font: 500 12.5px/1.45 var(--font-sans); color: var(--text-dim); }
 .pt-stale { color: var(--warn-text); }
