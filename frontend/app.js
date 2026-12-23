@@ -183,10 +183,9 @@ async function checkServer() {
  * shows its figures as real. */
 const realFetch = window.fetch.bind(window);
 const tour = { on: false, rec: null, started: 0, misses: new Set(),
-  sim: { printers: {}, added: [], deleted: new Set(), folders: [], folderOf: {}, console: {}, queued: {}, logbook: {}, maint: {}, bedClear: {}, layer: {} } };
+  sim: { printers: {}, added: [], deleted: new Set(), folders: [], folderOf: {}, console: {}, queued: {}, logbook: {}, maint: {}, bedClear: {}, layer: {}, rules: [], ruleLog: [], ruleWas: {}, ruleTimer: 0 } };
 const TOUR_SPEED = 12;          // simulated prints run at 12x so a demo visitor sees them move
-const TOUR_REFUSED = "This is the online demo: a recording of the demo printers, so nothing here reaches a printer. "
-  + "Run Deja Vu1 on your own computer to use this.";
+const TOUR_REFUSED = 'Not in the online demo: it needs the app on your computer.';
 const TOUR_IGNORED = new Set(['demo', 'since', 'v', 't', '_', 'device']);
 
 function tourOn() { return tour.on; }
@@ -251,6 +250,8 @@ function tourEvents(since) {
 }
 
 async function tourText(name) {
+  const own = window.DemoSlicer && await DemoSlicer.text(name);       // a plate the visitor sliced
+  if (own) return own;
   const r = await realFetch(`demo/files/${encodeURIComponent(name)}`);
   return r.ok ? r.text() : null;
 }
@@ -260,6 +261,8 @@ async function tourGet(url) {
   const printer = q.get('printer') || tour.rec.default_printer;
   const set = window.DemoDeck && await DemoDeck.answer(path, printer);      // answers that follow what the visitor did (demo-controls.js)
   if (set) return tourReply(set);
+  const sliced = window.DemoSlicer && DemoSlicer.get(url, printer);         // the Slicer and what was sliced in it (demo-slicer.js)
+  if (sliced) return sliced;
   if (path === '/api/live/snapshot') return tourReply({ seq: tourFrame().at, t: Date.now() / 1000, state: tourState(printer), event_id: 0, time_scale: 1 });
   if (path === '/api/printer') return tourReply({ ...tourState(printer), connected: true, demo: true });
   if (path === '/api/fleet') return tourReply({ printers: tourFrame().frame.fleet.map(tourFleetCard) });
@@ -300,6 +303,8 @@ async function tourGet(url) {
       return tourReply(body, tour.rec.bodies[rec].status);
     }
   }
+  if (path === '/api/automations') return tourReply({ rules: tour.sim.rules });
+  if (path === '/api/automations/log') return tourReply({ log: tour.sim.ruleLog });
   if (path === '/api/logbook') {
     const mine = (tour.sim.logbook[printer] || []).slice().reverse(), q = (url.searchParams.get('q') || '').toLowerCase().split(/\s+/).filter(Boolean);
     const rows = mine.filter(e => q.every(w => (e.problem + ' ' + e.fix).toLowerCase().includes(w)));

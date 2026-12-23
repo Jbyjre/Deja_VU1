@@ -73,8 +73,7 @@ Preview parts, `frontend/slicer*.js`; "The Slicer" below). The first Files › S
   up it saves four 0.4 mm heads from what the printer reports (else PLA). The catalog counts a preset as
   U1 when its name says U1 or its `compatible_printers` names a Snapmaker U1: the 0.4 mm stock
   materials are "Generic PLA" and so on. The Slicer's slice bar draws a failure's cause (`slicer-preview.js`, **Why?**).
-- Evidence: `docs/slicer-workspace-validation.md` (engine output; its plate-editor sections are history), `docs/native-studio-validation.md`,
-  `docs/evidence/viewer-performance.json`. Real Orca 2.4.2, Snapmaker Orca 02.08.01.55 and Snapmaker Orca v2.4.1 (build 01.10.01.50, the managed download) Linux
+- Evidence: `docs/engine-support.md`. Real Orca 2.4.2, Snapmaker Orca 02.08.01.55 and Snapmaker Orca v2.4.1 (build 01.10.01.50, the managed download) Linux
   slices are recorded, and so is a Windows 11 run of v2.4.1 (install, slices, a real print; its own arrange and orient crash, exit 3221225477); a macOS engine run is not (`tools/engine-selftest.py` is a run on a computer that has the engine).
 - v2.4.1 names itself two ways: `--help` says `01.10.01.50`, its exported settings say `"version": "2.4.1"`, and a Windows engine can only be read
   through the settings file. `engine_support.RELEASE_BUILDS` makes them one build. Its command line refuses a 3MF its own window saved (file
@@ -149,7 +148,7 @@ Preview parts, `frontend/slicer*.js`; "The Slicer" below). The first Files › S
   `tests/test_plate_project.py` `KeptSettings`, and `tools/slicer-check.js` (pins on the sample Benchy, the drag, settings saved, offered and applied). **Not verified: a pinned cut on the real engine, or printed pins' fit.**
 - **Filament by object and the underside view (13 December 2026; SLICER.3's "per-object filament numbers", SLICER.4's "underside view polish").** The Preview reader
   (`slicer-gcode-worker.js`) follows the engine's own object labels (`; printing object <name> id:<n> copy <k>` to `; stop printing object`, the form the real engine wrote
-  in `docs/evidence/round-three-engine-output.json`; Klipper's `EXCLUDE_OBJECT_START NAME=` only when a file has no such comments) and returns `objects` (name, id, copy,
+  in the engine's own files; Klipper's `EXCLUDE_OBJECT_START NAME=` only when a file has no such comments) and returns `objects` (name, id, copy,
   filament per head in mm, nominal time, `lo`/`hi`, the first layer's area as line length times width with the brim apart, and `first`, its box) and `outside` (the prime tower,
   the purge line, a skirt); each move's object is in `c[2]` (0 outside). `slicer-path.js` **By object** shares the header's grams and length per head out by those lengths, so the
   rows add up to the slicer's total; each row shows grams, metres, share, the heads and, once Print cost's prices are read, the filament cost (no electricity). A press picks the

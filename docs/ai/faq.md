@@ -100,4 +100,4 @@ Read this when: you want a short, checked answer to a common question. Each answ
 
 **Is there an API?** The app's own web routes are listed in `generated/routes.md`. They are what the pages call. Read the code before relying on one: no promise of a stable interface is recorded. Source: `generated/routes.md`.
 
-**Where is the demo?** The README's "Try it first" links an online demo that plays a recording of three sample printers. It never connects to a printer. Source: `README.md`.
+**Where is the demo?** The README links an online demo: the app's own screens with three sample printers, a small slicer that runs in the browser and the printer's screen to press. It never connects to a printer. Source: `README.md`.

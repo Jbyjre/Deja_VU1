@@ -1,0 +1,30 @@
+/* The printer's screen to press (demo-screen.js), on the product page and in the online demo. */
+.ds { position: relative; width: 100%; padding: clamp(10px, 2.4%, 18px); border-radius: 22px; background: linear-gradient(180deg, #2b2f36, #15181c 60%); box-shadow: 0 1px 0 rgba(255, 255, 255, .22) inset, 0 24px 60px -24px rgba(16, 24, 40, .55); }
+.ds-glass { position: relative; aspect-ratio: 3 / 2; overflow: hidden; border-radius: 9px; background: #000; }
+.ds canvas { display: block; width: 100%; height: 100%; }
+.ds-hits { position: absolute; inset: 0; }
+.ds-hits button { position: absolute; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 8px; background: transparent; box-shadow: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ds-hits button:hover { background: rgba(255, 255, 255, .06); transform: none; filter: none; }
+.ds-hits button:active { background: rgba(255, 255, 255, .18); }
+.ds-hits button:focus-visible { outline: 2px solid #7fb4ff; outline-offset: -2px; }
+.ds-said { position: absolute; left: 3%; right: 3%; bottom: 3%; margin: 0; padding: 7px 12px; border-radius: 8px; background: rgba(58, 62, 70, .97); color: #fff; font: 500 clamp(11px, 1.7vw, 14px)/1.35 'Hanken Grotesk', system-ui, sans-serif; text-align: center; opacity: 0; transform: translateY(6px); transition: opacity .18s, transform .18s; pointer-events: none; }
+.ds-said.is-on { opacity: 1; transform: none; }
+.ds-said.is-bad { background: #c63a33; }
+@media (prefers-reduced-motion: reduce) { .ds-said { transition: none; } }
+
+/* The Printer screen place in the online demo: the screen first, the steps for a real printer folded under it. */
+#tab-screen .ps-page.is-demo { max-width: 1120px; }
+#tab-screen #dsp { padding: clamp(16px, 2.4vw, 28px); }
+.dsp { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(220px, 1fr); gap: 28px; align-items: start; }
+#dsp .dsp h2 { margin: 0 0 8px; font: 700 26px/1.12 var(--font-display, var(--font-sans)); letter-spacing: -.01em; }
+.dsp h3 { margin: 18px 0 8px; font-size: 14px; font-weight: 650; }
+.dsp p { margin: 0; line-height: 1.5; }
+.dsp-row { display: flex; flex-wrap: wrap; gap: 7px; }
+.dsp-row button { min-height: 36px; padding: 0 13px; border: 1px solid color-mix(in oklch, var(--text) 16%, transparent); border-radius: 999px; background: color-mix(in oklch, var(--surface-solid, #fff) 60%, transparent); color: var(--text); font: 550 13.5px/1 var(--font-sans); cursor: pointer; }
+.dsp-row button:hover { border-color: var(--accent); }
+.dsp-row button[aria-pressed="true"] { border-color: transparent; background: var(--accent); color: var(--accent-ink, #fff); }
+.dsp-say { margin-top: 12px !important; color: var(--text-dim); font-size: 14px; }
+.dsp-real > summary { cursor: pointer; padding: 14px 18px; font-weight: 600; }
+.dsp-real[open] > summary { margin-bottom: 6px; }
+.dsp-real > * + * { margin-top: 14px; }
+@media (max-width: 820px) { .dsp { grid-template-columns: 1fr; gap: 18px; } }

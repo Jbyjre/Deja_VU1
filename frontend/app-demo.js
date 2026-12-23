@@ -23,6 +23,8 @@ function tourConsole(pid) {
 }
 function tourState(pid) {
   const st = tourPlain(pid);
+  // The practice printers hold plain PLA, as a U1 shows it before anyone names the material.
+  Object.values((st && st.toolheads) || {}).forEach(h => { if (h.filament_loaded !== false && !h.filament_material) h.filament_material = 'PLA'; });
   return window.DemoDeck && st ? DemoDeck.state(pid, st) : st;      // what the visitor set on the "You run it" bar (demo-controls.js)
 }
 function tourPlain(pid) {
@@ -51,6 +53,7 @@ function tourPlain(pid) {
     st.objects = { list: sim.objects || [], excluded: sim.excluded || [], current: (sim.objects || []).find(o => !(sim.excluded || []).includes(o.name))?.name || null };
     steadyHeads(st, sim.targets);
     st.bed_target = 60;
+    st.bed_temperature = Math.round(Math.min(60, 24 + (now - sim.startedAt) / 6000 * 36 + (sim.doneBefore ? 36 : 0)) * 10) / 10;
     if (sim.bedTarget != null) st.bed_target = sim.bedTarget;
     if (progress >= 1 && !sim.finishedLogged) { sim.finishedLogged = true; tourLog(pid, `// Print finished: ${sim.file} (online demo)`); }
   } else if (sim.mode === 'paused') {
@@ -255,7 +258,8 @@ async function tourControl(action, pid, body) {
   if (action === 'start') {
     const name = String(body.filename || '');
     if (!['ready', 'complete', 'cancelled', 'standby'].includes(live.state)) return tourReply({ error: `The printer is busy (${live.state}${live.current_file ? ` ${live.current_file}` : ''})` }, 409);
-    const gate = tourAnswer(tourKey('/api/print/confirm', new URLSearchParams({ file: name, printer: pid })));
+    const now = window.DemoSlicer && DemoSlicer.confirm(pid, name);
+    const gate = now ? { body: now } : tourAnswer(tourKey('/api/print/confirm', new URLSearchParams({ file: name, printer: pid })));
     const anyway = gate && gate.body && gate.body.can_override !== false && body.override === true;
     if (gate && gate.body && gate.body.verdict === 'blocked' && !anyway) return tourReply({ error: 'Confirm Print blocked this file: ' + (gate.body.blocking || []).join('; ') }, 409);
     if (!body.confirmed) return tourReply({ error: 'Review Confirm Print first' }, 409);
@@ -347,6 +351,8 @@ async function tourPost(url, body) {
     const answer = await tourControl(control[1], pid, parsed);
     if (answer) { if (window.Workshop && Workshop.refreshPrinter) setTimeout(() => Workshop.refreshPrinter(), 50); return answer; }
   }
+  if (url.pathname === '/api/handoff') return tourReply({ ok: true });                  // "open on your other device": a web page has only this one
+  if (url.pathname.startsWith('/api/automations')) return tourRules(url.pathname, pid, parsed);
   if (url.pathname === '/api/convert') return tourConvert(parsed);
   if (url.pathname === '/api/fleet/broadcast') {
     const answer = await tourBroadcast(parsed);
@@ -357,9 +363,9 @@ async function tourPost(url, body) {
     tour.sim.bedClear[pid] = parsed.job_key;
     return tourReply({ bed: { state: 'clear' }, printer: pid, items: [], auto_advance: false, connected: true, demo: true });
   }
-  if (url.pathname === '/api/files/finish') return tourReply({ error: 'The online demo cannot save files. In the installed app this puts the new file in Files, ready to print.' }, 400);
+  if (url.pathname === '/api/files/finish') return tourReply({ error: 'Not in the online demo. The app puts the new file in Files, ready to print.' }, 400);
   if (url.pathname.startsWith('/api/layercheck/')) return tourLayerCheck(url.pathname.slice('/api/layercheck/'.length), pid, parsed);
-  if (url.pathname === '/api/app/watch-only') return tourReply({ error: 'The online demo has no real printers to protect. Watch-only mode works in the copy you install.' }, 400);
+  if (url.pathname === '/api/app/watch-only') return tourReply({ error: 'Not in the online demo. In the app, watch-only mode keeps Deja Vu1 from sending your printer anything.' }, 400);
   if (url.pathname === '/api/maintenance/done') {
     const rec = tour.rec.get[tourKey('/api/maintenance', new URLSearchParams({ printer: pid }))];
     const task = rec !== undefined && (tour.rec.bodies[rec].body.tasks || []).find(t => t.id === parsed.task_id);
@@ -395,34 +401,36 @@ async function tourPost(url, body) {
     return tourReply({ routed: name, to: target, online_demo: true });
   }
   if (/^\/api\/printer\/(mesh\/(keep|forget)|control\/mesh-measure(-stop)?)$/.test(url.pathname)) {
-    return tourReply({ error: 'The online demo runs in your browser, so it cannot measure a bed or keep a mesh: the kept meshes are records on your computer. The meshes shown here were recorded from a practice printer. In Deja Vu1 on your computer, Measure the bed probes with the printer\'s own command and keeps the result with its date.', online_demo: true }, 400);
+    return tourReply({ error: 'Not in the online demo. The app probes your bed with the printer’s own command and keeps the mesh, so you can compare it later.', online_demo: true }, 400);
   }
   if (/^\/api\/printer\/(calibrate\/(keep-offsets|forget)|control\/(pid-tune|shaper-tune|shaper-read))$/.test(url.pathname)) {
-    return tourReply({ error: 'The online demo runs in your browser, so it cannot tune a heater, calibrate the vibration compensation or keep a copy of head offsets: those use the printer\'s own commands and are kept as records on your computer. The figures shown here were recorded from a practice printer. In Deja Vu1 on your computer, each run uses the printer\'s own command and keeps what it found with its date.', online_demo: true }, 400);
+    return tourReply({ error: 'Not in the online demo. The app runs the printer’s own calibration and keeps the result with its date.', online_demo: true }, 400);
   }
   if (url.pathname === '/api/printer/control/head-map') {
-    return tourReply({ error: 'The online demo runs in your browser, so it cannot change which head prints which colour: that goes to your printer, and only while it is idle. The head lists shown here were recorded from a practice printer.' }, 400);
+    return tourReply({ error: 'Not in the online demo. The app changes which head prints which colour while your printer is idle.' }, 400);
   }
   if (url.pathname === '/api/printer/safety/plate') {
-    return tourReply({ error: 'The online demo runs in your browser, so it cannot keep which plate you use: that is a setting on your computer. The suggestion shown here was recorded for the textured PEI plate.', online_demo: true }, 400);
+    return tourReply({ error: 'Not in the online demo. The app remembers which plate you use.', online_demo: true }, 400);
   }
   if (url.pathname === '/api/filament/low' || url.pathname === '/api/filament/spools') {
-    return tourReply({ error: 'The online demo runs in your browser, so it cannot keep spools or a low-stock line: those are records on your computer. In Deja Vu1 on your computer, a spool can be added from its tag and you are told when a roll runs low.', online_demo: true }, 400);
+    return tourReply({ error: 'Not in the online demo. The app keeps your spools and tells you when a roll runs low.', online_demo: true }, 400);
   }
   if (/^\/api\/printer\/heads\/(done|limit)$/.test(url.pathname)) {
-    return tourReply({ error: 'The online demo runs in your browser, so it cannot keep a record of care: what you press Done on is saved on your computer. The counts and dates shown here were recorded from a practice printer. In Deja Vu1 on your computer, Done keeps the day and the head\'s counters, and your own tool change limit is kept there too.', online_demo: true }, 400);
+    return tourReply({ error: 'Not in the online demo. The app keeps the day and the head’s count when you press Done.', online_demo: true }, 400);
   }
-  if (url.pathname === '/api/slicer/find') return tourReply({ error: 'The online demo runs in your browser, so there is no computer here to search. In Deja Vu1 on your computer, this looks in your Applications, Downloads and program folders.', online_demo: true }, 409);
-  if (url.pathname === '/api/slicer/report') return tourReply({ error: 'The online demo runs in your browser and has no slicer, so there is no slicing report to make. In Deja Vu1 on your computer, this report says what ran, where it stopped and why.', online_demo: true }, 409);
-  if (/^\/api\/slicer\/(engine\/|working)/.test(url.pathname)) return tourReply({ error: 'The online demo runs in your browser, so there is no slicing engine here to install, check or slice with. In Deja Vu1 on your computer, the Slicer installs Snapmaker Orca for you and slices on your own machine.', online_demo: true }, 400);
+  const sliced = url.pathname.startsWith('/api/slicer/') && window.DemoSlicer && DemoSlicer.post(url.pathname, parsed);
+  if (sliced) return sliced;
+  if (url.pathname === '/api/slicer/find') return tourReply({ error: 'Not in the online demo. The app looks for Snapmaker Orca on your computer.', online_demo: true }, 409);
+  if (url.pathname === '/api/slicer/report') return tourReply({ error: 'Not in the online demo. The app’s report says what ran, where it stopped and why.', online_demo: true }, 409);
+  if (/^\/api\/slicer\/(engine\/|working)/.test(url.pathname)) return tourReply({ error: 'Not in the online demo. The app installs Snapmaker Orca for you and slices on your own computer.', online_demo: true }, 400);
   if (url.pathname === '/api/files/opened') return tourReply({ ok: true, online_demo: true });
   if (url.pathname === '/api/projects/open') {
     const key = String(parsed.key || ''), name = key.startsWith('file:') ? key.slice(5) : '';
-    if (!name) return tourReply({ error: 'The online demo runs in your browser, so there are no slicers to read. In Deja Vu1 on your computer, the projects in your slicers are listed here.' }, 400);
+    if (!name) return tourReply({ error: 'Not in the online demo. The app lists the projects in your slicers here.' }, 400);
     return tourReply({ name, file: { name }, original: null, converted: false, source: null, source_label: '', report: null, earlier: [], unchanged: true, problem: null, heads: 0, over_heads: false, online_demo: true,
       words: ['In the online demo a project opens as it is. On your computer, one made for another printer is set up for the U1 as it opens.'] });
   }
-  if (url.pathname === '/api/projects/reveal') return tourReply({ error: 'The online demo runs in your browser, so there is no slicer on this computer to open.' }, 400);
+  if (url.pathname === '/api/projects/reveal') return tourReply({ error: 'Not in the online demo. The app opens the project in your slicer.' }, 400);
   if (/^\/api\/files\/folder\/(create|rename|delete|move)$/.test(url.pathname)) return tourFolders(url.pathname.split('/').pop(), parsed);
   if (url.pathname === '/api/files/delete') {
     const name = String(parsed.name || '');
@@ -471,11 +479,74 @@ function tourFolders(verb, parsed) {
   return answer();
 }
 
+/* Rules in the demo: kept until the page is reloaded, and run here on the practice printers, so a rule about progress, a layer, a temperature or a
+ * pause does what it says while the visitor watches. */
+function tourRuleDoes(rule, pid) {
+  const a = rule.action, name = (tourState(pid) || {}).printer_name || pid;
+  if (a.type === 'notify') { toast(`${name}: ${a.message || rule.name}`, a.priority === 'high' ? 'warn' : 'info', 7000); return `Showed the notification “${a.message || rule.name}”`; }
+  if (a.type === 'pause') { tourControl('pause', pid, {}); return `Paused ${name}`; }
+  if (a.type === 'cool_down') { for (const toolhead of ['T0', 'T1', 'T2', 'T3', 'bed']) tourControl('temperature', pid, { toolhead, target: 0 }); return `Turned ${name}’s heaters off`; }
+  if (a.type === 'light') return `${name}’s light would turn ${a.color || 'white'}`;
+  return 'This action needs the app. Here it is only written down';
+}
+function tourRuleLog(rule, pid, trigger, manual) {
+  const detail = tourRuleDoes(rule, pid), at = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 19);
+  Object.assign(rule, { fire_count: rule.fire_count + 1, last_fired_at: at });
+  tour.sim.ruleLog.unshift({ ok: true, rule_name: rule.name, manual, printer: pid, time: at, trigger, detail });
+  tour.sim.ruleLog.length = Math.min(tour.sim.ruleLog.length, 40);
+  return detail;
+}
+/* Whether a rule's trigger holds on a printer now, and the words for it. */
+function tourRuleHolds(t, st, pid) {
+  const layer = (st.layer || {}).current || 0, left = st.eta && st.eta.remaining_hours * 60, printing = st.state === 'printing';
+  const state = { started: 'printing', resumed: 'printing', finished: 'complete', failed: 'error', paused: 'paused', cancelled: 'ready' };
+  if (t.type === 'progress') return [printing && st.progress * 100 >= t.value, `${t.value} % reached`];
+  if (t.type === 'layer') return [printing && layer >= t.value, `Layer ${t.value} reached`];
+  if (t.type === 'time_left') return [printing && left != null && left <= t.value, `${t.value} minutes left`];
+  if (t.type === 'state') return [st.state === state[t.event], `Print ${t.event}`];
+  if (t.type === 'error') return [st.state === 'error' || (st.problems || []).length > 0, 'The printer reported an error'];
+  if (t.type === 'link_lost') return [!!st.link_lost, 'The printer stopped answering'];
+  if (t.type === 'filament_mismatch') return [!!window.DemoDeck && DemoDeck.wrong(pid), 'The loaded filament does not match'];
+  if (t.type === 'temperature') {
+    const heat = t.sensor === 'bed' ? st.bed_temperature : t.sensor === 'chamber' ? st.chamber_temperature : ((st.toolheads || {})[t.sensor === 'active_nozzle' ? st.active_toolhead : t.sensor] || {}).temperature;
+    return [heat != null && (t.op === 'below' ? heat < t.value : heat > t.value), `${Math.round(heat)} °C`];
+  }
+  return [false, ''];
+}
+function tourWatchRules() {
+  for (const rule of tour.sim.rules.filter(r => r.enabled)) {
+    for (const pid of tour.rec.printers.filter(p => rule.printer === 'any' || rule.printer === p)) {
+      const st = tourState(pid) || {}, key = `${rule.id}/${pid}`, was = tour.sim.ruleWas[key], [now, words] = tourRuleHolds(rule.trigger, st, pid);
+      tour.sim.ruleWas[key] = now;
+      if (!now || was !== false || (rule.condition === 'while_printing' && st.state !== 'printing')) continue;
+      tourRuleLog(rule, pid, words, false);
+      window.dispatchEvent(new Event('dv-rules'));             // the Automations place reads its lists again (workshop-part5.js)
+    }
+  }
+}
+function tourRules(path, pid, parsed) {
+  const sim = tour.sim, parts = path.split('/');
+  if (path === '/api/automations') {
+    const r = parsed.rule || {};
+    if (!r.trigger || !r.action) return tourReply({ error: 'Choose when it fires and what it does' }, 400);
+    const rule = { ...r, name: String(r.name || '').trim().slice(0, 80) || 'My rule', enabled: true, id: 'demo-rule-' + Date.now(), demo: true, created_at: new Date().toISOString().slice(0, 19), fire_count: 0, last_fired_at: null };
+    sim.rules.push(rule);
+    if (!sim.ruleTimer) sim.ruleTimer = setInterval(tourWatchRules, 1000);
+    return tourReply(rule);
+  }
+  const rule = sim.rules.find(r => r.id === decodeURIComponent(parts[3] || ''));
+  if (!rule) return tourReply({ error: 'That rule is gone' }, 404);
+  if (parts[4] === 'update') { rule.enabled = !!(parsed.changes || {}).enabled; return tourReply(rule); }
+  if (parts[4] === 'delete') { sim.rules = sim.rules.filter(r => r !== rule); return tourReply({ rules: sim.rules }); }
+  if (parts[4] === 'test') return tourReply({ ok: true, detail: tourRuleLog(rule, rule.printer === 'any' ? pid : rule.printer, '', true) });
+  return tourReply({ error: TOUR_REFUSED, online_demo: true }, 409);
+}
+
 /* The first layer check in the online demo: the two recorded answers, one good and one with two spools swapped (tools/online-demo/record.py
  * ran the real check on drawn pictures). Which one shows is remembered until the page is reloaded. */
 function tourLayerCheck(verb, pid, body) {
   if (verb !== 'run') {
-    return tourReply({ error: 'The online demo has no camera to set up. In the installed app this works with your printer\u2019s own camera.' }, 400);
+    return tourReply({ error: 'Not in the online demo. The app does this with your printer’s own camera.' }, 400);
   }
   const hit = (tour.rec.posts || {})[`/api/layercheck/run?${body.fault === 'swap' ? 'fault=swap&' : ''}printer=${pid}`];
   if (!hit) return tourReply({ error: 'This practice printer is not printing. Choose Lenny, which is.' }, 400);
@@ -487,19 +558,23 @@ function tourFetch(input, init) {
   const url = new URL(typeof input === 'string' ? input : input.url, location.href);
   if (url.origin !== location.origin || !url.pathname.startsWith('/api/')) return realFetch(input, init);
   const method = ((init && init.method) || 'GET').toUpperCase();
-  return Promise.resolve(method === 'GET' ? tourGet(url) : tourPost(url, init && init.body));
+  if (method === 'GET') return Promise.resolve(tourGet(url));
+  return Promise.resolve(tourPost(url, init && init.body)).then(async r => {
+    if (r.status >= 400 && window.DemoGuide && /^Not in the online demo/.test((await r.clone().json().catch(() => ({}))).error || '')) DemoGuide.refused();
+    return r;
+  });
 }
 
 /* The online demo's own frame: an "Online demo" button in the toolbar on every screen (the full-window printer covered the old
  * banner on the Printer screen), and a welcome card: the film, whose printers these are, and one button that hands over the controls. The
  * card opens once, after the opening scene, and again from the button. */
 const DEMO_WELCOMED = 'dejavu1.demo.welcomed';
-const DEMO_TRIES = [['ai', 'The AI that designs parts'], ['screen', 'The printer’s new screen'], ['filament', 'The colour checker'], ['slice', 'The slicer']];
+const DEMO_TRIES = [['screen', 'Press the printer’s new screen'], ['spool', 'Load the wrong spool'], ['ai', 'See a part the AI designed'], ['slice', 'Slice something and print it']];
 
-/* The drawn camera and the "You run it" bar: only the public demo loads them. */
+/* What only the public demo loads: the drawn camera, a slicer and a printer's screen that run in the page, the "You run it" bar, and what to try. */
 function loadDemoParts() {
-  document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'demo-controls.css' }));
-  ['demo-camera.js', 'demo-controls.js'].forEach(src => document.body.append(Object.assign(document.createElement('script'), { src, async: false })));
+  ['demo-controls.css', 'demo-guide.css', 'demo-screen.css'].forEach(href => document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href })));
+  ['demo-camera.js', 'demo-slicer.js', 'demo-screen.js', 'demo-controls.js', 'demo-guide.js'].forEach(src => document.body.append(Object.assign(document.createElement('script'), { src, async: false })));
 }
 
 function showTourBar() {
@@ -511,7 +586,7 @@ function showTourBar() {
   pill.className = 'demo-pill';
   pill.setAttribute('aria-haspopup', 'dialog');
   pill.innerHTML = '<span class="demo-pill-dot" aria-hidden="true"></span><span class="demo-pill-long">Online demo</span><span class="demo-pill-short">Demo</span>';
-  pill.addEventListener('click', () => openDemoWelcome());
+  pill.addEventListener('click', () => (window.DemoGuide ? DemoGuide.open() : openDemoWelcome()));
   const place = () => {
     const right = document.querySelector('#topbar .topbar-right');
     if (!right) return false;
@@ -543,22 +618,21 @@ function openDemoWelcome() {
   const wrap = document.createElement('div');
   wrap.id = 'demo-welcome';
   wrap.className = 'dw-wrap';
-  const tries = DEMO_TRIES.map(([dest, title]) => `<a href="#/${esc(dest)}" data-dw-go>${esc(title)}</a>`).join('');
+  const tries = DEMO_TRIES.map(([id, title]) => `<button type="button" data-dw-try="${id}">${esc(title)}</button>`).join('');
   wrap.innerHTML = `<div class="dw-scrim" data-dw-close></div>
     <section class="dw" role="dialog" aria-modal="true" aria-labelledby="dw-title">
       <button class="dw-x" type="button" data-dw-close aria-label="Close">&times;</button>
       <div class="dw-film" data-film><button type="button" class="dw-film-press" data-film-play aria-label="Watch the Deja Vu1 film, 4 minutes 30 seconds"><img
         src="img/film-poster.jpg" width="1280" height="720" alt=""><span>&#9654; Watch the film, 4:30</span></button></div>
       <div class="dw-body">
-        <h2 class="dw-title" id="dw-title">Meet Lenny, Big Bertha and Walter</h2>
-        <p class="dw-lead">Three practice printers, and you run them. Speed up a print, load the wrong spool, unplug the Wi-Fi. Deja Vu1 answers the way it
-          would with your own U1.</p>
+        <h2 class="dw-title" id="dw-title">This is the app. Press anything.</h2>
+        <p class="dw-lead">Lenny, Big Bertha and Walter are practice printers, so nothing here can go wrong. What a web page can’t do says so, and works in the app on your computer.</p>
+        <div class="dw-tries">${tries}</div>
         <div class="dw-actions">
           <button class="btn primary" type="button" data-dw-run>Take the controls</button>
-          <button class="btn" type="button" data-dw-tour>Show me around first</button>
+          <button class="btn" type="button" data-dw-tour>Show me around</button>
           <a class="dw-get" href="welcome.html#install">Get it for your U1</a>
         </div>
-        <p class="dw-straight">Or go straight to ${tries}</p>
       </div>
     </section>`;
   document.body.append(wrap);
@@ -585,7 +659,7 @@ function openDemoWelcome() {
   document.addEventListener('keydown', onKey, true);
   wrap.addEventListener('click', e => {
     if (e.target.closest('[data-dw-close]')) close();
-    else if (e.target.closest('[data-dw-go]')) close(() => {});     // the link itself changes the screen
+    else if (e.target.closest('[data-dw-try]')) { const id = e.target.closest('[data-dw-try]').dataset.dwTry; close(() => { if (window.DemoGuide) DemoGuide.go(id); }); }
     else if (e.target.closest('[data-dw-run]')) close(() => { location.hash = '#/printer'; });
     else if (e.target.closest('[data-dw-tour]')) close(() => { if (window.Guide && Guide.everything) Guide.everything(); });
   });

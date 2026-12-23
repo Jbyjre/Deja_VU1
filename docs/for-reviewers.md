@@ -19,10 +19,9 @@ the one exception. [Photos from the printer](evidence/README.md).
 
 ## Ten minutes, no printer needed
 
-1. **Look at it.** The [online demo](https://deja-vu1.pages.dev/?demo) plays a recording
-   of three simulated printers. It never connects to a printer.
-   The three big parts are one press each on its first card: the AI, the printer's screen and the colour checker. Their photos
-   from a real U1 are in [Evidence](evidence/README.md).
+1. **Press it.** The [online demo](https://deja-vu1.pages.dev/?demo) is the app's own screens with three made-up printers, in your
+   browser. Its **Online demo** button lists seven things to try: the printer's new screen, a wrong spool, a part an AI designed,
+   slicing a model, printing it, checking a first layer and breaking something. It says what needs the installed app.
 2. **Run it.** Follow the [install steps](../README.md#install). You need Python 3.8 or newer and
    nothing else. Open <http://localhost:8000/?demo> for three simulated printers with no setup steps
    (or, from the dashboard, Settings, Advanced, **Show demo printers**).
@@ -63,7 +62,7 @@ the one exception. [Photos from the printer](evidence/README.md).
 
 Phase 1 (the entry of 5 August 2026) ran on simulated printers only.
 
-| | Phase 1, 5 August 2026 | Now, 22 December 2026 |
+| | Phase 1, 5 August 2026 | Now, 23 December 2026 |
 |---|---|---|
 | Runs on a real U1 | No, simulated printers | Yes, since November ([every run](testing.md)) |
 | Colour checker | No sensor | Built, fitted and measured: 22 spools, 244 readings, [97 right in 100](colour-checker-benchmark.md) with four loaded |

@@ -34,7 +34,7 @@ function connect() {
     if (!liveData()) { live.mode = 'off'; badge(); tintRoom({}); return; }
     // The online demo plays a recording through the same requests polling
     // makes (app.js, "the online demo"); there is no server to open a socket to.
-    if (!('WebSocket' in window) || tourOn()) { startPolling(); return; }
+    if (!('WebSocket' in window) || tourOn() || window.DVStaticHost) { startPolling(); return; }
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
     // demo=1 only when demo data is on: a real printer's live feed must
     // never be asked for (or labelled as) simulated data.
@@ -597,6 +597,7 @@ function pluginActionText(plugin, action) {
   return `Run “${action}” from ${plugin}`;
 }
 
+window.addEventListener('dv-rules', () => { loadRules(); loadRuleLog(); });
 async function loadRules() {
     const host = $('rule-list');
     if (!host) return;

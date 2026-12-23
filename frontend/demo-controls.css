@@ -116,3 +116,6 @@ html[data-theme="dark"] .dk-play { color: #1d222b !important; }
 html[data-theme="dark"] .dk-speed button[aria-pressed="true"] { background: #38404d; }
 @media (prefers-reduced-motion: reduce) { .dk *, .dk-pop { transition: none !important; animation: none !important; } }
 @media (prefers-contrast: more) { .dk-row, .dk-pop { box-shadow: inset 0 0 0 2px var(--text); } }
+
+/* An open sheet has its own buttons at the bottom: the bar steps aside until it closes. */
+body:has(.cp-sheet:not([hidden])) #demo-deck { display: none; }

@@ -42,7 +42,7 @@ Read this when: a person uses a word you need to be sure of, or you need a one-l
 
 **Moonraker.** The web API that every U1 already runs in front of Klipper, on port 7125 (HTTP and WebSocket). Deja Vu1 talks to the printer only through it.
 
-**Online demo.** A public web page that plays a recording of three sample printers. It never connects to a printer. The README's "Try it first" links it.
+**Online demo.** A public web page with the app's own screens and three sample printers to run. Its slicer is a small one made for the page, and its files are not for printing. It never connects to a printer. The README links it.
 
 **Origin check.** A check on every POST and on the live link: a request from another site (`Sec-Fetch-Site: cross-site`, or an Origin that differs from the Host) gets HTTP 403. A request with no Origin header is allowed.
 

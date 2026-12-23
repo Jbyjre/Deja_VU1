@@ -254,6 +254,7 @@ const SHOTS = [
       const post = body => page.evaluate(b => postJSON('/api/your-changes', b), body);
       await post({ action: 'setup' });
       for (const file of ['style.css', 'script.js']) {
+        fs.mkdirSync(path.join(app.data, 'your-changes'), { recursive: true });
         fs.copyFileSync(path.join(__dirname, 'mine', file), path.join(app.data, 'your-changes', file));
       }
       await post({ action: 'on', on: true });

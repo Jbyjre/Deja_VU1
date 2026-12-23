@@ -118,7 +118,7 @@ def film_agrees():
     sys.path.insert(0, str(ROOT / "tools"))
     import film_check
     problems = film_check.problems()
-    report(not problems, "the film is the same cut everywhere (.claude/rules/film.md)", "; ".join(problems))
+    report(not problems, "the film is the same cut everywhere", "; ".join(problems))
 
 
 def main():

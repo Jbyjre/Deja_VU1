@@ -30,11 +30,8 @@
   const WORDS = { 2: 'Two', 3: 'Three', 4: 'Four' };
 
   /* ---- the results grid ---- */
-  const tag = r => `<span class="tag ${r.tag === 'fixed' ? 'fix' : r.better ? '' : 'flat'}">${r.tag === 'fixed' ? 'Fixed' : esc(r.tag)}</span>`;
   const day = new Date(B.date + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-  $('grid').innerHTML = `<table class="results"><thead><tr><td></td><th scope="col" class="now"><b>Now</b>Deja Vu1 0.23.5</th><th scope="col"><b>Before</b>Deja Vu1 0.23.4</th><th scope="col"><b>Guessing</b>no sensor</th></tr></thead>`
-    + window.benchGrid(B).map(g => `<tbody><tr class="grp"><th scope="rowgroup">${esc(g.title)}</th><td class="now"></td><td></td><td></td></tr>${g.rows.map(r =>
-      `<tr><th scope="row">${esc(r.name)}<small>${esc(r.about)}</small></th><td class="now"><b>${esc(r.now)}</b>${tag(r)}</td><td>${esc(r.before)}</td><td>${esc(r.guess) || '<span aria-label="does not apply">–</span>'}</td></tr>`).join('')}</tbody>`).join('') + '</table>';
+  window.drawBenchGrid($('grid'), B);
   $('grid-source').textContent = `Bench test with a real sensor, ${day}. The first two groups use the ${main.after.spools} solid spools with a published colour. Every possible load was tried.`;
 
   /* ---- load the printer yourself ---- */

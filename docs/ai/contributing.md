@@ -43,7 +43,7 @@ GitHub Actions runs the suite on Python 3.8, 3.10, 3.12 and 3.13 for every pull 
 
 1. Syntax newer than Python 3.8: a parenthesised `with (a, b):`, `match`, or `X | Y` in an annotation that runs at import.
 2. Two statements on one line (ruff `E701`, `E702`).
-3. A test count that no longer matches. Adding a test changes the figure quoted in `README.md`, `docs/testing.md`, `docs/slicer-workspace-validation.md`, `tools/readme-images/README.md` and the By-the-numbers board (`tests/test_public_numbers.py` lists every copy and tells you which is wrong). Re-render the board with `node tools/readme-images/render.js`.
+3. A test count that no longer matches. Adding a test changes the figure quoted in `README.md`, `docs/testing.md`, `tools/readme-images/README.md` and the By-the-numbers board (`tests/test_public_numbers.py` lists every copy and tells you which is wrong). Re-render the board with `node tools/readme-images/render.js`.
 4. The three install blocks (install, update, start) differing between `README.md`, `docs/getting-started.md` and `frontend/welcome.html`. `backend/paste_blocks.py` is the source and `tests/test_install_blocks.py` checks them.
 5. A new web address in the code that `docs/privacy.md` does not list (`tests/test_privacy.py`).
 6. A new script or stylesheet that changes a pinned load order.
@@ -73,7 +73,6 @@ These come from `CLAUDE.md` and `.claude/rules/`. Read the note for the area you
 | Screens, looks, sidebar, online demo | `.claude/rules/frontend.md` |
 | The 3D twin | `.claude/rules/twin.md` |
 | Tests | `.claude/rules/tests.md` |
-| README, docs, CHANGELOG, pictures | `.claude/rules/public-text.md` |
 
 The rules that most often catch a change:
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks that every place the film appears shows the same cut: python3 tools/film_check.py
 
-The places are listed in .claude/rules/film.md. The film's own tool writes media/film/, the poster and the README picture; this
+The film is on the product page, on the demo's first card and in the README. The film's own tool writes media/film/, the poster and the README picture; this
 finds what a session forgot: a piece from an older cut, a length that no longer fits, a jump button past the end.
 """
 import hashlib

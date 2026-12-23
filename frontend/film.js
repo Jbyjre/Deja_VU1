@@ -5,7 +5,7 @@
    The film is six-second pieces in media/film/ (film.m3u8 lists them), because the site's host sends whole files only: one long
    file could not be jumped through, and an iPhone would refuse it. Safari and newer Chromium browsers play the list themselves.
    For the others, the pieces are handed to the browser one by one here. Every file in media/film/ is written by the film's own
-   tool, and .claude/rules/film.md lists every place a new cut has to reach. */
+   tool; `python3 tools/film_check.py` finds a place that still shows an older cut. */
 (() => {
   const BASE = 'media/film/';
   const AHEAD = 40;                                 // seconds kept ready in front of the picture

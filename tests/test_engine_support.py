@@ -19,7 +19,7 @@ class TestAssess(unittest.TestCase):
         self.assertEqual(result["level"], "tested")
         self.assertTrue(result["per_head_heights"])
         self.assertIn("Per-head layer heights are tested", result["detail"])
-        self.assertIn("docs/slicer-workspace-validation.md", result["evidence"])
+        self.assertIn("docs/engine-support.md", result["evidence"])
 
     def test_stock_orca_is_tested_for_shared_heights_only(self):
         result = support.assess("OrcaSlicer", "2.4.2", "Linux")

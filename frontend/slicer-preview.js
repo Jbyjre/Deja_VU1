@@ -33,9 +33,9 @@
   }
 
   async function savePlate(plate) {
-    if (SL.demo()) throw new Error('Slicing needs the local Deja Vu1 app. The public demo is a recording.');
     const m = state.model, rows = m.onPlate(plate).filter(o => !o.hidden);
     if (!rows.length) throw new Error('Put a model on the plate first.');
+    if (SL.demo()) return DemoSlicer.take(rows, { colours: SL.mix ? SL.mix.forSave(plate) : null, tower: SL.towerSpec() });      // the online demo slices in the browser
     await prepareObjects(rows);
     let planRows = m.rows(plate, { visibleOnly: true });               // a hidden object is not printed, even when a shown one is the same file
     if (SL.order) planRows = SL.order.arrange(m.onPlate(plate).filter(o => !o.hidden), planRows);   // printing one at a time: the file lists the objects in the order set
@@ -54,7 +54,6 @@
 
   /* Every plate in one project, laid out the way Snapmaker Orca lays plates out, so it opens there with the same plates and names. */
   async function saveAllPlates() {
-    if (SL.demo()) throw new Error('Saving a project needs the local Deja Vu1 app. The public demo is a recording.');
     const m = state.model, shown = m.objects.filter(o => !o.hidden && !o.aside && o.plate < m.plates);
     if (!shown.length) throw new Error('Put a model on the plate first.');
     await prepareObjects(shown);
@@ -217,6 +216,7 @@
   function printPlate() {
     const r = sl.result;
     if (!r) return;
+    if (SL.demo() && window.DemoSlicer) DemoSlicer.freePrinter();       // the online demo's printer on screen is usually busy: the plate goes to a free one
     // Confirm Print is the one place a print starts: it checks the file against this printer and says no in words.
     if (typeof Workshop !== 'undefined' && Workshop.openConfirm) Workshop.openConfirm(r.name);
     else if (typeof openConfirm === 'function') openConfirm(r.name);
@@ -300,6 +300,7 @@
   /* The project as a 3MF (Ctrl S): every plate, the models where they stand with their heads, settings and painting, a cut or split piece as its own
      file. Adding that file to the Slicer again puts the plates back (viewer3d.js reads DejaVu/plate.json); Snapmaker Orca opens it with the same plates. */
   async function saveProject3mf() {
+    if (SL.demo()) { say('The online demo cannot save a project. The installed app saves the plate as a 3MF that Snapmaker Orca opens too.', 'info'); return null; }
     if (sl.state === 'saving' || sl.state === 'slicing') { say('The plate is being sliced.', 'info'); return null; }
     try {
       const m = state.model, many = m.plates > 1 && m.objects.some(o => o.plate !== m.current && !o.aside);
