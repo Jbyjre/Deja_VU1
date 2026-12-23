@@ -1,6 +1,6 @@
-# Contributing (for coding agents and the people directing them)
+# Changing the code (for an AI assistant that a person asked to do it)
 
-Read this when: a person asks you to change Deja Vu1's code, docs or tests, or to prepare a pull request. For using the app, read `install.md` instead. `CONTRIBUTING.md` in the repository root is the short human version and `.claude/rules/` holds one note per area of the code. The repository's `CLAUDE.md` is written for the maintainer's own sessions and is not a contract for yours: where it says a session merges its own work, that applies to the maintainer only.
+Read this when: a person asks you to change Deja Vu1's code, docs or tests, or to prepare a pull request. For using the app, read `install.md` instead. `CONTRIBUTING.md` in the repository root is the short version for people, and "By area" below says where each part of the code lives and what usually goes wrong there.
 
 ## Your part, and the maintainer's
 
@@ -58,21 +58,27 @@ GitHub Actions runs the suite on Python 3.8, 3.10, 3.12 and 3.13 for every pull 
 - **Markup.** No inline handler and no inline script. A script that builds markup with an `on...=` attribute fails `tests/test_security.py`. Use a `data-` attribute and a listener. Escape everything that reaches `innerHTML` with `esc()`, including file metadata.
 - **Translations.** English is the source. Write a whole sentence as one string. Never compare on-screen text with an English word (use `I18n.same`, `I18n.source` or `I18n.englishText`). Never edit `frontend/strings/*.json` by hand: `python3 tools/i18n.py` writes the catalogue and runs a round (`docs/translating.md`).
 - **Formatting-only changes** prove themselves by comparing syntax trees before and after (`ast.dump` for Python, acorn for JavaScript), say so in the commit message and run the whole suite.
-- **Read before editing.** Search first, then read a part with an offset and a limit. Do not read `CHANGELOG.md`, `docs/architecture.md`, `frontend/index.html` or `frontend/tester-report-sample.html` whole. The big source files are split into parts of one area each (`.claude/rules/frontend.md` and `backend.md`, "Split files"); open the part you need.
+- **Read before editing.** Search first, then read a part with an offset and a limit. Do not read `CHANGELOG.md`, `docs/architecture.md`, `frontend/index.html` or `frontend/tester-report-sample.html` whole. The big source files are split into parts of one area each, named `-part1`, `-part2` and so on; open the part you need.
+
+## By area
+
+Open the files in the second column first, and run the tests in the last one while you work.
+
+| Area | Where it lives | What usually goes wrong | Nearest tests |
+|---|---|---|---|
+| Server and routes | `backend/app.py` (route tables, security checks), `app_get.py`, `app_post.py`, `app_part1.py` | A route belongs to a module, and the server answers 403 while that module is off. A big file is split into parts, but every name still imports from the original one: add new code to the part for its area. Data goes through `backend/storage.py`. | `test_api`, `test_modules`, `test_security` |
+| The printer link | `backend/moonraker_client.py` for a real printer, `backend/mock_moonraker.py` for simulated ones | Both answer through one interface, so a new call goes in both. `printer_control.py` checks every value before it becomes G-code, and motion is refused during a print. | `test_moonraker_client`, `test_mock_moonraker`, `test_printer_control` |
+| Checks before a print | `backend/print_gate.py`, `backend/gcode_tools.py` | The server checks again when the person presses Start, so a check that exists only on the page is not enough. An unknown weight is `None`, never 0. | `test_print_gate` |
+| Slicing | `backend/slicer_bridge.py`, `slicer_working.py`, `engine_installer.py`, `frontend/slicer*.js` | The engine is a separate program: do not bundle it or copy its code. Slicing runs against a stand-in engine in the tests. | `test_slicer_bridge`, `test_slicer_model`, `test_engine_installer` |
+| Install, start, update | `start.py`, the double-click launchers, `backend/app_updates.py`, `backend/paste_blocks.py` | It has to work during a print and on Windows, macOS and Linux. The release job writes `VERSION`, `frontend/versions.json` and the changelog heading: do not edit them by hand. | `test_app_updates`, `test_update_launcher`, `test_install_blocks` |
+| Screens | `frontend/index.html`, `frontend/app.js` and its parts, one script per feature | The order of the scripts and stylesheets in `index.html` matters and is pinned by tests. The scripts share one global scope, so a function in a later file does not exist yet while an earlier one loads. Everything in `frontend/` is published: keep notes and keys out of it. | `test_frontend_refresh`, `test_dark_theme`, `test_pagebar`, `test_i18n` |
+| The 3D twin | `frontend/twin3d.js` and its three parts, `twin3d-scene.js`, `backend/print_preview.py` | WebGL 2 without a library. Its sizes come from Snapmaker's product photos and profiles, and the card says which are estimates. | `test_twin_sync`, `test_twin_fx`, `test_twin_layers` |
+| The printer's own screen | `onprinter/dvscreen/`, `backend/on_printer.py` | It runs on the printer's own Python, so it stays on 3.7 syntax and the standard library. One failed step must never take the screen down. | `test_onprinter_screen`, `test_screen_safety` |
+| Tests | `tests/`, `tests/fake_moonraker.py` | Tests use a temporary data folder, never `backend/data/`, and none contacts a real printer or the internet. | |
+
+The longer description of each part is in `docs/architecture.md`. Search it, because it is long.
 
 ## Rules the code depends on
-
-These come from `CLAUDE.md` and `.claude/rules/`. Read the note for the area you touch before you edit it.
-
-| Area | Note |
-|---|---|
-| Server, modules, storage, checks before a print | `.claude/rules/backend.md` |
-| Real printers, Moonraker, camera, watch-only | `.claude/rules/printer-link.md` |
-| Slicing engine, profiles, plates, G-code | `.claude/rules/slicing.md` |
-| Install, start-up, updates, releases | `.claude/rules/launcher-and-updates.md` |
-| Screens, looks, sidebar, online demo | `.claude/rules/frontend.md` |
-| The 3D twin | `.claude/rules/twin.md` |
-| Tests | `.claude/rules/tests.md` |
 
 The rules that most often catch a change:
 
@@ -95,7 +101,7 @@ Pull request titles (they become release notes), commit messages, the CHANGELOG 
 
 - No personal information: no names, school, location, email addresses, chat history, or phrases such as "the owner said".
 - No em dashes. No "not X, it's Y" turns. No stock praise or marketing adjectives. No adverbs for emphasis. No lists of three by habit.
-- Never remove or soften the AI-assistance disclosure in `README.md`, `CREDITS.md` or commit trailers.
+- Leave the credits in `README.md` and `CREDITS.md` as they are.
 - Hardware that is not built (the LED dock rings, the spool scales) is "not built", never working.
 - An engine build is "Tested" only with a recorded run (`backend/engine_support.py`).
 - Quote a test count and a date only from a run you made, and update every copy.
@@ -103,19 +109,19 @@ Pull request titles (they become release notes), commit messages, the CHANGELOG 
 
 ## The AI docs
 
-`docs/ai/`, `llms.txt`, `llms-full.txt`, `frontend/llms.txt` and `AGENTS.md` are for assistants. The files in `docs/ai/generated/`, `llms-full.txt` and `frontend/llms.txt` are produced by `tools/build_ai_docs.py` from the code and from the guides. After you change a route, a module, a script, a test file name, an environment variable, a module switch, a language, or any guide the script lists (it names them in `GUIDES`), run:
+`docs/ai/`, `llms.txt`, `llms-full.txt` and `frontend/llms.txt` are for assistants. The files in `docs/ai/generated/`, `llms-full.txt` and `frontend/llms.txt` are produced by `tools/build_ai_docs.py` from the code and from the guides. After you change a route, a module, a script, a test file name, an environment variable, a module switch, a language, or any guide the script lists (it names them in `GUIDES`), run:
 
 ```bash
 python3 tools/build_ai_docs.py          # rewrites the generated files
 python3 tools/build_ai_docs.py --check  # changes nothing, exits 1 if a file is stale or a rule fails
 ```
 
-Commit the result. `tools/preflight.py` runs the check. A merge conflict in `llms-full.txt` or a file under `generated/` is resolved by running the script again, never by editing it by hand. The hand-written files (`docs/ai/*.md`, `llms.txt`, `AGENTS.md`) must hold no em dash and no stock praise, and the script checks that too. If you change what the app does, change the matching AI doc in the same pull request.
+Commit the result. `tools/preflight.py` runs the check. A merge conflict in `llms-full.txt` or a file under `generated/` is resolved by running the script again, never by editing it by hand. The hand-written files (`docs/ai/*.md`, `llms.txt`) must hold no em dash and no stock praise, and the script checks that too. If you change what the app does, change the matching AI doc in the same pull request.
 
 ## Opening the pull request
 
 1. Branch from `main` (the default branch). Name it for the change.
-2. Commit with a message that says what a U1 owner can now do. Add a co-author trailer if an assistant wrote the change.
+2. Commit with a message that says what a U1 owner can now do.
 3. Push, then open the pull request. Fill in the repository's template (`.github/pull_request_template.md`): **What a U1 owner can now do**, **How it was checked**, **Anything a reviewer should know**. The title becomes the release note.
 4. In the description, say what ran and what did not: tests, browser checks at 1366 px and 390 px in light and dark, and whether you ran anything on a real printer yourself.
 5. Stop. The maintainer merges. Every merge to `main` publishes a release (`docs/releasing.md`).

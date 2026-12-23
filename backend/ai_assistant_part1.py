@@ -1,6 +1,6 @@
 """
 ai_assistant_part1.py: part 1 of 3 split out of ai_assistant.py (the AI assistant: its tools, safety limits,
-prompts and answers) on 19 November 2026, so a session reads only the part it needs. ai_assistant.py imports
+prompts and answers) on 19 November 2026, one area to a file. ai_assistant.py imports
 every name here back, so `ai_assistant.<name>` works as before. Holds: CHARS_PER_TOKEN, DEFAULT_MODE,
 HIGH_STAKES, JUMPS, LIMITS, MAX_ACTIONS, MAX_MODEL_BYTES, MAX_RESULT, MAX_ROUNDS, MAX_SAVED_CHATS, MAX_TEXT,
 MAX_THREADS, MODES, OLD_PLACES, PLACES, Refused, SLICE_WAIT_S, STATE_CHARS, WATCH_CONFIRM_S,

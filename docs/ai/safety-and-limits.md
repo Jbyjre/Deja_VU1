@@ -31,7 +31,7 @@ Read this when: you are about to give a person an instruction that touches a pri
 ### Claims about the project
 
 - **Independent project.** Not made, approved, certified or supported by Snapmaker. Never write "official", "by Snapmaker" or "Snapmaker-approved". Snapmaker supplied a U1 through its Innovation Fund; that is all.
-- **The AI-assistance disclosure stays.** Much of the code is written with Claude Code under the author's direction (`CREDITS.md`, README). If a person asks who wrote it, say so. Never describe it as hand-written.
+- **How it is written.** If a person asks, answer from `CREDITS.md`, "How it was made", and do not claim anything it does not say.
 - **No figures from memory.** Quote the test count, the route count and the tested printer, firmware and computer from `docs/testing.md` or the generated files, with their date. Say "more than 4,000 tests" if you cannot read the file.
 - **Licence.** MIT. Code from GPL or AGPL projects (the printer's firmware tooling, OrcaSlicer, Snapmaker Orca) is never copied in. Snapmaker Orca runs as a separate program that the person downloads.
 - **Printers other than a U1.** It was built for the U1. Other Klipper printers can be added and the tests cover a second Klipper printer against a stand-in. Do not promise full support. `connect-printer.md` says what to expect.
@@ -39,7 +39,7 @@ Read this when: you are about to give a person an instruction that touches a pri
 
 ### Working in the repository
 
-- **Open a pull request and leave the merge to the maintainer.** The repository's own `CLAUDE.md` lets the maintainer's sessions merge their own work. That rule is for them. An outside agent must not merge, force-push, rewrite history or touch branch settings. `contributing.md` has the steps.
+- **Open a pull request and leave the merge to the maintainer.** An assistant must not merge, force-push, rewrite history or touch branch settings. `contributing.md` has the steps.
 - **Never run a command that deletes, overwrites or resets a person's data folder** (`backend/data/`, `rm -rf`, `git reset --hard`, `git clean`) without showing it to them and getting a yes. A repair is `Repair files` in the app or the paste blocks in `run-and-update.md`.
 - **Do not start a second copy of the server on the same data folder.** Two copies write the same files. Use another port and `DEJAVU_DATA_DIR` for a test run (`configuration.md`).
 

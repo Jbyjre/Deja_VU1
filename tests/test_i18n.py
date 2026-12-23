@@ -204,7 +204,7 @@ class TestTheCatalogue(unittest.TestCase):
 
 
 class TestSpanishIsInstalled(unittest.TestCase):
-    """Spanish is the first language (23 November 2026). Made by an AI in one session, not yet read by a native speaker."""
+    """Spanish is the first language (23 November 2026). Machine translated, not yet read by a native speaker."""
 
     @classmethod
     def setUpClass(cls):
@@ -247,7 +247,7 @@ class TestSpanishIsInstalled(unittest.TestCase):
 
 
 class TestGermanIsInstalled(unittest.TestCase):
-    """German is the second language (9 December 2026), in the informal "du". Made by an AI in one session, not yet read by a
+    """German is the second language (9 December 2026), in the informal "du". Machine translated, not yet read by a
     native speaker. Where English glues a letter onto a word ("{0} setting{1} changed"), German chooses whole words with a choice
     slot, {1|=Einstellung|s=Einstellungen}, which frontend/i18n.js fills from the piece the English had."""
 
@@ -360,7 +360,7 @@ class _InstalledLanguage:
 
 class TestFrenchIsInstalled(_InstalledLanguage, unittest.TestCase):
     """French (11 December 2026), in the informal "tu", with French spacing: a no-break space before : ; ! ? and inside « ».
-    Made by an AI in one session, not yet read by a native speaker."""
+    Machine translated, not yet read by a native speaker."""
 
     CODE, NAME, NATIVE = "fr", "French", "Français"
 
@@ -379,7 +379,7 @@ class TestFrenchIsInstalled(_InstalledLanguage, unittest.TestCase):
 
 class TestChineseIsInstalled(_InstalledLanguage, unittest.TestCase):
     """Simplified Chinese (11 December 2026), speaking as 你, with Chinese punctuation and a space between Chinese and Latin
-    words. Made by an AI in one session, not yet read by a native speaker."""
+    words. Machine translated, not yet read by a native speaker."""
 
     CODE, NAME, NATIVE = "zh-CN", "Simplified Chinese", "简体中文"
 

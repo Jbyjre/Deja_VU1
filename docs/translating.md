@@ -222,7 +222,7 @@ the steps under "Reviewing a round"), a phone, searching the command bar in Span
 with the app in Spanish, and how the Snapmaker error-code guides read next to Spanish screens (they
 stay in Snapmaker's English).
 
-**German, 9 December 2026** (no browser: this cloud sandbox has no Chromium, so the checks that open
+**German, 9 December 2026** (on a computer without Chromium, so the checks that open
 the page could not run).
 
 - **The translation:** 7,323 of 7,323 texts, in the informal "du" that matches the friendly English and
@@ -421,8 +421,8 @@ sets), lets the twin sheet scroll and keeps the 3D picture at 220 px or more. `n
 Chinese (64 screens each); the 3D picture measures 220 px in English, French and Chinese at 390 px. A phone with
 real graphics was not tried.
 
-**Italian, Brazilian Portuguese, Japanese and Korean, 14 December 2026** (Chromium on Linux, demo data). Written by an AI in
-one session, 29 parts of 300 texts each, every part through `tools/i18n.py merge`; no native speaker has read them.
+**Italian, Brazilian Portuguese, Japanese and Korean, 14 December 2026** (Chromium on Linux, demo data). Machine translated
+in 29 parts of 300 texts each, every part through `tools/i18n.py merge`; no native speaker has read them.
 
 - **The translation:** 8,702 of 8,702 texts in each of the nine languages. `python3 tools/i18n.py check`: 8,702 good, 0
   refused, 0 stale, for all nine. Every count word is chosen by number, and two pieces side by side in English stay side by

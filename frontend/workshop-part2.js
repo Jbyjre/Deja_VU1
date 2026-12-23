@@ -1,5 +1,5 @@
 /* workshop-part2.js: part 2 of 5 of workshop.js, the live connection, fleet, files, automations and Liquid Glass
- * 2.0. Split out of the one closure workshop.js was (18 November 2026) so a session reads only the part it needs.
+ * 2.0. Split out of the one closure workshop.js was (18 November 2026), one area to a file.
  * Loaded before workshop.js, after workshop-part1.js; it hands its names on through WorkshopPart2. Holds: HEAD_KEY,
  * LOCAL_MAX_BYTES, SETTLE_S, ar, buildTwin, choose, drawSpark, drawTags, drawTwin, drawnPosition, files, gaugeSVG,
  * kindOf, lastSeenHead, loadChamber, loadHealth, modelTools, pageStart, preflightList, queueTwin, rememberHead,

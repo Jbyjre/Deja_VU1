@@ -1,5 +1,5 @@
 /* workshop-part1.js: part 1 of 5 of workshop.js, the live connection, fleet, files, automations and Liquid Glass
- * 2.0. Split out of the one closure workshop.js was (18 November 2026) so a session reads only the part it needs.
+ * 2.0. Split out of the one closure workshop.js was (18 November 2026), one area to a file.
  * Loaded before workshop.js, after the scripts before it; it hands its names on through WorkshopPart1. Holds:
  * BUCKETS, EASE_RATE, PHONE, REDUCED, SOON_HOURS, SPRING_W, STATE_COLOR, STATE_HEX, STATE_WORD, TAB_LABEL, WF,
  * applyTwinOptions, attention, attentionItems, attentionSummary, attrs, badge, boxSolid, demoNeeded, describeProbe,

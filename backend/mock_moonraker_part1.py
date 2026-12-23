@@ -1,6 +1,6 @@
 """
 mock_moonraker_part1.py: part 1 of 1 split out of mock_moonraker.py (one interface for simulated and real
-printers) on 19 November 2026, so a session reads only the part it needs. mock_moonraker.py imports every name
+printers) on 19 November 2026, one area to a file. mock_moonraker.py imports every name
 here back, so `mock_moonraker.<name>` works as before. Holds: AMBIENT_C, BUILD_VOLUME_MM, DEFAULT_PRINTER_ID,
 DEMO_MACROS, FILAMENT_COLORS, MAX_SANDBOX_PRINTERS, PrinterCommandError, PrinterRefused, TOOLHEADS, _FLEET_SPEC, _JOB_NAMES,
 _REAL, _TUNE_TIMEOUTS, _approach, _build_print_history, _demo_objects, _demo_tuning, _fleet_lock, _plate,

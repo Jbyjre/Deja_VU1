@@ -1,5 +1,5 @@
 /* twin3d-part3.js: part 3 of 3 of twin3d.js, the readings on the machine, the engineering drawing and picking. Split out
- * of create(), the one function that builds each twin (12 December 2026), so a session reads only the part it needs.
+ * of create(), the one function that builds each twin (12 December 2026), one area to a file.
  * Loaded after twin3d-part2.js and before twin3d.js. create() calls Twin3DPart3.install(shared) once per twin, at the place
  * this code used to sit, with the same `shared` object part 2 gets. Holds: tagTemp and renderTags (the tags with their
  * temperatures and care notes), renderDrawing and drawSheet (the drawing's ink, dimensions, balloons and title block) and

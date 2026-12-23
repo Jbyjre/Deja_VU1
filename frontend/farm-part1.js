@@ -1,5 +1,5 @@
 /* farm-part1.js: part 1 of 2 of farm.js, the printers list, farm desk, practice farm and print pipeline. Split
- * out of the one closure farm.js was (18 November 2026) so a session reads only the part it needs. Loaded before
+ * out of the one closure farm.js was (18 November 2026), one area to a file. Loaded before
  * farm.js, after the scripts before it; it hands its names on through FarmPart1. Holds: OUTCOME, PARAMS, SLICERS,
  * STATE_HEX, ap, bindCause, broadcast, busy, causeHtml, clock, cmd, copyReport, disarmCancel, drawChart, enc,
  * eventOptions, failureHtml, fileName, foundList, hist, initCommand, initHistory, initSandbox, loadFileStrip,

@@ -5,7 +5,7 @@ The AI docs: what is written by hand, what is generated from the code, and a che
     python3 tools/build_ai_docs.py            write the generated files
     python3 tools/build_ai_docs.py --check    change nothing; exit 1 and say why when a file is out of date or a rule fails
 
-Written by hand: docs/ai/*.md, llms.txt, AGENTS.md. Generated, never edited by hand:
+Written by hand: docs/ai/*.md, llms.txt. Generated, never edited by hand:
 
     docs/ai/generated/routes.md    every web route the server answers, read from the route tables in backend/app*.py
     docs/ai/generated/code-map.md  one line per backend module, front-end script, tool and test folder, from its own first comment
@@ -118,7 +118,7 @@ def script_doc(path):
     return sentence(first_paragraph("\n".join(lines), path))
 
 
-# Opening comments that do not say what the file is for; these lines come from CLAUDE.md's map and docs/for-reviewers.md.
+# Opening comments that do not say what the file is for; these lines come from docs/architecture.md and docs/for-reviewers.md.
 DESCRIPTIONS = {
     "backend/app.py": "The web server: route tables, security checks and the request handler (DejaVuHandler). Its GET and POST "
                       "answers are in app_get.py and app_post.py, shared helpers in app_part1.py.",
@@ -383,7 +383,7 @@ def switches_md():
     codes, names = languages()
     out += ["", "## Languages", "",
             "Files in `frontend/strings/`: " + ", ".join("`%s`" % c for c in codes) + ". English is the source; the others are "
-            "drafts written by an AI and not yet read by a native speaker (`docs/translating.md`).", ""]
+            "machine translated and not yet read by a native speaker (`docs/translating.md`).", ""]
     if names:
         out += ["| Code | Name |", "|---|---|"] + ["| `%s` | %s |" % (c, clean(str(names.get(c, "")))) for c in codes]
     return "\n".join(out) + "\n"
@@ -507,7 +507,7 @@ def block_problems():
 
 def problems():
     bad = []
-    hand = ["docs/ai/%s.md" % n for n in AI_DOCS] + ["llms.txt", "AGENTS.md"]
+    hand = ["docs/ai/%s.md" % n for n in AI_DOCS] + ["llms.txt"]
     for path in hand:
         if not (ROOT / path).is_file():
             bad.append("%s is missing" % path)

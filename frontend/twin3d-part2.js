@@ -1,5 +1,5 @@
 /* twin3d-part2.js: part 2 of 3 of twin3d.js, the print on the plate and the live scene. Split out of create(), the one
- * function that builds each twin (12 December 2026), so a session reads only the part it needs. Loaded after
+ * function that builds each twin (12 December 2026), one area to a file. Loaded after
  * twin3d-part1.js and before twin3d.js. create() calls Twin3DPart2.install(shared) once per twin, at the place this code
  * used to sit: `shared` hands over what create() set up, and its own changing values (state, print, labels, ...) as
  * accessors, so both files read and write the same variable. Holds: setPrint (the print's layers and meshes), follow and

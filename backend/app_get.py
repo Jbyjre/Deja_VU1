@@ -1,6 +1,6 @@
 """
 app_get.py: the web server's answers to GET requests (/api/...), the live WebSocket and the timed dispatch.
-Split out of app.py's DejaVuHandler on 19 November 2026 so a session reads only the part it needs: DejaVuHandler
+Split out of app.py's DejaVuHandler on 19 November 2026, one area to a file: DejaVuHandler
 takes these methods on as a mixin (class GetRoutes), so self.<anything> works exactly as before.
 """
 

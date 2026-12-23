@@ -1,6 +1,6 @@
 """
 slicer_bridge_part1.py: part 1 of 1 split out of slicer_bridge.py (the slicing engine: finding it, profiles,
-jobs and slice reports) on 19 November 2026, so a session reads only the part it needs. slicer_bridge.py imports
+jobs and slice reports) on 19 November 2026, one area to a file. slicer_bridge.py imports
 every name here back, so `slicer_bridge.<name>` works as before. Holds: CHECK_TIMEOUT, DEFAULT_TIMEOUT,
 ENV_PATH, EngineStartFailed, MAX_FOUND, MAX_JOBS_KEPT, MAX_PRESET_BYTES, MAX_PROFILES, ORCA_ERRORS,
 STOCK_COLOURS, SliceCancelled, SliceFailed, _DATA_DIR, _MAX_LISTED, _PATH, _RECEIPTS, _TAIL, _app_facts,

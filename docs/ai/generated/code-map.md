@@ -12,9 +12,9 @@ The server is plain Python with no packages. `app.py` is the web server; its ans
 |---|---|
 | `backend/access_log.py` | A short record of what other devices asked this dashboard to do, and what it refused, for Settings > Security. |
 | `backend/ai_assistant.py` | The assistant: a chat that can read what Deja Vu1 knows and, inside fixed limits, work the printer. |
-| `backend/ai_assistant_part1.py` | part 1 of 3 split out of ai_assistant.py (the AI assistant: its tools, safety limits, prompts and answers) on 19 November 2026, so a session reads only the part it... |
-| `backend/ai_assistant_part2.py` | part 2 of 3 split out of ai_assistant.py (the AI assistant: its tools, safety limits, prompts and answers) on 19 November 2026, so a session reads only the part it... |
-| `backend/ai_assistant_part3.py` | part 3 of 3 split out of ai_assistant.py (the AI assistant: its tools, safety limits, prompts and answers) on 19 November 2026, so a session reads only the part it... |
+| `backend/ai_assistant_part1.py` | part 1 of 3 split out of ai_assistant.py (the AI assistant: its tools, safety limits, prompts and answers) on 19 November 2026, one area to a file. ai_assistant.py... |
+| `backend/ai_assistant_part2.py` | part 2 of 3 split out of ai_assistant.py (the AI assistant: its tools, safety limits, prompts and answers) on 19 November 2026, one area to a file. ai_assistant.py... |
+| `backend/ai_assistant_part3.py` | part 3 of 3 split out of ai_assistant.py (the AI assistant: its tools, safety limits, prompts and answers) on 19 November 2026, one area to a file. ai_assistant.py... |
 | `backend/ai_bridge.py` | Your own AI app, looking at your printer through Deja Vu1. |
 | `backend/ai_providers.py` | The ways Deja Vu1 can reach an AI model, all of them the owner's own: |
 | `backend/ai_signin.py` | Signing in to a plan from inside Deja Vu1, so nobody needs a terminal. |
@@ -22,7 +22,7 @@ The server is plain Python with no packages. `app.py` is the web server; its ans
 | `backend/ai_watch_policy.py` | What print watch does with what it sees (AI.1). |
 | `backend/app.py` | The web server: route tables, security checks and the request handler (DejaVuHandler). Its GET and POST answers are in app_get.py and app_post.py, shared helpers in app_part1.py. |
 | `backend/app_get.py` | the web server's answers to GET requests (/api/...), the live WebSocket and the timed dispatch. |
-| `backend/app_part1.py` | part 1 of 1 split out of app.py (the web server: route helpers, security checks and shared answers) on 19 November 2026, so a session reads only the part it needs... |
+| `backend/app_part1.py` | part 1 of 1 split out of app.py (the web server: route helpers, security checks and shared answers) on 19 November 2026, one area to a file. app.py imports every name... |
 | `backend/app_post.py` | the web server's answers to every POST request (/api/...): the actions a page or the assistant asks for. |
 | `backend/app_updates.py` | Opt-in update checks and validated update staging. |
 | `backend/assistant_create.py` | The assistant's tools for parts and for the Slicer (the CREATE cluster). |
@@ -95,14 +95,14 @@ The server is plain Python with no packages. `app.py` is the web server; its ans
 | `backend/mesh_tools.py` | Reads the two model formats 3D printing uses - STL and 3MF - into plain triangles, using only the standard library (struct for binary STL, zipfile and xml.etree for 3MF). |
 | `backend/mock_calibrate.py` | the practice printers' side of the calibration helpers (CARE.3). |
 | `backend/mock_moonraker.py` | One interface for simulated and real printers: the simulation, and the calls that reach the real client. |
-| `backend/mock_moonraker_part1.py` | part 1 of 1 split out of mock_moonraker.py (one interface for simulated and real printers) on 19 November 2026, so a session reads only the part it needs... |
+| `backend/mock_moonraker_part1.py` | part 1 of 1 split out of mock_moonraker.py (one interface for simulated and real printers) on 19 November 2026, one area to a file. mock_moonraker.py imports every name... |
 | `backend/model_inbox.py` | Models from the web, onto a plate. Two ways in: |
 | `backend/model_maker.py` | Four-tool image tiles, measured layer recipes and closed heightmap reliefs. |
 | `backend/modules.py` | The list of features this dashboard offers, and whether each one is turned on. |
 | `backend/moonraker_announce.py` | keeping what a real printer announces (CARE.6). |
 | `backend/moonraker_calibrate.py` | what a real printer says about its calibration, seen from Deja Vu1 (CARE.3). |
 | `backend/moonraker_client.py` | The real connection to a printer. It talks to Moonraker - the web API in front of Klipper - over HTTP and over Moonraker's WebSocket, and turns what Moonraker says into... |
-| `backend/moonraker_client_part1.py` | part 1 of 1 split out of moonraker_client.py (talking to a real printer through Moonraker) on 19 November 2026, so a session reads only the part it needs... |
+| `backend/moonraker_client_part1.py` | part 1 of 1 split out of moonraker_client.py (talking to a real printer through Moonraker) on 19 November 2026, one area to a file. moonraker_client.py imports every... |
 | `backend/moonraker_client_part2.py` | part 2 of 2 split out of moonraker_client.py (talking to a real printer through Moonraker) on 19 November 2026: the printer state and job translation (job_from_metadata... |
 | `backend/moonraker_files.py` | the files a real printer keeps (its gcodes folder), seen from Deja Vu1. |
 | `backend/notifications.py` | Sends an alert when a print finishes or fails, over plain webhooks - ntfy.sh, Discord, or Telegram - no account, no SDK, no dependency: all three accept a plain HTTPS... |
@@ -156,7 +156,7 @@ The server is plain Python with no packages. `app.py` is the web server; its ans
 | `backend/share_links.py` | A link that lets a phone on the same Wi-Fi download one file from this computer for a few minutes: the person presses Share on a library file or a kept time-lapse, the... |
 | `backend/slice_diagnosis.py` | Why a slice or an engine check failed, in words a person can act on, and the facts a helper needs to look into it. |
 | `backend/slicer_bridge.py` | The Auto-Print Pipeline: slice a raw model (STL or 3MF) with an OrcaSlicer the user installed themselves, put the G-code in the file library, and optionally on a... |
-| `backend/slicer_bridge_part1.py` | part 1 of 1 split out of slicer_bridge.py (the slicing engine: finding it, profiles, jobs and slice reports) on 19 November 2026, so a session reads only the part it... |
+| `backend/slicer_bridge_part1.py` | part 1 of 1 split out of slicer_bridge.py (the slicing engine: finding it, profiles, jobs and slice reports) on 19 November 2026, one area to a file. slicer_bridge.py... |
 | `backend/slicer_colours.py` | Colours the Slicer asks the engine for beyond one head per object (COLOUR.3, COLOUR.4 and COLOUR.5): |
 | `backend/slicer_profiles.py` | Resolve installed presets and write private working copies, without bundling engine data. |
 | `backend/slicer_working.py` | What the Slicer's sidebar shows and sets: one *working profile*, rebuilt from the sidebar whenever something changes or a slice starts. |
@@ -171,9 +171,9 @@ The server is plain Python with no packages. `app.py` is the web server; its ans
 | `backend/tester.py` | Tester mode: a record of how Deja Vu1 behaves, kept on this computer only. |
 | `backend/tester_questions.py` | The 22 questions a tester can answer inside Deja Vu1, in nine sections, in the same order and words as the tester questions sheet, so a tester can answer in the app or... |
 | `backend/tester_report.py` | The reading half of Tester mode: it takes the events tester.py recorded, and the answers tester_study.py kept, and turns them into |
-| `backend/tester_report_part1.py` | part 1 of 4 split out of tester_report.py (the tester report's numbers, findings and zip) on 19 November 2026, so a session reads only the part it needs... |
-| `backend/tester_report_part2.py` | part 2 of 3 split out of tester_report.py (the tester report's numbers, findings and zip) on 19 November 2026, so a session reads only the part it needs... |
-| `backend/tester_report_part3.py` | part 3 of 3 split out of tester_report.py (the tester report's numbers, findings and zip) on 19 November 2026, so a session reads only the part it needs... |
+| `backend/tester_report_part1.py` | part 1 of 4 split out of tester_report.py (the tester report's numbers, findings and zip) on 19 November 2026, one area to a file. tester_report.py imports every name... |
+| `backend/tester_report_part2.py` | part 2 of 3 split out of tester_report.py (the tester report's numbers, findings and zip) on 19 November 2026, one area to a file. tester_report.py imports every name... |
+| `backend/tester_report_part3.py` | part 3 of 3 split out of tester_report.py (the tester report's numbers, findings and zip) on 19 November 2026, one area to a file. tester_report.py imports every name... |
 | `backend/tester_report_part4.py` | part 4 of the tester report builder (added 19 November 2026 for the "fix first" report). |
 | `backend/tester_report_render.py` | The tester report's pages: report.html (one page, no scripts, nothing loaded from outside) and findings.md, plus the README.txt that goes in the zip. |
 | `backend/tester_report_top.py` | The top of the tester report, shared by report.html and findings.md so the two always agree: |

@@ -1,6 +1,6 @@
 """
 tester_report_part1.py: part 1 of 4 split out of tester_report.py (the tester report's numbers, findings and
-zip) on 19 November 2026, so a session reads only the part it needs. tester_report.py imports every name here
+zip) on 19 November 2026, one area to a file. tester_report.py imports every name here
 back, so `tester_report.<name>` works as before. Holds: AREA_NAMES, CATEGORIES, FEATURES, NEVER, ROUTE_AREAS,
 ROUTINE_ORDER, SCREEN_NAMES, SEVERITY_RANK, SLOWEST, SLOW_CLICK_MS, SLOW_REQUEST_MS, _CLICK_BUCKETS, _DATA_DIR,
 _NETWORK_WORDS, _Stat, _Sums, _bucket, _count_into, _day, _feature_of, _file_key, _findings, _fresh_counts,
