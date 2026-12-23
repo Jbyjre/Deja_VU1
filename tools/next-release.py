@@ -25,12 +25,26 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
 # Git trailers at the end of a commit message: they say who helped, never what changed.
-_TRAILER = re.compile(r'^(?:Co-Authored-By|Signed-off-by|Claude-Session|Reviewed-by|Acked-by|Helped-by):', re.I)
+_TRAILER = re.compile(r'^[A-Z][A-Za-z]*(?:-[A-Za-z]+)*-(?:by|session|id):', re.I)
+
+
+def starting_point(since, root=ROOT):
+    """The commit on main that the tag stands for. A tag can point at a copy of it with another number (the messages of
+    old commits were tidied on 23 December 2026); its files are the same, so main's own copy is found by them."""
+    git = ['git', '-C', str(root)]
+    if subprocess.run(git + ['merge-base', '--is-ancestor', since, 'HEAD']).returncode == 0:
+        return since
+    files = subprocess.check_output(git + ['rev-parse', f'{since}^{{tree}}'], text=True).strip()
+    for line in subprocess.check_output(git + ['log', '--first-parent', '--format=%H %T'], text=True).splitlines():
+        commit, tree = line.split()
+        if tree == files:
+            return commit
+    raise SystemExit(f'{since} is not in the history of main, and no commit there has its files.')
 
 
 def titles(since, root=ROOT):
     """One line per change on main since the tag, newest first: the pull request title where there is one."""
-    out = subprocess.check_output(['git', 'log', '--first-parent', '--format=%s%x1f%b%x1e', f'{since}..HEAD'],
+    out = subprocess.check_output(['git', 'log', '--first-parent', '--format=%s%x1f%b%x1e', f'{starting_point(since, root)}..HEAD'],
                                   cwd=root, text=True)
     found = []
     for record in out.split('\x1e'):
@@ -42,7 +56,7 @@ def titles(since, root=ROOT):
             subject = titled.group(1)                     # "Merge pull request #170: <title>": the title is on the first line
         elif subject.startswith('Merge pull request'):
             # GitHub's own form, "Merge pull request #170 from <branch>", has the title on the first line of the body.
-            # Sign-off lines ("Co-Authored-By: ...", "Claude-Session: ...") are never a title.
+            # Sign-off lines ("Signed-off-by: ...") are never a title.
             lines = [line.strip() for line in body.splitlines() if line.strip() and not _TRAILER.match(line.strip())]
             subject = lines[0] if lines else ''
         if _TRAILER.match(subject):

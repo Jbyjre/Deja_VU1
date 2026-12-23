@@ -163,21 +163,30 @@ class EveryMergeIsARelease(unittest.TestCase):
             git('init', '-q')
             git('commit', '-q', '--allow-empty', '-m', 'Start')
             git('tag', 'v0')
-            trailers = '\n\nCo-Authored-By: Someone <noreply@example.invalid>\nClaude-Session: https://example.invalid/s'
+            trailers = '\n\nCo-Authored-By: Someone <noreply@example.invalid>\nTool-Session: https://example.invalid/s'
             git('commit', '-q', '--allow-empty', '-m', 'Merge pull request #170: Keep the search results open' + trailers)
             git('commit', '-q', '--allow-empty', '-m', 'Merge pull request #12 from me/branch\n\nPrint from the stage' + trailers)
             git('commit', '-q', '--allow-empty', '-m', 'Merge pull request #13 from me/other' + trailers)
             git('commit', '-q', '--allow-empty', '-m', 'Measure the bed mesh (#153)' + trailers)
             found = nr.titles('v0', root=tmp)
+            # A tag on a copy of an older commit (same files, another number) still marks the same place.
+            Path(tmp, 'VERSION').write_text('1\n')
+            git('add', 'VERSION')
+            git('commit', '-q', '-m', 'Release 1')
+            tree = git('rev-parse', 'HEAD^{tree}').stdout.decode().strip()
+            git('tag', 'v1', git('commit-tree', tree, '-m', 'Release 1, as it was').stdout.decode().strip())
+            Path(tmp, 'VERSION').write_text('2\n')
+            git('commit', '-q', '-am', 'Print from the phone')
+            self.assertEqual(nr.titles('v1', root=tmp), ['Print from the phone'])
         self.assertEqual(found, ['Measure the bed mesh (#153)', 'Print from the stage', 'Keep the search results open'])
-        self.assertFalse([t for t in found if 'Co-Authored' in t or 'Claude-Session' in t])
+        self.assertFalse([t for t in found if 'Co-Authored' in t or 'Tool-Session' in t])
 
     def test_no_release_in_the_history_is_named_after_a_sign_off_line(self):
         data = json.loads((ROOT / 'frontend/versions.json').read_text(encoding='utf-8'))
         for entry in data['versions']:
             text = json.dumps({k: entry.get(k) for k in ('name', 'summary', 'changes')})
-            self.assertNotRegex(text, r'Co-Authored-By|Claude-Session|Signed-off-by', entry['version'])
-        self.assertNotRegex((ROOT / 'CHANGELOG.md').read_text(encoding='utf-8'), r'(?m)^(## .*|- )(Co-Authored-By|Claude-Session)')
+            self.assertNotRegex(text, r'Co-Authored-By|\w-Session:|Signed-off-by', entry['version'])
+        self.assertNotRegex((ROOT / 'CHANGELOG.md').read_text(encoding='utf-8'), r'(?m)^(## .*|- )(Co-Authored-By|\w+-Session:)')
 
     def test_next_release_writes_an_entry_the_version_tests_accept(self):
         import datetime
