@@ -68,11 +68,18 @@ class TestFleet(unittest.TestCase):
         self.assertRegex(loaded["color"], r"^#[0-9a-fA-F]{6}$")
 
     def test_overview_rows(self):
+        # People meet three printers with nothing wrong; faults come when they are asked for.
+        calm = {p["id"]: p for p in fleet.overview()["printers"]}
+        self.assertEqual([calm[i]["state"] for i in ("u1-workshop", "u1-studio", "u1-garage")], ["printing", "printing", "ready"])
+        self.assertEqual([calm[i]["problem"] for i in calm], [None, None, None])
+        self.assertNotIn("error", [d["status"] for row in calm.values() for d in row["docks"].values()])
+        mock_moonraker.start_in_trouble()
+        self.addCleanup(mock_moonraker.start_in_trouble, False)
         rows = {p["id"]: p for p in fleet.overview()["printers"]}
         self.assertEqual(rows["u1-workshop"]["state"], "printing")
         self.assertIsNotNone(rows["u1-workshop"]["remaining_hours"])
         self.assertEqual(rows["u1-studio"]["state"], "paused")
-        # Demo printer 2 is paused on one of Snapmaker's codes, so its alert says why; a pause pressed by hand just says "Paused".
+        # The second printer is paused on one of Snapmaker's codes, so its alert says why; a pause pressed by hand just says "Paused".
         self.assertIn("Paused: Printing Anomaly (0002-0523-0000-0038)", [a["text"] for a in rows["u1-studio"]["alerts"]])
         self.assertEqual(rows["u1-studio"]["problem"]["code"], "0002-0523-0000-0038")
         self.assertIsNone(rows["u1-workshop"]["problem"])

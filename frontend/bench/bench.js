@@ -275,7 +275,7 @@ var demoOn = false;
     say($('white-button'), white ? 'Record white again' : 'Record white');
     const black = refs.dark;
     $('step-black').dataset.state = black ? (black.warnings.length ? 'bad' : 'ok') : 'off';
-    say($('black-text'), black ? referenceWords('dark', black) : 'Nothing in front of the sensor (open room or lid on), then press the button.');
+    say($('black-text'), black ? referenceWords('dark', black) : 'Put your blackest filament in the holder, then press the button.');
     say($('black-button'), black ? 'Record black again' : 'Record black');
     $('white-button').disabled = $('black-button').disabled = !!session || brightBusy;
 

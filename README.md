@@ -1,11 +1,11 @@
 # Deja Vu1
 
-![Your own AI, a new screen and a colour checker for your U1. Three photos from a real Snapmaker U1: Deja Vu1's screen on the printer, a loose strand the AI found on a print, and the colour checker going on the side](docs/img/marketing/hero.jpg)
+[![A Snapmaker U1 with notes drawn on the photo: all four heads, new screen, checks the spool's colour, your AI watches from in here](docs/img/marketing/hero.jpg)](https://deja-vu1.pages.dev/welcome)
 
-**Deja Vu1 gives a Snapmaker U1 its own AI, a new touchscreen and a filament colour checker.** It is also the
-dashboard and slicer you run the printer from, on your computer and your phone. Free, MIT licensed, no account.
+**Give your Snapmaker U1 an AI, a new screen and an eye for colour.** Deja Vu1 is a free app that runs on your own
+computer and works the printer over your home network, from that computer or your phone. The slicer is in there too.
 
-**[Download](https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip)** · **[Online demo](https://deja-vu1.pages.dev/?demo)** · [Install](#install) · [What has been tested](#what-has-been-tested) · [Guides](#guides) · [Changelog](CHANGELOG.md)
+**[Download](https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip)** · **[Try it in your browser](https://deja-vu1.pages.dev/?demo)** · [Install](#install) · [What has been tested](#what-has-been-tested) · [Guides](#guides) · [Changelog](CHANGELOG.md)
 
 [![Latest release](https://img.shields.io/github/v/release/Jbyjre/Deja_VU1?label=release&color=2f6fe4)](https://github.com/Jbyjre/Deja_VU1/releases/latest)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-2f6fe4)](LICENSE)
@@ -15,53 +15,110 @@ dashboard and slicer you run the printer from, on your computer and your phone. 
 <!-- The film. A new cut goes in every place that .claude/rules/film.md lists. -->
 [![Watch the Deja Vu1 film, 4 minutes 30 seconds: a real U1, your own AI, the colour checker and the new screen](docs/img/film.jpg)](https://deja-vu1.pages.dev/welcome#film)
 
-## What it adds to your U1
+Load orange where the file wants red, and Deja Vu1 tells you before the print starts. Start it anyway, and the printer's
+camera looks again once the first layer is down.
 
-### A colour checker you build
+## A colour checker you build yourself
 
-A small sensor on the side of the printer reads the filament's colour. If the spool on a head is not the colour your
-file asks for, Confirm Print says so before you start. It works with any brand, tag or no tag. The holder, the program
-and a setup window that walks you through it are included. [Build one](docs/colour-checker.md)
+<img align="right" width="340" src="docs/img/u1/checker-on-printer.jpg" alt="Two hands fitting the colour checker to the side of a U1">
 
-![It reads the colour before you print. Photos: the printed sensor case with its Pico W, the checker being hung on the side of a U1, and a laptop showing the reading: red](docs/img/marketing/colour-checker.jpg)
+It's a small sensor in a printed case that hangs on the side of the printer and looks at the plastic on its way in.
+Any brand works, with a tag or without.
 
-### Your own AI
+**We tested it on 22 real spools and published every reading, bad ones included.** With four loaded, it names the right
+one 97 times in 100. It never cried wolf on a right spool, and of 224 wrong ones it let 4 through.
 
-Connect the AI you already have: a Claude or ChatGPT plan, a key from any of 29 services, or a model on your own computer.
-It starts off, and it can never start a print.
+It mixes up azure and cyan, and see-through filament fools it. What it says is advice, so a wrong call never stops your print.
 
-<table>
-<tr>
-<td width="50%" valign="top"><img src="docs/img/marketing/print-watch.jpg" alt="Your AI watches the print. A frame from the U1's camera with a printed duck, and the AI's note: a thin loose strand of filament arcs across the top"><br><b>It watches prints.</b> It looks through the U1's camera, tells you what is going wrong and can pause if you let it.</td>
-<td width="50%" valign="top"><img src="docs/img/marketing/ai-design.jpg" alt="Describe a part and your AI builds it. The app's Parts screen with a phone stand the AI made, its size and weight, and the conversation that asked for it"><br><b>It designs parts.</b> Ask for a phone stand, then for one 5 mm taller. Every version is kept and opens in the slicer.</td>
-</tr>
-<tr>
-<td width="50%" valign="top"><img src="docs/img/marketing/ai-code.jpg" alt="Tell your AI to change the app. A request for a card with the four heads, and the card it added to the Printer screen"><br><b>It rebuilds the app for you.</b> Claude Code or Codex can add buttons, cards and colours that <a href="docs/your-changes.md">stay through updates</a>.</td>
-<td width="50%" valign="top"><img src="docs/img/marketing/twin.jpg" alt="The 3D twin of a U1 during a print, with each head's temperature, the progress and a slider that goes back through the layers"><br><b>It knows your printer.</b> Ask how the print is going, here or <a href="docs/ai-apps.md">from your own AI app</a>, and see it on the live 3D twin.</td>
-</tr>
-</table>
+The parts, the files to print and a setup window that walks you through it are all here. [Build one](docs/colour-checker.md)
 
-### A new screen on the printer
+<br clear="all">
 
-Deja Vu1 can take over the U1's touchscreen: a live drawing of the printer, filament, files, controls and error help,
-in ten looks or one you make. You put it on from the app, and Snapmaker's own screen stays one tap away.
-[The printer screen](docs/on-printer.md)
+[![Bar chart, which spool is that? With two spools loaded it names the right one 99 percent of the time, with three 98.1, with four 97.1. Guessing would get 50, 33 and 25](docs/img/marketing/benchmark.jpg)](https://deja-vu1.pages.dev/benchmark)
 
-![A new screen for the printer itself. A photo of Deja Vu1's screen on a U1, beside four of its ten looks](docs/img/marketing/printer-screen.jpg)
+**[Open the live chart](https://deja-vu1.pages.dev/benchmark)**, load any four of those spools and see what it says.
 
-It plays video too. 165 error codes come with Snapmaker's own video, played on the printer, and you can send it any YouTube link.
+<details>
+<summary><b>What 244 readings changed</b></summary>
+<br>
 
-![Watch the fix on the printer. A photo of a U1 playing Snapmaker's troubleshooting video on its own touchscreen](docs/img/marketing/screen-video.jpg)
+| | Before | After |
+|---|---|---|
+| Names one spool right, four loaded | 91.3 % | **97.1 %** |
+| Names all four right | 67.0 % | **94.3 %** |
+| Warned about a spool that was right | 3 of 16 | **0 of 16** |
 
-### Snapmaker Orca's slicing engine, built in
+- **The holder turned white.** The black one swallowed so much light that a green spool read as nearly black.
+- **Black fixes itself.** Black, dark grey and even lavender all came out as pure black, because the white holder threw
+  light back at the sensor while it was learning what black looks like. Now the darkest real strand sets it.
+- **Brightness counts half.** Move a strand one millimetre and it reads darker, while its colour hardly moves.
 
-Put models on the U1's own plate, give each part a head, slice and send. One press installs the engine from
-Snapmaker's release. It opens projects from eight slicers, Bambu Studio and OrcaSlicer among them.
-[Slicing](docs/slicing-and-models.md)
+[Where it still goes wrong](docs/colour-checker-benchmark.md#where-it-still-goes-wrong) · [Every raw count](frontend/benchmark/bench-2026-12-22.json)
 
-![Slice it right here. A 3DBenchy on the U1's plate, a head chosen for it and the Slice plate button](docs/img/marketing/slicer.jpg)
+</details>
 
-### Everything else
+## Your own AI, looking after the printer
+
+![A loose strand of plastic on a printed duck, circled and enlarged. Your AI checks the print while you're at work](docs/img/marketing/print-watch.jpg)
+
+Connect the AI you already pay for (Claude or ChatGPT), a key from any of 29 services, or a model on your own computer. It
+looks through the printer's camera, tells you what's going wrong, and pauses the print if you've said it may.
+
+<img align="left" width="430" src="docs/img/marketing/ai-design.jpg" alt="Design a phone stand for me, with a slot for the charging cable. The stand the AI made, with its slot pointed out">
+
+**It makes parts.** Ask for a phone stand, then ask for it 5 mm taller. It checks the size and whether the shape will
+print, keeps every version and opens them in the slicer.
+
+**It can't start a print.** It opens the Confirm Print window and the last tap is yours. It's off until you connect one.
+[What it may and may not do](docs/ai-assistant.md)
+
+<br clear="all">
+
+<img align="right" width="430" src="docs/img/marketing/ai-code.jpg" alt="Add a card with my four heads, make it all orange. The app in orange, with the card the AI built">
+
+**It rebuilds the app.** Tell Claude Code or Codex you want a button, a card or a different colour, and it's there. Your
+changes [stay when the app updates](docs/your-changes.md).
+
+**Prefer your own AI app?** Claude Desktop, for one, can [read the printer](docs/ai-apps.md) and tell you how the print is
+going.
+
+<br clear="all">
+
+## A new screen for the printer
+
+![A photo of Deja Vu1 running on a U1's touchscreen, beside three of its other looks](docs/img/marketing/printer-screen.jpg)
+
+<img align="right" width="430" src="docs/img/marketing/screen-video.jpg" alt="A photo of a U1 playing Snapmaker's troubleshooting video on its own touchscreen">
+
+You put it on from the app. It draws your printer live as it moves, and has your files, spools, controls and error help,
+in ten looks or one you design. Snapmaker's own screen stays one tap away. [The printer screen](docs/on-printer.md)
+
+It also plays video. 165 error codes have a repair video from Snapmaker, and now it plays right where you're doing the
+repair. Send it any YouTube link you like.
+
+<br clear="all">
+
+## The slicer is built in
+
+<img align="left" width="430" src="docs/img/marketing/slicer.jpg" alt="A 3DBenchy on the U1's plate in Deja Vu1's slicer">
+
+This is Snapmaker Orca's own slicing engine, installed from their release with one press. Drop a model on the plate, give
+each part a head, slice it and send it.
+
+Projects from eight slicers open as they are, Bambu Studio and OrcaSlicer included. [Slicing](docs/slicing-and-models.md)
+
+<br clear="all">
+
+## Try it first: borrow Lenny
+
+[![Lenny, a U1 in the browser, with notes: drag his print back and forth, jam a head, he won't mind](docs/img/marketing/lenny.jpg)](https://deja-vu1.pages.dev/?demo)
+
+[The online demo](https://deja-vu1.pages.dev/?demo) is the whole app with three made-up printers: Lenny, Big Bertha and Walter. You run them. Speed a
+print up, put the wrong spool on, cut the Wi-Fi. No real printer is on the other end.
+
+<details>
+<summary><b>What else is in it</b></summary>
+<br>
 
 - [A first layer check](docs/layer-check.md) that compares layer one with the file, head by head, through the camera.
 - [After a stop](docs/when-a-print-stops.md): the last 45 seconds played back, and a new file with only the missing layers.
@@ -69,23 +126,21 @@ Snapmaker's release. It opens projects from eight slicers, Bambu Studio and Orca
 - Up to 12 printers, upkeep, filament, time-lapses, automations, ten languages, light and dark.
 - Phone alerts, Home Assistant (28 sensors), [sounds and radio](docs/sounds-and-radio.md), [a terminal](docs/terminal.md).
 
+</details>
+
 ## What has been tested
 
-Deja Vu1 runs on a real Snapmaker U1 with stock firmware, and every part that works with the printer has been run on
-it. WLED light strips are the one exception. Snapmaker sponsored that printer through its Innovation Fund.
+![Photos from a real U1: a print seen through its camera, the heads, the app connected to it and the checker lit up](docs/img/marketing/tested.jpg)
 
-![Run on a real Snapmaker U1: photos of the printer and its four heads, a print seen through its camera, the colour checker being fitted, its reading on the laptop and Deja Vu1 connected to the printer](docs/img/marketing/tested.jpg)
+Deja Vu1 runs on a real Snapmaker U1 with stock firmware. Every part that works with the printer has been run on it, with
+one exception: WLED light strips. Snapmaker sponsored that printer through its Innovation Fund.
 
-- **Automated:** 4608 tests passed on 22 December 2026, run with stand-in printers, on Python 3.8 to 3.13.
-- **With stand-ins only:** WLED light strips, the colour bench test page and macOS start-up.
-- No accuracy figure is claimed for the colour checker. It advises; you decide.
+- **Automated:** 4630 tests passed on 22 December 2026, run with stand-in printers, on Python 3.8 to 3.13.
+- **With stand-ins only:** WLED light strips and macOS start-up.
+- **Colour checker:** one sensor, 22 spools, 22 December 2026. It gives advice, and you decide.
+- **AI:** it can miss things. Treat it as a second pair of eyes, and don't leave a printer alone because of it.
 
-[Every run with its date](docs/testing.md) · [Photos from the printer](docs/evidence/README.md) · [Check it yourself](docs/for-reviewers.md)
-
-## Try it first
-
-The [online demo](https://deja-vu1.pages.dev/?demo) is the whole app with three sample printers, in your browser. Click anything: nothing there
-reaches a printer.
+[Every run with its date](docs/testing.md) · [Photos from the printer](docs/evidence/README.md) · [How it decides](docs/how-it-decides.md) · [Check it yourself](docs/for-reviewers.md)
 
 ## Install
 

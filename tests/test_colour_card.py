@@ -42,9 +42,9 @@ class TestBesidePrinterReport(unittest.TestCase):
 
     def test_the_verdict_uses_the_one_set_of_tolerances(self):
         near = "#" + "".join("{:02x}".format(min(255, 0x1a + 60)) for _ in range(3))   # 60 per channel: past MATCH, under WARN?
-        distance = color_check.color_distance("#1a1a1a", near)
-        expected = color_check.compare("#1a1a1a", near)["verdict"]
-        self.assertGreater(distance, color_check.MATCH_TOLERANCE)
+        reading = color_check.compare_reading("#1a1a1a", near)
+        expected = reading["verdict"]
+        self.assertGreater(reading["distance"], color_check.colour_prefs.reading_tolerances()[0])
         out = color_check._beside_printer_report([_sensor("T1", near)], self.HEADS)[0]
         self.assertEqual(out["versus_printer"], expected)
 

@@ -13,6 +13,10 @@ What a calibration is
 * Each later sample is divided channel by channel by the white reference (after removing the dark one), which
   gives how much of the light that channel's band came back from the sample. A flat 100 % is the white target.
 
+* The darkest values seen. No strand is darker than black, so a steady reading below the dark reference shows that
+  the reference had light in it (a white holder does that: an empty one throws light back that a strand blocks). The
+  lower value then takes the reference's place, band by band, until the dark reference is recorded again.
+
 From reflectance to a colour
 ----------------------------
 * TCS34725 (red, green, blue, clear): the three ratios are the colour's linear red, green and blue.
@@ -166,6 +170,18 @@ def colour_from(model, white, dark, raw):
     return _hex(linear), flags
 
 
+def darkest(dark, samples):
+    """The dark reference with every band lowered to the darkest of `samples` that read below it (see the top)."""
+    if not dark:
+        return dark
+    lowest = _norm(dark)
+    for sample in samples:
+        for name, value in _norm(sample).items():
+            if name in lowest and value < lowest[name]:
+                lowest[name] = value
+    return lowest
+
+
 def _nm(name):
     """A band's wavelength for a sentence ("f1" is 415 nm); any other channel keeps its own name."""
     return next((f"{nm} nm" for band, nm in AS7341_BANDS if band == name), name)
@@ -174,6 +190,11 @@ def _nm(name):
 BRIGHT_ENOUGH = 10.0   # a white reference under this share of the chip's range gives noisy colours
 NEAR_THE_TOP = 85.0    # a white reference over this leaves little room before a bright strand clips
 LIGHT_LEAK = 15.0      # a dark reference this share of the white one's brightest band means light gets in
+
+STEADY_READINGS = 3    # a value below the dark reference counts once this many readings in a row agree on it
+STEADY_WITHIN = 0.03   # ... within this share of each other
+LIGHT_OUT = 0.25       # below this share of the dark reference the light failed or a wire came off: not a strand
+_recent = {}           # (printer, head) -> the newest raw readings, for the steadiness check only
 
 
 def reference_notes(model, step, raw, settings, white=None, dark_dropped=False):
@@ -202,9 +223,9 @@ def reference_notes(model, step, raw, settings, white=None, dark_dropped=False):
         white_top = max(_norm(white).get(name, 0.0) for name in names)
         share = round(100.0 * top / white_top, 1) if white_top > 0 else 0.0
         if share > LIGHT_LEAK:
-            notes.append("The dark reading is %s %% as bright as the white one, so light is reaching the sensor. In the "
-                         "holder, close the lid. On the bench, point the sensor into open space away from lamps and "
-                         "surfaces. It still works, and dark colours read better with a darker reference." % share)
+            notes.append("The dark reading is %s %% as bright as the white one, so light is reaching the sensor. Put "
+                         "your blackest filament in the holder, close the lid and record it again. If you leave it, "
+                         "the first strand that reads darker takes its place." % share)
     return {"step": step, "level_percent": level, "notes": notes}
 
 
@@ -306,6 +327,9 @@ def record_reference(printer_id, toolhead, identity, step, raw, captured_at, set
                                                                    _say_settings(settings)))
         if step == "white" and entry["dark"] and not same_settings(entry["dark"].get("settings"), settings):
             entry["dark"] = None  # a dark reference from other settings would be wrong for this white one
+        if step == "dark" or not entry["dark"]:
+            entry.pop("darkest", None)   # what was learnt belonged to the dark reference that is being replaced
+            _recent.pop((printer_id, toolhead), None)
         entry[step] = {"raw": values, "captured_at": captured_at, "settings": settings}
         entry["updated_at"] = time.time()
         if entry["white"]:
@@ -316,15 +340,49 @@ def record_reference(printer_id, toolhead, identity, step, raw, captured_at, set
     return head_status(printer_id, binding)
 
 
-def apply(printer_id, toolhead, identity, raw, settings=None):
-    """A calibrated colour for a sample, or None when this exact sensor has no white reference at these settings."""
+def _floor(entry):
+    """The dark values in force: the dark reference, lowered by the darkest strands seen since it was recorded."""
+    dark = (entry.get("dark") or {}).get("raw")
+    return darkest(dark, [entry["darkest"]]) if dark and entry.get("darkest") else dark
+
+
+def _notice_darker(printer_id, toolhead, entry, raw):
+    """Keep the bands of a steady reading that are darker than the dark values in force. Returns True when it did."""
+    values = _norm(raw)
+    key = (printer_id, toolhead)
+    recent = _recent[key] = (_recent.get(key, []) + [values])[-STEADY_READINGS:]
+    floor = _norm(_floor(entry))
+    if not floor or len(recent) < STEADY_READINGS:
+        return False
+    lower = {}
+    for name in _names(_kind(entry["identity"]["sensor_model"])):
+        seen = [row.get(name) for row in recent]
+        if name not in floor or None in seen:
+            return False
+        mean = sum(seen) / len(seen)
+        if max(seen) - min(seen) > STEADY_WITHIN * max(mean, 1.0) or mean < LIGHT_OUT * entry["dark"]["raw"][name]:
+            return False
+        if mean < floor[name] * (1 - STEADY_WITHIN):
+            lower[name] = round(mean, 2)
+    if lower:
+        entry["darkest"] = {**(entry.get("darkest") or {}), **lower}
+    return bool(lower)
+
+
+def apply(printer_id, toolhead, identity, raw, settings=None, steady=False):
+    """
+    A calibrated colour for a sample, or None when this exact sensor has no white reference at these settings.
+    `steady` says the sensor raised no flag on this reading, so it may show that the dark reference was too bright.
+    """
     with _lock:
-        entry = _entry_for(_load(), printer_id, toolhead, identity)
-    if not entry or not entry.get("white") or not same_settings(entry["white"].get("settings"), settings):
-        return None
+        data = _load()
+        entry = _entry_for(data, printer_id, toolhead, identity)
+        if not entry or not entry.get("white") or not same_settings(entry["white"].get("settings"), settings):
+            return None
+        if steady and entry.get("dark") and _notice_darker(printer_id, toolhead, entry, raw):
+            storage.save_json(_PATH, data)
     try:
-        colour, flags = colour_from(identity["sensor_model"], entry["white"]["raw"], (entry["dark"] or {}).get("raw"),
-                                    raw)
+        colour, flags = colour_from(identity["sensor_model"], entry["white"]["raw"], _floor(entry), raw)
     except ValueError:
         return None
     return {"hex": colour, "calibration_id": _calibration_id(entry),
@@ -337,7 +395,7 @@ def references(printer_id, toolhead, identity):
         entry = _entry_for(_load(), printer_id, toolhead, identity)
     if not entry or not entry.get("white"):
         return None
-    return {"id": _calibration_id(entry), "white": entry["white"]["raw"], "dark": (entry.get("dark") or {}).get("raw"),
+    return {"id": _calibration_id(entry), "white": entry["white"]["raw"], "dark": _floor(entry),
             "settings": entry["white"].get("settings")}
 
 

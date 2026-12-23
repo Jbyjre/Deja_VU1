@@ -24,6 +24,8 @@ class TestFleetSimulation(unittest.TestCase):
         self.assertEqual(len(mock_moonraker.get_print_history()), 38)
 
     def test_printers_are_independent(self):
+        mock_moonraker.start_in_trouble()
+        self.addCleanup(mock_moonraker.start_in_trouble, False)
         with mock_moonraker.use_printer("u1-studio"):
             self.assertEqual(mock_moonraker.get_printer_state()["state"], "paused")
             mock_moonraker.resume_print()

@@ -56,8 +56,9 @@ slicing and launcher files have their own notes in this folder.
 - `machines.py`: printer profiles. `machines.U1` is the reference and default; any other Klipper
   printer is `from_klipper()`, built only from what it reports. An unreported size disables the
   bounds check with a warning, never a guess.
-- Demo printers show as "Demo printer 1/2/3" (ids `u1-workshop`/`u1-studio`/`u1-garage`, kept so
-  saved records match). Demo printer 1 prints `two_benchies_two_colours.gcode`.
+- Demo printers are called Lenny, Big Bertha and Walter (ids `u1-workshop`/`u1-studio`/`u1-garage`, kept so
+  saved records match). Lenny prints `two_benchies_two_colours.gcode`.
+  They start calm: `DEJAVU_DEMO_TROUBLE=1` starts them with a wrong spool and a worn head, for tests and for recording the demo's trouble (`start_in_trouble()`).
 
 ## Modules and switches (`modules.py`)
 
@@ -163,6 +164,8 @@ slicing and launcher files have their own notes in this folder.
 - `fleet.summary_for` tolerates missing heads; a row that still fails keeps the printer's name.
 - `websocket.py` is also the client framing for `moonraker_client.py` and shadows PyPI's
   `websocket-client`, so `backend/` must stay first on `sys.path`.
+- **A sensor reading is judged by `color_check.compare_reading`** (CIEDE2000 with lightness at half, 9 and 14), an exact colour code by `compare` (RGB 40 and 90).
+  `bench_score.py` scores saved bench files with the app's own rule; run `python3 tools/bench-score.py` after changing either and update `docs/colour-checker-benchmark.md`.
 - `led_status.py`: decision logic and simulation. `color_check.py` uses `companion_sensor.py` for
   physical observations and simulation only for demo printers. `calibrate(toolhead, step)` records a white or
   dark reference from the head's latest reading (under 5 s old, no quality flag) through `sensor_calibration.py`

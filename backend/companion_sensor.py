@@ -212,7 +212,7 @@ def ingest(body):
         head = binding["toolhead"]
         if reading["calibrated"] is None:
             # No colour from the companion: use this sensor's own white reference, if it has one.
-            reading["calibrated"] = sensor_calibration.apply(pid, head, identity, raw, settings)
+            reading["calibrated"] = sensor_calibration.apply(pid, head, identity, raw, settings, steady=not flags)
         previous = _readings.get(pid, {}).get(head)
         if previous and captured <= previous["reading"]["captured_at"]:
             raise ValueError("This reading is repeated or older than the last one; send a new measurement")
@@ -377,9 +377,12 @@ def status():
         # seconds: a CircuitPython float cannot hold a Unix time to better than minutes.
         prefs = colour_prefs.get()
         match, warn = colour_prefs.tolerances(*colour_prefs.NORMAL, sensitivity=prefs["sensitivity"])
+        seen_match, seen_close = colour_prefs.reading_tolerances(prefs["sensitivity"])
         return {"version": VERSION, "printer_id": pid, "simulated": not mock_moonraker.is_real(pid),
                 "prefs": {"on_screen": prefs["on_screen"], "names": prefs["names"], "sensitivity": prefs["sensitivity"],
-                          "smoothing": prefs["smoothing"], "match": match, "close": warn},
+                          "smoothing": prefs["smoothing"], "match": match, "close": warn,
+                          # for a colour the sensor read: bench_colour.strand_difference, not an RGB distance
+                          "reading_match": seen_match, "reading_close": seen_close},
                 "max_age_s": MAX_AGE_S, "server_time": int(time.time()), "sensors": sensors,
                 "unassigned": _unassigned_view(pid) if mock_moonraker.is_real(pid) else []}
 

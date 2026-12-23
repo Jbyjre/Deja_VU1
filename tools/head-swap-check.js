@@ -53,7 +53,7 @@ async function main() {
   }
   const data = fs.mkdtempSync(path.join(os.tmpdir(), 'dejavu-heads-'));
   const port = await freePort();
-  const server = spawn('python3', [path.join(ROOT, 'backend', 'app.py')], { cwd: ROOT, stdio: 'ignore', env: { ...process.env, PORT: String(port), DEJAVU_DATA_DIR: data, DEJAVU_NO_BROWSER: '1' } });
+  const server = spawn('python3', [path.join(ROOT, 'backend', 'app.py')], { cwd: ROOT, stdio: 'ignore', env: { ...process.env, PORT: String(port), DEJAVU_DATA_DIR: data, DEJAVU_NO_BROWSER: '1', DEJAVU_DEMO_TROUBLE: '1' } });
   for (let i = 0; i < 100 && !(await probe(port)); i++) await sleep(200);
   const base = `http://localhost:${port}`;
   const q = `?demo=1&printer=${PRINTER}`;

@@ -270,7 +270,7 @@ window.Guide = (() => {
   const QUICK = [
     { eyebrow: 'Quick tour', title: 'A quick look around.',
       html: () => `<p>Nine stops across the dashboard, about a minute. Each one points at the real thing, and you can click it while the tour waits.</p>
-        ${needsDemo() ? '<p class="guide-aside">The screens are empty until a printer is connected. Demo data fills them with pretend printers (Demo printer 1, 2 and 3) so there is something to see. Settings › Advanced turns it off again.</p>' : ''}`,
+        ${needsDemo() ? '<p class="guide-aside">The screens are empty until a printer is connected. Demo data fills them with pretend printers (Lenny, Big Bertha and Walter) so there is something to see. Settings › Advanced turns it off again.</p>' : ''}`,
       try: () => needsDemo() ? 'Turn on demo data' : null, action: 'demo-on' },
     { tab: 'overview', target: '#attention', title: 'What needs you',
       text: 'Jams, errors, finished prints and maintenance that is due, for every printer, most urgent first. Keep this screen open and nothing slips by.' },

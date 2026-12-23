@@ -135,7 +135,7 @@ def _demo():
         state = mock_moonraker.get_printer_state()
     if not isinstance(state, dict) or not state.get('state'):
         return _check('demo', 'Demo data', 'bad', 'The demo printer gave no reading', 'Paste the Repair block')
-    return _check('demo', 'Demo data', 'ok', f"Demo printer 1 answers ({state.get('state')})")
+    return _check('demo', 'Demo data', 'ok', f"Practice printer Lenny answers ({state.get('state')})")
 
 
 def _printers():

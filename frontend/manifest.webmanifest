@@ -1,7 +1,7 @@
 {
   "name": "Deja Vu1 for the Snapmaker U1",
   "short_name": "Deja Vu1",
-  "description": "Your own AI, a new screen and a colour checker for the Snapmaker U1, with a slicer built in.",
+  "description": "Give your Snapmaker U1 an AI, a new screen and an eye for colour, with a slicer built in.",
   "start_url": "./?dashboard",
   "scope": "./",
   "display": "standalone",

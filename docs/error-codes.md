@@ -14,7 +14,7 @@ words, and opens Snapmaker's troubleshooting guide and videos next to it.
   read. A video appears where Snapmaker has one for that code, and **Show Snapmaker's guide here** opens the
   wiki's guide in the window: its steps, pictures and clips. A search box at the top looks up any other code,
   by number or by words ("filament runout").
-- **Needs you and the farm cards** name the problem ("Demo printer 2 is paused: Printing Anomaly") instead of
+- **Needs you and the farm cards** name the problem ("Big Bertha is paused: Printing Anomaly") instead of
   only saying "paused".
 - **Maintenance → Error codes** looks a code up without a printer connected, and lists what the printer said
   lately: problems with their codes, error replies and the reason for a shutdown.

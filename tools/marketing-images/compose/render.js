@@ -12,7 +12,9 @@ const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
 const kit = require('./kit.js');
-const scenes = require('./scenes.js');
+const photos = require('./photos.js');
+// photos.js holds the set that is published; scenes.js keeps the older, plainer pictures of single screens.
+const scenes = [...photos, ...require('./scenes.js').filter(s => !photos.some(p => p.name === s.name))];
 
 const arg = name => {
   const i = process.argv.indexOf('--' + name);
@@ -77,7 +79,7 @@ fs.mkdirSync(path.join(kit.out, 'html'), { recursive: true });
         // Text must stay on the canvas, off its edges, and no two pieces of text may sit on top of each other.
         const layout = await page.evaluate(() => {
           const c = document.querySelector('.canvas').getBoundingClientRect();
-          const els = [...document.querySelectorAll('.h1,.h2,.sub,.mono,.call,.chip,.big,.legend,.note,.brand,.steps,.cap,.pane')].filter(
+          const els = [...document.querySelectorAll('.h1,.h2,.sub,.mono,.call,.chip,.big,.legend,.note,.brand,.steps,.cap,.pane,.pen')].filter(
             e => e.getBoundingClientRect().width > 0
           );
           const name = e => (e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 34);
@@ -118,6 +120,11 @@ fs.mkdirSync(path.join(kit.out, 'html'), { recursive: true });
         if (problems.length) {
           failed++;
           console.error('FAILED ' + s.name + ' (x' + scale + '):\n  ' + problems.join('\n  '));
+          // --draft writes it all the same, to out/draft/, so the problem can be seen.
+          if (arg('draft') && scale === 1) {
+            fs.mkdirSync(path.join(kit.out, 'draft'), { recursive: true });
+            await page.screenshot({ path: path.join(kit.out, 'draft', s.name + '.png'), type: 'png' });
+          }
           await ctx.close();
           continue;
         }

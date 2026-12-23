@@ -237,7 +237,7 @@ function attentionItems(printers) {
     printers.forEach(p => {
       const add = (rank, level, title, sub, go) => items.push({ rank, level, title, sub, go, id: p.id, name: p.name });
       // A printer's name leads most lines, so each line is one whole sentence with the name filled in afterwards: put in the
-      // reader's language as written, a name such as "Demo printer 3" could otherwise be read as the start of another sentence.
+      // reader's language as written, a name such as "Big Bertha" could otherwise be read as the start of another sentence.
       const name = p.name;
       // Faults the printer reported: dock errors, a printer error, lost link.
       (p.alerts || []).filter(a => a.level === 'error').forEach(a => {

@@ -213,7 +213,7 @@ class TestLiveEndpoint(unittest.TestCase):
             state = client.recv_until(lambda m: m.get("type") == "state")
             self.assertEqual(state["printer"], "u1-studio")
             self.assertTrue(state["demo"])
-            self.assertEqual(state["state"]["state"], "paused")
+            self.assertEqual(state["state"]["current_file"], "benchy_gear_vase_skip_one.gcode")
         finally:
             client.close()
 

@@ -6,7 +6,7 @@ DEMO_MACROS, FILAMENT_COLORS, MAX_SANDBOX_PRINTERS, PrinterCommandError, Printer
 _REAL, _TUNE_TIMEOUTS, _approach, _build_print_history, _demo_objects, _demo_tuning, _fleet_lock, _plate,
 _point_on_rectangle, _record_failed_job, _selected, _stop_with_error, any_connected, attach_real_printer,
 detach_real_printer, diagnostics, is_sandbox_printer, printer_ids, real_printer, real_printer_ids,
-selection_only, simulated_printer_ids.
+selection_only, simulated_printer_ids, starting_scenario.
 """
 
 from contextlib import contextmanager
@@ -15,6 +15,7 @@ import copy
 import head_map
 import math
 import moonraker_client
+import os
 import printer_problems
 import threading
 
@@ -133,15 +134,25 @@ def _build_print_history(rng, job_count=38, days_back=64):
     return jobs
 
 
-# How each simulated printer starts. Shown as "Demo printer 1/2/3" so it is
-# plain they are pretend. They were "U1 · Workshop/Studio/Garage", which read
-# like features (Photo studio is a tab); the ids keep those names so saved
-# records still match. The first one is the original single
-# printer this project always simulated - its numbers are unchanged, so every
-# existing screen and test sees exactly what it saw before.
+# How each simulated printer starts. They have names, as people give their
+# printers; the screens label demo data as demo data, so a name never has to.
+# The ids keep an older set of names so saved records still match. The first one
+# is the original single printer this project always simulated.
+#
+# A person meets them on a good day: two printing, one free, nothing wrong.
+# Trouble comes when it is asked for (the sandbox, or the online demo's "Make
+# something happen"). DEJAVU_DEMO_TROUBLE=1 (or start_in_trouble in a test) starts
+# them with each spec's "trouble" on top of its scenario.
+_trouble = {"on": os.environ.get("DEJAVU_DEMO_TROUBLE") == "1"}
+
+
+def starting_scenario(spec):
+    return {**spec["scenario"], **(spec.get("trouble") or {})} if _trouble["on"] else spec["scenario"]
+
+
 _FLEET_SPEC = [
     {
-        "id": "u1-workshop", "name": "Demo printer 1", "seed": 20260907,
+        "id": "u1-workshop", "name": "Lenny", "seed": 20260907,
         "jobs": 38, "days": 64,
         # Printing the two-colour Benchy pair from the sample files
         # (sample_files.two_colour_benchy_pair_gcode): orange in T0 and
@@ -168,23 +179,35 @@ _FLEET_SPEC = [
         },
     },
     {
-        "id": "u1-studio", "name": "Demo printer 2", "seed": 7117,
+        "id": "u1-studio", "name": "Big Bertha", "seed": 7117,
         # A mixed-nozzle machine: a 0.2 mm detail nozzle on T3.
         "nozzles": {"T3": 0.2},
         "jobs": 24, "days": 40,
         "scenario": {
-            "state": "paused", "file": "gridfinity_bin_2x1.gcode",
-            # Paused the way a U1 pauses on its own: a level 2 problem, here "Printing Anomaly" for toolhead 1 (a code
-            # in Snapmaker's table, with its guide and videos).
-            "problem": {"level": 2, "id": 523, "index": 0, "code": 38},
-            "progress": 0.72, "hours": 1.4, "total_hours": 1.95,
-            "active": "T0", "layers": 140,
-            "loaded": {"T0": 0, "T1": 1, "T2": 3, "T3": 5},
-            "required": [("T0", 0, "PETG")],
+            # A Benchy, a gear and a vase from the sample files, in the green its file asks for, so the twin draws the real parts.
+            "state": "printing", "file": "benchy_gear_vase_skip_one.gcode",
+            "progress": 0.62, "hours": 0.83, "total_hours": 1.34,
+            "active": "T0", "layers": 240,
+            "loaded": {"T0": 5, "T1": 1, "T2": 3, "T3": 0},
+            "required": [("T0", 5, "PLA")],
+            "footprint": [130.0, 111.0],
+            "objects": [
+                {"name": "3DBENCHY.STL_ID_0_COPY_0", "center": [92.0, 135.0],
+                 "polygon": [[62.0, 119.5], [122.0, 119.5], [122.0, 150.5], [62.0, 150.5]]},
+                {"name": "SPUR_GEAR.STL_ID_1_COPY_0", "center": [166.0, 100.0],
+                 "polygon": [[140.0, 74.0], [192.0, 74.0], [192.0, 126.0], [140.0, 126.0]]},
+                {"name": "TWISTED_VASE.STL_ID_2_COPY_0", "center": [168.0, 168.0],
+                 "polygon": [[151.45, 150.47], [184.55, 150.47], [184.55, 185.53], [151.45, 185.53]]},
+            ],
         },
+        # Paused the way a U1 pauses on its own: a level 2 problem, here "Printing Anomaly" for toolhead 1 (a code in
+        # Snapmaker's table, with its guide and videos).
+        "trouble": {"state": "paused", "file": "gridfinity_bin_2x1.gcode", "progress": 0.72, "hours": 1.4, "total_hours": 1.95,
+                    "layers": 140, "objects": None, "loaded": {"T0": 0, "T1": 1, "T2": 3, "T3": 5}, "required": [("T0", 0, "PETG")],
+                    "footprint": None, "problem": {"level": 2, "id": 523, "index": 0, "code": 38}},
     },
     {
-        "id": "u1-garage", "name": "Demo printer 3", "seed": 3301,
+        "id": "u1-garage", "name": "Walter", "seed": 3301,
         "jobs": 30, "days": 55,
         "scenario": {
             "state": "ready", "file": None,
@@ -194,8 +217,8 @@ _FLEET_SPEC = [
             # were sliced for, so the demo tour can really start a print here.
             "loaded": {"T0": 2, "T1": 0, "T2": 5, "T3": 4},
             "required": [],
-            "dock_error": "T3",
         },
+        "trouble": {"dock_error": "T3"},
     },
 ]
 

@@ -141,7 +141,11 @@ class TestLiveFeed(unittest.TestCase):
     def test_fleet_snapshot_lists_every_printer(self):
         snap = live_feed.fleet_snapshot()
         self.assertEqual([p["id"] for p in snap["printers"]], mock_moonraker.printer_ids())
-        garage = snap["printers"][2]
+        self.assertEqual([a for p in snap["printers"] for a in p["alerts"] if a["level"] == "error"], [])   # a calm start
+        mock_moonraker.start_in_trouble()
+        self.addCleanup(mock_moonraker.start_in_trouble, False)
+        live_feed.reset()
+        garage = live_feed.fleet_snapshot()["printers"][2]
         self.assertTrue(any(a["level"] == "error" for a in garage["alerts"]))
 
 

@@ -243,6 +243,8 @@ class TestTheRoutes(RealPrinterAPI):
         self.assertTrue(view["incidents"][0]["incident"]["cleared_at"])
 
     def test_the_demo_shows_a_problem_too(self):
+        mock_moonraker.start_in_trouble()
+        self.addCleanup(mock_moonraker.start_in_trouble, False)
         live_feed.mark_demo_seen()
         status, view = self.request("/api/printer/problems?demo=1&printer=u1-studio")
         self.assertEqual(status, 200)

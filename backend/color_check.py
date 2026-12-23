@@ -36,8 +36,8 @@ Calibration (sensor_calibration.py) turns raw counts into a colour from a white
 reference recorded in the housing. Confirm Print shows what the sensor reads next
 to the file's colour and the printer's report, as advice that never blocks a start.
 The Filament screen's card says in words what the sensor sees on each head and whether
-the printer reports the same (`_beside_printer_report`, by the same tolerances as every
-other comparison), the Printer screen's spool card carries the same line, and one press
+the printer reports the same (`_beside_printer_report`, by the same limits as every
+other sensor reading: `compare_reading`, set from the bench test in docs/colour-checker-benchmark.md), the Printer screen's spool card carries the same line, and one press
 fills the spool form with the measured colour. Nothing there writes to the printer.
 
 Why no driver code yet
@@ -54,6 +54,7 @@ import socket
 import threading
 import time
 
+import bench_colour
 import mock_moonraker
 import colour_map
 import colour_prefs
@@ -80,11 +81,15 @@ MATCH_TOLERANCE = 40
 WARN_TOLERANCE = 90
 
 # DEMO SETTING - has no effect once real hardware is connected.
-# With no sensor attached, every reading would otherwise come back as a
-# perfect match, so the dashboard would only ever show green ticks and the
-# mismatch warning would never be visible. Listing a toolhead here makes the
-# simulation report the wrong spool for it, so a demo shows both outcomes.
+# The simulated sensor reads the spool that is loaded, so it disagrees with a
+# file only when the wrong spool is on the head. When the demo printers start
+# in trouble (mock_moonraker.start_in_trouble), the heads listed here read a
+# wrong spool on top of that, for the tests and pictures of the warning.
 DEMO_MISMATCH_TOOLHEADS = {"T1"}
+
+
+def _demo_wrong_spool(toolhead_id):
+    return toolhead_id in DEMO_MISMATCH_TOOLHEADS and mock_moonraker.in_trouble()
 
 # A reference reading must be this fresh, so the white target is already in the housing when it is taken.
 REFERENCE_MAX_AGE_S = 5
@@ -144,6 +149,24 @@ def compare(expected_hex, detected_hex):
         "expected_name": colour_map.colour_name(expected_hex),
         "detected_name": colour_map.colour_name(detected_hex),
     }
+
+
+def compare_reading(expected_hex, detected_hex):
+    """
+    The same verdict for a colour the sensor read. A strand reads brighter or darker with where it sits in the holder,
+    so lightness counts half as much here as hue. compare() stays for two colours that are both exact codes.
+    """
+    distance = round(bench_colour.strand_difference(detected_hex, expected_hex), 1)
+    match, warn = colour_prefs.reading_tolerances()
+    result = compare(expected_hex, detected_hex)
+    if distance <= match:
+        verdict, message = "match", "Loaded filament matches the print file."
+    elif distance <= warn:
+        verdict, message = "close", "Close, but not an exact match. Check before printing."
+    else:
+        verdict, message = "mismatch", "Wrong color loaded. This will not look right."
+    result.update(verdict=verdict, distance=distance, message=message)
+    return result
 
 
 # ---------------------------------------------------------------------------
@@ -254,9 +277,7 @@ def read_sensor(toolhead_id):
     For a real printer, returns the assigned sensor's current status, never a
     simulated value. For demo printers, this returns the color the mock
     printer says is loaded, then adds a small random wobble so the numbers
-    look like a real measurement rather than a perfect copy. For toolheads
-    listed in DEMO_MISMATCH_TOOLHEADS it deliberately reports the wrong spool,
-    so the mismatch warning is visible in a demo instead of only green ticks.
+    look like a real measurement rather than a perfect copy.
 
     No calibrated value is derived from raw channels here.
     """
@@ -270,13 +291,14 @@ def read_sensor(toolhead_id):
     base_hex = loaded.get("filament_color_hex", "#808080")
 
     # Demo only: pretend the user grabbed the wrong spool for this toolhead.
-    if toolhead_id in DEMO_MISMATCH_TOOLHEADS:
+    if _demo_wrong_spool(toolhead_id):
         base_hex = "#f2f2f0"      # white loaded where black was expected
 
-    # Add sensor noise: a few points of drift on each channel.
+    # Add sensor noise: a few points of drift on each channel, less on a dark spool, where a few points already read as another colour.
     r, g, b = _hex_to_rgb(base_hex)
+    drift = 3 + round(9 * max(r, g, b) / 255)
     noisy = tuple(
-        max(0, min(255, channel + _RNG.randint(-12, 12)))
+        max(0, min(255, channel + _RNG.randint(-drift, drift)))
         for channel in (r, g, b)
     )
 
@@ -316,10 +338,10 @@ def evidence(toolhead_id, state, expected_hex):
         if not loaded.get("filament_color_hex"):
             return None
         item = {"status": "reading", "age_s": 0, "message": "Simulated reading.", "simulated": True,
-                "hex": "#f2f2f0" if toolhead_id in DEMO_MISMATCH_TOOLHEADS else loaded["filament_color_hex"]}
+                "hex": "#f2f2f0" if _demo_wrong_spool(toolhead_id) else loaded["filament_color_hex"]}
     item["name"] = colour_map.colour_name(item["hex"]) if item["hex"] else None
     if item["hex"] and expected_hex:
-        verdict = compare(expected_hex, item["hex"])
+        verdict = compare_reading(expected_hex, item["hex"])
         item["versus_file"] = verdict["verdict"]
         item["distance"] = verdict["distance"]
     return item
@@ -400,7 +422,7 @@ def _beside_printer_report(sensors, heads):
     """
     Put what the printer itself reports for each head (its colour and its name for it) beside the sensor's reading, so
     the Filament screen can say whether the two agree. `versus_printer` is "match", "close" or "mismatch" by the same
-    tolerances as every other colour comparison, and None when the sensor has no colour now or the printer reports none.
+    limits as every other sensor reading (compare_reading), and None when the sensor has no colour now or the printer reports none.
     Advice only: neither side is known to be right.
     """
     out = []
@@ -411,7 +433,7 @@ def _beside_printer_report(sensors, heads):
         seen = sensor.get("detected_hex")
         out.append({**sensor, "printer_hex": reported,
                     "printer_name": head.get("filament_color_name") if reported else None,
-                    "versus_printer": compare(reported, seen)["verdict"] if reported and seen else None})
+                    "versus_printer": compare_reading(reported, seen)["verdict"] if reported and seen else None})
     return out
 
 
@@ -448,7 +470,7 @@ def check_current_job():
             continue   # the file doesn't say which colour: nothing to compare
         reading = read_sensor(toolhead)
 
-        result = compare(requirement["expected_color_hex"], reading["detected_hex"])
+        result = compare_reading(requirement["expected_color_hex"], reading["detected_hex"])
         result.update({
             "toolhead": toolhead,
             "expected_color_name": requirement["expected_color_name"],

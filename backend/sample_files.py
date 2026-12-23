@@ -483,8 +483,8 @@ def benchy_gear_vase_gcode():
                ("twisted_vase.stl_id_2_copy_0", sample_slicer.place(vase_triangles(0.6), 168, 168))]
     every = [t for _, tris in objects for t in tris]
     return _sliced_gcode("3DBenchy, a spur gear and a vase, each labelled so one can be skipped",
-                         ["#F26A1B"], ["PLA"], lambda w: _layer_loop(w, objects, labelled=True),
-                         every, (242, 106, 27))
+                         ["#2F9E44"], ["PLA"], lambda w: _layer_loop(w, objects, labelled=True),
+                         every, (47, 158, 68))
 
 
 TWO_COLOUR_DECK_MM = 15.0        # where the Benchy's hull ends and its cabin begins (measured from the model)
@@ -542,7 +542,7 @@ def three_colour_coaster_gcode():
     A 90 mm hexagonal coaster in three colours: an orange base (T0), then a
     black outer ring (T1), a green middle ring (T2) and an orange centre (T0)
     on top, changing tool three times on every top layer the way a real
-    multi-colour U1 print does. The colours are what the simulated Demo printer 3
+    multi-colour U1 print does. The colours are what the simulated third printer (Walter)
     printer has loaded, so the demo can really print it.
     """
     base = [_hexagon(45)]

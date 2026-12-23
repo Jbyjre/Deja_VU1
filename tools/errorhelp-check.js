@@ -4,7 +4,7 @@
  *   node tools/errorhelp-check.js            every check
  *   node tools/errorhelp-check.js --probe    only says whether Playwright and a Chromium are available
  *
- * Starts Deja Vu1 (backend/app.py) on a spare port in a temporary data folder, turns on demo data and drives Demo printer 2, which is paused on one of
+ * Starts Deja Vu1 (backend/app.py) on a spare port in a temporary data folder, turns on demo data and drives Big Bertha, the second practice printer, which is paused on one of
  * Snapmaker's codes (0002-0523-0000-0038). The wiki and YouTube are never asked: the guide is answered by this script (including a block that tries to
  * run script, which must show as plain text), and requests to YouTube are counted. Prints one line per check; exits 0 only when all passed.
  * tests/test_error_help_browser.py runs it.
@@ -45,7 +45,7 @@ const get = url => new Promise((resolve, reject) => {
 async function startServer() {
   const port = await freePort();
   const data = fs.mkdtempSync(path.join(os.tmpdir(), 'dejavu-errorhelp-'));
-  const env = { ...process.env, PORT: String(port), DEJAVU_DATA_DIR: data, DEJAVU_NO_BROWSER: '1', DEJAVU_TESTER: '0' };
+  const env = { ...process.env, PORT: String(port), DEJAVU_DATA_DIR: data, DEJAVU_NO_BROWSER: '1', DEJAVU_TESTER: '0', DEJAVU_DEMO_TROUBLE: '1' };
   const child = spawn('python3', [path.join(ROOT, 'backend', 'app.py')], { cwd: ROOT, env, stdio: 'ignore' });
   const base = 'http://127.0.0.1:' + port;
   for (let i = 0; i < 100; i++) {
