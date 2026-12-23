@@ -22,7 +22,7 @@ import re
 VERIFIED = (
     {"app": "Snapmaker_Orca", "version": "02.08.01.55", "system": "Linux",
      "per_head_heights": True,
-     "evidence": "docs/slicer-workspace-validation.md: version and help read, exported option schema read, "
+     "evidence": "docs/engine-support.md: version and help read, exported option schema read, "
                  "mixed-height slices for three nozzle pairs, three separated plates and heavy models, each "
                  "checked by pre-flight (recorded 21 October 2026, merge 9efb807)"},
     {"app": "Snapmaker_Orca", "version": "01.10.01.50", "system": "Linux",
@@ -38,7 +38,7 @@ VERIFIED = (
                  "keeps its own arrange; shared layer heights only"},
     {"app": "OrcaSlicer", "version": "2.4.2", "system": "Linux",
      "per_head_heights": False,
-     "evidence": "CHANGELOG.md and docs/native-studio-validation.md: real bracket, tile, swatch and relief slices; "
+     "evidence": "docs/engine-support.md: real bracket, tile, swatch and relief slices; "
                  "a shared-height route only, since stock OrcaSlicer 2.4.2 has no per-head height options"},
 )
 

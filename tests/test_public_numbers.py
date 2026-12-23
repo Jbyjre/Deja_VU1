@@ -1,8 +1,8 @@
 """
 The figures the README, the docs and the "By the numbers" board quote must match the code, so nobody can
 find one that is out of date. A failure here means a number changed: update every copy together (README,
-docs/testing.md, docs/slicer-workspace-validation.md, tools/readme-images/boards.html, then re-render the
-board with tools/readme-images/render.js and copy it with sync.py) as .claude/rules/public-text.md says.
+docs/testing.md, tools/readme-images/boards.html, then re-render the
+board with tools/readme-images/render.js and copy it with sync.py).
 """
 
 import os
@@ -42,7 +42,6 @@ class PublicNumbers(unittest.TestCase):
                                  "board")), counted, how)
         self.assertEqual(int(one(r"\*\*The test suite:\*\* (\d+) tests passed", text("docs", "testing.md"),
                                  "testing.md")), counted, how)
-        self.assertIn(f"**{counted} tests**", text("docs", "slicer-workspace-validation.md"), how)
         self.assertIn(f"**{counted}-test**", text("tools", "readme-images", "README.md"), how)
 
     def test_the_numbers_in_the_readme_picture_match_the_code(self):
