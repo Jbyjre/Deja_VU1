@@ -68,7 +68,7 @@ class TestQueue(unittest.TestCase):
 
     def test_auto_advance_after_a_finish(self):
         print_queue.add("3dbenchy_pla.gcode")
-        print_queue.add("benchy_gear_vase_skip_one.gcode")
+        print_queue.add("two_benchies_two_colours.gcode")
         print_queue.set_auto_advance(True)
         print_queue.start_next()
         mock_moonraker.set_time_scale(600)
@@ -87,7 +87,7 @@ class TestQueue(unittest.TestCase):
         bed = print_queue.bed_state(pid)
         self.assertEqual((bed["state"], bed["file"]), ("awaiting_clear", "3dbenchy_pla.gcode"))
         cleared = print_queue.confirm_bed_clear(pid, bed["job_key"])
-        self.assertEqual(cleared["next"]["started"]["filename"], "benchy_gear_vase_skip_one.gcode")
+        self.assertEqual(cleared["next"]["started"]["filename"], "two_benchies_two_colours.gcode")
         statuses = [i["status"] for i in print_queue.get()["items"]]
         self.assertEqual(statuses, ["done", "started"])
 

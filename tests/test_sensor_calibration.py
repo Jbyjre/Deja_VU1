@@ -343,6 +343,8 @@ class ConfirmPrintEvidence(unittest.TestCase):
         self.assertEqual(rows[0]["measured"]["versus_file"], "match")
 
     def test_a_demo_wrong_spool_gets_a_note_and_never_a_warning(self):
+        mock_moonraker.start_in_trouble()
+        self.addCleanup(mock_moonraker.start_in_trouble, False)
         state = head_state()
         state["toolheads"]["T1"] = dict(state["toolheads"]["T0"], filament_color_hex="#101010")
         required = [{"toolhead": "T1", "expected_color_hex": "#101010", "expected_material": "PLA", "grams": 5}]
