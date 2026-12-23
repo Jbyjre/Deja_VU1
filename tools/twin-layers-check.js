@@ -147,7 +147,10 @@ async function main() {
         await page.mouse.move(683, 450);
         await page.evaluate(() => document.querySelector('label[for=demo-toggle]').click());
         await waitFor(() => page.evaluate(() => { const b = document.getElementById('twin-layers'); return !!b && !b.hidden; }), 60000);
+        // Only frames with the print in them count: on a slow computer most of the frames so far are from before it was read.
+        await page.evaluate(() => { window.__frames.length = 0; });
         await sleep(3000);
+        await waitFor(() => page.evaluate(() => window.__frames.length >= 5), 60000);
         const list = await page.evaluate(() => window.__frames.slice(-30));
         await context.close();
         list.sort((a, b) => a - b);

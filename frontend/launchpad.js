@@ -61,7 +61,7 @@
     renderDesktop();
   }
   function phoneText() {
-    if (tourOn()) return 'This public site is a demo recording. Download and run Deja Vu1 on your computer first; then open that computer’s address on your phone.';
+    if (tourOn()) return 'Not in the online demo. Run Deja Vu1 on your computer first, then open that computer’s address on your phone.';
     const address = info && info.phone_address ? `http://${info.phone_address}:${info.port}` : 'the “From a phone” address printed in the launcher window';
     return `Connect your phone to the same home Wi-Fi and type ${address} into its browser. Use the computer’s address, not localhost or the printer’s address.`;
   }
@@ -171,7 +171,7 @@
     } else if (names[step] === 'Your printer') {
       content.innerHTML = `<h2 id="setup-title">Your printer, or a demo first?</h2><p class="setup-lead">The demo fills every screen with pretend printers, labelled as pretend. Connecting your own printer never starts a print.</p>
         <div class="setup-choices"><button class="btn ${mode==='demo'?'primary':''}" id="setup-demo" aria-pressed="${mode==='demo'}">Try the demo</button><button class="btn ${mode==='real'?'primary':''}" id="setup-real" aria-pressed="${mode==='real'}" ${tourOn()?'disabled':''}>Connect my printer</button></div>
-        ${tourOn()?'<p class="setup-note">Public demo · a recording only. To connect a printer, run the download on your own computer.</p>':''}
+        ${tourOn()?'<p class="setup-note">Not in the online demo. To connect a printer, run the download on your own computer.</p>':''}
         ${added&&mode==='real'&&!tourOn()?`<p class="setup-note">Added: My U1 at ${esc(added)}. More printers can be added later under Printers.</p>`:''}
         <div id="setup-connect" ${mode==='demo'||tourOn()||added?'hidden':''}>
           <button class="btn" id="setup-find">Find printers on my Wi-Fi</button><div id="setup-found"></div>
@@ -372,7 +372,7 @@
     return '';
   }
   function installHelp() {
-    if (tourOn() || serverMissing()) return 'This public page is a demo recording. Download Deja Vu1 and run it on your computer, then install that copy.';
+    if (tourOn() || serverMissing()) return 'Not in the online demo. Run Deja Vu1 on your computer, then install that copy.';
     if (standalone()) return 'You are using the installed app right now.';
     if (!window.isSecureContext) return 'Install it on the computer that runs Deja Vu1, at http://localhost:8000. On a phone, open More → Install app.';
     if (installEvent) return 'Your browser is ready: press Install Deja Vu1.';
@@ -475,7 +475,7 @@
   }
   $('stock-camera-stop').onclick=()=>{stopStock();$('stock-camera-status').textContent='Stopped. The printer camera connection closes after it is idle.';};
   $('stock-camera-start').onclick=()=>{
-    if(tourOn()){stopStock();$('stock-camera-status').textContent='This public demo is a recording; it has no live camera. Run your own copy to connect a printer.';return;}
+    if(tourOn()){stopStock();$('stock-camera-status').textContent='Not in the online demo. The app shows your printer’s camera here.';return;}
     stopStock();const run=cameraRun, printer=currentPrinter;
     $('stock-camera-start').hidden=true;$('stock-camera-stop').hidden=false;
     async function frame(){

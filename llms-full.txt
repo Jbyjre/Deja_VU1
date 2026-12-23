@@ -188,7 +188,7 @@ Labels follow `docs/testing.md`: Real U1, Stand-in, Not built. See `status-and-e
 ## What it is not
 
 - It is not firmware, and the dashboard installs nothing on the printer. The optional printer-screen app is the one thing that is copied to the printer, and only when the person chooses it.
-- It is not a cloud service. A computer the person owns runs it, and the online demo on the product page is a recording of sample printers that never connects to a printer.
+- It is not a cloud service. A computer the person owns runs it, and the online demo on the product page runs three made-up printers in the browser and never connects to a real one.
 - It does not replace Snapmaker's own screen or firmware. The printer-screen app has a **Back to Snapmaker's screen** control, and **Put it on my printer** keeps Deja Vu1's screen through restarts (until a firmware update removes the start-up file), while **Only until the next restart** is a trial that a restart undoes.
 - It is not protected by a login. Its protection is a host-name allowlist, an Origin check on every command, anti-framing headers and a Content-Security-Policy. `docs/security.md` is the threat model, including what it does not protect against.
 - It is not a safety system. The printer runs its own file by itself; Confirm Print is advice that the person can overrule.
@@ -882,7 +882,7 @@ State these as design, with the label that fits. Each is covered by tests; a Rea
 | Keys | Stored in Windows Data Protection, the macOS Keychain or a Linux desktop keyring, else in a private file (not encrypted, and the screen says so). Sent only to their own service over https. Never in the browser, a log, an error message or a backup. A redirect is never followed, so a key cannot be carried to another site. | Real U1 for the assistant through a paid API key; stand-in for the storage. |
 | Pages and requests | No inline script or handler anywhere. Content-Security-Policy, anti-framing headers, Host allowlist, Origin and `Sec-Fetch-Site` check on every POST and the live link, a request rate limit that never holds back Halt, Pause or Cancel, file names cleaned, bodies capped, hostile zips and XML tested against. | Stand-in plus a Bandit scan with no medium or high finding. |
 | Backups | Leave out paired-device keys, the access choice and the activity list. | Stand-in. |
-| Privacy | Nothing leaves the computer unless the person sets up a service that needs it. `docs/privacy.md` lists every outside address, and a test fails when the code uses one that the list lacks. The online demo is a recording of simulated printers. | Stand-in. |
+| Privacy | Nothing leaves the computer unless the person sets up a service that needs it. `docs/privacy.md` lists every outside address, and a test fails when the code uses one that the list lacks. The online demo runs made-up printers in the browser. | Stand-in. |
 
 ## When a person is stuck or scared
 
@@ -1053,7 +1053,7 @@ There is no login. Protection lives in `backend/app.py`, `backend/pairing.py`, `
 - `frontend/index.html` is the page's markup (large: search it, do not read it whole). `theme-boot.js` and `i18n.js` load in the head. Then `app.js` and its six parts (`app-shell.js`, `app-modules.js`, `app-print.js`, `app-extras.js`, `app-demo.js`, `app-start.js`) share globals, followed by one script per feature in a fixed order. `.claude/rules/frontend.md` has the order. A test pins it, so a new script changes the test in the same commit.
 - Stylesheets also load in a pinned order. `theme.css` loads late, so its reduced-transparency and increased-contrast blocks repeat overrides with selectors at least as specific as the rules they override.
 - English is the source language. Words stay in the page files and the scripts. `i18n.js` puts a language's words on the page from `frontend/strings/<code>.json`. Never edit those JSON files by hand: `python3 tools/i18n.py` writes `en.json` and runs a translation round (`docs/translating.md`). Write a whole sentence as one string.
-- `frontend/` is published as the product page and the online demo (a recording of simulated printers in `frontend/demo/`, recorded by `tools/online-demo/record.py`). A new or changed route needs a new recording.
+- `frontend/` is published as the product page and the online demo (`frontend/demo/` holds the recorded answers of three simulated printers, made by `tools/online-demo/record.py`; `demo-*.js` add the parts a visitor can run). A new or changed route needs a new recording.
 - `frontend/welcome.html` is the product page. The three install blocks in it must stay identical to the README's (`backend/paste_blocks.py` is the source and `tests/test_install_blocks.py` checks).
 
 ## Slicing
@@ -2465,7 +2465,7 @@ It can't start a print. It opens the window where you do. With no AI connected, 
 
 ## A new screen for the printer
 
-![Deja Vu1 running on a U1's touchscreen, beside three of its other looks](docs/img/marketing/printer-screen.jpg)
+![Deja Vu1 running on a U1's touchscreen, beside two of its other looks](docs/img/marketing/printer-screen.jpg)
 
 You put it on from the app. It shows your print, files, spools, controls and error help, in ten looks or one you design.
 It plays Snapmaker's repair videos and YouTube links too. Snapmaker's own screen stays one tap away.
@@ -2513,7 +2513,9 @@ You need Windows 10 or 11, a Mac, Linux or a Raspberry Pi, and Python 3.8 or new
 3. In the app, press **Find printers on my network**, or type your U1's IP address.
 
 Nothing gets installed on the printer unless you choose the new screen. To look around first, turn on **Watch-only mode** in
-Settings: the app then sends the printer nothing but Halt. Updates install from Settings, even during a print.
+Settings: the app then sends the printer nothing but Halt.
+
+<a name="update"></a>Updates install from Settings, even during a print. If the button can't help, [update in one paste](docs/getting-started.md#updating).
 
 <details>
 <summary><b>Or paste one block</b></summary>
@@ -4265,6 +4267,8 @@ URL: https://github.com/Jbyjre/Deja_VU1/blob/main/docs/layer-check.md
 ==============================================================================
 
 # First layer check
+
+![Two boats printed in each other's colour, and the check saying that heads T0 and T1 look swapped. The plate is drawn by the app, not photographed](img/marketing/layer-check.jpg)
 
 After the first layer of a print, Deja Vu1 looks at the bed with your printer's camera and tells you, for each
 head, whether the plastic is there and in the colour the file asks for. It runs on your computer. There is no AI

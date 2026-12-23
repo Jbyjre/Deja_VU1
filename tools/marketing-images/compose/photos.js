@@ -117,7 +117,8 @@ module.exports = [
   {
     ...big, name: 'layer-check',
     body: () => CSS + frame(shot('layer-light'), [1344, 1362], [0, 0, 1344], 64, 64, 856, 772) +
-      side('It checks the first layer against your file.', 'The printer\'s camera looks at layer one, head by head. These two boats came out in each other\'s colour, so it says which spools to swap.', 990, 84, 545, 86, 32)
+      side('It checks the first layer against your file.', 'The printer\'s camera looks at layer one, head by head. These two boats came out in each other\'s colour, so it says which spools to swap.', 990, 84, 545, 86, 32) +
+      body('Plate drawn by the app, not a photo.', 992, 790, 520, 24)
   },
   {
     ...big, name: 'tested',

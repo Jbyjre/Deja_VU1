@@ -227,7 +227,7 @@ window.Phone = (() => {
   function installHtml() {
     const app = window.DesktopApp;
     if (app && app.standalone()) return '<p class="pi-done"><span class="phone-tick" aria-hidden="true">✓</span> You’re using the installed app right now.</p>';
-    if (tourOn()) return '<p>This public page is a recording. Run Deja Vu1 on your computer, open it on your phone, then install it from there.</p>';
+    if (tourOn()) return '<p>Not in the online demo. Run Deja Vu1 on your computer, open it on your phone, then install it from there.</p>';
     if (app && app.canPrompt()) return `<p>Your phone is ready. One tap adds Deja Vu1 to your home screen.</p>
       <button type="button" class="btn primary block" data-install="go">Install Deja Vu1</button>`;
     const kind = platform(), origin = location.origin;

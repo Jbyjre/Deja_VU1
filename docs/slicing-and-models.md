@@ -18,8 +18,8 @@ STEP file (`.step` or `.stp`, the format CAD programs export) is turned into a
 model by the slicing engine on your computer (its `--export-stls` command, up to
 five minutes); the model goes into your library as an STL under the same name
 and opens on the plate, and a STEP file with several bodies comes in as one
-model that **Split into parts** separates again. The online demo has no engine,
-so it says so. A 3MF
+model that **Split into parts** separates again. The online demo does not
+have Snapmaker Orca, so it cannot open a STEP file and says so. A 3MF
 saved by the Slicer comes back with its objects where they were. A 3MF with
 several models or several plates opens with each model as an object of its own,
 on the plate it stood on.
@@ -208,8 +208,8 @@ best band, the height of the best corners, or the ripples you counted) and
 **Work it out** gives the number. **Keep it** writes that number into the head's
 filament numbers. Klipper keeps the speed limits of the pressure advance and
 ringing tests until the printer's firmware restarts, so restart it before the next
-print. The public demo describes the tests and makes nothing, because it has no
-engine and no printer.
+print. The online demo describes the tests and makes nothing, because they need
+Snapmaker Orca's engine and a printer.
 
 **Colours by height and blends** (the Tune group of the toolbar) plan colour work
 the engine does itself. **Change head at a height** switches the whole plate to

@@ -134,6 +134,14 @@ class TestPageWiring(unittest.TestCase):
             self.assertRegex(page, rf'<div class="ms-grid"[^>]*>[\s\S]*?data-tab="{tab}"')
         self.assertIn('id="phone-install-card"', page)
         self.assertIn(".desk-only { display: none !important; }", read("theme.css"))
+        # A phone shows most of the page at once. :has() on html or body makes the browser check all of it whenever a reading changes, which took
+        # most of a phone's time: app-shell.js names what is showing in body[data-shown] instead.
+        for name in sorted(os.listdir(FRONTEND)):
+            if name.endswith(".css"):
+                with open(os.path.join(FRONTEND, name), encoding="utf-8") as sheet:
+                    css = re.sub(r"/\*.*?\*/", "", sheet.read(), flags=re.S)
+                found = re.findall(r"(?:^|[\s,}>])((?:html|body|:root)(?:[.#:\[][^\s,{>]*)?:has\()", css)
+                self.assertEqual(found, [], name + ": use body[data-shown~=...], not :has() on the whole page")
 
     def test_every_tab_has_an_introduction(self):
         # Every screen, including Photo studio, which Files opens instead of a tab button.

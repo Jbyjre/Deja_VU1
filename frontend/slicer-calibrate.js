@@ -158,7 +158,7 @@
       <p class="sl-hint">${esc(t.what)}</p>
       <p class="sl-hint">${esc(t.look_for)}</p>
       <p class="sl-hint">It uses the printer commands ${esc(t.needs.join(', '))}.</p>
-      <p class="sl-hint sl-warn">${ic('warn')} Making the tower, slicing it and working out a result need the local Deja Vu1 app and a slicing engine. This public demo is a recording, so nothing is made here.</p>`;
+      <p class="sl-hint sl-warn">${ic('warn')} Not in the online demo. The app makes the tower, slices it and works out the result from your print.</p>`;
     on(q('#sl-cal-x'), 'click', close);
     for (const b of qa('[data-cal-test]', card)) on(b, 'click', () => { cal.test = b.dataset.calTest; paint(); });
   }
