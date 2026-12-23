@@ -12,22 +12,44 @@
     });
   }
 
-  /* A look for the printer's screen: press a name and the panel shows it. */
+  /* The printer's screen: its own pages, to press (demo-screen.js), loaded when the section comes near. A look somebody designed is a picture over it. */
   const looks = document.getElementById('looks');
   if (looks) {
-    const picture = looks.querySelector('img');
+    const panel = looks.querySelector('.panel'), picture = panel.querySelector('img');
     const say = looks.querySelector('.under');
     const buttons = [...looks.querySelectorAll('[data-look]')];
-    buttons.forEach(b => {
-      const src = `img/looks/${b.dataset.look}.webp`;
-      b.addEventListener('pointerenter', () => { new Image().src = src; });
-      b.addEventListener('click', () => {
-        buttons.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-        picture.src = src;
-        picture.alt = `The ${b.textContent} look during a print.`;
-        say.textContent = b.dataset.say;
-      });
+    let screen = null;
+    const mark = id => buttons.forEach(b => {
+      b.setAttribute('aria-pressed', String(b.dataset.look === id));
+      if (b.dataset.look === id) say.textContent = b.dataset.say;
     });
+    const choose = b => {
+      const id = b.dataset.look, own = id.startsWith('my-');
+      mark(id);
+      if (screen && !own) { picture.hidden = true; screen.look(id); return; }
+      picture.src = `img/looks/${id}.webp`;
+      picture.alt = `The ${b.textContent} look during a print.`;
+      picture.hidden = false;
+    };
+    buttons.forEach(b => b.addEventListener('click', () => choose(b)));
+    const load = () => {
+      const style = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'demo-screen.css' });
+      const script = Object.assign(document.createElement('script'), { src: 'demo-screen.js' });
+      script.onload = () => {
+        const host = document.createElement('div'), chosen = buttons.find(b => b.getAttribute('aria-pressed') === 'true');
+        const own = chosen.dataset.look.startsWith('my-');
+        panel.append(host);
+        screen = window.DemoScreen.mount(host, { look: own ? 'dashboard' : chosen.dataset.look });
+        host.addEventListener('ds-look', e => {
+          panel.classList.add('is-live');
+          if (!buttons.find(b => b.getAttribute('aria-pressed') === 'true').dataset.look.startsWith('my-')) picture.hidden = true;
+          if (!picture.hidden) return;
+          mark(e.detail);
+        });
+      };
+      document.head.append(style, script);
+    };
+    new IntersectionObserver((seen, watch) => { if (seen.some(x => x.isIntersecting)) { watch.disconnect(); load(); } }, { rootMargin: '500px' }).observe(looks);
   }
 
   const glass = [...document.querySelectorAll('.glass')];

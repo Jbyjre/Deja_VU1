@@ -95,6 +95,7 @@
     const e = state.engine, job = e && e.job, btn = q('#sl-engine-btn');
     if (!btn) return;
     let words = 'Engine', cls = 'sl-btn';
+    if (SL.demo()) { btn.className = cls; btn.textContent = 'Demo engine'; return; }
     if (!e) words = 'Engine';
     else if (job && job.state === 'running') words = `Installing ${Math.round((job.progress || 0) * 100)}%`;
     else if (e.installed && e.update) { words = 'Update engine'; cls += ' sl-primary'; }
@@ -383,6 +384,11 @@
     const card = q('#sl-engine'), e = state.engine;
     if (!card || !e) return;
     if (card.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+    if (SL.demo() && window.DemoSlicer) {
+      card.innerHTML = `<div class="sl-ch"><b>Slicing engine</b><button type="button" class="sl-ix" id="sl-e-close" aria-label="Close">${ic('x')}</button></div><p class="sl-es">${esc(DemoSlicer.why)}</p>`;
+      on(q('#sl-e-close'), 'click', closeEngine);
+      return;
+    }
     const job = e.job, running = job && job.state === 'running', inst = e.installed;
     const verified = { pinned: 'Matches the checksum Deja Vu1 recorded from Snapmaker’s release.', github: 'Matches the checksum GitHub lists for Snapmaker’s release file.', none: 'Installed without a checksum to compare against.' };
     const stage = { starting: 'Starting', downloading: 'Downloading', verifying: 'Checking the file', unpacking: 'Unpacking', checking: 'Starting it once to check it' };
@@ -481,6 +487,7 @@
   };
 
   /* the see-through block on the plate, only while two or more heads are in use */
+  SL.towerSpec = towerSpec;
   SL.syncTower = () => {
     const v = state.view, m = state.model;
     if (!v) return;

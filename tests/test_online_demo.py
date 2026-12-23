@@ -6,6 +6,8 @@ no server (frontend/demo/, made by tools/online-demo/record.py).
 import json
 import os
 import runpy
+import shutil
+import subprocess
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -103,7 +105,8 @@ class TestFirstLook(unittest.TestCase):
         # The bar and the drawn camera load only in the online demo, and nothing of either is in the app's own page.
         page = _compact("index.html")
         demo = _compact("app-demo.js")
-        for part in ("demo-controls.js", "demo-controls.css", "demo-camera.js"):
+        for part in ("demo-controls.js", "demo-controls.css", "demo-camera.js", "demo-slicer.js", "demo-screen.js",
+                     "demo-screen.css", "demo-guide.js", "demo-guide.css"):
             self.assertNotIn(part, page)
             self.assertIn(part, demo)
         bar = _compact("demo-controls.js")
@@ -114,6 +117,49 @@ class TestFirstLook(unittest.TestCase):
         demo = _compact("app-demo.js")
         for piece in ("data-film-play", "data-dw-run", "data-dw-tour"):
             self.assertIn(piece, demo)
+
+    def test_every_page_of_the_printers_screen_has_its_picture(self):
+        folder = os.path.join(DEMO, "screen")
+        looks = [n for n in sorted(os.listdir(folder)) if n.endswith(".json")]
+        self.assertEqual(len(looks), 10)
+        for name in looks:
+            with open(os.path.join(folder, name), encoding="utf-8") as f:
+                look = json.load(f)
+            for n in range((len(look["pages"]) - 1) // look["sheet"] + 1):
+                self.assertTrue(os.path.isfile(os.path.join(folder, "%s-%d.webp" % (look["look"], n))), name)
+            for start in ("printing", "ready", "trouble"):
+                self.assertIn(start, look["starts"], name)
+            for page in look["pages"]:
+                for hit in page["hits"]:
+                    to = hit[5][0] if len(hit) > 5 and isinstance(hit[5], list) else 0
+                    self.assertLess(to, len(look["pages"]), name)
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js is not installed")
+    def test_the_demo_slicer_cuts_a_cube(self):
+        # A 10 mm cube, solid: the plastic drawn must come close to the cube's own volume, and the file must say what it is.
+        script = """
+        const fs = require('fs'), msgs = [];
+        global.self = { postMessage: m => msgs.push(m) };
+        (0, eval)(fs.readFileSync(process.argv[1], 'utf8'));
+        const c = [[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]].map(v => [100 + v[0] * 10, 100 + v[1] * 10, v[2] * 10]);
+        const f = [[0,2,1],[0,3,2],[4,5,6],[4,6,7],[0,1,5],[0,5,4],[1,2,6],[1,6,5],[2,3,7],[2,7,6],[3,0,4],[3,4,7]];
+        const opts = { layer: 0.2, first: 0.2, walls: 2, density: 1, top: 4, bottom: 3, width: 0.42,
+          speed: { first: 50, outer: 200, inner: 250, sparse: 280, solid: 200, top: 150 } };
+        self.onmessage({ data: { objects: [{ name: 'cube', tool: 1, positions: new Float32Array(f.flat().flatMap(i => c[i])) }], opts,
+          heads: [0, 1, 2, 3].map(() => ({ hex: '#ff0000', material: 'PLA' })), changes: [], tower: { on: false } } });
+        const m = msgs[msgs.length - 1];
+        if (m.error) throw new Error(m.error);
+        console.log(JSON.stringify({ layers: m.done.stats.layers, grams: m.done.stats.grams, head: m.done.gcode.slice(0, 600), t1: /^T1$/m.test(m.done.gcode) }));
+        """
+        run = subprocess.run(["node", "-e", script, os.path.join(ROOT, "frontend", "demo-slicer-worker.js")],
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, timeout=60)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        out = json.loads(run.stdout)
+        self.assertEqual(out["layers"], 50)
+        self.assertAlmostEqual(out["grams"][1], 1.24, delta=0.2)
+        self.assertEqual(out["grams"][0], 0)
+        self.assertIn("Not for printing", out["head"])
+        self.assertTrue(out["t1"])
 
     def test_cameras_ask_again_when_demo_data_or_the_printer_changes(self):
         src = _compact("printer-page.js")

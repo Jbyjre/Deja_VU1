@@ -7,7 +7,7 @@ const out=path.resolve(process.argv[2]||'/tmp/dejavu-marketing-review');
 const origin='http://127.0.0.1:8797';
 (async()=>{
  fs.mkdirSync(out,{recursive:true});
- const browser=await chromium.launch({executablePath:process.env.DEJAVU_BROWSER||'/usr/bin/chromium',args:['--no-sandbox']});
+ const browser=await chromium.launch({executablePath:process.env.DEJAVU_BROWSER||['/usr/bin/chromium','/opt/pw-browsers/chromium'].find(f=>fs.existsSync(f)),args:['--no-sandbox']});
  const results={widths:[],errors:[],failedAssets:[]};
  try{
   for(const width of [1366,390]){
@@ -35,18 +35,23 @@ const origin='http://127.0.0.1:8797';
     assert(await img.evaluate(i=>i.naturalWidth>0),'Image missing');
    }
    await p.screenshot({path:path.join(out,'product-top-'+width+'.png')});
-   // Every circle on the printer photo opens its own card, and only one card is open at a time.
-   for(const spot of await p.locator('[data-spot]').all()){
-    await spot.scrollIntoViewIfNeeded();
-    await spot.click();
-    await p.waitForTimeout(450);
-    const card='#'+await spot.getAttribute('aria-controls');
-    assert.equal(await p.locator(card).isVisible(),true,'The card stays closed: '+card);
-    assert.equal(await p.locator('.peek:visible').count(),1,'Two cards are open');
-    assert.equal(await wide(),false,'A card runs off the page: '+card);
+   // Every look of the printer's screen shows its own picture and its own sentence.
+   const seen=new Set();
+   for(const look of await p.locator('button[data-look]').all()){
+    await look.scrollIntoViewIfNeeded();
+    await look.click();
+    await p.waitForTimeout(500);
+    assert.equal(await look.getAttribute('aria-pressed'),'true','A look does not stay chosen');
+    seen.add(await p.evaluate(()=>{const i=document.querySelector('#looks img'),c=document.querySelector('#looks canvas');return i.hidden?c.toDataURL():i.src;}));
+    assert.equal(await wide(),false,'A look widens the page');
    }
-   await p.screenshot({path:path.join(out,'product-printer-'+width+'.png')});
-   await p.keyboard.press('Escape');
+   assert.equal(seen.size,await p.locator('button[data-look]').count(),'Two looks show the same picture');
+   // The screen can be pressed: Pause pauses it, in the page only.
+   await p.locator('button[data-look="dashboard"]').click();
+   await p.locator('#looks .ds-hits button[aria-label="Pause"]').first().click();
+   await p.waitForTimeout(400);
+   assert.equal(await p.locator('#looks .ds-said').textContent(),'Pausing');
+   await p.screenshot({path:path.join(out,'product-screen-'+width+'.png')});
    // Nothing waits for a scroll: every section shows before the page has moved.
    assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('section')].filter(s=>getComputedStyle(s).opacity!=='1').map(s=>s.id)),[],'A section is hidden until you scroll');
    await p.goto(origin+'/index.html?demo&welcome');
@@ -56,7 +61,7 @@ const origin='http://127.0.0.1:8797';
    assert.equal(await p.locator('#demo-deck .dk-say.is-bad').count(),0,'The demo starts with something wrong');
    assert.equal(await wide(),false,'Demo overflow');
    await p.screenshot({path:path.join(out,'demo-'+width+'.png')});
-   results.widths.push({width,imagesLoaded:true,sectionLinks:true,printerCards:true,calmDemo:true,overflow:false});
+   results.widths.push({width,imagesLoaded:true,sectionLinks:true,screenLooks:true,calmDemo:true,overflow:false});
    await ctx.close();
   }
   assert.deepEqual(results.errors,[]);assert.deepEqual(results.failedAssets,[]);

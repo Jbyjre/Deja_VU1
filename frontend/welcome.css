@@ -14,7 +14,8 @@
   font-weight: 600 700; font-display: swap; }
 
 :root {
-  color-scheme: light;
+  color-scheme: light;               /* the page has this one look, so nothing here needs a dark rule */
+  --pane: rgba(255, 255, 255, .34); --pane-more: rgba(255, 255, 255, .55); --pane-most: rgba(255, 255, 255, .6);
   --display: "Bricolage Grotesque", "Instrument Sans", system-ui, sans-serif;
   --sans: "Instrument Sans", -apple-system, "Segoe UI", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -70,7 +71,7 @@ a { color: var(--accent-text); text-underline-offset: 3px; }
 /* ---- glass (controls only) ------------------------------------------------ */
 .glass {
   position: relative; isolation: isolate;
-  background: rgba(255, 255, 255, .34);
+  background: var(--pane);
   border: 1px solid rgba(255, 255, 255, .7);
   backdrop-filter: blur(14px) saturate(1.6);
   -webkit-backdrop-filter: blur(14px) saturate(1.6);
@@ -100,7 +101,7 @@ a { color: var(--accent-text); text-underline-offset: 3px; }
   display: flex; align-items: center; gap: 18px;
   padding: 8px 8px 8px 18px; border-radius: 999px;
   box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 1px 2px oklch(25% 0.02 265 / .05), 0 10px 26px oklch(25% 0.02 265 / .09);
-  background: rgba(255, 255, 255, .55);
+  background: var(--pane-more);
 }
 /* The nav is sticky, so page text passes under it: it keeps a real frost
    (lensing on top in Chromium) instead of the clear glass used on the
@@ -119,13 +120,13 @@ a { color: var(--accent-text); text-underline-offset: 3px; }
 /* Seven links: tighter on a narrower window, and on a tablet the first two give way. */
 @media (max-width: 1040px) { .nav-links { gap: 0; } .nav-links a { padding-inline: 9px; font-size: 14px; } }
 @media (max-width: 900px) { .nav-links .nav-wide { display: none; } }
-.nav-links a:hover { background: rgba(255, 255, 255, .55); color: var(--ink); }
+.nav-links a:hover { background: var(--pane-more); color: var(--ink); }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 9px;
   min-height: 44px; padding: 12px 20px; border-radius: 999px;
   font: 650 15px/1 var(--sans); text-decoration: none; white-space: nowrap; cursor: pointer;
-  color: var(--ink); background: rgba(255, 255, 255, .6); border: 1px solid rgba(255, 255, 255, .9);
+  color: var(--ink); background: var(--pane-most); border: 1px solid rgba(255, 255, 255, .9);
   box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 6px 16px oklch(25% 0.02 265 / .08);
   transition: transform .18s cubic-bezier(.2, .8, .2, 1), box-shadow .18s ease, background .18s ease;
 }
@@ -349,6 +350,13 @@ footer p { max-width: 70ch; }
 .looks { margin-top: 36px; display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 52px); align-items: center; }
 .looks .panel { padding: 16px; border-radius: 30px; background: #f7f8f9; box-shadow: 0 0 0 1px oklch(30% 0.02 265 / .12), 0 2px 4px oklch(25% 0.02 265 / .08), 0 30px 70px -18px oklch(25% 0.02 265 / .4); }
 .looks .panel img { width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: 16px; background: #0b0d10; }
+.looks .panel.is-live { padding: 0; background: none; box-shadow: none; }
+.looks .panel.is-live img:not([hidden]) { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; object-fit: cover; border-radius: 22px; }
+.looks .panel { position: relative; }
+.looks .panel img[hidden] { display: none; }
+.looks .panel:not(.is-live) .ds { position: absolute; visibility: hidden; }
+.looks .press { margin-top: 8px; }
+.looks .ds { box-shadow: 0 1px 0 rgba(255, 255, 255, .22) inset, 0 30px 70px -18px oklch(25% 0.02 265 / .4); }
 .looks h3 { font: 650 22px/1.2 var(--display); letter-spacing: -.015em; }
 .looks ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 24px; }
 .looks button { min-height: 44px; padding: 0 17px; border-radius: 99px; border: 1px solid var(--hair); background: oklch(100% 0 0 / .65); color: var(--ink); font: 600 15px/1 var(--sans); cursor: pointer; }

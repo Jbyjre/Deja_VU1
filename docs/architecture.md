@@ -830,8 +830,11 @@ current second (looping, with replayed events given fresh ids and times),
 `/api/files/raw` and `/api/files/lines` from the saved files, and the
 mixed-nozzle planner by `planLayers()` in `farm.js`, a line-for-line copy of
 `layer_planner.plan()` that `tests/test_layer_planner.py` checks against the
-Python on 409 inputs. Every other POST answers 409 with "This is the online
-demo...". Workshop's live connection uses its polling path (no WebSocket to
+Python on 409 inputs. The demo has its own small slicer (`demo-slicer-worker.js`,
+in the browser, labelled "Not for printing" in every file), the printer screen's own
+pages to press (`demo-screen.js`, recorded by `tools/online-demo/record_screen.py`)
+and rules that run on the practice printers. Every other POST answers 409 with
+"Not in the online demo...". Workshop's live connection uses its polling path (no WebSocket to
 open) and its badge reads "Recording". Demo data is forced on and locked.
 `tests/test_online_demo.py` fails when a GET route is missing from the
 recording, or when anything in it isn't simulated.

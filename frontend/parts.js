@@ -199,7 +199,6 @@
     st.file = v.file;
     note.hidden = true;
     if (v.state === 'missing') { clearView(); note.textContent = 'This file is no longer in the library.'; note.hidden = false; return; }
-    if (demo()) { clearView(); note.textContent = 'The 3D view needs the Deja Vu1 app on your computer.'; note.hidden = false; return; }
     try {
       if (!st.viewer) {
         try { st.viewer = new DV3D.Viewer(canvas); } catch (e) { st.viewer = null; thumb.src = api('/api/files/thumb?name=' + encodeURIComponent(v.file)); thumb.hidden = false; canvas.hidden = true; note.textContent = '3D view unavailable here: ' + (e.message || 'WebGL could not start'); note.hidden = false; return; }

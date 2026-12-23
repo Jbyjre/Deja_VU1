@@ -132,7 +132,7 @@ const Models = (() => {
         ? `Watch my Downloads works on the computer running Deja Vu1, where the files arrive.`
         : inbox.folder
         ? (inbox.watch ? `Watching ${inbox.folder}. Only new model files (${inbox.extensions.join(', ')}) are offered, and the folder is only read.` : `It would watch ${inbox.folder}, and only read it.`)
-        : 'No Downloads folder was found on this computer. Choose a folder to watch.';
+        : typeof tourOn === 'function' && tourOn() ? 'In the app, models you download show up here.' : 'No Downloads folder was found on this computer. Choose a folder to watch.';
       if ($('models-folder') && !$('models-folder').value && inbox.folder) $('models-folder').value = inbox.folder;
     }
     const offers = inbox.offers || [];
