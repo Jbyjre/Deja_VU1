@@ -546,6 +546,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.23.7 (23 December 2026): Smoother on a phone, every button stays on the screen, and a demo that says...
+
+- Smoother on a phone, every button stays on the screen, and a demo that says what it can do (#216)
+
 ## 0.23.6 (23 December 2026): Slice a model, press the printer's new screen and make a rule in the online...
 
 - Slice a model, press the printer's new screen and make a rule in the online demo, and see what Deja Vu1 adds to a U1
