@@ -4,6 +4,7 @@ Score a colour checker bench file with the app's own code, and build the public 
 
   python3 tools/bench-score.py frontend/benchmark/bench-2026-12-22.json     print the scores
   python3 tools/bench-score.py FILE.json --clean OUT.json                   a copy to publish: the chip's serial number out
+  python3 tools/bench-score.py FILE.json --held-out                         each spool judged by limits set without it
   python3 tools/bench-score.py FILE.json --page frontend/benchmark/data.js  write what frontend/benchmark.html draws
 
 FILE is the bench page's own "Save everything (.json)". Nothing is sent anywhere.
@@ -107,16 +108,34 @@ def show(data):
         print("\nLeft out: %(id)s of %(spool)s repeats the strand measured before it (%(shows)s)" % stray)
 
 
+def show_held_out(saved):
+    rows = [r for r in bench_score.readings_of(saved, bench_score.runs(saved)[0], "after")
+            if bench_score.group_of(r["spool"]) != "all"]
+    if len({r["spool"]["id"] for r in rows}) < 4:
+        sys.exit("This needs four or more solid spools with a published colour, measured with the same sensor settings")
+    got = bench_score.held_out(rows)
+    print("Each spool judged by a warning limit set from the other spools (limits %d to %d):"
+          % (min(got["limits"]), max(got["limits"])))
+    print("  warned about %(false_alarms)d of %(right)d right spools and %(caught)d of %(wrong)d wrong ones" % got)
+    print("One spool named right with four loaded, by how much lightness counts (no limit is used here):")
+    for weight, one in bench_score.lightness_weights(rows):
+        print("  1/%-4g %5s%%%s" % (weight, one, "   the app's own" if weight == bench_colour.STRAND_LIGHTNESS else ""))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("file")
     parser.add_argument("--clean", metavar="OUT")
     parser.add_argument("--page", metavar="OUT")
+    parser.add_argument("--held-out", action="store_true")
     args = parser.parse_args()
     whole, saved = read(args.file)
     if args.clean:
         with open(args.clean, "w", encoding="utf-8") as fh:
             fh.write(clean(whole))
+        return
+    if args.held_out:
+        show_held_out(saved)
         return
     data = page_data(saved)
     if args.page:

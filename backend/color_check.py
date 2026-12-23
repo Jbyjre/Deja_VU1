@@ -2,11 +2,10 @@
 color_check.py
 ==============
 
-MODULE 3 - "Right Color Loaded?" Checker.
-Receives versioned companion readings; sensor drivers and calibration remain separate.
+MODULE 3 - the colour checker: is the right spool loaded?
 
-The plan
---------
+Why
+---
 A multi-toolhead printer makes it easy to load the wrong spool. You start a
 two-color print, walk away, and come back to find the logo printed in grey
 instead of orange. Confirm Print (print_gate.py) already refuses a file whose
@@ -14,37 +13,35 @@ colours don't match what the printer reports, but a spool without an RFID tag
 and with no colour typed on the printer's screen reports no colour, so it can
 only say "check it by eye".
 
-This module will read an optical colour sensor with its own white LED, in a
-dark printed block at each of the U1's rear filament inlets. Two candidates
-are to be tested side by side on real spools: the TCS34725 (RGB + clear, I2C
-0x29) and the AS7341 (8 visible channels + clear + near-infrared, I2C 0x39).
-A TCA9548A multiplexer (0x70) lets four identical sensors share one bus, and a
-Raspberry Pi Pico W sends the readings to Deja Vu1 over Wi-Fi.
+So a sensor looks at the plastic itself. An AS7341 (eight colour bands, with its
+own white light) sits in a printed holder on the side of the U1 and a Raspberry
+Pi Pico W sends its counts to Deja Vu1 over Wi-Fi or USB. Nothing is wired to the
+printer. The sensor's program is in hardware/colour-checker/.
 
-Planned behaviour: check when filament is loaded and at Confirm Print, never
-mid-print; stay quiet when the readings agree; a sensor mismatch is a warning
-with a one-click accept until real tests prove the sensor accurate; a
-low-confidence reading says "couldn't read". Tagged Snapmaker spools, whose
-colours the printer reports, are the reference colours for those tests.
+How a reading becomes a sentence
+--------------------------------
+1. companion_sensor.py takes the counts from a sensor assigned to a head. Missing,
+   old, uncalibrated and low-quality readings never become a matching colour.
+2. sensor_calibration.py turns counts into a colour, from a white and a black
+   reference recorded in the holder.
+3. `compare_reading` measures how far that is from the colour the file wants with
+   CIEDE2000, lightness at half weight (bench_colour.strand_difference), and
+   colour_prefs.py holds the limits: 9 or less matches, over 14 is a mismatch.
 
-What is here today
-------------------
-The comparison logic runs in the demo. Real-printer reads use explicitly
-assigned companion sensors through companion_sensor.py. Missing, old,
-uncalibrated and low-quality readings never become a matching colour.
-Calibration (sensor_calibration.py) turns raw counts into a colour from a white
-reference recorded in the housing. Confirm Print shows what the sensor reads next
-to the file's colour and the printer's report, as advice that never blocks a start.
-The Filament screen's card says in words what the sensor sees on each head and whether
-the printer reports the same (`_beside_printer_report`, by the same limits as every
-other sensor reading: `compare_reading`, set from the bench test in docs/colour-checker-benchmark.md), the Printer screen's spool card carries the same line, and one press
-fills the spool form with the measured colour. Nothing there writes to the printer.
+Both limits and the half weight are tested on 22 real spools in
+docs/colour-checker-benchmark.md: with four loaded it names the right one 97.1 %
+of the time. tests/test_bench_score.py fails if that stops being true.
 
-Why no driver code yet
-----------------------
-The sensor talks I2C, and the U1's sealed Rockchip SoC exposes no GPIO or I2C
-pins. The sensor hangs off the external Pico W, never the printer's board. No
-sensor driver or physical accuracy claim is included here. See docs/hardware-modules.md, Module 3.
+What it may do
+--------------
+Confirm Print, the Filament screen's card (`_beside_printer_report`) and the
+Printer screen's spool card show what the sensor sees beside the file's colour and
+the printer's report. It is advice: it never blocks a start and writes nothing to
+the printer. One press fills the spool form with the measured colour.
+
+What it can't do: tell azure from cyan, read see-through filament (it takes the
+colour of what is behind it), or watch more than the heads that have a sensor.
+In the demo the readings are made up and say so.
 """
 
 import os

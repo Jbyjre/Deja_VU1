@@ -514,13 +514,13 @@
     // a fresh colour checker reading may change the answer: ask once, then draw the panel again if it is still this object's
     SL.colours.askMeasured(() => { if (q('#sl-insp').dataset.obj === String(o.id)) renderInspector(); });
   }
-  /* Match colours: every object with a colour (or the chosen ones) to its closest head, one Undo for all of it, and a sentence on what happened. */
+  /* Match colours: every object with a colour (or the chosen ones) to the head that fits it, one Undo for all of it, and a sentence on what happened. */
   function matchColours(ids) {
     const m = P();
     const scope = ids ? { onPlate: () => ids.map(i => m.get(i)).filter(Boolean), setTools: pairs => m.setTools(pairs) } : m;
     const r = SL.colours.matchAll(scope);
     if (!r.known) return say(SL.colours.matchWords(null), 'warn');
-    let text = r.moved === 0 ? I18n.t('Every object with a colour already prints on its closest head.')
+    let text = r.moved === 0 ? I18n.t('Every object with a colour already prints on the head that fits it best.')
       : r.moved === 1 ? I18n.t('1 object moved to the head whose spool is closest to its colour. Undo takes it back.')
         : I18n.t('{n} objects moved to the heads whose spools are closest to their colours. Undo takes it back.', { n: r.moved });
     if (r.far.length === 1) text += ' ' + I18n.t('{name} has no loaded spool near its colour, so it will look clearly different.', { name: r.far[0] });

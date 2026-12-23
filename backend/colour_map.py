@@ -20,8 +20,8 @@ The suggestion:
   * more than four are grouped by how alike they look (distance in the
     OKLab colour space, which follows how people see colour), never putting
     two different materials on one head while another grouping exists;
-  * or, when a printer is connected, each colour goes to the head whose
-    loaded filament is closest to it.
+  * or, when a printer is connected, the colours go to the loaded heads as
+    a set: every combination is scored and the best one wins (`match_heads`).
 The person can change any of it before saving.
 
 How the slicers store colour (read from OrcaSlicer's source, which reads
@@ -456,27 +456,69 @@ def _material(f):
     return re.split(r"[\s+-]", t)[0] or "PLA"
 
 
+MATCH_ALL = 6           # up to this many colours every combination of heads is scored (4 heads: 4096 at most)
+OTHER_MATERIAL = 1.0    # what a head with another material costs: as much as black for white
+
+
+def match_heads(wanted, loaded):
+    """
+    The head (an index into `loaded`) for each wanted filament, chosen for all of them together.
+
+    Taking the nearest head for one colour at a time can put a file's red and its pink on the same red spool while a
+    pink one sits unused. So a combination is scored as a whole: how far each colour is from its head's spool, plus, for
+    every two colours that share a head, how different they were meant to look (that difference is lost in the print). The
+    lowest total wins, and the lower head on a tie. Above MATCH_ALL colours the nearest heads are the start, and single
+    moves are made for as long as one lowers the total. At least one head must have a known colour.
+    """
+    known = [h for h, head in enumerate(loaded) if clean_hex(head.get("colour"))]
+    cost = []
+    for f in wanted:
+        row = {}
+        for h in known:
+            same = not loaded[h].get("type") or _material(loaded[h]) == _material(f)
+            row[h] = distance(f.get("colour"), loaded[h]["colour"]) + (0 if same else OTHER_MATERIAL)
+        cost.append(row)
+    apart = [[distance(a.get("colour"), b.get("colour")) for b in wanted] for a in wanted]
+
+    def added(n, h, plan):
+        return cost[n][h] + sum(apart[n][m] for m, other in enumerate(plan) if m != n and other == h)
+
+    nearest = [min(known, key=lambda h: row[h]) for row in cost]
+    if len(wanted) > MATCH_ALL:
+        plan, moved = nearest, True
+        while moved:
+            moved = False
+            for n in range(len(plan)):
+                best = min(known, key=lambda h: added(n, h, plan))
+                if added(n, best, plan) < added(n, plan[n], plan) - 1e-9:
+                    plan[n], moved = best, True
+        return plan
+    best = [math.inf, nearest]
+
+    def search(plan, total):
+        if total >= best[0] - 1e-9:
+            return
+        if len(plan) == len(wanted):
+            best[:] = [total, plan]
+            return
+        for h in known:
+            search(plan + [h], total + added(len(plan), h, plan))
+    search([], 0.0)
+    return best[1]
+
+
 def suggest(filaments, loaded=None, heads=HEADS):
     """
     Which head (0..heads-1) each filament goes to, or None for unused ones.
 
     loaded: optional [{"colour", "type"}] per head, what the printer has in
-    it now; each colour then goes to the closest of those.
+    it now; the colours are then matched to those as a set (`match_heads`).
     """
     used = [f for f in filaments if f.get("used")]
     plan = [None] * len(filaments)
     if loaded and any(clean_hex(h.get("colour")) for h in loaded):
-        for f in used:
-            best, score = 0, None
-            for h, head in enumerate(loaded[:heads]):
-                c = clean_hex(head.get("colour"))
-                if not c:
-                    continue
-                same = not head.get("type") or _material(head) == _material(f)
-                d = distance(f.get("colour"), c) + (0 if same else 1.0)
-                if score is None or d < score:
-                    best, score = h, d
-            plan[f["n"] - 1] = best
+        for f, h in zip(used, match_heads(used, loaded[:heads])):
+            plan[f["n"] - 1] = h
         return plan
     groups = [[f] for f in used]
     while len(groups) > heads:

@@ -10,6 +10,16 @@ the app's version history (Settings → Version & updates, from
 From 0.9.0 on, every merge to `main` publishes a release: a merge that does not
 raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`).
 
+**23 December 2026, evening: your colours matched as a set, and a harder look at the colour checker's numbers**
+
+- **Two shades no longer end up on one head by accident.** Match the printer's heads (Files) and Match colours (Slicer) used to give each colour its nearest
+  spool, so a red and a pink could both land on red while your pink spool sat unused. They now compare whole combinations and keep the best one.
+- **Print only the rest takes files with a short prime tower.** If your slicer skips the tower on layers without a head change, the tower ends up shorter
+  than the part, and such a file used to be refused. The tower now moves down by its own amount. Checked move by move on files the tests write; not on a printer yet.
+- **The colour checker's results, tested harder.** The benchmark guide now answers whether the rules were made to fit the spools: judged by a
+  limit that never saw it, 1 right spool in 16 gets a false alarm, and the 97.1 % stays as it was. `python3 tools/bench-score.py FILE --held-out` shows it.
+- **[How Deja Vu1 decides](docs/how-it-decides.md)** says where every number comes from and when the app can't tell, for six decisions.
+
 **23 December 2026: a demo you can press, and a page that shows what is different**
 
 - **Slice in the online demo.** A Benchy is waiting on the plate. Slice it, look at its layers and print it on a practice printer that is free, or drop
