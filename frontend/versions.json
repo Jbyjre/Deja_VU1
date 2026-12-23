@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.23.10",
+      "date": "2026-12-23",
+      "name": "Clearer guides and README, and a product page where you can press the parts...",
+      "published": true,
+      "summary": "Clearer guides and README, and a product page where you can press the parts (#222).",
+      "changes": [
+        "Clearer guides and README, and a product page where you can press the parts (#222)"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.23.9",
       "date": "2026-12-23",
       "name": "Close shades keep their own head, and a failed print with a short prime...",
