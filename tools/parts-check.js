@@ -123,7 +123,7 @@ async function openPage(browser, base, size, dark, thread) {
 const text = (page, sel) => page.$eval(sel, n => n.textContent.replace(/\s+/g, ' ').trim());
 const stat = (page, label) => page.evaluate(l => {
   const cell = [...document.querySelectorAll('#pt-facts .pt-stats > div')].find(d => d.querySelector('dt').textContent.trim() === l);
-  return cell ? { value: cell.querySelector('dd').textContent.replace(/\s+/g, ' ').trim(), note: cell.querySelector('small').textContent.replace(/\s+/g, ' ').trim() } : null;
+  return cell ? { value: cell.querySelector('dd').textContent.replace(/\s+/g, ' ').trim(), note: cell.querySelector('.pt-under').textContent.replace(/\s+/g, ' ').trim() } : null;
 }, label);
 const versions = page => page.$$eval('#pt-list .pt-v', rows => rows.map(r => ({
   n: r.querySelector('.pt-v-n').textContent.trim(), how: r.querySelector('.pt-v-how').textContent.trim(), on: r.classList.contains('is-on'),
@@ -140,7 +140,7 @@ function contrastProbe(room) {
   const rgb = c => { probe.fillStyle = '#000'; probe.fillStyle = c; probe.fillRect(0, 0, 1, 1); const d = probe.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
   const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
   const out = [];
-  for (const sel of ['.pt-v-how', '.pt-v-when', '.pt-stats dt', '.pt-stats dd', '.pt-stats small', '.pt-chip', '.pt-badge.is-ok', '.pt-badge.is-info', '.pt-badge.is-warn', '.pt-hint', '.pt-more summary']) {
+  for (const sel of ['.pt-v-how', '.pt-v-when', '.pt-stats dt', '.pt-stats dd', '.pt-stats .pt-under', '.pt-chip', '.pt-badge.is-ok', '.pt-badge.is-info', '.pt-badge.is-warn', '.pt-hint', '.pt-more summary']) {
     const el = document.querySelector('#ai-parts ' + sel);
     if (!el) continue;
     const fg = rgb(getComputedStyle(el).color), bg = rgb(room);

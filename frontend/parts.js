@@ -176,11 +176,11 @@
     }
     const materials = Object.keys(st.data.materials || {});
     q('pt-facts').innerHTML = `<dl class="pt-stats">
-        <div><dt>Size</dt><dd>${esc(sizeText(c.size_mm))}</dd><small>${fits === null ? '' : fits ? 'Fits the U1' : 'Too big for the U1 (270 mm each way)'}</small></div>
-        <div><dt>Volume</dt><dd>${num(c.volume_cm3, 2)} cm³</dd><small>${num(c.triangles, 0)} triangles</small></div>
+        <div><dt>Size</dt><dd>${esc(sizeText(c.size_mm))}</dd><dd class="pt-under">${fits === null ? '' : fits ? 'Fits the U1' : 'Too big for the U1 (270 mm each way)'}</dd></div>
+        <div><dt>Volume</dt><dd>${num(c.volume_cm3, 2)} cm³</dd><dd class="pt-under">${num(c.triangles, 0)} triangles</dd></div>
         <div><dt>Weight if solid</dt><dd>${weight === null ? '–' : num(weight) + ' g'}</dd>
-          <small><label class="pt-mat"><span class="sr-only">Material</span><select id="pt-material" aria-label="Material for the weight">${materials.map(m => `<option${m === d.name ? ' selected' : ''}>${esc(m)}</option>`).join('')}</select></label> · a print uses less</small></div>
-        <div><dt>Shell</dt><dd><span class="pt-badge is-${s.kind}">${esc(s.label)}</span></dd><small>${esc(c.verdict || c.why || '')}</small></div>
+          <dd class="pt-under"><label class="pt-mat"><span class="sr-only">Material</span><select id="pt-material" aria-label="Material for the weight">${materials.map(m => `<option${m === d.name ? ' selected' : ''}>${esc(m)}</option>`).join('')}</select></label> · a print uses less</dd></div>
+        <div><dt>Shell</dt><dd><span class="pt-badge is-${s.kind}">${esc(s.label)}</span></dd><dd class="pt-under">${esc(c.verdict || c.why || '')}</dd></div>
       </dl>${change}${v.state === 'changed' ? '<p class="pt-stale">This file was edited after the version was made, so these figures may no longer fit. <button type="button" class="btn small" data-recheck>Measure again</button></p>' : ''}${v.state === 'missing' ? '<p class="pt-stale">This file is no longer in the library. The figures are from when it was made.</p>' : ''}`;
     const here = v.n === p.current;
     q('pt-actions').innerHTML = `${v.state === 'missing' ? '' : `<button type="button" class="btn primary small" data-slicer>Open in Slicer</button>`}
