@@ -2417,6 +2417,8 @@ so there's nothing to install and nothing you can break.
 
 [![Watch the Deja Vu1 film, 4 minutes 30 seconds: a real U1, your own AI, the colour checker and the new screen](docs/img/film.jpg)](https://youtu.be/4jVRlqfx6X8)
 
+[Watch the film on YouTube](https://youtu.be/4jVRlqfx6X8) (4 minutes 30 seconds)
+
 ## What it adds to a U1
 
 The U1 holds four spools and trusts you to say what each one is. It can read the tag on Snapmaker's own. Load any other brand
