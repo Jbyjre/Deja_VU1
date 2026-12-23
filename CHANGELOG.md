@@ -21,6 +21,7 @@ raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`)
 - **The colour checker's results in one grid,** before and after, with what got better marked.
 - **A calmer product page,** with a table of what a U1 does by itself and what this adds.
 - **A shorter README, one page that lists every guide, and new pictures** of the real thing with nothing drawn over them.
+- **Halt is easy to read in the demo,** in the light and dark looks, with its keys shown beside it.
 - What has been tested is now one table, with [the full record](docs/evidence/record.md) behind it.
 - **Smoother on a phone.** A phone spent much of its time working out the page's styles again every time a reading changed. That work is down by
   about 97 % on the screens measured, and the Printer screen went from 23 to 43 pictures a second in the same browser test.
