@@ -312,13 +312,16 @@ code can sit in more than one part: search the family (`grep -n "function render
 - - Phone layout (≤ 720 px, end of `theme.css`): `.desk-only` cards hide on phones, `.phone-only` the
   reverse; give new computer-only cards `desk-only`. Keep the first phone screen short.
 - `sw.js` caches only `offline.html`, never API replies or commands.
-- **Product page** (`welcome.html`, `welcome.css`, `welcome.js`, `welcome-parts.js`, 23 December 2026): the film, four doors (colour checker, your own AI, custom UI, full-stack slicer),
-  one section per feature, then what a U1 does by itself beside what this adds. `welcome.js` has the film, the printer's screen (pages, looks and the clip `demo/u1-video.mp4`)
-  and the chart; `welcome-parts.js` has the photo you can press (`PARTS`), the spools to try (real readings from `benchmark/data.js`), the AI buttons that zoom in on the strand,
-  the slicer steps and `img[data-big]` (full size). Every photo and window is whole, never cut off. Nothing moves until it is pressed, no pointers, circles or handwriting on
-  photos, no film chapters. Pictures come from `tools/marketing-images/` (`export.py`, `slicer-steps.js`, `bench-chart.js`).
+- **Product page** (`welcome.html`; `welcome.css`, `welcome-parts.css`; 23 December 2026): the film (YouTube's player, one press), four cards (colour checker, your own AI,
+  custom UI, bundled slicer) that play their animations in a dialog over the page (`welcome-reel.js`), a section per feature, the wall of features, a "when this happens" table,
+  and install. `welcome-motion.js` is the little film engine (`Show`: a scene is a function of time). `welcome-parts.js` has the colour checker show, the AI answers that zoom in
+  on the duck, the phone stand being built (`welcome-stand.js`, its shade in `welcome-stand-shade.js`), the app-change drag, the Slicer itself in a frame
+  (`/?demo&only=slicer`, `demo-only.js`) and the wall. `welcome.js` has the film and the printer's screen (tour that plays when in view until someone presses, looks, the clip
+  `demo/u1-video.mp4`). Every photo and window is whole, never cut off; no circles, arrows or handwriting on photos; no film chapters; a press starts each show (reduced motion
+  steps through stills). Pictures come from `tools/marketing-images/` (`export.py`, `slicer-clip.js`, `stand-shade.js`; `readme-loops.js` records the four animations and the
+  stand for the README). `tools/readme-images/check-marketing.js` checks the page.
 - **Benchmark page** (`benchmark.html`, `benchmark/`): `benchmark/data.js` is written by `tools/bench-score.py`; `tests/test_bench_score.py` holds the figures.
-  `benchmark/chart.js` (`drawBenchChart`) draws the chart there, on the product page and in the README picture. Every chart says its date and sample size.
+  `benchmark/chart.js` (`drawBenchChart`) draws the chart there and in the link-preview pictures (`tools/marketing-images/bench-chart.js`). Every chart says its date and sample size.
 - **The demo is calm and the visitor runs it.** Nothing is broken until they break it. `demo-controls.js` is the bar at the bottom of the Printer screen (time, speed,
   spools, trouble, names; it folds to a small button on other screens) and `demo-camera.js` draws the camera. The trouble it offers is recorded by
   `tools/online-demo/record.py --trouble`. Neither file does anything outside the online demo.
