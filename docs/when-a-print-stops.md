@@ -42,8 +42,11 @@ Vu1 then goes through the skipped layers without printing them. That way the hea
 back, the fans, the pressure advance and the speed limits end up the way they would have been. The rest of the layers move down to the bed,
 and the first one prints slowly with the part fan off.
 
-Some files can't be done this way: ones that print one object after another, spiral vases, files without layer marks, and files whose prime
-tower ends below the layer you picked. It refuses those and says why. If the first new layer is small, it warns you to use a brim or some
+If your slicer skipped the prime tower on layers without a head change, the tower is shorter than the part. The rest of the tower then moves
+down by its own amount, so it starts on the bed too, and its first layer prints slowly like the part's.
+
+Some files can't be done this way: ones that print one object after another, spiral vases, files without layer marks, and files that print
+something other than the tower below its own layer. It refuses those and says why. If the first new layer is small, it warns you to use a brim or some
 glue on the plate, because there isn't much plastic holding on.
 
 If there was an overhang under that layer, its underside will be flatter than in one print, since it now starts on the bed. And if the part
@@ -53,5 +56,7 @@ has to carry a load, print the whole thing again.
 
 A separate program follows the old and the new file move by move, and compares position, filament, temperature and head for every layer that
 was kept (`tests/test_finish_print.py`). I also ran it on sliced files for the U1 from six versions of Snapmaker Orca and OrcaSlicer. Print
-only the rest and the black box have both run on a real U1, and the tests run the black box with the stand-in printer. Watch the first
-layers of your first one.
+only the rest and the black box have both run on a real U1, and the tests run the black box with the stand-in printer.
+
+The short prime tower is new (23 December 2026). It has been checked that way on files the tests write, laid out like OrcaSlicer's source says
+it writes them, and it hasn't been on a printer yet. Watch the first layers of your first one.

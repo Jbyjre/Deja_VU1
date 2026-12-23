@@ -44,6 +44,28 @@ All three are in the app and on the printer's own screen. Confirm Print warns yo
 - See-through filament takes the colour of whatever is behind it.
 - How you place the strand matters more than the sensor. Ten readings in a row barely move, but taking the green spool out and putting it back moved it by 8.7.
 
+## Were the rules made to fit these spools?
+
+I set the 9 and the 14 after looking at these readings, so it's fair to ask. I checked three things, all from the same file.
+
+- **The 97.1 % doesn't use them.** To name a spool, the app only asks which loaded colour is nearest. The two limits decide when Confirm Print
+  warns you.
+- **I tried limits that never saw the spool.** Take one spool out, set the warning limit from the other fourteen, then judge the one you took
+  out, and do that for all fifteen. The limit comes out at 14 again fourteen times. Without the azure spool it comes out at 13, and then azure
+  sets off a false alarm. So the fair figure is **1 false alarm in 16**, where the table above says none, and 208 of the 224 wrong spools still
+  get a warning.
+- **Half weight came from the textile standard**, and it isn't the best number for this shelf:
+
+| How much brightness counts | One spool right, four loaded |
+|---|---|
+| In full | 94.9 % |
+| Two thirds | 98.6 % |
+| **Half (what the app uses)** | **97.1 %** |
+| 2 / 5 | 94.5 % |
+| A third | 94.5 % |
+
+Two thirds would look better here, but I'd have picked it because it suits these fifteen spools. So the app keeps the published one.
+
 ## How far this goes
 
 This was one sensor in one holder, in one room, on one afternoon, and most spools were only measured once. I set the limits of 9 and 14 from these same spools, so another shelf may bring a warning or two that mine didn't.
@@ -56,6 +78,7 @@ The app's own code does the scoring:
 
 ```bash
 python3 tools/bench-score.py frontend/benchmark/bench-2026-12-22.json
+python3 tools/bench-score.py frontend/benchmark/bench-2026-12-22.json --held-out
 ```
 
 To test your own shelf, open **Bench test** on the Filament screen ([how](colour-checker.md#bench-test-page)). Its **Save everything** file works with the same command. The sums are in [`backend/bench_score.py`](../backend/bench_score.py), and `tests/test_bench_score.py` fails if a figure on this page stops being true.

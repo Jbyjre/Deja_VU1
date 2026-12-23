@@ -80,8 +80,10 @@ const heads4 = hexes => hexes.map((hex, i) => ({ i, hex, material: 'PLA', saved:
   assert.strictEqual(m.add({ name: 'd.stl', mesh: box(), colour: 'red', transform: [1, 0, 0, 90, 0, 1, 0, 0, 0, 0, 1, 0] }).colour, null);
   const undoBefore = m.undoStack.length;
   const r = C.matchAll(m);
-  assert.strictEqual(r.withColour, 2); assert.strictEqual(r.moved, 2);          // a far match still goes to the closest head, and is named assert.deepStrictEqual(plain(r.far), ['b.stl']); assert.strictEqual(r.known, true);
-  assert.strictEqual(m.get(a.id).tool, 1); assert.strictEqual(m.get(b.id).tool, C.bestHead('#2fa84f').head); assert.strictEqual(m.get(c.id).tool, 0);
+  assert.strictEqual(r.withColour, 2); assert.strictEqual(r.moved, 1);
+  // green has no spool near it: it keeps a head of its own instead of joining the blue part, and is named
+  assert.deepStrictEqual(plain(r.far), ['b.stl']); assert.strictEqual(r.known, true);
+  assert.strictEqual(m.get(a.id).tool, 1); assert.strictEqual(m.get(b.id).tool, 0); assert.strictEqual(m.get(c.id).tool, 0);
   assert.strictEqual(m.undoStack.length, undoBefore + 1);
   m.undo();
   assert.strictEqual(m.get(a.id).tool, 0);
@@ -91,6 +93,12 @@ const heads4 = hexes => hexes.map((hex, i) => ({ i, hex, material: 'PLA', saved:
   assert.strictEqual(m.get(b.id).colour, null);
   m.setTools([[a.id, 7], [999, 1]]);                                     // a head that does not exist and an object that does not: nothing
   assert.strictEqual(m.get(a.id).tool, 0);
+  // as a set, with the same answers as the server's plan (tests/test_colour_map.py holds the same colours)
+  const near = load({ heads: heads4(['#e8203a', '#f078a8', '#101010', '#9aa3ae']).map((h, i) => ({ ...h, saved: i < 3 })), printer: null, preset: {} });
+  assert.deepStrictEqual(['#e02020', '#e0506a'].map(c => near.bestHead(c).head), [0, 0]);
+  assert.deepStrictEqual(plain(near.matchSet(['#e02020', '#e0506a']).map(x => x.head)), [0, 1]);
+  assert.strictEqual(near.matchSet(['#e02020', '#e0506a', '#111111', '#f05fa0', '#e8203b', '#000000', '#ff0000']).length, 7);
+  assert.deepStrictEqual(plain(load({ heads: [], printer: null, preset: {} }).matchSet(['#e02020'])), [null]);
   ok('match on a plate, one undo');
 }
 console.log('all ok');

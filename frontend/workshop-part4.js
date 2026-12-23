@@ -506,8 +506,8 @@ async function renderColours(entry) {
         draw();
         const anyMeasured = (data.loaded || []).some(x => x && x.source === 'sensor');
         toast(b.dataset.cm !== 'match' ? 'Alike colours now share a head'
-          : anyMeasured ? "Each colour now goes to the closest loaded head, by the colour checker's readings where it has them"
-            : 'Each colour now goes to the closest loaded head', 'ok');
+          : anyMeasured ? "The colours are matched to the loaded heads together, by the colour checker's readings where it has them"
+            : 'The colours are matched to the loaded heads together', 'ok');
         return;
       }
       if (typeof tourOn === 'function' && tourOn()) { toast('Not in the online demo. The app saves the copy in your library.', 'warn'); return; }
