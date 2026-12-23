@@ -237,7 +237,7 @@ window.DemoDeck = (() => {
     setInterval(() => { if (!document.hidden && !dragging) draw(); }, 500);
     // Open on the Printer screen, where the print is; a small pill on every other screen and on a phone, until the visitor folds it either way.
     const small = matchMedia('(max-width: 980px)').matches;
-    const tidy = tab => { if (!chosen) fold(small || tab !== 'control'); };
+    const tidy = tab => { bar.hidden = tab === 'slicer'; if (!chosen) fold(small || tab !== 'control'); };       // the Slicer has a bar of its own there
     window.addEventListener('dv-tab', e => tidy(e.detail.tab));
     const showing = document.querySelector('.tab-panel:not([hidden])');
     tidy(showing ? showing.id.replace('tab-', '') : 'control');
@@ -384,5 +384,5 @@ window.DemoDeck = (() => {
     }, 200);
   };
   ready();
-  return { state, card, answer, events: since => events.filter(e => e.id > since), start, trouble, fix, scrub, speed, load, reset, shown: () => !!bar };
+  return { state, card, answer, events: since => events.filter(e => e.id > since), start, trouble, fix, scrub, speed, load, reset, wrong: pid => checks(pid).some(r => r.verdict === 'mismatch'), shown: () => !!bar };
 })();
