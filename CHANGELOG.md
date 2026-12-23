@@ -547,6 +547,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.23.8 (23 December 2026): Halt is easy to read in the demo, and a part's figures read properly in a...
+
+- Halt is easy to read in the demo, and a part's figures read properly in a screen reader (#217)
+
 ## 0.23.7 (23 December 2026): Smoother on a phone, every button stays on the screen, and a demo that says...
 
 - Smoother on a phone, every button stays on the screen, and a demo that says what it can do (#216)

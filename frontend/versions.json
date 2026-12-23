@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.23.8",
+      "date": "2026-12-23",
+      "name": "Halt is easy to read in the demo, and a part's figures read properly in a...",
+      "published": true,
+      "summary": "Halt is easy to read in the demo, and a part's figures read properly in a screen reader (#217).",
+      "changes": [
+        "Halt is easy to read in the demo, and a part's figures read properly in a screen reader (#217)"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.23.7",
       "date": "2026-12-23",
       "name": "Smoother on a phone, every button stays on the screen, and a demo that says...",
