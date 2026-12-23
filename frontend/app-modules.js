@@ -100,7 +100,7 @@ async function loadMaintenance() {
   if (!hasData(data) || !data.tasks) {
     clearStats();
     $('tasks').innerHTML = EMPTY('No printer connected',
-      'Maintenance reminders appear once print history is available. Turn on demo data to preview them.');
+      'Maintenance reminders show up once the printer has some print history. Turn on demo data to see what they look like.');
     $('mt-band').hidden = true;
     $('log-wrap').hidden = true;
     paint($('overview-maintenance'), noPrinterEmpty('Turn on demo data to preview.', 'maintenance'));

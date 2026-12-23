@@ -1,16 +1,12 @@
 # Plugins
 
-A plugin adds something to Deja Vu1 without changing the app: a small screen of its own (a pane), house rules that
-Confirm Print checks before every print, and buttons that send the printer a few G-code lines. You add one in
-Settings, Plugins, with Add a plugin folder.
+A plugin adds something to Deja Vu1 without changing the app itself. It can have a small screen of its own (a pane), house rules that Confirm Print checks before every print, and buttons that send the printer a few lines of G-code. You add one in Settings, Plugins, with Add a plugin folder.
 
-A plugin can do only what you allow. Each one starts switched off and allowed nothing, so you read what it asks for
-first, tick what you agree to, then switch it on.
+A plugin can only do what you allow. Each one starts switched off and isn't allowed anything, so you can read what it asks for, tick what you agree to, and then switch it on.
 
 ## What a plugin folder holds
 
-One `plugin.json` and, if it has a pane, one script. Only `.json`, `.js`, `.css`, `.md` and `.txt` files are taken,
-200 KB a file and 500 KB in all.
+There's one `plugin.json` and, if it has a pane, one script. Only `.json`, `.js`, `.css`, `.md` and `.txt` files are taken, up to 200 KB each and 500 KB in all.
 
 ```json
 {
@@ -31,17 +27,13 @@ One `plugin.json` and, if it has a pane, one script. Only `.json`, `.js`, `.css`
 }
 ```
 
-- `id`: 2 to 40 characters, lower-case letters, digits and hyphens. A new copy with the same `id` replaces the old
-  one, starts off again and goes back to the practice printer.
-- `permissions`: any of the five below. Ask only for what the plugin needs.
-- `pane`: optional. A title and the script that draws it.
-- `checks`: optional, up to 20. Each is a refusal (`"level": "refuse"`, the print can't start) or a warning
-  (`"level": "warn"`, you confirm it), with the sentence Confirm Print shows and the conditions that must all be
-  true.
-- `actions`: optional, up to 10, each 1 to 20 G-code lines. They need `printer.command`. Each one gets a button on
-  the plugin's card and is offered under Then in Workshop, Automations.
+- `id` is 2 to 40 lower-case letters, digits and hyphens. A new copy with the same `id` replaces the old one, starts switched off again and goes back to the practice printer.
+- `permissions` can be any of the five below. Only ask for what the plugin needs.
+- `pane` is optional: a title and the script that draws it.
+- `checks` are optional, up to 20. Each is a refusal (`"level": "refuse"`, the print can't start) or a warning (`"level": "warn"`, you confirm it), with the sentence Confirm Print shows and the conditions that all have to be true.
+- `actions` are optional, up to 10, with 1 to 20 lines of G-code each. They need `printer.command`. Each one gets a button on the plugin's card, and you can pick it under Then in Workshop, Automations.
 
-The folder `docs/plugins/house-rules` is a full example you can add as it is.
+`docs/plugins/house-rules` is a complete example that you can add as it is.
 
 ## Permissions
 
@@ -53,12 +45,11 @@ The folder `docs/plugins/house-rules` is a full example you can add as it is.
 | `files.write` | Save a G-code or text file to your files |
 | `network` | Reach websites from its pane |
 
-The plugin never sees the printer's address or serial number. `storage.get` and `storage.set` keep a few values of
-its own and need no permission.
+A plugin never sees the printer's address or serial number. It can keep a few values of its own with `storage.get` and `storage.set`, which need no permission.
 
 ## Conditions for checks
 
-All the conditions in a check's `when` must be true for it to apply.
+A check applies when all the conditions in its `when` are true.
 
 | Condition | True when |
 |---|---|
@@ -71,36 +62,26 @@ All the conditions in a check's `when` must be true for it to apply.
 
 ## The pane
 
-A pane's script runs in a sealed frame: it has no origin of its own, so it can't read Deja Vu1's page, its storage or
-its cookies, and it can't reach the network unless you granted `network`. It talks to Deja Vu1 only through one
-function:
+A pane's script runs in a sealed frame. It can't read Deja Vu1's page, its storage or its cookies, and it can't reach the network unless you allowed `network`. It only talks to Deja Vu1 through one function:
 
 ```js
 const state = await dejavu.call('printer.state');
 document.getElementById('root').textContent = state.state;
 ```
 
-The calls are `printer.state`, `printer.command` (`{ gcode: 'M117 Hi' }`, one line a call), `files.list`, `files.save`
-(`{ name, text }`), `storage.get` (`{ key }`) and `storage.set` (`{ key, value }`). Each is checked again by the
-server against what you allowed. A pane may make 20 calls a second at most. Write text with `textContent`, not
-`innerHTML`, when it comes from the printer or a file.
+The calls are `printer.state`, `printer.command` (`{ gcode: 'M117 Hi' }`, one line a call), `files.list`, `files.save` (`{ name, text }`), `storage.get` (`{ key }`) and `storage.set` (`{ key, value }`). The server checks each one again against what you allowed, and a pane can make 20 calls a second at most. If you show text from the printer or a file, write it with `textContent` and not `innerHTML`.
 
 ## Staying safe
 
-- **The practice printer.** Until you press Allow the real printer on its card, everything a plugin sends goes to a
-  simulated printer, and its card lists what it sent. A changed plugin goes back to practice.
-- **Switched off on a problem.** A pane that throws an error, or misses three answers in a row, is closed and its
-  plugin switched off, with the reason on its card.
-- **Safe start.** Start with every plugin off is always on the Plugins card. Opening Deja Vu1 with `?safe=1` at the end
-  of the address does the same, and Deja Vu1 offers it by itself when a plugin's pane was open as the page last froze.
-- Watch-only mode and a running update hold still apply to everything a plugin sends.
+- **The practice printer.** Everything a plugin sends goes to a simulated printer until you press Allow the real printer on its card. The card lists what it sent. If the plugin changes, it goes back to practice.
+- **Switched off on a problem.** If a pane throws an error or misses three answers in a row, it's closed and its plugin is switched off, with the reason on its card.
+- **Safe start.** The Plugins card always has Start with every plugin off. You can also open Deja Vu1 with `?safe=1` at the end of the address, and it offers this by itself if a plugin's pane was open when the page last froze.
+- Watch-only mode and the hold during an update count for plugins too.
 
 ## Built in
 
-Print cost is a built-in plugin: its switch is the same as the Prints screen's Print cost card, safe start turns it off
-too, and taking away its `printer.read` permission stops its routes.
+Print cost is a built-in plugin. Its switch is the same one as on the Prints screen's Print cost card. Safe start turns it off too, and if you take away its `printer.read` permission, it stops.
 
 ## From your slicer
 
-To send each export from Snapmaker Orca or OrcaSlicer to Deja Vu1 for Confirm Print, where your plugins' checks run, see
-`slicer-handoff/README.md`.
+You can also send each export from Snapmaker Orca or OrcaSlicer to Deja Vu1, so your plugins' checks run on it in Confirm Print. `slicer-handoff/README.md` explains how.

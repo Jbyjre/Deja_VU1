@@ -1,45 +1,33 @@
 # Security
 
-This page says who can reach Deja Vu1, what protects it, what does not, and how to check each claim. It
-describes the code as it is today. [SECURITY.md](../SECURITY.md) says how to report a problem. Settings,
-Security shows the same facts for your copy while it runs.
+This page is about who can reach Deja Vu1, what protects it and what doesn't, with a way to check each claim. If you found a problem, [SECURITY.md](../SECURITY.md) says how to report it. Settings, Security shows the same facts
+for your own copy while it runs.
+
+If you only read one thing: Deja Vu1 has no password, so by default anyone on your home network who opens its address can use it. That's fine on a network you trust. If you share yours, open Settings, Security and choose **This computer and paired devices**.
 
 ## What you are protecting
 
-Deja Vu1 runs on your computer and talks to your printers. Anyone it lets in can see the cameras, read your
-files and projects and send commands: pause, cancel, heat, move. It has no accounts and no password. Its
-address on your network is plain `http`, so traffic on the network is not encrypted.
+Deja Vu1 runs on your computer and talks to your printers. Anyone it lets in can see the cameras, read your files and projects, and send commands such as pause, cancel, heat and move. Its address on your network is plain `http`, so what goes over the network isn't encrypted.
 
 Three things can reach it:
 
-1. **Other devices on your network.** A phone, a guest's laptop, a smart TV, anything that can open the address.
-2. **A web page you open.** Your own browser runs that page's code on your computer, and the page can try to send
-   requests to `localhost` or to your network address.
-3. **A file you open.** A model, a project or a G-code file from someone else.
+1. **Other devices on your network**, like a phone, a guest's laptop or a smart TV.
+2. **A web page you open.** Your browser runs that page's code on your computer, and it can try to send requests to `localhost` or to your network address.
+3. **A file you open**, such as a model, a project or a G-code file from someone else.
 
 ## Who can use it: three choices
 
-Settings, Security, "Who can use Deja Vu1". The server enforces the choice on every request, including the live
-connection. It takes effect at once, and it never locks out the computer Deja Vu1 runs on.
+You choose this in Settings, Security, "Who can use Deja Vu1". The server checks it on every request, including the live connection. A change counts right away, and it never locks out the computer Deja Vu1 runs on.
 
 | Choice | Who gets in | What changes |
 |---|---|---|
 | **Any device on my network** (the default) | Every device that can open the address | Nothing is held back. Fine at home on a network you trust. |
-| **This computer and paired devices** | This computer, and devices that typed a pairing code once | Any other device is asked for a code. Unpair a device and its key stops working at once. |
-| **Only this computer** | This computer only, reached as `localhost` | Paired devices are turned away too, other devices are not handed the page, and the network port closes at the next start. A phone, the Wi-Fi colour checker and Away from home stop working. |
+| **This computer and paired devices** | This computer, and devices that typed a pairing code once | Any other device is asked for a code. If you unpair a device, its key stops working at once. |
+| **Only this computer** | This computer only, reached as `localhost` | Paired devices are turned away too, other devices don't get the page, and the network port closes at the next start. A phone, the Wi-Fi colour checker and Away from home stop working. |
 
-"This computer" means a request from the computer itself that names `localhost`, `127.0.0.1` or `::1`. A request
-that arrives through a tunnel's name or through the computer's own network address counts as another device, even
-from the same machine. No header changes that: a web page can set any header it likes, so a header never makes a
-request count as this computer.
+"This computer" means a request from the computer itself that names `localhost`, `127.0.0.1` or `::1`. If a request comes in through a tunnel's name or the computer's own network address, it counts as another device, even from the same machine. No header changes that, because a web page can set any header it likes.
 
-Who can change the choice:
-
-- This computer can change it to anything.
-- A paired device can tighten it to "paired devices". Letting every device in again, or choosing "only this
-  computer", is done on the computer itself, so a lost phone cannot undo the lock and a remote device cannot shut
-  itself out.
-- Unpairing every device at once, and clearing the activity list, are done on the computer itself.
+Your computer can switch to any of the three. A paired device can only tighten it to "paired devices", so a lost phone can't undo the lock and a device can't shut itself out. Unpairing everything at once and clearing the activity list can also only be done on the computer.
 
 How pairing works (`backend/pairing.py`): a device types a six-digit code shown on a device that already has
 access. A code lasts 10 minutes, pairs one device, and stops working after 5 wrong tries. The device then holds a
@@ -47,15 +35,14 @@ random 256-bit key in an `HttpOnly`, `SameSite=Strict` cookie for a year. Only a
 50 devices can be paired. Each paired device is listed with its browser, its address when it paired and when it was
 last seen.
 
-What a stranger on the network can do while the choice is "any device": pair themselves, because the code is
-shown to whoever asks. They can also use Deja Vu1 without pairing, so pairing adds nothing until you choose
-"paired devices". If you suspect a device paired that you do not know, press **Unpair all** in Settings, Security
-before you tighten the choice.
+While the choice is "any device", a stranger on your network could also pair their own device, because the code is shown to
+whoever asks. Pairing adds nothing until you choose "paired devices". So if you think a device you don't know has
+paired, press **Unpair all** in Settings, Security first, and then tighten the choice.
 
 ## What protects it
 
-Each line names the test that fails if the protection stops working. `python3 -m unittest tests.test_security`
-runs them.
+This is the exact list, for anyone who wants to check it. Most of it is tested by `python3 -m unittest tests.test_security`, and
+the other tests are named where they apply.
 
 - **Names that only your own network could have given** (`host_is_local`). A request that names a public web
   address is refused with `421`. This stops DNS rebinding: a page that points its own domain at your computer to
@@ -171,24 +158,16 @@ runs them.
 
 ## What it does not protect against
 
-- **A device you let in.** With "any device on my network", anyone on the network can do what you can, including
-  cancel a print. Choose "paired devices" if the network is shared.
-- **Anyone who can read your computer's files.** Settings, notification tokens and the library are plain files
-  in the data folder.
-- **Anyone who can write your computer's files.** A script put in the Your changes folder runs in every page that
-  opens Deja Vu1 while the changes are on. So does code your AI writes there: read it before you rely on it.
-- **Traffic on your network.** It is plain `http`. Away from home, use Away from home (Tailscale) and not a router
-  port.
-- **A release published by someone who controls the repository.** The update digest comes from the same GitHub
-  release as the download, so it catches a damaged or swapped download and does not catch a bad release. There is
-  no signature check.
-- **Images from any web address.** The page policy lets pictures and video load from any address, because you
-  type the address of a camera stream and the error guides show pictures from the wiki. With scripts blocked, the
-  most a page can do is ask another site for a picture.
-- **The public demo and product page.** The headers above come from the Deja Vu1 server. The pages hosted on
-  Cloudflare do not carry them.
-- **A burned pairing code.** Five wrong tries end a code, so a device on the network can keep a code from
-  working. It cannot pair by guessing: that takes about a million tries and each code allows five.
+- **A device you let in.** With "any device on my network", anyone on the network can do what you can, including cancelling a print. Choose "paired devices" if you share the network.
+- **Anyone who can read your computer's files.** Settings, notification tokens and the library are plain files in the data folder.
+- **Anyone who can write your computer's files.** A script in the Your changes folder runs in every page that opens Deja Vu1 while the changes are on. That goes for code your AI writes there too, so read it before you rely on it.
+- **Traffic on your network.** It's plain `http`. When you're away, use Away from home (Tailscale) and never open a port on your router.
+- **A release published by someone who controls the repository.** The update's digest comes from the same GitHub release as the download. It catches a damaged or swapped download, but not a bad release, and there's no signature check.
+- **Images from any web address.** The page policy lets pictures and video load from anywhere, because you type in the address of a camera stream and the error guides show pictures from the wiki. Scripts are blocked, so the most a page can do is ask another site for a picture.
+- **The public demo and product page.** The headers above come from the Deja Vu1 server. The pages on Cloudflare don't have them.
+- **A used-up pairing code.** Five wrong tries end a code, so a device on the network can keep a code from working. It can't get in by guessing, because that takes about a million tries.
+
+## Parts with rules of their own
 
 - **Deja Vu1 on the printer itself.** On the U1 (`docs/on-printer.md`), the phone page has the same protections
   as on a computer, and the printer's root password is Snapmaker's standard one (`snapmaker`) unless you changed it. Anyone who
@@ -239,7 +218,7 @@ runs them.
   time, and FFmpeg is stopped when the printer hangs up. Captions are read only from a youtube.com address, at most
   1 MB. `GET /api/screen-video` only reports whether the tools are installed.
 
-## What this round checked
+## What was checked
 
 | What | How | Result |
 |---|---|---|
@@ -257,14 +236,14 @@ runs them.
 
 ### What the audit found
 
-Fixed in this round:
+The first round turned up these, and all of them are fixed:
 
 1. **Backups carried paired-device key hashes**, and restoring an old backup could bring back a device that had been
    unpaired. They are left out now, and dropped from older backups when restored.
 2. **A paired device could switch the lock off** for everyone. Only this computer can now.
-3. **No limit on connections.** A device that opened thousands of connections could use up a small computer's
+3. **There was no limit on connections.** A device that opened thousands of them could use up a small computer's
    memory. The limit is 256.
-4. **No script policy.** Pages now carry a Content-Security-Policy. Four inline handlers moved into a listener, and
+4. **There was no script policy.** Pages now carry a Content-Security-Policy. Four inline handlers moved into a listener, and
    plugin panes became their own pages, because a frame built from text inherits the page's policy and its script
    would have been refused.
 5. **A 3MF colour-swap plan was parsed without refusing declarations**, the one XML reader that skipped the check
@@ -274,7 +253,7 @@ Fixed in this round:
 7. **Windows device names as file names** (`CON.stl`, `NUL.gcode`). They get a trailing `_`.
 8. **Cross-site labels.** A request the browser labels `cross-site` is refused even when its `Origin` is missing.
 
-Fixed on 13 December 2026, found by the new key and limit checks:
+The new key and limit checks found three more, fixed on 13 December 2026:
 
 9. **A camera address with a password went to the page.** The list of printers you added (`/api/fleet/registry`)
    showed a camera address such as `rtsp://user:password@...` as it was saved. The page never needs the login, so the
@@ -292,8 +271,8 @@ time-lapse names, backup file names and checksums, the model-link fetcher, and t
 
 ### The 97 low findings of the scan, read one by one (12 December 2026)
 
-`bandit -r backend` reports 97 findings of low severity and none above (the count grew from 91 as the code grew). Each
-one was read in its file. They fall in seven kinds.
+`bandit -r backend` reports 97 findings of low severity and none above (it was 91 before the code grew). I read each
+one in its file, and they come in seven kinds.
 
 | Kind | Count | What they are | Verdict |
 |---|---|---|---|
@@ -305,12 +284,12 @@ one was read in its file. They fall in seven kinds.
 | `xml.etree` import | 3 | Reads of a 3MF file's XML. Each reader refuses a `DOCTYPE` or `ENTITY` first (`plate_project._xml`, and the checks in `photo_studio.py`), so no entity can expand | Fine |
 | `xml.sax.saxutils` import | 2 | Only `escape` and `quoteattr`, which write text and read nothing | Fine |
 
-One finding was real and is fixed: **the slicer program's path could be changed from any device that was let in.** With
+One of them was real, and it's fixed: **the slicer program's path could be changed from any device that was let in.** With
 "any device on my network", a phone could point the slicer at any file on the computer whose name contained "orca", and
 the next slice would run it. The file had to exist already and the name rule made it hard to use, but a program that the
 computer runs is for the computer's own browser to pick. It is refused from another device now.
 
-Found and not fixed: **Forget all keys does not say when the system key store refused.** `ai_vault.drop` ignores what
+One isn't fixed yet: **Forget all keys does not say when the system key store refused.** `ai_vault.drop` ignores what
 `security delete-generic-password` (macOS) and `secret-tool clear` (Linux) answer, so a key that those could not remove
 stays in the person's own system key store while the screen says it was forgotten. The Deja Vu1 files are blank either
 way. Reporting it needs the exit codes of both programs for "nothing there to delete", which were not checked on a real
@@ -330,10 +309,9 @@ the answer without saying so.
 - **Forget all keys and the system key stores.** It does not say when the macOS Keychain or the Linux keyring refused
   to remove a key (see the review above). The exit codes of `security delete-generic-password` and `secret-tool clear`
   for "nothing to delete" need a real Mac and a Linux desktop to check.
-- **Windows and macOS.** Everything above ran on Linux. The file-name rule for Windows device names is tested as
-  logic, not on Windows.
-- **The security tests use stand-ins.** A Host label stands in for another device and a stand-in printer for yours.
-  No packet capture was made.
+- **Windows and macOS.** All of these checks ran on Linux. The rule for Windows device names is only tested as logic.
+- **The security tests use stand-ins,** a Host label for another device and a stand-in printer for yours. I haven't
+  captured network traffic.
 
 ## Run the checks yourself
 

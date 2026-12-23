@@ -1,10 +1,8 @@
 # Slicing engines: what has been run
 
-Deja Vu1 slices with a program you install yourself: Snapmaker Orca or OrcaSlicer
-(see [slicing and models](slicing-and-models.md)). This page lists the builds that
-were run for real. A row exists only where slices were made with that exact build
-on that system and the result is written down in this repository. Any other build
-still slices, and the engine card in the Slicer shows which builds have recorded runs.
+Deja Vu1's slicer uses Snapmaker Orca or OrcaSlicer as its engine ([how the slicer works](slicing-and-models.md)). This page lists
+which versions I've run for real, on which system, and what came out. Other versions slice too. They just aren't in the table, because
+I only add a row when that exact build made slices on that system and the result is written down here.
 
 ## Tested
 
@@ -21,15 +19,11 @@ The processor type of the Linux runs was not written down.
 
 Recorded 21 October 2026.
 
-A separately installed Linux build identifies itself as **Snapmaker_Orca
-02.08.01.55**. Its downloaded release and exact studied commits/licences are in
-a private research report. Preset JSON data matched the release's preset
-tree; only its README differed. No engine code, assets or presets are distributed
-in this MIT application. Linux test libraries were isolated under `/tmp`.
+This Linux build calls itself **Snapmaker_Orca 02.08.01.55**. Its presets matched the ones in the release, and only the README was
+different. Deja Vu1 is MIT licensed and contains none of the engine's code, assets or presets.
 
-The bridge verified version/help and the exported option schema, then passed
-actual physical-head preferences to private working presets. A successful exit
-was not sufficient: output was parsed and pre-flight checked.
+Deja Vu1 read the version and the list of settings from the engine, and then gave it a different layer height for each head. I didn't
+only look at whether the engine finished. The G-code was read back and went through the check before a print:
 
 | Nozzles T0/T1 | Preferred heights | Model deposition levels T0/T1 | Observed Z steps | Pre-flight |
 | --- | --- | --- | --- | --- |
@@ -37,52 +31,34 @@ was not sufficient: output was parsed and pre-flight checked.
 | 0.4 / 0.8 mm | 0.2 / 0.4 mm | 125 / 63 | 0.2 / 0.4 mm | Clear |
 | 0.4 / 0.4 mm | 0.1 / 0.2 mm | 250 / 126 | T1 has one 0.1 mm initial step, then 0.2 mm | Clear |
 
-Native and exported profiles both require the actual engine capability, four physical slots and a valid exact grid. Unsupported preferences are refused.
+A profile like this needs an engine that supports it, four heads, and heights that fit a common step. Otherwise it's refused.
 
-Actual positive extrusion moves establish these levels; travel, retraction
-recovery and labelled non-model operations are excluded. For the first fixture,
-T0's 29.2 mm outer-wall move extrudes 0.78276 mm filament for a declared
-0.5 × 0.14 mm strand. T1's 29.37 mm move extrudes 1.90954 mm for a
-0.63 × 0.28 mm strand. Rounded-rectangle strand area and 1.75 mm filament area
-produce the selected 0.98 material flow ratio in both cases. This checks the
-extrusion amount, not just comments. First layers can be finer. Internal bridges
-also declare a 0.4 mm round strand on T0; that is not a 0.4 mm object-layer step.
+The levels come from the moves that really push out filament, without travel, retraction and anything that isn't part of the
+model. I also checked the amounts, because comments in a file can say anything. In the first test, T0's 29.2 mm outer-wall move
+uses 0.78276 mm of filament for a 0.5 × 0.14 mm strand, and T1's 29.37 mm move uses 1.90954 mm for a 0.63 × 0.28 mm strand. With
+the area of a rounded strand and 1.75 mm filament, both come out at the chosen flow ratio of 0.98. First layers can be finer.
+Internal bridges on T0 also say 0.4 mm, but that's a round strand and not a layer height.
 
-The integration intentionally refuses finer coordination grids below a fitted
-nozzle minimum, even where the engine's experimental mode can attempt them.
-These tests do not establish every geometry, nozzle/material combination, head
-clearance or physical print quality.
+Deja Vu1 refuses a common step that's finer than a nozzle's minimum, even though the engine's experimental mode would try it. These
+runs can't tell you about every shape, nozzle and material.
 
-Other current engine cases:
+I ran some other cases on the same engine, and all of them passed the check. The times and grams are the engine's estimates.
 
-- All three selected plates from the historical crashing fixture: 125 layers
-  each, clear pre-flight. Engine estimates: 11.89 g / 0.336 h on plate 1;
-  5.97 g / 0.217 h on plates 2 and 3.
-- Two otherwise identical objects with one versus four walls: the one-wall object
-  has no inner-wall moves; the four-wall object has 1,489. Object settings reach
-  the actual engine, with clear pre-flight.
-- Closed 200,000-triangle, 10,000,084-byte sphere: 200 layers, 11.16 g,
-  0.286 h predicted printing, 6.1 seconds external engine execution, clear
-  pre-flight. Time/grams are engine predictions, not physical measurements.
-- Current four-tool mosaic, synthetic layered colour and closed relief fixtures
-  all passed the real engine and pre-flight (6, 8 and 16 layers). The mosaic uses
-  T0–T3 model extrusion. Synthetic measurements test geometry/process binding only.
+- A three-plate project that used to crash the engine: 125 layers on each plate, 11.89 g and 0.336 h on plate 1, 5.97 g and 0.217 h on plates 2 and 3.
+- Two identical objects, one with one wall and one with four. The first has no inner-wall moves and the second has 1,489, so settings for a single object do reach the engine.
+- A sphere with 200,000 triangles (10,000,084 bytes): 200 layers, 11.16 g, 0.286 h, and 6.1 seconds to slice.
+- A four-colour mosaic, a layered colour picture and a relief: 6, 8 and 16 layers. The mosaic prints with T0–T3. The colour measurements for these were made up, so they only test the shapes and settings.
 
-The early engine crashes were traced to process normalization without nozzle
-context and an obsolete flow marker becoming an empty vector. Working copies
-supply that context and migrate verified standard-flow fields. Another crash
-came from a source's two-material identity arrays being indexed for four selected
-materials; temporary input now reconciles those slots. Original geometry,
-per-part settings, paint and source bytes remain unchanged.
+The engine crashed on some files at first, and I found three causes. Two were in the settings it was given (a process without its nozzle, and an old
+flow field that arrived empty), and one was a project with two materials that the engine read as if it had four. The copy that goes to the engine now has all
+of that filled in, and your original file isn't changed.
 
-The historical X290/X300 failure came from a generic inherited startup sequence.
-Tested native U1 startup macros passed unchanged. Known literal out-of-volume
-startup extrusion is refused, and full pre-flight still uses 270 mm limits.
-Firmware macros and physical purge behaviour remain unverified.
+There was also a file that went outside the plate, at X290 and X300. It came from a generic start sequence that the preset had inherited. The U1's own start
+macros pass as they are, a start like that one is refused, and every file is still checked against 270 mm.
 
 ## OrcaSlicer 2.4.2 on Linux
 
-Recorded in October 2026. The figures come from the engine; nothing here was printed.
+Recorded in October 2026. The figures come from the engine, and these files were never printed.
 
 | Real-engine case | Reported output | Pre-flight |
 | --- | --- | --- |
@@ -97,9 +73,8 @@ Recorded in October 2026. The figures come from the engine; nothing here was pri
 | Mixed 0.4/0.6 mm, common 0.2 mm layers | 8 layers, 5.15 g, 0.161 h | **Blocked:** preset startup extrudes at X290 |
 | Converted three-plate fixture | Engine crashed with signal 11 | No output accepted |
 
-Times and grams above are engine-reported estimates. They are not measured
-printer duration or weight. Different profiles/geometry produce different
-numbers. The mixed-nozzle output must not be printed or bypass the bounds check.
+The times and grams are the engine's estimates and weren't measured on a printer. The mixed-nozzle file goes outside the plate, so it's
+blocked and shouldn't be printed.
 
 ## Next to record
 
@@ -163,13 +138,12 @@ numbers. The mixed-nozzle output must not be printed or bypass the bounds check.
   engine also refuses a 3MF its own window saved: the file says 2.4.0.1 and the engine is build 01.10.01.50, so its version check stops with -24
   unless it is given `--allow-newer-file`.
 
-These builds slice like the tested ones. A row gets added once someone records a run. If a slice
-fails, the message names the cause and what to try
+If a slice fails for you, the message names the cause and what to try
 ([when the engine check or a slice fails](slicing-and-models.md#when-the-engine-check-or-a-slice-fails)).
 
 ## The engine Deja Vu1 installs
 
-The Slicer's **Install engine** button downloads Snapmaker's own release and nothing else. What that means, and what has and has not been run:
+The Slicer's **Install engine** button downloads Snapmaker's own release and nothing else. Here's exactly what it does, and what I've run:
 
 - **Which file.** The newest stable release of `Snapmaker/OrcaSlicer` for this computer, chosen by name from the release's own file list:
   `Snapmaker_Orca_Linux_AppImage_Ubuntu2404_V<version>.AppImage` (64-bit Intel and AMD Linux only; Snapmaker publishes no ARM build),
@@ -236,8 +210,8 @@ The Slicer's **Install engine** button downloads Snapmaker's own release and not
 
 ## The standard fixtures
 
-Each fixture passes when the engine exits cleanly, writes G-code with printable
-layers and filament use, and pre-flight does not block it.
+These are three models anyone can slice to test a build. Each one passes when the engine finishes without an error, the G-code has layers and
+uses filament, and the check before a print doesn't block it.
 
 | Fixture | What it checks |
 |---|---|
@@ -245,9 +219,8 @@ layers and filament use, and pre-flight does not block it.
 | `twisted_vase.stl` | Curved walls and a spiral |
 | `3dbenchy.stl` | The 3DBenchy, 60,000 triangles: a heavier model |
 
-One command runs all three on any system with Python and the engine installed,
-using the engine's own U1 presets exported as JSON files. It works in a throw-away
-folder and never touches your settings or library:
+One command runs all three, on any system with Python and the engine. It uses the engine's own U1 presets, exported as JSON files, and works in
+a throw-away folder, so your settings and library aren't touched:
 
 ```bash
 python3 tools/engine-fixtures.py --engine /path/to/engine \
@@ -255,9 +228,7 @@ python3 tools/engine-fixtures.py --engine /path/to/engine \
     --filament "Generic PLA.json" --json result.json
 ```
 
-It prints PASS or FAIL for each fixture, why a fixture failed, and a line for the
-table above. The test suite runs the tool against a stand-in engine, which proves
-the tool and not any build.
+It prints PASS or FAIL for each model, the reason if one failed, and a line for the table above.
 
 ## Adding a row
 
@@ -266,5 +237,4 @@ the tool and not any build.
 2. Add the row to the table above and to `VERIFIED` in `backend/engine_support.py`,
    with the file that records the result as its evidence. A test fails if the two
    lists differ.
-3. Say what was not covered. A passing fixture is a slice that came out, not a
-   print on a U1.
+3. Say what wasn't covered. A pass means the slice came out, and says nothing about the print.
