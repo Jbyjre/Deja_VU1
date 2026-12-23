@@ -1019,7 +1019,7 @@ provide a physical sensor driver or establish colour accuracy.
 
 ## Testing
 
-The current test total is recorded in `slicer-workspace-validation.md`, using Python's built-in `unittest`:
+The current test total is recorded in `testing.md`, using Python's built-in `unittest`:
 
 ```
 python3 -m unittest discover tests
