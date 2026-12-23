@@ -27,34 +27,15 @@
   addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
   const press = (attr, value) => document.querySelectorAll(`[data-${attr}]`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset[attr] === value)));
 
-  /* ---- the bars ---- */
   const WORDS = { 2: 'Two', 3: 'Three', 4: 'Four' };
-  const bars = $('bars'), at = {};
-  bars.innerHTML = [0, 25, 50, 75, 100].map(v => `<div class="gridline" style="bottom:${v}%"><span>${v}${v === 100 ? ' %' : ''}</span></div>`).join('')
-    + main.after.told_apart.map(row => `<div class="group">${['guess', 'before', 'after'].map(kind =>
-      `<button type="button" class="bar ${kind}" data-size="${row.size}" data-kind="${kind}"><i></i><b></b></button>`).join('')}<div class="gname">${WORDS[row.size]} loaded</div></div>`).join('');
-  tips(bars);
-  function drawBars(metric) {
-    press('metric', metric);
-    const whole = metric === 'whole';
-    $('board-title').textContent = whole ? 'Every head named right at once' : 'Right spool, named';
-    $('board-sub').textContent = whole ? 'Share of loads with no mistake in any head' : 'Share of spools the checker names correctly';
-    bars.querySelectorAll('.bar').forEach(el => {
-      const size = +el.dataset.size, kind = el.dataset.kind;
-      const pick = side => main[side].told_apart.find(r => r.size === size);
-      const row = pick(kind === 'before' ? 'before' : 'after'), value = kind === 'guess' ? (whole ? row.chance_whole : row.chance) : (whole ? row.whole : row.one);
-      el.style.setProperty('--v', value);
-      el.dataset.top = 1 - value / 100;
-      el.querySelector('b').textContent = kind === 'guess' ? String(Math.round(value * 10) / 10) : value.toFixed(1);
-      const who = { guess: 'Guessing', before: 'Release 0.23.4, before this test', after: 'Now' }[kind];
-      el.dataset.tip = `${who}: ${value} % ${whole ? 'of loads with every head right' : 'of spools named right'}. ${kind === 'guess' ? 'What you would get with your eyes shut.' : `All ${row.loads.toLocaleString('en')} ways to load ${WORDS[size].toLowerCase()} of the ${row.spools} spools were tried.`}`;
-      el.setAttribute('aria-label', `${WORDS[size]} loaded. ${el.dataset.tip}`);
-    });
-    const four = main.after.told_apart.find(r => r.size === 4);
-    $('bars-source').textContent = `${main.after.spools} solid spools with a published colour, every possible load tried (${four.loads.toLocaleString('en')} loads of four). Measured ${new Date(B.date + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.`;
-  }
-  document.querySelectorAll('[data-metric]').forEach(b => b.addEventListener('click', () => drawBars(b.dataset.metric)));
-  drawBars('one');
+
+  /* ---- the results grid ---- */
+  const tag = r => `<span class="tag ${r.tag === 'fixed' ? 'fix' : r.better ? '' : 'flat'}">${r.tag === 'fixed' ? 'Fixed' : esc(r.tag)}</span>`;
+  const day = new Date(B.date + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  $('grid').innerHTML = `<table class="results"><thead><tr><td></td><th scope="col" class="now"><b>Now</b>Deja Vu1 0.23.5</th><th scope="col"><b>Before</b>Deja Vu1 0.23.4</th><th scope="col"><b>Guessing</b>no sensor</th></tr></thead>`
+    + window.benchGrid(B).map(g => `<tbody><tr class="grp"><th scope="rowgroup">${esc(g.title)}</th><td class="now"></td><td></td><td></td></tr>${g.rows.map(r =>
+      `<tr><th scope="row">${esc(r.name)}<small>${esc(r.about)}</small></th><td class="now"><b>${esc(r.now)}</b>${tag(r)}</td><td>${esc(r.before)}</td><td>${esc(r.guess) || '<span aria-label="does not apply">–</span>'}</td></tr>`).join('')}</tbody>`).join('') + '</table>';
+  $('grid-source').textContent = `Bench test with a real sensor, ${day}. The first two groups use the ${main.after.spools} solid spools with a published colour. Every possible load was tried.`;
 
   /* ---- load the printer yourself ---- */
   let loaded = ['R7', 'M8', 'R4', 'R1'], version = 'after';
@@ -149,14 +130,14 @@
   const swallowed = B.first_holder.find(r => r.id === 'R1');
   const chip = (hex, title, line) => `<figure><div class="chip" style="background:${esc(hex)}"></div><figcaption><b>${esc(title)}</b>${esc(line)}</figcaption></figure>`;
   const CHANGES = [
-    ['The holder is white now', 'The first holder was black and swallowed the light. The same green spool came out nearly black. The build guide now says white.',
+    ['It read green as black', 'The first holder was black and swallowed the light. The same green spool came out nearly black. The holder is white now, and so is the one in the build guide.',
       [[swallowed.read, 'Black holder', `${swallowed.de} off`], [green.hex, 'Published', green.brand + ' ' + short(green).toLowerCase()], [readOf(green).after, 'White holder', `${readOf(green).de_after} off`]]],
-    ['Black corrects itself', 'The black reference was set with nothing in the holder, where white walls bounce light back. Real black filament is darker than that, so it all came out as pure black. The app now lowers its black when a strand proves it wrong.',
+    ['Every dark spool read as pure black', 'The black reference was set with nothing in the holder, where white walls bounce light back. Real black filament is darker than that, so black and dark grey both came out as #000000. The app now lowers its black when a strand proves it wrong.',
       [[readOf(black).before, 'Before', `${readOf(black).de_before} off`], [black.hex, 'Published', short(black)], [readOf(black).after, 'Now', `${readOf(black).de_after} off`]]],
-    ['Brightness counts half', 'Push a strand a millimetre further from the sensor and it reads darker, but its hue stays put. The app now compares colours the way textile mills do, with brightness at half weight. Lavender gained the most.',
+    ['A strand one millimetre off looked like another colour', 'Move it away from the sensor and it reads darker, but its hue stays put. The app now compares colours the way textile mills do, with brightness at half weight. Lavender gained the most.',
       [[readOf(lavender).before, 'Before', `${readOf(lavender).de_before} off`], [lavender.hex, 'Published', short(lavender)], [readOf(lavender).after, 'Now', `${readOf(lavender).de_after} off`]]]
   ];
-  $('changes').innerHTML = CHANGES.map(([title, text, chips]) => `<li><div><h3>${esc(title)}</h3><p>${esc(text)}</p></div><div class="steps">${chips.map(c => chip(...c)).join('')}</div></li>`).join('');
+  $('changes').innerHTML = CHANGES.map(([title, text, chips]) => `<li><div><h3>${esc(title)}<span class="tag fix">Fixed</span></h3><p>${esc(text)}</p></div><div class="steps">${chips.map(c => chip(...c)).join('')}</div></li>`).join('');
 
   /* ---- the table ---- */
   const from = { maker: 'the maker', measured: 'a colour meter', estimate: 'our estimate' };

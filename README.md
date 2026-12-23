@@ -34,9 +34,9 @@ The parts, the files to print and a setup window that walks you through it are a
 
 <br clear="all">
 
-[![Bar chart, which spool is that? With two spools loaded it names the right one 99 percent of the time, with three 98.1, with four 97.1. Guessing would get 50, 33 and 25](docs/img/marketing/benchmark.jpg)](https://deja-vu1.pages.dev/benchmark)
+[![Results table. With four spools loaded the checker names the right one 97.1 percent of the time, up from 91.3 before the test; guessing gets 25. False alarms went from 3 of 16 to none](docs/img/marketing/benchmark.jpg)](https://deja-vu1.pages.dev/benchmark)
 
-**[Open the live chart](https://deja-vu1.pages.dev/benchmark)**, load any four of those spools and see what it says.
+**[See every result](https://deja-vu1.pages.dev/benchmark)**, load any four of those spools and see what it says.
 
 <details>
 <summary><b>What 244 readings changed</b></summary>
@@ -49,7 +49,7 @@ The parts, the files to print and a setup window that walks you through it are a
 | Warned about a spool that was right | 3 of 16 | **0 of 16** |
 
 - **The holder turned white.** The black one swallowed so much light that a green spool read as nearly black.
-- **Black fixes itself.** Black, dark grey and even lavender all came out as pure black, because the white holder threw
+- **Black fixes itself.** Black and dark grey both came out as pure black, because the white holder threw
   light back at the sensor while it was learning what black looks like. Now the darkest real strand sets it.
 - **Brightness counts half.** Move a strand one millimetre and it reads darker, while its colour hardly moves.
 
