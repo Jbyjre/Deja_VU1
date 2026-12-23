@@ -69,7 +69,7 @@ class TestRecord(unittest.TestCase):
 
     def test_demo_and_real_prints_never_mix(self):
         real = print_record.started("p1", "Bench", STATE, JOB, demo=False)
-        fake = print_record.started("p2", "Demo printer 1", STATE, JOB, demo=True)
+        fake = print_record.started("p2", "Lenny", STATE, JOB, demo=True)
         self.assertEqual([r["id"] for r in print_record.listing(demo=False)["prints"]], [real["id"]])
         self.assertEqual([r["id"] for r in print_record.listing(demo=True)["prints"]], [fake["id"]])
 

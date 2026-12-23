@@ -52,7 +52,7 @@ Read this when: you want a short, checked answer to a common question. Each answ
 
 **Does the printer-screen app work?** Yes. It runs on a real U1. Testing it there found faults that are now fixed. It needs Root Access on the printer. Source: `docs/on-printer.md`.
 
-**Does the colour checker exist?** It is being built. The boards passed an arrival test on 25 November 2026 and the firmware runs against stand-in hardware. No accuracy figure exists. Source: `status-and-evidence.md`.
+**Does the colour checker exist?** Yes. It runs on a real U1 in a printed holder, and on 22 December 2026 it measured 22 real spools: with four loaded it names the right one 97.1% of the time (15 solid spools with a published colour, 1,365 possible loads). It advises and never blocks a print. Source: `docs/colour-checker-benchmark.md`.
 
 ## Printing and slicing
 

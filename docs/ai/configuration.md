@@ -18,6 +18,7 @@ Environment variables are set before the program starts and last for that start 
 | `DEJAVU_WINDOW` | `browser`, `window`, `none` | How the launcher opens the dashboard: a browser tab, its own app window, or nothing. Overrides the saved choice. |
 | `DEJAVU_IDLE_MINUTES` | a number of minutes; 0 means never | How long after the last page closes a launcher-started copy waits before stopping itself. Default 5. A copy started by hand never stops by itself. |
 | `DEJAVU_TESTER` | `0` | Keeps one run out of Tester mode and makes every `/api/tester` route answer 403. Tester mode is off unless the person switches it on in Settings. |
+| `DEJAVU_DEMO_TROUBLE` | `1` | The practice printers start with a wrong spool and a worn head instead of a calm print. For tests and for recording the online demo. |
 | `DEJAVU_RATE_LIMIT` | `0` or `1` | `0` turns the per-device command limit off for one start. `1` turns it on under the test runner. |
 | `DEJAVU_IPV4_ONLY` | `1` | Listen on IPv4 only. The default is a dual-stack listener on `::` with IPv4 as well. |
 | `DEJAVU_KEY_STORE` | `file` | Keeps AI provider keys in a file only the person's account can open, instead of the computer's keyring. The file is not encrypted. |

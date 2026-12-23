@@ -46,7 +46,7 @@ Snapmaker sponsored a U1 for the project through the Innovation Fund, and it arr
 
 ## Built hardware and hardware that is not built
 
-- **The colour checker** (a Raspberry Pi Pico W with an AS7341 sensor, checking that the loaded spool is the right colour). Status: **Real U1**. It runs in a printed holder that hangs on the printer and reports the colour it reads to the app. Its advice never blocks a print start. No accuracy figure is claimed, so give none.
+- **The colour checker** (a Raspberry Pi Pico W with an AS7341 sensor, checking that the loaded spool is the right colour). Status: **Real U1**. It runs in a printed holder that hangs on the printer and reports the colour it reads to the app. Its advice never blocks a print start. Benchmark, 22 December 2026 (`docs/colour-checker-benchmark.md`): 22 real spools, 244 readings. With four loaded it names one spool right 97.1% of the time and all four 94.3% (15 solid spools with a published colour, 1,365 loads); it would have warned about 0 of 16 right spools and 208 of 224 wrong ones. It is not a colour meter: a typical reading is 8.3 (CIEDE2000) from the published colour. Quote these with the sample size.
 - **LED dock rings.** Not built. A WLED strip the person already owns can show the same states.
 - **Spool scales.** Not built.
 
@@ -78,7 +78,7 @@ Deja Vu1 runs Snapmaker Orca as a separate program. Builds that have a recorded 
 - "Does it work with my U1?" "It runs on a real U1 with stock firmware, including a two-colour print that finished 80 of 80 layers on 22 November 2026 (firmware 2.1.2), and every part that works with the printer has been run on it. That is the one printer it has run on. `docs/testing.md` has the dated record."
 - "Does it work on a Raspberry Pi, Windows 10 or a Mac?" "No run on that system is recorded. The dashboard needs only Python 3.8 or newer, so it is expected to work, but that is not tested."
 - "Can I use the printer screen version?" "Yes. It runs on a real U1 and needs Root Access. `docs/on-printer.md` says how to install it and how to undo it."
-- "Does the colour checker work?" "It has run on a real Pico W and AS7341 in a printed holder on a U1. It gives advice only, and no accuracy figure is claimed."
+- "Does the colour checker work?" "It has run on a real Pico W and AS7341 in a printed holder on a U1. On 22 real spools it named the right one of four loaded 97% of the time. It gives advice only."
 - "Is it safe to leave it running while a print runs?" "Print files run on the printer. Deja Vu1 holds its own writes during an update and holds controls that could harm a running print, each with a reason. Halt, pause and cancel always go through. Watch-only mode lets no write through."
 
 If a person needs a fact that only a real printer or computer can settle, say what you could not check and offer the smallest safe step they can try themselves, with Watch-only mode on first.

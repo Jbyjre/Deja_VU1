@@ -142,7 +142,7 @@ fills that gap for any brand of filament.
 The first build is one Waveshare AS7341 on a Pico W in a printed holder on the side of a real U1, powered from a USB wall charger beside
 the printer and never from the printer. The Pico sends its readings over home Wi-Fi to Deja Vu1, or down a USB cable to a page in Chrome
 or Edge. The firmware, the setup window on the Right colour loaded? card, a printable holder and a bench report are in the repository; the
-tests use a stand-in Pico and sensor, and Deja Vu1 quotes no accuracy figure. With the checker on, the Filament screen says in words what the sensor sees on
+tests use a stand-in Pico and sensor, and [the benchmark](colour-checker-benchmark.md) has the result on 22 real spools. With the checker on, the Filament screen says in words what the sensor sees on
 each head and whether the printer reports the same colour, the Printer screen's spool card carries the same line, Confirm Print shows it
 beside the file's colour, and one press fills the new spool form with the measured colour (nothing is sent to the printer).
 [The guide](colour-checker.md) has the steps, and the [API](colour-sensor-api.md) has the messages. The four-sensor multiplexer below is a later step.
@@ -265,8 +265,8 @@ target in the filament's place, light on. An optional dark reference (housing
 empty) removes the sensor's own offset. The AS7341's eight bands are joined
 into a spectrum and converted to sRGB; the TCS34725's red, green and blue are
 used directly. Replacing the chip or moving its channel drops the calibration.
-The sensor runs in a printed holder on a U1. No accuracy figure is claimed for how close it comes to a
-spool's true colour.
+The sensor runs in a printed holder on a U1. [The benchmark](colour-checker-benchmark.md) says how close it comes: 22 real
+spools, measured on 22 December 2026.
 
 ### Stage two: TD
 
@@ -317,8 +317,7 @@ not written yet.
 
 ### Still to do
 
-- Readings on all four inlets, with accuracy results against filament of published colour.
-- Results on real spools, shared with Snapmaker's team first and then published here.
+- Readings on all four inlets at once. One sensor has measured 22 real spools ([the benchmark](colour-checker-benchmark.md)).
 
 ---
 
@@ -329,6 +328,6 @@ The colour checker's first build is on it. The design decisions above were made
 from the published spec, photos of the machine and community designs, and
 nothing is wired into the printer itself.
 
-Still open: a multiplexer for four sensors, the accuracy measurements, and the
+Still open: a multiplexer for four sensors, and the
 behaviour planned on top (checking on load, the one-click accept, the one-tap
 colour offer). The LED dock rings are not planned.

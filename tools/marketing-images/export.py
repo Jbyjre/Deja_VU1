@@ -12,7 +12,7 @@ import os
 import sys
 
 try:
-    from PIL import Image
+    from PIL import Image, ImageDraw
 except ImportError:
     sys.exit('This needs Pillow: python3 -m pip install pillow')
 
@@ -21,12 +21,17 @@ OUT = os.path.join(os.path.dirname(__file__), 'out')
 SHOTS = os.path.join(OUT, 'shots')
 IMG = os.path.join(OUT, 'img')
 
-# The pictures the README uses (compose/scenes.js names).
-README_SET = ['hero', 'colour-checker', 'print-watch', 'ai-design', 'ai-code', 'printer-screen', 'screen-video', 'slicer', 'twin', 'layer-check', 'tested']
+# The pictures the README uses (compose/photos.js names).
+README_SET = ['hero', 'benchmark', 'colour-checker', 'print-watch', 'ai-design', 'ai-code', 'printer-screen', 'screen-video', 'slicer', 'twin', 'layer-check', 'lenny', 'tested']
 
 
-# Four of the printer screen's ten looks, for the product page.
-LOOKS = ['enhanced', 'dashboard', 'halo', 'daylight']
+# The printer screen's looks on the product page: the picture printer_screens.py makes, and the name the page uses.
+LOOKS = {
+    'enhanced-home-printing': 'enhanced', 'dashboard-home-printing': 'dashboard', 'halo-home-printing': 'halo',
+    'daylight-home-printing': 'light', 'timer-home-printing': 'timer', 'big-home-printing': 'big', 'twin-home-printing': 'twin',
+    'dots-home-printing': 'dots', 'night-home-printing': 'night', 'contrast-home-printing': 'contrast',
+    'my-blueprint-home-printing': 'my-blueprint', 'my-ember-home-printing': 'my-ember', 'my-neon-home-printing': 'my-neon',
+    'my-sunset-home-printing': 'my-sunset', 'my-sky-home-printing': 'my-sky', 'my-carbon-home-printing': 'my-carbon'}
 
 
 def need(path):
@@ -58,46 +63,60 @@ def crop_css(image, left, top, width, height, scale=2):
     return image.crop((left * scale, top * scale, (left + width) * scale, (top + height) * scale))
 
 
+def fit(image, width):
+    return image if image.width <= width else image.resize((width, round(image.height * width / image.width)), Image.LANCZOS)
+
+
 def product_page():
-    """The pictures frontend/welcome.html loads. Same names and shapes as before, so the page's markup keeps working."""
-    twin = shot('twin-light')                                  # 2880 x 1800
-    box = (10, 0, 2870, 1800)                                  # 2860 x 1800 is the 2732 x 1720 shape
-    save_jpeg(twin.crop(box).resize((2732, 1720), Image.LANCZOS), 'frontend/img/printer.jpg', 86)
-    slicer = shot('slicer-light')
-    save_png(crop_css(slicer, 37, 0, 1366, 900).resize((1366, 900), Image.LANCZOS), 'frontend/img/workspace.png')
+    """The app screens frontend/welcome.html loads. The five beside each other share one shape."""
+    shape = 16 / 10.4
+    save_jpeg(fit(shot('twin-light'), 1600), 'frontend/img/app-twin.jpg', 82)
+    save_jpeg(fit(shot('slicer-light'), 1600), 'frontend/img/app-slicer.jpg', 82)
+    for name, picture, left, top, width in (('error', 'errors-light', 735, 180, 1440), ('layer', 'layer-light', 0, 0, 1344), ('fleet', 'fleet-light', 60, 180, 1580)):
+        save_jpeg(fit(shot(picture).crop((left, top, left + width, top + round(width / shape))), 1100), 'frontend/img/app-' + name + '.jpg', 82)
+    finish = shot('finish-light')
+    sheet = Image.new('RGB', (1960, round(1960 / shape)), '#dfe5ee')
+    sheet.paste(finish, (0, (sheet.height - finish.height) // 2))
+    save_jpeg(fit(sheet, 1100), 'frontend/img/app-finish.jpg', 82)
+    sheet = Image.new('RGB', (1100, round(1100 / shape)), '#14171b')
+    draw = ImageDraw.Draw(sheet)
+    for name, x, y in (('phone-overview-light', 170, 46), ('phone-printer-light', 590, -120)):
+        phone = shot(name)
+        phone = phone.resize((round(phone.width * 760 / phone.height), 760), Image.LANCZOS)
+        mask = Image.new('L', phone.size, 0)
+        ImageDraw.Draw(mask).rounded_rectangle((0, 0, phone.width - 1, 759), 46, fill=255)
+        draw.rounded_rectangle((x - 9, y - 9, x + phone.width + 8, y + 768), 54, fill='#2f353d')
+        sheet.paste(phone, (x, y), mask)
+    save_jpeg(sheet, 'frontend/img/app-phone.jpg', 82)
+    save_jpeg(crop_css(shot('mine-light'), 460, 262, 960, 572), 'frontend/img/ai-code.jpg', 86)
 
 
 def real_photos():
-    """Photos from the printer for the product page, cut from docs/img/u1/ to one shape."""
-    for name, box in (('heads', None), ('camera', (300, 0, 1486, 667)), ('app-connected', None)):
-        image = Image.open(need(os.path.join(ROOT, 'docs', 'img', 'u1', name + '.jpg'))).convert('RGB')
-        image = image.crop(box) if box else image
-        save_jpeg(image.resize((960, 540), Image.LANCZOS), 'frontend/img/u1-' + name + '.jpg', 82)
-
-
-def big_features():
-    """The product page's pictures of the big features: real photos cut to size, the AI's own work and the screen's looks."""
+    """Photos of the real printer for the product page, from docs/img/u1/."""
     photos = os.path.join(ROOT, 'docs', 'img', 'u1')
-    for source, name, box, size in (
-            ('screen', 'u1-screen', None, None),
-            ('screen-video', 'u1-screen-video', (0, 190, 1036, 890), None),
-            ('strand', 'u1-strand', None, (1280, 720)),
-            ('checker-on-printer', 'u1-checker-fit', None, None),
-            ('checker-build', 'u1-checker-build', None, None),
-            ('checker-reading', 'u1-checker-red', None, None)):
+    for source, name, box, width in (
+            ('printer', 'u1-point', None, 1600),
+            ('strand', 'u1-duck', None, 1600),
+            ('strand', 'u1-strand', None, 1280),
+            ('camera', 'u1-plate', None, 1600),
+            ('screen', 'u1-screen', None, 2000),
+            ('screen-video', 'u1-screen-video', (0, 190, 1036, 890), 2000),
+            ('checker-on-printer', 'u1-checker-fit', None, 2000)):
         image = Image.open(need(os.path.join(photos, source + '.jpg'))).convert('RGB')
-        image = image.crop(box) if box else image
-        save_jpeg(image.resize(size, Image.LANCZOS) if size else image, 'frontend/img/' + name + '.jpg', 84)
-    chat = Image.open(need(os.path.join(os.path.dirname(__file__), 'src', 'part-chat.jpg'))).convert('RGB')
+        save_jpeg(fit(image.crop(box) if box else image, width), 'frontend/img/' + name + '.jpg', 82)
+    source = os.path.join(os.path.dirname(__file__), 'src')
+    save_jpeg(fit(Image.open(need(os.path.join(source, 'spools.jpg'))).convert('RGB'), 1400), 'frontend/img/spools.jpg', 82)
+    chat = Image.open(need(os.path.join(source, 'part-chat.jpg'))).convert('RGB')
     save_jpeg(chat.crop((300, 248, 1012, 686)).resize((1424, 876), Image.LANCZOS), 'frontend/img/ai-part.jpg', 88)
-    save_jpeg(chat.crop((1382, 118, 1908, 808)).resize((1052, 1380), Image.LANCZOS), 'frontend/img/ai-part-chat.jpg', 88)
-    save_jpeg(crop_css(shot('mine-light'), 460, 262, 960, 572), 'frontend/img/ai-code.jpg', 86)
-    looks = Image.new('RGB', (960, 1320), (236, 240, 246))
-    for i, look in enumerate(LOOKS):
-        tile = Image.open(need(os.path.join(OUT, 'screens', look + '-home-printing.png'))).convert('RGB').resize((960, 640), Image.LANCZOS)
-        tile = tile.resize((470, 313), Image.LANCZOS)
-        looks.paste(tile, ((i % 2) * 490, (i // 2) * 333))
-    save_jpeg(looks.crop((0, 0, 960, 646)), 'frontend/img/screen-looks.jpg', 90)
+
+
+def screen_looks():
+    for picture, name in LOOKS.items():
+        path = os.path.join(ROOT, 'frontend', 'img', 'looks', name + '.webp')
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        image = Image.open(need(os.path.join(OUT, 'screens', picture + '.png'))).convert('RGB')
+        image.resize((840, 560), Image.LANCZOS).save(path, quality=82, method=6)
+    print('wrote', len(LOOKS), 'pictures of the printer screen to frontend/img/looks/')
 
 
 def readme_and_previews():
@@ -105,6 +124,7 @@ def readme_and_previews():
         save_jpeg(Image.open(need(os.path.join(IMG, name + '.png'))), 'docs/img/marketing/' + name + '.jpg', 90)
     for name, target in (('social-card', 'frontend/img/social-card.png'), ('social-preview', 'docs/img/social-preview-1280x640.png')):
         save_png(Image.open(need(os.path.join(IMG, name + '.png'))).convert('RGB'), target)
+    save_png(Image.open(need(os.path.join(IMG, 'benchmark.png'))).convert('RGB'), 'frontend/img/benchmark-card.png')
 
 
 def library(folder):
@@ -130,7 +150,10 @@ if __name__ == '__main__':
     if '--library' in sys.argv:
         library(sys.argv[sys.argv.index('--library') + 1])
     else:
-        product_page()
-        real_photos()
-        big_features()
-        readme_and_previews()
+        # One part alone: --only pictures (README and link cards), page, photos or looks.
+        parts = {'page': product_page, 'photos': real_photos, 'looks': screen_looks, 'pictures': readme_and_previews}
+        only = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else list(parts)
+        for name in only:
+            if name not in parts:
+                sys.exit('No part is called ' + name + '. The parts are ' + ', '.join(parts) + '.')
+            parts[name]()

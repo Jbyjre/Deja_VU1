@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Colour checker benchmark: 22 real spools, 244 readings | Deja Vu1</title>
+<meta name="description" content="The Deja Vu1 colour checker, tested on a bench with 22 real spools. With four loaded it names the right one 97 times out of 100. Every reading is here to check.">
+<meta property="og:title" content="Colour checker benchmark: 22 real spools, 244 readings">
+<meta property="og:description" content="With four spools loaded, the checker names the right one 97 times out of 100. Every reading is here to check.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://deja-vu1.pages.dev/img/benchmark-card.png">
+<meta property="og:image:width" content="1600">
+<meta property="og:image:height" content="900">
+<meta property="og:image:alt" content="Benchmark chart. With four spools loaded the checker names one spool right 97.1 percent of the time, up from 91.3 before this test. Guessing gets 25.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14171c" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%230b5fd0' stroke-width='4'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%230b5fd0'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/BricolageGrotesque-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="benchmark/benchmark.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the results</a>
+<header class="top">
+  <a class="mark" href="welcome.html"><span class="ring" aria-hidden="true"></span>Deja Vu1</a>
+  <nav aria-label="Pages">
+    <a href="welcome.html">What the app does</a>
+    <a href="./?demo">Try the demo</a>
+    <a class="wide" href="https://github.com/Jbyjre/Deja_VU1">GitHub</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero" aria-labelledby="title">
+    <div class="say">
+      <h1 id="title">Load four spools and it names the right one <span class="num">97</span> times out of&nbsp;100.</h1>
+      <p class="verified"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l2.7 2 3.3-.2 1 3.2 2.8 1.9-1.1 3.1 1.1 3.1-2.8 1.9-1 3.2-3.3-.2-2.7 2-2.7-2-3.3.2-1-3.2-2.8-1.9 1.1-3.1L2.2 8.7l2.8-1.9 1-3.2 3.3.2z"/><path class="tick" d="M8 11.9l2.8 2.8 5.3-5.7"/></svg>
+        <span><b>Verified on a real bench, 22 December 2026.</b> 22 real spools from five makers and one with no name, 244 readings, one checker built from a sensor and a printed holder.</span></p>
+      <p>The colour checker sits on a Snapmaker U1 and looks at the strand going into each head. If the wrong colour is loaded, you hear about it before the print starts. This page is the test of whether it can be believed.</p>
+    </div>
+    <figure class="board" aria-labelledby="board-title">
+      <figcaption>
+        <div>
+          <h2 id="board-title">Right spool, named</h2>
+          <p id="board-sub"></p>
+        </div>
+        <div class="switch" role="group" aria-label="What counts as right">
+          <button type="button" data-metric="one" aria-pressed="true">Each spool</button>
+          <button type="button" data-metric="whole" aria-pressed="false">Every head at once</button>
+        </div>
+      </figcaption>
+      <div class="bars" id="bars"></div>
+      <ul class="key" aria-label="Key">
+        <li><i class="k-guess"></i>Guessing</li>
+        <li><i class="k-before"></i>Before this test</li>
+        <li><i class="k-after"></i>Now</li>
+      </ul>
+      <p class="source" id="bars-source"></p>
+      <noscript><table><caption>Each spool named right</caption><tr><th>Spools loaded</th><th>Guessing</th><th>Before</th><th>Now</th></tr>
+        <tr><td>2</td><td>50 %</td><td>95.7 %</td><td>99.0 %</td></tr><tr><td>3</td><td>33.3 %</td><td>93.0 %</td><td>98.1 %</td></tr><tr><td>4</td><td>25 %</td><td>91.3 %</td><td>97.1 %</td></tr></table></noscript>
+    </figure>
+  </section>
+
+  <section class="facts" aria-label="Four more results">
+    <div><p class="big">0 <small>of 16</small></p><p>right spools flagged as wrong. Before the bench test it was 3 of 16.</p></div>
+    <div><p class="big">220 <small>of 224</small></p><p>wrong spools caught: 208 with a warning, 12 with “look again”. Four got past.</p></div>
+    <div><p class="big">94 <small>of 100</small></p><p>loads of four with every head named right. Before the bench test it was 67.</p></div>
+    <div><p class="big">100 %</p><p>right on all 126 loads you can make from the nine spools whose label names the colour.</p></div>
+  </section>
+
+  <section class="photos" aria-label="The bench">
+    <figure><img src="benchmark/shelf.jpg" alt="Three stacks of filament spools on a wooden floor in the sun: black and grey, white to blue, and green to pink." width="1600" height="1000"><figcaption>The shelf it was tested on.</figcaption></figure>
+    <figure><img src="benchmark/fitting.jpg" alt="Two hands sliding the checker into place on the side of a white Snapmaker U1." width="766" height="888"><figcaption>The checker going onto the U1, in its first, black holder.</figcaption></figure>
+  </section>
+
+  <section class="try" aria-labelledby="try-title">
+    <div class="lede">
+      <h2 id="try-title">Load the printer yourself</h2>
+      <p>Pick any four spools. Each head shows the colour the sensor read from that spool on the bench, and which of your four the checker says it is.</p>
+      <div class="try-tools">
+        <button type="button" class="btn" id="try-random">Four at random</button>
+        <button type="button" class="btn" id="try-hard">Try to fool it</button>
+        <div class="switch" role="group" aria-label="Which version of the app">
+          <button type="button" data-version="before" aria-pressed="false">Before</button>
+          <button type="button" data-version="after" aria-pressed="true">Now</button>
+        </div>
+      </div>
+    </div>
+    <div class="heads" id="heads" aria-live="polite"></div>
+    <p class="verdict" id="verdict"></p>
+    <div class="shelf" id="shelf" role="group" aria-label="The spools on the bench"></div>
+  </section>
+
+  <section class="matrix-sec" aria-labelledby="matrix-title">
+    <div class="lede">
+      <h2 id="matrix-title">Every reading against every spool</h2>
+      <p>Each row is one real spool under the sensor. Each column is a spool it could have been. A perfect checker would fill the diagonal and nothing else.</p>
+      <div class="switch" role="group" aria-label="Which version of the app">
+        <button type="button" data-matrix="before" aria-pressed="false">Before</button>
+        <button type="button" data-matrix="after" aria-pressed="true">Now</button>
+      </div>
+      <ul class="key mkey" aria-label="Key">
+        <li><i class="c-match"></i>Match, and right</li>
+        <li><i class="c-close"></i>Look again</li>
+        <li><i class="c-slip"></i>Match, but wrong</li>
+        <li><i class="c-false"></i>Right spool, flagged</li>
+        <li><i class="c-none"></i>Told apart</li>
+      </ul>
+      <p class="readout" id="readout" aria-live="polite"></p>
+    </div>
+    <div class="matrix-wrap"><div class="matrix" id="matrix" role="grid" aria-label="Readings against spools"></div></div>
+  </section>
+
+  <section class="learned" aria-labelledby="learned-title">
+    <h2 id="learned-title">What 244 readings changed in the app</h2>
+    <p class="intro">The first results were worse than these. The readings showed three reasons, and all three are fixed.</p>
+    <ol id="changes"></ol>
+  </section>
+
+  <section class="all" aria-labelledby="all-title">
+    <h2 id="all-title">All 22 spools</h2>
+    <p class="intro">Photos from the bench. The difference is CIEDE2000 with brightness at half weight: under 9 counts as a match, 9 to 14 asks for a second look, over 14 warns.</p>
+    <div class="table-wrap"><table id="spools"><thead><tr><th scope="col">Spool</th><th scope="col">Published</th><th scope="col">Read before</th><th scope="col">Reads now</th><th scope="col" class="n">Difference</th><th scope="col">Colour from</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section class="limits" aria-labelledby="limits-title">
+    <h2 id="limits-title">What this test can’t tell you</h2>
+    <ul>
+      <li>It was one sensor, one white holder, one room and one afternoon. Most spools were measured once.</li>
+      <li>The two limits, 9 and 14, were set from these same spools. A shelf it has never seen may bring a warning or two that this one didn’t.</li>
+      <li>The headline uses the 15 solid spools with a published colour. Add the see-through ones and those whose colour had to be estimated, and four spools drop to 91.4&nbsp;% each.</li>
+      <li>It is no colour meter. A typical reading lands 8.3 from the published colour, close enough to catch a wrong spool and too far to match paint.</li>
+      <li>One press was thrown out: the last strand was still in the holder. It is still in the file.</li>
+    </ul>
+    <p class="get"><a class="btn primary" href="benchmark/bench-2026-12-22.json" download>Download every reading</a>
+      <a class="btn" href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/colour-checker-benchmark.md">How it was scored</a>
+      <a class="btn" href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/colour-checker.md">Build one</a></p>
+    <p class="small">Published colours come from the makers’ own pages and from <a href="https://filamentcolors.xyz">FilamentColors.xyz</a> (CC BY 4.0). Every figure on this page is worked out by the app’s own code from the file above.</p>
+  </section>
+</main>
+
+<footer><p>Deja Vu1 is free and open source under the MIT licence. Independent, and not affiliated with Snapmaker. <a href="welcome.html">What else it does</a></p></footer>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+<script src="benchmark/data.js" defer></script>
+<script src="benchmark/benchmark.js" defer></script>
+</body>
+</html>

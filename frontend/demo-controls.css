@@ -1,0 +1,118 @@
+/* The online demo's "You run it" bar (demo-controls.js). Laid out like a player: who, play, how far, how fast, then what can be changed. */
+.dk { position: fixed; z-index: 58; left: 270px; right: 164px; bottom: 14px; max-width: 1040px; margin: 0 auto; color: var(--text);
+  font: 14px/1.4 var(--font-sans); }
+.dk-row { display: flex; align-items: center; gap: 14px; height: 66px; padding: 0 10px 0 16px; border-radius: 18px; background: var(--surface-solid, #fff);
+  box-shadow: 0 1px 2px rgba(20, 28, 40, .10), 0 14px 38px rgba(20, 28, 40, .18), inset 0 0 0 1px var(--hair, rgba(0, 0, 0, .08)); }
+.dk button { font: 600 14px/1.15 var(--font-sans); color: inherit; border: 0; background: none; cursor: pointer; border-radius: 10px; }
+.dk button:disabled { opacity: .38; cursor: default; }
+.dk button:focus-visible, .dk input:focus-visible, .dk a:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; }
+.dk-who { display: grid; gap: 3px; text-align: left; min-width: 112px; padding: 9px 10px !important; margin-left: -8px; }
+.dk-who b { font: 700 17px/1.05 var(--font-display); letter-spacing: -.015em; white-space: nowrap; }
+.dk-who span { font-weight: 500; font-size: 12.5px; color: var(--text-dim); white-space: nowrap; }
+.dk-who:hover, .dk-heads button:hover, .dk-min:hover { background: color-mix(in oklch, var(--text) 7%, transparent); }
+.dk-play { flex: none; width: 46px; height: 46px; border-radius: 50% !important; background: var(--text) !important; color: var(--surface-solid, #fff) !important; display: grid; place-items: center; transition: transform .15s ease; }
+.dk-play:hover:not(:disabled) { transform: scale(1.06); }
+.dk svg { fill: currentColor; }
+.dk-play svg { width: 24px; height: 24px; }
+.dk .dk-track { flex: 1 1 150px; min-width: 110px; display: grid; gap: 5px; margin: 0; padding: 3px 0 0; border: 0; background: none; box-shadow: none; }
+.dk-at { font-size: 12.5px; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dk .dk-track input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 24px; min-height: 0; margin: -5px 0 0; padding: 0; border: 0; border-radius: 6px; box-shadow: none; background: none; cursor: grab; }
+.dk-track input:active { cursor: grabbing; }
+.dk-track input:disabled { opacity: .4; cursor: default; }
+.dk .dk-track input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent) var(--at, 0%), color-mix(in oklch, var(--text) 16%, transparent) var(--at, 0%)); }
+.dk .dk-track input[type="range"]::-moz-range-track { height: 6px; border-radius: 3px; background: color-mix(in oklch, var(--text) 16%, transparent); }
+.dk .dk-track input[type="range"]::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--accent); }
+.dk .dk-track input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 50%; border: 0; background: var(--accent); box-shadow: 0 0 0 3px var(--surface-solid, #fff), 0 2px 6px rgba(0, 0, 0, .3); }
+.dk .dk-track input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; border: 0; background: var(--accent); box-shadow: 0 0 0 3px var(--surface-solid, #fff); }
+.dk-speed { display: flex; flex: none; padding: 3px; border-radius: 11px; background: color-mix(in oklch, var(--text) 8%, transparent); }
+.dk-speed button { padding: 0 10px; height: 38px; font-size: 13px; border-radius: 9px; white-space: nowrap; }
+.dk-speed button[aria-pressed="true"] { background: var(--surface-solid, #fff); box-shadow: 0 1px 3px rgba(0, 0, 0, .2); }
+.dk-heads { display: flex; flex: none; gap: 0; }
+.dk-heads button { position: relative; display: grid; justify-items: center; gap: 2px; padding: 5px 6px; min-width: 44px; }
+.dk-heads span { font-size: 11.5px; color: var(--text-dim); }
+.dk-reel { width: 30px; height: 30px; display: block; transition: transform .35s ease; }
+.dk-heads button:hover .dk-reel { transform: rotate(60deg); }
+.dk-heads .is-mismatch::after, .dk-heads .is-close::after { content: "!"; position: absolute; top: 1px; right: 4px; width: 16px; height: 16px; border-radius: 50%; font: 800 12px/16px var(--font-sans); background: #d92d20; color: #fff; }
+.dk-heads .is-close::after { content: "?"; background: #b86a00; }
+.dk-break { flex: none; height: 44px; padding: 0 14px !important; box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--text) 28%, transparent); white-space: nowrap; }
+.dk-break:hover:not(:disabled) { box-shadow: inset 0 0 0 1.5px var(--text); }
+.dk-min { flex: none; width: 36px; height: 44px; display: grid; place-items: center; }
+.dk-min svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s ease; }
+
+.dk-say { width: fit-content; max-width: 100%; margin: 0 auto 8px; padding: 9px 14px; border-radius: 12px; background: var(--text); color: var(--surface-solid, #fff); display: flex; align-items: center; gap: 14px; text-wrap: pretty; }
+.dk-say:empty { display: none; }
+.dk-say.is-bad { background: #7d1a12; color: #fff; }
+.dk-say i, .dk-pop i { display: inline-block; margin: 0 3px; width: 15px; height: 15px; border-radius: 4px; vertical-align: -2px; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .85); }
+.dk-pop i { box-shadow: 0 0 0 1px rgba(0, 0, 0, .3); }
+.dk-say button { flex: none; background: #fff; color: #7d1a12; padding: 0 13px; height: 38px; }
+.dk-say button:hover { background: #ffe9e6; }
+
+.dk-pop { position: absolute; bottom: 76px; min-width: 210px; padding: 8px; border-radius: 16px; background: var(--surface-solid, #fff); box-shadow: 0 1px 2px rgba(20, 28, 40, .10), 0 18px 46px rgba(20, 28, 40, .26), inset 0 0 0 1px var(--hair, rgba(0, 0, 0, .08)); display: grid; gap: 2px; animation: dk-up .16s ease-out; }
+@keyframes dk-up { from { opacity: 0; transform: translateY(6px); } }
+.dk-pop > p { margin: 5px 8px 6px; color: var(--text-dim); font-size: 13.5px; }
+.dk-pop > button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px; text-align: left; }
+.dk-pop > button:hover, .dk-shelf button:hover { background: color-mix(in oklch, var(--text) 8%, transparent); }
+.dk-pop > button span { margin-left: auto; padding-left: 18px; font-weight: 500; font-size: 13px; color: var(--text-dim); }
+.dk-pop img { border-radius: 8px; background: #11161d; object-fit: cover; }
+.dk-pop [aria-current] { background: color-mix(in oklch, var(--accent) 14%, transparent); }
+.dk-pop label { display: grid; gap: 4px; padding: 8px 12px 4px; font-size: 13px; color: var(--text-dim); border-top: 1px solid var(--hair, rgba(0, 0, 0, .08)); margin-top: 6px; }
+.dk-pop input { font: 600 16px/1 var(--font-sans); height: 42px; padding: 0 11px; border-radius: 9px; border: 1.5px solid color-mix(in oklch, var(--text) 28%, transparent); background: transparent; color: var(--text); width: 100%; }
+.dk-quiet { color: var(--accent-text, var(--accent)) !important; }
+.dk-pop-spool { width: 412px; max-width: 100%; }
+.dk-shelf { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; }
+.dk-shelf button { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 8px 2px 6px; }
+.dk-shelf .dk-reel { width: 38px; height: 38px; }
+.dk-shelf button:hover .dk-reel { transform: rotate(60deg) scale(1.08); }
+.dk-shelf span { font-weight: 500; font-size: 11.5px; line-height: 1.2; text-align: center; }
+.dk-note { font-size: 12.5px !important; }
+.dk-note a { color: var(--accent-text, var(--accent)); white-space: nowrap; }
+
+/* Folded it sits beside the Ask button, clear of the cards in the middle. */
+.dk.is-min { left: auto; right: 176px; transform: none; }
+.dk.is-min .dk-say { max-width: 520px; margin-right: 0; }
+.dk.is-min .dk-row > :not(.dk-who):not(.dk-min) { display: none; }
+.dk.is-min .dk-row { height: 54px; }
+.dk.is-min .dk-say:not(.is-bad) { display: none; }
+.dk.is-min .dk-min svg { transform: rotate(180deg); }
+
+/* The page's own pieces make room for it. */
+html.has-deck .live-pill, html.is-tour .live-pill { display: none !important; }
+html.has-deck.has-shell .cp-twin-open, html.has-deck.has-shell .cp-stage > #twin-card > .twin-layers { display: none; }
+html.has-deck body { padding-bottom: 104px; }
+html.is-tour .link-orb { display: none; }
+html.has-deck.has-shell .strip .orb-dock .orb-stack { bottom: calc(100% + 96px); }
+
+/* Halt stays where it is and does the same; it only stops shouting on a practice printer. */
+html.is-tour.has-shell .cp-halt .halt { background: var(--surface-solid, #fff); color: #b3261e; box-shadow: inset 0 0 0 1.5px color-mix(in oklch, #b3261e 55%, transparent), 0 6px 16px rgba(20, 28, 40, .10); }
+html.is-tour.has-shell .cp-halt .halt:hover { background: #b3261e; color: #fff; }
+
+@media (max-width: 1240px) {
+  .dk-speed button:first-child { display: none; }
+  .dk-row { gap: 10px; }
+}
+@media (max-width: 980px) {
+  .dk { left: 12px; right: 12px; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+  .dk-row { flex-wrap: wrap; height: auto; padding: 8px 10px 10px; gap: 6px 10px; }
+  .dk-who { flex: 1 1 auto; margin-left: 0; order: 1; padding: 5px 6px !important; }
+  .dk-heads { order: 2; }
+  .dk-heads span { display: none; }
+  .dk-heads button { padding: 7px; }
+  .dk-min { order: 3; margin-left: auto; }
+  .dk-play { order: 4; width: 44px; height: 44px; }
+  .dk-track { order: 5; }
+  .dk-break { order: 6; padding: 0 11px !important; font-size: 13px !important; }
+  .dk-speed { display: none; }
+  .dk-pop { bottom: calc(100% + 8px); left: 0 !important; right: 0; }
+  .dk-pop-spool { width: auto; }
+  .dk.is-min { left: 12px; right: auto; transform: none; }
+
+  html.has-deck .strip .strip-end > :not(.orb-dock), html.has-deck .strip .orb-dock > :not(.orb-stack) { visibility: hidden; }
+  html.has-deck body { padding-bottom: 210px; }
+}
+html[data-theme="dark"] .dk-row, html[data-theme="dark"] .dk-pop { background: #1d222b; }
+html[data-theme="dark"] .dk-say:not(.is-bad) { background: #f1f3f6; color: #15181d; }
+html[data-theme="dark"] .dk-play { color: #1d222b !important; }
+html[data-theme="dark"] .dk-speed button[aria-pressed="true"] { background: #38404d; }
+@media (prefers-reduced-motion: reduce) { .dk *, .dk-pop { transition: none !important; animation: none !important; } }
+@media (prefers-contrast: more) { .dk-row, .dk-pop { box-shadow: inset 0 0 0 2px var(--text); } }

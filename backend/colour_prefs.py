@@ -27,6 +27,9 @@ _lock = threading.Lock()
 SENSITIVITY = ("relaxed", "normal", "strict")
 NORMAL = (40, 90)    # color_check.MATCH_TOLERANCE and WARN_TOLERANCE (a test keeps them equal)
 TOLERANCES = {"relaxed": (60, 120), "strict": (25, 60)}   # normal: the colour check's own figures
+# The same three choices for a colour the sensor read: CIEDE2000 (2:1:1), from bench_colour.strand_difference. Normal
+# comes from the bench test of 22 December 2026 (docs/colour-checker-benchmark.md): every right spool read within 14.
+READING_TOLERANCES = {"relaxed": (12, 20), "normal": (9, 14), "strict": (6, 10)}
 SMOOTHING = {"off": 1, "steady": 5, "very_steady": 9}
 HISTORY = max(SMOOTHING.values())
 CHANGE = 45          # RGB distance past which a reading counts as a different colour, not a wobble of the same one
@@ -89,6 +92,11 @@ def tolerances(match, warn, sensitivity=None):
     """The (match, close) distances for the chosen sensitivity; normal keeps the colour check's own figures."""
     level = sensitivity or get()["sensitivity"]
     return TOLERANCES.get(level, (match, warn))
+
+
+def reading_tolerances(sensitivity=None):
+    """The (match, close) differences for a colour the sensor read, for the chosen sensitivity."""
+    return READING_TOLERANCES[sensitivity or get()["sensitivity"]]
 
 
 def _rgb(value):

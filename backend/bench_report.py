@@ -14,11 +14,13 @@ import os
 import time
 
 import bench_colour
+import bench_score
 import bench_test
 
 FEATURES = ("f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "clear", "nir")
 BANDS = (("f1", 415), ("f2", 445), ("f3", 480), ("f4", 515), ("f5", 555), ("f6", 590), ("f7", 630), ("f8", 680))
-MIN_FOR_CORRECTION = 8   # spools with a trusted colour before a learned correction is worth testing
+MIN_FOR_CORRECTION = 20  # spools with a trusted colour before a learned correction is worth testing: it has eleven
+#                          numbers to learn, and on the nine spools of the first bench test it read worse than nothing
 RIDGE = 0.01
 GROUPS = (("Material", "material"), ("Maker", "brand"), ("Finish", "finish"), ("Brightness of the colour", "lightness"),
           ("Colour family", "hue"), ("See-through", "see_through_word"))
@@ -55,23 +57,29 @@ def _vector(ratio):
 
 
 def collect(data):
-    """Every usable measurement with its spool, colour and band ratios; and every spool."""
+    """
+    Every usable measurement with its spool, colour and band ratios; and every spool. `run` is 0 for the main set of
+    measurements, the ones the scores rest on, and 1 or more for those taken with other settings (bench_score.runs).
+    A measurement that caught the strand before it is left out (bench_test.strays).
+    """
     spools = bench_test.spools(data)
+    run_of = {entry["id"]: n for n, run in enumerate(bench_score.runs(data)) for entry in run["entries"]}
     rows = []
     for spool in spools:
         for entry in data["measurements"]:
-            if entry["spool"] != spool["id"] or entry.get("deleted") or not entry.get("readings"):
+            if entry["spool"] != spool["id"] or entry["id"] not in run_of:
                 continue
             view = bench_test.measurement_view(data, entry, spool)
             if view["hex"]:
-                rows.append({"spool": spool, "view": view, "lab": bench_colour.lab(view["hex"]),
-                             "vector": _vector(view["ratio"] or {}), "entry": entry})
+                rows.append({"spool": spool, "view": view, "lab": bench_colour.lab(view["hex"]), "entry": entry,
+                             "vector": _vector(view["ratio"] or {}), "run": run_of[entry["id"]]})
     return spools, rows
 
 
 def _rank(lab, spools, true_id):
     """Where the true spool stands when every spool's reference colour is ranked by closeness to what was read."""
-    order = sorted(spools, key=lambda s: bench_colour.de2000(bench_colour.lab(s["hex"]), lab))
+    order = sorted(spools, key=lambda s: bench_colour.de2000(bench_colour.lab(s["hex"]), lab,
+                                                             bench_colour.STRAND_LIGHTNESS))
     ids = [s["id"] for s in order]
     return ids.index(true_id) + 1, order[0]
 
@@ -207,12 +215,14 @@ def _method(name, about, rows, spools, labs):
 
 def _spool_summary(spool, rows):
     mine = [r for r in rows if r["spool"]["id"] == spool["id"]]
+    run = min([r["run"] for r in mine] or [0])
+    mine = [r for r in mine if r["run"] == run]     # a spool measured in the main run is judged by that run alone
     out = {key: spool.get(key) for key in ("id", "stack", "level", "shot", "brand", "material", "name", "hex", "source",
                                            "name_from", "finish", "td", "note", "my_note", "tags")}
     out.update(see_through=bool(spool.get("see_through")), lightness=bench_colour.lightness_band(spool["hex"]),
                hue=bench_colour.hue_family(spool["hex"]), scored=_scored(spool), published=_published(spool),
                measurements=len(mine), readings=sum(r["view"]["n"] for r in mine), measured_hex=None, compare=None,
-               noise=None, repeat=None, ratio=None, flags={})
+               noise=None, repeat=None, ratio=None, flags={}, run=run)
     out["see_through_word"] = "see-through" if out["see_through"] else "solid"
     if not mine:
         return out
@@ -258,7 +268,7 @@ def _name(summaries, spool_id):
     return "%s %s" % (spool["brand"], spool["name"]) if spool else spool_id
 
 
-def _patterns(summaries, accuracy, groups, confused, rows, approx):
+def _patterns(summaries, accuracy, groups, confused, rows, approx, named=None):
     """Plain sentences about what the numbers show, each with the count it rests on."""
     out = []
     scored = [s for s in summaries if s["scored"] and s["compare"]]
@@ -291,7 +301,7 @@ def _patterns(summaries, accuracy, groups, confused, rows, approx):
                    % (median(dark), median(bright)))
     for (truth, read), count in sorted(confused.items(), key=lambda item: -item[1])[:4]:
         out.append("%s was taken for %s (%d time%s)."
-                   % (_name(summaries, truth), _name(summaries, read), count, "" if count == 1 else "s"))
+                   % (_name(named or summaries, truth), _name(named or summaries, read), count, "" if count == 1 else "s"))
     total = sum(r["view"]["n"] for r in rows)
     flagged = {}
     for row in rows:
@@ -311,37 +321,51 @@ def _patterns(summaries, accuracy, groups, confused, rows, approx):
     return out
 
 
+def _as_recorded(data, rows):
+    """The same readings against the black reference as it was recorded: how release 0.23.4 coloured them."""
+    out = {}
+    for row in rows:
+        colour = bench_test.compute(data, row["view"]["raw"], row["view"]["settings"], row["entry"]["identity"])
+        if colour and colour.get("hex"):
+            out[row["entry"]["id"]] = bench_colour.lab(colour["hex"])
+    return out
+
+
 def analyse(data=None):
     data = data or bench_test.load()
-    spools, rows = collect(data)
-    summaries = [_spool_summary(spool, rows) for spool in spools]
-    scored = [s for s in summaries if s["scored"]]
+    spools, every_row = collect(data)
+    rows = [r for r in every_row if r["run"] == 0]
+    summaries = [_spool_summary(spool, every_row) for spool in spools]
+    main = [s for s in summaries if s["run"] == 0]
+    scored = [s for s in main if s["scored"]]
     accuracy = _accuracy(scored)
-    everything = _accuracy([s for s in summaries if s["published"]])
+    everything = _accuracy([s for s in main if s["published"]])
     ident, confused = _identification([r for r in rows if _published(r["spool"])], spools)
-    groups = _groups(summaries)
+    groups = _groups(main)
     methods = []
     if rows:
         current = {r["entry"]["id"]: r["lab"] for r in rows}
         methods.append(_method("Deja Vu1 as it is", "The sensor's eight colour bands against your white and black.",
                                rows, spools, current))
         if any(r["kind"] == "dark" and not r.get("deleted") for r in data["references"]):
+            methods.append(_method("Black as recorded", "The black reference without the darkest strands.", rows, spools,
+                                   _as_recorded(data, rows)))
             methods.append(_method("White only", "The same readings without the black reference.", rows, spools,
                                    _without_black(data, rows)))
         corrected = learned(rows)
         if corrected:
             methods.append(_method("With a learned correction", "Fitted on the other spools, then tested on the one "
                                    "it never saw.", rows, spools, corrected))
-    repeats = [s["repeat"] for s in summaries if s["repeat"] is not None]
+    repeats = [s["repeat"] for s in main if s["repeat"] is not None]
     approx = sum(1 for r in rows if r["view"]["approx"])
-    return {"spools": summaries, "accuracy": accuracy, "all_published": everything, "identification": ident,
+    return {"benchmark": bench_score.score(data), "spools": summaries, "accuracy": accuracy, "all_published": everything, "identification": ident,
             "recognition": _recognition(rows), "steadiness": median([r["view"]["noise"] for r in rows]),
             "repeatability": median(repeats), "methods": methods, "groups": groups,
-            "patterns": _patterns(summaries, accuracy, groups, confused, rows, approx),
+            "patterns": _patterns(main, accuracy, groups, confused, rows, approx, summaries),
             "confusions": [{"was": a, "read_as": b, "was_name": _name(summaries, a), "read_name": _name(summaries, b),
                             "times": n} for (a, b), n in sorted(confused.items(), key=lambda item: -item[1])],
             "counts": {"spools": len(summaries), "measured": sum(1 for s in summaries if s["measurements"]),
-                       "measurements": len(rows), "readings": sum(r["view"]["n"] for r in rows),
+                       "measurements": len(every_row), "readings": sum(r["view"]["n"] for r in every_row),
                        "scored_spools": sum(1 for s in scored if s["compare"]), "approximate": approx},
             "general_note": data["general_note"], "has_white": bool(bench_test.reference_for_latest(data, "white")),
             "has_dark": bool(bench_test.reference_for_latest(data, "dark"))}
@@ -356,12 +380,60 @@ CREDIT = ("Colour from: \"maker\" is the maker's published code, \"measured\" is
           "or FilamentColors.xyz's.")
 
 
+def _told(result, group, size, rule="after"):
+    """One told-apart score of the main run, or None with too few spools."""
+    runs = result["benchmark"]["runs"]
+    found = runs[0]["groups"][group][rule]["told_apart"] if runs else []
+    return next((t for t in found if t["size"] == size), None)
+
+
+def _benchmark_html(result):
+    """The told-apart table, the warnings, and what was kept apart from the scores and why."""
+    if not result["benchmark"]["runs"]:
+        return ""
+    main = result["benchmark"]["runs"][0]
+    rows = []
+    for group, entry in main["groups"].items():
+        for size in bench_score.SIZES:
+            now, before = _told(result, group, size), _told(result, group, size, "before")
+            if now:
+                rows.append([_td(_e(entry["about"])), _td(_e(size), "num"), _td(_e("%s%%" % before["one"]), "num"),
+                             _td(_e("%s%%" % now["one"]), "num"), _td(_e(_num(now["whole"], "%")), "num"),
+                             _td(_e("%s%%" % now["chance"]), "num"), _td(_e(now["spools"]), "num"),
+                             _td(_e(now["loads"]), "num")])
+    parts = []
+    if rows:
+        parts.append("<h2>Which spool is this?</h2><p class=\"sub\">Load two, three or four spools and name each one by "
+                     "the closest colour among those loaded. Scored over every possible load of the spools measured.</p>"
+                     + _table(("Spools counted", "Loaded", "Before", "Now", "Whole load right", "Guessing", "Spools",
+                               "Loads"), rows))
+    said = main["groups"]["published"]["after"]["warnings"]
+    if said["wrong"]["tried"]:
+        parts.append("<p>Confirm Print would have warned about %d of %d right spools, and about %d of %d wrong ones (it "
+                     "would have asked for a second look at %d more).</p>"
+                     % (said["right"]["mismatch"], said["right"]["tried"], said["wrong"]["mismatch"],
+                        said["wrong"]["tried"], said["wrong"]["close"]))
+    names = {s["id"]: "%s %s" % (s["brand"], s["name"]) for s in result["spools"]}
+    notes = ["%d measurements of %d spools were taken with other sensor settings. They are listed below and are not in "
+             "the scores." % (run["measurements"], run["spools"]) for run in result["benchmark"]["runs"][1:]]
+    notes += ["Measurement %s of %s repeats the strand measured before it (%s), so it is left out."
+              % (s["id"], names.get(s["spool"], s["spool"]), names.get(s["shows"], s["shows"]))
+              for s in result["benchmark"]["strays"]]
+    if notes:
+        parts.append("<h2>Kept apart from the scores</h2><ul>%s</ul>" % "".join("<li>%s</li>" % _e(n) for n in notes))
+    return "".join(parts)
+
+
 def markdown(result):
     a, ident, again = result["accuracy"], result["identification"], result["recognition"]
+    best = _told(result, "published", 4)
     lines = ["# Deja Vu1 colour checker: bench test", "",
              "%d spools, %d measurements, %d readings." % (result["counts"]["measured"], result["counts"]["measurements"],
                                                            result["counts"]["readings"]), "",
              "| Benchmark | Result |", "|---|---|",
+             "| Named the right spool out of four loaded | %s |" % ("n/a" if not best else "%s%% (%d spools, every "
+                                                                   "possible load of four: %d)"
+                                                                   % (best["one"], best["spools"], best["loads"])),
              "| Colour difference, typical (CIEDE2000, %d labelled spools) | %s |"
              % (a["spools"], "n/a" if a["median_de"] is None else a["median_de"]),
              "| Close or better (6 or less) | %s |" % share(a["within6"], a["spools"]),
@@ -492,6 +564,7 @@ def report_html(data=None, now=None):
                        for value, text in scores)]
     if data["general_note"]:
         parts.append("<h2>Notes about the session</h2><p class=\"note\">%s</p>" % _e(data["general_note"]))
+    parts.append(_benchmark_html(result))
     if result["methods"]:
         rows = [[_td("<b>%s</b><br><span class=\"sub\">%s</span>" % (_e(m["name"]), _e(m["about"]))),
                  _td(_e(_num(m["median_de"])), "num"), _td(_e(share(m["within6"], m["spools"])), "num"),
@@ -576,9 +649,11 @@ def report_html(data=None, now=None):
                  "<li>Difference is CIEDE2000, the standard measure for how different two colours look.</li>"
                  "<li>Published colours come from the maker or from an independent colour meter. Spools with only an "
                  "estimate, and see-through spools, are shown but not scored.</li>"
-                 "<li>The learned correction is fitted on the other spools and tested on the one it never saw, so it "
-                 "cannot grade its own homework.</li>"
-                 "<li>Nothing was filtered out: flagged readings count.</li></ul>")
+                 "<li>No strand is darker than black, so where a strand reads below the black reference its value is used "
+                 "instead. A spool's own readings never correct that spool.</li>"
+                 "<li>Naming a spool uses the same difference with lightness counting half (CIEDE2000 2:1:1), because a "
+                 "strand reads brighter or darker with where it sits.</li>"
+                 "<li>Flagged readings count.</li></ul>")
     parts.append("</main></body></html>")
     return "".join(parts)
 

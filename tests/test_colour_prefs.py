@@ -165,6 +165,7 @@ class ThroughTheSensor(PrefsFile):
         colour_prefs.update({"sensitivity": "strict", "on_screen": False, "names": {"T0": "Left top"}})
         prefs = sensor.status()["prefs"]
         self.assertEqual((prefs["match"], prefs["close"]), colour_prefs.TOLERANCES["strict"])
+        self.assertEqual((prefs["reading_match"], prefs["reading_close"]), colour_prefs.READING_TOLERANCES["strict"])
         self.assertFalse(prefs["on_screen"])
         self.assertEqual(prefs["names"], {"T0": "Left top"})
 
@@ -183,21 +184,21 @@ class PrinterScreen(unittest.TestCase):
         return mock.patch.object(colourcheck.urllib.request, "urlopen", return_value=Reply())
 
     def tearDown(self):
-        colourcheck.MATCH, colourcheck.WARN = 40, 90
+        colourcheck.MATCH, colourcheck.WARN = colour_prefs.READING_TOLERANCES["normal"]
 
     def test_it_shows_nothing_when_the_owner_turned_it_off(self):
         row = {"toolhead": "T0", "status": "reading", "detected_hex": "#f26a1b"}
         with self.answer({"sensors": [row], "prefs": {"on_screen": False}}):
             self.assertEqual(colourcheck.read(), {})
-        with self.answer({"sensors": [row], "prefs": {"on_screen": True, "match": 25, "close": 60}}):
+        with self.answer({"sensors": [row], "prefs": {"on_screen": True, "reading_match": 6, "reading_close": 10}}):
             self.assertEqual(colourcheck.read(), {0: "#F26A1B"})
-        self.assertEqual((colourcheck.MATCH, colourcheck.WARN), (25, 60))
-        self.assertEqual(colourcheck.verdict("#808080", "#a0a0a0"), "close")
+        self.assertEqual((colourcheck.MATCH, colourcheck.WARN), (6, 10))
+        self.assertEqual(colourcheck.verdict("#808080", "#b4b4b4"), "close")
 
     def test_nonsense_figures_are_ignored(self):
-        with self.answer({"sensors": [], "prefs": {"match": 500, "close": -1}}):
+        with self.answer({"sensors": [], "prefs": {"reading_match": 500, "reading_close": -1}}):
             colourcheck.read()
-        self.assertEqual((colourcheck.MATCH, colourcheck.WARN), (40, 90))
+        self.assertEqual((colourcheck.MATCH, colourcheck.WARN), (9, 14))
 
     def test_a_half_or_odd_answer_is_nothing_and_never_an_error(self):
         import http.client

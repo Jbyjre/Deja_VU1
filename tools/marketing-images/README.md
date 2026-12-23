@@ -8,15 +8,15 @@ The pictures are built in three steps, so a change in the app is one command awa
 1. **Shots.** `node tools/marketing-images/shots.js` starts the app in a temporary folder with the sample printers, opens
    each screen in a real browser at 1440 by 900 (and 390 by 844 for the phone), in light and dark, and saves
    2x PNGs to `out/shots/`. Pass `--only name,name`, `--theme light` or `--force` to take some again.
-   `app_for_pictures.py` gives the three sample printers plain names (Workshop U1, Office U1, Garage U1) before
-   the app starts, and `lib.js` hides what a picture should not carry: camera panels, connection chips and the labels that
-   mark the sample printers. The app's own code is not changed.
+   `app_for_pictures.py` starts the app with its three practice printers (Lenny, Big Bertha, Walter), and `lib.js` hides what a picture should not carry: camera panels, connection chips and the labels that
+   mark the sample printers. The app's own code is not changed. `lenny.js` does the same for the online demo's control bar.
 2. **Printer screen.** `python3 tools/marketing-images/printer_screens.py` draws the printer's 480 by 320 screen pages with the
    screen app's own code and saves them at 960 by 640 to `out/screens/`.
-3. **Pictures.** `node tools/marketing-images/compose/render.js` lays words around the shots (`compose/scenes.js`,
-   `compose/kit.js`, `compose/base.css`) and saves `out/img/<name>.png` at 1600 by 900 and `@1.2x` at 1920 by 1080. Before it
+3. **Pictures.** `node tools/marketing-images/compose/render.js` draws them (`compose/photos.js` for the set
+   in use, `compose/scenes.js` for older single screens, `compose/kit.js`, `compose/base.css`) and saves `out/img/<name>.png` at 1600 by 900 and `@1.2x` at 1920 by 1080. Before it
    draws a picture it checks the words and the layout: no em dashes, curly quotes or stock praise, nothing that says demo or
-   simulated, no text outside the canvas or on top of other text. A picture that fails is not written.
+   simulated, no text outside the canvas or on top of other text. A picture that fails is not written; add `--draft` to see it in
+   `out/draft/`.
 
 `python3 tools/marketing-images/export.py` then writes the files the repository serves: `frontend/img/*` (product page and
 `social-card.png`), `docs/img/marketing/*.jpg` (the README) and `docs/img/social-preview-1280x640.png` (upload it under
@@ -25,8 +25,9 @@ Settings, Social preview). `export.py --library DIR` writes the whole set at 192
 The "By the numbers" picture is not part of this: `tools/readme-images/render.js` draws it from `boards.html` and
 `tests/test_public_numbers.py` keeps its figures in step with the code.
 
-Two folders hold what the shots need: `src/part-chat.jpg` is a real conversation with a Claude plan that built a phone stand, on the
-app connected to a U1 (19 December 2026), and `mine/` holds the two "Your changes" files behind the orange "My heads" card.
+Two folders hold what the pictures need. `src/part-chat.jpg` is a real conversation with a Claude plan that built a phone stand, on the
+app connected to a U1 (19 December 2026), `src/stand.png` is that stand cut out of the film, and `src/spools.jpg` is the shelf of spools the
+benchmark measured. `mine/` holds the two "Your changes" files behind the orange "My heads" card.
 
 ## Rules for new pictures
 
@@ -38,5 +39,7 @@ app connected to a U1 (19 December 2026), and `mine/` holds the two "Your change
   picture with `K.photo`. A caption says only what the photo shows. Check a new frame for serial numbers, addresses and
   names before it goes in.
 - The printer screen pictures are drawn by the screen app itself, and the pictures say so.
-- Fonts are the ones in `frontend/fonts/`. Colours are the app's: blue `#4a8df8`, the four head colours, dark `#0b1017`, paper `#f2efe9`.
+- **One photo or one screen fills the picture**, with one short line where it is empty. A paint pen (`pen`, `ring`, `arrow` in `photos.js`) points at
+  things the way you would mark up a photo for a friend: at most three notes, blue on light, yellow on dark, never over something busy.
+- Fonts are the ones in `frontend/fonts/`. Colours: ink `#14171b`, page `#fbfbfa`, pen blue `#1a4fd0`, pen yellow `#ffe04a`.
 - Words follow the README: plain, specific, no lists of three by habit, and every claim something the app does.

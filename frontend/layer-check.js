@@ -18,7 +18,10 @@ window.LayerCheck = (() => {
   const colour = c => (/^#[0-9a-f]{6}$/i.test(c || '') ? c : 'transparent');
 
   function pictureUrl(kind) {
-    if (demoSite()) return `demo/layer-check-${data.last && data.last.verdict === 'look' ? 'swap' : 'ok'}.png`;
+    if (demoSite()) {
+      const pid = currentPrinter && currentPrinter !== tour.rec.default_printer ? `-${currentPrinter}` : '';
+      return `demo/layer-check-${data.last && data.last.verdict === 'look' ? 'swap' : 'ok'}${pid}.png`;
+    }
     const at = kind === 'setup' ? data.setup_at : data.last && data.last.at;
     return `${api(`/api/layercheck/picture?kind=${kind}`)}&v=${Math.round(at || 0)}`;
   }

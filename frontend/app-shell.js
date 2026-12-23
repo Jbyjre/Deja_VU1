@@ -309,7 +309,7 @@ function etaWords(state) {
 
 /* ---- the browser tab mirrors the print -------------------------------------
  * With the dashboard in a background tab, its title and icon still say how
- * the print is going: "46% · Demo printer 1", "Paused · …", "Finished · …".
+ * the print is going: "46% · Lenny", "Paused · …", "Finished · …".
  * The icon draws the same progress ring. Both change only when what they
  * show changes, not on every live update. */
 const BASE_TITLE = document.title;

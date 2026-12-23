@@ -229,6 +229,8 @@ class TestCurrentPrint(unittest.TestCase):
             self.assertEqual(print_preview.for_current(), {"file": None, "reason": "Nothing is printing"})
 
     def test_a_file_nobody_holds_says_so(self):
+        mock_moonraker.start_in_trouble()          # there the second printer runs a file the library doesn't have
+        self.addCleanup(mock_moonraker.start_in_trouble, False)
         with mock_moonraker.use_printer("u1-studio"):
             p = print_preview.for_current()
         self.assertEqual(p["file"], "gridfinity_bin_2x1.gcode")

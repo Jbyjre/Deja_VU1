@@ -33,7 +33,7 @@ the one exception. [Photos from the printer](evidence/README.md).
    `unsafe_example_purge_past_bed.gcode` and press **Print…**. Deja Vu1 refuses it and says why: the
    file moves outside the U1's 270 mm build volume. The server checks again at the moment a print
    starts, so a changed printer state cannot slip past a dialog that was drawn earlier.
-5. **See the first layer check.** With demo data on, open the Printer page for Demo printer 1, press **First layer**,
+5. **See the first layer check.** With demo data on, open the Printer page for Lenny, press **First layer**,
    then **Try a swapped spool**. Deja Vu1 names the two heads that are the wrong way round and marks every spot it
    judged. The plate is drawn by Deja Vu1, not photographed.
 6. **Finish a print that failed.** With demo data on, open Files, pick `two_benchies_two_colours.gcode`, press **Print only
@@ -63,6 +63,16 @@ the one exception. [Photos from the printer](evidence/README.md).
 
 Phase 1 (the entry of 5 August 2026) ran on simulated printers only.
 
+| | Phase 1, 5 August 2026 | Now, 22 December 2026 |
+|---|---|---|
+| Runs on a real U1 | No, simulated printers | Yes, since November ([every run](testing.md)) |
+| Colour checker | No sensor | Built, fitted and measured: 22 spools, 244 readings, [97 right in 100](colour-checker-benchmark.md) with four loaded |
+| AI | No | Watches prints, designs parts, works the printer inside [limits](how-it-decides.md#your-ai) |
+| The printer's own touchscreen | Snapmaker's | An optional new one in ten looks, with video |
+| Slicing | Files sliced elsewhere | Snapmaker Orca's engine, built in |
+
+The details, area by area:
+
 | Area | Now (22 December 2026) | Where to look |
 |---|---|---|
 | Colour checker | Firmware for a Raspberry Pi Pico W with an AS7341 sensor (Wi-Fi or USB), a seven-step setup window, a versioned API, white-reference calibration, and the reading shown in Confirm Print, on the Filament screen and on a spool's card as advice that never blocks a start. Run on a real Pico W and AS7341 in a printed holder on the U1. | [colour-checker.md](colour-checker.md), [colour-sensor-api.md](colour-sensor-api.md) |
@@ -75,7 +85,7 @@ Phase 1 (the entry of 5 August 2026) ran on simulated printers only.
 | When a print stops | The black box keeps the 45 seconds before a stop with the readings beside the pictures. Print only the rest writes a new file with the missing layers and hands over the heads, temperatures, retraction, fans and pressure advance; a separate reader compares it with the original move by move. Run on a real U1. | [when-a-print-stops.md](when-a-print-stops.md) |
 | Other ways in | A terminal version and commands with exit codes for scripts, a connection for AI apps over MCP (off by default, it can never heat, cancel or start), sounds, spoken alerts and radio on any device. | [terminal.md](terminal.md), [ai-apps.md](ai-apps.md), [sounds-and-radio.md](sounds-and-radio.md) |
 | Any sliced file | `tools/check-gcode.py` runs the same file checks from the command line, and a GitHub Action runs them on every push, so other projects can use them. | [check-gcode.md](check-gcode.md) |
-| Files | Projects from Snapmaker Orca, OrcaSlicer, Bambu Studio, PrusaSlicer and other slicers on the computer (after you say yes), converted to the U1 as they open; a library with folders; the printer's own files; Send to phone. | [README](../README.md#what-you-can-do) |
+| Files | Projects from Snapmaker Orca, OrcaSlicer, Bambu Studio, PrusaSlicer and other slicers on the computer (after you say yes), converted to the U1 as they open; a library with folders; the printer's own files; Send to phone. | [slicing-and-models.md](slicing-and-models.md) |
 | Care | Each head's wear, the bed mesh kept with its date and compared with the last, calibration helpers, errors explained from Snapmaker's table, and controls that are held while a print runs. Run on a real U1. | [testing.md](testing.md) |
 | Languages and looks | English, Spanish, German, French, Italian, Brazilian Portuguese, Simplified and Traditional Chinese, Japanese and Korean (written by an AI, not yet read by a native speaker); Glass, Workbench and Control room looks in light and dark; status colours that do not rely on red and green. | [translating.md](translating.md) |
 | Checks | The test suite on Python 3.8, 3.10, 3.12 and 3.13, a browser walk of every place and workflow, an automated accessibility check (WCAG 2.2 AA) and script-injection probes. Dated results are in testing.md. | [testing.md](testing.md) |
@@ -84,7 +94,8 @@ Phase 1 (the entry of 5 August 2026) ran on simulated printers only.
 
 These are the limits as of 22 December 2026.
 
-- **No accuracy figure for the colour checker.** It gives advice and never blocks a start.
+- **The colour checker mixes up near shades.** Azure and cyan are the pair it gets wrong; the rest is in
+  [the benchmark](colour-checker-benchmark.md) (22 real spools, 22 December 2026). It gives advice and never blocks a start.
 - **LED dock rings and spool scales.** Not built.
 - **Other hardware and software.** macOS, Android AR, a second printer, the Extended Firmware, WLED and
   Tailscale are tested with stand-ins that the suite names. Spoolman, Home Assistant and go2rtc have also been

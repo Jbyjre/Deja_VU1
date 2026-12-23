@@ -7,13 +7,16 @@ it. There the dashboard plays this recording instead (frontend/app.js,
 three built-in simulated printers, and a stretch of the live feed that
 loops. Nothing in it comes from a real printer.
 
-    python3 tools/online-demo/record.py            # about 3 minutes
+    python3 tools/online-demo/record.py            # about 4 minutes
+    python3 tools/online-demo/record.py --trouble  # only what the visitor can make happen, into the recording there is (1 minute)
 
 It starts the real server in a temporary data folder (your own settings and
 files are never read), turns on the sample files, asks every GET route the
-way the dashboard does, then reads the live feed once a second. Halfway
-through, Demo printer 1 (u1-workshop) jams, so the recording shows what happens
-when a print needs you. It also runs the 3MF converter on each sample
+way the dashboard does, then reads the live feed once a second. Nothing goes
+wrong in that stretch: a visitor meets three printers having a good day. After
+it, each kind of trouble is made on each printer and what the server answers is
+kept apart ("trouble"), so the demo's "You run the printers" panel can cause it when the
+visitor asks. It also runs the 3MF converter on each sample
 project and keeps the real reports and converted files, so the demo's
 "Convert for Snapmaker U1" works. Output: frontend/demo/ (recording.json,
 plus the sample files and their thumbnails, which the dashboard loads
@@ -40,7 +43,12 @@ import urllib.request
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "frontend", "demo")
 SECONDS = 150          # length of the loop
-JAM_AT = 75            # Demo printer 1 (u1-workshop) jams here
+# What the visitor can make happen (frontend/demo-controls.js), as the sandbox's own events, and the answers that change with it.
+TROUBLE = ("jam", "runout", "network_drop")
+# The real spools a visitor can load: bench ids from frontend/benchmark/data.js, with the colour the sensor read from each.
+SPOOLS = ("R4", "R5", "R7", "R8", "M5", "M7", "M8", "R1", "M4", "M2", "L1")
+TROUBLE_ANSWERS = ("/api/printer/problems", "/api/colorcheck", "/api/health")
+CARD_AGE = 2.5         # seconds; the server keeps the farm's cards a little while, so ask after they are fresh
 LARGE = 150_000        # answers bigger than this (bytes of JSON) get their own file
 
 # Routes the recording doesn't hold as fixed answers: the live feed is
@@ -202,7 +210,7 @@ def record_layer_check(srv, printers, posts, pictures):
                 posts["/api/layercheck/run?printer=" + pid] = {"status": status, "body": answer}
             status, _, raw = srv._open(f"/api/layercheck/picture{where}&kind=last")
             if status == 200 and raw.startswith(b"\x89PNG"):
-                pictures[kind] = raw
+                pictures[kind if pid == printers[0] else f"{kind}-{pid}"] = raw
 
 
 # The sample conversation the demo's AI screen opens with. The words are written here; everything they ask for is done by the real assistant on
@@ -283,6 +291,66 @@ def record_ai_sample(srv):
         stand_in.server_close()
 
 
+def bench_spools():
+    """Real spools from the bench test, and what the app says when each one stands where the file asks for one of the demo's colours."""
+    import bench_colour                             # noqa: E402  (backend/ is on the path since error_variants)
+    import color_check                              # noqa: E402
+    import mock_moonraker                           # noqa: E402
+    with open(os.path.join(ROOT, "frontend", "benchmark", "data.js"), encoding="utf-8") as f:
+        text = f.read()
+    bench = {s["id"]: s for s in json.loads(text[text.index("{"):text.rindex("}") + 1])["spools"]}
+    out = []
+    for ident in SPOOLS:
+        spool = bench[ident]
+        read = spool["reads"][-1]["after"]
+        out.append({"id": ident, "name": spool["name"].split(" (")[0].replace("Hyper PLA ", "").replace("Prusa ", ""), "brand": spool["brand"],
+                    "material": spool["material"], "hex": spool["hex"], "read": read,
+                    "against": {c["hex"]: [round(bench_colour.strand_difference(read, c["hex"]), 1),
+                                           color_check.compare_reading(c["hex"], read)["verdict"]]
+                                for c in mock_moonraker.FILAMENT_COLORS}})
+    return out
+
+
+def look_after(srv, printers):
+    """Whatever the practice printers' history makes overdue is done first, so the demo opens on machines that are looked after. Tasks that
+    are only "due soon" stay, which shows the count without a warning."""
+    for pid in printers:
+        for task in srv.get("/api/maintenance", demo=1, printer=pid)[1].get("tasks", []):
+            if task.get("status") == "overdue":
+                srv.post(f"/api/maintenance/done?demo=1&printer={pid}", {"task_id": task["id"]})
+
+
+def record_trouble(srv, printers, seen, keep):
+    """Each kind of trouble on each practice printer, one at a time: the state, the fleet card, the events and the few answers that change.
+    The words a visitor reads when they tangle a spool are the server's own."""
+    out = {}
+    for event in TROUBLE:
+        out[event] = {}
+        for pid in printers:
+            srv.post("/api/demo/reset?demo=1", {})
+            time.sleep(CARD_AGE)
+            if event != "network_drop" and srv.get("/api/printer", demo=1, printer=pid)[1].get("state") != "printing":
+                continue                            # a printer with nothing on the plate has nothing to tangle
+            status, fired = srv.post("/api/sandbox/fire?demo=1", {"event": event, "printer": pid})
+            if status != 200 or not all(o.get("ok") for o in fired.get("outcomes", [])):
+                raise RuntimeError(f"{event} didn't fire on {pid}: {fired}")
+            time.sleep(CARD_AGE)                    # long enough for the change to become an event and reach the farm's cards
+            made = [e for e in srv.get("/api/live/events", demo=1, since=seen)[1].get("events", [])]
+            seen = max([seen] + [e["id"] for e in made])
+            answers = {}
+            for path in TROUBLE_ANSWERS:
+                key = key_for(path, {"demo": 1, "printer": pid})
+                keep(f"trouble/{event}/{key}", *srv.get(path, demo=1, printer=pid))
+                answers[key] = f"trouble/{event}/{key}"
+            out[event][pid] = {
+                "state": srv.get("/api/live/snapshot", demo=1, printer=pid)[1]["state"],
+                "card": next(p for p in srv.get("/api/fleet", demo=1)[1]["printers"] if p["id"] == pid),
+                "events": [e for e in made if e.get("printer") == pid and e.get("type") not in ("sandbox", "layer_check")],
+                "answers": answers}
+    srv.post("/api/demo/reset?demo=1", {})
+    return out
+
+
 def record():
     data_dir = tempfile.mkdtemp(prefix="dejavu-demo-")
     os.environ["DEJAVU_DATA_DIR"] = data_dir
@@ -315,11 +383,14 @@ def record():
                 srv.post("/api/printer/control/bed-mesh" + where, {})
                 srv.post("/api/printer/mesh/keep" + where, {})
 
-        # Head care: a mix on the practice printers (done lately, due soon, overdue, nothing recorded) so the Head care sheet and the Farm desk's heads
-        # card have something to read. The dates are the recording day's, and the demo replays them as recorded.
+        look_after(srv, printers)
+
+        # Head care: done lately on two printers, nothing recorded on the third, so the Head care sheet and the Farm desk's heads card have
+        # something to read. The dates are the recording day's, and the demo replays them as recorded.
         today = datetime.date.today()
-        plans = {"u1-workshop": [("T0", "pogo", 130), ("T1", "steel", 95), ("T2", "pogo", 5), ("T2", "steel", 5)],
-                 "u1-studio": [("T0", "pogo", 20), ("T0", "steel", 40), ("T1", "pogo", 200)]}
+        plans = {"u1-workshop": [("T0", "pogo", 12), ("T0", "steel", 12), ("T1", "pogo", 12), ("T1", "steel", 12), ("T2", "pogo", 5),
+                                 ("T2", "steel", 5), ("T3", "pogo", 5), ("T3", "steel", 5)],
+                 "u1-studio": [("T0", "pogo", 20), ("T0", "steel", 40), ("T1", "pogo", 31)]}
         for pid, plan in plans.items():
             if pid not in printers:
                 continue
@@ -352,7 +423,7 @@ def record():
         # Safe controls: the idle practice printer holds a PLA and a PETG spool, so the bed advice has two materials to read. Without a
         # material on any head the card says it has nothing to suggest, which is true and shows nothing of the feature.
         if "u1-garage" in printers:
-            for head, colour, material in (("T0", "#e03a3e", "PLA"), ("T1", "#2c6fd6", "PETG")):
+            for head, colour, material in (("T0", "#f26a1b", "PLA"), ("T1", "#1c1c1e", "PETG")):   # the colours the sample files ask for
                 srv.post("/api/printer/control/filament?demo=1&printer=u1-garage",
                          {"toolhead": head, "color_hex": colour, "material": material})
 
@@ -453,10 +524,6 @@ def record():
         frames, events, seen = [], [], 0
         start = time.monotonic()
         for i in range(SECONDS):
-            if i == JAM_AT:
-                status, fired = srv.post("/api/sandbox/fire?demo=1", {"event": "jam", "printer": printers[0]})
-                if status != 200 or not all(o.get("ok") for o in fired.get("outcomes", [])):
-                    raise RuntimeError(f"The jam didn't fire: {fired}")
             frame = {"fleet": srv.get("/api/fleet", demo=1)[1]["printers"], "state": {}}
             for pid in printers:
                 snap = srv.get("/api/live/snapshot", demo=1, printer=pid)[1]
@@ -467,12 +534,14 @@ def record():
                     events.append({"frame": i, "event": e})
             frames.append(frame)
             time.sleep(max(0.0, start + i + 1 - time.monotonic()))
+        trouble = record_trouble(srv, printers, seen, keep)
     finally:
         srv.stop()
         shutil.rmtree(data_dir, ignore_errors=True)
 
-    if not events:
-        raise RuntimeError("The recording has no events; the jam should have made one")
+    wrong = [e["event"].get("type") for e in events if e["event"].get("type") in ("printer_problem", "sandbox")]
+    if wrong or any(f["state"][p]["state"] in ("paused", "error") for f in frames for p in printers):
+        raise RuntimeError(f"Something went wrong on a practice printer during the calm stretch: {wrong}")
     # Large answers (the analyses of the big sample G-code files) live in
     # their own files, fetched only when that file is opened, so the demo's
     # first download stays small. The page reads {"__file__": ...} bodies.
@@ -500,6 +569,8 @@ def record():
         "converted": converted,
         "frames": frames,
         "events": events,
+        "trouble": trouble,
+        "spools": bench_spools(),
     }
     with open(os.path.join(OUT, "recording.json"), "w", encoding="utf-8") as f:
         json.dump(recording, f, separators=(",", ":"))
@@ -508,5 +579,43 @@ def record():
           f"{len(events)} events, {len(names)} files: {size // 1024} KB")
 
 
+def refresh_trouble():
+    """Make the troubles again and put them in the recording there is."""
+    path = os.path.join(OUT, "recording.json")
+    with open(path, encoding="utf-8") as f:
+        recording = json.load(f)
+    data_dir = tempfile.mkdtemp(prefix="dejavu-demo-")
+    os.environ["DEJAVU_DATA_DIR"] = data_dir
+    srv = Server(data_dir)
+    try:
+        srv.post("/api/files/samples", {})
+        for m in srv.get("/api/modules")[1]["modules"]:
+            if not m["enabled"]:
+                srv.post(f"/api/modules/{m['id']}/toggle", {"enabled": True})
+
+        look_after(srv, recording["printers"])
+
+        def keep(key, status, body):
+            entry = json.loads(json.dumps({"status": status, "body": body}))
+            if key in recording["get"]:
+                recording["bodies"][recording["get"][key]] = entry
+            else:
+                recording["get"][key] = len(recording["bodies"])
+                recording["bodies"].append(entry)
+
+        recording["trouble"] = record_trouble(srv, recording["printers"], 0, keep)
+    finally:
+        srv.stop()
+        shutil.rmtree(data_dir, ignore_errors=True)
+    sys.path.insert(0, os.path.join(ROOT, "backend"))
+    recording["spools"] = bench_spools()
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(recording, f, separators=(",", ":"))
+    print("Recorded again: " + ", ".join(f"{event} on {len(where)}" for event, where in recording["trouble"].items()))
+
+
 if __name__ == "__main__":
-    record()
+    if "--trouble" in sys.argv[1:]:
+        refresh_trouble()
+    else:
+        record()

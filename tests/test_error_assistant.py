@@ -82,7 +82,12 @@ class TestExplainError(ErrorToolCase):
         self.assertEqual([s[1] for s in self.steps(view)], ["refused"])
         self.assertIn("four groups of four digits", str([m.get("detail") for m in view["messages"]]))
 
+    def start_in_trouble(self):
+        mock_moonraker.start_in_trouble()
+        self.addCleanup(mock_moonraker.start_in_trouble, False)
+
     def test_with_no_code_it_explains_the_printers_current_problem(self):
+        self.start_in_trouble()
         view = self.ask(STUDIO, "what is wrong?", act("explain_error"), "It is a printing anomaly.")
         told = self.script.seen[1][-1]["text"]
         self.assertIn("Printing Anomaly", told)
@@ -99,6 +104,7 @@ class TestExplainError(ErrorToolCase):
         self.assertFalse([m for m in view["messages"] if m.get("card") and m["card"].get("kind") == "error"])
 
     def test_the_printers_problem_is_in_the_readings_the_model_gets(self):
+        self.start_in_trouble()
         with mock_moonraker.selection_only(STUDIO):
             ai_assistant._now.ctx = {"printer": STUDIO, "demo": True, "live": True}
             brief = ai_assistant._brief_state()

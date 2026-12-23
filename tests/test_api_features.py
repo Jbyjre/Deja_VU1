@@ -126,7 +126,8 @@ class TestPrinterScoping(FeatureAPI):
     def test_printer_parameter_scopes_existing_modules(self):
         _, workshop = self.request("/api/printer?demo=1")
         _, studio = self.request("/api/printer?demo=1&printer=u1-studio")
-        self.assertEqual((workshop["state"], studio["state"]), ("printing", "paused"))
+        self.assertEqual((workshop["printer_id"], studio["printer_id"]), ("u1-workshop", "u1-studio"))
+        self.assertNotEqual(workshop["current_file"], studio["current_file"])
         _, m1 = self.request("/api/maintenance?demo=1&printer=u1-studio")
         self.assertEqual(m1["totals"]["total_prints"], 24)
         self.request("/api/maintenance/done?demo=1&printer=u1-studio", {"task_id": "nozzle_check"})

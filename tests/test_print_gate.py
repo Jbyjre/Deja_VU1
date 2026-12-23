@@ -61,9 +61,13 @@ class TestGate(GateCase):
         # so "Files -> Add sample files -> Print..." ends in a started print.
         with mock_moonraker.use_printer("u1-garage"):
             gate = print_gate.summary("3dbenchy_pla.gcode")
-            self.assertEqual(gate["verdict"], "confirm", gate["blocking"])
-            self.assertEqual(print_gate.summary("hex_coaster_three_colour.gcode")["verdict"], "confirm")
-            state = printer_control.start_print("benchy_gear_vase_skip_one.gcode", confirmed=True)
+            self.assertEqual(gate["verdict"], "clear", gate["blocking"])      # nothing is wrong with a practice printer at the start
+            self.assertEqual(print_gate.summary("hex_coaster_three_colour.gcode")["verdict"], "clear")
+            # The green sample does not fit the orange on T0: it is refused, the head with green is offered, and Print anyway starts it.
+            green = print_gate.summary("benchy_gear_vase_skip_one.gcode")
+            self.assertEqual(green["verdict"], "blocked")
+            self.assertIn("T2", green["fixes"][0]["label"])
+            state = printer_control.start_print("benchy_gear_vase_skip_one.gcode", confirmed=True, override=True)
             self.assertEqual(state["state"], "printing")
             # The file's own object labels arrive as the printer's plate, ready to skip one.
             self.assertEqual(len(state["objects"]["list"]), 3)
