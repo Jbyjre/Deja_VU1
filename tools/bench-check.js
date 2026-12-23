@@ -115,8 +115,9 @@ async function main() {
     if (process.env.BENCH_DEBUG) {
       page.on('response', async r => { if (r.url().includes('benchtest/reading') && r.status() !== 200) console.log('      reading refused: ' + (await r.text()).slice(0, 200)); });
     }
-    // The server is stopped and started again half way, so refused connections are expected then.
-    page.on('console', m => { if (m.type() === 'error' && !/status of 40[34]|ERR_CONNECTION_REFUSED/.test(m.text())) errors.push('console: ' + m.text()); });
+    // The server is stopped and started again half way, so refused connections are expected then. A busy computer says reset instead.
+    let serverDown = false;
+    page.on('console', m => { if (m.type() === 'error' && !/status of 40[34]|ERR_CONNECTION_REFUSED/.test(m.text()) && !(serverDown && /ERR_CONNECTION_RESET/.test(m.text()))) errors.push('console: ' + m.text()); });
     let pico = null;
     pico = startPico(line => {
       if (process.env.BENCH_DEBUG && !line.includes('"reading"')) console.log('      pico: ' + line.slice(0, 220));
@@ -236,11 +237,13 @@ async function main() {
     await until(() => ColourBridge.state.status === 'reading', 'and it takes the cable back when that page closes');
 
     /* Closed and opened again, and the server restarted: nothing may be lost. */
+    serverDown = true;
     server.child.kill();
     await sleep(500);
     server = await startServer(data);
     children.push(server.child);
     await page.goto(server.base + '/bench.html', { waitUntil: 'load' });
+    serverDown = false;
     await until(() => document.getElementById('chip-white').textContent === 'White: recorded' && document.getElementById('progress-n').textContent === '3', 'after a restart the references and every reading are still there');
     const saved = await state();
     check(saved.general_note === 'Kitchen table, holder lid on.' && saved.spools.some(s => s.my_note === 'Held it flat, 5 mm away.' && s.tags.includes('Looks right')), 'so are the notes and tags');
