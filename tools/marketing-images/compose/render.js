@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Draws the marketing pictures from scenes.js.
+// Draws the marketing pictures from photos.js.
 //
 //   node tools/marketing-images/compose/render.js                  every picture
 //   node tools/marketing-images/compose/render.js --only hero,twin one or more (by name)
@@ -13,8 +13,7 @@ const path = require('path');
 const { chromium } = require('playwright');
 const kit = require('./kit.js');
 const photos = require('./photos.js');
-// photos.js holds the set that is published; scenes.js keeps the older, plainer pictures of single screens.
-const scenes = [...photos, ...require('./scenes.js').filter(s => !photos.some(p => p.name === s.name))];
+const scenes = photos;
 
 const arg = name => {
   const i = process.argv.indexOf('--' + name);

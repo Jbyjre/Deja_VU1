@@ -1,5 +1,5 @@
 'use strict';
-// Small helpers the picture layouts in scenes.js share. Everything is absolutely positioned in CSS pixels on a canvas of
+// Small helpers the picture layouts in photos.js share. Everything is absolutely positioned in CSS pixels on a canvas of
 // a known size, so a layout reads like a drawing: x and y are the top left corner of a thing, w its width.
 const fs = require('fs');
 const path = require('path');

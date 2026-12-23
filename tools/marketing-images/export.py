@@ -22,13 +22,13 @@ SHOTS = os.path.join(OUT, 'shots')
 IMG = os.path.join(OUT, 'img')
 
 # The pictures the README uses (compose/photos.js names).
-README_SET = ['hero', 'benchmark', 'colour-checker', 'print-watch', 'ai-design', 'ai-code', 'printer-screen', 'screen-video', 'slicer', 'twin', 'layer-check', 'lenny', 'tested']
+README_SET = ['hero', 'colour-checker', 'print-watch', 'ai-design', 'ai-code', 'printer-screen', 'screen-video', 'slicer', 'layer-check', 'tested']
 
 
 # The printer screen's looks on the product page: the picture printer_screens.py makes, and the name the page uses.
 LOOKS = {
     'enhanced-home-printing': 'enhanced', 'dashboard-home-printing': 'dashboard', 'halo-home-printing': 'halo',
-    'daylight-home-printing': 'light', 'timer-home-printing': 'timer', 'big-home-printing': 'big', 'twin-home-printing': 'twin',
+    'daylight-home-printing': 'daylight', 'timer-home-printing': 'timer', 'big-home-printing': 'big', 'twin-home-printing': 'twin',
     'dots-home-printing': 'dots', 'night-home-printing': 'night', 'contrast-home-printing': 'contrast',
     'my-blueprint-home-printing': 'my-blueprint', 'my-ember-home-printing': 'my-ember', 'my-neon-home-printing': 'my-neon',
     'my-sunset-home-printing': 'my-sunset', 'my-sky-home-printing': 'my-sky', 'my-carbon-home-printing': 'my-carbon'}
@@ -124,7 +124,6 @@ def readme_and_previews():
         save_jpeg(Image.open(need(os.path.join(IMG, name + '.png'))), 'docs/img/marketing/' + name + '.jpg', 90)
     for name, target in (('social-card', 'frontend/img/social-card.png'), ('social-preview', 'docs/img/social-preview-1280x640.png')):
         save_png(Image.open(need(os.path.join(IMG, name + '.png'))).convert('RGB'), target)
-    save_png(Image.open(need(os.path.join(IMG, 'benchmark.png'))).convert('RGB'), 'frontend/img/benchmark-card.png')
 
 
 def library(folder):

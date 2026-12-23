@@ -83,7 +83,7 @@ played back. Phone alerts and Home Assistant (28 sensors). Rules like "tell me a
 Every part that works with the printer has run on a real U1 with Snapmaker's own firmware, except WLED light strips.
 Snapmaker sponsored that printer through its Innovation Fund.
 
-- **Automated:** 4630 tests passed on 22 December 2026, run with stand-in printers, on Python 3.8 to 3.13.
+- **Automated:** 4632 tests passed on 23 December 2026, run with stand-in printers, on Python 3.8 to 3.13.
 - **Stand-ins only:** WLED light strips, and starting it on a Mac.
 - **The checker's numbers** come from one sensor and 22 spools.
 - **The AI misses things.** Don't leave a printer alone because of it.

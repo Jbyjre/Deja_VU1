@@ -55,6 +55,16 @@ very good reason.
 5. GitHub runs the whole suite on Python 3.8, 3.10, 3.12 and 3.13 for every
    pull request (`.github/workflows/tests.yml`).
 
+## Pieces that work on their own
+
+MIT licensed unless noted, and none of them needs the app:
+
+- **A stand-in U1** (`tests/fake_moonraker.py`, started with `python3 tools/stand-in-printer.py`) answers like the printer does, so you
+  can build a printer tool with no printer on your desk.
+- **A G-code checker** for the command line, with a GitHub Action that runs it on every push ([docs/check-gcode.md](docs/check-gcode.md)).
+- **The colour sensor's messages**, for a sensor of your own design ([docs/colour-sensor-api.md](docs/colour-sensor-api.md)).
+- **An OrcaSlicer plugin** that hands a sliced file to Deja Vu1 ([orca-plugin/README.md](orca-plugin/README.md), AGPL 3.0).
+
 ## Good places to help
 
 - Reports from your Snapmaker U1: what Moonraker sends, what the
