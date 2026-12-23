@@ -107,6 +107,16 @@ class TheRestIsTheSame(unittest.TestCase):
         self.check(sliced())
         self.assertIsNone(finish_print.make(sliced(), 5, "cup.gcode")[1]["tower_first"])     # it keeps pace: one shift for all
 
+        # A wall that starts a little low to hide its seam (a scarf joint) is no short tower: allowed above the bed, refused in it.
+        wall = "G1 X130.0 Y100 E1.20000"
+        parts = sliced().split(";LAYER_CHANGE")
+        self.assertIn(wall, parts[8])
+        parts[8] = parts[8].replace(wall, "G1 Z1.55 F1200\n" + wall + "\nG1 Z1.65 F1200", 1)
+        dipped = ";LAYER_CHANGE".join(parts)
+        self.check(dipped, layers=(5, 7))
+        with self.assertRaises(ValueError):
+            finish_print.make(dipped.replace("G1 Z1.55 F1200", "G1 Z1.45 F1200"), 8, "cup.gcode")
+
     def short_towers(self, text):
         """A tower that skips layers stands on the bed again, grows without a gap and never passes the part."""
         layers = range(2, 11)              # the last head change, and so the last piece of tower, is in layer 10

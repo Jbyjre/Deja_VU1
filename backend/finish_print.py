@@ -237,11 +237,12 @@ def _tower_down(layers, layer, down):
     tower keeps pace with the part and simply moves with it). A shorter tower stands on what it had reached before `layer`.
     """
     kept = layers[layer - 1:]
-    if all(r["low"] is None or r["low"] > r["z"] - _slack(r) for r in kept):
-        return down, None
+    behind = any(r["tower"] is not None and r["tower"] <= r["z"] - _slack(r) for r in kept)
+    if not behind and all(r["low"] is None or r["low"] - down >= _slack(kept[0]) for r in kept):
+        return down, None              # a wall that dips a little to hide its seam is fine as long as it stays above the bed
     no = ("Something in this file prints below its own layer, so it would end up inside the bed. In the slicer, switch off the "
           "option that skips the tower's empty layers, or start again")
-    if any(r["part"] is not None and r["part"] <= r["z"] - _slack(r) for r in kept):
+    if not behind or any(r["part"] is not None and r["part"] <= r["z"] - _slack(r) for r in kept):
         raise ValueError(no)
     towers = [r for r in kept if r["tower"] is not None]
     reached = max((r["tower_top"] for r in layers[:layer - 1] if r["tower"] is not None), default=0.0)
