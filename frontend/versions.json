@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.23.7",
+      "date": "2026-12-23",
+      "name": "Smoother on a phone, every button stays on the screen, and a demo that says...",
+      "published": true,
+      "summary": "Smoother on a phone, every button stays on the screen, and a demo that says what it can do (#216).",
+      "changes": [
+        "Smoother on a phone, every button stays on the screen, and a demo that says what it can do (#216)"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.23.6",
       "date": "2026-12-23",
       "name": "Slice a model, press the printer's new screen and make a rule in the online...",
