@@ -124,7 +124,7 @@ named in text.
 - `setup-phone.png`, `launch-overview.png`, `launch-phone.png`:
   earlier setup/studio captures, retained as historical comparisons.
 
-The boards' page uses the **4630-test** suite count. The By the numbers picture was rendered again with `node tools/readme-images/render.js` on 20 December 2026 at 4282 and again at 4285, on 21 December 2026 at 4399 and again at 4424, and on 22 December 2026 at 4481 and again at 4579, 4582, 4607 and 4630, in a session with a browser (`DEJAVU_BROWSER=/opt/pw-browsers/chromium`). Between 16 and 18 December 2026 (from 3648, last 4142) its count was changed fourteen times by drawing the digits in the page's own number font (Bricolage Grotesque) from the font file with Pillow, because those sessions had no browser. Re-render it with `node tools/readme-images/render.js` whenever the count changes.
+The boards' page uses the **4632-test** suite count. Draw it again with `node tools/readme-images/render.js` whenever the count changes.
 Historical engine screenshots keep their original provenance.
 
 Use viewport screenshots for fixed/sticky controls and inspect the images.
