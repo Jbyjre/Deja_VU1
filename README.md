@@ -114,7 +114,7 @@ Projects from eight slicers open as they are, Bambu Studio and OrcaSlicer includ
 [![Lenny, a U1 in the browser, with notes: drag his print back and forth, jam a head, he won't mind](docs/img/marketing/lenny.jpg)](https://deja-vu1.pages.dev/?demo)
 
 [The online demo](https://deja-vu1.pages.dev/?demo) is the whole app with three made-up printers: Lenny, Big Bertha and Walter. You run them. Speed a
-print up, put the wrong spool on, pull the network cable. No real printer is on the other end.
+print up, put the wrong spool on, cut the Wi-Fi. No real printer is on the other end.
 
 <details>
 <summary><b>What else is in it</b></summary>

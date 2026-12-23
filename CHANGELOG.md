@@ -18,7 +18,7 @@ raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`)
 - **See every reading.** The benchmark page has a chart you can load with any four of those spools, the raw counts to download, and a list of what it
   still gets wrong: azure and cyan are the pair it mixes up.
 - **Run the demo yourself.** Lenny, Big Bertha and Walter print quietly until you do something. Drag a print back and forth, speed it up,
-  swap a spool, jam a head or pull the network cable, and rename them if you like. On other screens the controls fold away.
+  swap a spool, jam a head or cut the Wi-Fi, and rename them if you like. On other screens the controls fold away.
 - **A new product page.** The film is first. Point at the photo of the printer to see what each part does, try the checker with real spools, and
   look at the AI's find through a magnifier.
 - **New pictures and README**, from photos of a real U1 with notes drawn on them.
