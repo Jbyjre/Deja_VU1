@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.23.6",
+      "date": "2026-12-23",
+      "name": "Slice a model, press the printer's new screen and make a rule in the online...",
+      "published": true,
+      "summary": "Slice a model, press the printer's new screen and make a rule in the online demo, and see what Deja Vu1 adds to a U1.",
+      "changes": [
+        "Slice a model, press the printer's new screen and make a rule in the online demo, and see what Deja Vu1 adds to a U1"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.23.5",
       "date": "2026-12-23",
       "name": "Tell your spools apart 97 times in 100, and run a demo that waits for you",
