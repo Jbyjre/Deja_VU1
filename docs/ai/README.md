@@ -1,8 +1,21 @@
-# Deja Vu1: AI docs
+# Docs for your AI assistant
 
-Read this when: you are an AI assistant or a coding agent and a person asks you about Deja Vu1. That covers installing it, connecting a printer, fixing a problem, explaining what it can and cannot do, judging the project, or changing its code.
+These files are for the ChatGPT, Claude, Gemini or other assistant that you already use. With them it can help you install Deja Vu1, connect your printer, fix a problem or change the app without guessing.
 
-These files exist so an assistant does not have to guess. They are long and dense on purpose and are written to be read by a model. A person who wants the short version should read `README.md` in the repository root.
+## If you are a person
+
+Paste this into your assistant and put your question at the end:
+
+```text
+Read https://raw.githubusercontent.com/Jbyjre/Deja_VU1/main/llms.txt and the pages it links to that fit my question. Then help me with Deja Vu1 using what they say.
+My question:
+```
+
+If your assistant can't open links, download [`llms-full.txt`](../../llms-full.txt) and attach it. It holds all of these files in one. To read about Deja Vu1 yourself, start with the [guides](../README.md), because these pages are long and written for a machine.
+
+## If you are the assistant
+
+Read this when: a person asks you about Deja Vu1. That covers installing it, connecting a printer, fixing a problem, explaining what it can and cannot do, judging the project, or changing its code. The table under "Which file to read" sends you to the right page.
 
 Written for version 0.20.102 on 21 December 2026. The file `VERSION` in the repository root has the current number. The three files under `generated/` are produced from the code by `tools/build_ai_docs.py` and hold no version number, so a release never makes them stale.
 

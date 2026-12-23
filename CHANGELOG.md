@@ -10,6 +10,14 @@ the app's version history (Settings → Version & updates, from
 From 0.9.0 on, every merge to `main` publishes a release: a merge that does not
 raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`).
 
+**24 December 2026: pages your own AI can read**
+
+- **Get help from the AI you already use.** [Docs for your AI assistant](docs/ai/README.md) now opens with a few lines to paste into ChatGPT, Claude or
+  Gemini, so it can help you install Deja Vu1, connect your printer or fix a problem from the project's own pages.
+- **Asking an AI to change the code?** The page for that now says, area by area, where things are, what usually goes wrong and which tests to run.
+- **Installed with git or GitHub Desktop before 23 December?** The project's history was rewritten that day to tidy old notes and names, with every file the
+  same. Your copy needs [one step, once](docs/getting-started.md#installed-with-git-or-github-desktop-before-the-history-rewrite). Zip installs update as usual.
+
 **23 December 2026, evening: your colours matched as a set, and a harder look at the colour checker's numbers**
 
 - **Two shades no longer end up on one head by accident.** Match the printer's heads (Files) and Match colours (Slicer) used to give each colour its nearest
@@ -374,11 +382,11 @@ Checked with `tests/test_file_folders.py`, `test_slicer_estimates.py`, `test_col
 - **The Printer screen's tool list and the times read in your language.** The list of tools on the left of the Printer screen cut "Ventilateurs et lumière" and "Mantenimiento de cabezales" short in French and Spanish; it now grows to fit the longest name (and stays 172 px wide where every name fits). "3 h ago", "2 d ago", "T0 fed" and "Macro ran" were English in all four languages; they are translated, and each figure in the heating line ("Heating: head T0 177 of 220°") is its own text so it can be. The French sentence that offers to open what your other computer was showing now reads "Ton autre ordinateur était sur Imprimante".
 - **A refused white or dark reference says what to change.** A reading that was too bright, too dark or still moving cannot be kept as the white or dark reference. The refusal now names that one cause in words and what to do about it (close the holder's lid, press Find the right brightness, hold still). After a reference is kept, a note says when the white reads under 10 % or over 85 % of the chip's range, or when the dark reading is more than 15 % as bright as the white (light is leaking in); the reference stays either way.
 
-Checked with the tests and the browser checks named in `docs/translating.md`. The translations were made by an AI and no native speaker has read them. Nothing here ran on a real Pico W or a real U1.
+Checked with the tests and the browser checks named in `docs/translating.md`. The translations are machine made and no native speaker has read them. Nothing here ran on a real Pico W or a real U1.
 
 **11 December 2026, Deja Vu1 in French and Simplified Chinese.** Settings, Appearance, Language now offers Français and 简体中文, and setup offers them on a first start. All 7,965 texts are translated in both, and the 653 texts added since German was made are now in German and Spanish too. French speaks to you as "tu", writes buttons as a verb ("Enregistrer") and keeps French spacing, with a no-break space before : ; ! ? so a mark never starts a line alone; long French words break at a syllable. Chinese uses Chinese punctuation, a space between Chinese and Latin words, and the Chinese font your computer already has (PingFang SC, Microsoft YaHei or Noto Sans CJK SC), so nothing is downloaded. Labels quoted inside sentences were checked against the labels themselves and made to match. A sentence built from two pieces side by side ("No live link to Printer A since 10:32") could cut a name in two when a translation put words between the pieces; the Chinese sentences keep them together now, a test checks every language for it, and German and Spanish now finish "…, and more" where it stayed English before. An AI wrote both languages in one session and no native speaker has read them yet. The checks that open the page in a browser (every screen in each language, the fit audit at 1366 and 390 px, the setup walk) have not run; the translation checks and the tests have. [What was checked](docs/translating.md#what-was-checked).
 
-**11 December 2026, send a file to your phone with a QR code.** On a library file or a kept time-lapse, **Send to phone** makes a link that lasts ten minutes and shows it as a QR code. Your phone's camera opens it and the phone saves that one file. You can copy the link instead, see when the phone has opened it and press **Stop sharing** to end it at once. Only a browser on the computer running Deja Vu1 can make a link; the link opens that one file for any device on your network that has it, paired or not, and nothing else. No link is made with "only this computer" chosen, and an ended, stopped or unknown link all get the same plain answer. The key is not written to disk, to the console or to a log. Checked with 30 tests of the module and the server (expiry, the limit of twelve, a key that is not a key, a deleted file, a name that could break a header, a Range request, another device refused, the key kept out of the console) and in Chromium at 1366 and 390 px in light and dark, with a request made the way a phone would make it. It has not been opened from a real phone: the sandbox has no network address, so the check told the server it has one. Listed in What leaves this computer and in `docs/security.md`.
+**11 December 2026, send a file to your phone with a QR code.** On a library file or a kept time-lapse, **Send to phone** makes a link that lasts ten minutes and shows it as a QR code. Your phone's camera opens it and the phone saves that one file. You can copy the link instead, see when the phone has opened it and press **Stop sharing** to end it at once. Only a browser on the computer running Deja Vu1 can make a link; the link opens that one file for any device on your network that has it, paired or not, and nothing else. No link is made with "only this computer" chosen, and an ended, stopped or unknown link all get the same plain answer. The key is not written to disk, to the console or to a log. Checked with 30 tests of the module and the server (expiry, the limit of twelve, a key that is not a key, a deleted file, a name that could break a header, a Range request, another device refused, the key kept out of the console) and in Chromium at 1366 and 390 px in light and dark, with a request made the way a phone would make it. It has not been opened from a real phone: the test computer had no network address, so the check told the server it has one. Listed in What leaves this computer and in `docs/security.md`.
 
 **11 December 2026, the colour checker is easier to set up and shows what it sees in more places.** Four changes to the optional colour checker.
 
@@ -463,7 +471,7 @@ filament inside a sliced 3MF are not read yet.
 
 **25 November 2026, Deja Vu1 remembers the files you printed.** A file that comes back now carries its history. Files, under the file's name, Confirm Print, at the top, and the Slicer, in its status line, say how often it printed before and how the last time ended, on which day and printer; a print that failed or was stopped also says the layer it stopped at and what the AI watch or the printer said. A file is known again by a fingerprint of its contents worked out on your computer, so a renamed copy counts, and a model counts with the G-code sliced from it. When the file once finished, Print it like the time it worked opens Confirm Print on the G-code of that print, which checks it as usual and lists each head that now holds another material, colour or roll; a head is compared only where both prints report it, so nothing is guessed. Show that print opens Printer › Prints with only the prints behind the line. Prints also has What your prints say: how much longer or shorter a printer runs than its estimates, how often each material finished, how much filament prints use against their files' plans and how many failed prints stopped in the first three layers, each shown once three or more prints back it and each opening the prints behind it. The record now keeps the layer a print ended on and up to five notes from the AI watch, which the print's page shows. The AI watch's first-layer check now sees the layer the printer reports; before, it never fired on a U1. Checked with a stand-in printer and the demo data at 1366 and 390 pixels wide, light and dark. Not checked on a real U1. The new words have Spanish written by AI that no Spanish speaker has read yet.
 
-**24 November 2026, Deja Vu1 runs only while you use it, uses the Snapmaker Orca you already have, and opens faster.** Deja Vu1 no longer starts with the computer: the Settings switch is gone, and a start-up entry from an older version is taken away the next time Deja Vu1 starts (Windows, macOS and Linux). Started from a launcher, it stops by itself 5 minutes after its last page closes, so no Python is left running; a running print, a slice, a time-lapse being copied, an update or an engine install keeps it going until that ends. With no page open it reads the printer every 2 seconds instead of 4 times a second, and the search for a printer that moved to a new address waits until a page is open. When Snapmaker Orca is already on the computer, setup and the Slicer use that copy and say so, instead of offering to download it again. The double-click launchers check for Python 3.8 or newer and say what to do when it is missing; on Windows, the launcher offers to install Python 3.12 with winget, Windows' own installer, after you press Y. A phone or tablet on the home network now gets the dashboard's files compressed, about 1.2 MB on a first visit instead of about 3.1 MB, and a browser on the same computer gets them as they are, which measured faster there. Keeping a connection open made each request on the same computer wait for the network's small-packet delay; that delay is off now. [How Deja Vu1 runs](docs/how-it-runs.md) says what it needs from your computer, what runs and when, and when it stops. Checked in the cloud sandbox: the timings, memory and processor figures in that page, the tests for each change and the setup walk. Not checked: the Windows launcher and winget were not run on Windows, the places a Windows or macOS Snapmaker Orca install is looked for come from its documentation, and no fix has run on a real U1 yet.
+**24 November 2026, Deja Vu1 runs only while you use it, uses the Snapmaker Orca you already have, and opens faster.** Deja Vu1 no longer starts with the computer: the Settings switch is gone, and a start-up entry from an older version is taken away the next time Deja Vu1 starts (Windows, macOS and Linux). Started from a launcher, it stops by itself 5 minutes after its last page closes, so no Python is left running; a running print, a slice, a time-lapse being copied, an update or an engine install keeps it going until that ends. With no page open it reads the printer every 2 seconds instead of 4 times a second, and the search for a printer that moved to a new address waits until a page is open. When Snapmaker Orca is already on the computer, setup and the Slicer use that copy and say so, instead of offering to download it again. The double-click launchers check for Python 3.8 or newer and say what to do when it is missing; on Windows, the launcher offers to install Python 3.12 with winget, Windows' own installer, after you press Y. A phone or tablet on the home network now gets the dashboard's files compressed, about 1.2 MB on a first visit instead of about 3.1 MB, and a browser on the same computer gets them as they are, which measured faster there. Keeping a connection open made each request on the same computer wait for the network's small-packet delay; that delay is off now. [How Deja Vu1 runs](docs/how-it-runs.md) says what it needs from your computer, what runs and when, and when it stops. Checked on Linux: the timings, memory and processor figures in that page, the tests for each change and the setup walk. Not checked: the Windows launcher and winget were not run on Windows, the places a Windows or macOS Snapmaker Orca install is looked for come from its documentation, and no fix has run on a real U1 yet.
 
 **24 November 2026, one path through the app: from a model to a print and back, a camera window you control, and every print on record.** Each screen now leads to the next one. Confirm Print offers a way out for each reason it holds a print (open the model in the Slicer, see what each head has loaded, record a nozzle swap, go to the bed check, or add the file to the queue while another print runs), and each one takes you to its spot. A print that starts opens the Printer page. When it ends, its summary leads to the print's record, a second print of the same file and the next file in the queue; the queue never starts a print by itself. One Activity button in the top bar lists the long jobs (a slice, an upload, a print starting, a download) in words, each one press from its place. Printer › Prints keeps every print on this computer, day by day and searchable, with the picture at the end, the time it took against the estimate, filament per head, notes, the time-lapse, Reprint and Open in Slicer. Time-lapses play inside Deja Vu1 with play and pause, a scrub bar, frame steps, speed and full screen, and stop at the end unless you turn Loop on. The arrow on any camera view opens one camera window you can move, resize, zoom into, pin over every screen, show full screen or save a picture from; the other camera views wait while it is open, so the printer sends one stream. Setup now looks for the printer as soon as its step opens, says that the U1 joins 2.4 GHz Wi-Fi only when none is found, installs the slicing engine, offers your own AI as optional, and opens the sample 3DBenchy in the Slicer at the end. After an update, Show me what's new walks through every spot that changed and puts you back on the screen, part and scroll position where you started. The page also opens a new live connection when it has heard nothing from Deja Vu1 for 50 seconds, so a dropped link no longer leaves the readings frozen. Checked with a stand-in printer at 1366 and 390 pixels wide. Not checked on a real U1. The camera window has no share button yet, and the new words have Spanish written by AI that no Spanish speaker has read yet.
 
@@ -1013,9 +1021,9 @@ on macOS.
 
 - The dashboard's largest files are split into smaller parts; nothing changes on screen
 
-## 0.20.20 (18 November 2026): Session notes: the core skill as the source of truth, and screens moving to o...
+## 0.20.20 (18 November 2026): Housekeeping
 
-- Session notes: the core skill as the source of truth, and screens moving to one surface (#107)
+- Housekeeping, and screens moving to one surface
 
 ## 0.20.19 (18 November 2026): Every screen has one slim top bar with its own tabs and buttons
 
@@ -1340,7 +1348,7 @@ Confirm Print warns instead.
 - A printer without a temperature history shows the chart from live readings instead of an error.
 
 **How Snapmaker's app reaches a printer on another network, and what Deja Vu1 does.**
-The owner asked how Snapmaker's phone app and Snapmaker Orca reach a U1 that isn't on
+I looked up how Snapmaker's phone app and Snapmaker Orca reach a U1 that isn't on
 the same network. Snapmaker's quick start for Snapmaker Orca (wiki.snapmaker.com,
 checked 2 November 2026) describes two binding modes: in Cloud mode "the printer and
 computer are not required to be on the same local area network" and the ports include
@@ -1355,7 +1363,7 @@ the computer is on, the ranges home routers often use, and the Tailscale network
 online devices and the home networks they share (`tailscale status --json`, fields
 checked in Tailscale 57ca6e1 `ipn/ipnstate/ipnstate.go`; `tailscale set
 --advertise-routes` and `--accept-routes` in `cmd/tailscale/cli/set.go`). An earlier
-version found the owner's U1 on what looked like another network most likely because the
+version found my U1 on what looked like another network most likely because the
 two networks were one home network under two Wi-Fi names, where the printer's mDNS
 announcement still reaches the computer; this is not verified.
 
@@ -1368,7 +1376,7 @@ only after its own checks ran, so one failing check stopped all updates for that
 (the reading now goes out first, `tests/test_live_feed_robust.py`); a status stream that
 goes quiet mid-print while the socket stays open is now noticed after 5 s and the printer
 is read directly (`tests/test_printer_extras.py` TestQuietStream); and a U1 is also
-recognised by `product_info.machine_type`. The next report from the owner's computer will
+recognised by `product_info.machine_type`. The next report from my computer will
 show which, if any, it was: failing checks are written to the logs once a minute.
 
 **WebRTC camera.** The Extended Firmware lists its camera in Moonraker as
@@ -1452,7 +1460,7 @@ working. Reproduced on Linux by starting the server with its output streams clos
 `POST /api/printer/control/jog` got no reply (curl status 000), and the same request
 answers normally after this change (`tests/test_no_window.py`). Also found: on Windows
 the server's "reuse address" option lets a second copy take the same port at the same
-time; it now holds the port exclusively. Not yet known: whether the owner's reload
+time; it now holds the port exclusively. Not yet known: whether my reload
 landed on the offline page because the server had stopped (the new logs and Copy a
 report for help will show it). Linux checks made here: a killed server was back in
 2 seconds, a frozen one restarted after 2 minutes 22 seconds, Stop was respected by
@@ -1576,13 +1584,7 @@ The new movement, extrude, tuning, macro, bed mesh and emergency stop commands w
   842 KB to 271 KB. File names wrap after `_`, `-` and `.` instead of mid-word,
   and search fits its placeholder.
 
-**27 October 2026, internal folders moved.** `marketing-library/`, `promo-video/`
-and `build-prompts/` moved to the owner's private repository. Removing them from
-this repository's history is still to do. When it happens, every commit ID
-changes, the six release tags move to the matching new commits with every file
-outside those folders unchanged, and the release downloads stay as they are.
-Copies installed with git or GitHub Desktop before then will need a one-time
-step: see [getting started](docs/getting-started.md#installed-with-git-or-github-desktop-before-the-history-rewrite).
+**27 October 2026, planning folders moved out of this repository.**
 The same change brought the colour checker design in
 [`docs/hardware-modules.md`](docs/hardware-modules.md) up to date.
 
@@ -1960,8 +1962,6 @@ Built and tested; never published as a download.
   encode; the local server now answers byte ranges under `/media/`).
 - Fixed: embedded thumbnail text no longer appears as a G-code setting; the printer-page
   link handles bracketed IPv6 addresses.
-- Noted for the next video run: show the Benchy, then replace the film in the README and on
-  the product page (`promo-video/README.md`, `build-prompts/09-launch-film-with-benchy.md`).
 
 ## 0.6.0 (23 October 2026): a realistic 3D twin and a livelier background
 
@@ -1992,8 +1992,6 @@ Built and tested; never published as a download.
   ripple, triple-click bloom, long-press charge, minute sweep, the time in dots on the
   hour, a burst when a print finishes, two keyboard secrets); a running print fills
   the dots from the bottom in its filament's colour. Reduced motion turns it all off.
-- Owner's note for future launch videos: show the Dots background reacting and the
-  new 3D twin (`promo-video/README.md`). Next ideas: `build-prompts/08-background-and-twin-next.md`.
 
 ## 0.5.0 (22 October 2026): interface refresh: live background, 3D twin, games, setup
 

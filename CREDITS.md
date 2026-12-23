@@ -88,7 +88,7 @@ what gets fixed first. Testers stay anonymous here unless they ask to be named.
 
 ## How it was made
 
-Deja Vu1 is written with the help of AI coding assistants (Claude and OpenAI Codex), working from the maintainer's
-direction. `CLAUDE.md` and `.claude/rules/` hold the working notes those sessions follow, and every change is in the
-public history. Every claim in the app and README is meant to be checkable: Settings › About › "Check it yourself" runs a
-set of real checks in your own copy, and the full test suite runs with `python3 -m unittest discover tests`.
+Deja Vu1 is written with the help of AI coding assistants (Claude and OpenAI Codex), working from the maintainer's direction.
+
+Every claim in the app and README is meant to be checkable: Settings › About › "Check it yourself" runs a set of real
+checks in your own copy, and the full test suite runs with `python3 -m unittest discover tests`.

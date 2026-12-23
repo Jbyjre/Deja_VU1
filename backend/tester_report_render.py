@@ -3,8 +3,8 @@ tester_report_render.py
 =======================
 
 The tester report's pages: report.html (one page, no scripts, nothing loaded from outside) and findings.md, plus the
-README.txt that goes in the zip. Split out of tester_report.py (18 November 2026) so a session that changes how the
-report looks reads only this file. tester_report.py builds the numbers (Aggregator, the findings) and the zip, and
+README.txt that goes in the zip. Split out of tester_report.py (18 November 2026) so how the report looks
+sits in one file. tester_report.py builds the numbers (Aggregator, the findings) and the zip, and
 imports README, render_html and render_findings from here; nothing here imports tester_report.
 """
 

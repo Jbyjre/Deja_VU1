@@ -1,6 +1,6 @@
 """The AI assistant's abilities, the third round, key storage and safety, model lists and routes.
 
-Split out of test_ai_assistant.py on 19 November 2026 so a session reads only the part it needs; the shared helpers
+Split out of test_ai_assistant.py on 19 November 2026, one area to a file; the shared helpers
 (Base, act, the fake servers) stay there and are imported from it.
 """
 

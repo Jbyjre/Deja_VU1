@@ -71,7 +71,7 @@ Deja Vu1 runs Snapmaker Orca as a separate program. Builds that have a recorded 
 - Browser checks drive Chromium at 1366 px and 390 px, in light and dark, over every screen: the browser walk (`node tools/browser-walk.js`), text that does not fit (`tools/text-audit.js`), the page policy and accessibility (axe-core, WCAG 2.2 A and AA). An automated accessibility scan covers part of WCAG and does not replace a screen-reader test.
 - Security: `tests/test_security.py` against the real server, `tools/security-audit.py` (asks every read route twice in an empty data folder and checks that the second round changes no file) and a Bandit scan of `backend/` with no finding at medium or high severity. `docs/security.md` is the threat model and lists what was not built.
 - Stand-ins are built from each outside service's own published source or documentation: Moonraker, Spoolman, WLED, Home Assistant, Tailscale and go2rtc. They show that Deja Vu1 follows each service's published rules. They do not show that a real service or a real printer behaves the same way.
-- Nine translations (Spanish, German, French, Italian, Brazilian Portuguese, Simplified and Traditional Chinese, Japanese and Korean) were written by an AI. No native speaker has read any of them yet, so they are first drafts. The checks cover completeness, placeholders and layout, not the quality of the language.
+- Nine translations (Spanish, German, French, Italian, Brazilian Portuguese, Simplified and Traditional Chinese, Japanese and Korean) are machine translated. No native speaker has read any of them yet, so they are first drafts. The checks cover completeness, placeholders and layout, not the quality of the language.
 
 ## How to word an answer
 

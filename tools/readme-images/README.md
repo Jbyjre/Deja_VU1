@@ -206,9 +206,8 @@ their native sizes.
 deliberately separate from actual app screenshots and is never evidence of a
 physical print or add-on.
 
-The 24 campaign cards, the marketing library and the launch films moved to the
-owner's private repository on 27 October 2026, with the script that copies
-these pictures into that library.
+The campaign cards and the launch films moved out of this repository on
+27 October 2026.
 
 ## The printer's own screen (`docs/img/onprinter-*`)
 

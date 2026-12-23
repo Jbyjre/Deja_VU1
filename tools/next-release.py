@@ -6,7 +6,7 @@ VERSION is already released, this raises the last number by one (0.9.0 ->
 the top of frontend/versions.json and a CHANGELOG.md heading. The changes are
 the titles of the merges since the last release.
 
-The version's "What's new" walk stops at every spot that changed. A session that changes a screen lists the spot
+The version's "What's new" walk stops at every spot that changed. A change to a screen lists the spot
 under "next" > "highlights" at the top of frontend/versions.json ({tab, target, title, text}, the same shape as a
 version's highlights); the release moves them into the new entry, ahead of the version history's own stop, and
 empties the list for the next round.
@@ -67,9 +67,9 @@ def titles(since, root=ROOT):
 
 
 # Release notes are read by everyone who uses the app, so notes about how the
-# project itself is run (coding-session instructions, the private repository,
-# marketing films) never become a line in the version history.
-_INTERNAL = re.compile(r'\[marketing video\]|CLAUDE\.md|private repo|build-prompt|launch film|marketing', re.I)
+# project itself is run (planning, marketing films) never become a line in the
+# version history.
+_INTERNAL = re.compile(r'\[marketing video\]|private repo|launch film|marketing', re.I)
 
 
 def public(changes):

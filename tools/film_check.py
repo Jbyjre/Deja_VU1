@@ -3,7 +3,7 @@
 
 The film is on the product page and the demo's first card, both from YouTube, and in the README. GitHub allows no YouTube player in a
 README, so there it plays as a moving picture (docs/img/film.avif) with the YouTube link below. The film's own tool writes media/film/, the
-poster and the README pictures; this finds what a session forgot: a README that links another video, a piece from an older cut, a length that
+poster and the README pictures; this finds what was forgotten: a README that links another video, a piece from an older cut, a length that
 no longer fits.
 """
 import hashlib

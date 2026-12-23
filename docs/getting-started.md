@@ -209,7 +209,7 @@ files. It makes a safety copy first, and if the new version won't start, the old
    You'll find the same blocks under **Settings › Updates › Update or repair with a command**.
 3. With GitHub Desktop, press **Fetch origin**, then **Pull origin**, and start the launcher again. If it says you changed files, look
    at the list first. **Discard changes** is usually right, because your settings are in `backend/data/` and git never lists those. If
-   you cloned the project before its history gets rewritten (the CHANGELOG will give the date), follow
+   you cloned the project before 23 December 2026, when its history was rewritten, follow
    [these steps](#installed-with-git-or-github-desktop-before-the-history-rewrite) once instead.
 
 The same card can also **Restart** the app, **Repair files** (it puts the app's own files back and leaves your data alone), make a
@@ -248,11 +248,8 @@ your settings, printers and files stay.
 
 You can skip this if you installed from the zip or with the one-paste blocks.
 
-Some planning folders moved to a private repository on 27 October 2026. The project's history on GitHub still has to be rewritten so
-that old saved versions don't carry them either, and the CHANGELOG will give the date. Until then, git and GitHub Desktop copies
-update as usual.
-
-After the rewrite every saved version (a commit) has a new ID, so a copy from before it can't update the normal way. **Settings →
+On 23 December 2026 I rewrote the project's history on GitHub to tidy the notes and names on old saved versions (commits). Every file
+stayed the same, but each commit got a new ID, so a git or GitHub Desktop copy from before that day can't update the normal way. **Settings →
 Version & updates** will say "This copy has its own commits", and GitHub Desktop will offer to pull and push at the same time. Please
 don't do either, because it would bring the old history back into your copy.
 
@@ -266,8 +263,8 @@ git fetch origin
 git reset --keep origin/main
 ```
 
-The second command moves your copy onto the new history. It removes the moved folders, leaves `backend/data/` alone, and stops without
-changing anything if it would overwrite a file you edited. Then start the launcher again.
+The second command moves your copy onto the new history. It leaves `backend/data/` alone, and stops without changing anything if it
+would overwrite a file you edited. Then start the launcher again.
 
 **If you only have GitHub Desktop:**
 
@@ -278,7 +275,7 @@ changing anything if it would overwrite a file you edited. Then start the launch
 5. Copy your saved `data` folder back into `backend/` in the new folder.
 6. Start the launcher.
 
-I tested the terminal steps on Linux against a rehearsal of the rewrite. Nobody has tried the GitHub Desktop steps on Windows or a Mac
+I tested the terminal steps on Linux. Nobody has tried the GitHub Desktop steps on Windows or a Mac
 yet.
 
 ## Questions
@@ -297,7 +294,7 @@ the checks are made for the U1.
 **Can it break my printer?** It sends the same Klipper commands other programs do, and it checks them first: the heater limits, the
 printer's size, and no moves before homing. Still, watch your first prints, like you would with any new tool. [Terms of use](terms.md)
 
-**Who made it?** I'm one maker and I write it with an AI coding assistant. U1 owners help by testing it.
+**Who made it?** I'm one maker, and U1 owners help by testing it. [Credits](../CREDITS.md)
 
 ## What has been tested
 

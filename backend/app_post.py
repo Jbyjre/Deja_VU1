@@ -1,6 +1,6 @@
 """
 app_post.py: the web server's answers to every POST request (/api/...): the actions a page or the assistant asks for.
-Split out of app.py's DejaVuHandler on 19 November 2026 so a session reads only the part it needs: DejaVuHandler
+Split out of app.py's DejaVuHandler on 19 November 2026, one area to a file: DejaVuHandler
 takes these methods on as a mixin (class PostRoutes), so self.<anything> works exactly as before.
 """
 

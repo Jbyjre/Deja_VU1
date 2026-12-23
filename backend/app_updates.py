@@ -56,7 +56,7 @@ CHECK_WAIT = 45                  # seconds a second caller waits for the check a
 _last = None
 _busy = False
 ROOT_FILES = {'VERSION', 'start.py', 'start-windows.bat', 'start-mac.command',
-              'start-linux.sh', 'README.md', 'CHANGELOG.md', 'CLAUDE.md', 'LICENSE',
+              'start-linux.sh', 'README.md', 'CHANGELOG.md', 'LICENSE',
               'SECURITY.md', 'CONTRIBUTING.md', 'CREDITS.md', 'BUILD.json'}
 
 

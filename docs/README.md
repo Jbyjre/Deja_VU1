@@ -18,6 +18,7 @@ New here? Start with [getting started](getting-started.md). It covers installing
 | [Colour checker](colour-checker.md) | Parts, printing the case, wiring, setup. [How well it reads](colour-checker-benchmark.md) |
 | [Your own AI](ai-assistant.md) | Connect one and choose what it may do. [Use your own AI app instead](ai-apps.md), or [have it change Deja Vu1](your-changes.md) |
 | [The custom UI on the printer](on-printer.md) | Put it on, pick a look, take it off again |
+| [Docs for your AI assistant](ai/README.md) | Let the ChatGPT, Claude or Gemini you already use help you install, connect or fix Deja Vu1 |
 | [Slicing](slicing-and-models.md) | From a model to a print. [Which slicer versions have been run](engine-support.md) |
 | [First layer check](layer-check.md) | What the camera compares, and when it speaks up |
 | [When a print stops](when-a-print-stops.md) | The last 45 seconds, and printing only the rest |

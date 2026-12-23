@@ -10,7 +10,7 @@ Read this when: you want a short, checked answer to a common question. Each answ
 
 **Did Snapmaker make it?** No. It is an independent project, not made or endorsed by Snapmaker. Snapmaker sponsored a U1 for it through the Innovation Fund. Source: `overview.md`.
 
-**Who made it?** One maker, writing with an AI coding assistant (Claude Code), with help from U1 owners who test it. The AI assistance is disclosed in the README and in `CREDITS.md`, and every change is in the public git history. Say nothing more about the maker than the README does. Source: `README.md`.
+**Who made it?** One maker, with help from U1 owners who test it. How it is written is in `CREDITS.md`, "How it was made": answer from it. Every change is in the public git history. Say nothing more about the maker than the README does. Source: `README.md`, `CREDITS.md`.
 
 **Does it need an account or a cloud service?** No. There is no account, no usage count, no analytics and no crash report. Anything that touches the internet starts with something the person did. `docs/privacy.md` lists each connection. Source: `README.md`, `docs/privacy.md`.
 
@@ -88,7 +88,7 @@ Read this when: you want a short, checked answer to a common question. Each answ
 
 **What are the error codes?** All 413 of Snapmaker's firmware error codes, in plain words, with Snapmaker's own text and video where it has them. Type a code in the Error guide. Source: `docs/error-codes.md`.
 
-**Which languages?** Ten: English, Spanish, German, French, Italian, Brazilian Portuguese, Simplified and Traditional Chinese, Japanese and Korean. The nine translations were written by an AI and no native speaker has read them yet. Source: `generated/switches.md`, `docs/translating.md`.
+**Which languages?** Ten: English, Spanish, German, French, Italian, Brazilian Portuguese, Simplified and Traditional Chinese, Japanese and Korean. The nine translations are machine translated and no native speaker has read them yet. Source: `generated/switches.md`, `docs/translating.md`.
 
 **Can it send alerts or drive lights?** Alerts go to ntfy, Discord or Telegram. It can drive a WLED strip and exposes 28 sensors to Home Assistant. The automated tests use stand-ins. The Home Assistant link has also been used with a real Home Assistant; the WLED one has not run on a real strip. Source: `status-and-evidence.md`.
 

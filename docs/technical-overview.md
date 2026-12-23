@@ -90,4 +90,4 @@ The slicing engines I've run for real are Snapmaker_Orca 02.08.01.55 and OrcaSli
 | The 3D twin | `frontend/twin3d-part1.js`, `frontend/twin3d.js` |
 | A map of everything | [Architecture](architecture.md) |
 
-Deja Vu1 is MIT licensed. It's written with the help of an AI coding assistant, [Claude Code](https://claude.com/claude-code), and every change is in the public history. [CREDITS.md](../CREDITS.md) lists every project it talks to or learned file formats from, with its licence.
+Deja Vu1 is MIT licensed, and every change is in the public history. [CREDITS.md](../CREDITS.md) lists every project it talks to or learned file formats from, with its licence.

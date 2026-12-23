@@ -64,7 +64,7 @@ See `slicing.md`. The common ones: the engine is not installed or not ready (the
 - "This copy was started without the double-click launcher, so it can't restart itself" (or "...into an update") means the server was started with `python3 backend/app.py`. Close it and start Deja Vu1 with the launcher (`python3 start.py` or the double-click file), or paste the update block.
 - Paste the update block from `run-and-update.md`. It also repairs a copy and keeps settings, printers and files.
 - `backend/data/update-result.json` and `backend/data/logs/launcher.log` say what the last update did.
-- If the repository's history is rewritten (the changelog will give the date; `docs/getting-started.md` says it had not happened when it was written), a clone made with git or GitHub Desktop before then shows "This copy has its own commits" under Settings > Updates. The person must not pull or push in GitHub Desktop. `docs/getting-started.md` has the one-time steps.
+- The repository's history was rewritten on 23 December 2026, with every file the same. A clone made with git or GitHub Desktop before then shows "This copy has its own commits" under Settings > Updates. The person must not pull or push in GitHub Desktop. `docs/getting-started.md` has the one-time steps.
 - 0.8.0's Install button crashed; a 0.8.0 copy needs the paste block once.
 
 ## Reporting a bug

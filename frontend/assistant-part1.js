@@ -1,6 +1,5 @@
 /* assistant-part1.js: part 1 of 2 of assistant.js, the AI assistant's panel, chat, cards, print watch and
- * settings. Split out of the one closure assistant.js was (18 November 2026) so a session reads only the part it
- * needs. Loaded before assistant.js, after the scripts before it; it hands its names on through AssistantPart1.
+ * settings. Split out of the one closure assistant.js was (18 November 2026), one area to a file. Loaded before assistant.js, after the scripts before it; it hands its names on through AssistantPart1.
  * Holds: BRIEF, FEATURES, GLOW_MS, I, ICON, IDEAS_FOR, KEY, KEY_NOTE, LOOK_NAME, OPENS, PHONE, PLACE, REDUCED,
  * SPOTS, SPOT_NAME, STATE_WORD, STATUS, aiState, brief, cardHTML, closePop, connectedPage, costCard, costSoon,
  * costText, count, deleteChat, demo, demoWatch, dollars, drawAttached, drawCost, drawPage, el, gauge, glow, greet,
