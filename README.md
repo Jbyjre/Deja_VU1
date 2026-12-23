@@ -106,7 +106,9 @@ You need Windows 10 or 11, a Mac, Linux or a Raspberry Pi, and Python 3.8 or new
 3. In the app, press **Find printers on my network**, or type your U1's IP address.
 
 Nothing gets installed on the printer unless you choose the new screen. To look around first, turn on **Watch-only mode** in
-Settings: the app then sends the printer nothing but Halt. Updates install from Settings, even during a print.
+Settings: the app then sends the printer nothing but Halt.
+
+<a name="update"></a>Updates install from Settings, even during a print. If the button can't help, [update in one paste](docs/getting-started.md#updating).
 
 <details>
 <summary><b>Or paste one block</b></summary>

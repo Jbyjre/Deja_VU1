@@ -361,6 +361,7 @@ window.PrinterPage = (() => {
       <button class="btn small" type="button" data-screen-switch="${mine ? 'snapmaker' : 'deja_vu1'}">${esc(label)}</button></div>`;
   }
   async function readOnPrinter() {
+    if (window.DVStaticHost) return; // the public copy has no server, so it never runs on a printer
     try {
       const r = await fetch('/api/on-printer');
       onPrinter = r.ok ? await r.json() : null;

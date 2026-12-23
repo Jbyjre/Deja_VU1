@@ -284,7 +284,8 @@ html.has-shell .bottom-nav button { gap: 2px; }
   html.has-shell .topbar { flex-wrap: wrap; padding: 8px 12px; gap: 6px 10px; }
   html.has-shell .pb-parts { order: 3; width: 100%; flex: 1 0 100%; }
   html.has-shell .pb-sub { display: none; }
-  html.has-shell .topbar-right { margin-left: auto; }
+  html.has-shell .topbar-right { margin-left: auto; max-width: 100%; flex-wrap: wrap; justify-content: flex-end; }
+  html.has-shell .topbar-right .pb-actions { flex-wrap: wrap; justify-content: flex-end; }
   html.has-shell .pb-actions .btn { padding: 0 10px; }
   html.has-shell .feature-finder #feature-search { width: 34px; padding: 0; color: transparent; background-position: center; cursor: pointer; }
   html.has-shell .feature-finder .fx-hint { display: none; }
