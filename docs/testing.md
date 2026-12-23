@@ -1,7 +1,7 @@
 # What has been tested
 
-Updated 23 December 2026. Deja Vu1 runs on a real Snapmaker U1, and every part that works with the printer has been run on it, except
-WLED light strips ([photos from that printer](evidence/README.md)).
+Updated 23 December 2026. Deja Vu1 runs on my Snapmaker U1, and every part that works with the printer has run on it except WLED light strips. There are
+[photos from that printer](evidence/README.md).
 
 | | Real U1 | Automated, with stand-ins |
 |---|---|---|
@@ -10,25 +10,25 @@ WLED light strips ([photos from that printer](evidence/README.md)).
 | Slicing with Snapmaker Orca 2.4.1, on Windows | 22 November 2026 | Yes |
 | The colour checker | 244 readings of 22 spools, 22 December 2026 | Yes |
 | The AI: questions, watching the camera, explaining an error | 22 November 2026 and since | Yes |
-| The printer's own screen, its looks and its video | To 22 December 2026 | Yes |
+| The custom UI on the printer's own screen, its looks and its video | To 22 December 2026 | Yes |
 | First layer check, black box, printing only the rest | To 22 December 2026 | Yes |
 | Home Assistant, go2rtc and Spoolman | With the real services | Yes |
 | WLED light strips | No | Yes |
 | Starting it on a Mac | No | Partly |
 
-"Automated" means the test suite and checks in a real browser, with programs that answer the way Moonraker, Home Assistant and the others do.
+"Automated" means the test suite and checks in a real browser. They use stand-ins, small programs that answer the way Moonraker, Home Assistant and the others do.
 
 ## On a real Snapmaker U1
 
-Snapmaker sponsored a U1 for Deja Vu1 through the Innovation Fund (delivered 31 October 2026). It
+Snapmaker sponsored a U1 for Deja Vu1 through the Innovation Fund, and it arrived on 31 October 2026. It
 runs Snapmaker's stock firmware, and Deja Vu1 runs on a Windows computer on the same network.
 
 **The live run of 22 November 2026.** Snapmaker U1 on firmware 2.1.2 (software
 2.1.2.159_20261110113009) with four 0.4 mm heads, all loaded with PLA. Deja Vu1 0.20.37 from the
 download install (not a git checkout) on Windows 11, with demo data off (`/api/health` answered
-connected true, demo false). A script drove Google Chrome at 1366 × 800 and 390 × 844. Each result
-was checked against two witnesses besides the app's screen: the printer's own Moonraker readings,
-polled about four times a second by a recorder, and the camera. It ran from about 13:30 to 17:05.
+connected true, demo false). A script pressed the buttons in Google Chrome at 1366 × 800 and 390 × 844, from about 13:30 to 17:05. I didn't
+only trust the app's screen. A recorder read the printer's own Moonraker readings about four times a second, and the
+camera was running, so each result could be checked against both.
 
 - **Readings and motion.** Live readings matched the printer's own. Home all (twice) and Home X, Y
   and Z one at a time, with the 3D twin and the camera side by side: the twin's labels read
@@ -68,18 +68,17 @@ polled about four times a second by a recorder, and the camera. It ran from abou
   and 390 px with no sideways scroll; 21 screens in four variants without bad text. Pressing Home
   all twice, and reloading the page in the middle of homing, caused no crash.
 
-**What that afternoon did not reach** has since been run on the same printer. One thing did not work: the
-engine's own arrange and orient steps crash on Windows (`tools/engine-selftest.py` passed 7 of 9), so the
-Slicer uses its own arrange.
+One thing didn't work that afternoon. The engine's own arrange and orient steps crash on Windows
+(`tools/engine-selftest.py` passed 7 of 9), so the Slicer uses its own arrange.
 
-**Since then, on the same U1 (to 22 December 2026).** The maker runs Deja Vu1 against this printer and has
-run every part of the app that works with it. WLED light strips are the exception: they are checked with a
-stand-in only. The links to Home Assistant, go2rtc and Spoolman have been used with the real services.
+**Since then, on the same U1 (to 22 December 2026).** I use Deja Vu1 with this printer, and by now every part that
+works with it has run there. WLED light strips are the exception, because I've only checked those with a stand-in. I've also
+used Home Assistant, go2rtc and Spoolman with the real services.
 
 - **The first layer check,** through the printer's camera.
 - **When a print stops:** Print only the rest and the black box.
-- **The printer's own screen:** the screen program, touch, looks, picking a look from the computer and
-  keeping Deja Vu1's screen on the printer. Play here played Snapmaker's error video on it, with Play, Pause,
+- **The custom UI on the printer's own screen:** touch, the looks, picking a look from the computer and
+  keeping it on the printer. Play here played Snapmaker's error video on it, with Play, Pause,
   10 seconds back and forward, and Close.
 - **The colour checker:** a Raspberry Pi Pico W and an AS7341 sensor in a printed holder on the printer, with
   the app showing the colour it reads.
@@ -90,9 +89,9 @@ stand-in only. The links to Home Assistant, go2rtc and Spoolman have been used w
 A report from Tester mode on a Windows computer with this U1 came in on 16 December 2026 (version 0.20.64,
 six days, 468 presses).
 
-**The printer's own history.** From 31 October to 5 December 2026 it holds 21 print jobs: 10 finished (72
-hours of printing, about 1 kg of filament), 10 cancelled and 1 stopped when the printer's software shut down.
-16 used more than one colour, and 8 of those finished.
+**The printer's own history** has 21 print jobs from 31 October to 5 December 2026. 10 finished (72 hours of
+printing, about 1 kg of filament), 10 were cancelled and 1 stopped when the printer's software shut down. 16 of them
+used more than one colour, and 8 of those finished.
 
 [Photos from this printer](evidence/README.md).
 

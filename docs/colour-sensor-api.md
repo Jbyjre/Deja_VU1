@@ -1,33 +1,33 @@
 # Colour-checker companion API, version 1
 
-Deja Vu1 can receive colour-sensor observations from a separate companion device. This is the
-software contract for that device. Firmware for a Raspberry Pi Pico W with a Waveshare AS7341 ships in
-`hardware/colour-checker/` ([the guide](colour-checker.md)). The tests use synthetic messages, a stand-in
-Pico and a stand-in printer. The physical result is [the benchmark](colour-checker-benchmark.md): 22 real spools.
+If you want to build your own colour sensor for Deja Vu1, this page has the messages it needs to send. In here, the *companion* is
+your device, a small board with a sensor on it. You don't need any of this for the one I built, a Raspberry Pi Pico W with a
+Waveshare AS7341. Its firmware is in `hardware/colour-checker/`, and [the guide](colour-checker.md) shows how to make it.
 
-Raw channels stay raw. A companion can send raw counts only: once a head has a white reference
-recorded in Deja Vu1 (see Calibrate a sensor), Deja Vu1 works out the colour and keeps it with
-`source: "deja-vu1"` and the calibration's ID. A companion can instead report its own colour,
-calibration reference and confidence; those are the companion's claims and are kept as sent. A colour
-does not identify a material, measure transmission distance, approve a print or block one. Confirm
-Print shows the sensor's colour beside the file's colour and the printer's report (see Confirm Print)
-and still decides from the file and what the printer reports loaded.
+The simplest companion only sends raw counts. Once you've recorded a white reference for a head (see Calibrate a sensor), Deja Vu1
+works out the colour and keeps it with `source: "deja-vu1"` and the calibration's ID. Your companion can also report its own
+colour, calibration reference and confidence. Deja Vu1 keeps those as they were sent, because it can't check them.
+
+A colour doesn't tell you the material or the transmission distance, and it never approves or blocks a print. Confirm Print shows the
+sensor's colour next to the file's colour and the printer's report, and still decides from those two.
+
+The tests use made-up messages, a stand-in Pico and a stand-in printer. For readings of 22 real spools, see
+[the benchmark](colour-checker-benchmark.md).
 
 ![The colour card with synthetic current, uncalibrated, old and low-quality samples](img/colour-sensor-status.jpg)
 
-These are synthetic API messages shown alongside a Moonraker stand-in, not physical sensor readings.
+The readings in this picture are made-up messages next to a stand-in printer.
 
 ## Connection and access
 
-Enable **Right colour loaded?** in Settings, Optional extras. Select an added physical printer. Every
-request below names that printer with `?printer=<id>`; find its ID in `GET /api/fleet/registry`.
-Demo printers refuse assignments and incoming observations, even with `demo=1`.
+Turn on **Right colour loaded?** in Settings, Optional extras, and choose a real printer you've added. Every
+request below names that printer with `?printer=<id>`, and you'll find its ID in `GET /api/fleet/registry`.
+Demo printers refuse assignments and readings, even with `demo=1`.
 
-Use the dashboard's existing local address and port. Requests pass the same Host, Origin and
-optional device-lock checks as the rest of the dashboard; no sensor header bypasses them. With the
-device lock on, the companion must pair through `/api/pairing/redeem` and retain its `dv_device`
-cookie, just like another device. Keep that cookie private. Cross-site browser writes are refused.
-Do not expose the dashboard or this API directly to the internet.
+Use the dashboard's own address and port. Requests go through the same Host, Origin and device-lock checks as the rest of
+the dashboard, and no header gets a sensor past them. With the device lock on, the companion has to pair through
+`/api/pairing/redeem` and keep its `dv_device` cookie, just like any other device. Keep that cookie private. Writes from
+another website are refused. Never put the dashboard or this API directly on the internet.
 
 ## Assign a sensor channel
 
@@ -49,20 +49,16 @@ Do not expose the dashboard or this API directly to the internet.
 }
 ```
 
-This replaces this printer's complete list, with at most one channel for each of T0 to T3.
-An empty list disconnects all its sensors. Assignments survive restart in `colour_sensors.json`.
-A device/channel pair can belong to only one head on one printer. Moving it requires removing its
-old assignment first. Replacing a chip requires updating `sensor_id`; a mismatched identity is
-refused rather than silently taking over the previous sensor's calibration.
-Assignments for a deleted printer are cleared on the next assignment save so its channels can be
-used again. A registered printer that is temporarily offline keeps its assignments.
+This replaces the printer's whole list, with one channel at most for each of T0 to T3. An empty list disconnects all its
+sensors. Assignments are kept in `colour_sensors.json`, so they survive a restart.
 
-IDs and the model name use 1 to 64 letters, digits, dots, colons, hyphens or underscores, beginning
-with a letter or digit. Use stable, non-personal identifiers. The companion must keep the same
-sensor ID for the same physical chip; the server cannot verify hardware identity by itself.
-Any assignment save clears that printer's cached observations, including a save of the same list.
-Calibration is under Calibrate a sensor below. A screen that tests each channel before first use is
-a later step.
+- One channel of one device can only belong to one head on one printer. To move it, remove the old assignment first.
+- If you replace a chip, update `sensor_id`. A different identity is refused, so a new chip can't take over the old one's calibration by accident.
+- When you delete a printer, its assignments go at the next save, and the channels can be used again. A printer that's only offline keeps them.
+- Every save clears that printer's latest readings, even if the list is the same.
+
+IDs and the model name are 1 to 64 letters, digits, dots, colons, hyphens or underscores, starting with a letter or digit. Don't put
+anything personal in them. Always send the same sensor ID for the same chip, because the server can't tell chips apart by itself.
 
 ## Send an observation
 
@@ -83,15 +79,13 @@ a later step.
 }
 ```
 
-The numbers above are synthetic examples. Replace `captured_at` with the sample's actual capture
-time as UTC Unix seconds. Synchronise the companion's clock. A capture more than two seconds in
-the future is refused. Delivery time is recorded separately as `received_at` and never renews an
-old capture. Repeated or earlier capture times on the same assigned head are refused.
+The numbers above are only an example. `captured_at` is the time the sample was really taken, as UTC Unix seconds, so keep the
+companion's clock right. A time more than two seconds in the future is refused, and so is one that repeats or goes back for the same
+head. When the message arrived is kept separately as `received_at`, and it doesn't make an old sample new.
 
-`raw` holds 1 to 16 named, finite, non-negative sensor values, each no greater than 1,000,000,000.
-Deja Vu1 does not convert these values to RGB. `quality_flags` is an explicit list of up to 16
-identifiers, empty when the companion reports no issue. Examples include `low_light`, `saturated`,
-`unstable` and `unsupported_sample`. Any flag, including an unknown one, suppresses the current colour.
+`raw` holds 1 to 16 named sensor values, from 0 up to 1,000,000,000. `quality_flags` is a list of up to 16 identifiers, and it's empty
+when nothing was wrong. Examples are `low_light`, `saturated`, `unstable` and `unsupported_sample`. If there's any flag at all, even one
+Deja Vu1 doesn't know, no current colour is shown.
 
 When the companion has a calibrated colour, it can replace `calibrated: null` with:
 
@@ -99,10 +93,9 @@ When the companion has a calibrated colour, it can replace `calibrated: null` wi
 {"hex": "#f26a1b", "calibration_id": "white-dark-1", "confidence": 0.95}
 ```
 
-All three fields are required. Hex colours have six digits. Confidence is finite and between 0
-and 1; values below 0.8 suppress the current colour. This is an initial display policy, not a
-measured accuracy threshold. A calibration ID records provenance; it does not prove that the
-reference, lighting, housing or sample is suitable. Only a bench test on known colours shows that.
+All three fields are needed. Hex colours have six digits, and confidence is between 0 and 1. Below 0.8 no current colour is
+shown. I picked that limit for the display, and it isn't a measured accuracy. The calibration ID only says which reference was used. To
+find out if your reference, light and housing are any good, test on colours you know.
 
 Three optional fields travel with a reading:
 
@@ -114,8 +107,8 @@ Three optional fields travel with a reading:
 
 A successful reply has `accepted: true`, `version`, `printer_id`, `toolhead`, the current
 `sensor` observation, `server_time` (the app's Unix time in whole seconds) and `commands` (see Commands).
-Invalid messages answer 400 without changing the previous observation.
-Disabled modules answer 403. Incoming samples never send a command to a printer.
+A message that isn't valid gets 400 and the previous reading stays. If the module is off you get 403. A sample
+never makes Deja Vu1 send a command to a printer.
 
 ### Time stamps for a sensor with no clock
 
@@ -211,12 +204,11 @@ the printer is connected; its `checks` list stays empty for real printers.
 | `low_confidence` | Reported confidence is below 0.8 |
 | `reading` | A recent, unflagged, sufficiently confident colour was reported |
 
-Only `reading` has a non-null `detected_hex`. The original raw and calibrated payload remains
-under `reading` for inspection, including for an old or rejected-quality sample; it is not a current
-measurement. Age uses both capture time and the computer's monotonic clock, so changing the
-computer's clock backwards cannot keep a reading current. A stopped companion expires without a
-special disconnect message. Restarting Deja Vu1 keeps assignments but discards all observations.
-If the dashboard cannot refresh the card, it clears the previous colour and says readings are unavailable.
+Only `reading` has a `detected_hex`. The original message stays under `reading` so you can look at it, even when it's old or was
+rejected, but don't treat it as a current measurement. A sample's age is worked out from the capture time and from a clock that can't be
+set back, so changing the computer's clock doesn't keep an old reading alive. If your companion stops, its reading simply runs out. After a
+restart Deja Vu1 still has the assignments, but not the readings. If the dashboard can't refresh the card, it clears the colour and says
+readings are unavailable.
 
 ## Calibrate a sensor
 
@@ -252,14 +244,13 @@ are joined into a spectrum, weighted by a daylight-like light and the CIE 1931 c
 2(2), 2013) and converted to sRGB. The white target maps to white. A sample more than 1.3 times as
 bright as the white target in any channel means the set-up moved: it gets confidence 0.5 and no current
 colour.
-Otherwise confidence is 0.9. Both are display settings, as for a companion's own value, and are not
-measured accuracies. The tests check this arithmetic against known spectra and the rules around it;
-they do not show how close a physical sensor comes to a spool's colour.
+Otherwise confidence is 0.9. Both are limits for the display and not measured accuracies. The tests check this arithmetic against
+known spectra. How close a real sensor comes to a spool's colour is in [the benchmark](colour-checker-benchmark.md).
 
 ## Confirm Print
 
-For each head the file uses that has an assigned sensor, Confirm Print shows three colours apart: what
-the file expects, what the printer reports loaded, and what the sensor reads (`measured` in
+For each head that the file uses and that has a sensor, Confirm Print shows three colours: what
+the file expects, what the printer reports, and what the sensor reads (`measured` in
 `GET /api/print/confirm`, with `versus_file` as `match`, `close` or `mismatch`). A mismatch adds a warning
 that asks for a look at the spool, or at which head the sensor is assigned to when the printer already
 reports the file's colour. A sensor with no current colour adds a note. None of this blocks a start or
@@ -276,7 +267,6 @@ distance and the calibration used.
 python3 -m unittest tests.test_companion_sensor tests.test_sensor_calibration tests.test_sensor_settings tests.test_sensor_wifi tests.test_sanity_check
 ```
 
-These checks cover synthetic input, the local HTTP routes, printer separation, access checks, the
-calibration arithmetic and rules, and the Confirm Print advice. They do not establish the accuracy of a
-sensor, housing or calibration. `node tools/browser-walk.js --flows-only --flow sensor` runs the
+These cover made-up input, the local HTTP routes, keeping printers apart, access checks, the calibration's arithmetic and rules, and
+the advice in Confirm Print. They can't tell you how accurate your sensor, housing or calibration is. `node tools/browser-walk.js --flows-only --flow sensor` runs the
 calibration button and Confirm Print in a browser against `tools/stand-in-printer.py`.

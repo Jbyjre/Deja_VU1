@@ -101,7 +101,7 @@
   const about = $('about-card');
   if (about) {
     getJSON('/api/app/info').then(info => {
-      if (info && info.version) $('about-version').textContent = `Version ${info.version}${info.build && info.build.commit ? ` · build ${info.build.commit.slice(0, 7)}` : ''} · MIT licence · a dashboard and print-preparation workspace for the Snapmaker U1.`;
+      if (info && info.version) $('about-version').textContent = `Version ${info.version}${info.build && info.build.commit ? ` · build ${info.build.commit.slice(0, 7)}` : ''} · MIT licence · a dashboard, a full slicer, your own AI and a custom UI for the Snapmaker U1.`;
     }).catch(() => {});
     $('selfcheck-run').onclick = async e => {
       const b = e.currentTarget, list = $('selfcheck-list');

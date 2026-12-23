@@ -1,125 +1,63 @@
-# Preparing a release for the in-app updater
+# How a release is made
 
-A release is a named version published on GitHub. The app checks this project's
-fixed `/releases/latest` endpoint, which selects a published stable release, not
-a draft or prerelease. The root `VERSION` file identifies the installed version.
-Only `major.minor.patch` stable releases are offered; numerical comparison makes
-`1.10.0` newer than `1.9.0`. [GitHub release API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release).
+This page is for whoever maintains the project. A release is a named version published on GitHub, and the app offers it to people as an update.
 
-The launcher stays a small Python program. Python 3.8+ is still required;
-there is no bundled Python, native installer, signing service or added runtime
-dependency. A native packaged installer is a separate product decision, not
-part of this release work.
+The app looks at this project's fixed `/releases/latest` address, which gives the newest stable release and never a draft or prerelease ([GitHub release API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)). The root `VERSION` file says which version is installed. Only `major.minor.patch` releases are offered, and they're compared as numbers, so
+`1.10.0` is newer than `1.9.0`.
+
+The launcher is a small Python program that needs Python 3.8 or newer. There's no bundled Python, native installer or signing service.
 
 ## Publishing a version
 
-Every merge to `main` publishes a release (`.github/workflows/release.yml`), so
-updates come small and often. The one exception: a
-marketing-video merge publishes none. Put `[marketing video]` in its merge
-message; its changes are published with the next release.
+Every merge to `main` publishes a release (`.github/workflows/release.yml`), so updates are small and come often. The one exception is a merge for the marketing video. Put `[marketing video]` in its merge message, and its changes go out with the next release.
 
-- If the merge raised `VERSION` to a stable number with no release yet, that
-  number is published.
-- Otherwise `tools/next-release.py` numbers the next patch release (0.9.0 ->
-  0.9.1): it writes `VERSION`, a new entry at the top of
-  `frontend/versions.json` (the merged pull request titles as its changes, one
-  tour stop at the version history) and a `CHANGELOG.md` heading, then the
-  workflow commits that as `Release <version>` and pushes it to `main`. A push
-  made with the workflow's own token starts no other workflow, so it can't loop.
-  If `main` moved meanwhile, it rebases and retries three times.
-- `main` already tagged with a release (a re-run) publishes nothing; so does a
-  `-dev` `VERSION`.
+- If the merge raised `VERSION` to a stable number that has no release yet, that number is published.
+- Otherwise `tools/next-release.py` picks the next patch number (0.9.0 -> 0.9.1). It writes `VERSION`, a new entry at the top of `frontend/versions.json` (the merged pull request titles as its changes, and one tour stop at the version history) and a `CHANGELOG.md` heading. The workflow commits that as `Release <version>` and pushes it to `main`. A push made with the workflow's own token starts no
+  other workflow, so it can't loop. If `main` moved in the meantime, it rebases and tries three times.
+- If `main` is already tagged with a release (a re-run), nothing is published. The same goes for a `-dev` `VERSION`.
 
-Then it runs the test suite, builds two packages with `tools/package-update.py`
-(`Deja_VU1.zip` with every app file, and `deja-vu1-update.zip` without the
-`onprinter` folder, the name updaters from before 0.20.89 look for and the only
-kind of package they accept), writes the notes with `tools/release-notes.py` and
-publishes release `v<version>`, marked latest, on that exact commit.
+Then it runs the test suite and builds two packages with `tools/package-update.py`. `Deja_VU1.zip` has every app file. `deja-vu1-update.zip` leaves out the `onprinter` folder, and it's the name and the kind of package that updaters from before 0.20.89 look for. It writes the notes with `tools/release-notes.py` and publishes release `v<version>`, marked latest, on that exact commit.
 
-For a release with its own name, summary and tour, raise `VERSION` by hand in
-the pull request: add the entry at the top of `frontend/versions.json` (name,
-date, summary, `highlights` pointing at real elements, `changes`) and a
-`## <version> (<date>): <name>` heading in `CHANGELOG.md`.
-`tests/test_versions.py` fails if they disagree or a tour stop points at nothing.
+If you want a release with its own name, summary and tour, raise `VERSION` by hand in the pull request. Add the entry at the top of `frontend/versions.json` (name, date, summary, `highlights` that point at real elements, `changes`) and a `## <version> (<date>): <name>` heading in `CHANGELOG.md`. `tests/test_versions.py` fails if they disagree or a tour stop points at nothing.
 
-GitHub records a SHA-256 `digest` for each uploaded asset; the app refuses an
-asset without one.
-[GitHub release-asset API](https://docs.github.com/en/rest/releases/assets#get-a-release-asset).
-To publish by hand instead, run `python3 tools/package-update.py` from a clean
-checkout (it needs git) and upload that exact ZIP to a release whose tag matches
-`VERSION`.
+GitHub records a SHA-256 `digest` for each uploaded file ([GitHub release-asset API](https://docs.github.com/en/rest/releases/assets#get-a-release-asset)), and the app refuses a file without one. To publish by hand, run `python3 tools/package-update.py` from a clean checkout (it needs git) and upload that exact ZIP to a release whose tag matches `VERSION`.
 
-0.8.0 was the first version published this way. Its own Install button crashes
-in its slicing check (`slicer_bridge.jobs()` returned a dict it iterated as a
-list), so 0.8.0 copies update once with the one-paste command in the README
-(`tools/update_blocks.py`, kept identical everywhere by
-`tests/test_install_blocks.py`). Keep the first lines of `start-windows.bat`
-byte-for-byte the same: Windows re-reads a running batch file from its saved
-position after an update replaces it.
+0.8.0 was the first version published this way. Its own Install button crashes in its slicing check (`slicer_bridge.jobs()` returned a dict that it read as a list), so people with 0.8.0 update once with the one-paste command in [Getting started](getting-started.md) (`tools/update_blocks.py`, kept the same everywhere by `tests/test_install_blocks.py`). Never change the first lines of `start-windows.bat`, not even by a byte. Windows
+reads a running batch file again from its saved position after an update replaces it.
 
-## Ways to look after a copy
+## Looking after a copy
 
-Settings › Updates also offers **Restart** (`POST /api/app/restart`,
-launcher only: exit code 75, the launcher starts it again), **Repair files**
-(`POST /api/app/repair`: the newest release goes back over the app even at the
-same version, or for newest-files copies every file that differs from `main`;
-data untouched, refused for git copies), **Safety copy now** and **Stop**
-(`POST /api/app/stop`, only from the computer it runs on). Starting a second
-launcher while one runs opens the running copy instead.
+Settings › Updates also has:
+
+- **Restart** (`POST /api/app/restart`, only with the launcher: exit code 75, and the launcher starts it again).
+- **Repair files** (`POST /api/app/repair`). The newest release goes back over the app, even at the same version. For newest-files copies, it copies every file that differs from `main`. Your data isn't touched, and git copies are refused.
+- **Safety copy now** and **Stop** (`POST /api/app/stop`, only from the computer it runs on).
+
+If you start a second launcher while one is running, it opens the running copy.
 
 ## Copies made with git or GitHub Desktop
 
-A copy with a `.git` folder follows its branch on GitHub instead of releases.
-**Check for updates** runs `git fetch` and compares the copy with its upstream
-branch; it lists the incoming commit titles and the upstream `VERSION`.
-**Install** checks printer and slicer idleness again, records the current commit
-in `.dejavu-update/git-pending.json`, then runs `git merge --ff-only`. The
-launcher restarts the server and runs the same startup check as for releases; if
-the new version fails it, the launcher runs `git reset --keep <previous commit>`,
-which refuses rather than discard anything changed since.
+A copy with a `.git` folder follows its branch on GitHub and not the releases. **Check for updates** runs `git fetch`, compares the copy with its upstream branch, and lists the titles of the new commits and the upstream `VERSION`.
 
-It refuses to start when tracked files were changed by hand, when the copy has
-commits of its own, when the branch has no upstream, or when it is not on a
-branch. Untracked and ignored files, including `backend/data/`, are left alone.
-On Windows it uses git from PATH, or else the git that GitHub Desktop keeps in
-`%LOCALAPPDATA%\GitHubDesktop\app-<version>\resources\app\git\cmd\git.exe`
-(newest version folder first). That location comes from community answers, not
-GitHub documentation; without git the app explains how to pull in GitHub Desktop.
-Tested with real git repositories on Linux; not yet run on Windows or macOS.
+**Install** checks again that the printer and the slicer are idle, writes the current commit into `.dejavu-update/git-pending.json`, and runs `git merge --ff-only`. The launcher restarts the server and does the same start-up check as for releases. If the new version fails it, the launcher runs `git reset --keep <previous commit>`, which refuses if that would throw away something you changed since.
 
-## What installation protects
+It doesn't start if you changed tracked files by hand, if the copy has commits of its own, if the branch has no upstream, or if it isn't on a branch. Untracked and ignored files, including `backend/data/`, are left alone. On Windows it uses git from PATH, or the one GitHub Desktop keeps in `%LOCALAPPDATA%\GitHubDesktop\app-<version>\resources\app\git\cmd\git.exe` (newest version folder first). I know that location from community answers and not from GitHub's
+documentation. Without git, the app explains how to pull in GitHub Desktop. I tested this with real git repositories on Linux, and it hasn't run on Windows or macOS yet.
 
-Checks are opt-in: at startup and then every hour while the server runs (every 15 minutes for newest files and git copies), or run manually. Requests contain
-the app name, not the private name, printer details, API keys or configuration.
-The server's public network address is visible to GitHub as for any web request.
+## What an install protects
 
-The app downloads over HTTPS from restricted GitHub hosts, checks SHA-256 and
-validates every archive entry. It rejects traversal, duplicate/case-colliding
-paths, links, Windows reserved filenames, oversized archives and data paths.
-It stages application files, checks printer/slicer idleness again, and asks the
-launcher to restart. The launcher stops the old server, saves prior files and
-records replacements before making them. The new child must answer with the
-expected version and its own process ID. Failure restores old files; a journal
-left after interruption triggers recovery at the next launch.
+Checking for updates is off until you turn it on. Then it checks at start-up and every hour while the server runs (every 15 minutes for newest files and git copies), or when you press the button. A request has the app's name in it, and no private name, printer details, API keys or settings. GitHub sees your public network address, like any website does.
 
-Default `backend/data/` and any custom `DEJAVU_DATA_DIR` are excluded. A custom
-folder overlapping application files makes installation refuse safely. A `.git`
-checkout never receives the release package; it updates through git as above,
-fast-forward only, so local code changes are protected. Old application
-files absent from the new archive are retained, so removals need a future
-versioned migration policy.
+The app downloads over HTTPS from GitHub's own hosts, checks the SHA-256 and looks at every entry in the archive. It refuses paths that lead outside the folder, duplicates, links, Windows' reserved file names, archives that are too large and anything inside the data folder. Then it puts the files ready, checks once more that the printer and slicer are idle, and asks the launcher to restart.
 
-This is integrity checking, not an independent signature: someone able to
-replace both the project's release and its digest could publish different code.
-Protect the GitHub publishing account. A successful startup check does not prove
-all features of a new version work. Data migrations, disk failure, platform
-permissions and real release delivery need additional release testing. The
-updater does not run database/data migrations or promise rollback of them.
+The launcher stops the old server, saves the earlier files, and writes down each replacement before making it. The new one has to answer with the expected version and its own process ID. If it doesn't, the old files come back, and if everything was interrupted halfway, the next launch recovers from that journal.
 
-If installation says a recovery copy exists, leave `.dejavu-update/` intact and
-restart with the launcher. If recovery itself errors, stop and inspect the error;
-do not delete the backup folder or saved data. Keep an independent copy of the
-whole data directory before first use of the updater. The current
-[app-data backup](backup-and-recovery.md) supports validated, isolated recovery
-within its file/archive limits. It excludes external engines, external presets
-and printer firmware; keep those separately. Test recovery before relying on it.
+- Your data (`backend/data/`, or your own `DEJAVU_DATA_DIR`) is never part of it. If a custom folder overlaps the app's files, the install refuses.
+- A `.git` checkout never gets the release package. It updates through git, fast-forward only, so your own code changes are safe.
+- Old app files that aren't in the new package stay where they are. Removing them would need a migration step that doesn't exist yet.
+
+This checks that the file is the one GitHub published. It isn't a signature, so someone who could replace both the release and its digest could publish different code. That's why the GitHub account that publishes has to be well protected. Passing the start-up check also doesn't prove that every feature of a new version works. Data migrations, a failing disk, permissions and the real delivery need their own release testing, and the updater doesn't migrate
+data or promise to undo that.
+
+If the app says a recovery copy exists, leave `.dejavu-update/` as it is and start the launcher again. If the recovery itself fails, stop and read the error, and don't delete the backup folder or your data. Keep your own copy of the whole data folder before you use the updater for the first time. The [app-data backup](backup-and-recovery.md) can be restored separately, within its file limits. It leaves out external engines, external presets and printer
+firmware, so keep those yourself, and try a restore once before you rely on it.

@@ -416,7 +416,7 @@ window.PrintRoom = (() => {
     <label class="np-review"><input id="np-variant" type="checkbox">I reviewed material temperatures and flow for another U1 nozzle variant.</label>
     <details open><summary>Materials · T0–T3</summary><div id="np-filaments"></div><p class="field-hint">Blank overrides use the selected material preset. Smooth plate temperature overrides apply only when the engine selects that plate type. The engine’s cooling enable/disable rules still apply.</p></details>
     <section class="pe" id="np-settings" aria-label="Process settings"></section>
-    <p class="field-hint">Temperature and flow changes can invalidate measured colour recipes. These settings never command heaters directly. Save as new keeps your previous profile for recovery.</p><button class="btn primary">Save a new profile</button></form>`;
+    <p class="field-hint">If you change temperature or flow, colour recipes you measured may not match anymore. Nothing here heats the printer. Save as new keeps your earlier profile in case you want it back.</p><button class="btn primary">Save a new profile</button></form>`;
     advanced.before(host);
     let entries = [],
       preparedHeads = [],

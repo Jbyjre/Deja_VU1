@@ -1,37 +1,16 @@
-# Hardware modules - LED dock rings and colour checker
+# Hardware ideas
 
-This document covers the two modules that need parts of their own. The colour
-checker is built and runs on a real U1 ([photos](evidence/README.md#the-colour-checker)).
-The LED dock rings are not planned; their design stays here for anyone who
-wants to build them.
+Two parts of Deja Vu1 need something you build yourself. The colour checker is built and runs on my U1 ([photos](evidence/README.md#the-colour-checker)), and [its own guide](colour-checker.md) shows how to make one. The LED dock rings are only a design. I'm not planning to build them, but I'm leaving the design here for anyone who wants to.
 
-## The constraint that shapes both designs
+## Nothing goes inside the printer
 
-The Snapmaker U1 runs on a sealed Rockchip SoC. There is no exposed GPIO
-header, no accessible I2C bus, and no documented way to attach sensors or
-LEDs to the printer's own board.
+The U1 runs on a sealed Rockchip computer. It has no free GPIO pins (the kind you'd wire a sensor to), no I2C bus you can reach, and no documented way to attach anything to its board. So everything here stays outside:
 
-That rules out the obvious approach. Both modules are therefore designed as
-**non-invasive external add-ons**:
+- Nothing is soldered to the printer's mainboard or plugged into it, and no firmware is replaced.
+- Everything mounts to the frame or enclosure and has its own power.
+- The boards talk to Deja Vu1 over Wi-Fi and never to the printer. They only send readings or show lights.
 
-- Nothing is soldered to, or plugged into, the printer's mainboard.
-- No firmware is replaced or patched.
-- The printer is never opened beyond removing external panels.
-- Everything mounts to the frame or enclosure and runs off its own power.
-
-The add-on boards talk to Deja Vu1 over Wi-Fi, never to the printer. Deja Vu1
-talks to the printer the way it always does: over the network, through
-Moonraker. The boards only report readings or show lights. The one printer
-write in this design is the colour checker's offer to set a head's colour,
-which runs only when you tap it (see "How it behaves" below).
-
-This matters for three reasons. It does not void the warranty. It does not
-require unofficial firmware. And it means anyone can remove the whole thing
-and be back to a stock printer in ten minutes.
-
-## Architecture
-
-A small microcontroller board acts as the bridge:
+You can take the whole thing off again in ten minutes, and you have a stock printer.
 
 ```
   Snapmaker U1
@@ -48,22 +27,11 @@ A small microcontroller board acts as the bridge:
                                     LED rings   colour sensors
 ```
 
-The companion board does no thinking. The Python backend decides what every
-LED should show and what every sensor reading means; the board just carries
-signals. That keeps the logic testable on a laptop with no hardware attached,
-which is what the current simulation does.
+The small board (the companion) doesn't decide anything. The Python program works out what each light should show and what each reading means, so all of that can be tested on a laptop without any hardware.
 
----
+## LED rings on the docks
 
-## Module 2 - LED dock status rings
-
-### What it is for
-
-When a toolhead is parked in its dock you cannot tell its state at a glance.
-Ready, out of filament, faulted, mid-print - they all look identical. A ring
-of light around each dock makes the state readable from across the room.
-
-### Color scheme
+When a head is parked, you can't see how it's doing. Ready, out of filament, faulted or in the middle of a print, it all looks the same. A ring of light around each dock would tell you from across the room.
 
 | State | Color | Effect |
 |---|---|---|
@@ -74,10 +42,11 @@ of light around each dock makes the state readable from across the room.
 | Error | Red | Blink |
 | Off | Dark | - |
 
-While a toolhead is printing, its ring doubles as a progress bar: LEDs light
-up around the circle as the print advances.
+While a head prints, its ring is also a progress bar that fills around the circle.
 
-### Parts
+If you already have a WLED light strip, Deja Vu1 can show the same states on that, so you may not need rings at all.
+
+### Parts and wiring
 
 | Part | Qty | Approx cost |
 |---|---|---|
@@ -87,13 +56,9 @@ up around the circle as the print advances.
 | 3-core wire, JST connectors | - | $4 |
 | Printed mounting brackets | 4 | filament only |
 
-**Roughly $22–28 total**, or $6–12 if you already have a spare
-microcontroller and power supply.
+That's roughly $22–28 in total, or $6–12 if you already have a spare board and power supply.
 
-### Wiring concept
-
-WS2812 LEDs chain: data flows out of one ring and into the next, so four
-rings need only one data pin on the board.
+WS2812 LEDs form a chain. The data goes out of one ring and into the next, so four rings only need one pin on the board.
 
 ```
   Pico W  GPIO0 ──► DIN [Ring T0] DOUT ──► DIN [Ring T1] DOUT ──► T2 ──► T3
@@ -101,94 +66,37 @@ rings need only one data pin on the board.
           GND   ──► GND on all four rings  (shared ground with the PSU)
 ```
 
-Notes for whoever builds this:
+- Power the rings from the 5 V supply and not from the Pico's own pin. Forty-eight LEDs at full white draw close to 3 A, which no small board can give.
+- Connect the ground of the supply and the ground of the Pico. Without that the LEDs flicker.
+- Put a 300–500 Ω resistor on the data line and a 1000 µF capacitor across the power, the usual protection for these.
+- The Pico's 3.3 V data signal is usually enough. If it isn't reliable, a level shifter fixes it.
 
-- Power the rings from the external 5 V supply, not from the Pico's own 5 V
-  pin. Forty-eight LEDs at full white draw close to 3 A, which no
-  microcontroller can source.
-- Tie the PSU ground and the Pico ground together, or the data signal has no
-  reference and the LEDs flicker.
-- A 300–500 Ω resistor on the data line and a 1000 µF capacitor across the
-  power rails are the standard protection for WS2812 chains.
-- The Pico's 3.3 V data output usually drives WS2812s fine. If it proves
-  unreliable, a level shifter fixes it.
+Printed brackets would clip to the frame next to each dock, with nothing glued to the printer and nothing in the head's way. In the software, `backend/led_status.py` already decides what every ring shows and has a simulation you can run. The one function that isn't written is `_write_to_hardware()`, which would send the colours to the board.
 
-### Mounting
+## The colour checker
 
-Printed brackets clip to the frame beside each dock. Nothing adhesive touches
-the printer, and nothing sits in the toolhead's path.
+If you load the wrong spool, you usually find out in the middle of a print. Confirm Print already stops a print when the colour the U1 reports doesn't match the file (`backend/print_gate.py`). But a spool without an RFID tag, with no colour typed in on the printer, has no colour the U1 could know about. The checker looks at the filament itself, so it works with any brand.
 
-### Software status
+[The guide](colour-checker.md) has the parts, the case and the wiring, [the benchmark](colour-checker-benchmark.md) says how well it reads 22 real spools, and [the messages](colour-sensor-api.md) are there if you want to build your own. The rest of this page is why it's made the way it is, and what could come next.
 
-`backend/led_status.py` already contains the full state-decision logic and a
-console simulation. The only unwritten function is `_write_to_hardware()`,
-which will send colors to the companion board over HTTP or MQTT.
+### Why light, and not RFID
 
----
+RFID tags only work with tagged spools from certain makers. A light sensor reads whatever you have on the shelf, including re-spooled filament without a name. It sees colour and not material, so it can't tell PLA from PETG in the same colour. Tagged Snapmaker spools are still useful, because the printer reports their colour and you can check the sensor against it.
 
-## Module 3 - "Right colour loaded?" checker
-
-### What it is for
-
-Load the wrong spool and you find out mid-print, or when it finishes.
-Confirm Print already stops a print when the colour the U1 reports doesn't
-match the file (`backend/print_gate.py`). For a spool without an RFID tag,
-and with no colour typed on the printer's screen, the U1 doesn't know the
-colour, so Confirm Print can only say "check it by eye". The colour checker
-fills that gap for any brand of filament.
-
-### What exists now
-
-The first build is one Waveshare AS7341 on a Pico W in a printed holder on the side of a real U1, powered from a USB wall charger beside
-the printer and never from the printer. The Pico sends its readings over home Wi-Fi to Deja Vu1, or down a USB cable to a page in Chrome
-or Edge. The firmware, the setup window on the Right colour loaded? card, a printable holder and a bench report are in the repository; the
-tests use a stand-in Pico and sensor, and [the benchmark](colour-checker-benchmark.md) has the result on 22 real spools. With the checker on, the Filament screen says in words what the sensor sees on
-each head and whether the printer reports the same colour, the Printer screen's spool card carries the same line, Confirm Print shows it
-beside the file's colour, and one press fills the new spool form with the measured colour (nothing is sent to the printer).
-[The guide](colour-checker.md) has the steps, and the [API](colour-sensor-api.md) has the messages. The four-sensor multiplexer below is a later step.
-
-### How it works
-
-It's optical. A sensor with its own white LED reads the filament's colour
-inside a dark housing, and Deja Vu1 compares that reading with the colour the
-print file expects.
-
-The first version reads surface colour. Transmission distance (TD: how thick
-a layer of a filament must be before it hides what is under it) comes
-second; see "Stage two: TD" below. The colour check doesn't need TD.
-
-Optical sensing detects colour, not material. It cannot tell PLA from PETG
-of the same colour. Material still comes from the slicer's settings and the
-printer's own report.
-
-### Why optical, not RFID
-
-RFID and NFC spool tags only work with tagged spools from specific vendors.
-An optical sensor reads whatever filament is already on the shelf, including
-unbranded and re-spooled material. Tagged Snapmaker spools still help: the
-printer reports their colour, which makes them the reference for testing the
-sensor (see "Testing against known colours").
-
-### Two candidate sensors
-
-Both are off-the-shelf breakout boards. The first build uses the AS7341, which
-the firmware in this repository reads; the app can also calibrate a TCS34725.
+### Which sensor
 
 | Sensor | What it measures | I2C address | Notes |
 |---|---|---|---|
-| TCS34725 | Red, green, blue and clear, with an IR-blocking filter on the chip | 0x29, fixed | Common breakouts carry a white LED. Adafruit's original board (product 1334) is listed as discontinued; other makers still sell the chip on breakouts. |
-| AS7341 | Eight visible channels (415 to 680 nm), clear and near-infrared | 0x39, fixed | More channels should separate close shades better. Waveshare's board carries two white LEDs of its own (Waveshare wiki); other breakouts differ. |
+| TCS34725 | Red, green, blue and clear, with an IR-blocking filter on the chip | 0x29, fixed | Common breakouts carry a white LED. Adafruit's original board (product 1334) is listed as discontinued, but other makers still sell the chip on breakouts. |
+| AS7341 | Eight visible channels (415 to 680 nm), clear and near-infrared | 0x39, fixed | More channels should tell close shades apart better. Waveshare's board has two white LEDs of its own (Waveshare wiki). |
 
-The addresses come from Adafruit's CircuitPython drivers on PyPI
-(`adafruit_tcs34725.py`, `adafruit_as7341.py`, `adafruit_tca9548a.py`),
-read on 27 October 2026.
+I built mine with the AS7341, and the firmware here reads that one. The app can also calibrate a TCS34725. The addresses come from Adafruit's CircuitPython drivers on PyPI (`adafruit_tcs34725.py`, `adafruit_as7341.py`, `adafruit_tca9548a.py`), read on 27 October 2026.
 
-Each sensor type answers on one fixed address, so four identical sensors
-can't share one bus directly. A TCA9548A multiplexer (default address 0x70)
-gives each sensor its own channel. A Raspberry Pi Pico W reads them and sends
-the readings to Deja Vu1 over Wi-Fi.
+### One sensor now, four later
 
-### Wiring concept
+Mine is one sensor on a Pico W, in a printed holder on the side of the U1, powered from a USB charger next to it. The next step would be one at each of the four rear filament inlets. They stay still while the heads move, so the sensors and their wires don't travel.
+
+Every AS7341 answers on the same address, so four of them can't share one bus. A TCA9548A multiplexer (default address 0x70) gives each its own channel:
 
 ```
   Pico W  SDA/SCL ──► TCA9548A (0x70) ──┬── ch0 ──► sensor, inlet 1
@@ -199,135 +107,30 @@ the readings to Deja Vu1 over Wi-Fi.
   5 V supply ──► Pico W
 ```
 
-### Where the sensor sits
+Each sensor would sit in a short printed block in the filament's path. The block needs a normal PTFE coupler at each end so the tube clicks in and out, an open window in front of the sensor (white PTFE tube in between would change every reading), walls that keep out the light of the room, and a fixed back wall so see-through filament always has the same background. The layout at the inlets comes from community designs.
 
-Each sensor sits in a short printed block placed in the filament path at one
-of the U1's rear filament inlets. The block has:
+### How it compares
 
-- a standard PTFE coupler at each end, so the existing tube clicks in and out;
-- an open window in front of the sensor, so nothing sits between the sensor
-  and the filament;
-- light-tight walls, so room light doesn't change the reading;
-- a fixed dark back wall, so see-through filaments always read against the
-  same background.
+Deja Vu1 divides each channel by a white reference, which is what the sensor counts with something white in the filament's place. An optional dark reference takes away the sensor's own offset. The AS7341's eight bands are joined into a spectrum and turned into a colour, and that is compared with the file's colour by CIEDE2000, a formula that follows how the eye sees differences. The limits come from real spools and are in [the benchmark](colour-checker-benchmark.md). The demo printers still use a simpler distance between two RGB colours (`color_distance()` in `backend/color_check.py`).
 
-Two reasons for this spot. White PTFE tube between the sensor and the
-filament would change every reading. And the rear inlets stay still while
-the toolheads move, so the sensor and its wire don't travel.
+A reading never blocks a print. If it's close you get a note, if it's different you get a warning, and if the sensor couldn't read the strand it says so.
 
-The rear-inlet layout comes from community designs.
+### Ideas that aren't built
 
-### How it behaves
+- Checking by itself when you load filament, and all four inlets at once.
+- Setting the head's colour on the printer with one tap, with the command Deja Vu1 already has (`MoonrakerPrinter.set_filament()` in `backend/moonraker_client.py`, which sends `SET_PRINT_FILAMENT_CONFIG` and reads the result back).
+- Measuring TD (transmission distance), which is how thick a layer has to be before it hides what's under it. You need that for layered colour pictures. A TD1s tester (AJAX 3D and BIQU) measures it, and you can type the value into Photo Studio, which otherwise starts from an estimate (`estimate_td()` in `backend/photo_studio.py`). It connects over USB, but its data format isn't public, so I don't know if Deja Vu1 could read it. Measuring TD with the checker itself would need light shone through the filament.
 
-The sensor is there to help, so it speaks up only when a reading disagrees
-with the file. This is the planned behaviour:
-
-- **When it checks:** when filament is loaded, and at Confirm Print. Never
-  during a print.
-- **Readings agree:** it stays quiet.
-- **Close call:** a note inside Confirm Print, nothing more.
-- **Sensor disagrees with the file:** a warning with a one-click accept.
-  The sensor's verdict won't block a print until tests on real spools show it
-  is accurate. A mismatch between the file and the colour the printer
-  reports still blocks the print, as Confirm Print does today.
-- **Low-confidence reading:** it says "couldn't read" and raises no alarm.
-- **Setting the colour on the U1:** it offers to set the head's colour on the
-  printer with one tap, so you stop typing colours on the printer's screen.
-  This uses the existing set-filament command
-  (`MoonrakerPrinter.set_filament()` in `backend/moonraker_client.py`, which
-  sends `SET_PRINT_FILAMENT_CONFIG` and reads the result back).
-
-### How the comparison works
-
-The comparison is written and runs today in `backend/color_check.py`:
-
-1. Read the expected colour from the print file's slicer metadata.
-2. Read the actual colour from the sensor (simulated for now).
-3. Measure the straight-line distance between the two colours in RGB space.
-4. Under 40 is a match. 40–90 is a close call. Over 90 is a mismatch.
-
-RGB distance is crude. If real spools show it struggling with close shades,
-the next step is the CIE Lab colour space, which measures difference closer
-to how the eye sees it. Only `color_distance()` would change.
-
-### Testing against known colours
-
-Snapmaker RFID spools give reference colours: the printer reports their
-colour, so each sensor reading can be checked against a colour the printer
-already knows. A few tagged spools in different colours cover the test.
-
-### Calibration
-
-Room light and the distance to the filament both shift readings. The dark
-housing removes most of the first and fixes the second. Deja Vu1 then divides
-each channel by a white reference: the counts the sensor reads from a white
-target in the filament's place, light on. An optional dark reference (housing
-empty) removes the sensor's own offset. The AS7341's eight bands are joined
-into a spectrum and converted to sRGB; the TCS34725's red, green and blue are
-used directly. Replacing the chip or moving its channel drops the calibration.
-The sensor runs in a printed holder on a U1. [The benchmark](colour-checker-benchmark.md) says how close it comes: 22 real
-spools, measured on 22 December 2026.
-
-### Stage two: TD
-
-TD is not part of the colour check. The plan for it:
-
-1. Measure each spool with a TD1s tester (AJAX 3D and BIQU) and type the
-   values in.
-2. The Photo-to-Print Studio uses those measured values to plan layered
-   colour prints. Today it starts from an estimate (`estimate_td()` in
-   `backend/photo_studio.py`) and lets you type a TD for each colour in the
-   stack; saving a measured TD with each spool is still to build.
-
-The TD1s connects over USB, but its data format is not publicly documented,
-so reading it into Deja Vu1 automatically is unproven. Building TD into the
-inline sensor would need light shone through the filament and calibration
-against printed step tests. That is future research.
-
-### Parts for the first build
+### What the four-inlet version would cost
 
 | Part | Qty | Estimated cost |
 |---|---|---|
-| TCS34725 sensor breakout (one per inlet) | 4 | about $5–10 each |
-| AS7341 sensor breakout (side-by-side comparison) | 2 | about $19 each |
+| AS7341 sensor breakout (one per inlet) | 4 | about $19 each |
+| TCS34725 sensor breakout (a cheaper alternative) | 4 | about $5–10 each |
 | TCA9548A I2C multiplexer | 1 | about $7–14 |
-| Raspberry Pi Pico W | 2 | about $5–6 each |
-| TD1s filament tester (stage two) | 1 | about $80–90 |
-| Snapmaker RFID spools in different colours (reference colours) | a few | not priced |
+| Raspberry Pi Pico W | 1 | about $5–6 |
 | Wiring, PTFE couplers, 5 V power supply | - | about $10–20 |
 | Printed sensor blocks | 4 | filament only |
+| TD1s filament tester (only for TD) | 1 | about $80–90 |
 
-All costs are estimates from search-result listings seen on 27 October 2026
-(Adafruit's AS7341 at $18.95, BIQU's TD1s at $79.99 to $89.99 and shown sold
-out, the Pico W's $6 launch price). The store pages themselves could not be
-opened from the build environment, so check current prices before buying.
-
-### Software status
-
-`backend/color_check.py` holds the comparison logic. Real printers read explicitly
-assigned companion sensors through `backend/companion_sensor.py` and the
-[version 1 companion API](colour-sensor-api.md). It retains raw channels, device and sensor identity,
-calibration provenance, quality flags and capture/receipt times. Old, uncalibrated or low-quality
-samples never show a current colour. With no assigned sensor it reports "no sensor fitted";
-demo readings never stand in for physical readings. `backend/sensor_calibration.py` turns raw counts
-into a colour from a recorded white reference, and Confirm Print shows the sensor's reading beside the file's
-colour and the printer's report as advice. The Pico firmware for the AS7341 is in `hardware/colour-checker/`.
-Checking when filament loads, the one-click accept and the one-tap colour offer are planned and
-not written yet.
-
-### Still to do
-
-- Readings on all four inlets at once. One sensor has measured 22 real spools ([the benchmark](colour-checker-benchmark.md)).
-
----
-
-## What is needed for the rest
-
-Deja Vu1 has a real Snapmaker U1 to build against (sponsored by Snapmaker).
-The colour checker's first build is on it. The design decisions above were made
-from the published spec, photos of the machine and community designs, and
-nothing is wired into the printer itself.
-
-Still open: a multiplexer for four sensors, and the
-behaviour planned on top (checking on load, the one-click accept, the one-tap
-colour offer). The LED dock rings are not planned.
+These are estimates from search results on 27 October 2026 (Adafruit's AS7341 at $18.95, BIQU's TD1s at $79.99 to $89.99 and shown as sold out, the Pico W's $6 launch price). I couldn't open the store pages from the computer I build on, so check the prices before you buy.

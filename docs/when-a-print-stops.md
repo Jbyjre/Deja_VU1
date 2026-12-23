@@ -1,62 +1,57 @@
 # When a print stops
 
-Two parts of Deja Vu1 are for the print that did not make it: the black box shows what happened, and **Print only the
-rest** saves the half that came out well.
+Two parts of Deja Vu1 are for prints that didn't make it. The black box shows you what happened, and **Print only the rest** saves the half
+that came out well.
 
 ## The black box
 
-While a print runs, Deja Vu1 keeps the last 45 seconds of camera pictures and readings in your computer's memory and
-throws the older ones away. When the print pauses, fails, is cancelled or reports a problem, it writes those pictures to
-disk with the 20 seconds after them.
+While a print runs, Deja Vu1 keeps the last 45 seconds of camera pictures and readings in your computer's memory. When the print pauses,
+fails, is cancelled or reports a problem, it saves those along with the 20 seconds after them.
 
-Open the Printer page and press **Black box**. Each recording plays back as pictures, with the head in use and its
-temperature underneath. Beside it is what the readings show, for example:
+Open the Printer page and press **Black box**. You can play each recording back as pictures, with the head in use and its temperature
+underneath. Next to it you'll see what the readings show, for example:
 
 - T1 was 17 °C below its target.
 - The printer had changed from T0 to T1 3 s before.
 - The printer counted 1 repeated head change on T1 in this time.
 
-These are readings. Deja Vu1 does not guess a cause from them.
+It only gives you the readings and doesn't guess at a cause.
 
-**One head that keeps failing.** Each problem or failed print adds one line to a tally of which head was in use. Pauses and
-cancels do not count, because people pause on purpose. When one head stands out, the page says so.
+Each problem or failed print also adds a line to a tally of which head was in use. Pauses and cancels don't count, because people pause on
+purpose. If one head keeps coming up, the page tells you.
 
-**Ask for help with it.** **Save as one file** writes the recording as a single web page with the pictures and readings
-inside. Send it to a friend or attach it to a question. It opens in any browser and loads nothing from the internet.
+If you want someone else to look at it, press **Save as one file**. You get one web page with the pictures and readings inside, which opens
+in any browser and loads nothing from the internet, so you can send it to a friend or attach it to a question.
 
-- A picture is taken every 3 seconds, so it does not weigh on the printer.
-- The newest 12 recordings stay. Press **Keep** on one you want to hold on to.
-- Everything stays on your computer. **Record while printing**, on the same page, switches it off.
-- A U1 without a working camera link still gets its readings recorded.
+It takes a picture every 3 seconds, which is little enough not to slow the printer down, and it keeps the newest 12 recordings. Press
+**Keep** on one you don't want to lose. A U1 without a working camera link still gets its readings recorded. Everything stays on your
+computer, and **Record while printing** on the same page switches it off.
 
 ## Print only the rest
 
-A part that came off the bed cannot be resumed, but the layers it has are still good.
+You can't resume a part that came off the bed, but the layers it already has are still good.
 
-1. Take the part off the plate and measure it from its bottom to the last clean layer.
-2. Press **Print only the rest** (in a black box recording, or on a sliced file's page in Files) and type the
-   height in millimetres.
-3. Look at the drawing: grey is the part you have, blue is what will be printed. The time, filament and layers stand
-   beside what starting again would take. Press **Make the file**.
+1. Take the part off the plate and measure it from the bottom to its last clean layer.
+2. Press **Print only the rest**, either in a black box recording or on a sliced file's page in Files, and type the height in millimetres.
+3. Look at the drawing. Grey is the part you have and blue is what will be printed. You can compare the time, filament and layers with
+   starting over. Then press **Make the file**.
 4. Print the new file, sand both faces lightly and glue the parts together.
 
-The new file starts like the old one: your slicer's own start routine, every head heated the way the file asks for it.
-Deja Vu1 then follows the skipped layers without printing them, so the head in use, the temperatures, the filament each
-head had pulled back, the fans, the pressure advance and the speed limits are what they would have been. The layers move
-down to the bed, and the first one prints slowly with the part fan off.
+The new file starts the way the old one did, with your slicer's own start routine and every head heated the way the file asks for it. Deja
+Vu1 then goes through the skipped layers without printing them. That way the head in use, the temperatures, the filament each head had pulled
+back, the fans, the pressure advance and the speed limits end up the way they would have been. The rest of the layers move down to the bed,
+and the first one prints slowly with the part fan off.
 
-It refuses, and says why, when the file prints one object after another, is a spiral vase, has no layer marks, or has a
-prime tower that ends below the layer you picked. If the first new layer is small it warns you: little plastic to hold on
-to means a brim or some glue on the plate.
+Some files can't be done this way: ones that print one object after another, spiral vases, files without layer marks, and files whose prime
+tower ends below the layer you picked. It refuses those and says why. If the first new layer is small, it warns you to use a brim or some
+glue on the plate, because there isn't much plastic holding on.
 
-A layer with overhangs under it starts on the bed now, so its underside will be flatter than in one print. For a part that
-must carry a load, print it again whole.
+If there was an overhang under that layer, its underside will be flatter than in one print, since it now starts on the bed. And if the part
+has to carry a load, print the whole thing again.
 
 ## What has been tested
 
-The new files are checked by a separate reader that follows both files move by move and compares position, filament,
-temperature and head for every layer that was kept (`tests/test_finish_print.py`). That was also run over sliced
-files for the U1 from six versions of Snapmaker Orca and OrcaSlicer, and Print only the rest has run on a real U1. Watch the first
+A separate program follows the old and the new file move by move, and compares position, filament, temperature and head for every layer that
+was kept (`tests/test_finish_print.py`). I also ran it on sliced files for the U1 from six versions of Snapmaker Orca and OrcaSlicer. Print
+only the rest and the black box have both run on a real U1, and the tests run the black box with the stand-in printer. Watch the first
 layers of your first one.
-
-The black box has run on a real U1; the tests run it against the stand-in printer.

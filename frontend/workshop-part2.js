@@ -733,7 +733,7 @@ async function loadChamber() {
     if (isModuleDisabled(data)) { host.innerHTML = moduleDisabledEmpty('Chamber climate'); host.dataset.built = ''; return; }
     if (!data || !hasData(data)) { host.innerHTML = demoNeeded('chamber climate'); host.dataset.built = ''; return; }
     if (!data.reported) {
-      host.innerHTML = empty('Not reported by this printer', 'Klipper reports a chamber reading when the machine has a chamber sensor configured.');
+      host.innerHTML = empty('Not reported by this printer', 'A printer only reports this if it has a chamber sensor set up.');
       host.dataset.built = '';
       return;
     }

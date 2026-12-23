@@ -1,65 +1,43 @@
 # View on your desk (AR)
 
-Open an STL or 3MF file in **Files** and, on a phone that supports it,
-tap **View on your desk**. The phone's camera opens, you point it at a
-table, and you tap to place the model there **at its real printed size**.
-It helps you check how big a print will be before you spend hours
-printing it.
-
-**Works on Android/WebXR browsers; iOS Safari has no equivalent.**
+Open an STL or 3MF file in **Files** on a phone that supports it, and tap **View on your desk**. The phone's camera opens, you point it at
+a table and tap to put the model there **at its real printed size**. That way you can see how big a print will be before you spend hours
+on it.
 
 ## Where it works
 
-It uses **WebXR**, the browser's built-in AR, with its "hit test" feature
-for finding flat surfaces. That means:
+It uses **WebXR**, the AR that's built into some browsers, and its "hit test" feature, which finds flat surfaces.
 
-- **Android:** Chrome and other WebXR browsers on phones that support
-  Google's AR (ARCore). [Google's ARCore device list](https://developers.google.com/ar/devices)
-  names the phones that qualify.
-- **iPhone / iPad:** not available. Safari has no WebXR AR, and there
-  is no drop-in replacement that works without extra apps.
-- **Desktop computers:** not available (no camera AR).
-- **A secure address is required.** The WebXR standard marks `navigator.xr`
-  as `[SecureContext]`
-  ([WebXR spec source](https://github.com/immersive-web/webxr/blob/main/index.bs)).
-  In practice, browsers only allow WebXR on `https://`
-  addresses or on the computer running the dashboard itself. On your home
-  network the dashboard is plain `http://`, so AR won't start there. Through
-  the [Cloudflare Tunnel](remote-access.md) it's `https://`, so AR is allowed to
-  start.
+- **Android:** it works in Chrome and other WebXR browsers, on phones that support Google's AR (ARCore).
+  [Google's list of phones](https://developers.google.com/ar/devices).
+- **iPhone and iPad:** it doesn't work. Safari has no WebXR AR, and nothing else does the same without an extra app.
+- **Computers:** it doesn't work, since there's no camera AR.
 
-The button only appears when the browser says it can do AR. Everywhere
-else, the file page says in one line why it isn't available.
+It also needs a secure address. The WebXR standard marks `navigator.xr` as `[SecureContext]`
+([WebXR spec source](https://github.com/immersive-web/webxr/blob/main/index.bs)), so browsers only allow it on `https://` or on the
+computer that runs Deja Vu1. At home your phone uses plain `http://`, and AR won't start there. Through the
+[Cloudflare Tunnel](remote-access.md) the address is `https://`, so it can.
 
-There is nothing to switch on: the button appears by itself when the browser supports AR.
+You don't have to switch anything on. The button shows up when the browser says it can do AR, and everywhere else the file page tells you
+in one line why it isn't there.
 
 ## How it works
 
-- It uses the **same geometry** the 3D viewer already reads from the file
-  (`DV3D.parseModel` in `frontend/viewer3d.js`). Nothing is uploaded or
-  converted.
-- Printer files are in millimetres with Z pointing up. AR works in metres
-  with Y pointing up. `frontend/ar.js` converts one to the other and stands
-  the model on its base, centred where you tap.
-- It asks for an `immersive-ar` session
-  ([WebXR AR module](https://github.com/immersive-web/webxr-ar-module/blob/main/index.bs))
-  with the `hit-test` feature
-  ([hit test module](https://github.com/immersive-web/hit-test/blob/main/index.bs)), and
-  optionally `dom-overlay`
-  ([DOM overlays module](https://github.com/immersive-web/dom-overlays/blob/main/index.bs)) for the glass bar at the bottom (the status line
-  and **Done**). A white ring shows where the model will land; tap to place
-  it, tap again to move it.
-- It's drawn with plain WebGL. No 3D library is added.
+It uses the same shape the 3D viewer already read from the file (`DV3D.parseModel` in `frontend/viewer3d.js`), so nothing is uploaded or
+converted. Printer files are in millimetres with Z pointing up, while AR uses metres with Y pointing up. `frontend/ar.js` converts between
+them and stands the model on its base, centred where you tap.
+
+It asks the browser for an `immersive-ar` session ([WebXR AR module](https://github.com/immersive-web/webxr-ar-module/blob/main/index.bs))
+with the `hit-test` feature ([hit test module](https://github.com/immersive-web/hit-test/blob/main/index.bs)) and, if it can have it,
+`dom-overlay` ([DOM overlays module](https://github.com/immersive-web/dom-overlays/blob/main/index.bs)) for the glass bar at the bottom with
+the status and **Done**. A white ring shows where the model will land. Tap to place it, and tap again to move it. It's drawn with plain
+WebGL, without a 3D library.
 
 ## What has been tested
 
-- Tested in headless Chromium: without AR support, the button stays hidden
-  and the explanation shows. The AR module can be switched off. There are
-  no page errors.
-- Tested with a **stand-in for a phone's WebXR** injected into the page.
-  The session asks for `hit-test` and `dom-overlay`, the ring and then the
-  model are drawn (pixels checked), the placed size reads
-  3.0 × 4.0 × 2.5 cm for the 30 × 40 × 25 mm sample bracket, and **Done**
-  ends the session cleanly. This ran at desktop and phone sizes, with
-  touch.
-- Next: a recorded run on a real Android phone.
+In headless Chromium without AR, the button stays hidden and the explanation shows, with no page errors. The AR module can be switched
+off.
+
+For the AR itself I used a stand-in for a phone's WebXR inside the page. The session asks for `hit-test` and `dom-overlay`, the ring and
+then the model are drawn (the pixels were checked), the placed size reads 3.0 × 4.0 × 2.5 cm for the 30 × 40 × 25 mm sample bracket, and
+**Done** ends it cleanly. That ran at computer and phone sizes, with touch. I still want to record a run on a real Android phone.
