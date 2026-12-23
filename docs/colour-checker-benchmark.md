@@ -6,10 +6,12 @@ Twenty-two spools off one shelf, 244 readings, one sensor. The question was the 
 |---|---|---|---|
 | One spool named right | 91.3 % | **97.1 %** | 25 % |
 | All four named right | 67.0 % | **94.3 %** | 0.4 % |
-| Right spools it would have warned about | 3 of 16 | **0 of 16** | |
-| Wrong spools it would have warned about | 209 of 224 | **208 of 224** | |
+| False alarms on a right spool | 3 of 16 | **0 of 16** | |
+| Wrong spools caught, with a warning or a request to look again | 222 of 224 | 220 of 224 | |
 
 [Pick any four of the spools and see what it says](https://deja-vu1.pages.dev/benchmark.html), or [download every raw count](../frontend/benchmark/bench-2026-12-22.json).
+
+Ending the false alarms let two more near shades through: that is the 222 that became 220, and the next thing to improve.
 
 ## What was measured
 
@@ -28,7 +30,7 @@ Twenty-two spools off one shelf, 244 readings, one sensor. The question was the 
 
 **The holder is white now.** The first one was black, and it swallowed the light. The same green spool read `#001801`, close to black, a difference of 46 from its published colour. In a white holder it came within 4 to 9. The three spools measured in the black holder are kept in the file and out of the scores.
 
-**Black corrects itself.** The black reference was taken with the holder empty, and a white holder throws light back at the sensor when no strand is in the way. It came out brighter than real black filament, so black, dark grey and even lavender all read as pure black. No strand is darker than black, so when one reads below the reference, the app now uses that lower value. In the scores, a spool never corrects its own reading.
+**Black corrects itself.** The black reference was taken with the holder empty, and a white holder throws light back at the sensor when no strand is in the way. It came out brighter than real black filament, so black and dark grey both read as pure black, and lavender as a near-black purple. No strand is darker than black, so when one reads below the reference, the app now uses that lower value. In the scores, a spool never corrects its own reading.
 
 **Brightness counts half.** A strand that sits a millimetre further away reads darker, and its hue stays put. The app used to compare plain RGB numbers, where that counts as a different colour. It now uses CIEDE2000 with lightness weighted at half (the 2:1:1 form used for textiles).
 
