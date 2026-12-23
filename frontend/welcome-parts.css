@@ -114,7 +114,7 @@
 .part-sizes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .part-sizes line { stroke: #1b3560; stroke-width: 1.5; }
 .part-sizes text { fill: #10264a; font: 600 15px var(--mono); text-anchor: middle; paint-order: stroke; stroke: #eaf1fa; stroke-width: 5px; stroke-linejoin: round; }
-.part-hint { position: absolute; right: 16px; top: 16px; padding: 8px 16px; border-radius: 99px; background: rgba(255, 255, 255, .85); font: 600 14.5px/1.2 var(--sans); pointer-events: none; }
+.part-hint { position: absolute; right: 16px; top: 16px; padding: 8px 16px; border-radius: 99px; background: #fff; font: 600 14.5px/1.2 var(--sans); pointer-events: none; }
 
 /* the app, changed by an AI */
 #own { --q: 7px; position: relative; }
@@ -140,7 +140,7 @@
 .panel video { z-index: 3; background: #0b0d10; }
 .panel > img[hidden] { display: none; }
 .panel .ds, .panel .ds-glass { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; border-radius: 0; box-shadow: none; }
-.panel .tap { position: absolute; z-index: 6; width: 11cqw; height: 11cqw; margin: -5.5cqw 0 0 -5.5cqw; border-radius: 50%; background: rgba(255, 255, 255, .5); box-shadow: 0 0 0 .5cqw rgba(255, 255, 255, .8); pointer-events: none; opacity: 0; }
+.panel .tap { position: absolute; z-index: 6; border-radius: 1.2cqw; background: rgba(255, 255, 255, .22); box-shadow: inset 0 0 0 .35cqw rgba(255, 255, 255, .85); pointer-events: none; opacity: 0; }
 .looks-wall { margin-top: 34px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px 14px; }
 .looks-wall button { padding: 0; border: 0; background: none; color: var(--ink-dim); font: 600 14.5px/1.3 var(--sans); text-align: left; cursor: pointer; }
 .looks-wall img { width: 100%; height: auto; border-radius: 13px; box-shadow: 0 0 0 1px oklch(30% 0.02 265 / .16), 0 10px 22px -10px oklch(25% 0.02 265 / .4); transition: transform .2s cubic-bezier(.2, .8, .2, 1), box-shadow .2s ease; }

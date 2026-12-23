@@ -51,12 +51,11 @@
       rest() {},
       onBeat(i, b) { spot = null; shown = ''; if (i < 7 && !picture.hidden && screen) picture.hidden = true; if (b.run) b.run(); else go(b.tap); },
       draw(t, i) {
-        // A fingertip on the button that leads to the next page, just before it opens.
+        // The button that leads to the next page lights up, as it does under a finger, just before the page opens.
         const next = beats[i + 1], u = next && next.tap && screen ? clamp((t - next.at + .75) / .75) : 0;
-        if (u > 0 && !spot) spot = screen.where(next.tap) || [50, 50];
-        if (u > 0) { tap.style.left = `${spot[0]}%`; tap.style.top = `${spot[1]}%`; }
-        tap.style.opacity = u > 0 ? String(Math.min(1, u * 3) * (1 - ramp(u, .8, 1))) : '0';
-        tap.style.transform = `scale(${(1.5 - ramp(u, 0, .55) * .7 + ramp(u, .75, 1) * .3).toFixed(3)})`;
+        if (u > 0 && !spot) spot = screen.where(next.tap);
+        if (u > 0 && spot) ['left', 'top', 'width', 'height'].forEach((side, n) => { tap.style[side] = `${spot[n]}%`; });
+        tap.style.opacity = u > 0 && spot ? String(Math.min(1, u * 3) * (1 - ramp(u, .85, 1))) : '0';
         if (i === 7) { const id = order[Math.min(order.length - 1, Math.floor((t - 25.8) / .4))] || order[0]; if (id !== shown) { shown = id; cover(id); } }
       },
       onEnd() { looks.querySelector('.show-line').textContent = 'Your turn. Press the screen, or pick a look below.'; endFilm(); picture.hidden = true; mark('dashboard'); if (screen) screen.look('dashboard'); }
