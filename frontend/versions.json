@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.23.11",
+      "date": "2026-12-23",
+      "name": "Get help with Deja Vu1 from the AI you already use (#223)",
+      "published": true,
+      "summary": "Get help with Deja Vu1 from the AI you already use (#223).",
+      "changes": [
+        "Get help with Deja Vu1 from the AI you already use (#223)"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.23.10",
       "date": "2026-12-23",
       "name": "Clearer guides and README, and a product page where you can press the parts...",

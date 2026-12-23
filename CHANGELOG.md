@@ -565,6 +565,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.23.11 (23 December 2026): Get help with Deja Vu1 from the AI you already use (#223)
+
+- Get help with Deja Vu1 from the AI you already use (#223)
+
 ## 0.23.10 (23 December 2026): Clearer guides and README, and a product page where you can press the parts...
 
 - Clearer guides and README, and a product page where you can press the parts (#222)
