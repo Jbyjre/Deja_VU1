@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Colour checker benchmark: 22 real spools, 244 readings | Deja Vu1</title>
+<title>Colour checker results: 22 real spools, 244 readings | Deja Vu1</title>
 <meta name="description" content="The Deja Vu1 colour checker, tested on a bench with 22 real spools. With four loaded it names the right one 97 times out of 100. Every reading is here to check.">
-<meta property="og:title" content="Colour checker benchmark: 22 real spools, 244 readings">
+<meta property="og:title" content="Colour checker results: 22 real spools, 244 readings">
 <meta property="og:description" content="With four spools loaded, the checker names the right one 97 times out of 100. Every reading is here to check.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://deja-vu1.pages.dev/img/benchmark-card.png">
 <meta property="og:image:width" content="1600">
 <meta property="og:image:height" content="900">
-<meta property="og:image:alt" content="Benchmark chart. With four spools loaded the checker names one spool right 97.1 percent of the time, up from 91.3 before this test. Guessing gets 25.">
+<meta property="og:image:alt" content="Results table. With four spools loaded the checker names the right one 97.1 percent of the time, up from 91.3 before the test. Guessing gets 25.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14171c" media="(prefers-color-scheme: dark)">
@@ -32,45 +32,25 @@
 
 <main id="main">
   <section class="hero" aria-labelledby="title">
-    <div class="say">
-      <h1 id="title">Load four spools and it names the right one <span class="num">97</span> times out of&nbsp;100.</h1>
-      <p class="verified"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l2.7 2 3.3-.2 1 3.2 2.8 1.9-1.1 3.1 1.1 3.1-2.8 1.9-1 3.2-3.3-.2-2.7 2-2.7-2-3.3.2-1-3.2-2.8-1.9 1.1-3.1L2.2 8.7l2.8-1.9 1-3.2 3.3.2z"/><path class="tick" d="M8 11.9l2.8 2.8 5.3-5.7"/></svg>
-        <span><b>Verified on a real bench, 22 December 2026.</b> 22 real spools from five makers and one with no name, 244 readings, one checker built from a sensor and a printed holder.</span></p>
-      <p>The colour checker sits on a Snapmaker U1 and looks at the strand going into each head. If the wrong colour is loaded, you hear about it before the print starts. This page is the test of whether it can be believed.</p>
-    </div>
-    <figure class="board" aria-labelledby="board-title">
-      <figcaption>
-        <div>
-          <h2 id="board-title">Right spool, named</h2>
-          <p id="board-sub"></p>
-        </div>
-        <div class="switch" role="group" aria-label="What counts as right">
-          <button type="button" data-metric="one" aria-pressed="true">Each spool</button>
-          <button type="button" data-metric="whole" aria-pressed="false">Every head at once</button>
-        </div>
-      </figcaption>
-      <div class="bars" id="bars"></div>
-      <ul class="key" aria-label="Key">
-        <li><i class="k-guess"></i>Guessing</li>
-        <li><i class="k-before"></i>Before this test</li>
-        <li><i class="k-after"></i>Now</li>
-      </ul>
-      <p class="source" id="bars-source"></p>
-      <noscript><table><caption>Each spool named right</caption><tr><th>Spools loaded</th><th>Guessing</th><th>Before</th><th>Now</th></tr>
-        <tr><td>2</td><td>50 %</td><td>95.7 %</td><td>99.0 %</td></tr><tr><td>3</td><td>33.3 %</td><td>93.0 %</td><td>98.1 %</td></tr><tr><td>4</td><td>25 %</td><td>91.3 %</td><td>97.1 %</td></tr></table></noscript>
-    </figure>
-  </section>
-
-  <section class="facts" aria-label="Four more results">
-    <div><p class="big">0 <small>of 16</small></p><p>right spools flagged as wrong. Before the bench test it was 3 of 16.</p></div>
-    <div><p class="big">220 <small>of 224</small></p><p>wrong spools caught: 208 with a warning, 12 with “look again”. Four got past.</p></div>
-    <div><p class="big">94 <small>of 100</small></p><p>loads of four with every head named right. Before the bench test it was 67.</p></div>
-    <div><p class="big">100 %</p><p>right on all 126 loads you can make from the nine spools whose label names the colour.</p></div>
+    <h1 id="title">Tested on 22 real spools.</h1>
+    <p class="lead">The colour checker looks at the plastic going into each head of a Snapmaker U1 and tells you if it’s the wrong spool. I put it on a bench, took 244 readings, fixed what it got wrong and scored it again.</p>
+    <div class="grid-wrap" id="grid"><noscript><table><caption>Four spools loaded</caption><tr><th>Test</th><th>Now</th><th>Before</th><th>Guessing</th></tr>
+      <tr><td>Names the right spool</td><td>97.1 %</td><td>91.3 %</td><td>25 %</td></tr><tr><td>All four right at once</td><td>94.3 %</td><td>67.0 %</td><td>0.4 %</td></tr></table></noscript></div>
+    <p class="source" id="grid-source"></p>
   </section>
 
   <section class="photos" aria-label="The bench">
     <figure><img src="benchmark/shelf.jpg" alt="Three stacks of filament spools on a wooden floor in the sun: black and grey, white to blue, and green to pink." width="1600" height="1000"><figcaption>The shelf it was tested on.</figcaption></figure>
     <figure><img src="benchmark/fitting.jpg" alt="Two hands sliding the checker into place on the side of a white Snapmaker U1." width="766" height="888"><figcaption>The checker going onto the U1, in its first, black holder.</figcaption></figure>
+  </section>
+
+  <section class="learned" aria-labelledby="learned-title">
+    <h2 id="learned-title">What the test found, and what changed</h2>
+    <ol id="changes"></ol>
+    <div class="next"><h3>Still on the bench</h3>
+      <ul><li><b>Azure and cyan.</b> Of 105 pairs of spools, it’s the only pair the checker mixes up.</li>
+      <li><b>See-through filament.</b> The sensor sees whatever is behind the strand, so these stay on the hard shelf.</li>
+      <li><b>Two more near shades get past the warning</b> than before: 220 of 224 wrong spools caught, down from 222. That was the price of ending the false alarms.</li></ul></div>
   </section>
 
   <section class="try" aria-labelledby="try-title">
@@ -91,6 +71,7 @@
     <div class="shelf" id="shelf" role="group" aria-label="The spools on the bench"></div>
   </section>
 
+  <details class="deep"><summary><b>All the data</b><span>Every reading against every spool, and all 22 spools one by one</span></summary>
   <section class="matrix-sec" aria-labelledby="matrix-title">
     <div class="lede">
       <h2 id="matrix-title">Every reading against every spool</h2>
@@ -111,20 +92,16 @@
     <div class="matrix-wrap"><div class="matrix" id="matrix" role="grid" aria-label="Readings against spools"></div></div>
   </section>
 
-  <section class="learned" aria-labelledby="learned-title">
-    <h2 id="learned-title">What 244 readings changed in the app</h2>
-    <p class="intro">The first results were worse than these. The readings showed three reasons, and all three are fixed.</p>
-    <ol id="changes"></ol>
-  </section>
-
   <section class="all" aria-labelledby="all-title">
     <h2 id="all-title">All 22 spools</h2>
     <p class="intro">Photos from the bench. The difference is CIEDE2000 with brightness at half weight: under 9 counts as a match, 9 to 14 asks for a second look, over 14 warns.</p>
     <div class="table-wrap"><table id="spools"><thead><tr><th scope="col">Spool</th><th scope="col">Published</th><th scope="col">Read before</th><th scope="col">Reads now</th><th scope="col" class="n">Difference</th><th scope="col">Colour from</th></tr></thead><tbody></tbody></table></div>
   </section>
 
+  </details>
+
   <section class="limits" aria-labelledby="limits-title">
-    <h2 id="limits-title">What this test can’t tell you</h2>
+    <h2 id="limits-title">The small print</h2>
     <ul>
       <li>It was one sensor, one white holder, one room and one afternoon. Most spools were measured once.</li>
       <li>The two limits, 9 and 14, were set from these same spools. A shelf it has never seen may bring a warning or two that this one didn’t.</li>
@@ -142,6 +119,7 @@
 <footer><p>Deja Vu1 is free and open source under the MIT licence. Independent, and not affiliated with Snapmaker. <a href="welcome.html">What else it does</a></p></footer>
 <div class="tip" id="tip" role="tooltip" hidden></div>
 <script src="benchmark/data.js" defer></script>
+<script src="benchmark/grid.js" defer></script>
 <script src="benchmark/benchmark.js" defer></script>
 </body>
 </html>
