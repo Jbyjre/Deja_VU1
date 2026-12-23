@@ -50,7 +50,7 @@ html.intro-pending .link-orb, html.guide-open .link-orb { display: none; }
 @media (max-width: 720px) {
   .link-orb { left: 12px; bottom: 84px; }
   /* The print bar sits on the same 84px line while a print shows: the pill waits above it. */
-  body:not([data-tab="control"]):not([data-tab="games"]):has(.quick-actions:not([hidden])) .link-orb { bottom: 150px; }
+  body[data-shown~="quick"]:not([data-tab="control"]):not([data-tab="games"]) .link-orb { bottom: 150px; }
 }
 @media print { .link-orb { display: none; } }
 @media (forced-colors: active) { .lo-pill, .lo-card { border: 1px solid CanvasText; } .lo-dot { background: CanvasText; } }

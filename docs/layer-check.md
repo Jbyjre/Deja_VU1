@@ -1,5 +1,7 @@
 # First layer check
 
+![Two boats printed in each other's colour, and the check saying that heads T0 and T1 look swapped. The plate is drawn by the app, not photographed](img/marketing/layer-check.jpg)
+
 After the first layer of a print, Deja Vu1 looks at the bed with your printer's camera and tells you, for each
 head, whether the plastic is there and in the colour the file asks for. It runs on your computer. There is no AI
 service, no cloud account and nothing extra to buy.

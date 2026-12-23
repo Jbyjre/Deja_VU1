@@ -123,7 +123,7 @@
     const box = q('pt-empty');
     const inDemo = demo();
     const ideas = ['A 40 mm wall hook with two screw holes', 'A round lid, 60 mm across, 3 mm thick', 'A gear with 24 teeth for a 5 mm shaft'];
-    box.innerHTML = `<p><b>No parts yet.</b> ${inDemo ? 'In the online demo the assistant is a recording, so nothing is made here.' : 'Describe one to the assistant, or start from a model in your library.'}</p>
+    box.innerHTML = `<p><b>No parts yet.</b> ${inDemo ? 'Not in the online demo. In the app, your AI makes parts here.' : 'Describe one to the assistant, or start from a model in your library.'}</p>
       ${inDemo ? '' : `<div class="pt-ideas">${ideas.map(t => `<button type="button" class="btn small" data-ask="${esc(t)}">${esc(t)}</button>`).join('')}</div>`}`;
     if (!inDemo) { q('pt-more').open = true; fillPicker(); }
   }

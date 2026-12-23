@@ -8,7 +8,7 @@ paths:
 Plain HTML, CSS and JavaScript: no framework, no build, served as-is. **Everything in `frontend/` is
 published** (Cloudflare serves it as the product page and the online demo), so never put notes,
 keys or private text here. Every change shows in the online demo: check `/?demo` on a static
-server. Load the frontend-design and liquid-glass skills before changing a screen.
+server.
 
 **Direction (18 and 19 November 2026, built in the SHELL cluster):** each working screen is one connected, technical surface (the printer,
 plate, files, camera and readings flowing into each other, edge to edge, no gaps, no explainer paragraphs), Glass by default everywhere, dark
@@ -97,6 +97,8 @@ code can sit in more than one part: search the family (`grep -n "function render
   refused command shows as refused, in words.
 - With no printer and no demo, data routes return `{"connected": false, "demo": false}`; screens
   show empty states, never zeroes.
+- **Never `:has()` on `html` or `body`** (`tests/test_frontend_refresh.py`): the browser then checks the whole page whenever a reading changes, which took
+  most of a phone's time. `app-shell.js` names what is showing in `body[data-shown~="quick|more|pill|orb|sheet|part"]`; add a name there. `body[data-tab]` names the screen.
 - Accessibility: `theme.css` loads late, so its reduced-transparency and increased-contrast blocks
   repeat the overrides with selectors at least as specific as the rules they override.
 - The app and product page carry no "untested" or "simulated only" notes; demo data stays labelled.

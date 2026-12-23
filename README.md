@@ -58,7 +58,7 @@ It can't start a print. It opens the window where you do. With no AI connected, 
 
 ## A new screen for the printer
 
-![Deja Vu1 running on a U1's touchscreen, beside three of its other looks](docs/img/marketing/printer-screen.jpg)
+![Deja Vu1 running on a U1's touchscreen, beside two of its other looks](docs/img/marketing/printer-screen.jpg)
 
 You put it on from the app. It shows your print, files, spools, controls and error help, in ten looks or one you design.
 It plays Snapmaker's repair videos and YouTube links too. Snapmaker's own screen stays one tap away.
@@ -106,7 +106,9 @@ You need Windows 10 or 11, a Mac, Linux or a Raspberry Pi, and Python 3.8 or new
 3. In the app, press **Find printers on my network**, or type your U1's IP address.
 
 Nothing gets installed on the printer unless you choose the new screen. To look around first, turn on **Watch-only mode** in
-Settings: the app then sends the printer nothing but Halt. Updates install from Settings, even during a print.
+Settings: the app then sends the printer nothing but Halt.
+
+<a name="update"></a>Updates install from Settings, even during a print. If the button can't help, [update in one paste](docs/getting-started.md#updating).
 
 <details>
 <summary><b>Or paste one block</b></summary>

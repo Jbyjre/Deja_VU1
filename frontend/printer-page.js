@@ -259,7 +259,7 @@ window.PrinterPage = (() => {
         const secs = (performance.now() - began) / 1000;
         const rate = shown > 2 && secs > 0 ? `${(shown / secs).toFixed(1)} pictures a second` : 'Pictures';
         setText(cam.mode, blob.type.includes('svg') ? 'Demo picture, not a photo' : rate);
-        note(cam, drawn ? 'This public demo is a recording: the picture is a drawing of the practice printer.' : fellBack(cam));
+        note(cam, drawn ? 'The online demo has no camera: the picture is a drawing of the practice printer.' : fellBack(cam));
         // Ask again as soon as this one is up: at most five a second, so a fast
         // printer camera can't flood the Wi-Fi.
         cam.timer = setTimeout(next, Math.max(0, (drawn ? 1000 : 200) - (performance.now() - asked)));
@@ -361,6 +361,7 @@ window.PrinterPage = (() => {
       <button class="btn small" type="button" data-screen-switch="${mine ? 'snapmaker' : 'deja_vu1'}">${esc(label)}</button></div>`;
   }
   async function readOnPrinter() {
+    if (window.DVStaticHost) return; // the public copy has no server, so it never runs on a printer
     try {
       const r = await fetch('/api/on-printer');
       onPrinter = r.ok ? await r.json() : null;
