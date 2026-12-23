@@ -119,7 +119,7 @@ class TestTheQuestions(unittest.TestCase):
     def test_the_words_are_the_questions_sheets_when_the_sheet_is_next_to_this_repository(self):
         sheet = os.path.join(os.path.dirname(HERE), "..", "Deja-VU1-Studio", "outreach", "tester-feedback-questions.md")
         if not os.path.isfile(sheet):
-            self.skipTest("the private repository with the questions sheet is not here (CI)")
+            self.skipTest("the questions sheet is not next to this repository (CI)")
         import re
         names, questions, section = {}, {}, None
         for line in open(sheet, encoding="utf-8").read().split("---")[1].splitlines():

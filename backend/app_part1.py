@@ -1,6 +1,6 @@
 """
 app_part1.py: part 1 of 1 split out of app.py (the web server: route helpers, security checks and shared
-answers) on 19 November 2026, so a session reads only the part it needs. app.py imports every name here back, so
+answers) on 19 November 2026, one area to a file. app.py imports every name here back, so
 `app.<name>` works as before. Holds: DejaVuServer, LIVE_FPS, LIVE_SECONDS, MAX_UPLOAD, PORT, PORT_IN_USE,
 WRITE_GRACE, _APP_ROUTES, _CONTROL_ACTIONS, _DATA_ROUTES, _FARM_ROUTES, _Gone, _LOCAL_SUFFIXES, _QUEUE_ACTIONS,
 _chamber, _close_down, _colour_plan, _confirm_print, _demo, _fleet_rows, _host_name, _live_snapshot,

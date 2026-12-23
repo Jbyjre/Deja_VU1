@@ -1,6 +1,6 @@
 """
 moonraker_client_part1.py: part 1 of 1 split out of moonraker_client.py (talking to a real printer through
-Moonraker) on 19 November 2026, so a session reads only the part it needs. moonraker_client.py imports every
+Moonraker) on 19 November 2026, one area to a file. moonraker_client.py imports every
 name here back, so `moonraker_client.<name>` works as before. Holds: CLIENT_VERSION, COMMAND_TIMEOUT,
 CONNECT_TIMEOUT, ComputerWoke, DEAD_AFTER, EXTRA_LIMIT, Endpoint, FACTORY_NAMES, FILAMENT_REQUERY,
 GCODE_TIMEOUT, HISTORY_MAX_JOBS, HISTORY_PAGE, HOME_TIMEOUT, HttpTransport, KLIPPY_RETRY, LOG_LINES,

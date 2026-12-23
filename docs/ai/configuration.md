@@ -83,4 +83,4 @@ Only what the person sets up: update checks and engine downloads from GitHub, an
 
 ## Languages and looks
 
-Ten languages (`generated/switches.md`). English is the source; the other nine are written by an AI and not yet read by a native speaker. Settings > Look chooses the look and light or dark.
+Ten languages (`generated/switches.md`). English is the source; the other nine are machine translated and not yet read by a native speaker. Settings > Look chooses the look and light or dark.

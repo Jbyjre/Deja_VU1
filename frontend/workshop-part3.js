@@ -1,5 +1,5 @@
 /* workshop-part3.js: part 3 of 5 of workshop.js, the live connection, fleet, files, automations and Liquid Glass
- * 2.0. Split out of the one closure workshop.js was (18 November 2026) so a session reads only the part it needs.
+ * 2.0. Split out of the one closure workshop.js was (18 November 2026), one area to a file.
  * Loaded before workshop.js, after workshop-part2.js; it hands its names on through WorkshopPart3. Holds: ACTIONS,
  * DEVICE_KEY, HEAD_COUNT, PRESETS, PRESSABLE, SPRING, TRIGGERS, aiOn, cam, closeFile, closeMenu, closePeer,
  * conversionReport, currentTab, deviceId, deviceName, flipbookVideo, gmenu, initBlobResize, initCameraForm,

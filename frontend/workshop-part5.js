@@ -1,5 +1,5 @@
 /* workshop-part5.js: part 5 of 5 of workshop.js, the live connection, fleet, files, automations and Liquid Glass
- * 2.0. Split out of the one closure workshop.js was (18 November 2026) so a session reads only the part it needs.
+ * 2.0. Split out of the one closure workshop.js was (18 November 2026), one area to a file.
  * Loaded before workshop.js, after workshop-part4.js; it hands its names on through WorkshopPart5. Holds: bindTimelapse, celebrate,
  * checkHandoff, closeDialog, connect, convertFromCard, honourReducedMotion, init, initConfirm, initConverterCard,
  * initDialogs, initFiles, initFleet, initPhone, loadRules, loadTimelapse, nudgeLive, onEvent, onTab, openLocalFiles,

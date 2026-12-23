@@ -90,7 +90,7 @@ Set one before the program starts. Names starting `DEJAVU_` plus `PORT`. A name 
 
 ## Languages
 
-Files in `frontend/strings/`: `de`, `en`, `es`, `fr`, `it`, `ja`, `ko`, `pt-BR`, `zh-CN`, `zh-TW`. English is the source; the others are drafts written by an AI and not yet read by a native speaker (`docs/translating.md`).
+Files in `frontend/strings/`: `de`, `en`, `es`, `fr`, `it`, `ja`, `ko`, `pt-BR`, `zh-CN`, `zh-TW`. English is the source; the others are machine translated and not yet read by a native speaker (`docs/translating.md`).
 
 | Code | Name |
 |---|---|

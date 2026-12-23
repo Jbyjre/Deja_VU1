@@ -5,7 +5,7 @@ parts and how it fails safely.
 
 ## Where it comes from
 
-Deja Vu1 took part in Phase 1 of the Snapmaker Innovation Fund and received the U1 Hardware Sponsorship. The printer arrived on 31 October 2026. This is the same project, continued. It's the author's own prior work, under the MIT licence, and much of the code is written with Claude Code under the author's direction. [CREDITS.md](../CREDITS.md) lists everything
+Deja Vu1 took part in Phase 1 of the Snapmaker Innovation Fund and received the U1 Hardware Sponsorship. The printer arrived on 31 October 2026. This is the same project, continued. It's the author's own prior work, under the MIT licence. [CREDITS.md](../CREDITS.md) says how it's made and lists everything
 it talks to or builds on, and every change is in the public git history.
 
 Every part that works with the printer has run on that U1 with stock firmware, except WLED light strips. Here are [photos from the printer](evidence/README.md).
@@ -70,7 +70,7 @@ And in more detail:
 | Any sliced file | `tools/check-gcode.py` runs the same file checks from the command line, and a GitHub Action runs them on every push, so other projects can use them. | [check-gcode.md](check-gcode.md) |
 | Files | Projects from Snapmaker Orca, OrcaSlicer, Bambu Studio, PrusaSlicer and other slicers on the computer (once you say yes), converted to the U1 as they open, a library with folders, the printer's own files and Send to phone. | [slicing-and-models.md](slicing-and-models.md) |
 | Care | Each head's wear, the bed mesh with its date next to the last one, calibration helpers, errors explained from Snapmaker's table, and controls that wait while a print runs. It ran on a real U1. | [testing.md](testing.md) |
-| Languages and looks | English, Spanish, German, French, Italian, Brazilian Portuguese, Simplified and Traditional Chinese, Japanese and Korean (written by an AI, not yet read by a native speaker). Glass, Workbench and Control room looks in light and dark, with status colours that don't rely on red and green. | [translating.md](translating.md) |
+| Languages and looks | English, Spanish, German, French, Italian, Brazilian Portuguese, Simplified and Traditional Chinese, Japanese and Korean (machine translated, not yet read by a native speaker). Glass, Workbench and Control room looks in light and dark, with status colours that don't rely on red and green. | [translating.md](translating.md) |
 | Checks | The test suite on Python 3.8, 3.10, 3.12 and 3.13, a browser walk of every place, an automated accessibility check (WCAG 2.2 AA) and script-injection probes. | [testing.md](testing.md) |
 
 ## What is not done

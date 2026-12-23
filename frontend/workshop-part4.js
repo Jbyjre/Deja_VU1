@@ -1,5 +1,5 @@
 /* workshop-part4.js: part 4 of 5 of workshop.js, the live connection, fleet, files, automations and Liquid Glass
- * 2.0. Split out of the one closure workshop.js was (18 November 2026) so a session reads only the part it needs.
+ * 2.0. Split out of the one closure workshop.js was (18 November 2026), one area to a file.
  * Loaded before workshop.js, after workshop-part3.js; it hands its names on through WorkshopPart4. Holds: applyEdit,
  * applyState, convertFile, deleteFile, forgetLocal, gotoLine, loadFiles, loadLines, loadQueue, openConfirm,
  * openDialog, openDiff, openFile, openGcode, openLocalGcode, openModel, refreshPrinter, refreshSoon, renderColours,

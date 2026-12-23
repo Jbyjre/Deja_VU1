@@ -43,7 +43,7 @@ Snapmaker and U1 are trademarks of Snapmaker. Deja Vu1 is an independent project
 
 ## How it is made
 
-Deja Vu1 is written with the help of AI coding assistants, and every change is in the public history on GitHub.
+Every change is in the public history on GitHub, and [CREDITS.md](../CREDITS.md) says how Deja Vu1 is made.
 
 ## Questions and problems
 

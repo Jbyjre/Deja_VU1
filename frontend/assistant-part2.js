@@ -1,6 +1,5 @@
 /* assistant-part2.js: part 2 of 2 of assistant.js, the AI assistant's panel, chat, cards, print watch and
- * settings. Split out of the one closure assistant.js was (18 November 2026) so a session reads only the part it
- * needs. Loaded before assistant.js, after assistant-part1.js; it hands its names on through AssistantPart2. Holds:
+ * settings. Split out of the one closure assistant.js was (18 November 2026), one area to a file. Loaded before assistant.js, after assistant-part1.js; it hands its names on through AssistantPart2. Holds:
  * afterDisconnect, applyProposal, build, decorate, demoAdd, demoAsk, demoPaint, demoSay, demoSend, demoStep,
  * demoStop, drawIdeas, feature, goTo, handoff, newChat, openChat, openFile, openForm, openInSlicer, paint, paintPlan, poll, refresh,
  * ruleMaker, runPlan, showPart, stopPlan, saveWatch, send, settle, showChat, showConnect, take, toggle, whoMenu, wirePage

@@ -1,6 +1,6 @@
 """
 ai_assistant_part3.py: part 3 of 3 split out of ai_assistant.py (the AI assistant: its tools, safety limits,
-prompts and answers) on 19 November 2026, so a session reads only the part it needs. ai_assistant.py imports
+prompts and answers) on 19 November 2026, one area to a file. ai_assistant.py imports
 every name here back, so `ai_assistant.<name>` works as before. Holds: TOOLS, _NEEDS_PRINTER, _WRITES_PRINTER,
 _advance, _carry_out, _check_allowed, _count_usage, _label, _needs_yes, _price_row, _print_watch, _run,
 _settings, _start, _system, _watch_ask, _watch_one, budget, chat, decide, estimate, forget, select, signin,

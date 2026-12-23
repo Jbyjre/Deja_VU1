@@ -98,7 +98,7 @@ Details of the updater:
 
 - Two channels. `stable` is the default and follows releases. `latest` follows the main branch and stages only changed files. Checking for updates is off until the person switches it on in setup or Settings: one small request to GitHub an hour (every 15 minutes on `latest`).
 - The app has a **Look after this copy** area in the same card: **Restart**, **Repair files** (puts the published app files back, data untouched), **Safety copy now**, **Stop**. `update-result.json` and `logs/launcher.log` in `backend/data/` record what an update did. A safety copy of settings is also made automatically when the newest is 6 hours old.
-- If the history of the repository is rewritten (the changelog says so), a git clone or GitHub Desktop copy made before that cannot pull. `docs/getting-started.md` has the one-time steps (`git fetch origin` then `git reset --keep origin/main` in a terminal). Copies installed from the ZIP or the paste blocks are not affected.
+- The history of the repository was rewritten on 23 December 2026, with every file the same. A git clone or GitHub Desktop copy made before that cannot pull. `docs/getting-started.md` has the one-time steps (`git fetch origin` then `git reset --keep origin/main` in a terminal). Copies installed from the ZIP or the paste blocks are not affected.
 
 ## Back up and restore
 

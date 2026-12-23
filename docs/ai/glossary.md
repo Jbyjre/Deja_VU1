@@ -82,7 +82,7 @@ Read this when: a person uses a word you need to be sure of, or you need a one-l
 
 **Time-lapse.** A video built from camera frames during a print. A 12-frame one played in the browser on the real U1.
 
-**Twin (3D twin).** A 3D model of the printer that follows its real state and draws the print layer by layer from the G-code. Pressing a head, a spool or the bed controls it. Its quiet line says how old its reading is. `.claude/rules/twin.md`.
+**Twin (3D twin).** A 3D model of the printer that follows its real state and draws the print layer by layer from the G-code. Pressing a head, a spool or the bed controls it. Its quiet line says how old its reading is.
 
 **Watch-only mode.** The server refuses every write to a real printer (HTTP 409 with a reason). Reads, the camera and Halt still work. Settings, Printers & connection, or `DEJAVU_WATCH_ONLY=1`. The real U1 refused 11 kinds of command in it.
 

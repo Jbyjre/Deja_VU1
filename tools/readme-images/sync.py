@@ -1,8 +1,7 @@
 """Copy the current captures and renders into their places in this repository.
 
 Run capture.js, render.js, then this script from any directory. Historical
-engine captures are retained. Copies for the marketing library are made by the
-maintainer's private repository (tools/campaign/sync-library.py). Python standard library.
+engine captures are retained. Python standard library.
 """
 import json
 import shutil

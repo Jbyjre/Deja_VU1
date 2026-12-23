@@ -20,7 +20,7 @@ Read this when: a person asks what Deja Vu1 is, what it can do, whether it fits 
 | Data | Plain JSON and files in `backend/data/` inside the installation folder | `docs/how-it-runs.md` |
 | Account or cloud | None. Nothing is sent to the people who make it | `docs/how-it-runs.md`, `docs/privacy.md` |
 | Login | None. Anyone who can reach port 8000 on that computer can use it | `docs/security.md` |
-| Languages | Ten, written by an AI and not yet read by a native speaker | `docs/translating.md` |
+| Languages | Ten; nine are machine translated and not yet read by a native speaker | `docs/translating.md` |
 | Error codes | 413 of Snapmaker's, with Snapmaker's own text (read 21 November 2026) | `docs/error-codes.md` |
 
 ## What it does
@@ -76,6 +76,6 @@ Labels follow `docs/testing.md`: Real U1, Stand-in, Not built. See `status-and-e
 
 ## Who made it and how
 
-Deja Vu1 is an independent project by an individual developer (GitHub user Jbyjre). It took part in Phase 1 of the Snapmaker Innovation Fund and received the U1 hardware sponsorship; the printer arrived on 31 October 2026. Much of the code is written with Claude Code, an AI coding assistant, under the author's direction, and every change is in the public git history. The README states this in its own section and the statement must stay. `CREDITS.md` lists every project Deja Vu1 talks to, ships or builds on, with each licence.
+Deja Vu1 is an independent project by an individual developer (GitHub user Jbyjre). It took part in Phase 1 of the Snapmaker Innovation Fund and received the U1 hardware sponsorship; the printer arrived on 31 October 2026. Every change is in the public git history. `CREDITS.md` says how it is written and lists every project Deja Vu1 talks to, ships or builds on, with each licence.
 
 Deja Vu1 is MIT. GPL and AGPL code from other projects is never copied into it.
