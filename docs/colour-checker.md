@@ -1,6 +1,6 @@
 # The colour checker
 
-![Two hands fitting the colour checker to the side of a U1. With four spools loaded it names the right one 97.1 percent of the time, and it flagged none of 16 right spools by mistake](img/marketing/colour-checker.jpg)
+![The colour checker hooked onto the side of a U1, with its wires running down to a Raspberry Pi Pico W on the table](img/u1/checker-wired.jpg)
 
 A small sensor reads the colour of the filament in a spool's tube. Deja Vu1 compares it with the colour your print file expects and with what the printer reports for that head. A Raspberry Pi Pico W sends the readings to Deja Vu1 over your home Wi-Fi, or down a USB cable.
 

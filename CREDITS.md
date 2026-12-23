@@ -44,9 +44,10 @@ OrcaSlicer's AGPL 3.0 for that folder.
 
 - **3DBenchy** by Creative Tools (3dbenchy.com), public domain (CC0) since February 2025. The sample model and the
   two-colour sample prints are cut from it (`backend/sample_assets/3dbenchy.stl`, reduced to 60,000 triangles).
-- **Fonts:** Bricolage Grotesque, Instrument Sans, IBM Plex Mono and, for the handwriting on the product page, Covered By
-  Your Grace by Kimberly Geswein, under the SIL Open Font License. Their licences sit
-  beside them in `frontend/fonts/`.
+- **Fonts:** Bricolage Grotesque, Instrument Sans and IBM Plex Mono, under the SIL Open Font License. Their licences are next to
+  them in `frontend/fonts/`.
+- **The Claude, ChatGPT and Gemini marks** on the product page's buttons belong to Anthropic, OpenAI and Google. The drawings are from Simple
+  Icons (CC0). They're there so you can pick the AI you use, and none of the three has endorsed Deja Vu1.
 - **Inter** by Rasmus Andersson, under the SIL Open Font License, drawn into small bitmap fonts for the printer's own
   screen (`onprinter/dvscreen/fonts/`, licence beside them; made by `tools/make-screen-fonts.py`).
 

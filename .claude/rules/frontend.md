@@ -312,10 +312,13 @@ code can sit in more than one part: search the family (`grep -n "function render
 - - Phone layout (≤ 720 px, end of `theme.css`): `.desk-only` cards hide on phones, `.phone-only` the
   reverse; give new computer-only cards `desk-only`. Keep the first phone screen short.
 - `sw.js` caches only `offline.html`, never API replies or commands.
-- **Product page** (`welcome.html`, `welcome.css`, `welcome.js`, 23 December 2026): glass cards, one section per feature, the film first, the results grid, and what a U1 does by
-  itself beside what this adds. No pointers, circles or handwriting on photos and nothing on scroll. Pictures come from `tools/marketing-images/export.py`.
-- **Benchmark page** (`benchmark.html`, `benchmark/`): `benchmark/data.js` is written by `tools/bench-score.py`; `tests/test_bench_score.py` holds the figures. Every
-  chart there says its date and sample size.
+- **Product page** (`welcome.html`, `welcome.css`, `welcome.js`, `welcome-parts.js`, 23 December 2026): the film, four doors (colour checker, your own AI, custom UI, full-stack slicer),
+  one section per feature, then what a U1 does by itself beside what this adds. `welcome.js` has the film, the printer's screen (pages, looks and the clip `demo/u1-video.mp4`)
+  and the chart; `welcome-parts.js` has the photo you can press (`PARTS`), the spools to try (real readings from `benchmark/data.js`), the AI buttons that zoom in on the strand,
+  the slicer steps and `img[data-big]` (full size). Every photo and window is whole, never cut off. Nothing moves until it is pressed, no pointers, circles or handwriting on
+  photos, no film chapters. Pictures come from `tools/marketing-images/` (`export.py`, `slicer-steps.js`, `bench-chart.js`).
+- **Benchmark page** (`benchmark.html`, `benchmark/`): `benchmark/data.js` is written by `tools/bench-score.py`; `tests/test_bench_score.py` holds the figures.
+  `benchmark/chart.js` (`drawBenchChart`) draws the chart there, on the product page and in the README picture. Every chart says its date and sample size.
 - **The demo is calm and the visitor runs it.** Nothing is broken until they break it. `demo-controls.js` is the bar at the bottom of the Printer screen (time, speed,
   spools, trouble, names; it folds to a small button on other screens) and `demo-camera.js` draws the camera. The trouble it offers is recorded by
   `tools/online-demo/record.py --trouble`. Neither file does anything outside the online demo.
