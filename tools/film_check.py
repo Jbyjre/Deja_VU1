@@ -59,8 +59,10 @@ def problems():
     video = re.search(r"const FILM = '([\w-]{11})';", player)
     if not video:
         found.append("frontend/film.js does not name the film's YouTube video")
-    elif "docs/img/film.jpg" not in readme or f"https://youtu.be/{video[1]}" not in readme:
-        found.append("README.md does not link its film picture to the video film.js plays")
+    elif f"https://youtu.be/{video[1]}" not in readme:
+        found.append("README.md does not link the video film.js plays")
+    if "docs/img/film.jpg" not in readme and "https://github.com/user-attachments/assets/" not in readme:
+        found.append("README.md shows neither the film's picture nor GitHub's own player")
     if 'id="film"' not in page or "data-film-play" not in demo:
         found.append("the product page or the demo's first card lost the film")
     return found
