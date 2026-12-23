@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Checks that every place the film appears shows the same cut: python3 tools/film_check.py
 
-The film is on the product page, on the demo's first card and in the README, all three from YouTube. The film's own tool writes media/film/, the poster
-and the README picture; this finds what a session forgot: a README that links another video, a piece from an older cut, a length that no longer fits.
+The film is on the product page and the demo's first card, both from YouTube, and in the README. GitHub allows no YouTube player in a
+README, so there it plays as a moving picture (docs/img/film.avif) with the YouTube link below. The film's own tool writes media/film/, the
+poster and the README pictures; this finds what a session forgot: a README that links another video, a piece from an older cut, a length that
+no longer fits.
 """
 import hashlib
 import json
@@ -15,10 +17,24 @@ PIECES = ROOT / "frontend" / "media" / "film"
 LIMIT = 25 * 1024 * 1024    # Cloudflare refuses a bigger file
 
 
+def moving_picture_seconds(path):
+    """How long a moving AVIF picture runs, from its movie header (version 0: a time scale, then a length in it)."""
+    data = path.read_bytes()[:65536]
+    at = data.find(b"mvhd")
+    if at < 0:
+        return 0
+    long = data[at + 4] == 1
+    where = at + (24 if long else 16)
+    scale = int.from_bytes(data[where:where + 4], "big")
+    length = int.from_bytes(data[where + 4:where + (12 if long else 8)], "big")
+    return length / scale if scale else 0
+
+
 def problems():
     found = []
     needed = [PIECES / n for n in ("film.json", "film.m3u8", "start.mp4", "captions.vtt")]
-    needed += [ROOT / "frontend/img/film-poster.jpg", ROOT / "docs/img/film.jpg", ROOT / "frontend/film.js"]
+    needed += [ROOT / "frontend/img/film-poster.jpg", ROOT / "docs/img/film.jpg", ROOT / "docs/img/film.avif",
+               ROOT / "frontend/film.js"]
     missing = [str(p.relative_to(ROOT)) for p in needed if not p.exists()]
     if missing:
         return ["missing " + ", ".join(missing)]
@@ -51,8 +67,10 @@ def problems():
         found.append("frontend/film.js does not name the film's YouTube video")
     elif f"https://youtu.be/{video[1]}" not in readme:
         found.append("README.md does not link the video film.js plays")
-    if "docs/img/film.jpg" not in readme and "https://github.com/user-attachments/assets/" not in readme:
-        found.append("README.md shows neither the film's picture nor GitHub's own player")
+    if 'srcset="docs/img/film.avif"' not in readme:
+        found.append("README.md does not play the film (docs/img/film.avif)")
+    if abs(moving_picture_seconds(ROOT / "docs/img/film.avif") - info["seconds"]) > 1:
+        found.append("docs/img/film.avif, the film in the README, is not as long as the film")
     if 'id="film"' not in page or "data-film-play" not in demo:
         found.append("the product page or the demo's first card lost the film")
     return found
