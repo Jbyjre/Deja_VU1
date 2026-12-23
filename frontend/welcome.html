@@ -169,26 +169,26 @@
           </ul>
           <h3>Change how it looks</h3>
           <ul class="chips">
-            <li><button type="button" data-look="dashboard" data-say="Dials, like a car. They turn amber while something heats." aria-pressed="true">Dashboard</button></li>
+            <li><button type="button" data-look="dashboard" data-say="It has dials like a car, and they turn amber while something heats up." aria-pressed="true">Dashboard</button></li>
             <li><button type="button" data-look="halo" data-say="One big ring shows how far the print is." aria-pressed="false">Halo</button></li>
             <li><button type="button" data-look="enhanced" data-say="The printer is drawn as it moves, and you can turn it with a finger." aria-pressed="false">Live drawing</button></li>
-            <li><button type="button" data-look="daylight" data-say="Close to Snapmaker’s own layout, in white." aria-pressed="false">Light</button></li>
+            <li><button type="button" data-look="daylight" data-say="A white one, close to Snapmaker’s own layout." aria-pressed="false">Light</button></li>
             <li><button type="button" data-look="timer" data-say="It counts down like an oven clock." aria-pressed="false">Timer</button></li>
-            <li><button type="button" data-look="big" data-say="For gloves, or for reading from across the room." aria-pressed="false">Big and simple</button></li>
+            <li><button type="button" data-look="big" data-say="For when you’re wearing gloves, or reading it from across the room." aria-pressed="false">Big and simple</button></li>
             <li><button type="button" data-look="twin" data-say="The printer itself is on the home page." aria-pressed="false">Twin</button></li>
             <li><button type="button" data-look="dots" data-say="A field of dots that leans toward your finger." aria-pressed="false">Dots</button></li>
-            <li><button type="button" data-look="night" data-say="Dim enough for a bedroom." aria-pressed="false">Night</button></li>
+            <li><button type="button" data-look="night" data-say="It’s dim enough for a bedroom." aria-pressed="false">Night</button></li>
             <li><button type="button" data-look="contrast" data-say="Black and white, with larger words." aria-pressed="false">High contrast</button></li>
           </ul>
           <h3>Or make your own</h3>
           <ul class="chips">
-            <li><button type="button" data-look="my-ember" data-say="Somebody’s own: the Timer layout with orange over it." aria-pressed="false">Ember</button></li>
-            <li><button type="button" data-look="my-neon" data-say="Somebody’s own: the Halo layout in purple and cyan." aria-pressed="false">Neon</button></li>
-            <li><button type="button" data-look="my-sunset" data-say="Somebody’s own: Snapmaker’s layout in plum and gold." aria-pressed="false">Sunset</button></li>
-            <li><button type="button" data-look="my-sky" data-say="Somebody’s own: the Dashboard layout in pale blue." aria-pressed="false">Sky</button></li>
-            <li><button type="button" data-look="my-carbon" data-say="Somebody’s own: the Dashboard layout over carbon weave." aria-pressed="false">Carbon</button></li>
+            <li><button type="button" data-look="my-ember" data-say="Someone made this one from the Timer layout, with orange over it." aria-pressed="false">Ember</button></li>
+            <li><button type="button" data-look="my-neon" data-say="Someone made this one from the Halo layout, in purple and cyan." aria-pressed="false">Neon</button></li>
+            <li><button type="button" data-look="my-sunset" data-say="Someone made this one from Snapmaker’s layout, in plum and gold." aria-pressed="false">Sunset</button></li>
+            <li><button type="button" data-look="my-sky" data-say="Someone made this one from the Dashboard layout, in pale blue." aria-pressed="false">Sky</button></li>
+            <li><button type="button" data-look="my-carbon" data-say="Someone made this one from the Dashboard layout, over a carbon weave." aria-pressed="false">Carbon</button></li>
           </ul>
-          <p class="under" role="status">Dials, like a car. They turn amber while something heats.</p>
+          <p class="under" role="status">It has dials like a car, and they turn amber while something heats up.</p>
         </div>
       </div>
       <h3 class="big">On my printer</h3>
@@ -271,17 +271,18 @@
 
   <section class="band" id="run" aria-labelledby="run-title">
     <div class="wrap">
-      <h2 id="run-title">Your computer runs it. Your phone opens it.</h2>
+      <h2 id="run-title">It runs on your computer, and your phone can open it.</h2>
       <div class="run">
         <div class="installs" id="install">
-          <p class="install-lead"><b>Download, unzip, double-click.</b> Put the <b>Deja_VU1</b> folder in Documents and open the launcher for your computer. Your browser opens on Deja Vu1.</p>
+          <p class="install-lead">Download the zip, unzip it and put the <b>Deja_VU1</b> folder in Documents. Then double-click the file for your computer, and Deja Vu1 opens in your browser.</p>
           <p><a class="btn primary dl-btn" href="https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip">Download Deja_VU1.zip</a></p>
           <ul class="os-list">
-            <li><b>Windows</b><code>start-windows.bat</code><span>No Python yet? The window offers to install it. If a blue “Windows protected your PC” box appears, press More info, then Run anyway.</span></li>
-            <li><b>Mac</b><code>start-mac.command</code><span>The first time, open System Settings › Privacy &amp; Security and press Open Anyway. Or paste the Terminal block below, which skips that step.</span></li>
+            <li><b>Windows</b><code>start-windows.bat</code><span>If you don’t have Python yet, it offers to install it. If a blue “Windows protected your PC” box comes up, press More info, then Run anyway.</span></li>
+            <li><b>Mac</b><code>start-mac.command</code><span>The first time, open System Settings › Privacy &amp; Security and press Open Anyway. You can skip that step by pasting the Terminal block below instead.</span></li>
             <li><b>Linux, Raspberry Pi</b><code>start-linux.sh</code><span>Most systems already have Python 3.8 or newer.</span></li>
           </ul>
-          <p class="install-lead"><b>Or paste one block.</b> It downloads the newest release into Documents and starts it. Run it again any time to repair the app; your data stays.</p>
+          <details class="install-more"><summary>Or install it by pasting one block</summary>
+          <p class="install-lead">This downloads the newest release into Documents and starts it. You can run it again any time to repair the app, and your data stays.</p>
           <div class="terminal">
             <div class="term-bar"><span>Windows · paste into PowerShell</span><button class="copy" type="button" data-copy="$ProgressPreference = &#x27;SilentlyContinue&#x27;&#10;$dest = Join-Path ([Environment]::GetFolderPath(&#x27;MyDocuments&#x27;)) &#x27;Deja_VU1&#x27;&#10;Invoke-WebRequest &#x27;https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip&#x27; -OutFile &quot;$env:TEMP\dejavu1.zip&quot;&#10;Expand-Archive &quot;$env:TEMP\dejavu1.zip&quot; -DestinationPath $dest -Force&#10;Set-Location $dest&#10;if (Get-Command py -ErrorAction SilentlyContinue) { py -3 start.py --background } else { python start.py --background }">Copy</button></div>
             <pre tabindex="0" role="region" aria-label="Install block for Windows"><code>$ProgressPreference = 'SilentlyContinue'
@@ -291,17 +292,17 @@ Expand-Archive "$env:TEMP\dejavu1.zip" -DestinationPath $dest -Force
 Set-Location $dest
 if (Get-Command py -ErrorAction SilentlyContinue) { py -3 start.py --background } else { python start.py --background }</code></pre>
           </div>
-          <p class="install-note">No Python yet? Paste <code>winget install -e --id Python.Python.3.12</code> into PowerShell first, then close and reopen it.</p>
+          <p class="install-note">If you don’t have Python yet, paste <code>winget install -e --id Python.Python.3.12</code> into PowerShell first, then close it and open it again.</p>
           <div class="terminal">
             <div class="term-bar"><span>Mac, Linux, Raspberry Pi · paste into Terminal</span><button class="copy" type="button" data-copy="curl -fL -o /tmp/dejavu1.zip https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip&#10;python3 -m zipfile -e /tmp/dejavu1.zip ~/Documents/Deja_VU1 &amp;&amp; chmod +x ~/Documents/Deja_VU1/*.command ~/Documents/Deja_VU1/*.sh&#10;cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background">Copy</button></div>
             <pre tabindex="0" role="region" aria-label="Install block for Mac, Linux and Raspberry Pi"><code>curl -fL -o /tmp/dejavu1.zip https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip
 python3 -m zipfile -e /tmp/dejavu1.zip ~/Documents/Deja_VU1 &amp;&amp; chmod +x ~/Documents/Deja_VU1/*.command ~/Documents/Deja_VU1/*.sh
 cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre>
           </div>
-          <p class="install-note">If a Mac asks to install the command line developer tools, click Install, then paste the block again: that is how macOS adds Python.</p>
-          <p class="install-note"><b>No code?</b> Install <a href="https://www.python.org/downloads/">Python 3.8+</a>, download the <a href="https://github.com/Jbyjre/Deja_VU1/releases/latest">newest release ZIP</a> (or clone it with GitHub Desktop), and double-click the launcher.</p>
+          <p class="install-note">If a Mac asks to install the command line developer tools, click Install and paste the block again once it’s done. That’s how macOS adds Python.</p>
+          </details>
           <details class="install-more"><summary>Already installed? Update in one paste</summary>
-          <p class="install-lead"><b>Already installed? Update in one paste.</b> It stops Deja Vu1 in Documents, installs the newest release over it and starts it again. Your data stays. The app has the same block under Settings → Version &amp; updates.</p>
+          <p class="install-lead">This stops the Deja Vu1 in your Documents folder, puts the newest release over it and starts it again. Your data stays. You’ll find the same block in the app, under Settings → Version &amp; updates.</p>
           <div class="terminal">
             <div class="term-bar"><span>Windows · update · paste into PowerShell</span><button class="copy" type="button" data-copy="$ProgressPreference = &#x27;SilentlyContinue&#x27;&#10;$dest = Join-Path ([Environment]::GetFolderPath(&#x27;MyDocuments&#x27;)) &#x27;Deja_VU1&#x27;&#10;try { Invoke-RestMethod -Method Post &#x27;http://localhost:8000/api/app/stop&#x27; -Body &#x27;{&quot;for_update&quot;:true}&#x27; -ContentType &#x27;application/json&#x27; -TimeoutSec 5 | Out-Null; Start-Sleep 2 } catch {}&#10;Get-CimInstance Win32_Process -Filter &quot;Name LIKE &#x27;python%&#x27;&quot; | Where-Object { $_.CommandLine -like &#x27;*Deja_VU1*app.py*&#x27; } | ForEach-Object { $p = Get-CimInstance Win32_Process -Filter &quot;ProcessId=$($_.ParentProcessId)&quot;; if ($p.CommandLine -like &#x27;*start.py*&#x27;) { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue }; Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }&#10;Invoke-WebRequest &#x27;https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip&#x27; -OutFile &quot;$env:TEMP\dejavu1.zip&quot;&#10;Expand-Archive &quot;$env:TEMP\dejavu1.zip&quot; -DestinationPath $dest -Force&#10;Set-Location $dest&#10;if (Get-Command py -ErrorAction SilentlyContinue) { py -3 start.py --background } else { python start.py --background }">Copy</button></div>
             <pre tabindex="0" role="region" aria-label="Update block for Windows"><code>$ProgressPreference = 'SilentlyContinue'
@@ -323,10 +324,10 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre>
           </details>
         </div>
         <ol class="steps">
-          <li><b>Connect your printer.</b> Press <b>Find printers on my network</b>, or type the U1’s address. Nothing is installed on the printer unless you choose the custom UI.</li>
-          <li><b>Add your phone.</b> On the same Wi-Fi, press <b>Connect your phone</b> and scan the code with its camera.</li>
-          <li><b>Going out?</b> Reach it through Tailscale or a protected Cloudflare tunnel. There is no login, so never open its port on your router.</li>
-          <li><b>Updates</b> install from Settings, even during a print. Your settings and files stay put.</li>
+          <li>Press <b>Find printers on my network</b>, or type your U1’s address. Nothing gets installed on the printer unless you choose the custom UI.</li>
+          <li>To add your phone, press <b>Connect your phone</b> while it’s on the same Wi-Fi, and scan the code with its camera.</li>
+          <li>If you want it while you’re out, use Tailscale or a protected Cloudflare tunnel. The app has no login, so please never open its port on your router.</li>
+          <li>Updates install from Settings, even during a print, and your settings and files stay.</li>
         </ol>
       </div>
       <p class="links"><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/getting-started.md">Every step, with pictures</a><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/remote-access.md">Use it away from home</a></p>
@@ -334,16 +335,16 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre>
   </section>
 
   <section class="closer wrap" aria-labelledby="closer-title">
-    <h2 id="closer-title">No U1 here? Borrow Lenny.</h2>
-    <p class="intro">Lenny is a practice printer in your browser. Slice a Benchy, load the wrong spool, jam a head and see what the app does.</p>
+    <h2 id="closer-title">No U1 yet? You can borrow Lenny.</h2>
+    <p class="intro">Lenny is a made-up printer that lives in the demo. You can slice a Benchy for it, load the wrong spool or jam a head, and see what the app does.</p>
     <div class="hero-cta"><a class="btn primary" href="./?demo">Try the demo</a><a class="btn" href="https://github.com/Jbyjre/Deja_VU1">See the code</a></div>
   </section>
 </main>
 
 <footer>
   <div class="wrap">
-    <p>Deja Vu1 is an independent open-source project under the MIT licence. Not affiliated with or endorsed by Snapmaker. Snapmaker and U1 are trademarks of Snapmaker. <a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/terms.md">Terms</a>, <a href="https://github.com/Jbyjre/Deja_VU1/blob/main/CREDITS.md">credits</a>, <a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/privacy.md">privacy</a>.</p>
-    <p>Duck model: The Duck Vault. Typefaces: Bricolage Grotesque, Instrument Sans and IBM Plex Mono, under the SIL Open Font License.</p>
+    <p>Deja Vu1 is an independent open-source project under the MIT licence, and it isn’t affiliated with or endorsed by Snapmaker. Snapmaker and U1 are trademarks of Snapmaker. <a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/terms.md">Terms</a>, <a href="https://github.com/Jbyjre/Deja_VU1/blob/main/CREDITS.md">credits</a>, <a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/privacy.md">privacy</a>.</p>
+    <p>The duck was designed by The Duck Vault. The typefaces are Bricolage Grotesque, Instrument Sans and IBM Plex Mono, under the SIL Open Font License.</p>
   </div>
 </footer>
 

@@ -58,7 +58,7 @@
   if (tryit && B) {
     const NAMES = { R7: 'red', R6: 'orange', R4: 'yellow', R1: 'green', M7: 'cyan', M6: 'azure', M8: 'royal blue', R8: 'pink', M4: 'brown', M2: 'white' };
     const spool = id => B.spools.find(s => s.id === id), read = id => { const r = spool(id).reads; return r[r.length - 1]; };
-    const pick = { want: 'R7', load: 'M4' }, [near, far] = B.limits.after;
+    const pick = { want: 'R7', load: 'M8' }, [near, far] = B.limits.after;
     const draw = () => {
       for (const which of ['want', 'load']) {
         all('button', $(`[data-try="${which}"]`, tryit)).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === pick[which])));

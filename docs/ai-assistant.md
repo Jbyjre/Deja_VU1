@@ -1,6 +1,6 @@
 # The AI assistant
 
-![A request for a phone stand with a cable slot, and the part the AI built for it](img/marketing/ai-design.jpg)
+![A request for a phone stand with a cable slot, and the part the AI built for it](../frontend/img/ai-part.jpg)
 
 A chat inside Deja Vu1 that reads what the dashboard knows and works the printer inside fixed
 safety limits. You bring the AI: a Claude or ChatGPT plan you already pay for, a model on your own

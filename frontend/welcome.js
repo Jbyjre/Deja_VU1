@@ -13,7 +13,8 @@
     const buttons = [...looks.querySelectorAll('[data-look]')];
     let screen = null;
     const pages = [...looks.querySelectorAll('[data-page]')], markPage = id => pages.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.page === id)));
-    const VIDEO = 'This one is filmed on my U1. 165 of the error codes have a repair video from Snapmaker, and it plays on the printer, next to what you’re fixing. You can paste any YouTube link in the app as well. It plays without sound.';
+    const VIDEO = 'I filmed this on my U1. Snapmaker has a repair video for 165 of the error codes, and it plays right on the printer while you fix it. You can also paste any YouTube link in the app. The U1 plays it without sound.';
+    const TROUBLE = 'When something goes wrong, the screen tells you what happened and what to do about it. Press the buttons to go through the steps.';
     let film = null;
     // The printer playing Snapmaker's video, filmed on a real U1, in place of the screen.
     const endFilm = () => { if (film) { film.remove(); film = null; } };
@@ -35,6 +36,7 @@
       if (now) say.textContent = now.dataset.say;
       if (id === 'home' || id === 'trouble') await screen.start(id === 'home' ? 'printing' : 'trouble');
       else await screen.open(id);
+      if (id === 'trouble') say.textContent = TROUBLE;
     };
     pages.forEach(b => b.addEventListener('click', () => openPage(b.dataset.page)));
     const mark = id => buttons.forEach(b => {
