@@ -122,8 +122,8 @@ every print · cost of every print · see a model on your desk in AR
 **Care:** all 413 error codes in plain words · Snapmaker's repair videos · bed mesh map · head care · head offsets · heater
 tuning · vibration tuning · upkeep reminders · logbook · filament stock · print history · farm history · backup and restore
 
-**Away from the desk:** phone alerts · works on your phone · send a file to your phone · rules like "tell me at 50 %" · Home
-Assistant (28 sensors) · up to 12 printers on one page · farm desk · choose who may open it · ask from Claude's own app
+**Away from the desk:** phone alerts · works on your phone · send a file to your phone · rules like "tell me at 50 %" ·
+Home Assistant (28 sensors) · up to 12 printers on one page · farm desk · choose who may open it · ask from Claude's own app
 
 **And more:** YouTube on the printer · add-ons · search for anything · updates in one press · ten languages · light and dark ·
 colour-blind safe colours · radio · ten games · sounds
