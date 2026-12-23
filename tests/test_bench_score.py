@@ -70,6 +70,16 @@ class TheRealBench(unittest.TestCase):
         self.assertEqual((before["right"]["mismatch"], after["right"]["mismatch"], after["right"]["tried"]), (3, 0, 16))
         self.assertEqual((before["wrong"]["mismatch"], after["wrong"]["mismatch"], after["wrong"]["tried"]),
                          (209, 208, 224))
+        # "Were the rules made to fit these spools?" in the same document, and what the tool prints for it.
+        rows = [r for r in bench_score.readings_of(self.data, bench_score.runs(self.data)[0], "after")
+                if bench_score.group_of(r["spool"]) != "all"]
+        fresh = bench_score.held_out(rows)
+        self.assertEqual((fresh["false_alarms"], fresh["right"], fresh["caught"], fresh["wrong"]), (1, 16, 208, 224))
+        self.assertEqual((min(fresh["limits"]), max(fresh["limits"]), fresh["limits"].count(14)), (13, 14, 14))
+        self.assertEqual(bench_score.lightness_weights(rows), [(1.0, 94.9), (1.5, 98.6), (2.0, 97.1), (2.5, 94.5), (3.0, 94.5)])
+        shown = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "bench-score.py"), FILE, "--held-out"],
+                               capture_output=True, text=True)
+        self.assertIn("warned about 1 of 16 right spools and 208 of 224 wrong ones", shown.stdout, shown.stderr)
 
     def test_the_formula_agrees_with_counting_every_load(self):
         import itertools

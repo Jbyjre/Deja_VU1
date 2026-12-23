@@ -44,6 +44,26 @@ All three are in the app and on the printer's own screen. Confirm Print warns pa
 - **See-through filament** takes the colour of whatever is behind it.
 - **Placing matters more than the sensor.** Ten readings in a row barely move. Taking the green spool out and putting it back moved it by 8.7.
 
+## Were the rules made to fit these spools?
+
+The 9 and the 14 were set after looking at these readings, so it's fair to ask. Three checks, all from the same file:
+
+- **The 97.1 % doesn't use them.** Naming a spool only asks which loaded colour is nearest. The two limits decide when Confirm Print warns you.
+- **Limits that never saw the spool.** Take one spool out, set the warning limit from the other fourteen, then judge the one you took out. Do that for all
+  fifteen. Fourteen times the limit comes out at 14 again. Without the azure spool it comes out at 13, and azure then sets off a false alarm. So the fair figure
+  is **1 false alarm in 16**, where the table above says none, with 208 of the 224 wrong spools still warned about.
+- **Half weight came from the textile standard.** It isn't the best number for this shelf:
+
+| How much brightness counts | One spool right, four loaded |
+|---|---|
+| In full | 94.9 % |
+| Two thirds | 98.6 % |
+| **Half (what the app uses)** | **97.1 %** |
+| 2 / 5 | 94.5 % |
+| A third | 94.5 % |
+
+Two thirds would have made a nicer headline. It would also have been picked for these fifteen spools, so the app keeps the published one.
+
 ## How far this goes
 
 One sensor, one holder, one room, one afternoon. Most spools were measured once. The limits of 9 and 14 were set from these same spools, so expect a warning or two that this test didn't show. One press was left out: the clear strand was still in the holder when Lava Grey was started, and the counts match the clear spool's. Six spool colours were matched by eye because the label doesn't name one; the first row of the second table leaves them out.
@@ -54,6 +74,7 @@ The app's own code does the scoring:
 
 ```bash
 python3 tools/bench-score.py frontend/benchmark/bench-2026-12-22.json
+python3 tools/bench-score.py frontend/benchmark/bench-2026-12-22.json --held-out
 ```
 
 To test your own shelf, open **Bench test** on the Filament screen ([how](colour-checker.md#bench-test-page)). Its **Save everything** file works with the same command. The sums are in [`backend/bench_score.py`](../backend/bench_score.py), and `tests/test_bench_score.py` fails if a figure on this page stops being true.

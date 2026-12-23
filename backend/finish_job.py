@@ -67,7 +67,7 @@ def offer(name, printer_id, prefer_printer=False):
             _last.update(key=key, info=info)
     heads = sorted(info["used"])
     can_from = None
-    for n in range(2, len(info["layers"]) + 1):         # a short prime tower rules out the low layers only
+    for n in range(2, len(info["layers"]) + 1):         # a layer that cannot be moved rules out itself and the ones below
         try:
             finish_print.plan(info, n)
         except ValueError:
