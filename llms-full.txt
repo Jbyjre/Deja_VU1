@@ -2414,7 +2414,9 @@ there or on your phone.
 **[Download it](https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip)**, or **[try it in your browser](https://deja-vu1.pages.dev/?demo)** first.
 The one in the browser has three made-up printers, so you can press anything without breaking something.
 
-[![Watch the Deja Vu1 film, 4 minutes 30 seconds: a real U1, your own AI, the colour checker and the custom UI](docs/img/film.jpg)](https://deja-vu1.pages.dev/welcome#film)
+[![Watch the Deja Vu1 film, 4 minutes 30 seconds: a real U1, your own AI, the colour checker and the custom UI](docs/img/film.jpg)](https://youtu.be/4jVRlqfx6X8)
+
+[Watch the film on YouTube](https://youtu.be/4jVRlqfx6X8) (4 minutes 30 seconds)
 
 <table>
 <tr>
