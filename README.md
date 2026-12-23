@@ -9,9 +9,13 @@ printer a new touchscreen. It runs on your computer, and you open it there or on
 so there's nothing to install and nothing you can break.
 
 <details open>
-<summary>The film, 4 minutes 30 seconds. Press here to hide it.</summary>
+<summary>The film, 4 minutes 30 seconds (press to hide or show)</summary>
 <br>
-<img src="docs/img/film.avif" width="100%" alt="The Deja Vu1 film: a real U1, your own AI, the colour checker and the new screen">
+<picture>
+<source media="(prefers-reduced-motion: reduce)" srcset="docs/img/film.jpg">
+<source type="image/avif" srcset="docs/img/film.avif">
+<img src="docs/img/film.jpg" width="100%" alt="The Deja Vu1 film: a real U1, your own AI, the colour checker and the new screen">
+</picture>
 </details>
 
 [Watch the film on YouTube](https://youtu.be/4jVRlqfx6X8), with sound
