@@ -142,7 +142,7 @@ screenshots at 1366 px and 390 px and look at them. To mimic the public static h
   the table in `reference/`), and one module per feature.
 - `frontend/`: published as the product page and online demo. `index.html` + `app.js` and its six parts (shared
   globals) + one script per feature, `rail.js` (sidebar) last; `welcome.html` (product page);
-  `demo/` (the recording); `media/film/` (the film in short pieces, played by `film.js`).
+  `demo/` (the recording); `film.js` plays the film from YouTube; `media/film/` is its older copy in short pieces, which nothing plays.
 - `tests/`: unittest; `fake_moonraker.py` is a Moonraker stand-in.
 - `tools/`: release tools, the online-demo recorder, `readme-images/` (README pictures),
   `engine-fixtures.py`, `i18n.py` + `i18n_scan.py` + `translate.py` (translations), `i18n-check.js`.
