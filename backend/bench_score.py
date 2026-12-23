@@ -128,6 +128,35 @@ def warnings(rows, rule):
     return out
 
 
+def held_out(rows):
+    """
+    The warning limit put to spools it never saw. For each spool in turn the limit is set from the others alone (the
+    smallest whole number that lets every other right reading through), and the one left out is judged by it.
+    """
+    distance = RULES["after"][1]
+    spools = {row["spool"]["id"]: row["spool"] for row in rows}
+    own = [(row["spool"]["id"], distance(row["hex"], row["spool"]["hex"])) for row in rows]
+    out = {"limits": [], "false_alarms": 0, "right": 0, "caught": 0, "wrong": 0}
+    for left_out in sorted(spools):
+        limit = math.ceil(max(d for spool_id, d in own if spool_id != left_out))
+        out["limits"].append(limit)
+        for row in rows:
+            if row["spool"]["id"] != left_out:
+                continue
+            for other in spools.values():
+                kind, hit = ("right", "false_alarms") if other["id"] == left_out else ("wrong", "caught")
+                out[kind] += 1
+                out[hit] += distance(row["hex"], other["hex"]) > limit
+    return out
+
+
+def lightness_weights(rows, weights=(1.0, 1.5, 2.0, 2.5, 3.0)):
+    """[(weight, one spool named right in %)] with four loaded, for other weights than bench_colour.STRAND_LIGHTNESS."""
+    def by(weight):
+        return lambda seen, wanted: bench_colour.de2000(bench_colour.lab(wanted), bench_colour.lab(seen), weight)
+    return [(weight, told_apart(rows, 4, by(weight))["one"]) for weight in weights]
+
+
 def score(data):
     """
     The whole benchmark of a bench file: for each run, each group of spools and both rules, the told-apart scores, the

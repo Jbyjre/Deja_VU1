@@ -27,7 +27,9 @@ FAKE = textwrap.dedent('''\
     state = json.load(open(path))
     args = sys.argv[1:]
     def save():
-        json.dump(state, open(path, "w"))
+        with open(path + ".cli", "w") as f:
+            json.dump(state, f)
+        os.replace(path + ".cli", path)
     if args == ["status", "--json"]:
         print(json.dumps({"BackendState": state["backend"], "TailscaleIPs": ["100.101.102.103", "fd7a::1"],
                           "Self": {"DNSName": "bench-pc.tail1234.ts.net.", "TailscaleIPs": ["100.101.102.103", "fd7a::1"]}}))
@@ -75,8 +77,10 @@ class Remote(unittest.TestCase):
         self.addCleanup(lambda: remote._pending.update(proc=None, url=None, lines=[]))
 
     def set(self, **state):
-        with open(self.state, "w") as f:
+        # Swapped in whole: the stand-in reads this file ten times a second and would stop on a half-written one.
+        with open(self.state + ".new", "w") as f:
             json.dump(state, f)
+        os.replace(self.state + ".new", self.state)
 
     def test_not_installed_says_so(self):
         with patch.object(remote, "cli", return_value=None):

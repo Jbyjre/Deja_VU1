@@ -277,15 +277,45 @@
     if (match.level === 'near') return I18n.t('T{head} is the closest match ({colour}, {source}). It is a different shade of the same colour.', v);
     return I18n.t('No loaded spool is near this colour. The closest is T{head} ({colour}, {source}), and it will look clearly different.', v);
   }
-  /* Gives every object on the plate that has a colour the closest head, in one step that Undo takes back. Returns what it did. */
+  /* The head for each of several colours, chosen for all of them together, the way the server's colour plan does (colour_map.match_heads):
+   * a combination costs how far each colour is from its head's spool, plus how different two colours that share a head should look. Every
+   * combination is scored for up to six colours; with more, the closest heads are the start and single moves are made while they help. */
+  function matchSet(hexes, heads = headColours()) {
+    const known = heads.filter(h => h.hex);
+    if (!known.length) return hexes.map(() => null);
+    const cost = hexes.map(c => known.map(h => distance(c, h.hex))), apart = hexes.map(a => hexes.map(b => distance(a, b)));
+    const added = (n, k, plan) => plan.reduce((sum, other, m) => (m !== n && other === k ? sum + apart[n][m] : sum), cost[n][k]);
+    const cheapest = value => known.reduce((best, h, k) => (value(k) < value(best) ? k : best), 0);
+    let plan = hexes.map((c, n) => cheapest(k => cost[n][k]));
+    if (hexes.length > 6) {
+      for (let moved = true; moved; ) {
+        moved = false;
+        plan.forEach((k, n) => {
+          const best = cheapest(j => added(n, j, plan));
+          if (added(n, best, plan) < added(n, k, plan) - 1e-9) { plan[n] = best; moved = true; }
+        });
+      }
+    } else {
+      let lowest = Infinity;
+      const search = (some, total) => {
+        if (total >= lowest - 1e-9) return;
+        if (some.length === hexes.length) { lowest = total; plan = some; return; }
+        known.forEach((h, k) => search([...some, k], total + added(some.length, k, some)));
+      };
+      search([], 0);
+    }
+    return plan.map((k, n) => ({ ...known[k], distance: cost[n][k], level: cost[n][k] <= CLOSE ? 'close' : cost[n][k] <= FAR ? 'near' : 'far' }));
+  }
+  /* Gives every object on the plate that has a colour the head that fits it, in one step that Undo takes back. Returns what it did. */
   function matchAll(model) {
     const heads = headColours(), rows = model.onPlate(), moves = [], far = [];
+    const wants = rows.map(wantedColour), colours = [...new Set(wants.filter(Boolean).map(w => w.hex))], fits = matchSet(colours, heads);
     let withColour = 0;
-    for (const o of rows) {
-      const want = wantedColour(o);
+    for (const [n, o] of rows.entries()) {
+      const want = wants[n];
       if (!want) continue;
       withColour++;
-      const best = bestHead(want.hex, heads);
+      const best = fits[colours.indexOf(want.hex)];
       if (!best) continue;
       if (best.level === 'far') far.push(o.name);
       if (best.head !== o.tool) moves.push([o.id, best.head]);
@@ -293,5 +323,5 @@
     if (moves.length) model.setTools(moves);
     return { objects: rows.length, withColour, moved: moves.length, far, known: heads.some(h => h.hex) };
   }
-  SL.colours = { CLOSE, FAR, distance, paintedColour, wantedColour, headColours, bestHead, matchWords, matchAll, askMeasured };
+  SL.colours = { CLOSE, FAR, distance, paintedColour, wantedColour, headColours, bestHead, matchSet, matchWords, matchAll, askMeasured };
 })();
