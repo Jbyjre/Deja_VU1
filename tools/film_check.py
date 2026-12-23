@@ -4,7 +4,7 @@
 The film is on the product page and the demo's first card, both from YouTube, and in the README. GitHub allows no YouTube player in a
 README, so there it plays as a moving picture (docs/img/film.avif) with the YouTube link below. The film's own tool writes media/film/, the
 poster and the README pictures; this finds what a session forgot: a README that links another video, a piece from an older cut, a length that
-no longer fits, a jump button past the end.
+no longer fits.
 """
 import hashlib
 import json
@@ -61,16 +61,6 @@ def problems():
             found.append(f"{name} does not say the film is {minutes} long")
     if f"data-film-clock>{info['clock']}</i>" not in page:
         found.append(f"welcome.html's play button does not say {info['clock']}")
-    for at in re.findall(r'data-film-at="(\d+)"', page):
-        if int(at) >= info["seconds"]:
-            found.append(f"welcome.html jumps to {at} s, past the end")
-    stills = ROOT / "frontend/img/film"
-    pairs = [[int(a), int(b)] for a, b in re.findall(r'data-film-at="(\d+)" data-film-still="(\d+)"', page)]
-    taken = json.loads((stills / "from.json").read_text(encoding="utf-8")) if (stills / "from.json").exists() else {}
-    if taken.get("sha256") != info["sha256"] or taken.get("stills") != pairs:
-        found.append("the small pictures beside the film are from an older cut: python3 tools/film_stills.py")
-    elif [p for p in pairs if not (stills / f"{p[0]}.jpg").exists()]:
-        found.append("a small picture beside the film is missing: python3 tools/film_stills.py")
     player = (ROOT / "frontend/film.js").read_text(encoding="utf-8")
     video = re.search(r"const FILM = '([\w-]{11})';", player)
     if not video:

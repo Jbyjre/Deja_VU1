@@ -1,132 +1,75 @@
 # Error codes
 
-When the Snapmaker U1 pauses a print or stops it, its touchscreen shows a pop-up with a code such as
-`0002-0523-0000-0038`. Deja Vu1 reads the same code from the printer, says what it means in Snapmaker's own
-words, and opens Snapmaker's troubleshooting guide and videos next to it.
+When the U1 pauses or stops a print, its touchscreen shows a pop-up with a code such as `0002-0523-0000-0038`. That doesn't tell you much by itself. Deja Vu1 reads the
+code from the printer, says what it means in Snapmaker's own words, and opens Snapmaker's guide and videos next to it.
 
-## What you see
+## Where you see it
 
-- **The Printer screen and Overview.** The print card shows the level (Notice, Warning or Error), the title
-  Snapmaker gives the code and the code itself, with a **What does this mean?** button.
-- **A notification** the moment the printer reports a code, with the same button.
-- **The explanation window.** The code is split into its four groups (level, module, sub-module, issue). Under
-  it sit Snapmaker's title and details, quoted word for word with the page they came from and the day they were
-  read. A video appears where Snapmaker has one for that code, and **Show Snapmaker's guide here** opens the
-  wiki's guide in the window: its steps, pictures and clips. A search box at the top looks up any other code,
-  by number or by words ("filament runout").
-- **Needs you and the farm cards** name the problem ("Big Bertha is paused: Printing Anomaly") instead of
-  only saying "paused".
-- **Maintenance → Error codes** looks a code up without a printer connected, and lists what the printer said
-  lately: problems with their codes, error replies and the reason for a shutdown.
-- **The logbook** adds an entry by itself when a code appears: what was printing, how far along, the readings
-  from the seconds before, and the time the printer stopped reporting it. A pause you press yourself is not
-  logged as a problem.
-- **The AI assistant** explains a code from the same table and guide when you ask, shows the video in the chat,
-  and knows about the problem the printer is reporting. Its instructions tell it to answer in Snapmaker's words
-  and to say so when the table does not list a code.
-- **Tester mode** counts the codes a real printer reports and lists each as a printer finding in the report: the
-  code and Snapmaker's title, with no file name and nothing else. The report marks them as the printer's own report,
-  not a fault in the app.
-- **Automations.** The rule trigger "the printer reports an error" now also fires for a pause the printer
-  raised with a warning or error code. A notice does not trigger it.
+- **On the Printer screen and Overview**, the print card shows the level (Notice, Warning or Error), Snapmaker's title for the code and the code itself, with a
+  **What does this mean?** button. You also get a notification with the same button.
+- **The window it opens** splits the code into its four groups (level, module, sub-module, issue). Below that are Snapmaker's title and details, word for word, with the page they came
+  from and the day I read them. If there's a video for the code you see it there, and **Show Snapmaker's guide here** opens the guide with its steps, pictures and clips. You can look up any other
+  code in the search box, by number or by words such as "filament runout".
+- **Needs you and the printer cards** name the problem ("Big Bertha is paused: Printing Anomaly"), so you don't only see "paused".
+- **Maintenance → Error codes** looks up a code without a printer connected. It also lists what the printer said lately, including error replies and the reason for a shutdown.
+- **The logbook** adds an entry when a code appears: what was printing, how far it had got, the readings from the seconds before, and when the printer stopped reporting it.
+- **The AI assistant** explains a code from the same table and guide, and can show the video in the chat. It already knows which problem the printer is reporting. It's told to answer in Snapmaker's words and to
+  say so when a code isn't in the table.
+- **Tester mode** counts the codes a real printer reports and lists them in the report as the printer's own, with only the code and Snapmaker's title.
+- **Automations** can use "the printer reports an error" as a trigger. It also fires when the printer pauses by itself with a warning or error code, but a notice doesn't trigger it.
 
-A pause you press yourself shows no code and reads "Paused", as before.
+If you pause the print yourself there's no code. It just says "Paused", and it isn't logged as a problem.
 
 ## Where the words come from
 
-Snapmaker publishes a [U1 error code reference table](https://wiki.snapmaker.com/en/snapmaker_u1/troubleshooting/u1_error_codes)
-on its wiki. Deja Vu1 keeps that table in `backend/reference/u1_error_codes.json` with the page address and the
-day it was read (21 November 2026). It holds 413 codes: 40 notices, 241 warnings and 132 errors, in nine
-modules (motion control, toolhead, filament feeder, heated bed, chamber temperature, homing, G-code,
-detection and calibration, slicing file). 218 codes have a guide (11 of them a guide with the same name as the error, which the window labels as
-such) and 140 have a video. 64 have neither, and the window says so and shows the table's text alone.
+Snapmaker has a [U1 error code reference table](https://wiki.snapmaker.com/en/snapmaker_u1/troubleshooting/u1_error_codes) on its wiki. Deja Vu1 keeps a copy in
+`backend/reference/u1_error_codes.json`, with the page's address and the day I read it (21 November 2026).
 
-The wiki also lists guides that name codes missing from its own table (`0003-0528-0000-0027` is one). The app
-finds those guides too. A code that neither the table nor a guide lists is reported as not listed, with what its
-four groups still say. On the computer, Deja Vu1 never writes an explanation of its own for a code.
+The table has 413 codes: 40 notices, 241 warnings and 132 errors, in nine modules (motion control, toolhead, filament feeder, heated bed, chamber temperature, homing, G-code, detection and calibration,
+slicing file). 218 codes have a guide, and 11 of those are only matched by the error's name, which the window tells you. 140 have a video of their own. 64 have neither, so for those you get the table's text and a note about it.
+
+The wiki also has guides for codes that aren't in its own table (`0003-0528-0000-0027` is one), and the app finds those too. If a code is in neither, Deja Vu1 says it isn't listed and shows what the four groups still tell you. On the computer it never makes up an explanation for a code.
 
 ### Beyond the table
 
-`backend/reference/u1_messages.json` holds what the table leaves out, each entry with the page it came from and
-the day it was checked (16 December 2026). On that day the table's page was last edited on 25 June 2026, so the
-413 codes above are still the whole table.
+Some things aren't in the table, so they're in `backend/reference/u1_messages.json`, each with the page it came from and the day I checked it (16 December 2026). The table's page was last edited on 25 June 2026, so the 413 codes were still all of them that day.
 
-- **One code only a slicer page lists:** `0003-0529-0000-0014` ("Unable to parse move 'G1 X-nan Y-nan'"), from
-  Snapmaker's [Snapmaker Orca page for it](https://wiki.snapmaker.com/en/snapmaker_orca/0003-0529-0000-0014),
-  quoted the way the table is.
-- **One known cause:** for `0003-0529-0000-0001`, Snapmaker's
-  [known issues page](https://wiki.snapmaker.com/en/snapmaker_u1/troubleshooting/known_issues_and_quick_fixes)
-  names multi-colour files from Snapmaker Orca before 2.1.2 set to Deutsch or Français. Both screens show it under
-  the table's words, with the page named.
-- **Eleven messages that carry no code:** "Timer too close", "Lost communication with MCU", "Heater ... not
-  heating at expected rate", "Extrude below minimum temp", "Extrude only move too long", "Move exceeds maximum
-  extrusion", "Move out of range", "Must home axis first", "MCU shutdown", "Unrecognized Gcode type" and "Unable to
-  parse move". The firmware the U1 builds on raises the first nine (the message is checked against its published
-  source), and two come from Snapmaker Orca's wiki pages. The printer's own screen explains each in Deja Vu1's
-  own plain words with the steps the named page gives, and links the closest Snapmaker guide. A code, when the
-  printer sends one, always wins over the message.
+- **One code that's only on a slicer page.** `0003-0529-0000-0014` ("Unable to parse move 'G1 X-nan Y-nan'") comes from [Snapmaker Orca's page about it](https://wiki.snapmaker.com/en/snapmaker_orca/0003-0529-0000-0014).
+- **One known cause.** For `0003-0529-0000-0001`, Snapmaker's [known issues page](https://wiki.snapmaker.com/en/snapmaker_u1/troubleshooting/known_issues_and_quick_fixes) points to multi-colour files from Snapmaker Orca before 2.1.2 set to Deutsch or Français. You'll see that below the table's words.
+- **Eleven messages without a code:** "Timer too close", "Lost communication with MCU", "Heater ... not heating at expected rate", "Extrude below minimum temp", "Extrude only move too long", "Move exceeds maximum extrusion", "Move out of range", "Must home axis first", "MCU shutdown", "Unrecognized Gcode type" and "Unable to parse move". The first nine come from the firmware the U1 builds on, and I
+  checked them against its published source. The other two are from Snapmaker Orca's wiki. On the printer's own screen, these are explained in my own plain words, with the steps from the page and the closest Snapmaker guide. If the printer does send a code, the code wins.
 
-Snapmaker's wiki carries its own caution, which the window repeats: the code on the screen may not be the real
-source of the fault. If a fix does not work, Snapmaker asks you to record the code and contact their support.
+Snapmaker's wiki warns that the code on the screen may not be the real source of the fault, and the window repeats that. If a fix doesn't work, they ask you to write down the code and contact their support.
 
-To refresh the table, run `python3 tools/update-error-codes.py`. It reads the wiki's table and guide pages,
-checks each video with YouTube's embed check and rewrites the file. Run it before a release and when Snapmaker
-adds codes.
+To refresh the table, run `python3 tools/update-error-codes.py`. It reads the wiki's table and guides, checks each video with YouTube and rewrites the file. It's worth running before a release, or when Snapmaker adds codes.
 
 ## Guides and videos
 
-- A guide is read from the wiki when you press the button, not before. Deja Vu1 asks for a guide only if its
-  table lists it, over https, to the wiki's own address. The page arrives as plain headings, paragraphs, lists,
-  notes, pictures and clips; nothing from the wiki runs in the app. A copy stays on your computer for 14
-  days and opens without the internet. **Read it again** fetches a fresh copy.
-- 9 videos from Snapmaker's YouTube channel are linked, some starting at the minute the wiki points to (each checked
-  on the channel on 19 December 2026). A code without a video of its own takes the first video of the guide it points
-  to, so 165 of the 413 codes have one. For the other 248 the window offers **Search YouTube for this code**: a search
-  for "Snapmaker U1", the code and its title, said plainly to find other people's videos that Deja Vu1 has not checked.
-  No video link is guessed. On the printer's screen, Video & help shows the same video, guide or search as a QR code,
-  and with Videos on the printer screen turned on, Play here plays the video on the screen itself
-  ([On the printer](on-printer.md)).
-  A video
-  waits behind a button. Pressing it loads YouTube's player and sends YouTube the address of the page, which
-  the line under the button says. **Open it on YouTube instead** is always there. Snapmaker's own clips on its
-  wiki download only when you play them.
-- The online demo does not read the wiki. It shows the table's words and videos for the codes it recorded and
-  links to the guide on the wiki.
+A guide is only read from the wiki when you press the button. It arrives as plain headings, text, pictures and clips, over https and only from the wiki's own address, and nothing from the wiki runs in the app. A copy stays on your computer for 14 days, so it opens without the internet, and **Read it again** gets a fresh one.
+
+The app links 9 videos from Snapmaker's YouTube channel, some of them starting at the minute the wiki points to. I checked each one on the channel on 19 December 2026. A code without its own video gets the first one in its guide, so 165 of the 413 codes have a video. For the other 248 there's **Search YouTube for this code**, which searches for "Snapmaker U1", the code and its title. It says that these are other people's
+videos and that Deja Vu1 hasn't checked them.
+
+Nothing loads from YouTube until you press play. Then YouTube gets the address of the page, and the line under the button tells you that. You can also **Open it on YouTube instead**. On the printer's touchscreen, Video & help shows the same video, guide or search as a QR code, and Play here plays the video right on that screen if you've turned on Videos on the printer screen ([the custom UI](on-printer.md)).
+
+The online demo doesn't read the wiki. It has the table's words and videos for the codes it recorded, and links to the guide.
 
 ## How the printer reports a code
 
-The U1's firmware reports a problem in four places, and Deja Vu1 now reads all four:
+The U1's firmware reports a problem in four places, and Deja Vu1 reads all of them:
 
-1. `print_stats.exception`: why the print is paused or stopped. It clears when the print resumes, restarts or
-   is cancelled. Deja Vu1 shows it only while the print is paused or stopped.
-2. `exception_manager.exceptions`: problems that stay until something clears them.
-3. Two notifications to every connected program: one when a problem is raised (with the time) and one with the
-   list of standing problems.
-4. The code written into a message, such as an error reply to a G-code line.
+1. `print_stats.exception` says why the print is paused or stopped. It clears when the print resumes, restarts or is cancelled, so Deja Vu1 only shows it while the print is paused or stopped.
+2. `exception_manager.exceptions` has problems that stay until something clears them.
+3. There are two notifications to every connected program, one when a problem is raised (with the time) and one with the list of standing problems.
+4. The code can be written into a message, such as an error reply to a G-code line.
 
-The code is the printer's own numbers joined as level, module, sub-module and issue, four digits each. Until
-this version Deja Vu1 asked for none of these, so a pause with a code looked the same as a pause you pressed.
-Printers that are not U1s report none of the first three fields and behave as before.
-
-Nothing about this changes what the printer does. Deja Vu1 only reads.
+The code is just the printer's own numbers for level, module, sub-module and issue, four digits each. Printers that aren't U1s don't have the first three, and work like they did before. Deja Vu1 only reads all this, and it changes nothing about what the printer does.
 
 ## What was checked
 
-- **Read from source.** The firmware's published source was read to learn the field names, the order of the four
-  groups and which level pauses or stops. The table was read from the wiki on 21 November 2026, and
-  every YouTube video passed YouTube's embed check that day.
-- **Stand-in printer, in the test suite.** `tests/fake_moonraker.py` raises problems the way that firmware
-  does, and the tests cover a pause with a code, a stop with a code, a standing problem and its clearing, a
-  resume, and a printer without the fields.
-- **Browser.** The window, the guide with 10 pictures, the video button, the Care card and the assistant card
-  were checked in Chromium at 1366 and 390 pixels, light and dark.
+- **On a real U1** (firmware 2.1.2, 22 November 2026): the printer paused a print by itself for a dirty bed, and went into shutdown twice after Halt. The Logbook recorded all three. The guide said the Halt code isn't in Snapmaker's table, which is right.
+- **Against the source:** I read the firmware's published source for the field names, the order of the four groups and which level pauses or stops. The table is from 21 November 2026, and every video passed YouTube's embed check that day.
+- **In the test suite:** `tests/fake_moonraker.py` raises problems the way that firmware does. The tests cover a pause and a stop with a code, a standing problem that's cleared, a resume, and a printer without these fields.
+- **In a browser:** the window, a guide with 10 pictures, the video button, the Maintenance card and the assistant's card, in Chromium at 1366 and 390 pixels, light and dark. The cloud computer I build on loads YouTube's player with each video's title but blocks the playback itself.
 
-## What to know
-
-- **A real U1's own codes, beyond one run.** On 22 November 2026 a real U1 (firmware 2.1.2) paused a print by
-  itself for a dirty bed and went into shutdown twice after Halt. The Logbook recorded all three, and the guide
-  explained the Halt code as not in Snapmaker's table. The fields and the notification names come from the firmware
-  source. A code you see on your U1 should match the one in the window.
-- **A video playing in the sandbox where this was built.** The player loaded and showed each video's title, but
-  its network did not let playback start. Playback in a normal browser is expected and unconfirmed.
-- **Other languages.** The table and guides are Snapmaker's English wiki.
+The table and guides come from Snapmaker's English wiki, so there are no other languages. If your U1 shows a code that doesn't match the window, please [open an issue](https://github.com/Jbyjre/Deja_VU1/issues).

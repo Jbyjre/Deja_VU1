@@ -18,7 +18,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%230b5fd0' stroke-width='4'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%230b5fd0'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/BricolageGrotesque-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="benchmark/benchmark.css">
-<link rel="stylesheet" href="benchmark/grid.css">
+<link rel="stylesheet" href="benchmark/chart.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the results</a>
@@ -34,7 +34,7 @@
 <main id="main">
   <section class="hero" aria-labelledby="title">
     <h1 id="title">Tested on 22 real spools.</h1>
-    <p class="lead">The colour checker looks at the plastic going into each head of a Snapmaker U1 and tells you if it’s the wrong spool. I put it on a bench, took 244 readings, fixed what it got wrong and scored it again.</p>
+    <p class="lead">The colour checker looks at the plastic going into each head of a Snapmaker U1 and tells you if it’s the wrong spool. I put it on a bench and took 244 readings, then fixed what it had got wrong and scored it again. Here’s all of it, including what it still gets wrong.</p>
     <div class="grid-wrap" id="grid"><noscript><table><caption>Four spools loaded</caption><tr><th>Test</th><th>Now</th><th>Before</th><th>Guessing</th></tr>
       <tr><td>Names the right spool</td><td>97.1 %</td><td>91.3 %</td><td>25 %</td></tr><tr><td>All four right at once</td><td>94.3 %</td><td>67.0 %</td><td>0.4 %</td></tr></table></noscript></div>
     <p class="source" id="grid-source"></p>
@@ -42,22 +42,22 @@
 
   <section class="photos" aria-label="The bench">
     <figure><img src="benchmark/shelf.jpg" alt="Three stacks of filament spools on a wooden floor in the sun: black and grey, white to blue, and green to pink." width="1600" height="1000"><figcaption>The shelf it was tested on.</figcaption></figure>
-    <figure><img src="benchmark/fitting.jpg" alt="Two hands sliding the checker into place on the side of a white Snapmaker U1." width="766" height="888"><figcaption>The checker going onto the U1, in its first, black holder.</figcaption></figure>
+    <figure><img src="img/u1-checker-wired.jpg" alt="The checker hooked onto the side of a white U1, with its wires running down to a Raspberry Pi Pico W on the table." width="1800" height="1200"><figcaption>The checker on my U1, in its first, black holder.</figcaption></figure>
   </section>
 
   <section class="learned" aria-labelledby="learned-title">
-    <h2 id="learned-title">What the test found, and what changed</h2>
+    <h2 id="learned-title">What went wrong, and how I fixed it</h2>
     <ol id="changes"></ol>
-    <div class="next"><h3>Still on the bench</h3>
-      <ul><li><b>Azure and cyan.</b> Of 105 pairs of spools, it’s the only pair the checker mixes up.</li>
-      <li><b>See-through filament.</b> The sensor sees whatever is behind the strand, so these stay on the hard shelf.</li>
-      <li><b>Two more near shades get past the warning</b> than before: 220 of 224 wrong spools caught, down from 222. That was the price of ending the false alarms.</li></ul></div>
+    <div class="next"><h3>What it still gets wrong</h3>
+      <ul><li>Azure and cyan. Out of the 105 pairs of solid spools, that’s the only one it mixes up.</li>
+      <li>See-through filament, because the sensor sees whatever is behind the strand.</li>
+      <li>Two more near shades. It catches 220 of 224 wrong spools now and it was 222 before, which is what it cost to get rid of the false alarms.</li></ul></div>
   </section>
 
   <section class="try" aria-labelledby="try-title">
     <div class="lede">
       <h2 id="try-title">Load the printer yourself</h2>
-      <p>Pick any four spools. Each head shows the colour the sensor read from that spool on the bench, and which of your four the checker says it is.</p>
+      <p>Pick any four spools. You’ll see the colour the sensor read from each one on the bench, and which of your four the checker thinks it is.</p>
       <div class="try-tools">
         <button type="button" class="btn" id="try-random">Four at random</button>
         <button type="button" class="btn" id="try-hard">Try to fool it</button>
@@ -76,7 +76,7 @@
   <section class="matrix-sec" aria-labelledby="matrix-title">
     <div class="lede">
       <h2 id="matrix-title">Every reading against every spool</h2>
-      <p>Each row is one real spool under the sensor. Each column is a spool it could have been. A perfect checker would fill the diagonal and nothing else.</p>
+      <p>Each row is a real spool that was under the sensor, and each column is a spool it could have been. A perfect checker would only fill the diagonal.</p>
       <div class="switch" role="group" aria-label="Which version of the app">
         <button type="button" data-matrix="before" aria-pressed="false">Before</button>
         <button type="button" data-matrix="after" aria-pressed="true">Now</button>
@@ -95,7 +95,7 @@
 
   <section class="all" aria-labelledby="all-title">
     <h2 id="all-title">All 22 spools</h2>
-    <p class="intro">Photos from the bench. The difference is CIEDE2000 with brightness at half weight: under 9 counts as a match, 9 to 14 asks for a second look, over 14 warns.</p>
+    <p class="intro">The photos are from the bench. The difference is CIEDE2000 with brightness at half weight, so up to 9 counts as a match, 9 to 14 asks you for a second look and anything over 14 gets a warning.</p>
     <div class="table-wrap"><table id="spools"><thead><tr><th scope="col">Spool</th><th scope="col">Published</th><th scope="col">Read before</th><th scope="col">Reads now</th><th scope="col" class="n">Difference</th><th scope="col">Colour from</th></tr></thead><tbody></tbody></table></div>
   </section>
 
@@ -104,23 +104,23 @@
   <section class="limits" aria-labelledby="limits-title">
     <h2 id="limits-title">The small print</h2>
     <ul>
-      <li>It was one sensor, one white holder, one room and one afternoon. Most spools were measured once.</li>
-      <li>The two limits, 9 and 14, were set from these same spools. A shelf it has never seen may bring a warning or two that this one didn’t.</li>
-      <li>The headline uses the 15 solid spools with a published colour. Add the see-through ones and those whose colour had to be estimated, and four spools drop to 91.4&nbsp;% each.</li>
-      <li>It is no colour meter. A typical reading lands 8.3 from the published colour, close enough to catch a wrong spool and too far to match paint.</li>
-      <li>One press was thrown out: the last strand was still in the holder. It is still in the file.</li>
+      <li>This was one sensor in one white holder, in one room, on one afternoon, and most spools were only measured once.</li>
+      <li>I set the two limits, 9 and 14, from these same spools. A shelf it has never seen may bring a warning or two that mine didn’t.</li>
+      <li>The best numbers come from the 15 solid spools with a published colour. If you add the see-through ones, and the ones whose colour I had to estimate, it drops to 91.4&nbsp;% for each head.</li>
+      <li>It isn’t a colour meter. A typical reading is 8.3 away from the published colour (plain CIEDE2000), which is close enough to catch a wrong spool but much too far off for matching paint.</li>
+      <li>I threw out one reading because the last strand was still in the holder. You can still find it in the file.</li>
     </ul>
     <p class="get"><a class="btn primary" href="benchmark/bench-2026-12-22.json" download>Download every reading</a>
       <a class="btn" href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/colour-checker-benchmark.md">How it was scored</a>
       <a class="btn" href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/colour-checker.md">Build one</a></p>
-    <p class="small">Published colours come from the makers’ own pages and from <a href="https://filamentcolors.xyz">FilamentColors.xyz</a> (CC BY 4.0). Every figure on this page is worked out by the app’s own code from the file above.</p>
+    <p class="small">Published colours come from the makers’ own pages and from <a href="https://filamentcolors.xyz">FilamentColors.xyz</a> (CC BY 4.0). The app’s own code works out every figure on this page from the file above.</p>
   </section>
 </main>
 
-<footer><p>Deja Vu1 is free and open source under the MIT licence. Independent, and not affiliated with Snapmaker. <a href="welcome.html">What else it does</a></p></footer>
+<footer><p>Deja Vu1 is free and open source under the MIT licence. It’s an independent project and isn’t affiliated with Snapmaker. <a href="welcome.html">What else it does</a></p></footer>
 <div class="tip" id="tip" role="tooltip" hidden></div>
 <script src="benchmark/data.js" defer></script>
-<script src="benchmark/grid.js" defer></script>
+<script src="benchmark/chart.js" defer></script>
 <script src="benchmark/benchmark.js" defer></script>
 </body>
 </html>

@@ -21,8 +21,8 @@ OUT = os.path.join(os.path.dirname(__file__), 'out')
 SHOTS = os.path.join(OUT, 'shots')
 IMG = os.path.join(OUT, 'img')
 
-# The pictures the README uses (compose/photos.js names).
-README_SET = ['hero', 'colour-checker', 'print-watch', 'ai-design', 'ai-code', 'printer-screen', 'screen-video', 'slicer', 'layer-check', 'tested']
+# The pictures the guides and the forum entry use by name (compose/photos.js). The README shows the photos and app windows themselves.
+README_SET = ['hero', 'print-watch', 'printer-screen', 'layer-check']
 
 
 # The printer screen's looks on the product page: the picture printer_screens.py makes, and the name the page uses.
@@ -58,11 +58,6 @@ def shot(name):
     return Image.open(need(os.path.join(SHOTS, name + '.png'))).convert('RGB')
 
 
-def crop_css(image, left, top, width, height, scale=2):
-    """Cuts a box given in CSS points out of a picture taken at 2x."""
-    return image.crop((left * scale, top * scale, (left + width) * scale, (top + height) * scale))
-
-
 def fit(image, width):
     return image if image.width <= width else image.resize((width, round(image.height * width / image.width)), Image.LANCZOS)
 
@@ -70,24 +65,20 @@ def fit(image, width):
 def product_page():
     """The app screens frontend/welcome.html loads."""
     save_jpeg(fit(shot('twin-light'), 1600), 'frontend/img/app-twin.jpg', 82)
-    save_jpeg(fit(shot('slicer-light'), 1600), 'frontend/img/app-slicer.jpg', 82)
-    save_jpeg(crop_css(shot('mine-light'), 460, 262, 960, 572), 'frontend/img/ai-code.jpg', 86)
+    save_jpeg(fit(shot('slicer-light'), 1600), 'frontend/img/slicer-prepare.jpg', 82)
+    save_jpeg(fit(shot('slicer-paint-light'), 1600), 'frontend/img/slicer-paint.jpg', 82)
+    save_jpeg(fit(shot('mine-light'), 1600), 'frontend/img/ai-code.jpg', 82)
 
 
 def real_photos():
-    """Photos of the real printer for the product page, from docs/img/u1/."""
+    """Photos of the real printer for the product page, from docs/img/u1/. Each one is shown whole."""
     photos = os.path.join(ROOT, 'docs', 'img', 'u1')
-    for source, name, box, width in (
-            ('strand', 'u1-strand', None, 1280),
-            ('screen', 'u1-screen', None, 2000),
-            ('screen-video', 'u1-screen-video', (0, 190, 1036, 890), 2000),
-            ('checker-on-printer', 'u1-checker-fit', None, 2000)):
-        image = Image.open(need(os.path.join(photos, source + '.jpg'))).convert('RGB')
-        save_jpeg(fit(image.crop(box) if box else image, width), 'frontend/img/' + name + '.jpg', 82)
+    for name, width in (('strand', 1600), ('ui-dark', 1500), ('ui-light', 1500), ('ui-temps', 1500), ('checker-wired', 1800),
+                        ('checker-sensor', 720), ('checker-strand', 780), ('checker-lit', 766), ('app-laptop', 1800), ('camera', 1600)):
+        save_jpeg(fit(Image.open(need(os.path.join(photos, name + '.jpg'))).convert('RGB'), width), 'frontend/img/u1-' + name + '.jpg', 82)
     source = os.path.join(os.path.dirname(__file__), 'src')
     save_jpeg(fit(Image.open(need(os.path.join(source, 'spools.jpg'))).convert('RGB'), 1400), 'frontend/img/spools.jpg', 82)
-    chat = Image.open(need(os.path.join(source, 'part-chat.jpg'))).convert('RGB')
-    save_jpeg(chat.crop((300, 248, 1012, 686)).resize((1424, 876), Image.LANCZOS), 'frontend/img/ai-part.jpg', 88)
+    save_jpeg(Image.open(need(os.path.join(source, 'part-chat.jpg'))).convert('RGB'), 'frontend/img/ai-part.jpg', 86)
 
 
 def screen_looks():
@@ -102,6 +93,7 @@ def screen_looks():
 def readme_and_previews():
     for name in README_SET:
         save_jpeg(Image.open(need(os.path.join(IMG, name + '.png'))), 'docs/img/marketing/' + name + '.jpg', 90)
+    save_jpeg(Image.open(need(os.path.join(ROOT, 'frontend', 'img', 'benchmark-card.png'))), 'docs/img/marketing/benchmark.jpg', 92)     # bench-chart.js draws it
     for name, target in (('social-card', 'frontend/img/social-card.png'), ('social-preview', 'docs/img/social-preview-1280x640.png')):
         save_png(Image.open(need(os.path.join(IMG, name + '.png'))).convert('RGB'), target)
 

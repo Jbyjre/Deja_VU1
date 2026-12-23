@@ -11,27 +11,27 @@ window.DemoGuide = (() => {
   const openBar = then => { const bar = document.getElementById('demo-deck'); if (bar && bar.classList.contains('is-min')) bar.querySelector('[data-dk=min]').click(); then(); };
 
   const TRY = [
-    { id: 'screen', title: 'Press the printer’s new screen', text: 'Every page, drawn by the program that runs on the U1.', at: 'screen', ok: () => !!document.querySelector('#tab-screen .ds[data-pressed]') },
-    { id: 'spool', title: 'Load the wrong spool', text: 'Real spools, read by the real sensor. Watch the head turn red.', at: 'printer', ok: () => sims().some(s => Object.keys(s.spools || {}).length),
+    { id: 'screen', title: 'Press the custom UI', text: 'It’s what the U1’s touchscreen shows, and the buttons work.', at: 'screen', ok: () => !!document.querySelector('#tab-screen .ds[data-pressed]') },
+    { id: 'spool', title: 'Load the wrong spool', text: 'The colours are readings from my own spools. The head turns red when it’s wrong.', at: 'printer', ok: () => sims().some(s => Object.keys(s.spools || {}).length),
       then: () => openBar(() => wait(one('#demo-deck [data-dk-head]'), el => el.click())) },
-    { id: 'ai', title: 'See the hook the AI designed', text: 'Turn it, read its sizes, compare its two versions.', at: 'ai', ok: () => document.body.dataset.tab === 'ai',
+    { id: 'ai', title: 'See a hook the AI designed', text: 'You can turn it around and compare its two versions.', at: 'ai', ok: () => document.body.dataset.tab === 'ai',
       then: () => wait(one('#ai-parts-card, #ai-parts, .ai-parts'), el => el.scrollIntoView({ block: 'start', behavior: 'smooth' })) },
-    { id: 'slice', title: 'Slice something', text: 'A Benchy is waiting. Your own STL works too.', at: 'slice', ok: () => made().size > 0 },
-    { id: 'print', title: 'Print what you sliced', text: 'It goes to a printer that is free.', at: 'slice', ok: () => sims().some(s => made().has(s.file)) },
-    { id: 'layer', title: 'Check a first layer', text: 'Swap two spools and see it caught in the first minutes.', at: 'printer', ok: () => Object.keys(tour.sim.layer).length > 0,
+    { id: 'slice', title: 'Slice something', text: 'There’s a Benchy on the plate already, or bring an STL of your own.', at: 'slice', ok: () => made().size > 0 },
+    { id: 'print', title: 'Print what you sliced', text: 'Send it to whichever printer is free.', at: 'slice', ok: () => sims().some(s => made().has(s.file)) },
+    { id: 'layer', title: 'Check a first layer', text: 'Swap two spools and the camera check catches it on the first layer.', at: 'printer', ok: () => Object.keys(tour.sim.layer).length > 0,
       then: () => wait(one('#cp-dock [data-open="layer"]'), el => el.click()) },
-    { id: 'break', title: 'Break something', text: 'Run out of filament, jam a nozzle or unplug the Wi-Fi.', at: 'printer', ok: () => sims().some(s => s.trouble),
+    { id: 'break', title: 'Break something', text: 'Run out of filament, jam a nozzle or pull the Wi-Fi, and see what the app does.', at: 'printer', ok: () => sims().some(s => s.trouble),
       then: () => openBar(() => wait(one('#demo-deck [data-dk=break]'), el => el.click())) }
   ];
-  const HERE = 'Running, pausing and speeding up prints. Loading spools. Slicing, with your own STL too. The printer’s screen, and every screen of the app.';
-  const NEEDS = 'Your own printer, camera, AI and colour sensor. Snapmaker Orca’s slicing. Keeping anything: a reload here puts it all back.';
+  const HERE = 'You can run, pause and speed up prints, load spools, slice (your own STL too) and press the printer’s screen. Every screen of the app is here to look at.';
+  const NEEDS = 'Connecting your own printer, camera, AI or colour sensor, and slicing with Snapmaker Orca’s engine. Nothing is saved here either, so a reload puts everything back.';
   const NOTES = {
-    ai: 'An example chat. The part, its sizes and its 3D view are what the app made. In the app you connect your own AI.',
-    files: 'Sample files. Press one for its layers, checks and 3D view. To open a file of yours, use the Slicer.',
-    models: 'Try the converter on the sample projects. The app also takes your own, and finds models in your Downloads folder.',
-    automations: 'Make a rule and watch it fire: try Halfway there, then speed Lenny up. Rules here are gone when you reload.',
-    maintenance: 'Mark a job done and its count starts again. It lasts until you reload.',
-    modules: 'Change the look, the accent and the room. Updates, backups and connections need the app.'
+    ai: 'This chat is an example, but the app really made the part, its sizes and its 3D view. In the app you connect your own AI.',
+    files: 'These are sample files. Press one to see its layers, its checks and a 3D view. If you want to try a file of your own, open it in the Slicer.',
+    models: 'You can try the converter on the sample projects here. The app takes your own as well, and it finds models in your Downloads folder.',
+    automations: 'Make a rule and you can watch it go off. Try Halfway there, then speed Lenny up. It’s gone again when you reload.',
+    maintenance: 'Mark a job as done and its count starts again, until you reload the page.',
+    modules: 'You can change the look, the accent colour and the room here. Updates, backups and connections need the app.'
   };
 
   const tick = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -126,10 +126,12 @@ window.DemoGuide = (() => {
   }
 
   /* The Printer screen place: the screen itself first, and the steps for a real printer folded under it. */
-  const LOOKS = [['enhanced', 'Enhanced', 'Snapmaker’s layout with more in it.'], ['dashboard', 'Dashboard', 'Dials, like a car. They turn amber while something heats.'], ['halo', 'Halo', 'One big ring for progress.'],
-    ['timer', 'Timer', 'Counts down like an oven clock.'], ['twin', 'Twin', 'The printer itself on the home page.'], ['dots', 'Dots', 'A field of dots that leans toward your finger.'], ['big', 'Big and simple', 'For gloves, or for reading from across the room.'],
-    ['daylight', 'Light', 'White, for a bright room.'], ['night', 'Night', 'Dim enough for a bedroom.'], ['contrast', 'High contrast', 'Black, white and larger words.']];
+  const LOOKS = [['enhanced', 'Enhanced', 'Snapmaker’s own layout, with more in it.'], ['dashboard', 'Dashboard', 'It has dials like a car, and they turn amber while something heats up.'], ['halo', 'Halo', 'One big ring shows how far the print is.'],
+    ['timer', 'Timer', 'It counts down like the clock on an oven.'], ['twin', 'Twin', 'The printer itself is drawn on the home page.'], ['dots', 'Dots', 'A field of dots that leans toward your finger when you touch it.'], ['big', 'Big and simple', 'For when you’re wearing gloves, or reading it from across the room.'],
+    ['daylight', 'Light', 'A white one, for a bright room.'], ['night', 'Night', 'It’s dim enough for a bedroom.'], ['contrast', 'High contrast', 'Black and white, with larger words.']];
   const STARTS = [['printing', 'Printing'], ['ready', 'Waiting'], ['trouble', 'Something went wrong']];
+  const PAGES = [['Go to files', 'Files'], ['Filament of a head', 'Spools'], ['temps open', 'Temperatures'], ['Go to controls', 'Controls'], ['video', 'Play a video']];
+  const VIDEO = 'I filmed this on my U1. Snapmaker has a repair video for 165 of the error codes, and it plays right on the printer. You can also paste any YouTube link in the app. The U1 plays it without sound.';
   function screenPlace() {
     const page = document.querySelector('#tab-screen .ps-page');
     if (!page || document.getElementById('dsp') || !window.DemoScreen) return;
@@ -137,7 +139,8 @@ window.DemoGuide = (() => {
     card.className = 'card liquid-glass';
     card.id = 'dsp';
     const row = (list, attr, on) => list.map(([id, name]) => `<button type="button" ${attr}="${id}" aria-pressed="${id === on}">${esc(name)}</button>`).join('');
-    card.innerHTML = `<div class="dsp"><div class="dsp-screen"></div><div><h2>Your U1’s screen, with Deja Vu1 on it</h2><p>Press it. These are the real pages, drawn by the program that runs on the printer. Pause the print, heat the bed, open a file.</p>
+    card.innerHTML = `<div class="dsp"><div class="dsp-screen"></div><div><h2>A custom UI for your U1’s screen</h2><p>You can press it. These are the real pages, drawn by the program that runs on the printer, so pause the print, heat the bed or open a file.</p>
+      <h3>Go to a page</h3><div class="dsp-row">${row(PAGES, 'data-ds-page', '')}</div>
       <h3>What the printer is doing</h3><div class="dsp-row">${row(STARTS, 'data-ds-start', 'printing')}</div><h3>Look</h3><div class="dsp-row">${row(LOOKS, 'data-ds-look', 'enhanced')}</div><p class="dsp-say" role="status">${esc(LOOKS[0][2])}</p></div></div>`;
     const real = document.createElement('details');
     real.className = 'dsp-real card liquid-glass';
@@ -147,10 +150,24 @@ window.DemoGuide = (() => {
     page.classList.add('is-demo');
     const screen = DemoScreen.mount(card.querySelector('.dsp-screen'));
     const press = (attr, id) => card.querySelectorAll(`[${attr}]`).forEach(b => b.setAttribute('aria-pressed', String(b.getAttribute(attr) === id)));
+    let film = null;
+    const endFilm = () => { if (film) { film.remove(); film = null; } };
+    const playFilm = () => {
+      endFilm();
+      film = Object.assign(document.createElement('video'), { src: 'demo/u1-video.mp4', muted: true, playsInline: true, controls: true, loop: true });
+      film.setAttribute('aria-label', 'A U1 playing Snapmaker’s Toolhead Swapping Anomaly video on its own screen');
+      card.querySelector('.dsp-screen').append(film);
+      film.play().catch(() => {});
+      card.querySelector('.dsp-say').textContent = VIDEO;
+    };
     card.addEventListener('click', e => {
-      const b = e.target.closest('[data-ds-look], [data-ds-start]');
+      const b = e.target.closest('[data-ds-look], [data-ds-start], [data-ds-page]');
       if (!b) return;
-      if (b.dataset.dsLook) screen.look(b.dataset.dsLook);
+      endFilm();
+      press('data-ds-page', b.dataset.dsPage || '');
+      if (b.dataset.dsPage === 'video') playFilm();
+      else if (b.dataset.dsPage) screen.open(b.dataset.dsPage);
+      else if (b.dataset.dsLook) screen.look(b.dataset.dsLook);
       else { screen.start(b.dataset.dsStart); press('data-ds-start', b.dataset.dsStart); }
     });
     card.addEventListener('ds-look', e => { press('data-ds-look', e.detail); const l = LOOKS.find(x => x[0] === e.detail); card.querySelector('.dsp-say').textContent = l ? l[2] : ''; });

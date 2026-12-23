@@ -204,6 +204,29 @@ const SHOTS = [
     }
   },
   {
+    // The same plate with three heads' colours painted on: the brush and the fill at work.
+    name: 'slicer-paint',
+    engine: true,
+    run: async page => {
+      if (!(await page.evaluate(() => !!(window.SL && SL.state && SL.state.model && SL.state.model.objects.length)))) await SHOTS.find(s => s.name === 'slicer').run(page);
+      await page.mouse.move(700, 840);
+      await page.keyboard.press('n');
+      await page.locator('[data-phead]').first().waitFor();
+      await page.locator('[data-pmode="fill"]').click();
+      for (const [head, spots] of [[3, [[790, 372], [716, 344], [700, 372]]], [4, [[905, 520], [640, 590]]]]) {
+        await page.locator(`[data-phead="${head}"]`).click();
+        for (const [x, y] of spots) {
+          await page.mouse.click(x, y);
+          await L.wait(700);
+        }
+      }
+      await L.wait(800);
+    },
+    after: async page => {
+      await page.keyboard.press('Escape');
+    }
+  },
+  {
     name: 'errors',
     run: async page => {
       await L.go(page, '#/maintenance', 3000);

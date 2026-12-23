@@ -1,37 +1,31 @@
 # Translating Deja Vu1
 
-Deja Vu1 can show its words in another language. English is the original. Every other language is a
-file of translated words that sits next to the English list, and the page puts the translation where
-the English text would appear. A text without a translation shows in English, so a language can grow
-a round at a time.
+Deja Vu1 comes in ten languages. English is the original, and every other language is a file of translated words next to
+the English list. If a text has no translation yet, you see it in English, so a language can grow a bit at a time.
 
-This page says how it works, how a round of translation runs, and what to check in the result.
-Spanish is the first language installed (23 November 2026), German the second (9 December 2026), and
-French and Simplified Chinese the third and fourth (11 December 2026). An AI wrote each in one session
-and no native speaker has read any of them yet, so treat them as first drafts. Traditional Chinese, the fifth
-(14 December 2026), was converted from the Simplified Chinese with OpenCC's Taiwan phrase table (`s2twp`, from the
-`opencc-python-reimplemented` package, Apache 2.0, used on the developer's computer and not shipped), with three
-changes of our own: 質量 to 品質, 實時 to 即時 and Chinese quotation marks to 「」:
-Italian, Brazilian Portuguese, Japanese and Korean, the sixth to ninth (14 December 2026), were written by an AI
-from the English with the earlier languages beside it, in the informal "tu" for Italian, "você" for Portuguese and the
-polite forms for Japanese and Korean; no native speaker has read them. With them the list holds ten languages, English
-included, and stops there for now. [What was checked](#what-was-checked) says what is known.
+If you speak one of these as your first language, **please read it and tell me what sounds wrong**. An AI wrote them and no
+native speaker has read them yet, so treat them as first drafts. A correction as [an issue](https://github.com/Jbyjre/Deja_VU1/issues)
+is enough, and you don't need to know any code.
+
+| Language | Added | How it was made |
+|---|---|---|
+| Spanish | 23 November 2026 | By an AI, from the English |
+| German | 9 December 2026 | By an AI, from the English |
+| French, Simplified Chinese | 11 December 2026 | By an AI, from the English |
+| Traditional Chinese | 14 December 2026 | Converted from the Simplified Chinese with OpenCC's Taiwan phrase table (`s2twp`, from the `opencc-python-reimplemented` package, Apache 2.0, not shipped with the app), with three changes: 質量 to 品質, 實時 to 即時 and Chinese quotation marks to 「」 |
+| Italian, Brazilian Portuguese, Japanese, Korean | 14 December 2026 | By an AI, from the English with the earlier languages next to it. Informal "tu" for Italian, "você" for Portuguese, and the polite forms for Japanese and Korean |
+
+I'm stopping at ten for now. The rest of this page is for whoever runs a round of translation: how it works, how to run one, and what to check. [What was checked](#what-was-checked) says what's known about the result.
 
 ## What an owner sees
 
-Settings, Look, Appearance, **Language**. The list shows English and every language whose
-file is installed. Choosing one saves the choice in this browser and reloads the page, so every
-screen starts again in that language. Dates and times follow the language too. Numbers keep the
-decimal point the page already writes.
+You pick a language in Settings, Look, Appearance, **Language**. The browser remembers it, and the page reloads so every
+screen starts again in that language. Dates and times follow it too, but numbers keep the decimal point.
 
-**On a first start**, setup opens with a Language step before the others whenever a language besides
-English is installed and this browser has not chosen one. It lists English and each installed
-language by its own name (Español (Spanish)). When the browser's own language is installed, that
-button is highlighted and a line says so; nothing changes until a button is pressed. Pressing a
-language other than the one on screen saves it and reloads the page, so setup goes on in that
-language. Continue keeps English and remembers that choice, and the step does not come back. A
-browser that blocks saved settings is not offered the step, because the choice would be lost at the
-reload.
+**On a first start**, setup begins with a Language step. It lists each language by its own name (Español (Spanish)). If your
+browser's own language is there, that button is marked and a line says so, but nothing changes until you press one. Then the page reloads
+and setup goes on in that language. If you press Continue it stays in English, and the step doesn't come back. A browser that blocks saved
+settings doesn't get this step, because it would forget the choice when the page reloads.
 
 `?lang=de` opens one visit in German and saves it (`?lang=fr` French, `?lang=zh-CN` Simplified Chinese, `?lang=zh-TW` Traditional Chinese, `?lang=it` Italian, `?lang=pt-BR` Brazilian Portuguese, `?lang=ja` Japanese, `?lang=ko` Korean). `?lang=pseudo` shows every catalogued text accented
 and about a third longer. It saves nothing, and it is how text that is missing from the list and

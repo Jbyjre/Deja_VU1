@@ -569,7 +569,7 @@ function tourFetch(input, init) {
  * banner on the Printer screen), and a welcome card: the film, whose printers these are, and one button that hands over the controls. The
  * card opens once, after the opening scene, and again from the button. */
 const DEMO_WELCOMED = 'dejavu1.demo.welcomed';
-const DEMO_TRIES = [['screen', 'Press the printer’s new screen'], ['spool', 'Load the wrong spool'], ['ai', 'See a part the AI designed'], ['slice', 'Slice something and print it']];
+const DEMO_TRIES = [['screen', 'Press the custom UI'], ['spool', 'Load the wrong spool'], ['ai', 'See a part the AI designed'], ['slice', 'Slice something and print it']];
 
 /* What only the public demo loads: the drawn camera, a slicer and a printer's screen that run in the page, the "You run it" bar, and what to try. */
 function loadDemoParts() {
@@ -625,8 +625,8 @@ function openDemoWelcome() {
       <div class="dw-film" data-film><button type="button" class="dw-film-press" data-film-play aria-label="Watch the Deja Vu1 film, 4 minutes 30 seconds"><img
         src="img/film-poster.jpg" width="1280" height="720" alt=""><span>&#9654; Watch the film, 4:30</span></button></div>
       <div class="dw-body">
-        <h2 class="dw-title" id="dw-title">This is the app. Press anything.</h2>
-        <p class="dw-lead">Lenny, Big Bertha and Walter are practice printers, so nothing here can go wrong. What a web page can’t do says so, and works in the app on your computer.</p>
+        <h2 class="dw-title" id="dw-title">This is the app, and you can press anything.</h2>
+        <p class="dw-lead">Lenny, Big Bertha and Walter are made-up printers, so you can’t break anything. A few things only work in the app on your own computer, and they’ll tell you when you press them.</p>
         <div class="dw-tries">${tries}</div>
         <div class="dw-actions">
           <button class="btn primary" type="button" data-dw-run>Take the controls</button>

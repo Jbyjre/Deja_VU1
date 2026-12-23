@@ -1,48 +1,43 @@
 # Back up and recover app data
 
-Settings › Printers & connection › **Printer firmware & app recovery** › **Download full app backup**.
-This is a ZIP of Deja Vu1's data, not a printer firmware/configuration backup.
+Go to Settings › Printers & connection › **Printer firmware & app recovery** and press **Download full app backup**. You get a ZIP with
+Deja Vu1's own data. It isn't a backup of the printer's firmware or its configuration.
 
-It includes regular files under the application data folder: library and original
-files, file index/thumbnails, printer registry, queues, automations, per-printer
-maintenance logs, tool/spool records, measured recipes, working presets, settings
-and saved time-lapse frames. Restore/update staging, symlinks and temporary writes
-are excluded. External engine installations, external exported presets, browser-only
-names/preferences and printer-side files are separate resources.
+## What's in it
 
-Connection secrets in JSON settings are omitted, including API keys, notification
-tokens and credentials in URLs. The manifest lists omissions. Uploaded library
-and camera payloads remain private content and are retained verbatim. Store the ZIP
-privately; checksum validation detects damage, not whether its author is trusted.
+The ZIP has the files from the app's data folder: your library and original files, their index and thumbnails, the list of printers,
+queues, automations, the maintenance log of each printer, head and spool records, measured recipes, working presets, settings and saved
+time-lapse frames.
 
-The snapshot refuses data that changes during capture, files over 64 MB, more
-than 10,000 files, over 512 MB unpacked or a ZIP over 256 MB. Finish file operations
-and camera captures before retrying. Larger installations need an offline copy of
-the whole data directory while the app is stopped. Nothing is silently truncated.
+It leaves out half-finished restores and updates, links to other folders and temporary files. Slicing engines you installed, presets you
+exported to another place, names and preferences that only live in your browser, and files on the printer aren't part of it either.
+
+API keys, notification tokens and passwords in addresses are taken out of the settings, and a list in the ZIP (the manifest) says which
+ones. Your files and camera pictures are kept exactly as they are, so store the ZIP somewhere private. The checksums in it can tell you
+that a file is damaged, but they can't tell you whether to trust whoever made it.
+
+The backup stops if data changes while it's being made, if a file is over 64 MB, or if there are more than 10,000 files, more than 512 MB
+unpacked or a ZIP over 256 MB. Finish what's still being copied or recorded and try again. If you have more data than that, stop the app
+and copy the whole data folder yourself. It never leaves something out without saying so.
 
 ## Restore without replacing existing data
 
-1. Choose **Preview a backup** and select a version 2 full app-data ZIP.
-   Older selected-settings exports are incomplete and cannot use this restore.
-2. Review file differences and omitted credentials. Validation checks the manifest,
-   paths, duplicates, sizes, JSON and every file's checksum before writing data.
-3. Confirm **Create a separate restored copy**. A new folder is prepared and
-   published only when complete. Disk/write failure removes only that staging
-   folder. Your current data and original ZIP remain intact. Discarding a preview
-   removes only its uploaded staging copy.
-4. Stop the running app. Open the recovery folder shown on screen. Double-click
-   **Start restored app.command** on Linux/macOS or **Start restored app.bat** on
-   Windows. These launch the installed app with the restored data directory.
-   Keep the app installation available; recovery is not an application package.
-5. Re-enter credentials, review printer addresses and fitted tools, then check
-   your engine. Review automatic modules before enabling them. Recovery disables
-   automations, queue advancement, Auto-print, notifications and external bridges.
-   Saved queue items and records remain available after those modules are reviewed.
+1. Choose **Preview a backup** and pick the ZIP. It has to be a full app-data backup (version 2), because older exports only had some of
+   the settings.
+2. Look at which files differ and which keys were left out. Before anything is written, the app checks the manifest, the paths,
+   duplicates, sizes, JSON and the checksum of every file.
+3. Confirm **Create a separate restored copy**. It makes a new folder, which only appears once it's complete. If the disk is full or a
+   write fails, only that unfinished folder is removed. Your current data and the ZIP stay as they were, and so they do if you throw a
+   preview away.
+4. Stop the running app and open the recovery folder it shows you. Double-click **Start restored app.command** on Linux or a Mac, or
+   **Start restored app.bat** on Windows. That starts the app you already have with the restored data, so don't delete the app itself.
+5. Enter your keys again, check the printer addresses and the nozzles you have fitted, and then check the slicing engine. A restored copy
+   starts with automations, the queue moving on by itself, Auto-print, notifications and outside connections switched off. Your queue and
+   records are still there when you switch them back on.
 
-To return to the previous data, stop the recovery instance and use your original
-launcher. Internal working-preset paths are remapped. External engine and exported
-preset paths may need selecting again on another computer. In-progress engine jobs
-and camera captures are not resumed as live operations.
+To go back to your earlier data, stop the restored copy and use your normal launcher. Working presets keep working because their paths are
+rewritten, but on another computer you may have to pick the engine and exported presets again. A slice or a camera recording that was
+still running when you made the backup doesn't continue.
 
-Linux preview, restore, failure recovery and the actual generated launcher were
-tested. Windows/macOS launchers are generated but were not executed here.
+I tested the preview, the restore, recovery after a failure and the launcher it makes on Linux. The Windows and Mac launchers are made the
+same way, but they haven't been run yet.
