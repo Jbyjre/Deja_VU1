@@ -12,7 +12,7 @@ import os
 import sys
 
 try:
-    from PIL import Image, ImageDraw
+    from PIL import Image
 except ImportError:
     sys.exit('This needs Pillow: python3 -m pip install pillow')
 
@@ -68,26 +68,9 @@ def fit(image, width):
 
 
 def product_page():
-    """The app screens frontend/welcome.html loads. The five beside each other share one shape."""
-    shape = 16 / 10.4
+    """The app screens frontend/welcome.html loads."""
     save_jpeg(fit(shot('twin-light'), 1600), 'frontend/img/app-twin.jpg', 82)
     save_jpeg(fit(shot('slicer-light'), 1600), 'frontend/img/app-slicer.jpg', 82)
-    for name, picture, left, top, width in (('error', 'errors-light', 735, 180, 1440), ('layer', 'layer-light', 0, 0, 1344), ('fleet', 'fleet-light', 60, 180, 1580)):
-        save_jpeg(fit(shot(picture).crop((left, top, left + width, top + round(width / shape))), 1100), 'frontend/img/app-' + name + '.jpg', 82)
-    finish = shot('finish-light')
-    sheet = Image.new('RGB', (1960, round(1960 / shape)), '#dfe5ee')
-    sheet.paste(finish, (0, (sheet.height - finish.height) // 2))
-    save_jpeg(fit(sheet, 1100), 'frontend/img/app-finish.jpg', 82)
-    sheet = Image.new('RGB', (1100, round(1100 / shape)), '#14171b')
-    draw = ImageDraw.Draw(sheet)
-    for name, x, y in (('phone-overview-light', 170, 46), ('phone-printer-light', 590, -120)):
-        phone = shot(name)
-        phone = phone.resize((round(phone.width * 760 / phone.height), 760), Image.LANCZOS)
-        mask = Image.new('L', phone.size, 0)
-        ImageDraw.Draw(mask).rounded_rectangle((0, 0, phone.width - 1, 759), 46, fill=255)
-        draw.rounded_rectangle((x - 9, y - 9, x + phone.width + 8, y + 768), 54, fill='#2f353d')
-        sheet.paste(phone, (x, y), mask)
-    save_jpeg(sheet, 'frontend/img/app-phone.jpg', 82)
     save_jpeg(crop_css(shot('mine-light'), 460, 262, 960, 572), 'frontend/img/ai-code.jpg', 86)
 
 
@@ -95,10 +78,7 @@ def real_photos():
     """Photos of the real printer for the product page, from docs/img/u1/."""
     photos = os.path.join(ROOT, 'docs', 'img', 'u1')
     for source, name, box, width in (
-            ('printer', 'u1-point', None, 1600),
-            ('strand', 'u1-duck', None, 1600),
             ('strand', 'u1-strand', None, 1280),
-            ('camera', 'u1-plate', None, 1600),
             ('screen', 'u1-screen', None, 2000),
             ('screen-video', 'u1-screen-video', (0, 190, 1036, 890), 2000),
             ('checker-on-printer', 'u1-checker-fit', None, 2000)):
