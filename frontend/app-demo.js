@@ -547,8 +547,8 @@ function openDemoWelcome() {
   wrap.innerHTML = `<div class="dw-scrim" data-dw-close></div>
     <section class="dw" role="dialog" aria-modal="true" aria-labelledby="dw-title">
       <button class="dw-x" type="button" data-dw-close aria-label="Close">&times;</button>
-      <div class="dw-film" data-film><button type="button" class="dw-film-press" data-film-play aria-label="Watch the Deja Vu1 film, 4 minutes"><img
-        src="img/film-poster.jpg" width="1280" height="720" alt=""><span>&#9654; Watch the film, 4 minutes</span></button></div>
+      <div class="dw-film" data-film><button type="button" class="dw-film-press" data-film-play aria-label="Watch the Deja Vu1 film, 4 minutes 30 seconds"><img
+        src="img/film-poster.jpg" width="1280" height="720" alt=""><span>&#9654; Watch the film, 4:30</span></button></div>
       <div class="dw-body">
         <h2 class="dw-title" id="dw-title">Meet Lenny, Big Bertha and Walter</h2>
         <p class="dw-lead">Three practice printers, and you run them. Speed up a print, load the wrong spool, unplug the Wi-Fi. Deja Vu1 answers the way it
