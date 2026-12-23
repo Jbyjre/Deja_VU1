@@ -330,7 +330,7 @@ async function openModel(entry, viewer) {
         if(selection?.count>1){
           side.innerHTML=`<h3>Choose a plate</h3><p class="field-hint">This project contains ${selection.count} plates. Prepare and slice each separately; the original stays intact.</p><label>Plate<select id="fd-choose-plate">${selection.plates.map(p=>`<option value="${esc(p.id)}">${esc(p.name)} · ${esc(p.objects)} objects</option>`).join('')}</select></label><button class="btn primary" id="fd-extract-plate">Open selected plate as new</button><p id="fd-plate-status" role="status"></p>`;
           $('fd-view-tools').textContent='Select one plate to load its models.';
-          $('fd-extract-plate').onclick=async e=>{e.currentTarget.disabled=true;try{if(typeof tourOn==='function'&&tourOn())throw new Error('Saving a selected plate needs the local Deja Vu1 app. The public demo is a recording.');const r=await postJSON('/api/files/plates/extract',{name:entry.name,plate:$('fd-choose-plate').value});if(files.open!==entry)return;if(!r.ok)throw new Error(r.body.error);await loadFiles();await openFile(r.body.name);}catch(err){if(files.open===entry){$('fd-plate-status').textContent=err.message;e.currentTarget.disabled=false;}}};
+          $('fd-extract-plate').onclick=async e=>{e.currentTarget.disabled=true;try{if(typeof tourOn==='function'&&tourOn())throw new Error('Not in the online demo. The app saves the plate you pick as its own file.');const r=await postJSON('/api/files/plates/extract',{name:entry.name,plate:$('fd-choose-plate').value});if(files.open!==entry)return;if(!r.ok)throw new Error(r.body.error);await loadFiles();await openFile(r.body.name);}catch(err){if(files.open===entry){$('fd-plate-status').textContent=err.message;e.currentTarget.disabled=false;}}};
           return;
         }
       }
@@ -510,7 +510,7 @@ async function renderColours(entry) {
             : 'Each colour now goes to the closest loaded head', 'ok');
         return;
       }
-      if (typeof tourOn === 'function' && tourOn()) { toast('Saving a copy needs the local Deja Vu1 app. The public demo is a recording.', 'warn'); return; }
+      if (typeof tourOn === 'function' && tourOn()) { toast('Not in the online demo. The app saves the copy in your library.', 'warn'); return; }
       b.disabled = true;
       const r = await postJSON('/api/colours/apply', { name: entry.name, plan });
       b.disabled = false;

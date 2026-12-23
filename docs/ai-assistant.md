@@ -1,5 +1,7 @@
 # The AI assistant
 
+![A request for a phone stand with a cable slot, and the part the AI built for it](img/marketing/ai-design.jpg)
+
 A chat inside Deja Vu1 that reads what the dashboard knows and works the printer inside fixed
 safety limits. You bring the AI: a Claude or ChatGPT plan you already pay for, a model on your own
 computer, or an API key. Open it with the **Ask** button at the bottom right, or Ctrl+J (Cmd+J on a
@@ -167,7 +169,7 @@ model on your own computer keeps all of that at home.
   (only the list goes; the files stay) and **Ask for a change**, which sends your words with the
   part and version named. **Start a part** takes any STL, 3MF or OBJ in your library as version 1, or **Add a model from this computer**: the file goes into your library under a name no file has (a taken name becomes `name-2.stl`, so nothing is replaced) and starts a part.
   The assistant reads the same figures (`parts`, `part_check`, `part_use`) and quotes them rather
-  than guessing. Parts need an AI connected; the online demo shows the card empty.
+  than guessing. Parts need an AI connected; the online demo shows one it made, a headphone hook in two versions.
 - **Draft a plugin:** ask for a check before a print ("warn me when a PLA print runs over 6 hours",
   "refuse a print over 300 g") and it writes a plugin card that lists each check in words. The draft
   goes through the same rules as a plugin you install by hand: checks only (material, bed type, cost,

@@ -60,7 +60,7 @@ State these as design, with the label that fits. Each is covered by tests; a Rea
 | Keys | Stored in Windows Data Protection, the macOS Keychain or a Linux desktop keyring, else in a private file (not encrypted, and the screen says so). Sent only to their own service over https. Never in the browser, a log, an error message or a backup. A redirect is never followed, so a key cannot be carried to another site. | Real U1 for the assistant through a paid API key; stand-in for the storage. |
 | Pages and requests | No inline script or handler anywhere. Content-Security-Policy, anti-framing headers, Host allowlist, Origin and `Sec-Fetch-Site` check on every POST and the live link, a request rate limit that never holds back Halt, Pause or Cancel, file names cleaned, bodies capped, hostile zips and XML tested against. | Stand-in plus a Bandit scan with no medium or high finding. |
 | Backups | Leave out paired-device keys, the access choice and the activity list. | Stand-in. |
-| Privacy | Nothing leaves the computer unless the person sets up a service that needs it. `docs/privacy.md` lists every outside address, and a test fails when the code uses one that the list lacks. The online demo is a recording of simulated printers. | Stand-in. |
+| Privacy | Nothing leaves the computer unless the person sets up a service that needs it. `docs/privacy.md` lists every outside address, and a test fails when the code uses one that the list lacks. The online demo runs made-up printers in the browser. | Stand-in. |
 
 ## When a person is stuck or scared
 

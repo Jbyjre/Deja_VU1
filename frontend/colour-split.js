@@ -43,7 +43,7 @@ window.ColourSplit = (() => {
 
   /* Slices the copy as it is, so the server adds the pauses (slicer_bridge reads the plan inside it). */
   async function sliceAsItIs(entry, button) {
-    if (typeof tourOn === 'function' && tourOn()) { toast('Slicing needs the local Deja Vu1 app. The public demo is a recording.', 'warn'); return; }
+    if (typeof tourOn === 'function' && tourOn()) { toast('Not in the online demo. The app slices this on your computer.', 'warn'); return; }
     button.disabled = true;
     const r = await postJSON(api('/api/slicer/slice'), { name: entry.name, profile: null });
     button.disabled = false;
@@ -121,7 +121,7 @@ window.ColourSplit = (() => {
   }
 
   async function save(entry, button) {
-    if (typeof tourOn === 'function' && tourOn()) { toast('Saving a copy needs the local Deja Vu1 app. The public demo is a recording.', 'warn'); return; }
+    if (typeof tourOn === 'function' && tourOn()) { toast('Not in the online demo. The app saves the copy in your library.', 'warn'); return; }
     const box = host(), status = box.querySelector('.cm-status'), kind = button.dataset.cs;
     button.disabled = true;
     const r = await postJSON(api(`/api/colours/split/${kind}`), { name: entry.name });
