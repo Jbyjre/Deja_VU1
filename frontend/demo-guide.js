@@ -130,6 +130,8 @@ window.DemoGuide = (() => {
     ['timer', 'Timer', 'Counts down like an oven clock.'], ['twin', 'Twin', 'The printer itself on the home page.'], ['dots', 'Dots', 'A field of dots that leans toward your finger.'], ['big', 'Big and simple', 'For gloves, or for reading from across the room.'],
     ['daylight', 'Light', 'White, for a bright room.'], ['night', 'Night', 'Dim enough for a bedroom.'], ['contrast', 'High contrast', 'Black, white and larger words.']];
   const STARTS = [['printing', 'Printing'], ['ready', 'Waiting'], ['trouble', 'Something went wrong']];
+  const PAGES = [['Go to files', 'Files'], ['Filament of a head', 'Spools'], ['temps open', 'Temperatures'], ['Go to controls', 'Controls'], ['video', 'Play a video']];
+  const VIDEO = 'Filmed on a real U1. 165 of the error codes have a repair video from Snapmaker, and it plays on the printer itself. You can paste any YouTube link in the app too. It plays without sound.';
   function screenPlace() {
     const page = document.querySelector('#tab-screen .ps-page');
     if (!page || document.getElementById('dsp') || !window.DemoScreen) return;
@@ -137,7 +139,8 @@ window.DemoGuide = (() => {
     card.className = 'card liquid-glass';
     card.id = 'dsp';
     const row = (list, attr, on) => list.map(([id, name]) => `<button type="button" ${attr}="${id}" aria-pressed="${id === on}">${esc(name)}</button>`).join('');
-    card.innerHTML = `<div class="dsp"><div class="dsp-screen"></div><div><h2>Your U1’s screen, with Deja Vu1 on it</h2><p>Press it. These are the real pages, drawn by the program that runs on the printer. Pause the print, heat the bed, open a file.</p>
+    card.innerHTML = `<div class="dsp"><div class="dsp-screen"></div><div><h2>A custom UI for your U1’s screen</h2><p>You can press it. These are the real pages, drawn by the program that runs on the printer, so pause the print, heat the bed or open a file.</p>
+      <h3>Go to a page</h3><div class="dsp-row">${row(PAGES, 'data-ds-page', '')}</div>
       <h3>What the printer is doing</h3><div class="dsp-row">${row(STARTS, 'data-ds-start', 'printing')}</div><h3>Look</h3><div class="dsp-row">${row(LOOKS, 'data-ds-look', 'enhanced')}</div><p class="dsp-say" role="status">${esc(LOOKS[0][2])}</p></div></div>`;
     const real = document.createElement('details');
     real.className = 'dsp-real card liquid-glass';
@@ -147,10 +150,24 @@ window.DemoGuide = (() => {
     page.classList.add('is-demo');
     const screen = DemoScreen.mount(card.querySelector('.dsp-screen'));
     const press = (attr, id) => card.querySelectorAll(`[${attr}]`).forEach(b => b.setAttribute('aria-pressed', String(b.getAttribute(attr) === id)));
+    let film = null;
+    const endFilm = () => { if (film) { film.remove(); film = null; } };
+    const playFilm = () => {
+      endFilm();
+      film = Object.assign(document.createElement('video'), { src: 'demo/u1-video.mp4', muted: true, playsInline: true, controls: true, loop: true });
+      film.setAttribute('aria-label', 'A U1 playing Snapmaker’s Toolhead Swapping Anomaly video on its own screen');
+      card.querySelector('.dsp-screen').append(film);
+      film.play().catch(() => {});
+      card.querySelector('.dsp-say').textContent = VIDEO;
+    };
     card.addEventListener('click', e => {
-      const b = e.target.closest('[data-ds-look], [data-ds-start]');
+      const b = e.target.closest('[data-ds-look], [data-ds-start], [data-ds-page]');
       if (!b) return;
-      if (b.dataset.dsLook) screen.look(b.dataset.dsLook);
+      endFilm();
+      press('data-ds-page', b.dataset.dsPage || '');
+      if (b.dataset.dsPage === 'video') playFilm();
+      else if (b.dataset.dsPage) screen.open(b.dataset.dsPage);
+      else if (b.dataset.dsLook) screen.look(b.dataset.dsLook);
       else { screen.start(b.dataset.dsStart); press('data-ds-start', b.dataset.dsStart); }
     });
     card.addEventListener('ds-look', e => { press('data-ds-look', e.detail); const l = LOOKS.find(x => x[0] === e.detail); card.querySelector('.dsp-say').textContent = l ? l[2] : ''; });

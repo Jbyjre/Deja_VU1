@@ -29,10 +29,10 @@
 
   const WORDS = { 2: 'Two', 3: 'Three', 4: 'Four' };
 
-  /* ---- the results grid ---- */
+  /* ---- the chart ---- */
   const day = new Date(B.date + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-  window.drawBenchGrid($('grid'), B);
-  $('grid-source').textContent = `Bench test with a real sensor, ${day}. The first two groups use the ${main.after.spools} solid spools with a published colour. Every possible load was tried.`;
+  window.drawBenchChart($('grid'), B);
+  $('grid-source').textContent = `Measured on ${day} with one sensor. The first two rows use the ${main.after.spools} solid spools with a published colour, and every possible load of four was counted.`;
 
   /* ---- load the printer yourself ---- */
   let loaded = ['R7', 'M8', 'R4', 'R1'], version = 'after';
@@ -127,11 +127,11 @@
   const swallowed = B.first_holder.find(r => r.id === 'R1');
   const chip = (hex, title, line) => `<figure><div class="chip" style="background:${esc(hex)}"></div><figcaption><b>${esc(title)}</b>${esc(line)}</figcaption></figure>`;
   const CHANGES = [
-    ['It read green as black', 'The first holder was black and swallowed the light. The same green spool came out nearly black. The holder is white now, and so is the one in the build guide.',
+    ['It read green as black', 'My first holder was black, and it swallowed so much light that a green spool came out nearly black. I printed it again in white, and the build guide asks for white now too.',
       [[swallowed.read, 'Black holder', `${swallowed.de} off`], [green.hex, 'Published', green.brand + ' ' + short(green).toLowerCase()], [readOf(green).after, 'White holder', `${readOf(green).de_after} off`]]],
-    ['Every dark spool read as pure black', 'The black reference was set with nothing in the holder, where white walls bounce light back. Real black filament is darker than that, so black and dark grey both came out as #000000. The app now lowers its black when a strand proves it wrong.',
+    ['Every dark spool came out pure black', 'I had set the black reference with nothing in the holder. White walls bounce a bit of light back, so real black filament is darker than that, and black and dark grey both ended up as #000000. The app now lowers its black when a strand turns out darker than the reference.',
       [[readOf(black).before, 'Before', `${readOf(black).de_before} off`], [black.hex, 'Published', short(black)], [readOf(black).after, 'Now', `${readOf(black).de_after} off`]]],
-    ['A strand one millimetre off looked like another colour', 'Move it away from the sensor and it reads darker, but its hue stays put. The app now compares colours the way textile mills do, with brightness at half weight. Lavender gained the most.',
+    ['A strand 1 mm off looked like another colour', 'When the strand sits further from the sensor it reads darker, but its hue hardly changes. So the app now counts brightness at half weight when it compares two colours, which is what textile mills do. It helped lavender the most.',
       [[readOf(lavender).before, 'Before', `${readOf(lavender).de_before} off`], [lavender.hex, 'Published', short(lavender)], [readOf(lavender).after, 'Now', `${readOf(lavender).de_after} off`]]]
   ];
   $('changes').innerHTML = CHANGES.map(([title, text, chips]) => `<li><div><h3>${esc(title)}<span class="tag fix">Fixed</span></h3><p>${esc(text)}</p></div><div class="steps">${chips.map(c => chip(...c)).join('')}</div></li>`).join('');
@@ -143,6 +143,6 @@
   $('spools').tBodies[0].innerHTML = B.spools.concat(dimOnly).map(s => {
     const own = s.reads.length ? readOf(s) : null, dim = B.first_holder.find(r => r.id === s.id);
     const who = `<div class="who"><img src="bench/spools/${esc(s.id)}.jpg" alt="" width="480" height="170" loading="lazy"><div>${esc(short(s))}<small>${esc(s.brand)}${s.material ? `, ${esc(s.material)}` : ''}</small></div></div>`;
-    return `<tr><td>${who}</td><td>${swatch(s.hex)}</td><td>${own ? swatch(own.before) : dim ? swatch(dim.read) : ''}</td><td>${own ? swatch(own.after) : 'only met the black holder'}</td><td class="n">${own ? own.de_after.toFixed(1) : ''}</td><td>${esc(from[s.source] || '')}</td></tr>`;
+    return `<tr><td>${who}</td><td>${swatch(s.hex)}</td><td>${own ? swatch(own.before) : dim ? swatch(dim.read) : ''}</td><td>${own ? swatch(own.after) : 'only met the black holder'}</td><td class="n">${own ? own.d_after[B.order.indexOf(s.id)].toFixed(1) : ''}</td><td>${esc(from[s.source] || '')}</td></tr>`;
   }).join('');
 })();

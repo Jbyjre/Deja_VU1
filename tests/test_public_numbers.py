@@ -41,7 +41,7 @@ class PublicNumbers(unittest.TestCase):
             passed = int(one(r"(\d+) passed\s+and \d+ were skipped", page, name))
             skipped = int(one(r"\d+ passed\s+and (\d+) were skipped", page, name))
             self.assertEqual(passed + skipped, counted, f"{name}: passed and skipped do not add up to the count")
-        self.assertEqual(int(one(r"\*\*Automated:\*\* (\d+) tests, run", readme, "README")), counted, how)
+        self.assertEqual(int(one(r"There are (\d+) automated tests too, run", readme, "README")), counted, how)
         self.assertEqual(int(one(r"By the numbers: (\d+) automated tests", text("docs", "technical-overview.md"), "overview picture")), counted, how)
         self.assertEqual(int(one(r"<b>(\d+)</b><span>automated tests", text("tools", "readme-images", "boards.html"),
                                  "board")), counted, how)

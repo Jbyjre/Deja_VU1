@@ -19,6 +19,8 @@
 #dsp .dsp h2 { margin: 0 0 8px; font: 700 26px/1.12 var(--font-display, var(--font-sans)); letter-spacing: -.01em; }
 .dsp h3 { margin: 18px 0 8px; font-size: 14px; font-weight: 650; }
 .dsp p { margin: 0; line-height: 1.5; }
+.dsp-screen { position: relative; }
+.dsp-screen video { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; object-fit: cover; border-radius: 22px; background: #0b0d10; }
 .dsp-row { display: flex; flex-wrap: wrap; gap: 7px; }
 .dsp-row button { min-height: 36px; padding: 0 13px; border: 1px solid color-mix(in oklch, var(--text) 16%, transparent); border-radius: 999px; background: color-mix(in oklch, var(--surface-solid, #fff) 60%, transparent); color: var(--text); font: 550 13.5px/1 var(--font-sans); cursor: pointer; }
 .dsp-row button:hover { border-color: var(--accent); }
