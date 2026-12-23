@@ -6,6 +6,25 @@
   },
   "versions": [
     {
+      "version": "0.23.9",
+      "date": "2026-12-23",
+      "name": "Close shades keep their own head, and a failed print with a short prime...",
+      "published": true,
+      "summary": "2 improvements, listed below.",
+      "changes": [
+        "Close shades keep their own head, and a failed print with a short prime tower can be finished",
+        "A clearer film: the benchmark results, the fix video on the U1's own screen, and time to read each feature (#218)"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.23.8",
       "date": "2026-12-23",
       "name": "Halt is easy to read in the demo, and a part's figures read properly in a...",
