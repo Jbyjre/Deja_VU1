@@ -45,8 +45,11 @@ Deja Vu1 then follows the skipped layers without printing them, so the head in u
 head had pulled back, the fans, the pressure advance and the speed limits are what they would have been. The layers move
 down to the bed, and the first one prints slowly with the part fan off.
 
-It refuses, and says why, when the file prints one object after another, is a spiral vase, has no layer marks, or has a
-prime tower that ends below the layer you picked. If the first new layer is small it warns you: little plastic to hold on
+If your slicer skipped the prime tower on layers without a head change, the tower is shorter than the part. The rest of it
+then moves down by its own amount, so it starts on the bed too, and its first layer prints slowly like the part's.
+
+It refuses, and says why, when the file prints one object after another, is a spiral vase, has no layer marks, or prints
+something other than the tower below its own layer. If the first new layer is small it warns you: little plastic to hold on
 to means a brim or some glue on the plate.
 
 A layer with overhangs under it starts on the bed now, so its underside will be flatter than in one print. For a part that
@@ -56,7 +59,9 @@ must carry a load, print it again whole.
 
 The new files are checked by a separate reader that follows both files move by move and compares position, filament,
 temperature and head for every layer that was kept (`tests/test_finish_print.py`). That was also run over sliced
-files for the U1 from six versions of Snapmaker Orca and OrcaSlicer, and Print only the rest has run on a real U1. Watch the first
+files for the U1 from six versions of Snapmaker Orca and OrcaSlicer, and Print only the rest has run on a real U1. The
+short prime tower (23 December 2026) has been checked by that reader on files the tests write, laid out the way OrcaSlicer's
+source says it writes them, and has not been on a printer yet. Watch the first
 layers of your first one.
 
 The black box has run on a real U1; the tests run it against the stand-in printer.

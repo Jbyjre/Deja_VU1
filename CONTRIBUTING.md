@@ -57,7 +57,7 @@ very good reason.
 
 ## Pieces that work on their own
 
-MIT licensed unless noted, and none of them needs the app:
+MIT licensed unless noted. The first three need nothing else from Deja Vu1; the plugin is the link between OrcaSlicer and the app:
 
 - **A stand-in U1** (`tests/fake_moonraker.py`, started with `python3 tools/stand-in-printer.py`) answers like the printer does, so you
   can build a printer tool with no printer on your desk.

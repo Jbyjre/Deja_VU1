@@ -42,7 +42,7 @@ The server is plain Python with no packages. `app.py` is the web server; its ans
 | `backend/calibration.py` | Calibration prints for the Slicer: a tuning tower made here, the printer's own 'TUNING_TOWER' command added to the sliced file, and the person's reading of the printed... |
 | `backend/camera.py` | Bridges the printer's camera feed into the dashboard, and watches it: if no new frame has arrived in a while, the feed is flagged as frozen instead of silently showing a... |
 | `backend/carve.py` | Solid modelling on a grid: join parts, cut holes, keep where parts overlap. |
-| `backend/color_check.py` | MODULE 3 - "Right Color Loaded?" Checker. |
+| `backend/color_check.py` | MODULE 3 - the colour checker: is the right spool loaded? |
 | `backend/colour_bench.py` | Bench readings of spools whose colour is known, and the honest numbers they give. |
 | `backend/colour_map.py` | Puts a multi-colour project's colours onto the U1's four heads. |
 | `backend/colour_prefs.py` | The colour checker's own options, and how its readings are steadied. |

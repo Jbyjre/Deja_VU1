@@ -1,8 +1,10 @@
 """Tests for backend/colour_map.py: a project's colours onto the U1's four heads."""
 
 import io
+import itertools
 import json
 import os
+import random
 import re
 import sys
 import unittest
@@ -142,6 +144,31 @@ class TestReadAndSuggest(unittest.TestCase):
         loaded = [{"colour": "#FFFFFF"}, {"colour": "#FF0000"}, {"colour": "#0000FF"}, {"colour": "#00FF00"}]
         plan = colour_map.suggest(info["filaments"], loaded)
         self.assertEqual(plan[:5], [0, 1, 2, 2, 3])
+        # Chosen as a set: red and pink are both nearest to the red spool, but a pink one is loaded too.
+        two = [_fil(1, "#E02020", "red"), _fil(2, "#E0506A", "pink")]
+        spools = [{"colour": "#E8203A"}, {"colour": "#F078A8"}, {"colour": "#101010"}, {}]
+        self.assertEqual([min((0, 1, 2), key=lambda h: colour_map.distance(f["colour"], spools[h]["colour"])) for f in two], [0, 0])
+        self.assertEqual(colour_map.suggest(two, spools), [0, 1])
+        self.assertEqual(colour_map.suggest(two, [spools[0], {"colour": "#00A040"}]), [0, 0])       # green would be worse than sharing
+        self.assertEqual(colour_map.suggest(two, [dict(spools[0], type="PLA"), dict(spools[1], type="TPU")]), [0, 0])
+
+        # The search finds the lowest total there is: checked against every combination, written out here on its own.
+        def total(plan, wanted, heads):
+            d = colour_map.distance
+            pairs = [(a, b) for a in range(len(plan)) for b in range(a) if plan[a] == plan[b]]
+            return sum(d(f["colour"], heads[h]["colour"]) for f, h in zip(wanted, plan)) + sum(
+                d(wanted[a]["colour"], wanted[b]["colour"]) for a, b in pairs)
+        pick = random.Random(24)
+        for count in (1, 2, 3, 4, 5, 9):
+            wanted = [_fil(n + 1, "#%06X" % pick.randrange(1 << 24), "c%d" % n) for n in range(count)]
+            heads = [{"colour": "#%06X" % pick.randrange(1 << 24)} for _ in range(4)]
+            got = colour_map.suggest(wanted, heads)
+            if count <= colour_map.MATCH_ALL:
+                least = min(total(p, wanted, heads) for p in itertools.product(range(4), repeat=count))
+                self.assertAlmostEqual(total(got, wanted, heads), least, places=9)
+            else:
+                near = [min(range(4), key=lambda h: colour_map.distance(f["colour"], heads[h]["colour"])) for f in wanted]
+                self.assertLessEqual(total(got, wanted, heads), total(near, wanted, heads) + 1e-9)
 
     def test_different_materials_are_not_merged_while_another_grouping_exists(self):
         fil = [{"n": i + 1, "colour": c, "type": t, "used": True} for i, (c, t) in enumerate(

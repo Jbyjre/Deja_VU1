@@ -55,8 +55,8 @@ function plateSummary(plates) {
 
   /* Colours on the heads: which of the project's filaments the model uses,
    * and which of the U1's four heads prints each one. The server suggests
-   * a plan (alike colours share a head, unused ones are dropped, or each
-   * colour goes to the closest loaded head); the person can change any row.
+   * a plan (alike colours share a head, unused ones are dropped, or the
+   * colours are matched to the loaded heads as a set); the person can change any row.
    * Convert and "Save a copy" both use the plan shown. */
 const HEAD_COUNT = 4;
 
