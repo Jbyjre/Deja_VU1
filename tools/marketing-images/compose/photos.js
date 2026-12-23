@@ -1,7 +1,7 @@
 'use strict';
-// The pictures the README, the link cards and the posts use. They match the product page and the results grid (bench-grid.js): a pale page, one
-// short line that says what the feature does, and the real thing beside it: a photo from the printer or a screen of the app, whole
-// enough to read. Nothing is drawn on top of a photo. Coordinates are CSS pixels on the canvas. render.js checks the words.
+// The pictures the README, the link cards and the posts use. They match the product page and the bench chart (bench-chart.js): a pale
+// page, one short line that says what the feature does, and the real thing beside it. A photo or a window of the app is shown whole,
+// never cut to fill a box, and nothing is drawn on top of it. Coordinates are CSS pixels on the canvas. render.js checks the words.
 const path = require('path');
 const K = require('./kit.js');
 
@@ -14,9 +14,9 @@ const CSS = `<style>
 .sub { color: ${DIM}; line-height: 1.36; }
 .shown { position: absolute; overflow: hidden; background: #fff; border-radius: 24px; box-shadow: 0 0 0 8px rgba(255, 255, 255, .72), 0 0 0 9px rgba(20, 40, 80, .1), 0 34px 70px -30px rgba(20, 40, 80, .5); }
 .shown img { position: absolute; display: block; max-width: none; }
-.tile { position: absolute; background: rgba(255, 255, 255, .82); border-radius: 30px; box-shadow: 0 0 0 1px rgba(20, 40, 80, .09), 0 26px 60px -34px rgba(20, 40, 80, .5); }
-.tile .in { position: absolute; left: 14px; right: 14px; top: 14px; overflow: hidden; border-radius: 19px; background: #0b0d10; }
-.tile .in img { position: absolute; display: block; max-width: none; }
+.card4 { position: absolute; overflow: hidden; background: rgba(255, 255, 255, .86); border-radius: 22px; box-shadow: 0 0 0 1px rgba(20, 40, 80, .09), 0 26px 60px -34px rgba(20, 40, 80, .5); }
+.card4 img { position: absolute; display: block; border-radius: 13px; }
+.card4 b { position: absolute; left: 0; right: 0; bottom: 2px; text-align: center; font-family: "Bricolage", sans-serif; font-weight: 700; font-stretch: 90%; letter-spacing: -.015em; color: ${INK}; }
 .cap { position: absolute; white-space: normal; font-family: "Instrument", sans-serif; }
 .cap b { display: block; font: 700 30px/1.12 "Bricolage", sans-serif; font-stretch: 90%; letter-spacing: -.018em; color: ${INK}; margin-bottom: 9px; }
 .cap span { font-size: 24px; line-height: 1.32; color: ${DIM}; display: block; }
@@ -29,14 +29,12 @@ i.n { font: 780 92px/1 "Bricolage", sans-serif; font-stretch: 84%; letter-spacin
 .side .h1, .side .sub { position: static; }
 </style>`;
 
-// A picture in a white frame. `box` is the part of it to show, [left, top, width] in its own pixels; `size` is the picture's own size.
-const frame = (url, size, box, x, y, w, h, style = '') => {
-  const k = w / box[2];
-  return `<div class="shown" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;${style}"><img src="${url}" style="width:${size[0] * k}px;height:${size[1] * k}px;left:${-box[0] * k}px;top:${-box[1] * k}px"></div>`;
-};
-const SHOT = [2880, 1800];
+// A picture in a white frame, whole: the frame takes the picture's own shape. `size` is the picture's width and height.
+const frame = (url, size, x, y, w, style = '') =>
+  `<div class="shown" style="left:${x}px;top:${y}px;width:${w}px;height:${Math.round((w * size[1]) / size[0])}px;${style}"><img src="${url}" style="width:100%;height:100%"></div>`;
+const SHOT = [2880, 1800], P32 = [1500, 1000];
 const photo = K.photoUrl, shot = K.shotUrl;
-const screen = (name, x, y, w) => frame(K.screenUrl(name), [960, 640], [0, 0, 960], x, y, w, Math.round((w * 2) / 3), 'background:#000;box-shadow:0 0 0 12px #1b1e23, 0 30px 60px -28px rgba(20,40,80,.7)');
+const screen = (name, x, y, w) => frame(K.screenUrl(name), [960, 640], x, y, w, 'background:#000;box-shadow:0 0 0 12px #1b1e23, 0 30px 60px -28px rgba(20,40,80,.7)');
 const head = (text, x, y, w, size = 88) => K.h1(text, { x, y, w, size });
 const body = (text, x, y, w, size = 32) => K.sub(text, { x, y, w, size });
 // A heading and its line, one under the other.
@@ -44,25 +42,27 @@ const side = (title, words, x, y, w, size = 88, small = 32) => `<div class="side
 const cap = (title, words, x, y, w) => `<div class="cap" style="left:${x}px;top:${y}px;width:${w}px"><b>${title}</b><span>${words}</span></div>`;
 const say = (who, words, x, y, w, me) => `<div class="say${me ? ' me' : ''}" style="left:${x}px;top:${y}px;width:${w}px"><small>${who}</small>${words}</div>`;
 
-// One feature on the cover: a picture, its name and one line.
-const tile = (x, y, w, h, inside, [url, size, box], title, words) => {
-  const k = Math.max((w - 28) / box[2], inside / (size[1] - box[1]));
-  return `<div class="tile" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"><div class="in" style="height:${inside}px"><img src="${url}" style="width:${size[0] * k}px;height:${size[1] * k}px;left:${-box[0] * k}px;top:${-box[1] * k}px"></div></div>` +
-    cap(title, words, x + 26, y + inside + 36, w - 44);
-};
+// The four big features, each as one whole picture with its name under it.
 const FEATURES = [
-  [[photo('checker-on-printer'), [766, 888], [150, 130, 600]], 'It knows the colour', 'A sensor reads each spool, whatever the brand.'],
-  [[photo('strand'), [1600, 900], [640, 330, 440]], 'Your AI watches', 'It spots trouble and tells you.'],
-  [[photo('screen'), [1036, 921], [490, 120, 480]], 'A new touchscreen', 'Ten looks, or design your own.'],
-  [[shot('slicer-light'), SHOT, [1000, 560, 1050]], 'The slicer inside', 'Snapmaker Orca\'s engine.']
+  [photo('checker-wired'), P32, 'Colour checker'],
+  [photo('strand'), [1600, 900], 'Your own AI'],
+  [photo('ui-dark'), P32, 'Custom UI'],
+  [shot('slicer-paint-light'), SHOT, 'Full-stack slicer']
 ];
-
-const LINE = 'Give your U1 an AI, a new screen and an eye for colour.';
-const link = (w, h) => () => {
-  const side = Math.round(w * 0.4), x = w - side - 44;
-  return CSS + head(LINE, 56, 60, x - 96, Math.round(h * 0.128)) + body('A free app for the Snapmaker U1', 58, h - 144, x - 110, 28) + K.brand({ x: 56, y: h - 88, size: 34, color: INK }) +
-    frame(photo('checker-on-printer'), [766, 888], [0, 160, 766], x, 48, side, Math.round(h * 0.42)) + frame(photo('screen'), [1036, 921], [30, 90, 900], x, 48 + Math.round(h * 0.42) + 32, side, h - 128 - Math.round(h * 0.42));
+// Two by two in a box: every picture is the same height, whole, on its own card.
+const four = (x, y, w, h, gap, size) => {
+  const cw = Math.round((w - gap) / 2), ch = Math.round((h - gap) / 2), foot = Math.round(size * 1.9);
+  return FEATURES.map(([url, [pw, ph], name], i) => {
+    const k = Math.min((cw - 20) / pw, (ch - foot - 10) / ph), iw = Math.round(pw * k), ih = Math.round(ph * k);
+    return `<div class="card4" style="left:${x + (i % 2) * (cw + gap)}px;top:${y + Math.floor(i / 2) * (ch + gap)}px;width:${cw}px;height:${ch}px">` +
+      `<img src="${url}" style="left:${Math.round((cw - iw) / 2)}px;top:${Math.round((ch - foot - ih) / 2) + 5}px;width:${iw}px;height:${ih}px"><b style="font-size:${size}px;height:${foot}px;line-height:${foot}px">${name}</b></div>`;
+  }).join('');
 };
+
+// The one line the README, the product page and the link cards share.
+const LINE = 'A <span style="white-space:nowrap">feature-packed</span> app for the Snapmaker&nbsp;U1';
+const link = (w, h) => () => CSS + head(LINE, 52, 56, 440, Math.round(h * 0.115)) + body('Free, and it runs on your own computer.', 54, h - 172, 420, 26) + K.brand({ x: 52, y: h - 90, size: 34, color: INK }) +
+  four(532, 40, w - 532 - 40, h - 80, 18, 24);
 
 const W = 1600, H = 900, big = { w: W, h: H, theme: 'paper', layers: false, scales: [1, 1.2] };
 module.exports = [
@@ -70,61 +70,51 @@ module.exports = [
   { name: 'social-card', w: 1200, h: 630, theme: 'paper', layers: false, body: link(1200, 630) },
   {
     ...big, name: 'hero',
-    body: () => CSS + head('Deja Vu1', 66, 60, 640, 148) + body('A free app for the Snapmaker U1. It runs on your computer, and your phone opens it.', 860, 84, 660, 36) +
-      FEATURES.map(([p, t, d], i) => tile(56 + i * 378, 262, 354, 574, 402, p, t, d)).join('')
+    body: () => CSS + head(LINE, 64, 72, 500, 96) + body('It checks the colour of every spool, lets your own AI watch the print, puts a custom UI on the touchscreen and has a full-stack slicer built in.', 66, 520, 470, 30) + K.brand({ x: 64, y: 790, size: 44, color: INK }) +
+      four(620, 56, 924, 788, 26, 32)
   },
   {
     ...big, name: 'colour-checker',
-    body: () => CSS + frame(photo('checker-on-printer'), [766, 888], [0, 0, 766], 64, 68, 660, 764) +
-      side('It reads the plastic, so any brand works.', 'A small sensor in a printed case hangs on the side of the printer. The filament runs past it on the way in.', 800, 84, 720, 90, 33) +
-      cap(`<i class="n">97.1%</i>`, 'names the right one of four loaded spools', 804, 520, 320) + cap(`<i class="n">0 of 16</i>`, 'right spools flagged by mistake', 1180, 520, 320) +
-      body('22 real spools, 244 readings, 22 December 2026', 804, 790, 700, 25)
+    body: () => CSS + frame(photo('checker-wired'), P32, 60, 64, 840) + side('It looks at the plastic, so any brand works.', 'The filament runs past a small sensor on its way into the printer.', 960, 70, 580, 78, 31) +
+      frame(photo('checker-sensor'), [720, 904], 960, 470, 294) + frame(photo('checker-strand'), [780, 812], 1290, 470, 250) +
+      cap(`<i class="n">97.1%</i>`, 'names the right one of four loaded spools', 66, 676, 390) + cap(`<i class="n">0 of 16</i>`, 'right spools flagged by mistake', 500, 676, 400)
   },
   {
     ...big, name: 'print-watch',
-    body: () => CSS + frame(photo('strand'), [1600, 900], [330, 50, 990], 64, 64, 900, 772) +
-      side('Your AI watches the print.', 'It looks through the printer\'s own camera, tells you what it sees, and pauses if you said it may.', 1030, 84, 510, 92, 33) +
-      say('Your AI, about this picture', 'A thin loose strand of filament arcs across the top of the duck print.', 880, 590, 620)
+    body: () => CSS + frame(photo('strand'), [1600, 900], 60, 64, 1010) + side('Your own AI watches the print.', 'It looks through the printer\'s camera, tells you what it sees, and can pause if you said it may.', 1120, 70, 430, 74, 30) +
+      say('Your AI, about this picture', 'A thin loose strand of filament arcs across the top of the duck print.', 60, 684, 1010)
   },
   {
     // A real conversation with a Claude plan, on the app connected to a U1 (19 December 2026).
     ...big, name: 'ai-design',
-    body: () => CSS + head('Ask for a part. It builds it.', 66, 72, 960, 96) + body('It checks the size and whether the shape will print, and keeps every version.', 1000, 80, 530, 31) +
-      frame(src('part-chat.jpg'), [1920, 1080], [303, 247, 724], 64, 226, 880, 610) + frame(src('part-chat.jpg'), [1920, 1080], [1378, 108, 522], 984, 226, 552, 610)
+    body: () => CSS + frame(src('part-chat.jpg'), [1920, 1080], 60, 200, 1144) + head('Ask for a part, and it builds it.', 60, 62, 1400, 88) + body('It checks the size and whether the shape will print, and keeps every version.', 1250, 210, 300, 31)
   },
   {
     ...big, name: 'ai-code',
-    body: () => CSS + frame(shot('mine-light'), SHOT, [940, 60, 1880], 640, 64, 896, 772) +
-      side('Change the app by asking.', 'Claude Code or Codex makes the change on your computer. It stays when the app updates.', 70, 84, 510, 92, 32) +
-      say('You', 'Add a card with my four heads, and make it all orange.', 70, 628, 620, true)
+    body: () => CSS + frame(shot('mine-light'), SHOT, 500, 64, 1040) + side('Change the app by asking.', 'Claude Code or Codex makes the change on your computer, and it stays when the app updates.', 60, 70, 390, 72, 30) +
+      say('You', 'Add a card with my four heads, and make it all orange.', 60, 640, 400, true)
   },
   {
     ...big, name: 'printer-screen',
-    body: () => CSS + frame(photo('screen'), [1036, 921], [36, 62, 960], 64, 64, 900, 772) +
-      side('A new screen for the U1.', 'A photo of it running, and two more of its ten looks.', 1030, 78, 510, 88, 31) +
-      screen('dashboard-home-printing', 1036, 402, 346) + screen('daylight-home-printing', 1184, 604, 346)
+    body: () => CSS + frame(photo('ui-dark'), P32, 60, 64, 930) + side('A custom UI for the U1.', 'The same touchscreen, with your print, files, spools and temperatures on it. There are ten looks.', 1046, 70, 500, 78, 30) +
+      frame(photo('ui-light'), P32, 1046, 470, 494)
   },
   {
     ...big, name: 'screen-video',
-    body: () => CSS + frame(photo('screen-video'), [1036, 906], [30, 62, 980], 64, 64, 900, 772) +
-      side('The repair video, on the printer.', '165 error codes come with a video from Snapmaker, and it plays where you\'re doing the repair. Any YouTube link works too.', 1030, 84, 510, 88, 33) + body('Photo of a real U1. Video: Snapmaker on YouTube', 1032, 764, 460, 24)
+    body: () => CSS + frame(photo('ui-video'), P32, 60, 64, 930) + side('The repair video, on the printer.', '165 error codes come with a video from Snapmaker, and it plays right where you\'re doing the repair. Any YouTube link works too.', 1046, 70, 500, 78, 30) + body('Photo of a real U1. Video: Snapmaker on YouTube', 1048, 780, 480, 24)
   },
   {
     ...big, name: 'slicer',
-    body: () => CSS + head('The slicer is in there too.', 66, 58, 880, 90) + body('Snapmaker Orca\'s own engine. Pick a head for each part, slice it and send it.', 960, 66, 570, 31) +
-      frame(shot('slicer-light'), SHOT, [150, 330, 2730], 64, 190, 1472, 646)
+    body: () => CSS + frame(shot('slicer-paint-light'), SHOT, 500, 64, 1040) + side('A full-stack slicer.', 'Arrange, cut, paint, support, slice, look through the layers and print, in the same window. Snapmaker Orca\'s own engine does the slicing.', 60, 70, 390, 80, 30)
   },
   {
     ...big, name: 'layer-check',
-    body: () => CSS + frame(shot('layer-light'), [1344, 1362], [0, 0, 1344], 64, 64, 856, 772) +
-      side('It checks the first layer against your file.', 'The printer\'s camera looks at layer one, head by head. These two boats came out in each other\'s colour, so it says which spools to swap.', 990, 84, 545, 86, 32) +
-      body('Plate drawn by the app, not a photo.', 992, 790, 520, 24)
+    body: () => CSS + frame(shot('layer-light'), [1344, 1362], 60, 60, 770) + side('It checks the first layer against your file.', 'The printer\'s camera looks at layer one, head by head. These two boats came out in each other\'s colour, so it says which spools to swap.', 890, 70, 640, 86, 32) +
+      body('Plate drawn by the app, not a photo.', 892, 790, 520, 24)
   },
   {
     ...big, name: 'tested',
-    body: () => CSS + head('It runs on a real U1.', 72, 56, 1000, 88) +
-      [[photo('app-connected'), [1600, 900], [660, 110, 560], 'The app, connected', 'Stock firmware, on a home network.'], [photo('camera'), [1600, 667], [700, 0, 470], 'A two-colour print', 'Seen through the printer\'s camera.'],
-        [photo('checker-lit'), [766, 888], [60, 180, 640], 'The colour checker', 'Lit, in its printed case.'], [photo('moving'), [490, 826], [0, 220, 490], 'Heads on the move', 'Homing and tool changes.']]
-        .map(([url, size, box, t, d], i) => tile(56 + i * 378, 190, 354, 640, 460, [url, size, box], t, d)).join('')
+    body: () => CSS + head('It runs on a real U1.', 60, 56, 1000, 84) + frame(photo('app-laptop'), P32, 60, 190, 720) + frame(photo('ui-light'), P32, 820, 190, 720) +
+      cap('The app, connected', 'On a laptop, over the home network, with Snapmaker\'s own firmware.', 64, 706, 700) + cap('The custom UI', 'On the printer\'s own touchscreen.', 824, 706, 700)
   }
 ];

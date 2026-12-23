@@ -1,0 +1,66 @@
+/* The bench chart (chart.js). The page sets --now, --card, --ink, --ink-2, --rule and --grid. */
+.bc { font: 450 16px/1.35 var(--sans); color: var(--ink); }
+.bc-hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.bc-key { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 0 0 14px; padding: 0; font-size: 14.5px; color: var(--ink-2); }
+.bc-key li { display: flex; align-items: center; gap: 8px; }
+.bc-key i { position: static; transform: none; }
+.bc .g, .bc .b, .bc .a { display: block; flex: none; }
+.bc .g { width: 2px; height: 14px; background: var(--ink-2); }
+.bc .b { width: 11px; height: 11px; border: 2px solid var(--ink-2); border-radius: 50%; background: var(--card); }
+.bc .a { width: 12px; height: 12px; border-radius: 50%; background: var(--now); }
+.bc-table { width: 100%; border-collapse: collapse; table-layout: fixed; background: none; }
+.bc-table th, .bc-table td { padding: 11px 0; border: 0; border-top: 1px solid var(--rule); text-align: left; font-weight: 450; vertical-align: middle; background: none; }
+.bc-table thead th, .bc-table thead .bc-n, .bc-table thead .bc-plot { border-top: 0; padding: 0 0 6px; font-size: 13.5px; line-height: 18px; color: var(--ink-2); vertical-align: bottom; }
+.bc-table th:first-child { width: 33%; padding-right: 14px; }
+.bc-table .bc-n { width: 12.5%; font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.bc-table .bc-v { width: 8.5%; text-align: right; font-variant-numeric: tabular-nums; }
+.bc-table .bc-d { width: 8%; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.bc-table td.is-now { font-weight: 650; }
+.bc-table td.is-good { color: var(--ink); }
+.bc-table .bc-g th { width: auto; padding: 18px 0 7px; font-size: 14.5px; font-weight: 650; border-top: 0; }
+.bc-table .bc-plot { padding-left: 10px; padding-right: 22px; }
+.bc-table tbody .bc-plot { padding-top: 0; padding-bottom: 0; }
+.bc-table thead .bc-plot { padding-left: 10px; padding-right: 22px; }
+.bc-plot div { position: relative; height: 40px; background: repeating-linear-gradient(90deg, var(--rule) 0 1px, transparent 1px 25%); border-right: 1px solid var(--rule); }
+.bc-table thead .bc-plot div { height: 18px; background: none; border: 0; }
+.bc-plot div span { position: absolute; bottom: 0; line-height: 18px; transform: translateX(-50%); font-size: 13px; font-variant-numeric: tabular-nums; }
+.bc-plot div i { position: absolute; top: 50%; transform: translate(-50%, -50%); }
+.bc-plot div .l { height: 2px; background: var(--ink-2); opacity: .5; transform: translateY(-50%); }
+.bc-plot div .a { box-shadow: 0 0 0 2px var(--card); }
+.bc-table tbody tr:not(.bc-g):hover > * { background: var(--grid); }
+
+.bc-spools { margin-top: 40px; }
+.bc-spools h3 { font: 650 16px/1.3 var(--sans); letter-spacing: 0; margin: 0; }
+.bc-spools p { margin: 4px 0 0; max-width: 78ch; font-size: 14.5px; line-height: 1.45; color: var(--ink-2); }
+.bc-field { position: relative; display: flex; gap: 26px; height: 236px; margin: 18px 0 0 30px; }
+.bc-axis { position: absolute; inset: 0 0 24px; }
+.bc-axis > span { position: absolute; left: -30px; right: 0; height: 0; border-top: 1px solid var(--grid); font-size: 13px; line-height: 0; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.bc-limit { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed var(--ink-2); }
+.bc-limit span { position: absolute; left: 0; bottom: 3px; font-size: 13px; line-height: 1.2; color: var(--ink-2); background: var(--card); padding-right: 6px; }
+.bc-set { position: relative; display: flex; }
+.bc-s { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 0; border: 0; border-radius: 4px; background: none; box-shadow: none; cursor: default; }
+.bc-s:hover, .bc-s:focus-visible { background: color-mix(in srgb, var(--now) 9%, transparent); }
+.bc-col { position: relative; flex: 1; display: block; }
+.bc-col i { position: absolute; left: 50%; width: 13px; height: 13px; border-radius: 50%; transform: translate(-50%, 50%); box-shadow: 0 0 0 1px var(--ink-2), 0 0 0 3px var(--card); }
+.bc-s b { flex: none; align-self: center; width: min(16px, 80%); height: 16px; margin: 8px 0 0; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(20, 23, 27, .22); }
+.bc-names { display: flex; gap: 26px; margin: 8px 0 0 30px; font-size: 13.5px; color: var(--ink-2); }
+.bc-spools .bc-told { min-height: 1.5em; margin-top: 12px; color: var(--ink); }
+
+@media (max-width: 700px) {
+  .bc-table, .bc-table thead, .bc-table tbody { display: block; }
+  .bc-table tr { display: grid; grid-template-columns: 1fr auto auto auto; column-gap: 14px; align-items: baseline; }
+  .bc-table tbody tr:not(.bc-g) { padding: 11px 0 6px; border-top: 1px solid var(--rule); }
+  .bc-table th, .bc-table td, .bc-table th:first-child, .bc-table .bc-n, .bc-table .bc-v, .bc-table .bc-d { width: auto; padding: 0; border: 0; }
+  .bc-table tbody th { grid-column: 1 / -1; }
+  .bc-table .bc-g th { padding: 20px 0 8px; }
+  .bc-table .bc-plot { grid-column: 1 / -1; order: 9; padding: 4px 8px 0 4px; }
+  .bc-plot div { height: 30px; }
+  .bc-table thead tr { padding-bottom: 4px; }
+  .bc-table thead th:first-child { display: none; }
+  .bc-table thead .bc-n { text-align: left; }
+  .bc-field { gap: 12px; margin-left: 24px; }
+  .bc-axis > span { left: -24px; }
+  .bc-names { gap: 12px; margin-left: 24px; }
+  .bc-more { display: none; }
+  .bc-col i { width: 11px; height: 11px; }
+}

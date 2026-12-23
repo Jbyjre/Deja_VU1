@@ -6,7 +6,6 @@ finds what a session forgot: a piece from an older cut, a length that no longer 
 """
 import hashlib
 import json
-import re
 import sys
 from pathlib import Path
 
@@ -45,16 +44,6 @@ def problems():
             found.append(f"{name} does not say the film is {minutes} long")
     if f"data-film-clock>{info['clock']}</i>" not in page:
         found.append(f"welcome.html's play button does not say {info['clock']}")
-    for at in re.findall(r'data-film-at="(\d+)"', page):
-        if int(at) >= info["seconds"]:
-            found.append(f"welcome.html jumps to {at} s, past the end")
-    stills = ROOT / "frontend/img/film"
-    pairs = [[int(a), int(b)] for a, b in re.findall(r'data-film-at="(\d+)" data-film-still="(\d+)"', page)]
-    taken = json.loads((stills / "from.json").read_text(encoding="utf-8")) if (stills / "from.json").exists() else {}
-    if taken.get("sha256") != info["sha256"] or taken.get("stills") != pairs:
-        found.append("the small pictures beside the film are from an older cut: python3 tools/film_stills.py")
-    elif [p for p in pairs if not (stills / f"{p[0]}.jpg").exists()]:
-        found.append("a small picture beside the film is missing: python3 tools/film_stills.py")
     if "docs/img/film.jpg" not in readme or "#film" not in readme:
         found.append("README.md does not link its film picture to the product page")
     if 'id="film"' not in page or "data-film-play" not in demo:

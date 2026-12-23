@@ -1,6 +1,7 @@
 /* The printer's screen, to press. Every page here was drawn by the program that runs on the U1 (onprinter/), on a made-up printer, and every button leads
  * where that program went (tools/online-demo/record_screen.py). It runs in the page alone: nothing reaches a printer.
- *   DemoScreen.mount(host, { look, start })  puts one into an element and answers { look(id), start(id) }. */
+ *   DemoScreen.mount(host, { look, start })  puts one into an element and answers { look(id), start(id), open(name) }.
+ *   open(name) goes to the page that the button of that name leads to, by the shortest way from Home: open('Go to files'). */
 window.DemoScreen = (() => {
   'use strict';
   const W = 480, H = 320, ROOT = 'demo/screen/', decks = new Map(), sheets = new Map();
@@ -63,6 +64,17 @@ window.DemoScreen = (() => {
         } catch (_) { say('That look is not in this demo.', true); }
       },
       async start(id) { start = id; if (deck) await show(deck.starts[id] ?? deck.starts.printing); },
+      async open(name) {
+        if (!deck) return;
+        const seen = new Set([deck.starts.printing]), queue = [deck.starts.printing];
+        while (queue.length) {
+          const steps = deck.pages[queue.shift()].hits.filter(h => Array.isArray(h[5]) && h[5].length === 1);
+          const found = steps.find(h => h[4] === name);
+          if (found) { await show(found[5][0]); return; }
+          for (const h of steps) if (!seen.has(h[5][0])) { seen.add(h[5][0]); queue.push(h[5][0]); }
+        }
+        say('That page is not in this demo.', true);
+      },
       get page() { return page; }
     };
     api.look(options.look || 'enhanced');

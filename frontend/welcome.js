@@ -1,16 +1,9 @@
-/* The product page's own script: the results grid, the look picker, the glass highlight and the Copy buttons.
-   film.js plays the film. Nothing runs on scroll. */
+/* The product page's own script: the bench chart, the printer's screen, the glass highlight and the Copy buttons. welcome-parts.js has the
+   other parts to press and film.js plays the film. Nothing runs on scroll. */
 (() => {
   'use strict';
   const results = document.getElementById('results');
-  if (results && window.BENCHMARK && window.drawBenchGrid) {
-    window.drawBenchGrid(results, window.BENCHMARK, {
-      four: ['Names the right spool', 'Four loaded, 1,365 different loads'],
-      all: ['Gets all four heads right at once', 'One mistake fails the whole load'],
-      hard: ['Names it on the hard shelf', 'See-through and marble spools too'],
-      false: ['False alarms', 'The right spool, flagged anyway']
-    });
-  }
+  if (results && window.BENCHMARK && window.drawBenchChart) window.drawBenchChart(results, window.BENCHMARK);
 
   /* The printer's screen: its own pages, to press (demo-screen.js), loaded when the section comes near. A look somebody designed is a picture over it. */
   const looks = document.getElementById('looks');
@@ -19,13 +12,40 @@
     const say = looks.querySelector('.under');
     const buttons = [...looks.querySelectorAll('[data-look]')];
     let screen = null;
+    const pages = [...looks.querySelectorAll('[data-page]')], markPage = id => pages.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.page === id)));
+    const VIDEO = 'This one is filmed on my U1. 165 of the error codes have a repair video from Snapmaker, and it plays on the printer, next to what you’re fixing. You can paste any YouTube link in the app as well. It plays without sound.';
+    let film = null;
+    // The printer playing Snapmaker's video, filmed on a real U1, in place of the screen.
+    const endFilm = () => { if (film) { film.remove(); film = null; } };
+    const playFilm = () => {
+      endFilm();
+      film = Object.assign(document.createElement('video'), { src: 'demo/u1-video.mp4', muted: true, playsInline: true, controls: true, loop: true });
+      film.setAttribute('aria-label', 'A U1 playing Snapmaker’s Toolhead Swapping Anomaly video on its own screen');
+      panel.append(film);
+      film.play().catch(() => {});
+      say.textContent = VIDEO;
+    };
+    const openPage = async id => {
+      if (!screen) return;
+      markPage(id);
+      if (id === 'video') { playFilm(); return; }
+      endFilm();
+      const now = buttons.find(b => b.getAttribute('aria-pressed') === 'true');
+      if (now && now.dataset.look.startsWith('my-')) { mark('dashboard'); picture.hidden = true; await screen.look('dashboard'); }
+      if (now) say.textContent = now.dataset.say;
+      if (id === 'home' || id === 'trouble') await screen.start(id === 'home' ? 'printing' : 'trouble');
+      else await screen.open(id);
+    };
+    pages.forEach(b => b.addEventListener('click', () => openPage(b.dataset.page)));
     const mark = id => buttons.forEach(b => {
       b.setAttribute('aria-pressed', String(b.dataset.look === id));
       if (b.dataset.look === id) say.textContent = b.dataset.say;
     });
     const choose = b => {
       const id = b.dataset.look, own = id.startsWith('my-');
+      endFilm();
       mark(id);
+      markPage('home');
       if (screen && !own) { picture.hidden = true; screen.look(id); return; }
       picture.src = `img/looks/${id}.webp`;
       picture.alt = `The ${b.textContent} look during a print.`;
