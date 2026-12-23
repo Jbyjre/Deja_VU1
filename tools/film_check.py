@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Checks that every place the film appears shows the same cut: python3 tools/film_check.py
 
-The film is on the product page, on the demo's first card and in the README. The film's own tool writes media/film/, the poster and the README picture; this
-finds what a session forgot: a piece from an older cut, a length that no longer fits, a jump button past the end.
+The film is on the product page, on the demo's first card and in the README, all three from YouTube. The film's own tool writes media/film/, the poster
+and the README picture; this finds what a session forgot: a README that links another video, a piece from an older cut, a length that no longer fits, a jump button past the end.
 """
 import hashlib
 import json
@@ -55,8 +55,12 @@ def problems():
         found.append("the small pictures beside the film are from an older cut: python3 tools/film_stills.py")
     elif [p for p in pairs if not (stills / f"{p[0]}.jpg").exists()]:
         found.append("a small picture beside the film is missing: python3 tools/film_stills.py")
-    if "docs/img/film.jpg" not in readme or "#film" not in readme:
-        found.append("README.md does not link its film picture to the product page")
+    player = (ROOT / "frontend/film.js").read_text(encoding="utf-8")
+    video = re.search(r"const FILM = '([\w-]{11})';", player)
+    if not video:
+        found.append("frontend/film.js does not name the film's YouTube video")
+    elif "docs/img/film.jpg" not in readme or f"https://youtu.be/{video[1]}" not in readme:
+        found.append("README.md does not link its film picture to the video film.js plays")
     if 'id="film"' not in page or "data-film-play" not in demo:
         found.append("the product page or the demo's first card lost the film")
     return found
