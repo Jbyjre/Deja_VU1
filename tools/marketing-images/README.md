@@ -30,6 +30,10 @@ Two more make the product page's moving parts. `node tools/marketing-images/slic
 (`frontend/media/slicer.webm` and `.mp4`; it needs ffmpeg). `node tools/marketing-images/stand-shade.js frontend` works out the shade in the
 corners of the 3D phone stand again (`frontend/welcome-stand-shade.js`); run it after changing the stand's shape in `welcome-stand.js`.
 
+The README cannot run anything, so `node tools/marketing-images/readme-loops.js` records the product page's four card animations as
+looping pictures (`docs/img/readme/*.avif`) and takes the still of the finished stand (`part.jpg`). Run it after changing a card or the
+stand; `--test` saves a few frames to look at first. It needs ffmpeg with the AV1 encoder.
+
 The "By the numbers" picture is not part of this: `tools/readme-images/render.js` draws it from `boards.html` and
 `tests/test_public_numbers.py` keeps its figures in step with the code.
 
