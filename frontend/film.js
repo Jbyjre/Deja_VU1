@@ -1,116 +1,28 @@
 /* The film, on the product page and on the online demo's first card.
-   A page holds a [data-film] box with a picture button inside it ([data-film-play]). Pressing it puts the player in the box.
-   Any [data-film-at="seconds"] button starts the film there. Nothing of the film is downloaded before a press.
-
-   The film is six-second pieces in media/film/ (film.m3u8 lists them), because the site's host sends whole files only: one long
-   file could not be jumped through, and an iPhone would refuse it. Safari and newer Chromium browsers play the list themselves.
-   For the others, the pieces are handed to the browser one by one here. Every file in media/film/ is written by the film's own
-   tool; `python3 tools/film_check.py` finds a place that still shows an older cut. */
+   A page holds a [data-film] box with a picture button inside it ([data-film-play]). Pressing it puts YouTube's player in the
+   box, so the film plays where it is. Any [data-film-at="seconds"] button starts it there. Nothing is asked of YouTube before a
+   press. A new cut means a new id here and in README.md: tools/film_check.py compares the two. */
 (() => {
-  const BASE = 'media/film/';
-  const AHEAD = 40;                                 // seconds kept ready in front of the picture
+  const FILM = '4jVRlqfx6X8';
 
-  const once = (target, name) => new Promise((resolve, reject) => {
-    target.addEventListener(name, resolve, { once: true });
-    target.addEventListener('error', () => reject(new Error('The browser could not play it')), { once: true });
-  });
-
-  async function bytes(name) {
-    const answer = await fetch(BASE + name);
-    if (!answer.ok) throw new Error(`${name}: ${answer.status}`);
-    return answer.arrayBuffer();
-  }
-
-  async function feed(video) {
-    const info = await (await fetch(BASE + 'film.json')).json();
-    const type = `video/mp4; codecs="${info.codecs}"`;
-    const Source = window.MediaSource || window.ManagedMediaSource;
-    if (!Source || !Source.isTypeSupported(type)) throw new Error('This browser cannot play the film');
-    const starts = [];
-    const total = info.pieces.reduce((sum, length) => {
-      starts.push(sum);
-      return sum + length;
-    }, 0);
-    const media = new Source();
-    if (window.ManagedMediaSource && !window.MediaSource) video.disableRemotePlayback = true;
-    const opened = once(media, 'sourceopen');
-    video.src = URL.createObjectURL(media);
-    await opened;
-    const buffer = media.addSourceBuffer(type);
-    media.duration = total;
-    const put = async data => {
-      const done = once(buffer, 'updateend');
-      buffer.appendBuffer(data);
-      await done;
-    };
-    await put(await bytes('start.mp4'));
-    const have = new Set();
-    let busy = false;
-    const next = () => {
-      const now = video.currentTime;
-      let i = starts.findIndex((start, n) => now < start + info.pieces[n]);
-      if (i < 0) return -1;
-      while (i < starts.length && have.has(i)) i++;
-      return i < starts.length && starts[i] < now + AHEAD ? i : -1;
-    };
-    const fill = async () => {
-      if (busy) return;
-      busy = true;
-      try {
-        for (let i = next(); i >= 0; i = next()) {
-          await put(await bytes(String(i).padStart(3, '0') + '.m4s'));
-          have.add(i);
-          if (i === starts.length - 1 && media.readyState === 'open') media.endOfStream();
-        }
-      } catch (e) {
-        failed(video);
-      } finally {
-        busy = false;
-      }
-    };
-    video.addEventListener('timeupdate', fill);
-    video.addEventListener('seeking', fill);
-    fill();
-  }
-
-  function failed(video) {
-    const box = video.closest('[data-film]');
-    if (!box || box.querySelector('.film-failed')) return;
-    const say = document.createElement('p');
-    say.className = 'film-failed';
-    say.setAttribute('role', 'status');
-    say.textContent = 'The film did not load. Check the connection and open this page again.';
-    box.append(say);
-  }
-
-  async function play(box, at) {
-    let video = box.querySelector('video');
-    if (!video) {
-      const picture = box.querySelector('img');
-      video = document.createElement('video');
-      video.controls = true;
-      video.playsInline = true;
-      video.poster = picture ? picture.getAttribute('src') : '';
-      video.setAttribute('aria-label', 'The Deja Vu1 film');
-      const words = document.createElement('track');
-      Object.assign(words, { kind: 'captions', srclang: 'en', label: 'English', src: BASE + 'captions.vtt' });
-      video.append(words);
-      box.querySelector('[data-film-play]').replaceWith(video);
+  function play(box, at) {
+    const start = at ? `&start=${at}` : '';
+    let player = box.querySelector('iframe');
+    const first = !player;
+    if (first) {
+      player = document.createElement('iframe');
+      player.title = 'The Deja Vu1 film';
+      player.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      player.allowFullscreen = true;
+      // YouTube's player refuses (Error 153) when it is not told which site it is on.
+      player.referrerPolicy = 'strict-origin-when-cross-origin';
+    }
+    player.src = `https://www.youtube-nocookie.com/embed/${FILM}?autoplay=1&rel=0&playsinline=1${start}`;
+    if (first) {
+      box.querySelector('[data-film-play]').replaceWith(player);
       box.classList.add('is-playing');
-      if (video.canPlayType('application/vnd.apple.mpegurl')) {
-        video.src = BASE + 'film.m3u8';
-        // A browser that says it can and then can't gets the pieces the other way.
-        video.addEventListener('error', () => feed(video).then(() => video.play()).catch(() => failed(video)), { once: true });
-      } else {
-        await feed(video).catch(() => failed(video));
-      }
-      video.focus({ preventScroll: true });
     }
-    if (at) {
-      if (video.readyState < 1) await new Promise(resolve => video.addEventListener('loadedmetadata', resolve, { once: true }));
-      video.currentTime = at;
-    }
-    video.play().catch(() => {});                   // refused by a browser that wants a second press: its own button is there
+    player.focus({ preventScroll: true });
   }
 
   document.addEventListener('click', event => {
