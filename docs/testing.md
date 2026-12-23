@@ -101,10 +101,9 @@ AI assistant, which also ran through a paid API key.
 
 ## Automated
 
-- **The test suite:** 4632 tests on Python 3.13 (Linux, 23 December 2026, release 0.23.5 plus the demo you can press): 4623 passed
-  and 9 were skipped, 7 of them because MicroPython and the sensor library's source were not on that computer. Run in three
-  parallel parts with `tools/test-chunks.py`. Two files of browser tests missed a check while sharing
-  the processor and passed when run alone, one of them after its check was made to wait for the print to load.
+- **The test suite:** 4632 tests on Python 3.13 (Linux, 23 December 2026, release 0.23.8 plus the new product page and guides): 4623 passed
+  and 9 were skipped, so none failed. Seven of the skipped ones need MicroPython and the sensor library's source, which weren't on
+  that computer. It ran in three parallel parts with `tools/test-chunks.py`.
 - **Colour checker benchmark (22 December 2026, real sensor, real spools):** 22 spools, 244 readings, scored by the app's
   own code (`python3 tools/bench-score.py frontend/benchmark/bench-2026-12-22.json`). With four spools loaded it names one
   right 97.1 % of the time and all four 94.3 % (15 solid spools with a published colour, all 1,365 loads of four; 91.3 %

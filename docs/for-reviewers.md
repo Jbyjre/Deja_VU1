@@ -10,6 +10,16 @@ it talks to or builds on, and every change is in the public git history.
 
 Every part that works with the printer has run on that U1 with stock firmware, except WLED light strips. Here are [photos from the printer](evidence/README.md).
 
+## Where to look for what
+
+| If you want to judge | Start with | Then check it |
+|---|---|---|
+| What's new here | The [colour checker's results](colour-checker-benchmark.md): 22 real spools, 244 readings, before and after | `python3 tools/bench-score.py frontend/benchmark/bench-2026-12-22.json` gives the same figures from the raw counts |
+| How it reaches a decision | [How Deja Vu1 decides](how-it-decides.md): the logic, where each number comes from and when it can't tell | Every part names its file and function |
+| Whether the numbers were made to fit | [Three checks](colour-checker-benchmark.md#were-the-rules-made-to-fit-these-spools), and one of them costs it a false alarm | The same command with `--held-out` |
+| Whether it runs on a U1 | [What has been tested](testing.md) and [photos from the printer](evidence/README.md) | Dates, firmware and what the printer answered |
+| What other makers can take | [Pieces that work on their own](../CONTRIBUTING.md): a stand-in U1, a G-code checker, the sensor's message format, an OrcaSlicer plugin | The first three run without the app |
+
 ## Ten minutes, no printer needed
 
 1. **Press it.** The [online demo](https://deja-vu1.pages.dev/?demo) is the app's own screens in your browser, with three made-up printers. The **Online demo** button has seven things to try: the custom UI on the printer, a wrong spool, a part an AI designed, slicing a model, printing it, checking a first layer and breaking something. It tells you what needs the

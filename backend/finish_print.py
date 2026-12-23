@@ -11,7 +11,10 @@ pressure advance and the speed limits. `_State` follows all of that through the 
 over. The first layer that touches the bed is slowed down and printed without the part fan.
 
 What cannot be done safely is refused in words: files that print one object after another, spiral vases, files without
-layer marks, and prime towers that are shorter than the part.
+layer marks, and anything but the prime tower that prints below its own layer.
+
+A prime tower can be shorter than the part: the slicer's "skip the tower on layers without a change" stacks its layers
+without gaps. The rest of such a tower moves down by its own amount (`_tower_down`), so it starts on the bed as well.
 
 Standard library only; files are read line by line, never whole.
 """
@@ -130,7 +133,8 @@ def scan(lines):
     """
     What the file holds, layer by layer. `layers` rows: z and height in mm, `minutes` the slicer says are left when the
     layer starts (None if it does not say), `before` {head: mm of filament used up to there}, `low` the lowest height it
-    prints at, `area` cm2 of plastic in it (prime tower left out).
+    prints at, `tower` and `part` the same for the prime tower and for everything else (`tower_top` its highest), `area` cm2 of plastic in it (prime
+    tower left out).
     """
     state, layers, settings = _State(), [], {}
     minutes, kind, row, start_count = None, "", None, 0
@@ -139,8 +143,8 @@ def scan(lines):
         line = line.rstrip("\r\n")
         if line.startswith(";"):
             if line.startswith(";LAYER_CHANGE"):
-                row = {"z": None, "height": None, "minutes": minutes, "before": dict(state.pushed), "low": None, "area": 0.0,
-                       "volume": 0.0, "clock": clock}
+                row = {"z": None, "height": None, "minutes": minutes, "before": dict(state.pushed), "low": None, "tower": None, "tower_top": None,
+                       "part": None, "area": 0.0, "volume": 0.0, "clock": clock}
                 layers.append(row)
                 start_count = 0
             elif row and row["z"] is None and line.startswith(";Z:"):
@@ -165,9 +169,12 @@ def scan(lines):
                 gone = sum((a - b) ** 2 for a, b in zip((state.x, state.y, state.z), was) if a is not None and b is not None) ** 0.5
                 clock += (gone or abs(step)) / feed
             if step > 0 and moved and row is not None:
-                if row["low"] is None or (state.z or 0.0) < row["low"]:
-                    row["low"] = state.z or 0.0
-                if kind != "Prime tower":
+                height = state.z or 0.0
+                for key in ("low", "tower" if kind == "Prime tower" else "part"):
+                    row[key] = height if row[key] is None else min(row[key], height)
+                if kind == "Prime tower":
+                    row["tower_top"] = max(height, row["tower_top"] or 0.0)
+                else:
                     row["volume"] += step * FILAMENT_AREA_MM2
             continue
         if code.startswith("M73"):
@@ -219,6 +226,33 @@ def layer_at(info, height_mm):
     raise ValueError("The part is already as tall as the whole print")
 
 
+def _slack(row):
+    """How far below its layer's height something may print and still count as part of that layer."""
+    return min(0.04, row["height"] / 2)
+
+
+def _tower_down(layers, layer, down):
+    """
+    How far the prime tower moves down, and the height in the first print of its first layer that is kept (None when the
+    tower keeps pace with the part and simply moves with it). A shorter tower stands on what it had reached before `layer`.
+    """
+    kept = layers[layer - 1:]
+    behind = any(r["tower"] is not None and r["tower"] <= r["z"] - _slack(r) for r in kept)
+    if not behind and all(r["low"] is None or r["low"] - down >= _slack(kept[0]) for r in kept):
+        return down, None              # a wall that dips a little to hide its seam is fine as long as it stays above the bed
+    no = ("Something in this file prints below its own layer, so it would end up inside the bed. In the slicer, switch off the "
+          "option that skips the tower's empty layers, or start again")
+    if not behind or any(r["part"] is not None and r["part"] <= r["z"] - _slack(r) for r in kept):
+        raise ValueError(no)
+    towers = [r for r in kept if r["tower"] is not None]
+    reached = max((r["tower_top"] for r in layers[:layer - 1] if r["tower"] is not None), default=0.0)
+    first = towers[0]["tower"]
+    # The rest of the tower must start on the bed, one layer thick, and never stand above the rest of the part.
+    if first - reached < 0.04 or any(r["tower_top"] - r["tower"] > 0.001 or r["tower"] - reached > r["z"] - down + _slack(r) for r in towers):
+        raise ValueError(no)
+    return round(reached, 4), first
+
+
 def plan(info, layer):
     """What finishing from `layer` (counted from 1) means, or a ValueError that says why it cannot be done."""
     if info["reason"]:
@@ -228,14 +262,13 @@ def plan(info, layer):
         raise ValueError(f"Pick a layer from 2 to {len(layers)}. To print everything again, print the file itself")
     row = layers[layer - 1]
     down = round(row["z"] - row["height"], 4)
-    if any(r["low"] is not None and r["low"] - down < min(0.04, row["height"] / 2) for r in layers[layer - 1:]):
-        raise ValueError("The prime tower in this file is shorter than the part, so it would end up inside the bed. In the "
-                         "slicer, switch off the option that skips the tower's empty layers, or start again")
+    tower_down, tower_first = _tower_down(layers, layer, down)
     used, total = {}, {}
     for head, mm in info["used"].items():
         total[head] = max(0.0, mm)
         used[head] = max(0.0, mm - row["before"].get(head, 0.0))
     return {"layer": layer, "layers": len(layers) - layer + 1, "of": len(layers), "down": down, "first_height": row["height"],
+            "tower_down": tower_down, "tower_first": tower_first,
             "height": round(layers[-1]["z"] - down, 3), "good_height": round(down, 3), "minutes": row["minutes"],
             "minutes_all": layers[0]["minutes"], "used": used, "total": total, "area": row["area"],
             "small": row["area"] < MIN_FOOTPRINT_CM2}
@@ -284,13 +317,22 @@ def _comment(line, plan_, totals):
     return line
 
 
-def _shift_z(line, state, plan_):
-    """A move line with its height moved down with the part; a height below the first new layer becomes that layer's."""
+def _shift_z(line, state, plan_, row):
+    """
+    A move line with its height moved down with the part; a height below the first new layer becomes that layer's. In a file
+    with a short prime tower, a height below the layer being printed (`row`) belongs to the tower and moves with that.
+    """
     if not state.absolute:
         return line
     cut = line.find(";")
     code, note = (line, "") if cut < 0 else (line[:cut], line[cut:])
-    return _Z.sub(lambda m: "Z" + _num(max(plan_["first_height"], float(m.group(1)) - plan_["down"])), code, count=1) + note
+
+    def moved(match):
+        z = float(match.group(1))
+        if plan_["tower_first"] is not None and z <= row["z"] - _slack(row):
+            return "Z" + _num(max(plan_["tower_first"] - plan_["tower_down"], z - plan_["tower_down"]))
+        return "Z" + _num(max(plan_["first_height"], z - plan_["down"]))
+    return _Z.sub(moved, code, count=1) + note
 
 
 def _cap_speed(line, limit):
@@ -396,12 +438,13 @@ def rest(lines, info, layer, name="the first print"):
         last_bare = None
         code = _code(line)
         if _is_move(code):
-            shifted = _shift_z(line, state, plan_) if body else line
+            shifted = _shift_z(line, state, plan_, info["layers"][count - 1]) if body else line
             if owed and body:
                 yield from ["M83"] + _pull(owed) + (["M82", f"G92 E{state.e:.5f}"] if state.absolute_e else [])
                 owed = 0.0
             step, moved = state.move(code)
-            if count == layer and (step > 0 and moved or re.match(r"^G1\s+F[\d.]+$", code)):
+            on_bed = count == layer or body and plan_["tower_first"] is not None and abs((state.z or 0.0) - plan_["tower_first"]) < 0.001
+            if on_bed and (step > 0 and moved or re.match(r"^G1\s+F[\d.]+$", code)):
                 shifted = _cap_speed(shifted, limit)
             if writing:
                 yield shifted

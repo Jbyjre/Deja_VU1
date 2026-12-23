@@ -33,7 +33,8 @@ The project is built on these, so a change that breaks one needs a very good rea
 
 ## Pieces that work on their own
 
-You can use these without the app. They're MIT licensed unless it says something else.
+You can use the first three without anything else from Deja Vu1. The plugin is the link between OrcaSlicer and the app. They're MIT licensed
+unless it says something else.
 
 - **A stand-in U1** (`tests/fake_moonraker.py`, started with `python3 tools/stand-in-printer.py`) answers like the printer does, so you can build a printer tool without a printer on your desk.
 - **A G-code checker** for the command line, with a GitHub Action that runs it on every push ([docs/check-gcode.md](docs/check-gcode.md)).
