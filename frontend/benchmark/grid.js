@@ -42,3 +42,17 @@ window.benchGrid = B => {
     ] }
   ];
 };
+
+/* Draws the grid into a box. `only` picks tests by id and drops the group headings. */
+window.drawBenchGrid = (box, B, only) => {
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const tag = r => `<span class="tag ${r.tag === 'fixed' ? 'fix' : r.better ? '' : 'flat'}">${r.tag === 'fixed' ? 'Fixed' : esc(r.tag)}</span>`;
+  const row = r => `<tr><th scope="row">${esc(r.title || r.name)}<small>${esc(r.sub || r.about)}</small></th><td class="now"><b>${esc(r.now)}</b>${tag(r)}</td>`
+    + `<td>${esc(r.before)}</td><td>${esc(r.guess) || '<span aria-label="does not apply">–</span>'}</td></tr>`;
+  const groups = window.benchGrid(B);
+  const body = only
+    ? `<tbody>${groups.flatMap(g => g.rows).filter(r => only[r.id]).map(r => row({ ...r, title: only[r.id][0], sub: only[r.id][1] })).join('')}</tbody>`
+    : groups.map(g => `<tbody><tr class="grp"><th scope="rowgroup">${esc(g.title)}</th><td class="now"></td><td></td><td></td></tr>${g.rows.map(row).join('')}</tbody>`).join('');
+  box.innerHTML = '<table class="results"><thead><tr><td></td><th scope="col" class="now"><b>Now</b>Deja Vu1 0.23.5</th><th scope="col"><b>Before</b>Deja Vu1 0.23.4</th>'
+    + `<th scope="col"><b>Guessing</b>no sensor</th></tr></thead>${body}</table>`;
+};
