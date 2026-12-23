@@ -118,4 +118,4 @@ html[data-theme="dark"] .dk-speed button[aria-pressed="true"] { background: #384
 @media (prefers-contrast: more) { .dk-row, .dk-pop { box-shadow: inset 0 0 0 2px var(--text); } }
 
 /* An open sheet has its own buttons at the bottom: the bar steps aside until it closes. */
-body:has(.cp-sheet:not([hidden])) #demo-deck { display: none; }
+body[data-shown~="sheet"] #demo-deck { display: none; }

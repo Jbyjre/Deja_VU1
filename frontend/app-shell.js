@@ -1002,3 +1002,21 @@ function renderStatusRibbon(data) {
   drawSafely('Printer control on Overview', () => renderOverviewControl(data));
   drawSafely('The Control screen', () => renderControlTab(data));
 }
+
+/* ---- which floating parts are showing, for the stylesheets ---------------
+ * body[data-shown~="quick"] and the like. The stylesheets once asked body:has(.quick-actions:not([hidden])) themselves, and the browser then
+ * checked the whole page again whenever any reading changed: on a phone that took most of its time. So no rule asks :has() of html or
+ * body (tests/test_dark_theme.py). The names change before the next picture is drawn. */
+(() => {
+  const PARTS = { quick: '#quick-actions', more: '#more-sheet', pill: 'body > .live-pill', orb: '#link-orb', sheet: '.cp-sheet', part: '.tt-sheet' };
+  const mark = () => {
+    const shown = Object.keys(PARTS).filter(name => document.querySelector(PARTS[name] + ':not([hidden])')).join(' ');
+    if ((document.body.dataset.shown || '') !== shown) document.body.dataset.shown = shown;
+  };
+  const known = Object.values(PARTS).join() + ', .tt-card, .live-pill';
+  new MutationObserver(changes => {
+    if (changes.some(c => c.target.matches(known))) mark();
+  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+  window.addEventListener('resize', mark);                             // a narrow window moves the pill and turns a part's card into a sheet
+  mark();
+})();

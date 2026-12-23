@@ -1393,11 +1393,14 @@ function stopCurrentGame() {
     clearInterval(gameLoopHandle);
     gameLoopHandle = null;
   }
-  document.removeEventListener('keydown', mergeKeyHandler);
-  document.removeEventListener('keydown', beaconKeyDownHandler);
-  document.removeEventListener('keyup', beaconKeyUpHandler);
-  document.removeEventListener('pointerup', beaconPointerUpHandler);
-  document.removeEventListener('pointercancel', beaconPointerUpHandler);
+  // These live in games-world.js, the last part to load: someone can open Games and leave before it is here.
+  if (typeof mergeKeyHandler !== 'undefined') {
+    document.removeEventListener('keydown', mergeKeyHandler);
+    document.removeEventListener('keydown', beaconKeyDownHandler);
+    document.removeEventListener('keyup', beaconKeyUpHandler);
+    document.removeEventListener('pointerup', beaconPointerUpHandler);
+    document.removeEventListener('pointercancel', beaconPointerUpHandler);
+  }
   activeGame = null;
 }
 
