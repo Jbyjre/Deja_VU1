@@ -130,8 +130,10 @@ def about(name, demo=False, history=None, printer_id=None, printer_name=None):
     if not file_library.kind_of(name):
         raise ValueError("Name a model or G-code file")
     found = _matches(name, _rows(demo, history, printer_id, printer_name))
-    order = {id(e): i for i, e in enumerate(found)}               # ties (the same second) keep the record's own order
-    found.sort(key=lambda e: (print_record._stamp(e.get("ended_at") or e.get("started_at")) or 0, order[id(e)]), reverse=True)
+    # Two that ended in the same second: the later start is the later print. The same start too: the record's own order.
+    stamp, order = print_record._stamp, {id(e): i for i, e in enumerate(found)}
+    found.sort(key=lambda e: (stamp(e.get("ended_at") or e.get("started_at")) or 0, stamp(e.get("started_at")) or 0, order[id(e)]),
+               reverse=True)
     counts = {}
     for e in found:
         counts[e.get("status")] = counts.get(e.get("status"), 0) + 1

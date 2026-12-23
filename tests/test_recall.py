@@ -5,6 +5,7 @@ import os
 import sys
 import time
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -90,6 +91,11 @@ class TestAbout(RecallCase):
         self.assertEqual(info["worked"]["id"], good)
         self.assertEqual(info["last_bad"]["id"], bad)
         self.assertTrue(info["worked"]["in_library"])
+        # Both ended in the same second and the bad one started a second later: it is still the last. The rows come newest start first.
+        rows = [{"id": "late", "file": "recall_a.gcode", "status": "failed", "started_at": "2026-12-23T04:20:01", "ended_at": "2026-12-23T04:20:01"},
+                {"id": "early", "file": "recall_a.gcode", "status": "finished", "started_at": "2026-12-23T04:20:00", "ended_at": "2026-12-23T04:20:01"}]
+        with mock.patch.object(recall, "_rows", return_value=rows):
+            self.assertEqual(recall.about("recall_a.gcode")["last"]["id"], "late")
 
     def test_the_same_moves_under_another_name_are_recognised(self):
         self.add("recall_a.gcode", GCODE)
