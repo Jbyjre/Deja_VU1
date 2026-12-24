@@ -7,9 +7,11 @@
   padding: 2px 0 14px;
   border-bottom: 1px solid var(--hair);
 }
+
 .sec-now > div {
   min-width: 0;
 }
+
 .sec-now dt,
 .sec-key {
   font: 600 11px/1.3 var(--font-mono);
@@ -17,15 +19,18 @@
   letter-spacing: 0.4px;
   color: var(--text-faint);
 }
+
 .sec-now dd {
   margin: 3px 0 0;
   font: 600 14px/1.3 var(--font-sans);
   color: var(--text);
   overflow-wrap: anywhere;
 }
+
 .sec-now .is-warn dd {
   color: var(--warn-text);
 }
+
 .sec-choices {
   display: grid;
   gap: 8px;
@@ -34,6 +39,7 @@
   border: 0;
   min-width: 0;
 }
+
 .sec-choice {
   display: grid;
   grid-template-columns: 22px minmax(0, 1fr);
@@ -45,35 +51,42 @@
   cursor: pointer;
   background: transparent;
 }
+
 .sec-choice b {
   display: block;
   font: 600 14px/1.3 var(--font-sans);
   color: var(--text);
 }
+
 .sec-why {
   display: block;
   margin-top: 3px;
   font: 13px/1.45 var(--font-sans);
   color: var(--text-dim);
 }
+
 .sec-choice input {
   width: 18px;
   height: 18px;
   margin: 2px 0 0;
   accent-color: var(--accent);
 }
+
 .sec-choice:has(input:checked) {
   border-color: var(--accent);
   background: var(--accent-soft);
 }
+
 .sec-choice:has(input:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
 .sec-choice.is-locked {
   cursor: not-allowed;
   opacity: 0.62;
 }
+
 .sec-restart {
   display: flex;
   flex-wrap: wrap;
@@ -86,9 +99,11 @@
   border-radius: 12px;
   color: var(--warn-text);
 }
+
 .sec-restart[hidden] {
   display: none;
 }
+
 .sec-reach,
 .sec-guards ul {
   margin: 0 0 6px;
@@ -97,16 +112,19 @@
   display: grid;
   gap: 4px;
 }
+
 .sec-reach li {
   font: 13px/1.4 var(--font-mono);
   color: var(--text);
   overflow-wrap: anywhere;
 }
+
 .sec-reach li small {
   font: 12px/1.4 var(--font-sans);
   color: var(--text-dim);
   margin-left: 6px;
 }
+
 .sec-paired,
 .sec-recent-foot {
   display: flex;
@@ -115,12 +133,14 @@
   justify-content: space-between;
   gap: 10px;
 }
+
 .sec-paired a,
 .sec-guards a,
 .sec-choices + .field-hint a {
   color: var(--accent-text);
   text-underline-offset: 2px;
 }
+
 .sec-forgot {
   margin: 8px 0 0;
   padding: 0;
@@ -128,9 +148,11 @@
   display: grid;
   gap: 2px;
 }
+
 .sec-forgot[hidden] {
   display: none;
 }
+
 .sec-forgot li {
   display: flex;
   flex-wrap: wrap;
@@ -139,16 +161,19 @@
   font: 13px/1.45 var(--font-sans);
   color: var(--text-dim);
 }
+
 .sec-forgot b {
   font: 600 13px/1.45 var(--font-sans);
   color: var(--text);
   overflow-wrap: anywhere;
 }
+
 .sec-paired p {
   margin: 0;
   font: 13px/1.45 var(--font-sans);
   color: var(--text-dim);
 }
+
 .sec-row {
   display: grid;
   grid-template-columns: 78px minmax(0, 1fr) auto;
@@ -157,21 +182,25 @@
   padding: 7px 0;
   border-bottom: 1px solid var(--hair);
 }
+
 .sec-row time {
   font: 12px/1.3 var(--font-mono);
   color: var(--text-faint);
 }
+
 .sec-row b {
   font: 600 13px/1.35 var(--font-sans);
   color: var(--text);
   overflow-wrap: anywhere;
 }
+
 .sec-row code {
   display: block;
   font: 12px/1.35 var(--font-mono);
   color: var(--text-dim);
   overflow-wrap: anywhere;
 }
+
 .sec-result {
   max-width: 15em;
   font: 600 12px/1.3 var(--font-sans);
@@ -180,21 +209,26 @@
   border-radius: 14px;
   text-align: center;
 }
+
 .sec-result.is-ok {
   color: var(--ok-text);
 }
+
 .sec-result.is-bad {
   color: var(--bad-text);
 }
+
 .sec-guards > ul {
   margin-top: 6px;
 }
+
 .sec-guards li {
   font: 13px/1.45 var(--font-sans);
   color: var(--text);
   padding-left: 14px;
   position: relative;
 }
+
 .sec-guards li::before {
   content: "";
   position: absolute;
@@ -205,50 +239,60 @@
   border-radius: 50%;
   background: var(--text-faint);
 }
+
 .sec-guards li.is-gap::before {
   background: var(--warn-text);
 }
+
 .sec-guards dl {
   display: grid;
   gap: 8px;
   margin: 10px 0;
 }
+
 .sec-guards dl > div {
   display: grid;
   grid-template-columns: 130px minmax(0, 1fr);
   gap: 10px;
   align-items: baseline;
 }
+
 .sec-guards dt {
   font: 600 11px/1.3 var(--font-mono);
   text-transform: uppercase;
   letter-spacing: 0.4px;
   color: var(--text-faint);
 }
+
 .sec-guards dd {
   margin: 0;
   font: 12px/1.45 var(--font-mono);
   color: var(--text-dim);
   overflow-wrap: anywhere;
 }
+
 .dev-id {
   display: grid;
   gap: 2px;
   min-width: 0;
 }
+
 .dev-meta {
   font: 12px/1.4 var(--font-sans);
   color: var(--text-dim);
   overflow-wrap: anywhere;
 }
+
 @media (max-width: 520px) {
   .sec-row {
     grid-template-columns: minmax(0, 1fr);
   }
+
   .sec-result {
     justify-self: start;
     max-width: 100%;
   }
+
   .sec-guards dl > div {
     grid-template-columns: minmax(0, 1fr);
     gap: 2px;

@@ -41,16 +41,20 @@ html[data-theme="dark"] body {
   background: var(--bg);
   color: var(--text);
 }
+
 html[data-theme="dark"] .liquid-glass {
   background: rgba(24, 33, 45, var(--lg-tint-alpha));
   border-color: rgba(200, 215, 235, 0.1);
 }
+
 html[data-theme="dark"] .liquid-glass::before {
   opacity: 0.12;
 }
+
 html[data-theme="dark"] .liquid-glass::after {
   opacity: 0.25;
 }
+
 html[data-theme="dark"] .card.liquid-glass,
 html[data-theme="dark"] .stats.liquid-glass,
 html[data-theme="dark"] .divider-row.liquid-glass,
@@ -59,22 +63,27 @@ html[data-theme="dark"] .fleet-card.liquid-glass,
 html[data-theme="dark"] .game-picker.liquid-glass {
   background-color: rgba(24, 33, 45, 0.92);
 }
+
 html[data-theme="dark"]
   .liquid-glass:is(.card, .stats, .fleet-card, .divider-row, .notice):not(.is-morph-target) {
   background: var(--paper);
 }
+
 html[data-theme="dark"] .liquid-glass:is(.card, .stats, .fleet-card, .divider-row, .notice)::after {
   background: linear-gradient(160deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 40%);
 }
+
 /* A plain well or divider row that isn't glass, such as the finished-print
    figures, otherwise keeps its white wash and reads as a pale grey box. */
 html[data-theme="dark"] :is(.well, .divider-row):not(.liquid-glass) {
   background: rgba(255, 255, 255, 0.05);
   border-color: rgba(255, 255, 255, 0.1);
 }
+
 html[data-theme="dark"] .divider-row:not(.liquid-glass) > * {
   border-color: rgba(255, 255, 255, 0.08);
 }
+
 html[data-theme="dark"] .topbar.liquid-glass,
 html[data-theme="dark"] .tabbar.liquid-glass,
 html[data-theme="dark"] .status-ribbon.liquid-glass,
@@ -93,17 +102,21 @@ html[data-theme="dark"] .btn:not(.primary):not(.danger):not(.estop) {
   background: rgba(200, 215, 235, 0.07);
   border-color: rgba(200, 215, 235, 0.16);
 }
+
 html[data-theme="dark"] .btn:not(.primary):not(.danger):not(.estop):hover:not(:disabled) {
   background: rgba(200, 215, 235, 0.13);
   color: var(--text);
 }
+
 html[data-theme="dark"] .btn.primary {
   color: var(--on-accent);
   border-color: color-mix(in srgb, var(--accent) 70%, black);
 }
+
 html[data-theme="dark"] .btn.primary:hover {
   color: var(--on-accent);
 }
+
 html[data-theme="dark"] input,
 html[data-theme="dark"] textarea,
 html[data-theme="dark"] select {
@@ -111,17 +124,21 @@ html[data-theme="dark"] select {
   background: var(--raised);
   border-color: var(--edge);
 }
+
 html[data-theme="dark"] option {
   background: var(--raised);
   color: var(--text);
 }
+
 html[data-theme="dark"] .pill-toggle {
   background: rgba(200, 215, 235, 0.06);
   border-color: rgba(200, 215, 235, 0.12);
 }
+
 html[data-theme="dark"] .switch-track {
   background: #3a4757;
 }
+
 html[data-theme="dark"] .pill {
   color: color-mix(in srgb, var(--task-color) 45%, white);
   background: color-mix(in srgb, var(--task-color) 18%, #18212d);
@@ -132,6 +149,7 @@ html[data-theme="dark"] .pill {
 html[data-theme="dark"] dialog.glass-dialog::backdrop {
   background: var(--scrim);
 }
+
 html[data-theme="dark"] .dialog-panel {
   color: var(--text);
 }
@@ -211,19 +229,23 @@ html[data-theme="dark"] #st-stack {
   border-color: var(--edge);
   color: var(--text);
 }
+
 /* Status words that mix in black for a light page mix in white here. */
 html[data-theme="dark"]
   :is(.pf-head.clear, .pf-ok, .gc-edit-msg.is-ok, .gate-fil.match .gf-status, .rb-live) {
   color: color-mix(in srgb, var(--ok) 60%, white);
 }
+
 html[data-theme="dark"]
   :is(.pf-head.check, .gate-fil.close .gf-status, .rb-live[data-mode="poll"]) {
   color: color-mix(in srgb, var(--warn) 65%, white);
 }
+
 html[data-theme="dark"]
   :is(.rl-row.bad .rl-text, .diff-table.compact .diff-row.changed > span:last-child) {
   color: color-mix(in srgb, var(--bad) 55%, white);
 }
+
 /* Boxes that stayed half white under light text. `:where` keeps this weaker
    than a rule for a state (a changed row, a chosen tile). */
 html[data-theme="dark"]
@@ -251,6 +273,7 @@ html[data-theme="dark"]
   background-color: var(--raised);
   border-color: var(--edge);
 }
+
 html[data-theme="dark"] .world-hotbar button:not(.selected),
 html[data-theme="dark"] .touch-pad button,
 html[data-theme="dark"] .pi-copy code,
@@ -259,9 +282,11 @@ html[data-theme="dark"] #setup-login {
   background-color: var(--raised);
   border-color: var(--edge);
 }
+
 html[data-theme="dark"] .orb-list li {
   background-color: var(--raised);
 }
+
 html[data-theme="dark"]
   :is(
     .ov-prow,
@@ -279,17 +304,21 @@ html[data-theme="dark"]
   background: #2a394a;
   color: var(--text);
 }
+
 html[data-theme="dark"] .sec-track {
   background: rgba(200, 215, 235, 0.06);
 }
+
 html[data-theme="dark"] .sec-track button {
   background: transparent;
   color: var(--text-dim);
 }
+
 html[data-theme="dark"] .sec-track button[aria-pressed="true"] {
   background: var(--raised);
   color: var(--text);
 }
+
 /* Chosen states: the accent, with its own readable text. */
 html[data-theme="dark"]
   :is(
@@ -307,6 +336,7 @@ html[data-theme="dark"]
   color: var(--on-accent);
   border-color: var(--accent);
 }
+
 /* Status rows keep their colour as a tint on the dark panel. */
 html[data-theme="dark"] .task.overdue,
 html[data-theme="dark"] .fc-dock.error,
@@ -314,40 +344,49 @@ html[data-theme="dark"] .gate-fil.mismatch {
   background: color-mix(in srgb, var(--bad) 16%, #18212d);
   border-color: color-mix(in srgb, var(--bad) 45%, #18212d);
 }
+
 html[data-theme="dark"] .task.due_soon,
 html[data-theme="dark"] .bed-hold,
 html[data-theme="dark"] .queue-item.held {
   background: color-mix(in srgb, var(--warn) 12%, #18212d);
   border-color: color-mix(in srgb, var(--warn) 40%, #18212d);
 }
+
 html[data-theme="dark"] .fc-dock.active {
   background: color-mix(in srgb, var(--ok) 16%, #18212d);
   border-color: color-mix(in srgb, var(--ok) 45%, #18212d);
 }
+
 html[data-theme="dark"] .wo-pill {
   background: color-mix(in srgb, var(--accent) 16%, #18212d);
 }
+
 html[data-theme="dark"] .conn.is-live {
   background: color-mix(in srgb, var(--ok) 14%, #18212d);
   color: var(--ok-text);
 }
+
 html[data-theme="dark"] .notice {
   color: var(--text);
 }
+
 html[data-theme="dark"] .ver-chip.has-update::after {
   box-shadow: 0 0 0 2px #18212d;
 }
+
 html[data-theme="dark"] .btn.danger {
   background: color-mix(in srgb, var(--bad) 16%, #18212d);
   color: var(--bad-text);
   border-color: color-mix(in srgb, var(--bad) 50%, #18212d);
 }
+
 html[data-theme="dark"] :is(.ls-fine, .mem-list li),
 html[data-theme="dark"] #mem-list li {
   background: var(--raised);
   border-color: var(--edge);
   color: var(--text);
 }
+
 /* A deeper red, so the white words on it reach 5.9:1 (the bright red gives 3.5:1). */
 html[data-theme="dark"] .btn.estop {
   background: #c8102e;
@@ -398,25 +437,30 @@ html[data-theme="dark"] #feature-results {
   border-color: var(--edge);
   color: var(--text);
 }
+
 /* The chosen result: theme.css mixes the accent with white, which left its
    light words unreadable in dark. */
 html[data-theme="dark"] #feature-results .fx-item[aria-selected="true"] {
   background: color-mix(in oklch, var(--accent) 26%, transparent);
 }
+
 html[data-theme="dark"] .guide .guide-card.is-chapter {
   background: #1b2533;
 }
+
 /* The help button and "Show me this screen": light gradients in the light theme. */
 html[data-theme="dark"] .xp-btn {
   background: var(--raised);
   color: var(--accent-text);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
+
 html[data-theme="dark"] .tips-btn {
   background: var(--raised);
   color: var(--accent-text);
   border-color: var(--edge);
 }
+
 html[data-theme="dark"] .xp-more {
   background: var(--raised);
   color: var(--accent-text);
@@ -447,6 +491,7 @@ html[data-theme="dark"] :is(.cm-headcard, .cm-row) {
   background: var(--raised);
   border-color: var(--edge);
 }
+
 html[data-theme="dark"] .cm-headcard.is-idle .cm-dot {
   background: repeating-linear-gradient(
     45deg,
@@ -454,6 +499,7 @@ html[data-theme="dark"] .cm-headcard.is-idle .cm-dot {
     transparent 4px 8px
   );
 }
+
 html[data-theme="dark"] .cm-swatch.is-empty {
   background: repeating-linear-gradient(
     45deg,
@@ -466,46 +512,57 @@ html[data-theme="dark"] .cm-swatch.is-empty {
 html[data-theme="dark"] :is(.fh-grid, .tc-grid, .rs-track, .g-track, .lp-track) {
   stroke: rgba(200, 215, 235, 0.14);
 }
+
 html[data-theme="dark"] .fh-hit.is-on {
   fill: rgba(200, 215, 235, 0.06);
 }
+
 html[data-theme="dark"] :is(.ls-t, .ls-title, .ls-dt) {
   fill: var(--text-dim);
 }
+
 html[data-theme="dark"] .ls-dim {
   stroke: var(--text-faint);
 }
+
 html[data-theme="dark"] .ls-block {
   stroke: rgba(0, 0, 0, 0.6);
 }
+
 /* Drawings stay drawings: the plate sheet and the twin's drawing mode are
    white paper with dark ink. */
 html[data-theme="dark"] .plate-sheet {
   fill: #f4f6f8;
 }
+
 /* the plate drawing is paper with dark ink in every theme, so its objects and
    balloons stay white, the outline that gaps the grid behind a label matches
    the paper, and "FRONT" keeps enough contrast */
 html[data-theme="dark"] :is(.plate-obj, .plate-balloon) {
   fill: #f4f6f8;
 }
+
 html[data-theme="dark"] :is(.plate-dimtext, .plate-axis-t) {
   stroke: #f4f6f8;
 }
+
 html[data-theme="dark"] .plate-front {
   fill: oklch(44% 0.015 265);
 }
+
 /* Lists and tiles written with white. */
 html[data-theme="dark"] :is(.pf-list li, .dk-facts div) {
   background: var(--raised);
   border-color: var(--edge);
   color: var(--text);
 }
+
 html[data-theme="dark"] .bottom-nav .tab-blob,
 html[data-theme="dark"] .tab-blob {
   background: var(--raised);
   box-shadow: inset 0 0 0 1.5px var(--edge);
 }
+
 html[data-theme="dark"] .t3-tag.on {
   background: var(--accent);
   border-color: var(--accent);
@@ -519,66 +576,82 @@ html[data-theme="dark"] .badge-live {
   border-color: color-mix(in srgb, var(--ok) 40%, #18212d);
   color: var(--ok-text);
 }
+
 html[data-theme="dark"] .badge-optional {
   background: color-mix(in srgb, var(--warn) 14%, #18212d);
   border-color: color-mix(in srgb, var(--warn) 38%, #18212d);
   color: var(--warn-text);
 }
+
 html[data-theme="dark"] .badge-sim {
   background: rgba(200, 215, 235, 0.06);
   border-color: rgba(200, 215, 235, 0.14);
   color: var(--text-faint);
 }
+
 html[data-theme="dark"] :is(.ls-tip, .vh-tag.is-here) {
   background: color-mix(in srgb, var(--accent) 14%, #18212d);
   color: var(--text);
 }
+
 html[data-theme="dark"] .vh-tag.is-here {
   color: var(--accent-text);
 }
+
 html[data-theme="dark"] .ap-state {
   background: rgba(200, 215, 235, 0.06);
   color: var(--text);
 }
+
 html[data-theme="dark"] .ap-state.is-ok {
   background: color-mix(in srgb, var(--ok) 14%, #18212d);
 }
+
 html[data-theme="dark"] .ap-state.is-bad {
   background: color-mix(in srgb, var(--bad) 14%, #18212d);
   color: var(--bad-text);
 }
+
 html[data-theme="dark"] .ap-fragile {
   background: rgba(200, 215, 235, 0.06);
   color: var(--text-dim);
   border-color: var(--edge);
 }
+
 html[data-theme="dark"] .sr-step.is-now {
   background: color-mix(in srgb, var(--accent) 12%, #18212d);
 }
+
 html[data-theme="dark"] .dk-head {
   background: rgba(200, 215, 235, 0.08);
   color: var(--text);
 }
+
 html[data-theme="dark"] .dk-head.is-match {
   background: color-mix(in srgb, var(--ok) 16%, #18212d);
   color: var(--ok-text);
 }
+
 html[data-theme="dark"] :is(.dk-head.is-colour, .dk-head.is-material, .dk-head.is-missing) {
   background: color-mix(in srgb, var(--bad) 16%, #18212d);
   color: var(--bad-text);
 }
+
 html[data-theme="dark"] .dk-bar {
   background: color-mix(in srgb, var(--accent) 24%, #18212d);
   border-color: color-mix(in srgb, var(--accent) 50%, #18212d);
 }
+
 html[data-theme="dark"] .dk-bar.is-run {
   background: color-mix(in srgb, var(--ok) 22%, #18212d);
   border-color: color-mix(in srgb, var(--ok) 50%, #18212d);
 }
+
 html[data-theme="dark"] .dk-bar.is-paused {
   background: color-mix(in srgb, var(--warn) 22%, #18212d);
   border-color: color-mix(in srgb, var(--warn) 50%, #18212d);
 }
+
 html[data-theme="dark"] .dk-bar.is-unknown {
   background: repeating-linear-gradient(90deg, #222c38 0 8px, #1b2430 8px 16px);
   border-color: var(--edge);
@@ -588,58 +661,74 @@ html[data-theme="dark"] .dk-bar.is-unknown {
 html[data-theme="dark"]:not(#dv) .ai-panel {
   background: rgba(28, 29, 34, 0.88);
 }
+
 html[data-theme="dark"]:not(#dv) .ai-head {
   border-bottom-color: rgba(255, 255, 255, 0.1);
 }
+
 html[data-theme="dark"]:not(#dv) :is(.ai-prov, .ai-form, .ai-mode, .ai-idea, .ai-msg.is-assistant) {
   background: rgba(255, 255, 255, 0.07);
   border-color: rgba(255, 255, 255, 0.13);
 }
+
 html[data-theme="dark"]:not(#dv)
   :is(.ai-prov.is-picked, .ai-mode:has(input:checked), .ai-step.is-waiting .ai-step-main) {
   background: color-mix(in oklch, var(--accent) 24%, transparent);
   border-color: var(--accent-light);
 }
+
 html[data-theme="dark"]:not(#dv) .ai-msg.is-error {
   background: color-mix(in srgb, var(--bad) 18%, transparent);
 }
+
 html[data-theme="dark"]:not(#dv) .ai-msg.is-note,
 html[data-theme="dark"]:not(#dv) .ai-msg code {
   background: rgba(255, 255, 255, 0.09);
 }
+
 html[data-theme="dark"]:not(#dv) .ai-step::before {
   background: rgba(255, 255, 255, 0.22);
 }
+
 html[data-theme="dark"]:not(#dv) .ai-node {
   background: #1c1d22;
 }
+
 html[data-theme="dark"]:not(#dv) :is(.ai-joined li, .ai-keys > summary, .ai-chip, .ai-proposal) {
   background: rgba(255, 255, 255, 0.07);
   border-color: rgba(255, 255, 255, 0.13);
 }
+
 html[data-theme="dark"]:not(#dv) .ai-joined li.is-on {
   border-color: var(--ok-text);
 }
+
 html[data-theme="dark"]:not(#dv) :is(.ai-step-help, .ai-step-help code, .ai-form code) {
   background: rgba(255, 255, 255, 0.09);
 }
+
 html[data-theme="dark"]:not(#dv) .ai-bar {
   background: rgba(255, 255, 255, 0.13);
   border-color: rgba(255, 255, 255, 0.13);
 }
+
 html[data-theme="dark"]:not(#dv) .ai-bar select {
   background-color: rgba(40, 41, 48, 0.92);
   color: var(--text);
 }
+
 html[data-theme="dark"]:not(#dv) :is(.ai-proposal th, .ai-proposal td) {
   border-top-color: rgba(255, 255, 255, 0.1);
 }
+
 html[data-theme="dark"]:not(#dv) .ai-copy {
   border-color: rgba(255, 255, 255, 0.22);
 }
+
 html[data-theme="dark"]:not(#dv) .ai-can {
   border-top-color: rgba(255, 255, 255, 0.12);
 }
+
 html[data-theme="dark"]:not(#dv) .ai-step.is-done .ai-node {
   background: var(--ok-text);
 }
@@ -650,18 +739,23 @@ html[data-theme="dark"]:not(#dv)
   background: rgba(255, 255, 255, 0.07);
   border-color: rgba(255, 255, 255, 0.13);
 }
+
 html[data-theme="dark"]:not(#dv) .ai-pop {
   background: rgba(34, 35, 42, 0.97);
 }
+
 html[data-theme="dark"]:not(#dv) .ai-pop-item.is-on {
   background: color-mix(in oklch, var(--accent) 26%, transparent);
 }
+
 html[data-theme="dark"]:not(#dv) .ai-seg input:checked + span {
   background: rgba(255, 255, 255, 0.14);
 }
+
 html[data-theme="dark"]:not(#dv) :is(.ai-watch-more, .ai-card-row + .ai-card-row) {
   border-top-color: rgba(255, 255, 255, 0.12);
 }
+
 html[data-theme="dark"]:not(#dv) .ai-thumb {
   background: #fff;
 }
@@ -670,23 +764,28 @@ html[data-theme="dark"]:not(#dv) .ai-thumb {
 html[data-theme="dark"] {
   --pb-search-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23b1bdcc' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E");
 }
+
 html[data-theme="dark"] .pb-help {
   background: var(--raised);
   border-color: var(--edge);
   color: var(--text-dim);
 }
+
 html[data-theme="dark"] .pb-help:hover {
   color: var(--text);
 }
+
 html[data-theme="dark"] .pb-help[aria-expanded="true"] {
   background: var(--accent);
   border-color: transparent;
   color: #fff;
 }
+
 html[data-theme="dark"] .pb-icon {
   background: color-mix(in oklch, var(--accent) 22%, #18212d);
   box-shadow: 0 0 0 1px color-mix(in oklch, var(--accent) 30%, transparent);
 }
+
 html[data-theme="dark"].pb-help-open #tab-intro {
   background: color-mix(in oklch, #18212d 94%, transparent);
   border-color: var(--edge);
@@ -699,6 +798,7 @@ html[data-theme="dark"] :is(.tm-kv div, .tm-env, .ins, .pe, .plate-list) {
   border-color: var(--edge);
   color: var(--text);
 }
+
 html[data-theme="dark"] .lb-item {
   background-color: var(--raised);
   border-top-color: var(--edge);
@@ -706,10 +806,12 @@ html[data-theme="dark"] .lb-item {
   border-bottom-color: var(--edge);
   color: var(--text);
 } /* its left stripe keeps its colour */
+
 html[data-theme="dark"] .tm-kv {
   background: var(--edge);
   border-color: var(--edge);
 }
+
 html[data-theme="dark"] :is(.pe-row, .plate-item):hover:not(:disabled) {
   background: #2a394a;
 }

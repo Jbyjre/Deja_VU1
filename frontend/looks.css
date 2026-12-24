@@ -30,6 +30,7 @@
   --lg-radius: var(--wb-r);
   --font-display: var(--font-sans);
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"])[data-theme="dark"]:not(#ui) {
   --wb-bg: #0e1217;
   --wb-panel: #151a21;
@@ -51,6 +52,7 @@
   background: var(--wb-bg);
   font-variant-numeric: tabular-nums;
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .bg {
   display: none;
 }
@@ -80,17 +82,21 @@
   -webkit-backdrop-filter: none;
   animation: none;
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .liquid-glass::before,
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .liquid-glass::after {
   display: none;
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui)
   .liquid-glass:is(.card, .fleet-card)[data-tint] {
   background: var(--wb-panel);
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .card {
   animation: none;
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) dialog.glass-dialog .dialog-panel,
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .dialog-panel {
   border-radius: var(--wb-r);
@@ -103,15 +109,18 @@
   font: 600 15.5px/1.25 var(--font-sans);
   letter-spacing: 0;
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .tab-sub-title {
   font: 600 18px/1.2 var(--font-sans);
   letter-spacing: 0;
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) :is(.fc-name, .empty-title) {
   font-family: var(--font-sans);
   font-weight: 600;
   letter-spacing: 0;
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) :is(.pb-title, .rail-brand) {
   font-family: var(--font-sans);
   font-weight: 650;
@@ -128,31 +137,38 @@
   color: var(--text);
   box-shadow: none;
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .btn:hover:not(:disabled) {
   background: var(--wb-raised);
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .btn.primary {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--on-accent);
   box-shadow: none;
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .btn.primary:hover:not(:disabled) {
   background: color-mix(in srgb, var(--accent) 88%, black);
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .btn.danger {
   background: var(--wb-panel);
   border-color: color-mix(in srgb, var(--bad) 60%, var(--wb-line));
   color: var(--bad-text);
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .btn.small {
   border-radius: var(--wb-r-xs);
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) :is(input, textarea, select) {
   border-radius: var(--wb-r-xs);
   background: var(--wb-panel);
   border: 1px solid var(--wb-line-strong);
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui)
   :is(.pill-toggle, .sec-track, .ls-chips) {
   border-radius: var(--wb-r-sm);
@@ -160,24 +176,29 @@
   border: 1px solid var(--wb-line);
   padding: 2px;
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui)
   :is(.pill-toggle button, .sec-track button, .ls-chip) {
   border-radius: var(--wb-r-xs);
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui)
   :is(.pill-toggle button.active, .sec-track button[aria-pressed="true"]) {
   background: var(--wb-panel);
   color: var(--text);
   box-shadow: inset 0 0 0 1px var(--wb-line-strong);
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui)
   .sec-track
   button[aria-pressed="true"]::before {
   background: var(--accent);
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .tab-blob {
   border-radius: var(--wb-r-xs);
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui)
   :is(
     .badge,
@@ -197,6 +218,7 @@
   ) {
   border-radius: var(--wb-r-xs);
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui)
   :is(
     .task,
@@ -217,16 +239,19 @@
   border-radius: var(--wb-r-sm);
   box-shadow: none;
 }
+
 /* No sparkle: the screen tour button says what it does. */
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .tips-btn > span[aria-hidden="true"] {
   display: none;
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .xp-btn {
   background: transparent;
   border: 1px solid var(--wb-line-strong);
   color: var(--text-faint);
   box-shadow: none;
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .xp-btn:hover {
   transform: none;
   color: var(--accent-text);
@@ -241,11 +266,13 @@
   border: 1px solid var(--wb-line-strong);
   box-shadow: none;
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .pb-help[aria-expanded="true"] {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--on-accent);
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .topbar .feature-finder input {
   border-radius: var(--wb-r-xs);
   background-image: var(--pb-search-icon);
@@ -253,15 +280,18 @@
   background-size: 18px 18px;
   background-position: 50% 50%;
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui)
   .topbar
   .feature-finder
   input:is(:focus, :not(:placeholder-shown)) {
   background-position: 14px 50%;
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .pb-tabs {
   border-color: var(--wb-line);
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui).pb-help-open #tab-intro {
   background: var(--wb-panel);
   border: 1px solid var(--wb-line-strong);
@@ -270,6 +300,7 @@
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui).pb-help-open #tab-intro strong {
   font-family: var(--font-sans);
   letter-spacing: 0;
@@ -285,9 +316,11 @@
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .orb-glass::after {
   display: none;
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .orb.has-unread {
   animation: none;
 }
@@ -301,9 +334,11 @@
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) [data-backdrop-picker] {
   display: none;
 }
+
 .look-not-glass {
   display: none;
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .look-not-glass {
   display: block;
 }
@@ -320,6 +355,7 @@
   --wb-r-xs: 2px;
   --text-faint: #4b5560;
 }
+
 :root[data-ui="control"][data-theme="dark"]:not(#ui) {
   --wb-bg: #0b0d10;
   --wb-panel: #121519;
@@ -328,32 +364,40 @@
   --wb-line-strong: #3c444e;
   --text-faint: #a5afba;
 }
+
 :root[data-ui="control"]:not(#ui) body {
   font-size: 14px;
 }
+
 :root[data-ui="control"]:not(#ui) .card {
   padding: 14px 16px;
   margin-bottom: 12px;
 }
+
 :root[data-ui="control"]:not(#ui) :is(.grid-2, .grid-3) {
   gap: 12px;
 }
+
 :root[data-ui="control"]:not(#ui) .card-head {
   margin-bottom: 10px;
 }
+
 :root[data-ui="control"]:not(#ui) .card h2,
 :root[data-ui="control"]:not(#ui) .dialog-panel h2 {
   font: 600 12px/1.2 var(--font-mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
+
 :root[data-ui="control"]:not(#ui) .card-sub {
   font-size: 12.5px;
 }
+
 :root[data-ui="control"]:not(#ui) .btn {
   padding: 8px 13px;
   font-size: 12.5px;
 }
+
 /* Status keeps its colour; chosen states and the accent go quiet. */
 :root[data-ui="control"]:not(#ui)
   :is(.pill-toggle button.active, .sec-track button[aria-pressed="true"]) {
@@ -366,6 +410,7 @@
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: 8px;
 }
+
 .look-choice button {
   display: flex;
   flex-direction: column;
@@ -380,19 +425,23 @@
   cursor: pointer;
   font: 600 14px/1.2 var(--font-sans);
 }
+
 .look-choice button small {
   font-weight: 500;
   font-size: 12px;
   color: var(--text-faint);
 }
+
 .look-choice button:hover {
   border-color: var(--accent);
 }
+
 .look-choice button[aria-checked="true"] {
   border-color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent);
   background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
+
 .look-choice button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -405,13 +454,16 @@
   border-color: #a50d26;
   color: #fff;
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .btn.estop:hover:not(:disabled) {
   background: #a50d26;
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .btn.estop:disabled {
   background: color-mix(in srgb, #c8102e 30%, var(--wb-panel));
   color: var(--text-faint);
 }
+
 /* The notification button: a plain circle with a bell (drawn here, our own path). */
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .orb-glass {
   position: absolute;
@@ -428,12 +480,15 @@
   box-shadow: none;
   opacity: 1;
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .orb[data-kind="bad"] .orb-glass {
   background: var(--bad-text);
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .orb[data-kind="warn"] .orb-glass {
   background: var(--warn-text);
 }
+
 /* The twin's "printing" tag: the accent with its own dark text (white on it
    was 3.3:1). */
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .t3-tag.on {
@@ -449,19 +504,23 @@
   border-color: #f4f6f8;
   color: #15191e;
 }
+
 .vc-term .vc-copy:not(#ui):hover {
   background: #ffffff;
 }
+
 /* The twin's "printing" tag: the accent's own dark text (white on it was 3.3:1). */
 .t3-tag.on:not(#ui) {
   color: var(--on-accent);
 }
+
 /* Emergency stop: deep red with white words, 5.9:1 (the bright red gave 3.5:1). */
 .btn.estop:not(#ui):not(:disabled) {
   background: #c8102e;
   border-color: #a50d26;
   color: #fff;
 }
+
 .btn.estop:not(#ui):not(:disabled):hover {
   background: #a50d26;
 }
@@ -473,10 +532,12 @@ html[data-density="compact"]:not(#dv) .card {
   padding: 14px 16px;
   margin-bottom: 12px;
 }
+
 html[data-density="compact"]:not(#dv) .card-head {
   margin-bottom: 10px;
   gap: 8px 12px;
 }
+
 html[data-density="compact"]:not(#dv) :is(.grid-2, .flow-run) {
   gap: 12px;
 }
@@ -498,6 +559,7 @@ html[data-density="compact"]:not(#dv) :is(.grid-2, .flow-run) {
   --warn-text: #7a5000;
   --bad-text: #a33a00;
 }
+
 :root[data-states="safe"][data-theme="dark"]:not(#ui) {
   --ok: #56b4e9;
   --warn: #e69f00;
@@ -506,6 +568,7 @@ html[data-density="compact"]:not(#dv) :is(.grid-2, .flow-run) {
   --warn-text: #f2c35e;
   --bad-text: #ff9e66;
 }
+
 /* the shapes: a diamond for stopped, lost or offline */
 :root[data-states="safe"]:not(#ui)
   :is(
@@ -520,6 +583,7 @@ html[data-density="compact"]:not(#dv) :is(.grid-2, .flow-run) {
   border-radius: 2px;
   transform: rotate(45deg) scale(0.88);
 }
+
 /* a triangle for paused, slow or worth a look (a clip keeps the shape; the
    halo would be clipped anyway, so it goes) */
 :root[data-states="safe"]:not(#ui)
@@ -537,6 +601,7 @@ html[data-density="compact"]:not(#dv) :is(.grid-2, .flow-run) {
   box-shadow: none;
   transform: scale(1.18);
 }
+
 /* a ring for finished and for a ready printer in the sidebar (printing keeps
    the filled dot) */
 :root[data-states="safe"]:not(#ui)
@@ -548,9 +613,11 @@ html[data-density="compact"]:not(#dv) :is(.grid-2, .flow-run) {
   background: transparent;
   box-shadow: inset 0 0 0 2.5px var(--ok);
 }
+
 :root[data-states="safe"]:not(#ui) [data-state="complete"] > .ov-dot {
   box-shadow: inset 0 0 0 2.5px #56b4e9;
 }
+
 /* the samples on the two choice buttons */
 .states-sample {
   display: inline-flex;
@@ -558,30 +625,37 @@ html[data-density="compact"]:not(#dv) :is(.grid-2, .flow-run) {
   align-items: center;
   margin-bottom: 4px;
 }
+
 .states-sample i {
   width: 11px;
   height: 11px;
   border-radius: 50%;
   display: inline-block;
 }
+
 .states-sample i[data-s="ok"] {
   background: #34c759;
 }
+
 .states-sample i[data-s="warn"] {
   background: #ffcc00;
 }
+
 .states-sample i[data-s="bad"] {
   background: #ff3b30;
 }
+
 .states-sample.is-safe i[data-s="ok"] {
   background: #0072b2;
 }
+
 .states-sample.is-safe i[data-s="warn"] {
   background: #e69f00;
   border-radius: 0;
   clip-path: polygon(50% 4%, 100% 96%, 0 96%);
   transform: scale(1.18);
 }
+
 .states-sample.is-safe i[data-s="bad"] {
   background: #d55e00;
   border-radius: 2px;
@@ -606,6 +680,7 @@ html[data-density="compact"]:not(#dv) :is(.grid-2, .flow-run) {
   --well: oklch(94.5% 0.001 260);
   --stage-b: oklch(94.5% 0.001 260);
 }
+
 :root[data-ui="glass"][data-room="graphite"][data-theme="dark"]:not(#ui) {
   --scene-sky: oklch(19% 0.004 260);
   --scene-mid: oklch(16.5% 0.003 260);
@@ -627,6 +702,7 @@ html[data-density="compact"]:not(#dv) :is(.grid-2, .flow-run) {
   --stage-a: oklch(23% 0.005 260);
   --stage-b: oklch(18.5% 0.004 260);
 }
+
 :root[data-ui="glass"][data-room="sand"][data-theme="light"]:not(#ui) {
   --scene-sky: oklch(95.6% 0.012 85);
   --scene-mid: oklch(94.4% 0.016 80);
@@ -639,6 +715,7 @@ html[data-density="compact"]:not(#dv) :is(.grid-2, .flow-run) {
   --well: oklch(94.5% 0.01 80);
   --stage-b: oklch(94.5% 0.01 80);
 }
+
 :root[data-ui="glass"][data-room="sand"][data-theme="dark"]:not(#ui) {
   --scene-sky: oklch(19.5% 0.014 70);
   --scene-mid: oklch(17% 0.012 65);
@@ -660,6 +737,7 @@ html[data-density="compact"]:not(#dv) :is(.grid-2, .flow-run) {
   --stage-a: oklch(23.5% 0.014 68);
   --stage-b: oklch(19% 0.012 65);
 }
+
 /* the samples on the three room buttons */
 .room-sample {
   width: 100%;
@@ -669,24 +747,31 @@ html[data-density="compact"]:not(#dv) :is(.grid-2, .flow-run) {
   border: 1px solid var(--hair-strong, rgba(0, 0, 0, 0.12));
   background: linear-gradient(160deg, oklch(95.2% 0.01 248), oklch(88% 0.02 238));
 }
+
 .room-sample[data-room-sample="graphite"] {
   background: linear-gradient(160deg, oklch(95.6% 0.001 260), oklch(87.5% 0.002 260));
 }
+
 .room-sample[data-room-sample="sand"] {
   background: linear-gradient(160deg, oklch(95.6% 0.012 85), oklch(87.5% 0.024 72));
 }
+
 html[data-theme="dark"] .room-sample {
   background: linear-gradient(160deg, oklch(34% 0.035 256), oklch(20% 0.025 248));
 }
+
 html[data-theme="dark"] .room-sample[data-room-sample="graphite"] {
   background: linear-gradient(160deg, oklch(34% 0.004 260), oklch(20% 0.003 260));
 }
+
 html[data-theme="dark"] .room-sample[data-room-sample="sand"] {
   background: linear-gradient(160deg, oklch(35% 0.03 70), oklch(21% 0.02 60));
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) #room-choice {
   opacity: 0.55;
 }
+
 /* the spool accent swatch: a spool's end, in the colours a spool can be */
 .accent-swatch-spool {
   background: conic-gradient(
@@ -701,6 +786,7 @@ html[data-theme="dark"] .room-sample[data-room-sample="sand"] {
   );
   position: relative;
 }
+
 .accent-swatch-spool::after {
   content: "";
   position: absolute;
@@ -708,6 +794,7 @@ html[data-theme="dark"] .room-sample[data-room-sample="sand"] {
   border-radius: 50%;
   background: var(--paper-solid, #fff);
 }
+
 @media (forced-colors: active) {
   .states-sample i,
   .room-sample,

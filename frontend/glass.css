@@ -38,6 +38,7 @@
   --room-top: oklch(94% 0.012 244);
   --room-bot: oklch(88% 0.02 238);
 }
+
 html[data-theme="dark"]:not(#dv) {
   --g-tint: oklch(32% 0.035 256 / 0.42);
   --g-tint-hi: oklch(38% 0.04 256 / 0.6);
@@ -70,6 +71,7 @@ html.has-shell:not(#dv) body {
     ),
     linear-gradient(160deg, var(--scene-sky), var(--scene-mid) 55%, var(--scene-low));
 }
+
 html[data-theme="dark"].has-shell:not(#dv) body {
   background:
     linear-gradient(oklch(90% 0.02 250 / 0.04) 1px, transparent 1px) 0 0 / 32px 32px,
@@ -81,18 +83,23 @@ html[data-theme="dark"].has-shell:not(#dv) body {
     ),
     linear-gradient(160deg, var(--scene-sky), var(--scene-mid) 55%, var(--scene-low));
 }
+
 html.has-shell .bg::before {
   display: none;
 } /* the grid replaces the layer lines */
+
 html.has-shell .bg .pool-a {
   opacity: 0.26;
 }
+
 html.has-shell .bg .pool-b {
   opacity: 0.2;
 }
+
 html[data-theme="dark"].has-shell:not(#dv) .bg .pool-a {
   opacity: 0.34;
 }
+
 html[data-theme="dark"].has-shell:not(#dv) .bg .pool-b {
   opacity: 0.3;
 }
@@ -102,15 +109,18 @@ html[data-theme="dark"].has-shell:not(#dv) .bg .pool-b {
   --sh-gap: 12px;
   --sh-r: var(--r-card);
 }
+
 html.has-shell .wrap {
   overflow: visible;
   background: transparent;
   box-shadow: none;
   border-radius: 0;
 }
+
 html.has-shell .wrap::after {
   display: none;
 }
+
 html.has-shell .wrap > .tab-panel:not([hidden]) {
   padding: 2px 6px 0;
   margin: 0 -6px;
@@ -131,6 +141,7 @@ html.has-shell .topbar {
   -webkit-backdrop-filter: blur(16px) saturate(1.7);
   backdrop-filter: blur(16px) saturate(1.7);
 }
+
 html.has-shell .topbar::after {
   content: "";
   position: absolute;
@@ -151,15 +162,18 @@ html.has-shell .topbar::after {
   -webkit-mask-composite: xor;
   mask-composite: exclude;
 }
+
 html.has-shell .pb-parts {
   background: color-mix(in oklch, var(--text) 6%, transparent);
   border-radius: 10px;
   padding: 3px;
 }
+
 html.has-shell .pb-part {
   border-radius: 7px;
   min-height: 28px;
 }
+
 html.has-shell .pb-part[aria-selected="true"] {
   background: var(--g-tint-hi);
   box-shadow:
@@ -167,15 +181,18 @@ html.has-shell .pb-part[aria-selected="true"] {
     inset 0 0 0 1px var(--g-line);
   color: var(--text);
 }
+
 html[data-theme="dark"].has-shell .pb-part[aria-selected="true"] {
   background: oklch(100% 0 0 / 0.14);
 }
+
 html.has-shell .feature-finder #feature-search {
   border: 1px solid var(--g-line);
   border-radius: 10px;
   background-color: color-mix(in oklch, var(--m-tint-solid) 60%, transparent);
   height: 34px;
 }
+
 html.has-shell .pb-title {
   font-size: 17px;
 }
@@ -197,6 +214,7 @@ html.has-shell
   padding: 4px 0 14px;
   animation: none;
 }
+
 html.has-shell
   .wrap
   .tab-panel
@@ -224,6 +242,7 @@ html.has-shell
   -webkit-mask-composite: xor;
   mask-composite: exclude;
 }
+
 html.has-shell
   .wrap
   .tab-panel
@@ -232,17 +251,20 @@ html.has-shell
   )::before {
   display: none;
 }
+
 html.has-shell .wrap .grid-2,
 html.has-shell .wrap .flow-run,
 html.has-shell .wrap .desk-grid,
 html.has-shell .wrap .ov-grid {
   gap: 14px;
 }
+
 html.has-shell .wrap .grid-2 > .card,
 html.has-shell .wrap .flow-run > .card,
 html.has-shell .wrap .flow-run > .grid-2 > .card {
   box-shadow: var(--g-sh-2);
 }
+
 /* Panels are 14 px apart. Each has 14 px under it, so one inside a wrapper
    still has its gap, and a grid with a gap of its own takes it off its panels. */
 html.has-shell
@@ -252,15 +274,18 @@ html.has-shell
   > :is(.card, .stats, .fleet-card, .notice, .pane-block):not(.cp *):not(.ovd *) {
   margin-bottom: 0;
 }
+
 html.has-shell .wrap :is(.tab-panel, .tab-sub) > :is(.grid-2, .flow-run, .desk-grid) {
   margin-bottom: 14px;
 }
+
 html.has-shell
   .wrap
   :is(.tab-panel, .tab-sub)
   > :is(.grid-2, .flow-run, .desk-grid, .automations-grid, .ov-grid) {
   margin-top: 0;
 }
+
 /* Settings stacks its panels with a gap at every level (the set-body and the
    wrappers inside it), so panels there have no margin as well */
 html.has-shell
@@ -270,18 +295,22 @@ html.has-shell
   :is(.card, .stats, .fleet-card, .notice, .pane-block):not(.cp *):not(.ovd *) {
   margin-bottom: 0;
 }
+
 /* layout.js sizes a run of cards (masonry) and adds a gap under the last one,
    which it gives back through the run's bottom margin. In Settings the stack's
    own gap does that job. */
 html.has-shell .wrap .tab-panel .set-body > :is(.flow-run, .grid-2) {
   margin-bottom: 0;
 }
+
 html.has-shell .studio-layout {
   gap: 14px;
 }
+
 html.has-shell .wrap .card-head {
   padding: 10px 16px 8px;
 }
+
 html.has-shell
   .wrap
   :is(.card, .tab-sub, .pane-block)
@@ -300,6 +329,7 @@ html.has-shell .wrap .pane-block h2 {
   text-transform: none;
   color: var(--text);
 }
+
 html.has-shell .wrap .pane-block h2 {
   padding: 14px 18px 4px;
 }
@@ -312,6 +342,7 @@ html.has-shell:not(#dv) .rail {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 } /* only the card inside is glass */
+
 /* the sidebar: tier 4 Liquid Glass, clear enough to read the room through it */
 html.has-shell .rail-card {
   border-radius: 18px;
@@ -320,29 +351,35 @@ html.has-shell .rail-card {
   -webkit-backdrop-filter: blur(14px) saturate(1.4);
   backdrop-filter: blur(14px) saturate(1.4);
 }
+
 html.has-shell.rail-collapsed.rail-open .rail-card {
   background: color-mix(in oklch, var(--m-tint-solid) 62%, transparent);
   box-shadow: var(--g-sh-3);
   -webkit-backdrop-filter: blur(22px) saturate(1.8);
   backdrop-filter: blur(22px) saturate(1.8);
 }
+
 html.has-shell .rail-item {
   border-radius: 10px;
 }
+
 html.has-shell .rail-item.active {
   background: var(--g-tint-hi);
   box-shadow:
     0 1px 3px rgba(20, 40, 80, 0.14),
     inset 0 0 0 1px var(--g-line);
 }
+
 html[data-theme="dark"].has-shell .rail-item.active {
   background: oklch(100% 0 0 / 0.14);
 }
+
 html.has-shell .rail-who {
   border: 1px solid var(--g-line);
   background: color-mix(in oklch, var(--text) 4%, transparent);
   border-radius: 10px;
 }
+
 html.has-shell .rail-menu {
   border-radius: 14px;
   background: color-mix(in oklch, var(--m-tint-solid) 78%, transparent);
@@ -372,9 +409,11 @@ html.has-shell .cp-sheet {
   -webkit-backdrop-filter: blur(26px) saturate(1.7);
   backdrop-filter: blur(26px) saturate(1.7);
 }
+
 html.has-shell .cp-sheet-head {
   border-bottom: 1px solid var(--g-line);
 }
+
 html.has-shell .cp-x {
   border: 0;
   background: color-mix(in oklch, var(--text) 8%, transparent);
@@ -397,6 +436,7 @@ html.has-shell .cp-x {
     background: var(--m-tint-solid);
   }
 }
+
 @media (prefers-contrast: more) {
   html.has-shell .topbar,
   html.has-shell .rail-card,
@@ -409,6 +449,7 @@ html.has-shell .cp-x {
     background: var(--m-tint-solid);
     box-shadow: inset 0 0 0 1.5px var(--text);
   }
+
   html.has-shell .topbar::after,
   html.has-shell
     .wrap
@@ -434,22 +475,27 @@ html.has-shell .cp-x {
     color 0.16s ease,
     transform 0.16s ease;
 }
+
 .t3-tag .t3-t {
   font: 600 12px var(--font-mono);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }
+
 .t3-tag em {
   font: normal 550 11.5px var(--font-sans);
   opacity: 0.85;
 }
+
 .t3-tag:hover {
   transform: translate(-50%, -100%) scale(1.04);
 }
+
 .t3-tag.on {
   background: color-mix(in oklch, var(--accent) 86%, transparent);
   color: #fff;
 }
+
 .t3-tag.fault {
   background: color-mix(in oklch, var(--bad-text, #b3261e) 90%, transparent);
   color: #fff;
@@ -465,20 +511,25 @@ html.has-shell .wrap .tab-panel .card:has(> .fleet-grid):not(.cp *)::after {
   padding: 0;
   border-radius: 0;
 }
+
 html.has-shell .wrap .tab-panel .card:has(> .fleet-grid):not(.cp *)::after {
   display: none;
 }
+
 html.has-shell #tab-fleet .card:has(> .fleet-grid) > .card-head {
   padding: 2px 0 10px;
 }
+
 html.has-shell #tab-fleet .card:has(> .fleet-grid) {
   margin-bottom: 14px;
 }
+
 html.has-shell #tab-fleet .card:has(> .fleet-grid) > :not(.card-head) {
   margin-left: 0;
   margin-right: 0;
   max-width: none;
 }
+
 html.has-shell .fc-bar,
 html.has-shell .fc-bar.liquid-glass {
   border: 0;
@@ -489,22 +540,26 @@ html.has-shell .fc-bar.liquid-glass {
   backdrop-filter: blur(14px) saturate(1.6);
   margin-bottom: 14px;
 }
+
 html.has-shell .fleet-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 16px;
   align-items: stretch;
 }
+
 html.has-shell .wrap .tab-panel .fleet-card:not(.cp *):not(.ovd *) {
   padding: 18px 20px 18px;
   border-radius: var(--r-card);
   box-shadow: var(--g-sh-2);
 }
+
 html.has-shell .wrap .tab-panel .fleet-card.is-selected:not(.cp *):not(.ovd *) {
   box-shadow:
     var(--g-sh-2),
     0 0 0 2px color-mix(in oklch, var(--accent) 70%, transparent);
 }
+
 html.has-shell .fleet-card .fc-stat dt,
 html.has-shell .fleet-card dt {
   font: 500 11.5px var(--font-sans);
@@ -512,12 +567,14 @@ html.has-shell .fleet-card dt {
   text-transform: none;
   color: var(--text-faint);
 }
+
 html.has-shell .fleet-card .badge,
 html.has-shell .fleet-card .fc-state {
   font: 600 12px var(--font-sans);
   letter-spacing: 0;
   text-transform: none;
 }
+
 html.has-shell .fleet-card :is(.btn, button.open, .fc-open) {
   border-radius: 14px;
 }
@@ -528,9 +585,11 @@ html.has-shell .set-panes {
   gap: 16px;
   padding: 2px 4px 0;
 }
+
 html.has-shell .set-panes > .split {
   display: none;
 }
+
 html.has-shell .set-nav {
   align-self: start;
   border: 0;
@@ -542,6 +601,7 @@ html.has-shell .set-nav {
   backdrop-filter: blur(var(--g-blur)) saturate(var(--g-sat));
   overflow: visible;
 }
+
 html.has-shell .set-search input {
   height: 38px;
   border: 1px solid var(--g-line);
@@ -549,19 +609,23 @@ html.has-shell .set-search input {
   background: color-mix(in oklch, var(--text) 6%, transparent);
   padding: 0 14px;
 }
+
 html.has-shell .set-groups {
   margin-top: 12px;
   gap: 3px;
 }
+
 html.has-shell .set-groups button {
   min-height: 38px;
   padding: 0 12px;
   border-radius: 9px;
   font: 560 13.5px var(--font-sans);
 }
+
 html.has-shell .set-groups button:hover {
   background: color-mix(in oklch, var(--text) 6%, transparent);
 }
+
 html.has-shell .set-groups button[aria-current="true"] {
   background: var(--g-tint-hi);
   color: var(--text);
@@ -569,15 +633,18 @@ html.has-shell .set-groups button[aria-current="true"] {
     0 1px 3px rgba(20, 40, 80, 0.12),
     inset 0 0 0 1px var(--g-line);
 }
+
 html[data-theme="dark"].has-shell .set-groups button[aria-current="true"] {
   background: oklch(100% 0 0 / 0.14);
 }
+
 html.has-shell .set-body {
   padding: 0 6px 72px 2px;
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
+
 /* Settings > Preferences on a wide window: the Preferences card and Words and
    layout side by side, so the group fits one screen (stacked, it scrolled 179
    px). Only while that group is the one shown and no search is running. */
@@ -591,6 +658,7 @@ html.has-shell .set-body {
     align-items: start;
     align-content: start;
   }
+
   html.has-shell
     .set-body:has(> #prefs-card:not(.sec-off)):has(> #layout-card:not(.sec-off))
     #layout-card
@@ -599,15 +667,18 @@ html.has-shell .set-body {
     justify-items: start;
   }
 }
+
 html.has-shell .set-body > :is(.card, .flow-run, .pane-block, .stats, .notice) {
   width: 100%;
   max-width: 1020px;
   margin: 0;
 }
+
 html.has-shell .set-row {
   padding: 14px 18px;
   border-bottom: 1px solid var(--g-line);
 }
+
 html.has-shell .set-t b {
   font-size: 14px;
 }
@@ -622,6 +693,7 @@ html.has-shell .set-t b {
   bottom: 0;
   width: 10px;
 }
+
 @media (max-width: 720px) {
   .rail-edge {
     display: none;
@@ -645,15 +717,18 @@ html.has-shell .rail {
   gap: 10px 14px;
   flex-wrap: wrap;
 }
+
 html.has-shell .wrap #models-sites .models-sites-head h2 {
   margin: 0;
   padding: 0;
 }
+
 /* The star sits at a tile's top right: the tile's own link icon stays clear of it. */
 html.has-shell #models-sites .site-tile .site-row {
   padding-right: 52px;
   grid-template-columns: minmax(0, 1fr);
 }
+
 /* In a tile the link icon sits under the star, so the name has the width
    ("Snapmaker Space" fits at 1366 px). */
 html.has-shell #models-sites .site-tile .site-row svg {
@@ -662,6 +737,7 @@ html.has-shell #models-sites .site-tile .site-row svg {
   bottom: 12px;
   margin: 0;
 }
+
 /* On a wide window Bring it in is a column beside Find a model, so Models fits
    one screen at 1366 by 900. */
 @media (min-width: 1200px) {
@@ -671,13 +747,16 @@ html.has-shell #models-sites .site-tile .site-row svg {
     column-gap: 14px;
     align-items: start;
   }
+
   html.has-shell #tab-models::after {
     grid-column: 1 / -1;
   }
 }
+
 html.has-shell #models-sites {
   padding: 18px 20px 22px;
 }
+
 /* 240 px a tile keeps "Snapmaker Account" whole: at 200 px it was cut at 1024,
    1200 and 1280 px. */
 html.has-shell #models-sites .site-list {
@@ -688,6 +767,7 @@ html.has-shell #models-sites .site-list {
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 14px;
 }
+
 html.has-shell #models-sites .site-row {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -707,6 +787,7 @@ html.has-shell #models-sites .site-row {
     box-shadow 0.18s ease,
     background-color 0.18s ease;
 }
+
 html.has-shell #models-sites .site-row b {
   font: 640 17px/1.2 var(--font-display);
   letter-spacing: -0.015em;
@@ -715,6 +796,7 @@ html.has-shell #models-sites .site-row b {
   text-overflow: ellipsis;
   min-width: 0;
 }
+
 html.has-shell #models-sites .site-row span {
   grid-column: 1;
   margin-left: 0;
@@ -725,6 +807,7 @@ html.has-shell #models-sites .site-row span {
   text-overflow: ellipsis;
   min-width: 0;
 }
+
 html.has-shell #models-sites .site-row svg {
   grid-column: 2;
   grid-row: 1 / span 2;
@@ -737,6 +820,7 @@ html.has-shell #models-sites .site-row svg {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
 html.has-shell #models-sites .site-row:hover {
   transform: translateY(-2px);
   background: var(--g-tint-hi);
@@ -744,10 +828,12 @@ html.has-shell #models-sites .site-row:hover {
     var(--g-sh-2),
     inset 0 0 0 1px var(--g-line);
 }
+
 html.has-shell #models-sites .site-row:focus-visible {
   outline: 2px solid var(--accent-text);
   outline-offset: 2px;
 }
+
 /* AI with none connected: the introduction is the page, set larger and centred
    in the room */
 html.has-shell #ai-page .ai-intro {
@@ -755,16 +841,20 @@ html.has-shell #ai-page .ai-intro {
   margin: clamp(0px, 4vh, 40px) auto 0;
   padding: clamp(24px, 3.4vw, 44px);
 }
+
 html.has-shell #ai-page .ai-intro h2 {
   font-size: clamp(26px, 3vw, 38px);
 }
+
 html.has-shell #ai-page .ai-intro-text > p {
   font-size: 15px;
 }
+
 @media (prefers-reduced-motion: reduce) {
   html.has-shell #models-sites .site-row {
     transition: none;
   }
+
   html.has-shell #models-sites .site-row:hover {
     transform: none;
   }
@@ -779,36 +869,44 @@ html.has-shell #ai-page .ai-intro-text > p {
     padding: 0;
     height: auto;
   }
+
   html.has-shell .set-nav {
     align-self: stretch;
     min-width: 0;
     padding: 10px;
   }
+
   html.has-shell .set-groups {
     flex-direction: row;
     overflow-x: auto;
     scrollbar-width: none;
     margin-top: 8px;
   }
+
   html.has-shell .set-groups button {
     width: auto;
     white-space: nowrap;
     min-height: 38px;
   }
+
   html.has-shell .set-body {
     padding: 0 0 8px;
     min-width: 0;
   }
+
   html.has-shell .set-body > :is(.card, .flow-run, .pane-block, .stats, .notice) {
     max-width: none;
   }
+
   html.has-shell .fleet-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+
   html.has-shell .topbar {
     border-radius: 14px;
     min-height: 0;
   }
+
   html.has-shell .wrap > .tab-panel:not([hidden]) {
     margin: 0;
     padding: 0;
@@ -823,10 +921,12 @@ html.has-shell .wrap .pane-block h2 {
   font: 650 13.5px/1.3 var(--font-sans);
   letter-spacing: 0;
 }
+
 html.has-shell .wrap .tab-panel .card:not(.cp *):not(.ovd *) > .card-head {
   border-bottom: 1px solid var(--g-line);
   margin-bottom: 6px;
 }
+
 /* a panel whose heading is all that shows is one row, without the line under
    it */
 html.has-shell
@@ -837,10 +937,12 @@ html.has-shell
   border-bottom: 0;
   margin-bottom: 0;
 }
+
 html.has-shell .ovd-side > #attention > .card-head,
 html.has-shell .ovd-side > #ov-printers > .card-head {
   border-bottom: 1px solid var(--g-line);
 }
+
 html.has-shell .ovd-side > #attention h2,
 html.has-shell .ovd-side > #ov-printers h2 {
   font: 650 13.5px/1.2 var(--font-sans);
@@ -867,47 +969,57 @@ html.has-shell .btn {
     background-color 0.15s ease,
     transform 0.1s ease;
 }
+
 html.has-shell .btn::before,
 html.has-shell .btn::after {
   display: none;
 }
+
 html.has-shell .btn:hover:not(:disabled):not([aria-disabled="true"]) {
   background: var(--g-tint-hi);
   border-color: color-mix(in oklch, var(--accent) 50%, var(--g-line-strong));
   color: var(--text);
 }
+
 html.has-shell .btn:active:not(:disabled) {
   transform: translateY(1px);
 }
+
 html.has-shell .btn:disabled,
 html.has-shell .btn[aria-disabled="true"] {
   opacity: 0.45;
   cursor: not-allowed;
 }
+
 html.has-shell .btn.primary {
   background: var(--accent);
   color: var(--on-accent, #fff);
   border-color: color-mix(in oklch, var(--accent) 78%, black);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
+
 html.has-shell .btn.primary:hover:not(:disabled) {
   background: color-mix(in oklch, var(--accent) 86%, white);
   color: var(--on-accent, #fff);
 }
+
 html.has-shell .btn.danger {
   color: var(--bad-text, var(--bad));
   border-color: color-mix(in oklch, var(--bad) 45%, var(--g-line-strong));
 }
+
 html.has-shell .btn.estop {
   background: var(--halt);
   border-color: var(--halt);
   color: #fff;
 }
+
 html.has-shell .btn.small {
   min-height: 28px;
   padding: 0 10px;
   border-radius: 8px;
 }
+
 /* fields */
 html.has-shell
   .wrap
@@ -924,23 +1036,28 @@ html.has-shell
   min-height: 34px;
   box-shadow: none;
 }
+
 html.has-shell .wrap :is(input, select, textarea):focus-visible {
   outline: 2px solid var(--accent-text);
   outline-offset: 1px;
 }
+
 /* the search box's shortcut sits in the middle of the field */
 html.has-shell .feature-finder .fx-hint {
   top: 50%;
   transform: translateY(-50%);
 }
+
 html.has-shell .feature-finder {
   display: flex;
   align-items: center;
 }
+
 /* segmented controls */
 html.has-shell :is(.pill-toggle, .seg) {
   border-radius: 10px;
 }
+
 html.has-shell :is(.pill-toggle, .seg) button {
   border-radius: 7px;
 }
@@ -954,6 +1071,7 @@ html.has-shell :is(.pill-toggle, .seg) button {
     var(--g-sh-2),
     inset 0 0 0 1px var(--g-line);
 }
+
 .t3-tag::after {
   content: "";
   position: absolute;
@@ -965,6 +1083,7 @@ html.has-shell :is(.pill-toggle, .seg) button {
   transform: translateX(-50%);
   pointer-events: none;
 }
+
 .t3-tag::before {
   content: "";
   position: absolute;
@@ -977,10 +1096,12 @@ html.has-shell :is(.pill-toggle, .seg) button {
   background: color-mix(in oklch, var(--text) 70%, transparent);
   pointer-events: none;
 }
+
 /* progress with a scale: a tick at every tenth */
 html.has-shell :is(.jb-bar, .ov-progress) {
   position: relative;
 }
+
 html.has-shell :is(.jb-bar, .ov-progress)::after {
   content: "";
   position: absolute;
@@ -992,6 +1113,7 @@ html.has-shell :is(.jb-bar, .ov-progress)::after {
     oklch(100% 0 0 / 0.5) calc(10% - 1px) 10%
   );
 }
+
 /* the camera is a viewfinder: corner marks */
 html.has-shell :is(.tile-cam, .ovd-main > #ov-camera)::before {
   content: "";
@@ -1016,22 +1138,27 @@ html.has-shell .feature-finder:focus-within {
   outline: 2px solid var(--accent-text);
   outline-offset: 2px;
 }
+
 html.has-shell .rail-group {
   min-height: 28px;
 }
+
 html.has-shell .rail-group span {
   font-size: 11px;
 }
+
 html.has-shell .wrap :is(.pref-check, .switch-label, label.check, label.pref-check) {
   min-height: 28px;
   display: inline-flex;
   align-items: center;
   gap: 8px;
 }
+
 html.has-shell .wrap :is(.pref-check, label.check) input[type="checkbox"] {
   width: 16px;
   height: 16px;
 }
+
 html.has-shell .wrap details > summary {
   min-height: 28px;
   display: flex;
@@ -1039,17 +1166,21 @@ html.has-shell .wrap details > summary {
   gap: 8px;
   cursor: pointer;
 }
+
 html.has-shell #camera-host .empty {
   padding: 14px 12px 6px;
 }
+
 html.has-shell #spool-list > .empty {
   padding: 10px 20px 14px;
 } /* the add form sits right under it; 40 px pushed Filament 51 px past a 900 px window */
+
 html.has-shell .wrap details > summary:focus-visible {
   outline: 2px solid var(--accent-text);
   outline-offset: 2px;
   border-radius: 6px;
 }
+
 /* The flex summary above drops the browser's own triangle, which left most
    folds looking like plain text. Every fold gets the chevron the .log folds
    use; :where() keeps it at no weight, so a fold's own marker wins. Folds that
@@ -1070,6 +1201,7 @@ html.has-shell .wrap details > summary:focus-visible {
   > summary {
   list-style: none;
 }
+
 :where(
     html.has-shell
       .wrap
@@ -1086,6 +1218,7 @@ html.has-shell .wrap details > summary:focus-visible {
   > summary::-webkit-details-marker {
   display: none;
 }
+
 :where(
     html.has-shell
       .wrap
@@ -1111,6 +1244,7 @@ html.has-shell .wrap details > summary:focus-visible {
   transform: rotate(-45deg);
   transition: transform 0.18s ease;
 }
+
 :where(
     html.has-shell
       .wrap
@@ -1127,15 +1261,18 @@ html.has-shell .wrap details > summary:focus-visible {
   > summary::before {
   transform: rotate(45deg);
 }
+
 @media (prefers-reduced-motion: reduce) {
   :where(html.has-shell .wrap details) > summary::before {
     transition: none;
   }
 }
+
 /* the page scrolls a focused control clear of a fixed bar */
 html.has-shell .wrap > .tab-panel {
   scroll-padding: 12px 0 84px;
 } /* the floating dock keeps the last 76 px of the screen */
+
 @media (max-width: 720px) {
   html.has-shell {
     scroll-padding: 24px 0 calc(var(--dock-h, 150px) + 40px);
@@ -1155,6 +1292,7 @@ html.has-shell .wrap label:has(> input[type="checkbox"], > input[type="radio"]) 
   font: normal 600 11.5px var(--font-sans);
   opacity: 1;
 }
+
 .t3-tag .t3-care::before {
   content: "";
   display: inline-block;

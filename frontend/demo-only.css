@@ -4,6 +4,7 @@
 html.demo-only.has-shell {
   --rail-w: 0px;
 }
+
 html.demo-only #rail,
 html.demo-only .rail-edge,
 html.demo-only #link-orb,
@@ -17,9 +18,11 @@ html.demo-only #pwatch,
 html.demo-only #thumb-dock {
   display: none !important;
 }
+
 html.demo-only {
   --dock-h: 0px;
 }
+
 html.demo-only .shell {
   gap: 0;
 }

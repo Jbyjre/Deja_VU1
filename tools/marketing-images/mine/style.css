@@ -2,6 +2,7 @@
 html {
   --accent: #f07a35 !important;
 }
+
 .mine-heads {
   position: fixed;
   right: 26px;
@@ -16,13 +17,16 @@ html {
     0 0 0 2px #f07a35,
     0 18px 40px rgba(20, 30, 60, 0.22);
 }
+
 .mine-heads[hidden] {
   display: none;
 }
+
 .mine-heads h3 {
   margin: 0 0 10px;
   font-size: 17px;
 }
+
 .mine-heads p {
   display: grid;
   grid-template-columns: 20px 1fr 70px 82px;
@@ -33,12 +37,14 @@ html {
   border-top: 1px solid var(--hair);
   font-size: 14px;
 }
+
 .mine-heads i {
   width: 16px;
   height: 16px;
   border-radius: 50%;
   box-shadow: 0 0 0 1px rgba(20, 30, 60, 0.25);
 }
+
 .mine-heads span {
   text-align: right;
   font-family: var(--font-mono);

@@ -8,9 +8,11 @@
   gap: 12px;
   margin: 4px 0 16px;
 }
+
 .tester-list {
   padding: 14px 16px;
 }
+
 .tester-list h3 {
   margin: 0 0 8px;
   font: 600 11px/1 var(--font-mono);
@@ -18,6 +20,7 @@
   text-transform: uppercase;
   color: var(--text-faint);
 }
+
 .tester-list ul {
   margin: 0;
   padding-left: 18px;
@@ -27,6 +30,7 @@
   line-height: 1.45;
   color: var(--text-dim);
 }
+
 .tester-demo-note {
   margin: 0 0 14px;
   padding: 10px 14px;
@@ -36,48 +40,59 @@
   color: var(--text);
   background: color-mix(in oklch, var(--accent) 10%, transparent);
 }
+
 .tester-demo-note[hidden],
 .tester-live[hidden] {
   display: none;
 }
+
 .tester-tiles {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 6px;
 }
+
 .tester-tiles .stat-val {
   font-size: 30px;
 }
+
 .tester-progress {
   margin: 0 0 8px;
   flex: none;
 }
+
 .tester-since {
   margin: 6px 0 14px;
   flex: none;
 }
+
 .tester-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   margin-bottom: 8px;
 }
+
 .tester-delete {
   margin-left: auto;
 }
+
 .tester-status {
   margin: 4px 0;
 }
+
 .tester-card.is-demo .tester-delete,
 .tester-card.is-demo #tester-save,
 .tester-card.is-demo #tester-answer {
   display: none;
 }
+
 @media (max-width: 560px) {
   .tester-tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
   .tester-delete {
     margin-left: 0;
   }
@@ -88,6 +103,7 @@
     border-color: var(--text);
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
   .tester-q-progress i {
     transition: none;
@@ -102,6 +118,7 @@
   justify-content: flex-end;
   margin-top: 10px;
 }
+
 .tester-q-progress {
   height: 6px;
   border-radius: 99px;
@@ -109,6 +126,7 @@
   background: color-mix(in oklch, var(--text) 10%, transparent);
   margin: 6px 0 10px;
 }
+
 .tester-q-progress i {
   display: block;
   height: 100%;
@@ -116,6 +134,7 @@
   background: var(--accent);
   transition: width 0.3s ease;
 }
+
 .tq-chip {
   min-height: 32px;
   padding: 0 12px;
@@ -126,6 +145,7 @@
   border: 1px solid color-mix(in oklch, var(--text) 22%, transparent);
   font: 600 13px/1 var(--font-sans);
 }
+
 /* The chosen one: a tint of the accent with dark text and an accent ring
    (white on the accent blue is only 3.2:1). */
 .tq-chip[aria-pressed="true"],
@@ -136,12 +156,14 @@
   box-shadow: inset 0 0 0 1px var(--accent);
   font-weight: 700;
 }
+
 .tq-chip:focus-visible,
 .tester-link:focus-visible,
 .tq-dot:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
 .tester-link {
   background: none;
   border: 0;
@@ -152,6 +174,7 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
 .tester-always {
   align-self: flex-start;
 }
@@ -169,30 +192,37 @@
   backdrop-filter: none;
   -webkit-backdrop-filter: none; /* solid: the page behind must not show through while someone reads */
 }
+
 .glass-dialog.setup-dialog.tester-q[open]:not(.is-morph-target) {
   display: grid;
 }
+
 .tester-q-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
 }
+
 .tester-q-head h2 {
   margin: 0;
   font-size: 22px;
 }
+
 .tester-q-head h2:focus {
   outline: none;
 }
+
 .tester-q-sub {
   margin: 4px 0 0;
   font-size: 13px;
   color: var(--text-dim);
 }
+
 .tester-q-progress {
   margin: 0;
 }
+
 .tq-dots {
   display: flex;
   flex-wrap: wrap;
@@ -201,6 +231,7 @@
   padding: 0;
   list-style: none;
 }
+
 .tq-dot {
   width: 30px;
   height: 30px;
@@ -211,18 +242,22 @@
   background: transparent;
   border: 1px solid color-mix(in oklch, var(--text) 22%, transparent);
 }
+
 .tq-dot.is-some {
   border-color: var(--accent);
 }
+
 .tq-dot.is-done {
   background: color-mix(in oklch, var(--accent) 22%, transparent);
   border-color: var(--accent);
 }
+
 .tester-q-body {
   min-height: 0;
   overflow: auto;
   padding: 4px 6px 4px 0;
 }
+
 .tq {
   border: 0;
   margin: 0 0 16px;
@@ -230,12 +265,14 @@
   min-width: 0;
   border-bottom: 1px solid color-mix(in oklch, var(--text) 10%, transparent);
 }
+
 .tq legend {
   padding: 0;
   margin: 0 0 6px;
   font: 600 15px/1.45 var(--font-sans);
   color: var(--text);
 }
+
 .tq-n {
   display: inline-block;
   min-width: 26px;
@@ -243,6 +280,7 @@
   font: 600 12px/1 var(--font-mono);
   color: var(--text-dim);
 }
+
 .tq-help,
 .tq-saw {
   margin: 0 0 6px;
@@ -250,12 +288,14 @@
   line-height: 1.45;
   color: var(--text-dim);
 }
+
 .tq-choices {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   margin: 4px 0 8px;
 }
+
 .tq-text {
   display: block;
   width: 100%;
@@ -263,6 +303,7 @@
   font: inherit;
   font-size: 14px;
 }
+
 .tq-intro ul {
   margin: 8px 0 0;
   padding-left: 20px;
@@ -272,6 +313,7 @@
   line-height: 1.5;
   color: var(--text-dim);
 }
+
 .tq-intro p,
 .tq-done p {
   margin: 0 0 8px;
@@ -279,23 +321,28 @@
   line-height: 1.5;
   color: var(--text-dim);
 }
+
 .tq-done .field-hint {
   min-height: 1.4em;
 }
+
 .tester-q-foot {
   display: flex;
   align-items: center;
   gap: 10px;
 }
+
 .tester-q-note {
   flex: 1;
   min-width: 0;
   font-size: 12.5px;
   color: var(--text-faint);
 }
+
 .tester-q-foot #tester-q-next {
   margin-left: auto;
 }
+
 @media (max-width: 600px) {
   .glass-dialog.setup-dialog.tester-q:not(.is-morph-target) {
     padding: 12px;
@@ -313,28 +360,34 @@
   grid-template-rows: auto auto minmax(0, 1fr);
   gap: 8px;
 }
+
 .glass-dialog.setup-dialog.tester-dialog[open]:not(.is-morph-target) {
   display: grid;
 }
+
 .tester-dialog-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
+
 .tester-dialog-head h2 {
   margin: 0;
   font-size: 22px;
 }
+
 .tester-dialog-hint {
   margin: 0;
   font-size: 13px;
   color: var(--text-dim);
 }
+
 .tester-frame-host {
   min-height: 0;
   height: 100%;
 }
+
 .tester-dialog iframe {
   display: block;
   width: 100%;
@@ -344,6 +397,7 @@
   border-radius: 12px;
   background: #fff;
 }
+
 @media (max-width: 600px) {
   .glass-dialog.setup-dialog.tester-dialog:not(.is-morph-target) {
     padding: 12px;
@@ -356,16 +410,19 @@
   margin: 4px 0 14px;
   padding: 14px 16px;
 }
+
 .tester-promise h3 {
   margin: 0 0 6px;
   font-size: 15px;
 }
+
 .tester-promise p {
   margin: 0 0 8px;
   font-size: 13.5px;
   line-height: 1.5;
   color: var(--text-dim);
 }
+
 .tester-steps {
   margin: 0 0 8px;
   padding-left: 20px;
@@ -375,9 +432,11 @@
   line-height: 1.45;
   color: var(--text);
 }
+
 .tester-steps a {
   color: var(--accent);
 }
+
 .tester-off-hint[hidden] {
   display: none;
 }

@@ -19,28 +19,33 @@
   font: 14px/1.45 var(--font-sans);
   animation: dg-in 0.18s ease-out;
 }
+
 @keyframes dg-in {
   from {
     opacity: 0;
     transform: translateY(-6px);
   }
 }
+
 .dg header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin: 0 0 8px;
 }
+
 .dg h2 {
   margin: 0;
   font-size: 20px;
   letter-spacing: -0.01em;
 }
+
 .dg h3 {
   margin: 0 0 6px;
   font-size: 13.5px;
   font-weight: 650;
 }
+
 .dg-x {
   width: 36px;
   height: 36px;
@@ -52,15 +57,18 @@
   line-height: 1;
   cursor: pointer;
 }
+
 .dg-x:hover {
   background: color-mix(in oklch, var(--text) 8%, transparent);
 }
+
 .dg ol,
 .dg ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
+
 .dg-try button {
   display: flex;
   align-items: flex-start;
@@ -76,19 +84,23 @@
   cursor: pointer;
   font: inherit;
 }
+
 .dg-try button:hover {
   background: color-mix(in oklch, var(--accent) 9%, transparent);
 }
+
 .dg-try b {
   display: block;
   font-weight: 600;
   font-size: 14.5px;
 }
+
 .dg-try small {
   display: block;
   color: var(--text-dim);
   font-size: 13px;
 }
+
 .dg-try i {
   flex: none;
   display: grid;
@@ -99,6 +111,7 @@
   border-radius: 50%;
   box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--text) 30%, transparent);
 }
+
 .dg-try svg {
   width: 14px;
   height: 14px;
@@ -109,13 +122,16 @@
   stroke-linejoin: round;
   opacity: 0;
 }
+
 .dg-try .is-done i {
   background: #1e8e4e;
   box-shadow: none;
 }
+
 .dg-try .is-done svg {
   opacity: 1;
 }
+
 .dg-two {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -125,16 +141,19 @@
   border-radius: 14px;
   background: color-mix(in oklch, var(--text) 5%, transparent);
 }
+
 .dg-two p {
   margin: 0;
   font-size: 13px;
   line-height: 1.45;
   color: var(--text-dim);
 }
+
 .dg footer {
   display: flex;
   gap: 10px;
 }
+
 .dg footer .btn {
   text-decoration: none;
 }
@@ -145,14 +164,17 @@
   font-variant-numeric: tabular-nums;
   color: var(--text-dim);
 }
+
 .demo-pill.is-needed {
   background: #b34700 !important;
   border-color: transparent !important;
   color: #fff !important;
 }
+
 .demo-pill.is-needed .demo-pill-n {
   display: none;
 }
+
 .demo-pill.is-needed .demo-pill-dot {
   background: #fff !important;
 }
@@ -171,15 +193,18 @@
   color: var(--text);
   font: 13.5px/1.45 var(--font-sans);
 }
+
 .dg-note b {
   flex: none;
   font-weight: 650;
 }
+
 /* Maintenance pins its list to the first row (shell-panes.css): the line takes
    that row and the list starts under it. */
 #tab-maintenance > .dg-note {
   grid-row: 1;
 }
+
 html.has-shell
   #tab-maintenance:has(> .dg-note):has(> #tab-filament.sec-off)
   > section.card:has(> #tasks) {
@@ -197,13 +222,16 @@ html.has-shell
     border-radius: 22px 22px 0 0;
     padding-bottom: calc(18px + env(safe-area-inset-bottom));
   }
+
   .dg-note {
     display: block;
   }
+
   .dg-note b {
     margin-right: 6px;
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
   .dg {
     animation: none;

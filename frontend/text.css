@@ -18,15 +18,19 @@
 html.has-shell .wrap {
   overflow-wrap: anywhere;
 }
+
 html.has-shell .wrap :is(pre, code, kbd, samp, textarea, input, select) {
   overflow-wrap: normal;
 }
+
 html.has-shell .wrap :is(h1, h2, h3, h4) {
   text-wrap: balance;
 }
+
 html.has-shell .wrap :is(p, li, dd, .card-sub, .field-hint) {
   text-wrap: pretty;
 }
+
 /* a command to copy wraps too, so it can always be read in full */
 html.has-shell .wrap :is(.vc-term, .vc-term pre, .vc-term code, .vc-cmd, pre.cmd) {
   white-space: pre-wrap;
@@ -67,28 +71,35 @@ html.has-shell
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 html.has-shell .log-row > span:first-child {
   flex: 1 1 auto;
 }
+
 html.has-shell .task-name {
   min-width: 0;
 }
+
 html.has-shell .task-name .pill {
   flex: none;
   white-space: nowrap;
 }
+
 html.has-shell .dk-bar {
   grid-template-columns: minmax(0, 1fr);
 }
+
 html.has-shell .dk-bar :is(b, i, small) {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 html.has-shell .att-text :is(b, small) {
   overflow-wrap: anywhere;
 } /* Needs you wraps instead: its words matter more than one line */
+
 /* the middle-cut file name (text.js): the start gives way, the end stays */
 .mt {
   display: flex;
@@ -96,6 +107,7 @@ html.has-shell .att-text :is(b, small) {
   max-width: 100%;
   overflow: hidden;
 }
+
 .mt > .mt-a {
   flex: 0 1 auto;
   min-width: 0;
@@ -103,6 +115,7 @@ html.has-shell .att-text :is(b, small) {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .mt > .mt-b {
   flex: none;
   white-space: pre;
@@ -114,16 +127,20 @@ html.has-shell .btn {
   max-width: 100%;
   overflow-wrap: normal;
 } /* a button's words stay whole */
+
 html.has-shell .btn.small {
   white-space: nowrap;
 }
+
 html.has-shell .btn.block {
   flex-shrink: 1;
   min-width: 0;
 } /* a full-width button beside another gives way to it */
+
 html.has-shell .btn:not(.small) {
   white-space: normal;
 } /* a long label of a full-size button may wrap, a compact one doesn't */
+
 /* a label that carries a name (a printer, a file) is the one kind allowed to
    give way */
 html.has-shell .btn:is(#ap-slice-queue, #bed-clear, #fb-print, .btn-dynamic) {
@@ -132,6 +149,7 @@ html.has-shell .btn:is(#ap-slice-queue, #bed-clear, #fb-print, .btn-dynamic) {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 html.has-shell #bed-clear {
   display: flex;
   flex-direction: column;
@@ -139,9 +157,11 @@ html.has-shell #bed-clear {
   white-space: normal;
   text-align: left;
 }
+
 html.has-shell #bed-clear small.mt {
   display: flex;
 }
+
 html.has-shell #bed-clear small {
   max-width: 100%;
   min-width: 0;
@@ -149,35 +169,43 @@ html.has-shell #bed-clear small {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 html.has-shell #bed-clear small:not(.mt) {
   display: block;
 }
+
 html.has-shell
   .wrap
   :is(.inline-form, .sr-acts, .cv-actions, .bed-hold, .temp-set, .st-layer, .vc-tools, .card-head) {
   flex-wrap: wrap;
 }
+
 html.has-shell .wrap .card-head > :is(.btn, .badge, .pill, button) {
   flex: none;
 }
+
 html.has-shell .wrap :is(.pill, .badge, .chip, .tag) {
   white-space: nowrap;
   flex: none;
 }
+
 html.has-shell :is(.pill-toggle, .seg) {
   flex-wrap: wrap;
   max-width: 100%;
 }
+
 html.has-shell :is(.pill-toggle, .seg) button {
   white-space: nowrap;
   flex-shrink: 0;
 }
+
 @media (max-width: 720px) {
   html.has-shell .set-row .pill-toggle {
     flex-direction: column;
     align-items: stretch;
     border-radius: 16px;
   }
+
   html.has-shell .set-row .pill-toggle button {
     text-align: center;
   }
@@ -257,6 +285,7 @@ html.has-shell .ob-text {
   line-clamp: 3;
   overflow: hidden;
 }
+
 html.has-shell .orb-bubble {
   font-size: 13.5px;
   padding: 10px 38px 10px 14px;
@@ -267,6 +296,7 @@ html.has-shell .orb-bubble {
   html.has-shell .sr-step {
     grid-template-columns: 30px minmax(0, 1fr);
   }
+
   html.has-shell .sr-step .sr-acts {
     grid-column: 2;
     justify-content: flex-start;
@@ -286,6 +316,7 @@ html.has-shell
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 html.has-shell #tab-files > #convert-card .eyebrow {
   font-size: 11px;
 }

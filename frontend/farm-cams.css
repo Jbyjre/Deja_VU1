@@ -8,6 +8,7 @@
   flex-wrap: wrap;
   gap: 12px;
 }
+
 .fc-pictures {
   display: inline-flex;
   align-items: center;
@@ -16,6 +17,7 @@
   color: var(--text-dim);
   cursor: pointer;
 }
+
 .fc-pictures input {
   margin: 0;
 }
@@ -35,6 +37,7 @@
   cursor: pointer;
   font: inherit;
 }
+
 .fc-cam-img {
   position: absolute;
   inset: 0;
@@ -45,11 +48,13 @@
     opacity 0.2s ease,
     filter 0.2s ease;
 }
+
 .fc-cam-img[hidden],
 .fc-cam-say[hidden],
 .fc-cam-note[hidden] {
   display: none;
 }
+
 .fc-cam-say {
   position: absolute;
   inset: 0;
@@ -60,6 +65,7 @@
   font: 500 12.5px/1.4 var(--font-sans);
   overflow-wrap: anywhere;
 }
+
 .fc-cam-note {
   position: absolute;
   left: 8px;
@@ -74,17 +80,21 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .fc-cam:hover .fc-cam-img {
   filter: brightness(1.06);
 }
+
 .fc-cam:focus-visible {
   outline: 2px solid var(--accent-text);
   outline-offset: 2px;
 }
+
 .fc-cam.is-stale .fc-cam-img {
   opacity: 0.45;
   filter: grayscale(0.6);
 }
+
 .fleet-grid.no-pictures .fc-cam {
   display: none;
 }
@@ -100,6 +110,7 @@
   font: 500 11px/1.2 var(--font-sans);
   color: var(--text-faint);
 }
+
 .fc-dock.is-empty .fc-dock-chip {
   border-style: dashed;
   border-color: var(--text-faint);
@@ -110,13 +121,16 @@ html.has-shell .fleet-grid.is-wall {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: 12px;
 }
+
 .fleet-grid.is-wall .fleet-card {
   gap: 10px;
   padding: 12px;
 }
+
 .fleet-grid.is-wall .fc-cam {
   aspect-ratio: 16 / 10;
 }
+
 .fleet-grid.is-wall .fc-temps,
 .fleet-grid.is-wall .fc-queue,
 .fleet-grid.is-wall .fc-foot,
@@ -124,14 +138,17 @@ html.has-shell .fleet-grid.is-wall {
 .fleet-grid.is-wall .fc-alert.ok {
   display: none;
 }
+
 .fleet-grid.is-wall .fc-ring {
   width: 44px;
   height: 44px;
   flex: 0 0 44px;
 }
+
 .fleet-grid.is-wall .fc-pct {
   font-size: 11px;
 }
+
 .fleet-grid.is-wall .fc-main {
   gap: 10px;
 }
@@ -140,6 +157,7 @@ html.has-shell .fleet-grid.is-wall {
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .fc-cam {
   border-radius: var(--wb-r-sm);
 }
+
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .fc-cam-note {
   border-radius: var(--wb-r-xs);
 }
@@ -149,17 +167,20 @@ html.has-shell .fleet-grid.is-wall {
     background: #080c14;
   }
 }
+
 @media (prefers-contrast: more) {
   .fc-cam {
     outline: 1px solid currentColor;
     outline-offset: -1px;
   }
+
   .fc-cam-note {
     background: #080c14;
     color: #fff;
     outline: 1px solid #fff;
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
   .fc-cam-img {
     transition: none;

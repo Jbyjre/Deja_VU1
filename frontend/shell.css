@@ -31,6 +31,7 @@
   --shadow-anchored: 0 1px 2px rgba(20, 30, 50, 0.06), 0 8px 24px rgba(20, 30, 50, 0.08);
   --shadow-float: 0 2px 4px rgba(20, 30, 50, 0.14), 0 14px 34px rgba(20, 30, 50, 0.22);
 }
+
 /* Dark: elevation shows as lighter surfaces, the accent and the state colours
    are desaturated, text sits at 94% lightness on 20% surfaces, and the room is
    deep blue. */
@@ -60,6 +61,7 @@ html[data-theme="dark"]:not(#dv) {
   --shadow-anchored: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.3);
   --shadow-float: 0 2px 4px rgba(0, 0, 0, 0.5), 0 14px 34px rgba(0, 0, 0, 0.5);
 }
+
 html[data-theme="dark"] body {
   background:
     radial-gradient(60% 50% at 18% 85%, oklch(62% 0.13 55 / 0.14), transparent 70%),
@@ -73,15 +75,18 @@ html[data-theme="dark"] body {
 html.has-shell {
   --rail-w: var(--rail-wide);
 }
+
 html.has-shell.rail-collapsed {
   --rail-w: var(--rail-narrow);
 }
+
 html.has-shell body {
   margin: 0;
   padding: 0;
   height: 100dvh;
   overflow: hidden;
 }
+
 html.has-shell .shell {
   height: 100dvh;
   display: grid;
@@ -94,6 +99,7 @@ html.has-shell .shell {
   grid-template-areas: "rail main";
   transition: grid-template-columns 0.22s ease;
 }
+
 html.has-shell .wrap {
   grid-area: main;
   min-width: 0;
@@ -109,6 +115,7 @@ html.has-shell .wrap {
   background: var(--surface);
   box-shadow: var(--shadow-anchored);
 }
+
 html.has-shell .wrap::after {
   content: "";
   position: absolute;
@@ -118,6 +125,7 @@ html.has-shell .wrap::after {
   box-shadow: inset 0 0 0 1px var(--hair);
   z-index: 3;
 }
+
 html.has-shell .wrap > .tab-panel:not([hidden]) {
   flex: 1;
   min-height: 0;
@@ -125,6 +133,7 @@ html.has-shell .wrap > .tab-panel:not([hidden]) {
   scrollbar-width: thin;
   overscroll-behavior: contain;
 }
+
 html.has-shell #tabbar,
 html.has-shell #status-ribbon,
 html.has-shell .tab-intro,
@@ -132,10 +141,12 @@ html.has-shell .wrap > .foot,
 html.has-shell .pb-tabs {
   display: none;
 }
+
 html.has-shell .server-banner {
   margin: 10px 12px 0;
   flex: none;
 }
+
 html.has-shell .tb-hold[hidden] {
   display: none;
 }
@@ -147,6 +158,7 @@ html.has-shell .rail {
   z-index: 8;
   min-height: 0;
 }
+
 html.has-shell .rail-card {
   position: absolute;
   inset: 0 auto 0 0;
@@ -162,6 +174,7 @@ html.has-shell .rail-card {
     box-shadow 0.3s ease,
     background-color 0.3s ease;
 }
+
 /* Open: wider, over the page without moving it. It closes after the pointer
    leaves, sooner when the pointer goes far away (rail.js). */
 html.has-shell.rail-collapsed.rail-open .rail-card {
@@ -169,17 +182,21 @@ html.has-shell.rail-collapsed.rail-open .rail-card {
   box-shadow: var(--shadow-float);
   background: var(--surface-solid);
 }
+
 html.has-shell .rail-label,
 html.has-shell .rail-badge,
 html.has-shell .rail-group span {
   transition: opacity 0.2s ease;
 }
+
 html.has-shell.rail-collapsed:not(.rail-open) .rail-card .rail-label {
   opacity: 0;
 }
+
 html.has-shell.rail-collapsed.rail-open .rail-card .rail-label {
   transition-delay: 0.08s;
 }
+
 html.has-shell .rail-brand {
   display: flex;
   align-items: center;
@@ -189,6 +206,7 @@ html.has-shell .rail-brand {
   color: var(--text);
   text-decoration: none;
 }
+
 html.has-shell .rail-mark {
   width: 22px;
   height: 22px;
@@ -198,22 +216,26 @@ html.has-shell .rail-mark {
   overflow: hidden;
   background: repeating-linear-gradient(0deg, var(--accent) 0 2px, transparent 2px 4px);
 }
+
 html.has-shell .rail-mark i {
   position: absolute;
   inset: 0;
   background: linear-gradient(0deg, transparent 55%, var(--surface-solid) 55%);
   opacity: 0.85;
 }
+
 html.has-shell .rail-brand .rail-label {
   font: 650 16px/1 var(--font-display);
   letter-spacing: -0.01em;
 }
+
 html.has-shell .rail-label {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
 }
+
 html.has-shell .rail-who {
   display: flex;
   align-items: center;
@@ -229,14 +251,17 @@ html.has-shell .rail-who {
   color: var(--text);
   cursor: pointer;
 }
+
 html.has-shell .rail-who:disabled {
   cursor: default;
   opacity: 0.8;
 }
+
 html.has-shell .rail-who .rail-label {
   flex: 1;
   display: block;
 }
+
 html.has-shell .rail-who b,
 html.has-shell .rail-who small {
   display: block;
@@ -244,14 +269,17 @@ html.has-shell .rail-who small {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 html.has-shell .rail-who b {
   font-size: 13px;
   font-weight: 600;
 }
+
 html.has-shell .rail-who small {
   font: 11.5px var(--font-mono);
   color: var(--text-faint);
 }
+
 html.has-shell .rail-who svg {
   width: 14px;
   height: 14px;
@@ -262,6 +290,7 @@ html.has-shell .rail-who svg {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
 html.has-shell .rail-dot {
   width: 8px;
   height: 8px;
@@ -271,24 +300,29 @@ html.has-shell .rail-dot {
   display: inline-block;
   position: static;
 }
+
 html.has-shell .rail-dot[data-state="ready"],
 html.has-shell .rail-dot[data-state="complete"] {
   background: var(--ok);
   box-shadow: 0 0 0 3px color-mix(in oklch, var(--ok) 22%, transparent);
 }
+
 html.has-shell .rail-dot[data-state="printing"] {
   background: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
+
 html.has-shell .rail-dot[data-state="paused"] {
   background: var(--warn, #d9a400);
   box-shadow: 0 0 0 3px color-mix(in oklch, var(--warn, #d9a400) 24%, transparent);
 }
+
 html.has-shell .rail-dot[data-state="error"],
 html.has-shell .rail-dot[data-state="lost"] {
   background: var(--bad);
   box-shadow: 0 0 0 3px color-mix(in oklch, var(--bad) 22%, transparent);
 }
+
 html.has-shell .rail-scroll {
   flex: 1;
   min-height: 0;
@@ -298,17 +332,21 @@ html.has-shell .rail-scroll {
   flex-direction: column;
   gap: 2px;
 }
+
 html.has-shell .rail-scroll::-webkit-scrollbar {
   display: none;
 }
+
 html.has-shell .rail-list {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
+
 html.has-shell .rail-list.is-folded {
   display: none;
 }
+
 html.has-shell .rail-item,
 html.has-shell .rail-collapse {
   display: flex;
@@ -328,6 +366,7 @@ html.has-shell .rail-collapse {
   white-space: nowrap;
   cursor: pointer;
 }
+
 html.has-shell .rail-item svg,
 html.has-shell .rail-collapse svg {
   width: 18px;
@@ -339,16 +378,19 @@ html.has-shell .rail-collapse svg {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
 html.has-shell .rail-item:hover,
 html.has-shell .rail-collapse:hover {
   background: var(--accent-soft);
   color: var(--text);
 }
+
 html.has-shell .rail-item.active {
   color: var(--text);
   background: var(--surface-solid);
   box-shadow: inset 0 0 0 1px var(--hair);
 }
+
 html.has-shell .rail-item.active::before {
   content: "";
   position: absolute;
@@ -359,6 +401,7 @@ html.has-shell .rail-item.active::before {
   border-radius: 3px;
   background: repeating-linear-gradient(0deg, var(--accent) 0 2px, transparent 2px 3px);
 }
+
 html.has-shell .rail-badge {
   margin-left: auto;
   min-width: 18px;
@@ -370,12 +413,15 @@ html.has-shell .rail-badge {
   background: color-mix(in oklch, var(--warn, #d9a400) 26%, transparent);
   color: var(--text);
 }
+
 html.has-shell .rail-badge[data-level="bad"] {
   background: color-mix(in oklch, var(--bad) 24%, transparent);
 }
+
 html.has-shell .rail-badge[hidden] {
   display: none;
 }
+
 html.has-shell .rail-group {
   display: flex;
   align-items: center;
@@ -391,6 +437,7 @@ html.has-shell .rail-group {
   color: var(--text-faint);
   cursor: pointer;
 }
+
 html.has-shell .rail-group svg {
   width: 14px;
   height: 14px;
@@ -399,9 +446,11 @@ html.has-shell .rail-group svg {
   stroke-width: 2;
   transition: transform 0.15s;
 }
+
 html.has-shell .rail-group[aria-expanded="false"] svg {
   transform: rotate(-90deg);
 }
+
 html.has-shell .rail-foot {
   border-top: 1px solid var(--hair);
   padding-top: 8px;
@@ -410,20 +459,25 @@ html.has-shell .rail-foot {
   flex-direction: column;
   gap: 2px;
 }
+
 html.has-shell .rail-collapse svg {
   transition: transform 0.2s;
 }
+
 html.has-shell .rail-collapse[aria-pressed="true"] svg {
   transform: rotate(180deg);
 }
+
 html.has-shell .rail-version {
   padding: 2px 11px 0;
   min-height: 18px;
 }
+
 html.has-shell .rail-version .ver-chip {
   font: 11px var(--font-mono);
   color: var(--text-faint);
 }
+
 /* A narrow sidebar clips its labels (the card is 60 px wide; hover or focus
    widens it over the page), and shows a count as a dot. */
 html.has-shell.rail-collapsed:not(.rail-open) .rail-badge {
@@ -436,15 +490,19 @@ html.has-shell.rail-collapsed:not(.rail-open) .rail-badge {
   padding: 0;
   font-size: 0;
 }
+
 html.has-shell.rail-collapsed:not(.rail-open) .rail-group span {
   display: none;
 }
+
 html.has-shell.rail-collapsed:not(.rail-open) .rail-version {
   display: none;
 }
+
 html.has-shell.rail-collapsed:not(.rail-open) .rail-who svg {
   display: none;
 }
+
 html.has-shell .rail-menu {
   position: fixed;
   z-index: 70;
@@ -453,9 +511,11 @@ html.has-shell .rail-menu {
   border-radius: 14px;
   box-shadow: var(--shadow-float);
 }
+
 html.has-shell .rail-menu[hidden] {
   display: none;
 }
+
 html.has-shell .rail-menu button {
   display: flex;
   align-items: center;
@@ -471,15 +531,18 @@ html.has-shell .rail-menu button {
   text-align: left;
   cursor: pointer;
 }
+
 html.has-shell .rail-menu button small {
   margin-left: auto;
   color: var(--text-faint);
   font: 11.5px var(--font-mono);
 }
+
 html.has-shell .rail-menu button:hover,
 html.has-shell .rail-menu button:focus-visible {
   background: var(--accent-soft);
 }
+
 html.has-shell .rail-menu button[aria-checked="true"] {
   box-shadow: inset 0 0 0 1px var(--hair-strong);
 }
@@ -507,6 +570,7 @@ html.has-shell .topbar {
   backdrop-filter: none;
   container: topbar / inline-size;
 }
+
 html.has-shell .pb-page {
   display: flex;
   align-items: center;
@@ -514,6 +578,7 @@ html.has-shell .pb-page {
   min-width: 0;
   flex: none;
 }
+
 html.has-shell .pb-icon {
   width: 22px;
   height: 22px;
@@ -525,6 +590,7 @@ html.has-shell .pb-icon {
   border: 0;
   box-shadow: none;
 }
+
 html.has-shell .pb-icon svg {
   width: 20px;
   height: 20px;
@@ -534,6 +600,7 @@ html.has-shell .pb-icon svg {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
 html.has-shell .pb-title {
   margin: 0;
   font: 640 17px/1 var(--font-display);
@@ -541,6 +608,7 @@ html.has-shell .pb-title {
   white-space: nowrap;
   color: var(--text);
 }
+
 html.has-shell .pb-sub {
   font: 12px var(--font-mono);
   color: var(--text-faint);
@@ -549,9 +617,11 @@ html.has-shell .pb-sub {
   text-overflow: ellipsis;
   max-width: 22ch;
 }
+
 html.has-shell .pb-sub[hidden] {
   display: none;
 }
+
 html.has-shell .pb-parts {
   display: flex;
   gap: 2px;
@@ -563,12 +633,15 @@ html.has-shell .pb-parts {
   flex: 0 1 auto;
   min-width: 0;
 }
+
 html.has-shell .pb-parts::-webkit-scrollbar {
   display: none;
 }
+
 html.has-shell .pb-parts[hidden] {
   display: none;
 }
+
 html.has-shell .pb-part {
   border: 0;
   background: transparent;
@@ -580,10 +653,12 @@ html.has-shell .pb-part {
   white-space: nowrap;
   cursor: pointer;
 }
+
 html.has-shell .pb-part.has-sep {
   margin-left: 8px;
   position: relative;
 }
+
 html.has-shell .pb-part.has-sep::before {
   content: "";
   position: absolute;
@@ -593,9 +668,11 @@ html.has-shell .pb-part.has-sep::before {
   width: 1px;
   background: var(--hair-strong);
 }
+
 html.has-shell .pb-part:hover {
   color: var(--text);
 }
+
 html.has-shell .pb-part[aria-selected="true"] {
   background: var(--surface-solid);
   color: var(--text);
@@ -603,6 +680,7 @@ html.has-shell .pb-part[aria-selected="true"] {
     0 1px 2px rgba(0, 0, 0, 0.08),
     inset 0 0 0 1px var(--hair);
 }
+
 html.has-shell .topbar-right {
   margin-left: auto;
   display: flex;
@@ -611,20 +689,24 @@ html.has-shell .topbar-right {
   flex: none;
   min-width: 0;
 }
+
 html.has-shell .pb-actions {
   display: flex;
   align-items: center;
   gap: 6px;
 }
+
 html.has-shell .pb-actions .btn {
   min-height: 30px;
   padding: 0 12px;
   font-size: 12.5px;
   white-space: nowrap;
 }
+
 html.has-shell .pb-actions .btn[hidden] {
   display: none;
 }
+
 html.has-shell .pb-actions:empty {
   display: none;
 }
@@ -644,13 +726,16 @@ html.has-shell .pb-actions:empty {
   white-space: nowrap;
   cursor: pointer;
 }
+
 .act-btn[hidden] {
   display: none;
 }
+
 .act-btn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
 .act-dot {
   width: 8px;
   height: 8px;
@@ -658,18 +743,22 @@ html.has-shell .pb-actions:empty {
   background: var(--ok);
   flex: none;
 }
+
 [data-state="running"] > .act-dot {
   background: var(--accent);
   animation: act-pulse 1.2s ease-in-out infinite;
 }
+
 [data-state="failed"] > .act-dot {
   background: var(--bad);
 }
+
 @keyframes act-pulse {
   50% {
     opacity: 0.35;
   }
 }
+
 .act-panel {
   position: fixed;
   inset: auto;
@@ -684,9 +773,11 @@ html.has-shell .pb-actions:empty {
   color: var(--text);
   box-shadow: var(--shadow-float);
 }
+
 .act-panel:not(:popover-open):not(.is-open) {
   display: none;
 }
+
 .act-h {
   margin: 0 0 8px;
   font: 600 11px/1 var(--font-mono);
@@ -694,11 +785,13 @@ html.has-shell .pb-actions:empty {
   text-transform: uppercase;
   color: var(--text-dim);
 }
+
 .act-list {
   list-style: none;
   margin: 0;
   padding: 0;
 }
+
 .act-row {
   display: grid;
   grid-template-columns: 8px 1fr auto;
@@ -708,15 +801,18 @@ html.has-shell .pb-actions:empty {
   padding: 6px 0;
   border-top: 1px solid var(--hair);
 }
+
 .act-row:first-child {
   border-top: 0;
 }
+
 .act-text {
   font-size: 13.5px;
   line-height: 1.35;
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
 .act-bar {
   display: block;
   height: 4px;
@@ -725,17 +821,20 @@ html.has-shell .pb-actions:empty {
   background: var(--well);
   overflow: hidden;
 }
+
 .act-bar i {
   display: block;
   height: 100%;
   background: var(--accent);
 }
+
 .act-empty,
 .act-note {
   margin: 6px 0 0;
   font-size: 12px;
   color: var(--text-faint);
 }
+
 @media (prefers-reduced-motion: reduce) {
   [data-state="running"] > .act-dot {
     animation: none;
@@ -748,6 +847,7 @@ html.has-shell .feature-finder {
   position: relative;
   flex: none;
 }
+
 html.has-shell .feature-finder #feature-search {
   height: 32px;
   width: 188px;
@@ -763,6 +863,7 @@ html.has-shell .feature-finder #feature-search {
   box-shadow: none;
   transition: none;
 }
+
 html.has-shell .feature-finder .fx-hint {
   position: absolute;
   right: 8px;
@@ -775,6 +876,7 @@ html.has-shell .feature-finder .fx-hint {
   background: var(--surface-solid);
   pointer-events: none;
 }
+
 /* Open, the sheet is a column; as a row, like the field, the results landed
    beside it in the Glass look. The dimmed page is a spread shadow: a fixed
    ::before sat inside the sheet's own transform and stacking context, so it
@@ -795,11 +897,13 @@ html.has-shell .feature-finder:focus-within {
   border: 1px solid var(--hair-strong);
   overflow: hidden;
 }
+
 /* The bar with the open sheet rises above the sidebar, the dock and the
    screen's floating cards, so the dim covers them too. */
 html.has-shell .topbar:has(.feature-finder:focus-within) {
   z-index: 190;
 }
+
 html.has-shell .feature-finder:focus-within #feature-search {
   width: 100%;
   height: 52px;
@@ -812,9 +916,11 @@ html.has-shell .feature-finder:focus-within #feature-search {
   background-position: 16px center;
   outline: none;
 }
+
 html.has-shell .feature-finder:focus-within .fx-hint {
   display: none;
 }
+
 html.has-shell .feature-finder #feature-results {
   position: static;
   width: auto;
@@ -828,10 +934,12 @@ html.has-shell .feature-finder #feature-results {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
+
 html.has-shell .feature-finder #feature-results::before,
 html.has-shell .feature-finder #feature-results::after {
   display: none;
 }
+
 html.has-shell .feature-finder #feature-results[hidden] {
   display: none;
 }
@@ -865,9 +973,11 @@ html.has-shell .strip {
   --orb: 44px;
   --orb-gap: 0px;
 }
+
 html.has-shell .strip > * {
   pointer-events: auto;
 }
+
 html.has-shell .strip-end {
   display: flex;
   align-items: center;
@@ -877,6 +987,7 @@ html.has-shell .strip-end {
   margin: 0;
   padding: 0;
 }
+
 html.has-shell .strip .conn {
   display: inline-flex;
   align-items: center;
@@ -891,24 +1002,30 @@ html.has-shell .strip .conn {
   color: var(--text-dim);
   white-space: nowrap;
 }
+
 html.has-shell .strip .conn:is(.is-live, :not([class*="is-"])) {
   display: none;
 } /* connected is the normal state: nothing to say */
+
 html.has-shell .strip .wo-pill {
   padding: 5px 10px;
   box-shadow: var(--shadow-anchored);
 }
+
 /* the connection orb: the link's colour (strip.js sets data-link) */
 html.has-shell .strip .orb {
   --orb-tint: var(--ok);
   box-shadow: var(--shadow-float);
 }
+
 html.has-shell .strip .orb[data-link="wait"] {
   --orb-tint: var(--warn, #d9a400);
 }
+
 html.has-shell .strip .orb[data-link="bad"] {
   --orb-tint: var(--bad);
 }
+
 html.has-shell .strip .orb-dock {
   position: relative;
   right: auto;
@@ -919,17 +1036,20 @@ html.has-shell .strip .orb-dock {
   gap: 0;
   z-index: 96;
 }
+
 html.has-shell .strip .orb-dock .orb-stack {
   position: absolute;
   right: 0;
   bottom: calc(100% + 14px);
   width: min(360px, calc(100vw - 24px));
 }
+
 html.has-shell .strip .orb-dock .orb-panel {
   position: absolute;
   right: 0;
   bottom: calc(100% + 14px);
 }
+
 html.has-shell .strip .ai-launch {
   position: static;
   z-index: auto;
@@ -942,20 +1062,25 @@ html.has-shell .strip .ai-launch {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
+
 html.has-shell .strip .ai-launch.is-quiet {
   width: 36px;
   padding: 0;
 }
+
 html.has-shell .strip .ai-launch::before,
 html.has-shell .strip .ai-launch::after {
   display: none;
 }
+
 html.has-shell .live-pill {
   display: none;
 }
+
 html.has-shell .wrap #pp-estop {
   display: none;
 }
+
 /* what a screen that scrolls keeps clear at its foot, so nothing of it sits
    under the dock */
 html.has-shell .wrap > .tab-panel:not(#tab-control):not(#tab-overview)::after {
@@ -984,6 +1109,7 @@ html.has-shell .halt {
     0 1px 0 rgba(255, 255, 255, 0.25) inset,
     0 2px 8px rgba(200, 16, 46, 0.35);
 }
+
 html.has-shell .halt svg {
   width: 16px;
   height: 16px;
@@ -993,21 +1119,25 @@ html.has-shell .halt svg {
   stroke-linejoin: round;
   stroke-linecap: round;
 }
+
 html.has-shell .halt kbd {
   background: rgba(255, 255, 255, 0.16);
   color: #fff;
   border-color: rgba(255, 255, 255, 0.4);
 }
+
 html.has-shell .halt:disabled {
   background: color-mix(in oklch, var(--halt) 38%, var(--well));
   color: var(--text-dim);
   box-shadow: none;
   cursor: not-allowed;
 }
+
 html.has-shell .halt.is-armed {
   outline: 2px solid var(--text);
   outline-offset: 2px;
 }
+
 html.has-shell :is(button, a, input, select, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--accent-text);
   outline-offset: 2px;
@@ -1027,6 +1157,7 @@ html.has-shell .ms-ico {
   stroke-linejoin: round;
   font-size: 0;
 }
+
 html.has-shell .bottom-nav button {
   gap: 2px;
 }
@@ -1036,15 +1167,18 @@ html.has-shell .bottom-nav button {
   html.has-shell .halt-key {
     display: none;
   }
+
   html.has-shell .feature-finder #feature-search {
     width: 150px;
   }
 }
+
 @container topbar (max-width: 760px) {
   .pb-sub,
   .feature-finder .fx-hint {
     display: none;
   }
+
   .feature-finder #feature-search {
     width: 120px;
   }
@@ -1057,6 +1191,7 @@ html.has-shell .bottom-nav button {
     height: auto;
     overflow: auto;
   }
+
   html.has-shell .shell {
     height: auto;
     min-height: 100dvh;
@@ -1065,43 +1200,53 @@ html.has-shell .bottom-nav button {
     grid-template-areas: "main";
     padding: 8px 8px calc(var(--dock-h, 150px) + 40px);
   }
+
   html.has-shell .rail,
   html.has-shell .rail-menu {
     display: none;
   }
+
   html.has-shell .wrap {
     overflow: visible;
     min-height: calc(100dvh - 190px);
   }
+
   html.has-shell .wrap > .tab-panel:not([hidden]) {
     overflow: visible;
   }
+
   html.has-shell .topbar {
     flex-wrap: wrap;
     padding: 8px 12px;
     gap: 6px 10px;
   }
+
   html.has-shell .pb-parts {
     order: 3;
     width: 100%;
     flex: 1 0 100%;
   }
+
   html.has-shell .pb-sub {
     display: none;
   }
+
   html.has-shell .topbar-right {
     margin-left: auto;
     max-width: 100%;
     flex-wrap: wrap;
     justify-content: flex-end;
   }
+
   html.has-shell .topbar-right .pb-actions {
     flex-wrap: wrap;
     justify-content: flex-end;
   }
+
   html.has-shell .pb-actions .btn {
     padding: 0 10px;
   }
+
   html.has-shell .feature-finder #feature-search {
     width: 34px;
     padding: 0;
@@ -1109,15 +1254,18 @@ html.has-shell .bottom-nav button {
     background-position: center;
     cursor: pointer;
   }
+
   html.has-shell .feature-finder .fx-hint {
     display: none;
   }
+
   html.has-shell .feature-finder:focus-within #feature-search {
     width: 100%;
     padding: 0 18px 0 44px;
     color: var(--text);
     background-position: 16px center;
   }
+
   /* In the More sheet the box stays in place and its results open as a card
      below it, over the buttons. The centred sheet above is for the top bar:
      inside the More sheet (a containing block of its own) it landed over the
@@ -1125,6 +1273,7 @@ html.has-shell .bottom-nav button {
   html.has-shell #more-sheet .ms-search:focus-within {
     z-index: 3;
   } /* the button grid after it shares its level and drew on top */
+
   html.has-shell #more-sheet .feature-finder:focus-within {
     position: relative;
     z-index: 5;
@@ -1140,6 +1289,7 @@ html.has-shell .bottom-nav button {
     overflow: visible;
     outline: none;
   }
+
   html.has-shell #more-sheet .feature-finder:focus-within #feature-search {
     height: 44px;
     padding: 0 14px 0 40px;
@@ -1149,6 +1299,7 @@ html.has-shell .bottom-nav button {
     background-position: 13px center;
     font-size: 15px;
   }
+
   html.has-shell #more-sheet .feature-finder #feature-results {
     position: absolute;
     left: 0;
@@ -1162,32 +1313,39 @@ html.has-shell .bottom-nav button {
     background: var(--surface-solid);
     box-shadow: var(--shadow-float);
   }
+
   html.has-shell .strip {
     bottom: calc(var(--dock-h, 150px) + 14px);
     right: max(12px, env(safe-area-inset-right, 0px));
     --orb: 40px;
   }
+
   html.has-shell .strip .ai-launch span {
     display: none;
   }
+
   html.has-shell .strip .ai-launch {
     width: 36px;
     padding: 0;
     justify-content: center;
   }
+
   html.has-shell .halt {
     height: 40px;
     min-width: 44px;
   }
+
   html.has-shell .strip .conn {
     font-size: 10px;
     letter-spacing: 0;
   }
+
   html.has-shell .strip .orb-dock .orb-stack,
   html.has-shell .strip .orb-dock .orb-panel {
     width: calc(100vw - 24px);
     right: -6px;
   }
+
   /* A pop-up opens over the picture, under Halt, so the print's progress above
      the bottom bar stays visible. */
   html.has-shell .strip .orb-dock .orb-stack {
@@ -1196,12 +1354,14 @@ html.has-shell .bottom-nav button {
     bottom: auto;
     right: 12px;
   }
+
   /* On Printer it sits in the picture's one free band, between the bed's tag
      and the layer slider, so every tag can still be pressed. */
   html.has-shell body[data-tab="control"] .strip .orb-dock .orb-stack {
     top: auto;
     bottom: calc(100dvh - 100vw - 2px - env(safe-area-inset-top, 0px));
   }
+
   /* With a part's card open in the picture, it goes just under the picture,
      clear of the card's buttons and the print's progress. */
   html.has-shell body[data-tab="control"][data-shown~="part"] .strip .orb-dock .orb-stack {
@@ -1220,6 +1380,7 @@ html.has-shell .bottom-nav button {
     transition: none;
   }
 }
+
 @media (prefers-reduced-transparency: reduce) {
   html.has-shell .rail-card,
   html.has-shell .rail-menu {
@@ -1227,23 +1388,28 @@ html.has-shell .bottom-nav button {
     backdrop-filter: none;
     background: var(--surface-solid);
   }
+
   html.has-shell .wrap {
     background: var(--surface-solid);
   }
 }
+
 @media (prefers-contrast: more) {
   html.has-shell .rail-card,
   html.has-shell .wrap {
     box-shadow: inset 0 0 0 1.5px var(--text);
   }
+
   html.has-shell .rail-item.active,
   html.has-shell .pb-part[aria-selected="true"] {
     box-shadow: inset 0 0 0 1.5px var(--text);
   }
+
   html.has-shell .topbar,
   html.has-shell .rail-foot {
     border-color: var(--text);
   }
+
   html.has-shell .halt {
     outline: 2px solid var(--text);
   }
@@ -1257,6 +1423,7 @@ html.has-shell .fx-enter {
   margin-left: auto;
   color: var(--text-faint);
 }
+
 html.has-shell .fx-enter kbd {
   font: 500 10.5px var(--font-mono);
   padding: 1px 5px;
@@ -1271,9 +1438,11 @@ html.has-shell .fx-enter kbd {
 html.has-shell .rail-badge::after {
   content: attr(data-count);
 }
+
 html.has-shell .halt kbd::after {
   content: attr(data-keys);
 }
+
 html.has-shell :is(.tab-panel, .pane, .set-body):focus-visible {
   outline-offset: -3px;
 }
@@ -1283,9 +1452,11 @@ html.has-shell :is(.tab-panel, .pane, .set-body):focus-visible {
 html[data-theme="dark"] .tm-status {
   background: color-mix(in oklch, var(--text) 12%, transparent);
 }
+
 html[data-theme="dark"] .tm-status.is-active {
   background: color-mix(in oklch, var(--ok) 24%, var(--paper-solid));
 }
+
 html[data-theme="dark"] .tm-status.is-error {
   background: color-mix(in oklch, var(--bad) 24%, var(--paper-solid));
 }
