@@ -7,7 +7,7 @@ last page closes, once no print, slice or download is under way
 (backend/idle_stop.py), or with Settings -> Version & updates -> Stop. It
 doesn't start with the computer.
 
-    python3 start.py --background   the same (the paste blocks use this)
+    python3 start.py --background   the same (the install line uses this)
     python3 start.py --foreground   run in this window; Ctrl+C stops it
     python3 start.py --check        only check a running copy
     python3 start.py --from-link    what the offline page's "Start Deja Vu1" button runs (the deja-vu1:// link)
@@ -22,6 +22,7 @@ Settings -> Desktop app picks a browser tab or an app window (Microsoft Edge or
 Google Chrome); DEJAVU_WINDOW=browser|window|none overrides it for one start.
 """
 import os
+import shlex
 import subprocess
 import json
 from urllib.error import HTTPError
@@ -360,7 +361,7 @@ def ready_report():
             detail = (
                 f"Something holds port {PORT} but doesn't answer like Deja Vu1. It may be an older "
                 "Deja Vu1 that is stuck, or another program")
-            fix = "Paste the update block below: it stops a stuck Deja Vu1 and starts a fresh one"
+            fix = "Paste the line below: it stops a stuck Deja Vu1 and starts a fresh one"
             rep = readiness.summarise([readiness._check("address", "Address", "bad", detail, fix)],
                                       PORT)
             rep["next"] = "repair"
@@ -368,7 +369,7 @@ def ready_report():
         detail = f"Nothing answers at {url}: Deja Vu1 isn't running ({getattr(exc, 'reason', exc)})"
         return readiness.summarise([
             readiness._check("address", "Address", "bad", detail,
-                             "Start it with the block below or its double-click launcher")
+                             "Open it from its icon or its double-click launcher")
         ], PORT)
     try:
         status, page, _ = local("/", timeout=10)
@@ -381,7 +382,7 @@ def ready_report():
     except (OSError, ValueError) as exc:
         outside.append(
             readiness._check("page", "Page", "bad", f"The dashboard page doesn't load: {exc}",
-                             "Paste the Repair block. It puts the app files back"))
+                             "Paste the line below. It puts the app files back"))
     try:
         rep = json.loads(local("/api/app/ready", body={}, timeout=20)[1])
         checks = rep.get("checks") or []
@@ -396,12 +397,12 @@ def ready_report():
                 "Update it from Settings > Version & updates")
         ] if exc.code == 404 else [
             readiness._check("program", "Program", "bad", f"The ready check answered {exc.code}",
-                             "Paste the Repair block, which also restarts it")
+                             "Paste the line below, which also restarts it")
         ])
     except (OSError, ValueError) as exc:
         checks = [
             readiness._check("program", "Program", "bad", f"The ready check didn't answer: {exc}",
-                             "Paste the Repair block, which also restarts it")
+                             "Paste the line below, which also restarts it")
         ]
     try:
         demo = json.loads(local("/api/printer?demo=1&printer=u1-workshop", timeout=10)[1])
@@ -416,7 +417,7 @@ def ready_report():
         checks = [c for c in checks if c["id"] != "demo"]
         checks.append(
             readiness._check("demo", "Demo data", "bad", f"Demo data doesn't come back: {exc}",
-                             "Paste the Repair block"))
+                             "Paste the line below"))
     return readiness.summarise(outside + checks, PORT)
 
 
@@ -427,7 +428,7 @@ def show_ready(report=None):
     except Exception as exc:  # a failed check doesn't end the launcher
         report = readiness.summarise([
             readiness._check("program", "Check", "bad", f"The check stopped: {exc!r}",
-                             "Paste the Repair block")
+                             "Paste the line below")
         ], PORT)
     print(readiness.render(report), flush=True)
     log(report["headline"] + "".join(f" | {c['label']}: {c['detail']}" for c in report["checks"]
@@ -689,7 +690,7 @@ def supervise(ensure=False):
                         readiness._check(
                             "program", "Program", "bad",
                             f"It keeps stopping (last exit code {code})",
-                            "Paste the update block below. It puts fresh app files in place and "
+                            "Paste the line below. It puts fresh app files in place and "
                             "starts again"
                         )
                     ], PORT),
@@ -806,8 +807,9 @@ def start_in_background():
         open_when_ready()
     if no_screen():
         say("This computer has no screen, so open the Phone address above on your phone or another "
-            "computer. To keep Deja Vu1 running while no page is open, start it with "
-            "DEJAVU_IDLE_MINUTES=0 python3 start.py")
+            "computer. To keep Deja Vu1 running while no page is open, stop it in Settings, Updates, "
+            "and start it with:")
+        say(f"  DEJAVU_IDLE_MINUTES=0 sh {shlex.quote(os.path.join(HERE, 'start-linux.sh'))}")
         return 0
     n = idle_minutes()
     say(f"You can close this window. Deja Vu1 stops by itself {n} minute{'' if n == '1' else 's'} "
@@ -884,7 +886,7 @@ def main(args):
         return supervise(ensure=True)
     if "--foreground" in args:
         return supervise()
-    # Every other way in (the double-click launchers, the paste blocks,
+    # Every other way in (the double-click launchers, the install line,
     # --background) starts it apart from this window.
     return start_in_background()
 

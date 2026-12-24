@@ -1,0 +1,7 @@
+# Cloudflare Pages: the install scripts open as text, so people can read them.
+/install.ps1
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: no-cache
+/install.sh
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: no-cache

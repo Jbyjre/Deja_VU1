@@ -4,57 +4,66 @@ Read this when: a person asks you to install, start, repair or move Deja Vu1, or
 
 ## Know this first
 
-- Deja Vu1 runs on the person's computer. Python 3.8 or newer is the only requirement. It uses the standard library only, so there is no `pip install`, no Node and no build step.
-- The folder the person downloads is the whole installation. Their printers, settings and files live inside it, in `backend/data/`. They should keep the folder, normally in Documents.
+- Deja Vu1 runs on the person's computer. It needs Python 3.8 or newer; when there is none, the installer and the double-click files get a private copy for it. It uses the standard library only, so there is no `pip install`, no Node and no build step.
+- The app's folder is the whole installation. Their printers, settings and files live inside it, in `backend/data/`. They should keep the folder, normally in Documents.
 - The dashboard opens at `http://localhost:8000`.
-- It stops on its own 5 minutes after the last page closes, as long as nothing is printing, slicing, installing an engine or updating. It does not start with the computer. A person who says "it stopped" has usually seen this working as designed: starting it again means double-clicking the launcher or pasting the Start block in `run-and-update.md`.
+- It stops on its own 5 minutes after the last page closes, as long as nothing is printing, slicing, installing an engine or updating. It does not start with the computer. A person who says "it stopped" has usually seen this working as designed: they open it again from its icon (Start menu, Applications, app menu) or the launcher in its folder.
 - Nothing is installed on the printer. Do not tell the person to install anything on it.
 
 ## Choose a method
 
 | The person | Method |
 |---|---|
-| Not a programmer, on Windows, Mac or Linux | A: download the ZIP and double-click |
-| Comfortable pasting into PowerShell or Terminal, or on a Mac that blocks the double-click | B: paste one block |
+| Anyone, on Windows, Mac, Linux or a Raspberry Pi | A: paste one line |
+| Would rather not open PowerShell or Terminal | B: download the ZIP and double-click |
 | Wants to read or change the code | C: clone with git |
-| Using a Raspberry Pi or a computer with no screen | B or C, then open the address from another device (see "No screen" below) |
+| Using a computer with no screen | A over SSH, then open the address from another device (see "No screen" below) |
 
-## Method A: the ZIP
+## Method A: paste one line
 
-1. Download https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip
-2. Unzip it and move the `Deja_VU1` folder into Documents.
-3. Open the folder and double-click the file for the computer:
-   - Windows: `start-windows.bat`. With no Python, its window offers to install it with winget (Windows' own installer); the person presses Y. Without winget it gives three short steps for python.org; the person ticks "Add python.exe to PATH" when the installer asks. If a blue "Windows protected your PC" box appears, press **More info**, then **Run anyway**.
-   - Mac: `start-mac.command`. The first time, macOS blocks a file from the internet: **System Settings > Privacy & Security**, scroll down, **Open Anyway**, confirm. If macOS offers the command line developer tools, press **Install**: they include Python.
-   - Linux or Raspberry Pi: `start-linux.sh`. If it opens as text instead of running, open a terminal in the folder and run `python3 start.py`.
-4. The person must not turn off the computer's security to open it.
+The same line installs, updates, repairs and starts Deja Vu1. It is safe to run again at any time: settings and files stay.
 
-## Method B: paste one block
-
-The block downloads the newest release into Documents, unpacks it over any copy already there (settings and files stay), and starts it. Run it again at any time to repair the app. The same blocks are in `README.md` and `docs/getting-started.md`; copy them from there if they ever differ from these.
-
-Windows: open **PowerShell** (Windows key, type `PowerShell`, Enter). If there is no Python yet, run `winget install -e --id Python.Python.3.12` first, wait for it to finish, close PowerShell and open it again. Then paste:
+Windows: open **PowerShell** (Windows key, type `PowerShell`, Enter) and paste:
 
 ```powershell
-$ProgressPreference = 'SilentlyContinue'
-$dest = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Deja_VU1'
-Invoke-WebRequest 'https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip' -OutFile "$env:TEMP\dejavu1.zip"
-Expand-Archive "$env:TEMP\dejavu1.zip" -DestinationPath $dest -Force
-Set-Location $dest
-if (Get-Command py -ErrorAction SilentlyContinue) { py -3 start.py --background } else { python start.py --background }
+irm https://deja-vu1.pages.dev/install.ps1 | iex
 ```
 
 Mac, Linux or Raspberry Pi: open a terminal and paste:
 
 ```bash
-curl -fL -o /tmp/dejavu1.zip https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip
-python3 -m zipfile -e /tmp/dejavu1.zip ~/Documents/Deja_VU1 && chmod +x ~/Documents/Deja_VU1/*.command ~/Documents/Deja_VU1/*.sh
-cd ~/Documents/Deja_VU1 && python3 start.py --background
+curl -fsSL https://deja-vu1.pages.dev/install.sh | sh
 ```
 
-If a Mac says the `python3` command needs the command line developer tools, the person clicks **Install**, waits, and pastes the block again.
+What it does, in order (`frontend/install.ps1`, `frontend/install.sh`):
 
-The Windows block uses PowerShell commands, so it has to run in PowerShell.
+1. Finds the copy that ran last. Without one it uses `Documents/Deja_VU1`, or `Deja_VU1` in the home folder when Documents is missing, synced by OneDrive or iCloud, or not writable. A git clone is left as it is.
+2. Looks for Python 3.8 or newer. Without one it downloads Python 3.14 for Deja Vu1 alone and compares its SHA-256 (Windows: python.org's embeddable package, in `%LOCALAPPDATA%\DejaVu1\python`; Mac and Linux: python-build-standalone, in `~/Library/Application Support/Deja Vu1/python` or `~/.local/share/deja-vu1/python`). It asks for no administrator rights.
+3. Downloads the newest release and compares it with the release's `SHA256SUMS.txt`. Offline, it starts the copy that is there.
+4. Stops a running copy, puts the new files in place and starts `start.py --background`, which opens the browser and adds an icon.
+
+When it stops, the window says why and what to try. Common cases:
+
+| What the person sees | What to do |
+|---|---|
+| macOS 26.4 or newer: "Possible malware, Paste blocked", or a question about pasting | It asks that for any command copied from a browser. **Paste Anyway**. |
+| `curl: not found` | `wget -qO- https://deja-vu1.pages.dev/install.sh \| sh` |
+| The address is blocked on their network | Use `https://raw.githubusercontent.com/Jbyjre/Deja_VU1/main/frontend/install.sh` (or `install.ps1`) in the line. |
+| Windows in S mode, or a computer managed by a school or company | It cannot run scripts that are not from the Microsoft Store or allowed by the owner. Use another computer. |
+
+Options, set before the line: `DEJAVU_HOME` (the folder to use), `DEJAVU_NO_START=1` (install only), `DEJAVU_OWN_PYTHON=1` (use a private Python although there is one), `DEJAVU_ZIP` (install this package).
+
+## Method B: the ZIP
+
+1. Download https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip
+2. Unzip it and move the `Deja_VU1` folder into Documents.
+3. Open the folder and double-click the file for the computer:
+   - Windows: `start-windows.bat`. If a blue "Windows protected your PC" box appears, press **More info**, then **Run anyway**.
+   - Mac: `start-mac.command`. The first time, macOS blocks a file from the internet: **System Settings > Privacy & Security**, scroll down, **Open Anyway**, confirm.
+   - Linux or Raspberry Pi: `start-linux.sh`. If it opens as text instead of running, open a terminal in the folder and run `sh start-linux.sh`.
+4. Without Python 3.8 or newer, these files get the same private copy as Method A.
+
+The person must not turn off the computer's security for either method.
 
 ## Method C: git
 
@@ -70,16 +79,18 @@ A cloned copy updates from the app (Settings > Updates > Update with git) by fet
 
 ## Check that it works
 
-1. The launcher window says whether Deja Vu1 is ready and fully working, or names what is wrong and which block to paste next. The person can close that window afterwards: Deja Vu1 keeps running.
+1. The launcher window says whether Deja Vu1 is ready and fully working, or names what is wrong and what to paste next. The person can close that window afterwards: Deja Vu1 keeps running.
 2. `http://localhost:8000` loads the dashboard.
 3. From a terminal, the cheapest check is `curl -s http://localhost:8000/api/app/alive` (Windows PowerShell: `Invoke-RestMethod http://localhost:8000/api/app/alive`). A running copy answers JSON with `"alive": true` and its version.
 4. `python3 start.py --check` checks a running copy and reports ok, note or bad for each check. The dashboard has the same check as the **Check it all works** button in Settings > Updates > Version & updates.
 
 ## First run in the browser
 
-1. The first page offers **Set up & help**; the person can skip it and replay it later from Settings. An optional name stays in that browser and is not sent to the server.
-2. **Connect my printer** turns demo data off. Continue in `connect-printer.md`.
-3. To look around first, **Try the demo** or Settings > Advanced > **Show demo printers** shows simulated printers. Simulated commands cannot reach a real printer.
+Setup opens the first time: Welcome, Your printer, Make it yours, Your phone, Ready (on a phone: Welcome, Your printer, Make it yours, Home Screen). Every step can be skipped, and Settings opens it again.
+
+1. **Welcome**: an optional name, which stays in that browser, and how much help the person wants.
+2. **Your printer**: the search starts straight away; **Connect** next to a printer reads from it and adds it. Otherwise the person types the address from the printer's screen (Settings, Wi-Fi). Continue in `connect-printer.md` when nothing shows up.
+3. To look around first, **Try the demo** in that step or Settings > Advanced > **Show demo printers** shows simulated printers. Simulated commands cannot reach a real printer.
 
 ## Phone
 
@@ -87,11 +98,11 @@ A cloned copy updates from the app (Settings > Updates > Update with git) by fet
 
 ## No screen (Raspberry Pi, a spare computer)
 
-Set `DEJAVU_NO_BROWSER=1` so the launcher does not try to open a browser, and open `http://<that computer's address>:8000` from another device. Because the server stops itself 5 minutes after the last page closes, a computer meant to stay available can set `DEJAVU_IDLE_MINUTES=0` (0 means never stop). Setting names and meanings are in `configuration.md`. No real Raspberry Pi run is recorded.
+The launcher sees that there is no screen, opens no browser and prints the address to open from another device. The server stops itself 5 minutes after the last page closes; on a computer meant to stay available, stop it once and start it with `DEJAVU_IDLE_MINUTES=0 sh start-linux.sh` in its folder (0 means never stop). Setting names and meanings are in `configuration.md`. No real Raspberry Pi run is recorded.
 
 ## Another port
 
-Port 8000 is the default. If another program holds it, the launcher prints what the server said in `backend/data/logs/background.log`. To use a different port, set the `PORT` environment variable before starting, for example `PORT=8791 python3 start.py`. Both `start.py` and `backend/app.py` read `PORT`. The phone and the browser then use the new number.
+Port 8000 is the default. If another program holds it, the launcher takes the next free port from 8001 to 8020, says so, and keeps using it (`backend/data/port.txt`). To choose one yourself, set the `PORT` environment variable before starting, for example `PORT=8791 python3 start.py`. Both `start.py` and `backend/app.py` read `PORT`. The phone and the browser then use the new number.
 
 ## If the install fails
 

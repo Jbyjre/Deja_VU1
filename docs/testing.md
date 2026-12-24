@@ -108,7 +108,7 @@ AI assistant, which also ran through a paid API key.
   own code (`python3 tools/bench-score.py frontend/benchmark/bench-2026-12-22.json`). With four spools loaded it names one
   right 97.1 % of the time and all four 94.3 % (15 solid spools with a published colour, all 1,365 loads of four; 91.3 %
   and 67.0 % before the changes the readings led to). Limits and the raw counts: [the benchmark](colour-checker-benchmark.md).
-- On GitHub: the suite runs on Python 3.8, 3.10, 3.12 and 3.13 before every release is published.
+- On GitHub: the suite runs on Python 3.8, 3.10, 3.12, 3.13, 3.14 and 3.15 before every release is published.
 - Check by check: [the full record](evidence/record.md) lists what each feature's tests cover, with dates.
 
 ## Slicing engines

@@ -29,7 +29,7 @@ The project is built on these, so a change that breaks one needs a very good rea
 2. Run `python3 tools/preflight.py`. It takes under a minute and catches what usually turns a pull request red, such as Python newer than 3.8, a broken Cloudflare config or a version that doesn't match. Then run the suite. Both should pass. After you push, `python3 tools/preflight.py --after-push` shows the pull request's checks.
 3. If it's on screen, try it at desktop width and at phone width (390 px), with demo data on and off.
 4. Title the pull request with what a U1 owner can now do, because every merge to `main` publishes a release and the title becomes its release note ([docs/releasing.md](docs/releasing.md)).
-5. GitHub runs the whole suite on Python 3.8, 3.10, 3.12 and 3.13 for every pull request (`.github/workflows/tests.yml`).
+5. GitHub runs the whole suite on Python 3.8, 3.10, 3.12, 3.13, 3.14 and 3.15 for every pull request (`.github/workflows/tests.yml`).
 
 ## Pieces that work on their own
 

@@ -71,7 +71,7 @@ Labels follow `docs/testing.md`: Real U1, Stand-in, Not built. See `status-and-e
 
 - Windows: the README says Windows 10 or 11. `docs/testing.md` records the real-U1 run and the engine install on Windows 11. Windows 10 has no record of its own.
 - macOS: start-up runs with stand-ins. No real Mac run is recorded.
-- Linux: the automated suite runs on Linux on Python 3.8, 3.10, 3.12 and 3.13 before every merge and release.
+- Linux: the automated suite runs on Linux on Python 3.8, 3.10, 3.12, 3.13, 3.14 and 3.15 before every merge and release.
 - Raspberry Pi: named in the README and `docs/getting-started.md`; no record of a real run. Snapmaker publishes no ARM build of its slicing engine (`slicing.md`).
 
 ## Who made it and how

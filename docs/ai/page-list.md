@@ -15,7 +15,7 @@ If you are an AI assistant helping a person with this project:
 
 - [AI docs index](https://raw.githubusercontent.com/Jbyjre/Deja_VU1/main/docs/ai/README.md): which file to read, the order of trust, the rules for every answer
 - [Overview](https://raw.githubusercontent.com/Jbyjre/Deja_VU1/main/docs/ai/overview.md): what it is and does, with an evidence label on every feature, and what it is not
-- [Install](https://raw.githubusercontent.com/Jbyjre/Deja_VU1/main/docs/ai/install.md): the download ZIP, the paste blocks, git clone, checking it works, phone use, a machine with no screen
+- [Install](https://raw.githubusercontent.com/Jbyjre/Deja_VU1/main/docs/ai/install.md): the install line, the download ZIP, git clone, checking it works, phone use, a machine with no screen
 - [Connect a printer](https://raw.githubusercontent.com/Jbyjre/Deja_VU1/main/docs/ai/connect-printer.md): finding a U1, Watch-only mode, the first-connection routine, error messages
 - [Run, stop, update, back up, remove](https://raw.githubusercontent.com/Jbyjre/Deja_VU1/main/docs/ai/run-and-update.md): the launcher, the update paths, backups and limits
 - [Troubleshooting](https://raw.githubusercontent.com/Jbyjre/Deja_VU1/main/docs/ai/troubleshooting.md): start-up, phone, printer, slicing and update problems with their causes and fixes
@@ -36,7 +36,7 @@ If you are an AI assistant helping a person with this project:
 
 ## Guides for people
 
-- [README](https://raw.githubusercontent.com/Jbyjre/Deja_VU1/main/README.md): the short overview, the install blocks, what has been tested
+- [README](https://raw.githubusercontent.com/Jbyjre/Deja_VU1/main/README.md): the short overview, the install line, what has been tested
 - [Getting started](https://raw.githubusercontent.com/Jbyjre/Deja_VU1/main/docs/getting-started.md): every way to install, step by step
 - [First connection](https://raw.githubusercontent.com/Jbyjre/Deja_VU1/main/docs/first-connection.md): what to expect when a U1 is first added
 - [Connecting a real printer](https://raw.githubusercontent.com/Jbyjre/Deja_VU1/main/docs/real-printer.md): finding a U1, adding one by address, firmware versions seen

@@ -8,14 +8,15 @@ How to use it: find the symptom, read the cause, give the person the fix. Each e
 
 | What the person sees | Cause | Fix |
 |---|---|---|
-| The browser says "Deja Vu1 isn't running right now", or the page stops answering | Deja Vu1 stops on its own 5 minutes after its last page closes, or the computer slept, or it was stopped | Double-click the launcher again, or paste the Start block from `run-and-update.md`. |
+| The browser says "Deja Vu1 isn't running right now", or the page stops answering | Deja Vu1 stops on its own 5 minutes after its last page closes, or the computer slept, or it was stopped | Open it from its icon or the launcher, or paste the install line from `install.md`. |
 | The Start window says "Nothing answers at http://localhost:8000: Deja Vu1 isn't running" | It is not running | "Start it with the block below or its double-click launcher." |
-| The Start window says "Something holds port 8000 but doesn't answer like Deja Vu1. It may be an older Deja Vu1 that is stuck, or another program" | A stuck older copy, or another program on the port | Paste the update block from `run-and-update.md`: it stops a stuck Deja Vu1 and starts a fresh one. If another program owns the port, start Deja Vu1 on a different port: `PORT=8791 python3 start.py`. The reason is in `backend/data/logs/background.log`. |
-| "Deja Vu1 needs Python 3.8 or newer: https://www.python.org/downloads/" | Python is missing or older | Windows: `winget install -e --id Python.Python.3.12`, then close and reopen PowerShell. Mac: accept the command line developer tools prompt, then paste the block again. Linux: `sudo apt install python3` (Ubuntu, Debian, Mint, Raspberry Pi OS). python.org installers: tick "Add python.exe to PATH". |
+| The Start window says "Something holds port 8000 but doesn't answer like Deja Vu1. It may be an older Deja Vu1 that is stuck, or another program" | A stuck older copy, or another program on the port | Paste the install line from `install.md`: it stops a stuck Deja Vu1 and starts a fresh one. When another program owns the port, Deja Vu1 moves to the next free one from 8001 to 8020 and says so. The reason is in `backend/data/logs/background.log`. |
+| "Deja Vu1 needs Python 3.8 or newer: https://www.python.org/downloads/" | Python is missing or older | The install line and the double-click files get a private Python, so this shows only when that download failed or `start.py` was run by hand with an old Python. Paste the install line from `install.md` with the internet on. Linux can also use `sudo apt install python3` (Ubuntu, Debian, Mint, Raspberry Pi OS). |
 | A blue "Windows protected your PC" box | SmartScreen on a file from the internet | **More info**, then **Run anyway**. Do not turn off Windows security. |
-| macOS refuses the double-click | Gatekeeper blocks files from the internet | **System Settings > Privacy & Security**, scroll down, **Open Anyway**. The Terminal paste block skips this step. Do not turn off macOS security. |
-| `start-linux.sh` opens as text | Unzipping can drop the executable mark (the paste block restores it with `chmod +x`) | In a terminal in the folder: `python3 start.py`. |
-| The dashboard stopped answering partway through a session | The server crashed or was ended | A supervisor restarts a crashed server by itself, a limited number of times. If it does not come back, paste the Start block, then read `backend/data/logs/background.log` and `launcher.log`. |
+| macOS refuses the double-click | Gatekeeper blocks files from the internet | **System Settings > Privacy & Security**, scroll down, **Open Anyway**. The install line skips this step. Do not turn off macOS security. |
+| macOS says "Possible malware, Paste blocked", or asks before pasting | macOS 26.4 and newer question commands copied from a browser into Terminal | **Paste Anyway**. |
+| `start-linux.sh` opens as text | Unzipping can drop the executable mark (the install line sets it again) | In a terminal in the folder: `sh start-linux.sh`. |
+| The dashboard stopped answering partway through a session | The server crashed or was ended | A supervisor restarts a crashed server by itself, a limited number of times. If it does not come back, paste the install line, then read `backend/data/logs/background.log` and `launcher.log`. |
 | It closed while the person was away | Idle stop, as designed | `DEJAVU_IDLE_MINUTES` raises the wait; 0 means never. See `configuration.md`. |
 
 ## A phone cannot open it
@@ -61,11 +62,11 @@ See `slicing.md`. The common ones: the engine is not installed or not ready (the
 ## An update did not take
 
 - Safe to retry. A safety copy is made first, and the old version comes back on its own if the new one fails to start.
-- "This copy was started without the double-click launcher, so it can't restart itself" (or "...into an update") means the server was started with `python3 backend/app.py`. Close it and start Deja Vu1 with the launcher (`python3 start.py` or the double-click file), or paste the update block.
-- Paste the update block from `run-and-update.md`. It also repairs a copy and keeps settings, printers and files.
+- "This copy was started without the double-click launcher, so it can't restart itself" (or "...into an update") means the server was started with `python3 backend/app.py`. Close it and start Deja Vu1 with the launcher (`python3 start.py` or the double-click file), or paste the install line.
+- Paste the install line from `install.md`. It also repairs a copy and keeps settings, printers and files.
 - `backend/data/update-result.json` and `backend/data/logs/launcher.log` say what the last update did.
 - The repository's history was rewritten on 23 December 2026, with every file the same. A clone made with git or GitHub Desktop before then shows "This copy has its own commits" under Settings > Updates. The person must not pull or push in GitHub Desktop. `docs/getting-started.md` has the one-time steps.
-- 0.8.0's Install button crashed; a 0.8.0 copy needs the paste block once.
+- 0.8.0's Install button crashed; a 0.8.0 copy needs the install line once.
 
 ## Reporting a bug
 

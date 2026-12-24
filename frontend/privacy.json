@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "summary": "Deja Vu1 sends no usage counts, no analytics and no crash reports, and it needs no account. This list has everything that can leave your computer, and each of them starts with something you did.",
   "never": [
     "Usage counts or analytics",
@@ -23,6 +23,24 @@
       "stop": "Leave automatic checks off and don't press Check for updates.",
       "code": [
         "app_updates.py"
+      ]
+    },
+    {
+      "id": "install",
+      "title": "Installing with the pasted line",
+      "scope": "internet",
+      "hosts": [
+        "deja-vu1.pages.dev",
+        "github.com",
+        "githubusercontent.com",
+        "www.python.org",
+        "releases.astral.sh"
+      ],
+      "when": "When you paste the install line, or start Deja Vu1 on a computer without Python.",
+      "sends": "A request for the install script, the newest release and, if the computer has no Python, a copy of Python from python.org (Windows) or GitHub (Mac and Linux). These sites see the request like any website does, including your network address. The release and Python are checked against their published checksums before they are used.",
+      "stop": "Download the zip from GitHub yourself, on a computer that has Python 3.8 or newer.",
+      "code": [
+        "paste_blocks.py"
       ]
     },
     {

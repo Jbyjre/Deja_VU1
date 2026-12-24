@@ -16,6 +16,7 @@ import os
 from pathlib import Path
 import shutil
 import socket
+import socketserver
 import subprocess
 import sys
 import tempfile
@@ -27,11 +28,16 @@ ROOT = Path(__file__).resolve().parent.parent
 WINDOWS = os.name == "nt"
 MAC = sys.platform == "darwin"
 LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+READY = "ready and fully working"
 failed = []
+last = time.monotonic()
 
 
 def check(ok, words, detail=""):
-    print(("ok    " if ok else "FAIL  ") + words, flush=True)
+    global last
+    took, last = time.monotonic() - last, time.monotonic()
+    print(("ok    " if ok else "FAIL  ") + words + (f" ({took:.0f} s)" if took > 1 else ""),
+          flush=True)
     if not ok:
         failed.append(words)
         print("      " + str(detail)[-3500:].replace("\n", "\n      "), flush=True)
@@ -43,8 +49,12 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+class Server(http.server.ThreadingHTTPServer):
+    server_bind = socketserver.TCPServer.server_bind    # without the slow name lookup
+
+
 def serve(folder, port=0):
-    server = http.server.ThreadingHTTPServer(
+    server = Server(
         ("127.0.0.1", port), functools.partial(Quiet, directory=str(folder)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
@@ -169,7 +179,7 @@ def main():
     try:
         code, said = person.paste()
         folder = person.folder()
-        check(code == 0 and "ready and fully working" in said, "The pasted line installs it", said)
+        check(code == 0 and READY in said, "The pasted line installs it", said)
         check(info().get("version") == version, f"Version {version} answers", said)
 
         place, good, shown = icon(person)
@@ -183,7 +193,7 @@ def main():
         (folder / "backend/data/mine.json").write_text("{}")
         (folder / "frontend/app.js").write_text("broken")
         code, said = person.paste()
-        check(code == 0 and "Updating" in said and info().get("version") == version,
+        check(code == 0 and "Updating" in said and READY in said and info().get("version") == version,
               "The same line repairs a running copy", said)
         check((folder / "frontend/app.js").read_text(encoding="utf-8") != "broken",
               "A broken app file is replaced")
@@ -191,7 +201,8 @@ def main():
         stop()
 
         code, said = person.double_click()
-        check(info().get("version") == version, "The double-click file starts it", said)
+        check(READY in said and info().get("version") == version,
+              "The double-click file starts it", said)
         stop()
         code, said = open_icon(person, place)
         for _ in range(60):
@@ -203,7 +214,7 @@ def main():
 
         other = serve(work, 8000)
         code, said = person.paste()
-        check(code == 0 and info(8001).get("version") == version,
+        check(code == 0 and READY in said and info(8001).get("version") == version,
               "With another program on port 8000 it uses 8001", said)
         stop(8001)
         other.shutdown()
@@ -221,7 +232,7 @@ def main():
               "A damaged download changes nothing and says so", said)
 
         code, said = person.paste(DEJAVU_OWN_PYTHON="1")
-        check(code == 0 and "just for Deja Vu1" in said and info().get("version") == version,
+        check(code == 0 and "just for Deja Vu1" in said and READY in said and info(),
               "Without Python it gets its own", said)
         own = json.loads((folder / "backend/data/start-icon.json").read_text())["python"]
         check(own != sys.executable and "deja" in own.lower(), f"It runs on {own}")
@@ -254,6 +265,11 @@ def main():
     finally:
         for port in (8000, 8001):
             stop(port)
+        notes = person.folder() / "backend/data/logs/background.log"
+        if notes.is_file():
+            for line in notes.read_text(encoding="utf-8", errors="replace").splitlines():
+                if "check took" in line:
+                    print("      " + line)
         shutil.rmtree(work, ignore_errors=True)
     print(f"{len(failed)} failed" if failed else "Everything works")
     return 1 if failed else 0

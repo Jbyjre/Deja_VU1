@@ -1,6 +1,6 @@
-// The product page's printer screen and its tour, the glass highlight and the
-// Copy buttons. welcome-parts.js has the other shows, welcome-reel.js the four
-// cards, film.js the film.
+// The product page's printer screen and its tour, the glass highlight, the
+// install line for each system and the Copy buttons. welcome-parts.js has the
+// other shows, welcome-reel.js the four cards, film.js the film.
 (() => {
   'use strict';
 
@@ -288,6 +288,46 @@
       },
       { passive: true }
     );
+  }
+
+  // Install: this computer's line first. Without scripts all three show.
+  const systems = document.getElementById('os-pick');
+
+  if (systems) {
+    const buttons = [...systems.querySelectorAll('[data-os]')],
+      agent = navigator.userAgent;
+    const pick = os => {
+      buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.os === os)));
+      document.querySelectorAll('.os-way').forEach(w => {
+        w.hidden = w.dataset.for !== os;
+      });
+    };
+
+    // An iPad says it is a Mac, but a Mac has no touchscreen.
+    const handheld =
+      /Android|iPhone|iPad|iPod/i.test(agent) ||
+      (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1);
+    buttons.forEach(b => b.addEventListener('click', () => pick(b.dataset.os)));
+    pick(/Mac/i.test(agent) ? 'mac' : /Linux|X11|CrOS/i.test(agent) ? 'linux' : 'win');
+    systems.hidden = false;
+
+    if (handheld) {
+      pick('win');
+      document.getElementById('install-phone').hidden = false;
+      const send = document.getElementById('install-send'),
+        url = 'https://deja-vu1.pages.dev/#install';
+      send.addEventListener('click', async () => {
+        try {
+          if (navigator.share) await navigator.share({ title: 'Install Deja Vu1', url });
+          else {
+            await navigator.clipboard.writeText(url);
+            send.textContent = 'Link copied';
+          }
+        } catch (err) {
+          if (err.name !== 'AbortError') send.textContent = 'Type the address instead';
+        }
+      });
+    }
   }
 
   for (const btn of document.querySelectorAll('[data-copy]')) {

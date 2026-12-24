@@ -24,6 +24,9 @@ RESULT_FILE = 'update-result.json'          # written by the launcher after each
 # an update needs room for the download, the new files and a backup
 LOW_DISK = 300 * 1024 * 1024
 
+# the launcher window and Settings show the line under the checks
+REPAIR = 'Paste the line below'
+
 
 def _check(cid, label, state, detail, fix=''):
     return {'id': cid, 'label': label, 'state': state, 'detail': detail, 'fix': fix}
@@ -121,7 +124,7 @@ def _pages():
             missing[:4]) + (f' and {len(missing) - 4} more' if len(missing) > 4 else '')
         return _check(
             'pages', 'Pages', 'bad', f'Missing or empty in the app folder: {shown}',
-            'Paste the Repair block. It puts the app files back; your settings, printers and files '
+            f'{REPAIR}. It puts the app files back; your settings, printers and files '
             'stay'
         )
     return _check('pages', 'Pages', 'ok',
@@ -133,12 +136,12 @@ def _demo():
     ids = mock_moonraker.simulated_printer_ids()
     if not ids:
         return _check('demo', 'Demo data', 'bad', 'No demo printer is set up',
-                      'Paste the Repair block')
+                      REPAIR)
     with mock_moonraker.use_printer(ids[0]):
         state = mock_moonraker.get_printer_state()
     if not isinstance(state, dict) or not state.get('state'):
         return _check('demo', 'Demo data', 'bad', 'The demo printer gave no reading',
-                      'Paste the Repair block')
+                      REPAIR)
     return _check('demo', 'Demo data', 'ok',
                   f"Practice printer Lenny answers ({state.get('state')})")
 
@@ -224,7 +227,7 @@ def _program(port):
         return _check(
             'program', 'Program', 'note', f'Version {version}, started without the launcher, so it '
             "can't restart itself or install updates",
-            'Start it with the double-click launcher or the Start and check block')
+            'Start it from its icon or the double-click launcher')
     if not launcher_version():
         # Launchers from before 0.13.7 stop for good when applying an update goes wrong.
         return _check(
@@ -247,7 +250,7 @@ def _keeps_running():
                 'window', 'Window', 'note',
                 'Deja Vu1 runs inside a window here, so closing that window '
                 'stops it',
-                'Start it once with the double-click launcher or the Start block: from 0.15.0 '
+                'Start it once from its icon or the double-click launcher: from 0.15.0 '
                 'it then runs without a window'))
     try:
         a = autostart.status()
@@ -276,7 +279,8 @@ def _updates():
     if job.get('state') == 'failed':
         return _check('updates', 'Updates', 'note',
                       f"The last install didn't finish: {job.get('message')}",
-                      'Nothing was changed. Press Install again, or paste the update block')
+                      'Nothing was changed. Press Install again, or paste the command in '
+                      'Settings, Updates')
     if job.get('state') in ('working', 'restarting'):
         return _check('updates', 'Updates', 'ok', f"Installing now: {job.get('words')}")
     if (ROOT / '.dejavu-update').exists():
@@ -289,7 +293,8 @@ def _updates():
             'updates', 'Updates', 'note',
             f"The update to {last.get('version')} didn't start, so {last.get('previous')} was put "
             f"back. {last.get('message') or ''}".strip(),
-            'Your settings and files are safe. Try Install again later, or paste the update block')
+            'Your settings and files are safe. Try Install again later, or paste the '
+            'command in Settings, Updates')
     if last and last.get('ok'):
         when = time.strftime('%d %b %H:%M', time.localtime(last.get('at') or 0))
         return _check('updates', 'Updates', 'ok', f"Updated to {last.get('version')} on {when}")
@@ -301,11 +306,15 @@ def report(port):
     checks = []
     for fn in (lambda: [_program(port)], _keeps_running, lambda: [_pages()], lambda: [_demo()],
                _printers, lambda: [_phone(port)], lambda: [_saved_data()], lambda: [_updates()]):
+        began = time.monotonic()
         try:
-            checks.extend(fn())
+            found = fn()
         except Exception as exc:  # a crashed check counts as failed
-            checks.append(_check('error', 'Check', 'bad', f'{type(exc).__name__}: {exc}',
-                                 'Paste the Repair block'))
+            found = [_check('error', 'Check', 'bad', f'{type(exc).__name__}: {exc}', REPAIR)]
+        took = time.monotonic() - began
+        if took > 2 and found:
+            print(f"The {found[0]['label'].lower()} check took {took:.0f} s", flush=True)
+        checks.extend(found)
     return summarise(checks, port)
 
 
@@ -375,7 +384,8 @@ def render(rep, stream=None, windows=None, width=62):
         windows = os.name == 'nt' if windows is None else windows
         shell = 'PowerShell' if windows else 'Terminal'
         if rep['next'] == 'start':
-            lines.append(f'  Next: paste this into {shell} to start Deja Vu1 and check it again:')
+            lines.append('  Next: open Deja Vu1 from its icon or its double-click launcher. If that')
+            lines.append(f"  doesn't help, paste this into {shell}:")
         else:
             lines.append(
                 f'  Next: paste this into {shell}. It downloads fresh app files and starts')

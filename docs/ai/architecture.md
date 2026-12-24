@@ -69,7 +69,7 @@ There is no login. Protection lives in `backend/app.py`, `backend/pairing.py`, `
 - Stylesheets also load in a pinned order. `theme.css` loads late, so its reduced-transparency and increased-contrast blocks repeat overrides with selectors at least as specific as the rules they override.
 - English is the source language. Words stay in the page files and the scripts. `i18n.js` puts a language's words on the page from `frontend/strings/<code>.json`. Never edit those JSON files by hand: `python3 tools/i18n.py` writes `en.json` and runs a translation round (`docs/translating.md`). Write a whole sentence as one string.
 - `frontend/` is published as the product page and the online demo (`frontend/demo/` holds the recorded answers of three simulated printers, made by `tools/online-demo/record.py`; `demo-*.js` add the parts a visitor can run). A new or changed route needs a new recording.
-- `frontend/welcome.html` is the product page. The three install blocks in it must stay identical to the README's (`backend/paste_blocks.py` is the source and `tests/test_install_blocks.py` checks).
+- `frontend/welcome.html` is the product page. The install lines in it must stay identical to the README's (`backend/paste_blocks.py` is the source and `tests/test_install_blocks.py` checks). `frontend/install.ps1` and `frontend/install.sh` are what those lines run; they are published with the page.
 
 ## Slicing
 
@@ -101,7 +101,7 @@ Deja Vu1 does not slice. It prepares a plate (placing, turning, cutting, giving 
 | Error codes | `backend/error_codes.py`, `backend/error_guides.py`, the table in `backend/reference/u1_error_codes.json` |
 | Who may use it | `backend/pairing.py`, `backend/access_log.py`, `backend/security_headers.py` |
 | A module switch | `backend/modules.py` and `generated/switches.md` |
-| Installing and updating | `start.py`, `backend/app_updates.py`, `backend/paste_blocks.py` |
+| Installing and updating | `frontend/install.ps1`, `frontend/install.sh`, `start.py`, `backend/start_icon.py`, `backend/app_updates.py`, `backend/paste_blocks.py` |
 | Slicing | `backend/slicer_bridge.py`, `backend/slicer_working.py`, `backend/engine_installer.py` |
 | The printer's screen | `onprinter/`, `backend/on_printer.py` |
 | A word on screen | The page file or script that holds it. Then `python3 tools/i18n.py` for translations. |

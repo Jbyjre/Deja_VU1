@@ -166,9 +166,64 @@ async function walk(browser, server, address, shots) {
   // the picker's checkbox is not stretched.
   let page = await visit(browser, server, LAPTOP);
 
-  check(/Step 1 of 9/.test(await stepText(page)), 'A laptop sees nine setup steps');
+  check(/Step 1 of 5/.test(await stepText(page)), 'A laptop sees five setup steps');
+  await shot(page, 'step1-welcome');
   await page.click('#setup-next');
-  await shot(page, 'step2-make-it-yours');
+  check(
+    /Step 2 of 5 · Your printer/.test(await stepText(page)),
+    'The printer is the second step: ' + (await stepText(page))
+  );
+  await page.waitForTimeout(150);
+  await shot(page, 'step2-looking');
+  check(
+    (await page.textContent('#setup-next')) === 'Skip for now',
+    'Without a printer the button says Skip for now'
+  );
+  await page.waitForSelector('#setup-find', { timeout: 40000 });
+  await shot(page, 'step2-nothing-found');
+  check(
+    await page.isVisible('#setup-trouble'),
+    'A search that finds nothing lists what is usually wrong'
+  );
+
+  // A found printer connects with one press.
+  await page.route('**/api/printers/discover', route =>
+    route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({
+        printers: [
+          { name: 'Workshop U1', ip: '127.0.0.1', port: Number(address.split(':').pop()), u1: true }
+        ]
+      })
+    })
+  );
+  await page.click('#setup-find');
+  await page.waitForSelector('[data-setup-found]');
+  await shot(page, 'step2-found');
+  await page.click('[data-setup-found]');
+  await page.waitForSelector('[data-setup-added]', { timeout: 15000 }).catch(() => {});
+  check((await printerCount(server)) === 1, 'One press on a found printer adds it, once');
+  await page
+    .waitForFunction(
+      () =>
+        /It answers: the bed is at \d+/.test(
+          (document.querySelector('[data-setup-added]') || {}).textContent || ''
+        ),
+      null,
+      { timeout: 12000 }
+    )
+    .catch(() => {});
+  await shot(page, 'step2-connected');
+  const line = await page.textContent('[data-setup-added]').catch(() => '');
+
+  check(/bed is at \d+ °C/.test(line), 'It shows a live reading from the printer: ' + line);
+  check(
+    (await page.textContent('#setup-next')) === 'Continue' &&
+      (await page.isHidden('#setup-trouble')),
+    'Then the button says Continue and the list of problems is gone'
+  );
+  await page.click('#setup-next');
+  await shot(page, 'step3-make-it-yours');
   const box = await page.locator('#setup-content [data-surprises]').boundingBox();
 
   check(
@@ -177,83 +232,56 @@ async function walk(browser, server, address, shots) {
       (box && Math.round(box.height)) +
       ' px tall)'
   );
-  await page.click('#setup-next');
-  await shot(page, 'step3-your-printer');
-  const gap = await page.evaluate(() => {
-    const lead = document.querySelector('#setup-content .setup-lead').getBoundingClientRect();
-    const choices = document.querySelector('#setup-content .setup-choices').getBoundingClientRect();
-    return Math.round(choices.top - lead.bottom);
-  });
-
-  check(
-    gap >= 12,
-    'The demo and printer choices sit ' + gap + ' px below the paragraph above them'
-  );
-  check(
-    (await page.getAttribute('#setup-real', 'aria-pressed')) === 'true' &&
-      (await page.getAttribute('#setup-demo', 'aria-pressed')) === 'false',
-    'The chosen printer option says it is pressed'
-  );
-
-  // An address that was typed but not tested is connected by Continue.
-  await page.fill('#setup-url', address);
-  await page.click('#setup-next');
-  await page
-    .waitForFunction(
-      () => /Step 4 of 9/.test(document.getElementById('setup-step').textContent),
-      null,
-      { timeout: 15000 }
-    )
-    .catch(() => {});
-
-  check(
-    /Step 4 of 9/.test(await stepText(page)),
-    'Continue with a typed printer address connects it and moves on'
-  );
-  check((await printerCount(server)) === 1, 'The printer is in the list once');
   await page.click('#setup-back');
   check(
-    (await page.textContent('#setup-content')).includes('Added: My U1') &&
-      (await page.isHidden('#setup-connect')),
-    'Back on the printer step it says the printer is added instead of asking again'
+    (await page.locator('[data-setup-added]').count()) === 1,
+    'Back on the printer step the printer is still there'
   );
+  await toStep(page, 3);
+  await shot(page, 'step4-your-phone');
+  await page.click('#setup-next');
+  await page.waitForTimeout(600);
+  await shot(page, 'step5-ready');
+  check(
+    /Next time, /.test(await page.textContent('#setup-again')),
+    'The last step says how to open it again: ' +
+      (await page.textContent('#setup-again')).slice(0, 60)
+  );
+  check(
+    (await page.locator('.setup-extras + .setup-ways > .setup-way').count()) === 5,
+    'The tour, the engine, an AI, a window and updates are cards on the last step'
+  );
+  await page.click('#setup-next');
+  check(!(await page.isVisible('#setup-dialog')), 'Finish setup closes it');
   check(
     page.errors.length === 0,
     'No script errors on a laptop' + (page.errors.length ? ': ' + page.errors[0] : '')
   );
   await page.context().close();
 
-  // Replaying setup with the same printer uses it and adds nothing; Enter in
-  // the address field connects.
-  page = await visit(browser, server, LAPTOP);
-  await toStep(page, 3);
-  await page.fill('#setup-url', address);
-  await page.press('#setup-url', 'Enter');
-  await page
-    .waitForFunction(
-      () =>
-        /Printer added|Connection test passed/.test(
-          document.getElementById('setup-status').textContent
-        ),
-      null,
-      { timeout: 15000 }
-    )
-    .catch(() => {});
-
-  check(
-    /Connection test passed/.test(await page.textContent('#setup-status')),
-    'Enter in the address field connects, and a printer already in the list is reused'
-  );
-  check(
-    (await printerCount(server)) === 1,
-    'Replaying setup does not add the printer a second time'
-  );
-  await page.context().close();
+  // Replaying setup with the same printer uses it and adds nothing, with Enter
+  // in the address field and with Continue.
+  for (const [how, act] of [
+    ['Enter in the address field', p => p.press('#setup-url', 'Enter')],
+    ['Continue with a typed address', p => p.click('#setup-next')]
+  ]) {
+    page = await visit(browser, server, LAPTOP);
+    await toStep(page, 2);
+    await page.fill('#setup-url', address);
+    await act(page);
+    await page.waitForSelector('[data-setup-added]', { timeout: 15000 }).catch(() => {});
+    check(
+      (await page.locator('[data-setup-added]').count()) === 1,
+      how + ' connects, and a printer already in the list is reused'
+    );
+    check((await printerCount(server)) === 1, how + ' does not add the printer a second time');
+    await page.context().close();
+  }
 
   // A bad address stays on the step with the reason, and a second Continue
   // skips it.
   page = await visit(browser, server, LAPTOP);
-  await toStep(page, 3);
+  await toStep(page, 2);
   await page.fill('#setup-url', '127.0.0.1:1');
   await page.click('#setup-next');
   await page
@@ -268,21 +296,31 @@ async function walk(browser, server, address, shots) {
   const status = await page.textContent('#setup-status');
 
   check(
-    /Step 3 of 9/.test(await stepText(page)) && /Press Continue again to skip/.test(status),
+    /Step 2 of 5/.test(await stepText(page)) && /Press Continue again to skip/.test(status),
     'A bad address stays on the step and says how to go on: ' + status.slice(0, 60)
   );
   await page.click('#setup-next');
-  check(/Step 4 of 9/.test(await stepText(page)), 'Continue a second time skips the printer');
+  check(/Step 3 of 5/.test(await stepText(page)), 'Continue a second time skips the printer');
+  await page.context().close();
+
+  // The demo is one press away and goes on.
+  page = await visit(browser, server, LAPTOP);
+  await toStep(page, 2);
+  await page.click('#setup-demo');
+  check(
+    /Step 3 of 5/.test(await stepText(page)) && (await page.isChecked('#demo-toggle')),
+    'Try the demo turns demo data on and goes on'
+  );
   await page.context().close();
 
   // Enter in the name field goes on.
   page = await visit(browser, server, LAPTOP);
   await page.fill('#setup-name', 'Sam');
   await page.press('#setup-name', 'Enter');
-  check(/Step 2 of 9/.test(await stepText(page)), 'Enter in the name field goes to the next step');
+  check(/Step 2 of 5/.test(await stepText(page)), 'Enter in the name field goes to the next step');
   await page.context().close();
 
-  // A phone: five steps, none about showing a code for a phone or the desktop app.
+  // A phone: four steps, none about showing a code for a phone or the desktop app.
   page = await visit(browser, server, PHONE);
   const seen = [];
 
@@ -294,8 +332,8 @@ async function walk(browser, server, address, shots) {
 
   await shot(page, 'phone-last-step');
   check(
-    seen.join(',') === 'Welcome,Make it yours,Your printer,The tour,Home Screen',
-    'A phone sees five steps ending with the Home Screen step: ' + seen.join(', ')
+    seen.join(',') === 'Welcome,Your printer,Make it yours,Home Screen',
+    'A phone sees four steps ending with the Home Screen step: ' + seen.join(', ')
   );
   check(
     !(await page.textContent('#setup-content')).includes('Show the code to scan'),
@@ -337,8 +375,8 @@ async function walk(browser, server, address, shots) {
   // browser's own language is suggested and not applied by itself.
   page = await visit(browser, server, { ...LAPTOP, freshLanguage: true });
   check(
-    /Step 1 of 10 · Language/.test(await stepText(page)),
-    'A first visit sees a Language step first, ten steps in all: ' + (await stepText(page))
+    /Step 1 of 6 · Language/.test(await stepText(page)),
+    'A first visit sees a Language step first, six steps in all: ' + (await stepText(page))
   );
   const labels = await page.$$eval('[data-setup-lang]', els => els.map(e => e.textContent.trim()));
 
@@ -354,14 +392,14 @@ async function walk(browser, server, address, shots) {
   await page.click('[data-setup-lang="es"]');
   await page
     .waitForFunction(
-      () => /Paso 1 de 9/.test((document.getElementById('setup-step') || {}).textContent || ''),
+      () => /Paso 1 de 5/.test((document.getElementById('setup-step') || {}).textContent || ''),
       null,
       { timeout: 15000 }
     )
     .catch(() => {});
 
   check(
-    /Paso 1 de 9/.test(await stepText(page)),
+    /Paso 1 de 5/.test(await stepText(page)),
     'Choosing Spanish reloads the page in Spanish, and setup goes on at its first step: ' +
       (await stepText(page))
   );
@@ -394,14 +432,14 @@ async function walk(browser, server, address, shots) {
   );
   await page.click('#setup-next');
   check(
-    /Step 2 of 10 · Welcome/.test(await stepText(page)) &&
+    /Step 2 of 6 · Welcome/.test(await stepText(page)) &&
       (await page.evaluate(() => localStorage.getItem('dejavu1.lang'))) === 'en',
     'Continue stays in English and remembers it'
   );
   await page.reload();
   await page.waitForSelector('#setup-dialog[open]', { timeout: 15000 });
   check(
-    /Step 1 of 9/.test(await stepText(page)),
+    /Step 1 of 5/.test(await stepText(page)),
     'After a language was chosen the Language step does not come back'
   );
   await page.context().close();
@@ -410,7 +448,7 @@ async function walk(browser, server, address, shots) {
   // button must not overlap, and the page must not scroll sideways. Longer
   // texts (French, German, Spanish, the pseudo language) push the strip out of
   // its column. On a phone the strip has its own row and only has to stay
-  // inside the window. Step 1 and step 8, the longest name, are measured.
+  // inside the window. The first and the last step are measured.
   const setLanguage = code => localStorage.setItem('dejavu1.lang', code);
 
   const headerProblem = () => {
@@ -449,7 +487,7 @@ async function walk(browser, server, address, shots) {
       const problems = [];
       const first = await page.evaluate(headerProblem);
       if (first) problems.push('step 1: ' + first);
-      const last = phone ? 4 : 8;
+      const last = phone ? 4 : 5;
 
       for (let i = 1; i < last; i++) await page.click('#setup-next');
       const later = await page.evaluate(headerProblem);

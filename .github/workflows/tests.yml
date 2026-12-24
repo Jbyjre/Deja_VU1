@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+# A newer push to a branch or pull request replaces the run of the older one.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   test:
     # Every test file runs on every Python version. Two computers share the files and each runs three at once, so a run

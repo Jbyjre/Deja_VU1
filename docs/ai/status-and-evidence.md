@@ -59,7 +59,7 @@ Since then, to 22 December 2026, on the same U1: every part of the app that work
 | macOS | Stand-in only: start-up files and launcher logic were checked against stand-ins. It has not run on a Mac. The Snapmaker Orca macOS build has not been run. |
 | Linux | Ran: the automated suite runs here, and Snapmaker Orca was run for the first time on Ubuntu 24.04 on 22 November 2026 (`tools/engine-selftest.py` passed 9 of 9, and the Slicer sliced 3DBenchy through the real engine: 242 layers). |
 | Raspberry Pi | No run recorded. Snapmaker publishes no ARM engine build, so the Slicer's managed engine does not install there. The dashboard alone needs only Python. |
-| Python versions | The suite runs on Python 3.8, 3.10, 3.12 and 3.13 on GitHub Actions before each release is published. |
+| Python versions | The suite runs on Python 3.8, 3.10, 3.12, 3.13, 3.14 and 3.15 on GitHub Actions before each release is published. |
 
 ## Slicing engines
 
