@@ -1,18 +1,13 @@
-"""
-print_track.py
-==============
+"""Keeps a light trace of each print, so it can be replayed on the 3D twin.
 
-A light trace of each print Deja Vu1 watches, so the print can be replayed later on the 3D twin. A point is
-taken when the layer changes, and otherwise every EVERY_SECONDS while the print runs. Each point holds the seconds since
-the print started, the layer, how far through the file the printer was, the bed's and each head's temperature, the head
-in use, how many time-lapse frames had been taken and whether the print was paused.
+A point is taken at every layer change and every EVERY_SECONDS in between:
+seconds since the start, layer, share of the file, bed and head temperatures,
+head in use, time-lapse frames so far, and whether it was paused. Past
+MAX_POINTS every other point is dropped and points come half as often, so a
+trace stays within a few hundred kilobytes.
 
-A print keeps at most MAX_POINTS points. Past that, every other point is dropped and points are taken half as often, so a
-long print keeps its whole length at a coarser grain. A trace is a few hundred kilobytes at most.
-
-The trace lives in memory while the print runs and is written to <data>/print_record/<id>.track.json every
-WRITE_SECONDS and when the print ends, so a restart in the middle of a print loses at most the last few minutes. It is
-removed with its print (print_record.forget and the record's own clean-up). Nothing is sent anywhere.
+It is written to <data>/print_record/<id>.track.json every WRITE_SECONDS and at
+the end, and removed with its print.
 """
 
 import os
@@ -108,7 +103,7 @@ def _write(entry_id, points, ended=False):
             {"fields": list(FIELDS), "heads": list(HEADS), "points": points, "ended": bool(ended)},
             indent=None)
     except (OSError, ValueError):
-        pass                      # a trace that cannot be written never stops the live readings
+        pass  # the live readings go on without the trace
 
 
 def end(printer_id, state=None, now=None, frames=None):
@@ -125,10 +120,8 @@ def end(printer_id, state=None, now=None, frames=None):
 
 
 def resume(printer_id, filename):
-    """
-    Deja Vu1 restarted while this printer was printing: carry on with the trace the running print already has (from its
-    last write) instead of starting one with the wrong start time. True when one was taken up.
-    """
+    """Deja Vu1 restarted during a print: carry on with that print's trace, which
+    has the right start time. True when there was one."""
     import print_record
     from datetime import datetime
     if printer_id in _active or not filename:

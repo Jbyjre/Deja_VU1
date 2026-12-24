@@ -1,34 +1,29 @@
-"""
-sensor_calibration.py
-=====================
+"""Turns a sensor's raw channel counts into a colour, using references recorded in
+its own housing. The companion (a Pico W) only sends counts.
 
-Turns a companion's raw channel counts into a colour, from references the owner records in the sensor's
-own housing. The companion (a Pico W) only has to send raw counts; the calibration lives here, versioned
-by what was recorded, so replacing or moving a sensor can never reuse an old one.
+References:
 
-What a calibration is
----------------------
-* A white reference: the counts the sensor reads from a white target in the housing, with its light on.
-* An optional dark reference: the counts with nothing in front of the sensor (removes the sensor's offset).
-* Each later sample is divided channel by channel by the white reference (after removing the dark one), which
-  gives how much of the light that channel's band came back from the sample. A flat 100 % is the white target.
+- White: the counts from a white target, with the light on.
+- Dark (optional): the counts with nothing in front, which removes the sensor's
+  offset.
+- The darkest values seen. A white holder throws light back when it is empty,
+  so a dark reference can be too bright. No strand is darker than black, so a
+  steady reading below the reference replaces it, band by band, until it is
+  recorded again.
 
-* The darkest values seen. No strand is darker than black, so a steady reading below the dark reference shows that
-  the reference had light in it (a white holder does that: an empty one throws light back that a strand blocks). The
-  lower value then takes the reference's place, band by band, until the dark reference is recorded again.
+A sample minus dark, divided by white, is the share of light that came back in
+each band. For a TCS34725 (red, green, blue, clear) the three ratios are linear
+red, green and blue. For an AS7341 (eight bands, 415 to 680 nm) they are joined
+into a spectrum, weighted by a daylight-like light and the eye's
+colour-matching curves, and converted to sRGB. The curves are the multi-lobe
+fit in Table 1 of Wyman, Sloan and Shirley, "Simple Analytic Approximations to
+the CIE XYZ Color Matching Functions", Journal of Computer Graphics Techniques
+2(2), 2013.
 
-From reflectance to a colour
-----------------------------
-* TCS34725 (red, green, blue, clear): the three ratios are the colour's linear red, green and blue.
-* AS7341 (eight visible bands, 415 to 680 nm): the eight ratios are joined into a spectrum, weighted by a
-  daylight-like light and the eye's colour-matching curves, and converted to sRGB. The curves are the
-  multi-lobe fit in Table 1 of Wyman, Sloan and Shirley, "Simple Analytic Approximations to the CIE XYZ Color
-  Matching Functions", Journal of Computer Graphics Techniques 2(2), 2013. The white reference maps to white.
-
-What this does not do
----------------------
-It does not measure accuracy: that needs bench readings on known colours. The confidence values below are a
-display policy (as in companion_sensor.py), not a measurement. A colour does not identify a material.
+Calibrations are versioned by what was recorded, so a replaced or moved sensor
+can't use an old one. The confidence values are a display policy (as in
+companion_sensor.py), not a measured accuracy, which needs bench readings on
+known colours. A colour also says nothing about the material.
 """
 
 import hashlib
@@ -45,8 +40,9 @@ _PATH = os.path.join(_DATA_DIR, "colour_calibrations.json")
 _lock = threading.RLock()
 
 IDENTITY = ("device_id", "channel_id", "sensor_id", "sensor_model")
-# Settings that change how bright the counts are belong to a reference: a white reference taken at gain 16 says
-# nothing about a sample read at gain 64. These change only how steady a reading is, so they do not count.
+# A reference holds only for the settings that change how bright the counts
+# are: a white taken at gain 16 says nothing about a sample at gain 64. The
+# settings listed here only change how steady a reading is.
 NEUTRAL_SETTINGS = ("average",)
 STEPS = ("white", "dark", "clear")
 HIGH_CONFIDENCE = 0.9
@@ -143,10 +139,9 @@ def _names(kind):
 
 
 def colour_from(model, white, dark, raw):
-    """
-    The colour of one sample against its references: returns (hex, flags).
-    Raises ValueError, in words, for a missing channel or a white reference that is not brighter than the dark one.
-    """
+    """The colour of one sample against its references, as (hex, flags). Raises
+    ValueError for a missing channel or a white reference that isn't brighter
+    than the dark one."""
     kind = _kind(model)
     names = _names(kind)
     white, dark, raw = _norm(white), _norm(dark), _norm(raw)
@@ -203,11 +198,9 @@ _recent = {}           # (printer, head) -> the newest raw readings, for the ste
 
 
 def reference_notes(model, step, raw, settings, white=None, dark_dropped=False):
-    """
-    What a person should know about a reference that was just recorded and kept: how bright it read and whether
-    that is likely to give steady colours. Advice only; the reference stands. `white` is the white reference's
-    counts when one exists (a dark reference is judged against it).
-    """
+    """Advice about a reference that was just recorded: how bright it read and
+    whether that gives steady colours. `white` is the white reference's counts,
+    if any; a dark reference is judged against it."""
     names = _names(_kind(model))
     full = float((settings or {}).get("full_scale") or 65535)
     top = max(_norm(raw).get(name, 0.0) for name in names)
@@ -271,7 +264,8 @@ def _say_settings(settings):
 def _calibration_id(entry):
     body = json.dumps({key: entry.get(key) for key in ("identity", "white", "dark")},
                       sort_keys=True)
-    return "dv1-" + hashlib.sha1(body.encode("utf-8")).hexdigest()[:8]  # nosec B324: a short label for a calibration, not a security check
+    # nosec B324: a short label, not a security check
+    return "dv1-" + hashlib.sha1(body.encode("utf-8")).hexdigest()[:8]
 
 
 def _load():
@@ -286,10 +280,9 @@ def _entry_for(data, printer_id, toolhead, identity):
 
 
 def head_status(printer_id, binding, latest_settings=False):
-    """
-    Where this head's calibration stands, in words a person can act on. `latest_settings` is the settings of the
-    head's newest reading (None when it reported none); leave it False when there is no reading to compare.
-    """
+    """Where this head's calibration stands, as a sentence. `latest_settings` is
+    the settings of the head's newest reading (None when it reported none), or
+    False without a reading to compare."""
     identity = {key: binding[key] for key in IDENTITY}
     if str(identity["sensor_model"]).upper() not in MODELS:
         return {
@@ -402,10 +395,9 @@ def _notice_darker(printer_id, toolhead, entry, raw):
 
 
 def apply(printer_id, toolhead, identity, raw, settings=None, steady=False):
-    """
-    A calibrated colour for a sample, or None when this exact sensor has no white reference at these settings.
-    `steady` says the sensor raised no flag on this reading, so it may show that the dark reference was too bright.
-    """
+    """A calibrated colour for a sample, or None when this exact sensor has no
+    white reference at these settings. `steady` means the sensor raised no
+    flag, so the reading may show that the dark reference was too bright."""
     with _lock:
         data = _load()
         entry = _entry_for(data, printer_id, toolhead, identity)
@@ -437,10 +429,9 @@ def references(printer_id, toolhead, identity):
 
 
 def reconcile(assigned):
-    """
-    Drop every calibration whose sensor is no longer assigned to that head exactly as it was: a replaced chip,
-    a moved channel, a removed assignment or a deleted printer. `assigned` is {printer_id: [bindings]}.
-    """
+    """Drop every calibration whose sensor isn't assigned to that head exactly as
+    it was: a replaced chip, a moved channel, a removed assignment or a deleted
+    printer. `assigned` is {printer_id: [bindings]}."""
     with _lock:
         data = _load()
         changed = False

@@ -8,7 +8,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "onprinter"))
 
-from dvscreen import canvas, dotfield, looks, sim, ui_stock_pages, ui_timer, walls  # noqa: E402
+from dvscreen import canvas, dotfield, looks, sim, ui_stock_pages, ui_timer, walls
 
 
 def run_field(field, start, seconds, step=0.02):

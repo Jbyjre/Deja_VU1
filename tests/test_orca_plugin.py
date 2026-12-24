@@ -18,12 +18,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import file_library          # noqa: E402
-import fleet                 # noqa: E402
-import live_feed             # noqa: E402
-import mock_moonraker        # noqa: E402
-import sample_files          # noqa: E402
-from test_api import APITestCase   # noqa: E402
+import file_library
+import fleet
+import live_feed
+import mock_moonraker
+import sample_files
+from test_api import APITestCase
 
 PLUGIN_DIR = os.path.join(ROOT, "orca-plugin", "deja-vu1")
 PLUGIN = os.path.join(PLUGIN_DIR, "deja_vu1.py")

@@ -1,19 +1,15 @@
-"""
-material_bond.py
-================
+"""Which materials bond when two heads print against each other in one part.
+Advice only.
 
-Which pairs of materials bond when two heads print against each other in one part, from Snapmaker's own table. Advice only: it never blocks
-a print and it says nothing about a material or a pair the table does not hold.
+The table is Snapmaker's "Material Bonding Strength Classification" from its U1
+FAQ (`SOURCE`, read 11 December 2026), over PLA, PETG, TPU, PET, ABS, ASA, PC
+and PA. "+" is Strong Bonding. "-" is Bondable: weaker, can be strengthened
+with Beam Interlocking in Snapmaker Orca, and useful for supports that should
+come off. PA-CF and PA-GF count as PA. A material that isn't in the table (PVA,
+PCTG, PLA-CF) gets no answer.
 
-The table is Snapmaker's "Material Bonding Strength Classification" on its U1 FAQ page (`SOURCE`, read on 11 December 2026), an eight by eight
-matrix over PLA, PETG, TPU, PET, ABS, ASA, PC and PA. "+" is Strong Bonding: the materials are naturally compatible, bond well and can be
-printed as load-bearing parts without extra bonding settings. "-" is Bondable: a weaker bond that Snapmaker Orca's Beam Interlocking feature can
-strengthen, and Snapmaker notes that weak bonding makes a dissimilar-material support easy to remove. The page names PA-CF and PA-GF as PA
-materials, and says its list of combinations is still growing, so a material that is not in the matrix (PVA, PCTG, PLA-CF and the like) gets no
-statement from here, never a guess.
-
-A prime tower that comes apart between materials that do not bond is not handled here: Deja Vu1's list of the engine's settings holds one prime
-tower per plate (one width, one position), so separate towers per material group cannot be asked of the engine.
+The engine has one prime tower per plate, so separate towers for materials that
+don't bond can't be asked for.
 """
 import re
 
@@ -58,7 +54,8 @@ def level(a, b):
 
 
 def check(materials):
-    """The pairs among the materials of one plate: [{"a", "b", "level"}] for the pairs the table rates, plus the materials it does not hold."""
+    """The pairs among one plate's materials that the table rates, as [{"a", "b",
+    "level"}], and the materials it doesn't have."""
     seen, unknown = [], []
     for raw in materials or []:
         name = str(raw or "").strip().upper()

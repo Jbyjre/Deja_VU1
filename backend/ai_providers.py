@@ -1,31 +1,13 @@
-"""
-ai_providers.py
-===============
+"""Talks to AI models: a signed-in Claude Code or Codex program, a model on this
+computer (Ollama, LM Studio), or a service in PROVIDERS with an API key.
 
-The ways Deja Vu1 can reach an AI model, all of them the owner's own:
+ask() takes a system prompt and messages and returns text. Two wire formats
+cover every service: Anthropic's Messages API and chat completions. Model lists
+are read from the service itself, newest first.
 
-  * a plan they already pay for, through the program they are signed in to (Claude Code for a Claude
-    plan, Codex for a ChatGPT plan). Deja Vu1 runs that program, unmodified, with its own tools
-    switched off, and reads the answer. It never sees a password, a sign-in token or a key.
-  * a model running on their own computer (Ollama, LM Studio) or any address that speaks the same
-    chat format;
-  * an API key they paste in, for any service in PROVIDERS. This is the least private choice, so the
-    screen offers it last and says how the key is kept (ai_vault.py).
-
-Any number of these can be connected at once; ai_assistant.py remembers which one is in use and
-which model each one uses.
-
-Nothing here knows about printers. `ask()` takes a system prompt and a list of messages and returns
-text, so `ai_assistant.py` works the same way with every provider. Two wire formats cover all of the
-services: Anthropic's Messages API, and the chat-completions format the others accept.
-
-Model names are never written into this file (one fallback aside). Each list is read from the
-service or program itself, newest first, so a new model shows up the day its maker lists it.
-
-What protects a key: it is stored by the operating system's keyring where there is one, sent only
-to the service's own address over https (or to this computer or home network), never followed
-through a redirect, never sent to the browser, never written to a log, cut out of every error
-message, and left out of backups.
+Keys go only to the service's own address over https (or this computer or home
+network), not through redirects, and are cut out of error messages. ai_vault.py
+stores them.
 """
 
 import base64
@@ -63,7 +45,8 @@ _ANTHROPIC_FALLBACK = ("claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-5"
 
 
 class AIError(Exception):
-    """Something the owner can act on: a wrong key, no credit, a program that isn't signed in."""
+    """Something the user can fix: a wrong key, no credit, a program that isn't
+    signed in."""
 
 
 class Reply(str):
@@ -87,12 +70,11 @@ def _p(pid,
 
 _FLAGSHIPS = r"claude-(opus|fable|sonnet)|gpt-\d|gemini-[\d.]+-pro|grok-\d"
 
-# Every address below was called from tools/check-ai-services.py on 12 November 2026 and answered
-# as that service does when no key is sent (most with "missing key", which is the proof the address
-# is right). `prefer` is only a search pattern used to choose a starting model from the list the
-# service itself returns; no model name is assumed to exist except Anthropic's fallback.
-# GitHub Models was taken off on 12 November 2026: GitHub's documentation says it was fully retired on
-# 30 July 2026 (no inference address or model catalogue). A saved connection to it is dropped quietly.
+# Every address was called with tools/check-ai-services.py on 12 November 2026
+# and answered as that service does without a key, mostly "missing key".
+# `prefer` is a search pattern that picks a starting model from the service's
+# own list. GitHub Models was retired on 30 July 2026; a saved connection to it
+# is dropped.
 PROVIDERS = [
     {
         "id": "claude-code", "name": "Claude plan", "kind": "cli", "program": "claude",
@@ -312,7 +294,7 @@ def provider(pid):
     return _BY_ID[pid]
 
 
-# ---- saved keys -------------------------------------------------------------
+# saved keys
 
 def _load():
     data = storage.load_json(_KEYS_PATH, {})
@@ -442,7 +424,7 @@ def reset():
     ai_vault.forget_cache()
 
 
-# ---- the plans' own programs --------------------------------------------------
+# the plans' own programs
 
 def _places():
     """Folders the programs install into that a double-clicked app's PATH often leaves out."""
@@ -468,10 +450,8 @@ _checks = {}                                # pid -> what check() last found
 
 
 def check(pid, probe=False):
-    """
-    Is the plan's program installed and signed in? Runs the program's own status command; with `probe`,
-    a "no" from it is double-checked with one tiny request.
-    """
+    """Is the plan's program installed and signed in? Runs its own status command;
+    with `probe`, a "no" is checked again with one tiny request."""
     p = provider(pid)
     if p["kind"] != "cli":
         raise ValueError(f"{p['name']} has no program to check")
@@ -500,8 +480,9 @@ def check(pid, probe=False):
         except (OSError, subprocess.TimeoutExpired):
             pass                             # installed, sign-in unknown: Connect will find out
         if found["signed_in"] is False and pid == "claude-code" and probe:
-            # `claude auth status` can say "not signed in" while requests still work (a sign-in kept somewhere
-            # the status command doesn't look). One tiny real request settles it.
+            # `claude auth status` can say "not signed in" while requests still
+            # work, when the sign-in is kept somewhere the status command
+            # doesn't look.
             try:
                 test(pid)
                 found["signed_in"], found["probed"] = True, True
@@ -511,10 +492,10 @@ def check(pid, probe=False):
     return describe(pid)
 
 
-# ---- what the browser may know ----------------------------------------------
+# what the browser may know
 
 def describe(pid):
-    """One provider as the browser sees it. The key itself never leaves this module."""
+    """One provider as the browser sees it, without the key."""
     p = provider(pid)
     row = {
         k: p[k]
@@ -579,7 +560,7 @@ def security():
     }
 
 
-# ---- talking to a web service -----------------------------------------------
+# talking to a web service
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     """A redirect could carry the key to another site, so none is followed."""
@@ -592,7 +573,7 @@ _opener = urllib.request.build_opener(_NoRedirect)
 
 
 def _scrub(text, pid):
-    """An error message must never repeat the key back."""
+    """Cut the key out of an error message."""
     key = _key(pid)
     text = str(text)
     return text.replace(key, "[key]") if key else text
@@ -676,9 +657,9 @@ def _ready(pid):
         raise AIError("No address saved for this connection yet")
 
 
-# ---- model lists: read from the service, newest first --------------------------
+# model lists: read from the service, newest first
 
-_models = {}                                 # pid -> {"at": time, "body": {...}}
+_models = {}
 _NOT_CHAT = re.compile(
     r"embed|whisper|tts|image|rerank|moderation|guard|audio|dall|speech|transcri|realtime|"
     r"veo|imagen|aqa|sora|video|ocr|voxtral",
@@ -765,7 +746,7 @@ def _suggest(p, rows):
     if fixed in names:
         return fixed
     if not p.get("prefer"):
-        # a host of many makers' models: the owner picks, nothing is guessed
+        # a host of many makers' models: leave the choice to the user
         return ""
     pool = [r for r in rows if re.search(p["prefer"], r["id"], re.I)]
     pool = [r for r in pool if not _LESSER.search(r["id"])] or pool
@@ -849,7 +830,7 @@ def list_models(pid, refresh=False):
     return body
 
 
-# ---- asking ------------------------------------------------------------------
+# asking
 
 def _reply(text, model="", tokens_in=None, tokens_out=None, cost=None):
     reply = Reply(text)
@@ -923,7 +904,7 @@ def _ask_openai(pid, model, system, messages):
                   _count(usage.get("completion_tokens")), cost)
 
 
-# ---- talking to a plan's own program -------------------------------------------
+# talking to a plan's own program
 
 def _transcript(messages):
     lines = []
@@ -956,8 +937,7 @@ def _run(p, args, text, folder):
 
 
 def _workspace():
-    # An empty folder of its own: the program finds no project notes or files there, and Deja Vu1's
-    # own folder is never its working directory.
+    # An empty folder, so the program finds no project notes or files there.
     return tempfile.TemporaryDirectory(prefix="dejavu-ai-")
 
 
@@ -967,9 +947,9 @@ def _ask_claude_code(model, system, messages):
         rules = os.path.join(folder, "instructions.txt")
         with open(rules, "w", encoding="utf-8") as handle:
             handle.write(system)
-        # `--tools ""` switches off every built-in tool (no shell, no file access); the remaining flags
-        # keep the owner's own project settings, commands and connectors out of the answer. The request
-        # travels on standard input, never in the command line.
+        # `--tools ""` switches off every built-in tool; the other flags keep
+        # the user's own project settings, commands and connectors out of the
+        # answer. The request goes in on standard input.
         args = ["-p", "--output-format", "json", "--tools", "", "--system-prompt-file", rules,
                 "--no-session-persistence", "--disable-slash-commands", "--strict-mcp-config"]
         if model:
@@ -1029,8 +1009,9 @@ def _ask_codex(model, system, messages):
     p = provider("codex")
     with _workspace() as folder:
         answer = os.path.join(folder, "answer.txt")
-        # `codex exec` reads the request from standard input and writes its final answer to the file
-        # named by -o. `-s read-only` keeps its own shell from changing anything; the folder is empty.
+        # `codex exec` reads the request from standard input and writes its
+        # final answer to the file named by -o. `-s read-only` keeps its shell
+        # from changing anything.
         args = [
             "exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", "--color", "never",
             "-o", answer
@@ -1059,7 +1040,7 @@ def _ask_codex(model, system, messages):
     return _reply(text, model or "")
 
 
-# ---- a ChatGPT plan, signed in from Deja Vu1 (ai_signin.py) --------------------
+# a ChatGPT plan, signed in from Deja Vu1 (ai_signin.py)
 
 CHATGPT_API = "https://api.openai.com/v1"
 _PLAN_LIMIT = {
@@ -1069,8 +1050,8 @@ _PLAN_LIMIT = {
                                                  "Usage.",
     "subscription_sharing_usage_unavailable": "Your ChatGPT plan can't be used by apps right now. "
     "Check ChatGPT, Settings, Usage, or try again later.",
-    # OpenAI's errors page: 403, plan usage is unavailable for the selected user, workspace or policy. Signing in
-    # again doesn't change it, so the words say what does.
+    # 403 means plan usage isn't available for this user, workspace or policy
+    # (OpenAI's errors page). Signing in again doesn't change it.
     "subscription_sharing_user_not_eligible": "Your ChatGPT plan, workspace or its settings don't "
     "let apps use it, so signing in again won't help. A "
     "plan or workspace that allows it, or an OpenAI API "
@@ -1203,7 +1184,7 @@ def _ask_chatgpt(model, system, messages):
                   _count(usage.get("output_tokens")))
 
 
-# ---- one entry point ---------------------------------------------------------
+# one entry point
 
 def supports_pictures(pid):
     provider(pid)
@@ -1211,11 +1192,9 @@ def supports_pictures(pid):
 
 
 def ask(pid, model, system, messages):
-    """
-    One answer as text (a Reply, which also carries `.usage`). `messages` is a list of
-    {"role": "user"|"assistant", "text": str, "images": [(mime, base64), ...]} in order, starting
-    with the owner.
-    """
+    """One answer as text (a Reply, which also carries `.usage`). `messages` is a
+    list of {"role": "user"|"assistant", "text": str, "images": [(mime,
+    base64), ...]}, starting with the user."""
     p = provider(pid)
     if p["kind"] == "account":
         return _ask_chatgpt(model, system, messages)

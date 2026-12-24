@@ -16,9 +16,9 @@ from unittest import mock
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), "backend"))
 
-import home_assistant_bridge   # noqa: E402
-import led_status               # noqa: E402
-import wled_bridge              # noqa: E402
+import home_assistant_bridge
+import led_status
+import wled_bridge
 
 
 class TestWledSettings(unittest.TestCase):

@@ -1,8 +1,7 @@
-"""
-Free-form solids for the assistant, standard library only: an outline pushed up into a solid (with holes and
-rounded corners), a profile spun around the Z axis, and a spur gear. Sizes in millimetres. Every solid stands
-on Z = 0, is closed, and has its faces pointing outward.
-"""
+"""Solids for the assistant: an outline pushed up (with holes and rounded
+corners), a profile spun around the Z axis, and a spur gear. Sizes in
+millimetres. Every solid stands on Z = 0, is closed, and has its faces pointing
+outward."""
 
 import math
 

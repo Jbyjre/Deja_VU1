@@ -1,15 +1,20 @@
-"""
-What a U1 reports about the spool on each head: its RFID tag where the printer read one. Pure: no printer I/O.
+"""What a U1 reports about the spool on each head, from its RFID tag where the
+printer read one.
 
-Two printer objects carry it, with the field names of the U1 firmware's documented RFID contract:
+Two printer objects carry it (field names from the U1 firmware's documented
+RFID contract):
 
-- `filament_detect.info[channel]`: the tag's record for that head (VENDOR, MAIN_TYPE, SUB_TYPE, RGB_1..RGB_5, ALPHA,
-  HOTEND_MIN_TEMP, HOTEND_MAX_TEMP, BED_TEMP, DIAMETER, WEIGHT, MF_DATE, CARD_UID, OFFICIAL). Subscribed only where the
-  printer lists the object.
-- `print_task_config`: the per-head values the printer prints with (`filament_vendor`, `filament_type`, `filament_sub_type`,
-  `filament_color_rgba`, `filament_official`), which mirror the tag after a read and what was set on the screen otherwise.
+- `filament_detect.info[channel]`: the tag's record (VENDOR, MAIN_TYPE,
+  SUB_TYPE, RGB_1..RGB_5, ALPHA, HOTEND_MIN_TEMP, HOTEND_MAX_TEMP, BED_TEMP,
+  DIAMETER, WEIGHT, MF_DATE, CARD_UID, OFFICIAL). Subscribed only where the
+  printer lists it.
+- `print_task_config`: the values the printer prints with (`filament_vendor`,
+  `filament_type`, `filament_sub_type`, `filament_color_rgba`,
+  `filament_official`), which copy the tag after a read and hold what was set
+  on the screen otherwise.
 
-A field the printer does not send stays None; nothing is filled in. A head with no record says nothing, never "no tag".
+A field the printer doesn't send stays None. A head without a record gets no
+entry, which isn't the same as "no tag".
 """
 
 import re
@@ -79,7 +84,8 @@ def from_tag(record):
 
 
 def for_heads(status, heads=4):
-    """{T0: {...}, ...} from the printer's objects: the tag where filament_detect has a record, else print_task_config's mirror."""
+    """{T0: {...}, ...} from the printer's objects: the tag where filament_detect
+    has a record, else print_task_config."""
     status = status if isinstance(status, dict) else {}
     fd = status.get("filament_detect") if isinstance(status.get("filament_detect"), dict) else {}
     ptc = (status.get("print_task_config")

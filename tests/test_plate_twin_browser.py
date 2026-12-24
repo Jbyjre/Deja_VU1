@@ -48,7 +48,7 @@ class TheSource(unittest.TestCase):
 
     def test_the_workshop_passes_it_to_the_twin_and_keeps_it_for_a_new_twin(self):
         main = _read("workshop.js")
-        part2 = _read("workshop-part2.js")
+        part2 = _read("workshop-twin.js")
         self.assertIn("addEventListener('dv-slicer-plate'", main)
         self.assertIn("$('twin-plate-off').addEventListener('click', () => showSlicerPlate(null))",
                       main)
@@ -58,7 +58,7 @@ class TheSource(unittest.TestCase):
         self.assertIn("if (twin.slicerPlate) twin.model.setSlicerPlate(twin.slicerPlate)", part2)
 
     def test_the_twin_draws_it_only_while_nothing_prints(self):
-        part2 = _read("twin3d-part2.js")
+        part2 = _read("twin3d-motion.js")
         self.assertIn("const planned = !printing && shared.slicerMeshes.length > 0;", part2)
         self.assertIn("const real = !planned &&", part2)
         self.assertIn("} else if (planned) {", part2)
@@ -67,7 +67,7 @@ class TheSource(unittest.TestCase):
         self.assertIn("slicerMeshes.forEach(m => free(m.mesh))", twin)
 
     def test_the_quiet_line_has_whole_sentences_for_each_case(self):
-        part1 = _read("workshop-part1.js")
+        part1 = _read("workshop-status.js")
         words = _function(part1, "plateWords")
         self.assertIn("1 object where it will print.", words)
         self.assertIn("objects where they will print.", words)

@@ -75,7 +75,7 @@ class TestTextsInTheCatalogue(unittest.TestCase):
 
 class TestTheFixesTheCheckLedTo(unittest.TestCase):
     def test_the_demo_speed_shows_what_the_server_runs_at(self):
-        src = _read("frontend", "workshop-part3.js")
+        src = _read("frontend", "workshop-camera.js")
         start = src.index("function initDemoTools()")
         body = src[start:src.index("$('demo-fail-btn')", start)]
         self.assertIn("/api/demo/status", body)

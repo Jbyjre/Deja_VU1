@@ -1,16 +1,14 @@
-"""
-attention.py: when the running print will next stop and wait for you, and a heads-up on your phone before it does.
+"""When the running print next stops and waits (a filament change M600, a pause, a
+hand-swap pause), and a message to your phone before it does.
 
-A print with a filament change (M600), a pause (PAUSE, M601) or one of Deja Vu1's hand-swap pauses stops and waits for a
-person. The file says where: print_preview reads every pause with the byte the printer reaches it at. The printer says
-where it is now (Klipper's file_position), and print_eta turns both bytes into shares of the file's own print time and
-knows how this print is running against it. So the time to the next stop is the time left, times the part of what is
-left that comes before the stop. It is "about": the file's own timing, corrected by the print's pace, never invented.
-Without a time track for the file the answer still names the stop and says the time isn't known yet.
+print_preview gives the byte each pause sits at, Klipper's file_position the
+byte the printer is at. print_eta turns both into shares of the file's print
+time and knows how this print runs against it, so the time to the stop is the
+time left times the share that comes first. Without a time track the stop is
+named without a time.
 
-The heads-up (watch) goes through the notification channels set up under Settings (ntfy, Discord, Telegram), once per
-stop, a set number of minutes before it (DEFAULT_LEAD_MINUTES), for real printers only: a simulated print never messages
-your phone. It respects quiet hours like every other normal alert.
+watch() sends the message through the channels in Settings, once per stop,
+DEFAULT_LEAD_MINUTES before it, for real printers and outside quiet hours.
 """
 
 import threading
@@ -30,10 +28,8 @@ _WHY = {
 
 
 def next_stop(state, printer_id, colour):
-    """
-    The next pause ahead of the printer in the file it is running, or None when there is none (or nothing prints).
-    {"command", "after_layer", "why", "swap", "minutes" (None when unknown), "words"}
-    """
+    """The next pause ahead in the running file, or None. {"command",
+    "after_layer", "why", "swap", "minutes" (None when unknown), "words"}"""
     if not isinstance(state, dict) or state.get("state") not in ("printing", "paused"):
         return None
     pauses = (colour or {}).get("pauses") or []
@@ -89,7 +85,7 @@ def check_once(
             if not state or state.get("state") != "printing":
                 continue
             stop = next_stop(state, pid, read_colour(pid))
-        # one printer that can't be read never stops the others' heads-ups
+        # one unreadable printer must not hold back the others
         except Exception:
             continue
         if not heads_up_due(stop, lead_minutes):

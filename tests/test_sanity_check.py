@@ -12,8 +12,8 @@ from unittest import mock
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), "backend"))
 
-import maintenance      # noqa: E402
-import sanity_check     # noqa: E402
+import maintenance
+import sanity_check
 
 
 class TestSanityCheck(unittest.TestCase):

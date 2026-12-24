@@ -1,7 +1,7 @@
-/* workshop-part2.js: the flat twin, the AR preview, printer health and the chamber chart.
- * Loads after workshop-part1.js; workshop.js takes its functions from WorkshopPart2. */
+/* workshop-twin.js: the flat twin, the AR preview, printer health and the chamber chart.
+ * Loads after workshop-status.js; workshop.js takes its functions from WorkshopTwin. */
 'use strict';
-const WorkshopPart2 = (() => {
+const WorkshopTwin = (() => {
   const {
     BUCKETS,
     STATE_HEX,
@@ -32,7 +32,7 @@ const WorkshopPart2 = (() => {
     tween,
     twin,
     wsState
-  } = WorkshopPart1;
+  } = WorkshopStatus;
 
   function buildTwin() {
     const host = $('twin-host');
@@ -1486,7 +1486,7 @@ const WorkshopPart2 = (() => {
 
   function modelTools(entry, original, viewer, side) {
     // The plate, its tools and slicing live in the Slicer screen. This panel shows the model, on the U1's plate, and hands it over:
-    // "Open in Slicer" (farm-part2.js) for a file in the library, and the button below for one read only in this browser.
+    // "Open in Slicer" (farm-autoprint.js) for a file in the library, and the button below for one read only in this browser.
     const slot = side && side.querySelector('#fd-ar-slot');
     if (entry.local && slot && window.Slicer && !side.querySelector('#fd-open-local')) {
       const b = document.createElement('button');

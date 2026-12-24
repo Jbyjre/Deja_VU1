@@ -1,12 +1,10 @@
-"""
-Sounds for the printer screen, made here in plain Python: no sound files to download and nothing copied.
+"""Sounds for the printer's screen, made from short lists of notes. A look can
+bring its own tunes in a "sounds" block.
 
-Each event has a short tune (a list of notes). A look can carry its own "sounds" block, so a look made with
-your own AI can bring its own tunes. Nobody has confirmed a speaker on the U1's own board, so sound plays only
-when ALSA lists a sound card (a USB speaker, say) and `aplay`, `ffplay` or `paplay` exists. Without one, Sound and
-motion says "No speaker found" and everything else works the same.
-
-Volume and quiet hours come from settings. A tune is written once as a WAV file and reused.
+Whether the U1's board has a speaker isn't known, so sound plays only when ALSA
+lists a sound card (a USB speaker, say) and `aplay`, `ffplay` or `paplay`
+exists. Otherwise Sound and motion says "No speaker found". Volume and quiet
+hours come from settings; a tune is written once as a WAV file and reused.
 """
 
 import math
@@ -22,7 +20,7 @@ EVENTS = ("start", "done", "needs", "problem", "file", "soon", "warm", "tap", "t
 STYLES = ("soft", "bright", "retro", "chime", "wood", "toy")
 WARM_WITHIN_C = 2.0   # a heater counts as there once it is this close to its target
 
-# A note is (frequency in Hz, length in ms); 0 Hz is a rest. Tunes are short so they never cover a person talking.
+# A note is (frequency in Hz, length in ms); 0 Hz is a rest.
 TUNES = {
     "start": [(523, 90), (659, 90), (784, 160)],             # rising: off it goes
     # a little fanfare: up the chord, a wink back down, and home (about one second)
@@ -218,7 +216,8 @@ def changes(old, new):
 
 
 def warmed(state):
-    """True when something is heating and every heater with a target has reached it (a warm-up, not a print)."""
+    """True when something is heating and every heater with a target has reached
+    it (a warm-up, not a print)."""
     heaters = [h for h in (state.get("heads") or []) if isinstance(h, dict)]
     for part in ("bed", "chamber"):
         if isinstance(state.get(part), dict):

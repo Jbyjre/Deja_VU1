@@ -21,8 +21,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 
-import colour_pico_sim as sim  # noqa: E402
-import companion_sensor  # noqa: E402
+import colour_pico_sim as sim
+import companion_sensor
 
 
 def lines_of(text):

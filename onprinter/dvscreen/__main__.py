@@ -1,12 +1,11 @@
-"""
-Deja Vu1 Screen: run it on the printer, or draw it into pictures anywhere.
+"""Deja Vu1's screen: runs on the printer, or draws itself into pictures anywhere.
 
     python3 -m dvscreen --config /home/lava/printer_data/config/dejavu1      # on the printer (the launcher does this)
     python3 -m dvscreen --sim OUT_FOLDER                                      # pictures of every page and look
 
-Exit codes the keeper reads (scripts/screen-keeper.sh): 0 stopped, 3 switch to Snapmaker's screen until the printer
-restarts, 4 the screen couldn't be made the only copy, 5 the screen could not draw or read its touch panel, pass after
-pass (the keeper starts a fresh copy).
+Exit codes for scripts/screen-keeper.sh: 0 stopped, 3 switch to Snapmaker's
+screen until the printer restarts, 4 couldn't become the only copy, 5 couldn't
+draw or read the touch panel for several passes (the keeper starts a new copy).
 """
 
 import argparse
@@ -22,7 +21,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, os.path.dirname(HERE))
     __package__ = "dvscreen"
 
-from dvscreen import canvas, device, loop as loop_mod, moon, remote, safety, settings as settings_mod, ui, watch  # noqa: E402
+from dvscreen import canvas, device, loop as loop_mod, moon, remote, safety, settings as settings_mod, ui, watch
 
 VERSION_FILE = os.path.join(HERE, "VERSION")
 
@@ -73,9 +72,10 @@ def _holder(fh):
 
 
 def claim_screen(path=LOCK, wait=4.0, kill=os.kill, clock=time.monotonic, nap=time.sleep):
-    """Make this the only copy of the screen on the printer. Two copies drawing into the same screen take turns
-    frame by frame, so any earlier copy is asked to stop, then made to stop. Returns the open lock file, which
-    must stay open for as long as this copy runs, or None when the screen couldn't be claimed."""
+    """Make this the only copy of the screen on the printer. Two copies would take
+    turns drawing frame by frame, so an earlier one is asked to stop, then made
+    to. Returns the open lock file, which must stay open while this copy runs,
+    or None."""
     try:
         import fcntl
     except ImportError:          # not on the printer (Windows): there is only ever one copy there
@@ -118,8 +118,9 @@ def claim_screen(path=LOCK, wait=4.0, kill=os.kill, clock=time.monotonic, nap=ti
 
 
 def stop_with_parent():
-    """Ask the kernel to stop this copy when the program that started it ends, so a copy can never be left drawing on
-    its own after its keeper is gone. Linux only; elsewhere the parent check in the main loop does the same."""
+    """Ask the kernel to end this copy with the program that started it, so none
+    is left drawing when its keeper is gone. Linux only; elsewhere the parent
+    check in the main loop does it."""
     if not sys.platform.startswith("linux"):
         return False
     try:
@@ -239,7 +240,7 @@ def main(argv=None):
         return 0
     try:
         return run(a.config)
-    except Exception as exc:             # noqa: BLE001 - start-up trouble (no screen device, say) is written down in words
+    except Exception as exc:  # start-up trouble, such as no screen device, goes to the log
         traceback.print_exc()
         safety.Trouble(os.path.join(a.config, safety.TROUBLE_FILE)).note("starting up", exc)
         return 1

@@ -1,6 +1,6 @@
-/* assistant-part1.js: what the AI assistant draws: the panel, the cards in a chat, the cost, the Connect and settings cards, and
- * print watch's looks. Loads before assistant-part2.js and assistant.js, which take its functions from AssistantPart1. */
-const AssistantPart1 = (() => {
+/* assistant-view.js: what the AI assistant draws: the panel, the cards in a chat, the cost, the Connect and settings cards, and
+ * print watch's looks. Loads before assistant-chat.js and assistant.js, which take its functions from AssistantView. */
+const AssistantView = (() => {
   /* State the parts of this file share (one object, so every file sees the same values). */
   const aiState = {
     st: null,
@@ -642,7 +642,7 @@ const AssistantPart1 = (() => {
       return `<div class="ai-approve"><button class="btn small" type="button" data-place="printer" data-part="#pp-camera-card">Open the camera</button></div>`;
     }
     if (c.kind === 'error') {
-      // explain_error (backend/ai_assistant_part2.py _card): Snapmaker's own words for a code, its video, its guide. errorhelp.js draws the video.
+      // explain_error (backend/assistant_chats.py _card): Snapmaker's own words for a code, its video, its guide. errorhelp.js draws the video.
       const kind = { Notice: 'notice', Warning: 'warning', Error: 'error' }[c.level] || 'notice';
       const effect =
         {

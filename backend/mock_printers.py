@@ -1,7 +1,5 @@
-"""
-mock_moonraker_part1.py: the made-up printers (their heads, plate, history and jobs) and the list of printers that are attached.
-mock_moonraker.py imports everything here, so callers only need that one.
-"""
+"""The simulated printers (heads, plate, history and jobs) and the list of
+attached ones."""
 
 from contextlib import contextmanager
 from datetime import datetime, timedelta
@@ -14,7 +12,7 @@ import printer_problems
 import threading
 
 
-# Filament colors we pretend the user owns. Used by the color checker module.
+# Filament colours the simulated owner has, for the colour checker.
 FILAMENT_COLORS = [
     {"name": "Black", "hex": "#1c1c1e"},
     {"name": "White", "hex": "#f2f2f0"},
@@ -29,13 +27,12 @@ FILAMENT_COLORS = [
 TOOLHEADS = ["T0", "T1", "T2", "T3"]
 
 
-# Build volume of the Snapmaker U1: 270 x 270 x 270 mm (Snapmaker's spec
-# sheet; Snapmaker Orca's own U1 profile uses the same 270 mm bed).
+# 270 x 270 x 270 mm (Snapmaker's spec sheet and Snapmaker Orca's U1 profile).
 BUILD_VOLUME_MM = {"x": 270.0, "y": 270.0, "z": 270.0}
 
 
-# Names used to make the fake print history look like a real person's folder.
-# One is a sample file in Files (3dbenchy_pla.gcode), so the demo shows a file Deja Vu1 recognises from the record.
+# File names for the simulated history. 3dbenchy_pla.gcode is also a sample in
+# Files, so the demo shows a file with a past.
 _JOB_NAMES = [
     "bracket_v3.gcode", "phone_stand.gcode", "gridfinity_bin_2x1.gcode",
     "3dbenchy_pla.gcode", "cable_clip_x8.gcode", "benchy.gcode",
@@ -49,22 +46,18 @@ _JOB_NAMES = [
 AMBIENT_C = 24.0
 
 
-# The printer (or Moonraker) refused or failed a command - separate from
-# ValueError ("the dashboard asked for something invalid"). The real client
-# raises the same class, so one `except` covers both.
+# The printer or Moonraker refused or failed a command. ValueError means the
+# dashboard asked for something invalid. The real client raises this class too.
 PrinterCommandError = moonraker_client.PrinterCommandError
 PrinterRefused = moonraker_client.PrinterRefused
 
 
 def _build_print_history(rng, job_count=38, days_back=64):
-    """
-    Create a believable list of past print jobs.
+    """Make a list of past print jobs, newest last.
 
-    Spreads `job_count` jobs across the last `days_back` days. Most prints
-    succeed (that is realistic); a few fail or get cancelled. Each job records
-    how long it ran, how much filament it ate, and which toolheads it used.
-
-    Returns a list of dictionaries, newest job last.
+    Spreads `job_count` jobs over the last `days_back` days. Most succeed, a
+    few fail or are cancelled. Each records its duration, filament and
+    toolheads.
     """
     jobs = []
     now = datetime.now()
@@ -76,8 +69,7 @@ def _build_print_history(rng, job_count=38, days_back=64):
     )
 
     for i, days_ago in enumerate(offsets):
-        # Each job's end is the random moment, so every job in the history
-        # has already finished - none ends in the future.
+        # The random moment is when the job ended, so none ends in the future.
         ended = now - timedelta(days=days_ago)
 
         # Print length: mostly short-to-medium jobs, occasionally an overnighter.
@@ -128,15 +120,11 @@ def _build_print_history(rng, job_count=38, days_back=64):
     return jobs
 
 
-# How each simulated printer starts. They have names, as people give their
-# printers; the screens label demo data as demo data, so a name never has to.
-# The ids keep an older set of names so saved records still match. The first one
-# is the original single printer this project always simulated.
-#
-# A person meets them on a good day: two printing, one free, nothing wrong.
-# Trouble comes when it is asked for (the sandbox, or the online demo's "Make
-# something happen"). DEJAVU_DEMO_TROUBLE=1 (or start_in_trouble in a test) starts
-# them with each spec's "trouble" on top of its scenario.
+# How each simulated printer starts: two printing, one free, nothing wrong.
+# Trouble comes from the sandbox or the online demo's "Make something happen";
+# DEJAVU_DEMO_TROUBLE=1 (or start_in_trouble in a test) adds each spec's
+# "trouble" at the start. The ids keep an older set of names so saved records
+# still match.
 _trouble = {"on": os.environ.get("DEJAVU_DEMO_TROUBLE") == "1"}
 
 
@@ -152,11 +140,10 @@ _FLEET_SPEC = [
         "seed": 20260907,
         "jobs": 38,
         "days": 64,
-        # Printing the two-colour Benchy pair from the sample files
-        # (sample_files.two_colour_benchy_pair_gcode): orange in T0 and
-        # black in T1, as loaded, so the twin can draw the real boats in
-        # their real colours. Its layer count, time and outlines are that
-        # file's own.
+        # Prints the two-colour Benchy pair from the sample files
+        # (sample_files.two_colour_benchy_pair_gcode), orange in T0 and black
+        # in T1, so the twin draws the real boats. Layer count, time and
+        # outlines are that file's.
         "scenario": {
             "state": "printing",
             "file": "two_benchies_two_colours.gcode",
@@ -181,7 +168,7 @@ _FLEET_SPEC = [
                 },
             ],
             # Which head prints each boat: hull colour up to the deck (layer
-            # 75, 15.0 mm), cabin colour above it.
+            # 75, 15.0 mm), cabin colour above.
             "object_tools": {
                 "3DBENCHY.STL_ID_0_COPY_0": ["T0", "T1", 75],
                 "3DBENCHY.STL_ID_0_COPY_1": ["T1", "T0", 75],
@@ -197,7 +184,8 @@ _FLEET_SPEC = [
         "jobs": 24,
         "days": 40,
         "scenario": {
-            # A Benchy, a gear and a vase from the sample files, in the green its file asks for, so the twin draws the real parts.
+            # A Benchy, a gear and a vase from the sample files, in the green
+            # they ask for.
             "state": "printing",
             "file": "benchy_gear_vase_skip_one.gcode",
             "progress": 0.62,
@@ -231,8 +219,8 @@ _FLEET_SPEC = [
                 },
             ],
         },
-        # Paused the way a U1 pauses on its own: a level 2 problem, here "Printing Anomaly" for toolhead 1 (a code in
-        # Snapmaker's table, with its guide and videos).
+        # Paused as a U1 does it: a level 2 problem, "Printing Anomaly" for
+        # toolhead 1, which has a guide and videos in Snapmaker's table.
         "trouble": {
             "state": "paused",
             "file": "gridfinity_bin_2x1.gcode",
@@ -261,8 +249,8 @@ _FLEET_SPEC = [
             "total_hours": 0.0,
             "active": None,
             "layers": 0,
-            # Orange in T0 and black in T1: what the sample cube and coaster
-            # were sliced for, so the demo tour can really start a print here.
+            # Orange in T0 and black in T1, which the sample cube and coaster
+            # were sliced for, so the demo tour can start a print here.
             "loaded": {"T0": 2, "T1": 0, "T2": 5, "T3": 4},
             "required": [],
         },
@@ -271,14 +259,14 @@ _FLEET_SPEC = [
 ]
 
 
-# Simulated printers list the macros a U1 owner sees in the printer's own web page
-# only by kind: demo data, never a claim about which macros a real U1 has.
+# Demo macros. Which ones a real U1 has is for its own list to say.
 DEMO_MACROS = ["PREHEAT_PLA", "CLEAN_NOZZLE", "LIGHT_ON", "LIGHT_OFF"]
 
 
 def _demo_tuning():
-    # The chamber fan and light and the four runout sensors use the names in Snapmaker's
-    # published U1 config (u1-klipper lava/printer.cfg); their values here are demo data.
+    # Names from Snapmaker's published U1 config (u1-klipper lava/printer.cfg)
+    # for the chamber fan, light and four runout sensors; the values are made
+    # up.
     return {
         "speed_factor": 1.0, "extrude_factor": 1.0, "part_fan": 0.0, "max_velocity": 500,
         "max_accel": 20000, "config_velocity": 500, "config_accel": 20000, "z_offset": 0.0,
@@ -295,11 +283,9 @@ def _demo_tuning():
 
 
 def _demo_objects(filename, count=3):
-    """
-    A plate of labelled objects for the demo farm's prints that were already
-    running at start-up: named the way Orca names them (Klipper upper-cases
-    them), side by side around the bed's middle, each with an outline.
-    """
+    """A plate of labelled objects for the demo prints already running at
+    start-up: names as Orca writes them (Klipper upper-cases them), side by
+    side around the bed's middle, each with an outline."""
     stem = (filename or "part").rsplit(".", 1)[0].upper()
     out = []
     for i in range(count):
@@ -412,9 +398,10 @@ def any_connected():
     return any(p.is_connected() for p in printers)
 
 
-# Feeding heats the head and pulls filament from the feeder, so it gets the macro allowance.
-# A heater tuning cycles the heater for several minutes and a vibration run homes, picks a head and sweeps X then Y: neither may be cut off by the
-# usual two minutes (the printer's own answer arrives when it has finished).
+# Feeding heats the head and pulls filament, so it gets the macro allowance. A
+# heater tuning cycles for several minutes and a vibration run sweeps X then Y;
+# the usual two minutes would cut both off, since the printer answers when it
+# has finished.
 _TUNE_TIMEOUTS = {"bed_mesh": 600, "move": 120, "jog": 60, "tool": 180, "macro": 600, "feed": 600,
                   "pid_calibrate": 1200, "shaper_calibrate": 1800, "shaper_read": 60}
 

@@ -1,7 +1,7 @@
-/* farm-part1.js: print history, queues, commands to several printers at once, and the practice printers.
- * Loads before farm-part2.js and farm.js, which take its functions from FarmPart1. */
+/* farm-fleet.js: print history, queues, commands to several printers at once, and the practice printers.
+ * Loads before farm-autoprint.js and farm.js, which take its functions from FarmFleet. */
 'use strict';
-const FarmPart1 = (() => {
+const FarmFleet = (() => {
   const qs = (sel, root = document) => root.querySelector(sel);
   const qsa = (sel, root = document) => [...root.querySelectorAll(sel)];
   const enc = encodeURIComponent;

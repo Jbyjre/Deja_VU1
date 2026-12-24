@@ -1,32 +1,16 @@
-"""
-print_preview.py
-================
+"""The part on the plate for the 3D twin: the outside walls and top surfaces of
+every layer, read from the running file's G-code and grouped by toolhead.
 
-The part on the plate, for the 3D twin: the outside walls and top surfaces
-of every layer of the file being printed, read from that file's own G-code
-and grouped by the toolhead that lays each one down. The twin grows them up
-to the height the nozzle has reached, each in the colour loaded in its head,
-so a Benchy printed in two colours shows in those two colours, layer by layer.
+The G-code comes from the printer itself (GET /server/files/gcodes/<name>),
+else from the file library when it has a file of that name, else from the
+sample file a simulated printer is printing. Without any of these the reply
+says why nothing is drawn.
 
-Where the G-code comes from, in order:
-  1. a real printer: the file itself, downloaded from the printer
-     (Moonraker's GET /server/files/gcodes/<name>), so it is exactly what is
-     being printed;
-  2. this dashboard's file library, when it holds a file of that name (the
-     usual case: it was sent from here);
-  3. a simulated printer printing one of the sample files: that sample.
-Nothing is drawn for a file none of these can supply; the reply says why.
-
-Only extrusion is kept, and of that only what can be seen from outside:
-walls tagged as the outer wall by the slicer (";TYPE:Outer wall" in Orca,
-"External perimeter" in PrusaSlicer), top or solid surfaces, supports and the
-prime or wipe tower. Inner walls and sparse infill sit inside the part and
-are left out. A file with no such tags keeps every extruding move. Each kind
-has its own point budget; a kind over its budget is thinned to a looser
-tolerance, and when thinning is not enough the kind is left out and the
-reply says the picture is simplified. Paths are thinned to a tolerance of a
-few hundredths of a millimetre, so a large print still loads in the browser
-in a moment.
+Only extrusion visible from outside is kept: outer walls by the slicer's tags
+(";TYPE:Outer wall" in Orca, "External perimeter" in PrusaSlicer), top or solid
+surfaces, supports and the prime tower. A file without tags keeps every
+extruding move. Each kind has a point budget; over it, paths are thinned to a
+looser tolerance, then left out, and the reply says the picture is simplified.
 """
 
 import math
@@ -133,11 +117,10 @@ def _lines_from_chunks(chunks):
 
 
 def _extrusion_runs(runs):
-    """
-    Stretches of extrusion as [gap, length, gap, length, ...] in milliseconds, the first gap counted from
-    the start of the file. A very long print merges the short pauses between stretches until the list is
-    small enough to send; the twin only uses it to know when the nozzle is laying plastic.
-    """
+    """Stretches of extrusion as [gap, length, gap, length, ...] in milliseconds,
+    the first gap from the start of the file. In a very long print short pauses
+    are merged until the list is small enough to send; the twin only needs to
+    know when plastic is laid."""
     pause = 0.03
     while len(runs) > MAX_EXTRUSION_RUNS and pause < 60:
         pause *= 2
@@ -154,13 +137,9 @@ _thin = preview_store.thin
 
 
 class _Track:
-    """
-    The nozzle's way through the file, as keyframes of (byte offset after
-    the line, seconds into the print, x, y, z). Every move is kept until
-    there are too many; then the spacing in time doubles and the list is
-    thinned, so a long print keeps an even, bounded track. Layer and tool
-    changes are always kept.
-    """
+    """The nozzle's way through the file, as keyframes of (byte offset after the
+    line, seconds into the print, x, y, z). When there are too many, the time
+    between them doubles and the list is thinned. Layer and tool changes stay."""
 
     def __init__(self, cap):
         self.cap = cap
@@ -191,25 +170,24 @@ def build(text):
 
 
 def build_lines(lines, bounded=False, progress=None):
-    """
-    The visible paths of a G-code file, per toolhead, and when each is laid.
+    """The visible paths of a G-code file, per toolhead, and when each is laid.
 
-    `lines` is any iterable of the file's lines as split("\\n") gives them (a streamed read passes them as they arrive, so the
-    file is never held whole). With `bounded` the read also keeps its own memory small however long the file is: each kind's
-    paths are thinned as they come and thinned again whenever the kind holds more than WORK_FACTOR times its budget, the extrusion
-    stretches are merged as they pile up, and the answer says `simplified`. `progress(offset)` is called every 20,000 lines
-    with the bytes read so far; it may raise to stop the read.
+    `lines` is any iterable of the file's lines, so a streamed read can pass
+    them as they arrive. With `bounded` memory stays small: each kind's paths
+    are thinned as they come and again when it holds more than WORK_FACTOR
+    times its budget, and the answer says `simplified`. `progress(offset)` is
+    called every 20,000 lines and may raise to stop the read.
 
-    Returns {"layers": [{"z", "h"}], "tools": {"T0": {"walls": [...], "fill": [...],
-    "walls_t": [...], "fill_t": [...]}}, "timeline": {...}, ...} where each path is
-    [layer index, object index (-1: none), x0, y0, dx1, dy1, ...] in hundredths of a
-    millimetre: the first point, then each next point as a step from the one before.
-    Each path's times are [t0, dt1, ...] in milliseconds of nominal print time (the
-    file's own feed rates, without acceleration, heating or macros).
+    Returns {"layers": [{"z", "h"}], "tools": {"T0": {"walls": [...], "fill":
+    [...], "walls_t": [...], "fill_t": [...]}}, "timeline": {...}, ...}. A path
+    is [layer index, object index (-1: none), x0, y0, dx1, dy1, ...] in
+    hundredths of a millimetre. Its times are [t0, dt1, ...] in milliseconds of
+    nominal print time (the file's feed rates, without acceleration, heating or
+    macros).
 
-    The timeline holds the track (see _Track) as [byte, ms, x, y, z] steps, x/y/z
-    in hundredths of a millimetre, so the dashboard can find where the nozzle is
-    from the byte the printer has read up to (Klipper's file_position).
+    The timeline holds the track (see _Track) as [byte, ms, x, y, z] steps, to
+    find the nozzle from the byte the printer has read (Klipper's
+    file_position).
     """
     pos = {"X": 0.0, "Y": 0.0, "Z": 0.0, "E": 0.0}
     absolute_xyz, absolute_e = True, True
@@ -224,10 +202,9 @@ def build_lines(lines, bounded=False, progress=None):
         "wall": WALL_TOLERANCE_MM, "fill": WALL_TOLERANCE_MM * 2, "support": WALL_TOLERANCE_MM * 2,
         "tower": WALL_TOLERANCE_MM * 2
     }
-    # flat arrays, not a tuple a point
     kept = {kind: preview_store.Kept(base_tols[kind] if bounded else None) for kind in _KEYS}
-    # [tool, kind, layer, object, [(x, y, t), ...]]: the path being drawn, stored when the next
-    # begins
+    # [tool, kind, layer, object, [(x, y, t), ...]]: the path being drawn,
+    # stored when the next one begins
     open_path = None
     squeezed = False              # a bounded read had to thin or drop what it held
     # kinds a bounded read gave up on: they could only end over their budget
@@ -252,8 +229,9 @@ def build_lines(lines, bounded=False, progress=None):
     offset = 0                    # bytes of the file before this line
 
     def squeeze(kind, limit):
-        """Bring a kind down to `limit` points: first a looser tolerance (up to the loosest the whole-text read uses), then every
-        second, fourth ... layer. Top surfaces are all or nothing. A kind that still cannot fit is dropped and no longer kept."""
+        """Bring a kind down to `limit` points: a looser tolerance first, then
+        every second, fourth ... layer. Top surfaces are all or nothing. A kind
+        that still doesn't fit is dropped."""
         nonlocal squeezed
         k = kept[kind]
         while k.points > limit and kind != "fill":
@@ -275,8 +253,8 @@ def build_lines(lines, bounded=False, progress=None):
             return
         kept[kind].add(tl, li, oi, pts)
         if bounded:
-            # Applied as the file goes by: a kind may hold WORK_FACTOR times its budget while it reads (its top surfaces, which are
-            # all or nothing, only their budget), then is squeezed.
+            # While reading, a kind may hold WORK_FACTOR times its budget (top
+            # surfaces only their budget) before it is squeezed.
             budget = {
                 "wall": MAX_WALL_POINTS, "fill": MAX_FILL_POINTS, "support": MAX_SUPPORT_POINTS,
                 "tower": MAX_TOWER_POINTS
@@ -426,8 +404,8 @@ def build_lines(lines, bounded=False, progress=None):
     if open_path is not None:
         store(open_path)
 
-    # Heights, in the order the layers rise (a few files print a lower
-    # height after a higher one, for example a second object; sort them).
+    # Sort the layers by height; some files print a lower one after a higher
+    # one, for example a second object.
     order = sorted(range(len(layer_z)), key=lambda i: layer_z[i])
     remap = {old: new for new, old in enumerate(order)}
     zs = [layer_z[i] for i in order]
@@ -439,7 +417,8 @@ def build_lines(lines, bounded=False, progress=None):
     }
     result["colour"] = colour_runs.summarise(
         zs, {remap[i]: tally for i, tally in used.items()},
-        # byte: where in the file the printer reaches it (Klipper's file_position); at_s: the file's own seconds to it.
+        # byte: where the printer reaches it (Klipper's file_position). at_s:
+        # the file's own seconds to it.
         [
             dict(
                 {
@@ -451,14 +430,16 @@ def build_lines(lines, bounded=False, progress=None):
         "wall": MAX_WALL_POINTS, "fill": MAX_FILL_POINTS, "support": MAX_SUPPORT_POINTS,
         "tower": MAX_TOWER_POINTS
     }
-    # A wall keeps its fine tolerance, every other kind is allowed twice as much. Over its budget a wall, a support and a tower are
-    # thinned further (up to four times); top surfaces are all or nothing.
+    # Walls keep the fine tolerance and other kinds get twice as much. Over
+    # budget, walls, supports and towers are thinned up to four times further;
+    # top surfaces are all or nothing.
     tols = {kind: max(base_tols[kind], kept[kind].tol or 0.0) for kind in budgets}
     left_out = set(dropped)
     if bounded:
-        # Squeeze each kind to its budget while it is still flat arrays. The loop below turns every point into Python numbers
-        # (about a hundred bytes a point), and a kind that held eight times its budget would cost that briefly. The rules are
-        # the loop's own: top surfaces are all or nothing, and a kind still over at the loosest tolerance is left out.
+        # Squeeze each kind to its budget while it is still flat arrays. The
+        # loop below makes Python numbers at about a hundred bytes a point,
+        # which a kind at eight times its budget would cost for a moment. Same
+        # rules as the loop.
         for kind in kept:
             if kind not in dropped and kept[kind].points > budgets[kind]:
                 squeeze(kind, budgets[kind])
@@ -572,10 +553,9 @@ def for_file(name, text, source, version):
 
 
 def for_stream(name, chunks, source, version, progress=None):
-    """
-    The preview of a file that arrives as pieces of bytes, read with bounded memory (build_lines with bounded=True): the file is
-    never held whole. Remembered per file version like for_file. The only metadata kept is the colour lines.
-    """
+    """The preview of a file that arrives in pieces, read with bounded memory
+    (build_lines with bounded=True). Remembered per file version like for_file.
+    Of the metadata only the colour lines are kept."""
     def make():
         colour_lines = []
 
@@ -589,7 +569,8 @@ def for_stream(name, chunks, source, version, progress=None):
         data = build_lines(lines(), bounded=True, progress=progress)
         data["file_colours"] = _colours("\n".join(colour_lines))
         return data
-    # A file whose version the printer did not give is never remembered: the same name may be a different file next time.
+    # Don't remember a file without a version: the same name may be another
+    # file next time.
     data = make() if version == (None, None) else _cached((source, name, version), make)
     return {**data, "file": name, "source": source}
 
@@ -631,10 +612,8 @@ def for_library(name, allow_sample=False):
 
 
 def colours(name):
-    """The colours a library file (or a built-in sample) prints, by layer, and what to say about them (colour_runs).
-
-    A separate, lighter answer for Confirm Print: it shares the preview's cache, so a file read once for the twin is not read again.
-    """
+    """The colours a library file (or a sample) prints, by layer, and what to say
+    about them (colour_runs). For Confirm Print; shares the preview's cache."""
     got = for_library(str(name or ""), allow_sample=True)
     if got.get("reason") or not got.get("colour"):
         return {
@@ -645,12 +624,11 @@ def colours(name):
 
 
 def for_current(file=None):
-    """
-    The preview of whatever the selected printer is printing now.
+    """The preview of what the selected printer is printing.
 
-    A simulated printer may be asked about one of the built-in sample files by name (file=): that is how the
-    online demo's recorder keeps the layers of every sample, so a print a visitor starts there is drawn from
-    its own G-code. A real printer ignores the name: its own file is always the one on its plate.
+    A simulated printer may be asked about a sample file by name (file=), which
+    is how the online demo's recorder keeps the layers of every sample. A real
+    printer ignores the name.
     """
     import file_library
     import mock_moonraker
@@ -672,8 +650,8 @@ def for_current(file=None):
             try:
                 version = mock_moonraker.gcode_version(name)
             except (mock_moonraker.PrinterCommandError, ValueError):
-                # The printer hasn't indexed the file (yet): a big file takes a while to read after it
-                # arrives. Its bytes can still be downloaded, so the layers don't wait for the index.
+                # The printer hasn't indexed the file yet; its bytes can
+                # already be downloaded.
                 version = (None, None)
             with _cache_lock:
                 hit = _cache.get((source, name, version))
@@ -683,13 +661,12 @@ def for_current(file=None):
             size = (version[0]
                     if isinstance(version[0], int) and not isinstance(version[0], bool) else None)
             if size is None or size > INLINE_FILE_BYTES:
-                # A big file (or one whose size the printer did not say) is read in pieces by a background job, which reports
-                # its progress until the layers are ready (preview_reader.py); the browser keeps asking.
+                # A big file, or one of unknown size, is read by a background
+                # job that reports its progress (preview_reader.py).
                 import preview_reader
                 return preview_reader.answer(printer_id, name, version, size)
             data = mock_moonraker.fetch_gcode(name, INLINE_FILE_BYTES * 2)
             out = for_file(name, data.decode("utf-8", "surrogateescape"), source, version)
-            # the time-left estimate follows the file's own time, not just its bytes
             print_eta.remember(printer_id, name, out)
             return out
         except (mock_moonraker.PrinterCommandError, OSError, ValueError) as exc:

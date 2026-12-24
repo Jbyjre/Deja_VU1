@@ -1,7 +1,7 @@
-/* workshop-part1.js: the printer chips in the top bar, the list of what needs attention, and the shapes and movement the flat
- * twin is drawn from. Loads before the other workshop files, which take its functions from WorkshopPart1. */
+/* workshop-status.js: the printer chips in the top bar, the list of what needs attention, and the shapes and movement the flat
+ * twin is drawn from. Loads before the other workshop files, which take its functions from WorkshopStatus. */
 'use strict';
-const WorkshopPart1 = (() => {
+const WorkshopStatus = (() => {
   /* State the parts of this file share (one object, so every file sees the same values). */
   const wsState = {
     animating: false,

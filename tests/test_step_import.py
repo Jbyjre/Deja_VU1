@@ -20,12 +20,12 @@ from unittest import mock
 sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
-import app as dv_app        # noqa: E402
-import file_library         # noqa: E402
-import mesh_tools           # noqa: E402
-import modules              # noqa: E402
-import slicer_bridge        # noqa: E402
-import step_import          # noqa: E402
+import app as dv_app
+import file_library
+import mesh_tools
+import modules
+import slicer_bridge
+import step_import
 
 FAKE_ENGINE = textwrap.dedent('''\
     #!{python}

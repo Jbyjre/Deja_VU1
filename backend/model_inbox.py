@@ -1,23 +1,17 @@
-"""
-model_inbox.py
-==============
+"""Models from the web, onto a plate.
 
-Models from the web, onto a plate. Two ways in:
+- The Downloads watcher, off until switched on. While the Models or Files page
+  is open it asks every two seconds what is new in one folder. A model that
+  arrived after switching on is offered: Open in Slicer, Keep in Files, or Not
+  this one. The folder is only read.
+- A pasted link to a model file: downloaded with a size cap from public
+  internet addresses, at most five redirects, each checked again.
 
-  - The Downloads watcher. Off until you switch it on. While the Models or Files page is open the page asks every two
-    seconds what is new in one folder (your Downloads folder unless you choose another); a model file that arrived
-    after you switched it on becomes an offer: Open in Slicer, Keep in Files, or Not this one. The folder is only
-    read: nothing in it is moved, changed or deleted, and nothing runs while no page asks, so the watcher costs
-    nothing when Deja Vu1 is closed.
-  - A pasted link to a model file, downloaded with a size cap, only from public internet addresses (never this
-    computer or your home network), at most five redirects, each checked again.
-
-Every model that comes in keeps where it came from on its card: the site and page (from the link, from the address
-Windows or Linux recorded with the download, or from the 3MF itself), and the designer, title and licence when the
-3MF says them, so the designer is always credited.
-
-A .zip is unpacked with the same checks as a 3MF (safe_zip): at most 20 model files, each within the library's size
-limit, folders inside it flattened, everything else left out.
+Every model keeps where it came from: the site and page (from the link, the
+address Windows or Linux recorded with the download, or the 3MF) and the
+designer, title and licence when the 3MF has them. A .zip goes through the 3MF
+checks (safe_zip), at most 20 models, with folders flattened and everything
+else left out.
 """
 
 import email.message
@@ -52,7 +46,7 @@ def _now():
 
 
 def default_folder():
-    """The Downloads folder in the person's home, when there is one."""
+    """The Downloads folder in the user's home, if there is one."""
     home = os.path.expanduser("~")
     for name in ("Downloads", "downloads"):
         path = os.path.join(home, name)
@@ -119,8 +113,8 @@ def _arrivals(settings):
 
 
 def status(here=True):
-    """here is False for a phone or another computer: it sees whether the watcher is on, but not the folder's path
-    or the names of the files in it, which stay on the computer running Deja Vu1."""
+    """here is False for another device: it sees whether the watcher is on, but
+    not the folder's path or the file names in it."""
     with _lock:
         settings = _settings()
         folder = _folder(settings)
@@ -199,9 +193,7 @@ def take(name):
     return {"added": added, "status": status()}
 
 
-# ---------------------------------------------------------------------------
 # Adding files, with where they came from
-# ---------------------------------------------------------------------------
 
 def _add(name, data, source, origin):
     if name.lower().endswith(ARCHIVE_EXTENSIONS):
@@ -322,12 +314,11 @@ def download_origin(path):
     return {"how": "Downloads"}
 
 
-# ---------------------------------------------------------------------------
 # A pasted link
-# ---------------------------------------------------------------------------
 
 def _public(address):
-    """True for an address on the public internet (never this computer, a home network or a reserved range)."""
+    """Is this address on the public internet, and not this computer, a home
+    network or a reserved range?"""
     try:
         ip = ipaddress.ip_address(address.split("%", 1)[0])
     except ValueError:

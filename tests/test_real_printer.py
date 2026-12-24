@@ -25,21 +25,21 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 sys.path.insert(0, HERE)
 
-import app as dv_app            # noqa: E402
-import automations              # noqa: E402
-import file_library             # noqa: E402
-import filament_inventory       # noqa: E402
-import fleet                    # noqa: E402
-import live_feed                # noqa: E402
-import maintenance              # noqa: E402
-import mock_moonraker           # noqa: E402
-import moonraker_client as mc   # noqa: E402
-import modules                  # noqa: E402
-import print_preview            # noqa: E402
-import print_queue              # noqa: E402
-import stock_camera             # noqa: E402
-from fake_moonraker import FakeMoonraker, history_job   # noqa: E402
-from test_websocket import LiveClient                    # noqa: E402
+import app as dv_app
+import automations
+import file_library
+import filament_inventory
+import fleet
+import live_feed
+import maintenance
+import mock_moonraker
+import moonraker_client as mc
+import modules
+import print_preview
+import print_queue
+import stock_camera
+from fake_moonraker import FakeMoonraker, history_job
+from test_websocket import LiveClient
 
 NO_PRINTER = {"connected": False, "demo": False}
 CUBE = "3dbenchy_pla.gcode"
@@ -611,7 +611,7 @@ class TestAHaltedPrintTheU1StillHolds(RealPrinterAPI):
         self.assertEqual((status, state["resume_saved"]), (200, True))
 
     def test_a_printer_without_the_flag_says_nothing_about_it(self):
-        import moonraker_client_part2 as part2
+        import moonraker_state as part2
         ctx = {"printer_id": "x", "name": "Other Klipper printer"}
         plain = part2.translate_state(
             {"print_stats": {"state": "standby"}, "virtual_sdcard": {"progress": 0.0}}, ctx)

@@ -22,10 +22,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 sys.path.insert(0, HERE)
 
-import on_printer                   # noqa: E402
-import screen_setup                 # noqa: E402
-from test_api import APITestCase    # noqa: E402
-import app as dv_app                # noqa: E402
+import on_printer
+import screen_setup
+from test_api import APITestCase
+import app as dv_app
 
 SECRET = "pa ss'w\"rd$1"
 

@@ -23,15 +23,15 @@ from urllib.request import Request, urlopen
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), "backend"))
 
-import app as dv_app         # noqa: E402
-import cost_calculator       # noqa: E402
-import home_assistant_bridge  # noqa: E402
-import maintenance           # noqa: E402
-import mock_moonraker        # noqa: E402
-import modules               # noqa: E402
-import notifications         # noqa: E402
-import pairing                # noqa: E402
-import wled_bridge            # noqa: E402
+import app as dv_app
+import cost_calculator
+import home_assistant_bridge
+import maintenance
+import mock_moonraker
+import modules
+import notifications
+import pairing
+import wled_bridge
 
 
 class APITestCase(unittest.TestCase):

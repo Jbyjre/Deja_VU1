@@ -1,11 +1,10 @@
-"""
-A filament spool drawn as a small solid object: two plastic flanges seen at three quarters, the wound filament
-between them shaded like a cylinder with its strands showing, and three windows in the front flange that turn as
-the spool turns. Rendered once per colour, size and step, then copied: solid pixels row by row and only the soft
-edge pixels blended, so a spool costs about as much as a small picture.
+"""A filament spool drawn as a solid object: two flanges at three quarters, the
+wound filament shaded like a cylinder, and three windows that turn with the
+spool. Rendered once per colour, size and step, then copied like a small
+picture.
 
-The spool shows the colour and whether a head has filament at all. It never shows an amount left: the printer
-doesn't report one.
+It shows the colour and whether a head has filament. The printer doesn't report
+how much is left, so the spool doesn't either.
 """
 
 import math

@@ -1,9 +1,8 @@
-"""
-Talks to the printer's own Moonraker (127.0.0.1:7125) for the printer screen, standard library only.
+"""Talks to the printer's own Moonraker (127.0.0.1:7125).
 
-One small request a second while something is happening, one every few seconds when idle, and less while the screen
-sleeps: the screen never adds load that could touch a print. Every command goes through Moonraker's published API,
-so the printer's firmware stays in charge of what is allowed; this screen adds no checks of its own that block.
+One small request a second while something is happening, one every few seconds
+when idle, and fewer while the screen sleeps. Commands go through Moonraker's
+published API, and the firmware decides what is allowed.
 """
 
 import http.client
@@ -19,8 +18,9 @@ import urllib.request
 from . import errors
 
 FAST_POLL_S = 0.25                  # one small query; Moonraker's own web pages ask far more often
-# Everything a conversation with Moonraker can throw. http.client's own errors (a reply cut off half way, a garbled
-# status line) are not OSErrors: left out, one of them ended the reading thread and froze the screen on old numbers.
+# Everything Moonraker can throw. http.client's errors (a reply cut off half
+# way, a garbled status line) aren't OSErrors; without them here, one ended the
+# reading thread and froze the screen on old numbers.
 NET_ERRORS = (OSError, ValueError, urllib.error.URLError, http.client.HTTPException)
 
 OBJECTS = {
@@ -83,7 +83,7 @@ class Moonraker:
         self.needs_key = False
         # why the last reading failed: "", unreachable, klipper, key, http or reply
         self.problem = ""
-        # the short technical words behind it, for the person who goes looking
+        # the technical words behind it
         self.detail = ""
         # the enclosure sensor's object name, once the printer has listed it
         self.chamber = None
@@ -117,8 +117,8 @@ class Moonraker:
         return True, got.get("value") if isinstance(got, dict) else None
 
     def settings_query(self, objects):
-        """The printer's own settings objects (a dict), or None when Moonraker didn't answer. Asked only while a Settings
-        page that shows them is open."""
+        """The printer's own settings objects (a dict), or None when Moonraker
+        didn't answer. Asked only while a Settings page shows them."""
         try:
             got = self._req(
                 "POST", "/printer/objects/query", body={"objects": objects}, timeout=4.0
@@ -159,8 +159,8 @@ class Moonraker:
                 for r in rows if isinstance(r, dict)]
 
     def macros(self):
-        """The printer's own macros: {NAME: the macro's G-code text}. {} when the printer doesn't say. The text lets the
-        screen see which setting a macro reads (which head to unload), the way the app does."""
+        """The printer's own macros: {NAME: the macro's G-code text}, or {}. The
+        text shows which setting a macro reads (which head to unload)."""
         try:
             names = (self._req("GET", "/printer/objects/list") or {}).get("objects", [])
             names = [n for n in names if isinstance(n, str) and n.startswith("gcode_macro ") and
@@ -179,9 +179,13 @@ class Moonraker:
         return out
 
     def query(self):
-        """The printer's live status, or {} when Moonraker doesn't answer. `problem` says which kind of silence it was:
-        unreachable (nothing listens, or it took too long), klipper (Moonraker answers but Klipper isn't connected to it,
-        which is Moonraker's 503), key (it wants a login), http (some other refusal) or reply (an answer that isn't one)."""
+        """The printer's live status, or {} when Moonraker doesn't answer.
+
+        `problem` then says why: unreachable (nothing listens, or too slow),
+        klipper (Moonraker answers 503 because Klipper isn't connected), key
+        (it wants a login), http (some other refusal) or reply (an answer that
+        isn't one).
+        """
         self.find_chamber()
         objects = dict(OBJECTS)
         if self.chamber:
@@ -238,8 +242,8 @@ class Moonraker:
         return out
 
     def sensors(self):
-        """The filament sensors this printer reports, by name: {name: True (filament there) / False / None}.
-        Names differ between firmware versions, so they are read from the printer, never assumed."""
+        """The filament sensors this printer reports: {name: True (filament there)
+        / False / None}. The names differ between firmware versions."""
         try:
             names = (self._req("GET", "/printer/objects/list") or {}).get("objects", [])
             names = [n for n in names if str(n).startswith(SENSOR_KINDS)]
@@ -258,8 +262,9 @@ class Moonraker:
         return out
 
     def command(self, what, wait=None, **params):
-        """Send one command. Returns (ok, words): a refusal is shown in the printer's own words, never hidden.
-        wait: seconds to wait for an answer, for a script that runs for minutes (Moonraker answers when it ends)."""
+        """Send one command. Returns (ok, words), with the printer's own words for
+        a refusal. wait: seconds to wait, for a script that runs for minutes
+        (Moonraker answers when it ends)."""
         paths = {"pause": "/printer/print/pause", "resume": "/printer/print/resume",
                  "cancel": "/printer/print/cancel", "start": "/printer/print/start",
                  "gcode": "/printer/gcode/script", "firmware_restart": "/printer/firmware_restart"}
@@ -411,7 +416,7 @@ class Poller(threading.Thread):
 
     # a printer that misses answers for this long is shown as not answering; until then the last
     GRACE_S = 8.0
-                           # reading stays, marked stale, so the screen never shows old numbers as if they were new
+                           # keep the reading, marked stale
 
     def __init__(self, client, on_change=None, clock=time.time, trouble=None):
         super().__init__(daemon=True)
@@ -447,8 +452,9 @@ class Poller(threading.Thread):
 
     def interval(self):
         if self.misses:
-            # A printer that doesn't answer is asked less and less often (2.5, 5, then every 10 seconds), so a busy or
-            # restarting Moonraker isn't kept busier by the screen; the first answer brings the usual pace back.
+            # Ask a printer that doesn't answer less often (2.5, 5, then every
+            # 10 seconds), so a restarting Moonraker isn't kept busy. The first
+            # answer brings the usual pace back.
             return min(10.0, 2.5 * 2 ** min(self.misses - 1, 2))
         busy = self.state.get("state") in ("printing", "paused")
         if self.asleep:
@@ -458,9 +464,9 @@ class Poller(threading.Thread):
         return 1.0 if busy or self.moving(self.state) else 2.5
 
     def step(self):
-        """One reading: the printer's answer, or (for up to GRACE_S after the last good one) the last answer marked stale.
-        A reading that isn't one has a `why` (moonraker.py's problem codes, or "reading" for an answer the screen could
-        not make sense of), so the screen can say what is wrong instead of only "waiting"."""
+        """One reading: the printer's answer, or the last good one marked stale
+        for up to GRACE_S. Without one, `why` holds a problem code from
+        query(), or "reading" for an answer the screen couldn't make sense of."""
         raw = self.client.query()
         now = self.clock()
         why = ("key" if getattr(self.client, "needs_key", False) else
@@ -497,7 +503,7 @@ class Poller(threading.Thread):
         while not self.stop_flag.is_set():
             try:
                 self.step()
-            # one bad pass must never end the reader: the screen would show old numbers forever
+            # go on, or the screen would show old numbers forever
             except Exception as exc:
                 self.note("reading the printer", exc)
                 self.misses += 1
@@ -507,11 +513,13 @@ class Poller(threading.Thread):
 
 
 def scan_pauses(path, max_bytes=None):
-    """
-    Where a print file asks to stop and wait (PAUSE, M600, M0/M1) and how much print time the slicer said was left
-    at each point (its M73 R lines), and where each head is picked up (T0 to T3). Returns {"pauses": [(byte,
-    minutes_left_or_None, note)], "samples": [(byte, minutes_left)], "tools": [(byte, head)]}.
-    Reads the file once, line by line, low priority; a file without M73 still lists its pauses.
+    """Where a print file stops to wait (PAUSE, M600, M0/M1), the print time the
+    slicer said was left at each point (its M73 R lines), and where each head
+    is picked up (T0 to T3).
+
+    Returns {"pauses": [(byte, minutes_left_or_None, note)], "samples": [(byte,
+    minutes_left)], "tools": [(byte, head)]}. Reads the file once, line by
+    line, at low priority. A file without M73 still lists its pauses.
     """
     out = {"pauses": [], "samples": [], "tools": []}
     try:

@@ -18,7 +18,7 @@ root = here.rsplit("/", 1)[0] if "/" in here else ".."
 sys.path.insert(0, here + "/mp_shim")
 sys.path.insert(1, root + "/hardware/colour-checker")
 
-import code as fw  # noqa: E402
+import code as fw
 
 # readings are stamped in whole seconds and may not repeat, so they cannot come faster than that
 fw.PERIOD_S = 1.1

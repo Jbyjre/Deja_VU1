@@ -1,15 +1,14 @@
-"""
-The pages of the stock layout: the Control page with its tabs (Control, Toolheads, Movement, More), the Filament
-page with Loading and Unloading, and the small sheets they open (adjust a number, Wi-Fi and camera, one spool).
+"""The pages of the stock layout: Control with its tabs (Control, Toolheads,
+Movement, More), Filament with Loading and Unloading, and their sheets (adjust
+a number, Wi-Fi and camera, one spool).
 
-The layout follows the Snapmaker U1's own screen: a back arrow and a title or tabs on top, rounded cards, a
-selected item in the highlight colour, round buttons for push and pull, a ring of arrows for the head. What this adds
-is what the stock screen leaves out: animation that follows real readings, a number sheet with presets, a spool you
-can look at, and the tools the app has (Calibrate, Queue, Note, Help).
+The layout follows the U1's own screen: a back arrow with a title or tabs,
+rounded cards, round buttons for push and pull, a ring of arrows for the head.
+Added to it are animation from real readings, a number sheet with presets, a
+spool to look at, and Calibrate, Queue, Note and Help.
 
-Every number comes from a reading and every button sends something the printer's own firmware decides on: a
-refusal is shown in its words. Loading uses the printer's AUTO_FEEDING; unloading uses a macro the printer lists whose
-name says UNLOAD and, when there is none, points at Snapmaker's screen rather than guess one.
+Loading uses the printer's AUTO_FEEDING. Unloading uses a macro the printer
+lists with UNLOAD in its name; without one, it points to Snapmaker's screen.
 """
 
 import math
@@ -18,7 +17,6 @@ import re
 from . import icons, spool, vec
 from .canvas import font, mix, rgb
 from .ui_more import More
-from .ui_style import ease_out
 from .ui_tools import BED_MAX, NOZZLE_MAX, PRESETS, elapsed_words, heater_name
 
 TOP = 62                      # height of the status bar and of every page header
@@ -68,12 +66,13 @@ class StockPages(More):
     _tab_at = -10.0
     _pend = None
 
-    # -- small helpers ------------------------------------------------------------------------------------------
+    # small helpers
     def light_on(self):
         return bool(self.pending("light", 1.0 if self.state.get("light") else 0.0, 3.0) >= 0.5)
 
     def light_known(self):
-        """False when the printer does not report its light: the screen then shows a dash, not a guess of Off."""
+        """False when the printer doesn't report its light. The screen then shows
+        a dash."""
         return self.state.get("light") is not None or "light" in (self._pend or {})
 
     def heat_tag(self, reading, target=None):
@@ -89,8 +88,8 @@ class StockPages(More):
         return None
 
     def val_colour(self, colour=None):
-        """A reading's colour: the usual one, or dim while the printer has not answered for a few seconds (old numbers
-        must not look new)."""
+        """A reading's colour, dimmed while the printer hasn't answered for a few
+        seconds."""
         return self.stock_dim() if self.state.get("stale") else (colour or self.c("text"))
 
     def stock_dim(self):
@@ -118,8 +117,8 @@ class StockPages(More):
         self._pend[key] = (value, self.clock())
 
     def tap_inset(self, action, arg, amp=4.0):
-        """How many pixels a pressed button is drawn smaller by: it sinks at once when touched and springs back past its
-        size and settles when let go. Zero for a button nobody touched."""
+        """How many pixels a pressed button is drawn smaller by. It sinks when
+        touched, springs back past its size when let go, and settles."""
         if action is None:
             return 0.0
         if self.pressed_on(action, arg):
@@ -133,10 +132,10 @@ class StockPages(More):
         return 0.0
 
     def roll(self, cv, key, x, y, text, colour, fontname="body", align="left", bleed=0):
-        """Text whose characters roll up like the drum of an old oven clock when they change: the old character slides up
-        and out while the new one rises in under it, only where they differ. Numbers line up from the right, so a
-        number that gains a digit keeps its units still. Returns the width of the text. `key` names the place, so each
-        place remembers what it showed last."""
+        """Text whose characters roll up like an old oven clock's drum when they
+        change, only where they differ. Numbers line up from the right, so
+        gaining a digit doesn't move the units. `key` names the place, which
+        remembers what it showed last. Returns the width of the text."""
         text = str(text)
         f = font(fontname)
         width = f.width(text)
@@ -194,8 +193,9 @@ class StockPages(More):
                 or bool(tp and 0 <= self.anim_clock() - tp[2] < 0.7 and self.motion() == "on"))
 
     def rise(self, i=0, dist=34):
-        """How far below its place the i-th thing on a page still is: it rises in one after the other and settles with a
-        small bounce. Zero once it has arrived, and with motion off."""
+        """How far below its place the i-th thing on a page still is, as things
+        rise in one after the other with a small bounce. Zero once it has
+        arrived, and with motion off."""
         if not getattr(self, "transitions", True) or self.motion() != "on":
             return 0
         t = (self.anim_clock() - getattr(self, "_rise_at", -99.0) - 0.06 * i) / 0.42
@@ -206,7 +206,8 @@ class StockPages(More):
                 and self.anim_clock() - getattr(self, "_rise_at", -99.0) < 0.42 + 0.06 * 4)
 
     def glide(self, key, index):
-        """Where a highlight is, in rows, while it slides from the row it was on to the row it is on now, with a bounce."""
+        """Where a highlight is, in rows, while it slides from the old row to the
+        new one."""
         from_i, at, now_i = (self._glides.get(key, (index, -99.0,
                                                     index)) if hasattr(self, "_glides") else
                              (index, -99.0, index))
@@ -335,7 +336,7 @@ class StockPages(More):
         if enabled:
             self.hits.append((int(cx - r), int(cy - r), int(2 * r), int(2 * r), action, arg))
 
-    # -- the header: a back arrow with a title or tabs ------------------------------------------------------------
+    # the header: a back arrow with a title or tabs
     def stock_header(self, cv):
         cy = 31
         wall = self.c("wall_top")
@@ -375,7 +376,7 @@ class StockPages(More):
                            self.c("text") if on else self.c("muted"),
                            fnt,
                            maxw=centres[1] - centres[0] - 6)
-            if not on:                       # the tab you are on is a heading, not a button
+            if not on:  # the open tab is a heading
                 self.hits.append((int(centres[i] - 48), 0, 96, TOP, "tab", key))
         # The underline slides from the old tab to the new one.
         p = 1.0
@@ -389,7 +390,7 @@ class StockPages(More):
     def tab_moving(self):
         return self._tab_from is not None and self.anim_clock() - self._tab_at < TAB_SECONDS
 
-    # -- the Control page, one tab at a time ------------------------------------------------------------------
+    # the Control page, one tab at a time
     def page_controls(self, cv, x, y, w, h):
         if not self.stocky():
             return super().page_controls(cv, x, y, w, h)
@@ -497,7 +498,7 @@ class StockPages(More):
         cv.disc(x + h / 2 + (w - h) * k, y + h / 2, h / 2 - 3,
                 self.c("accent_text") if on else self.c("text"))
 
-    # -- Toolheads ----------------------------------------------------------------------------------------------------
+    # Toolheads
     def ctl_heads(self, cv, x, y, w, h):
         s = self.state
         heads = s.get("heads") or []
@@ -581,7 +582,7 @@ class StockPages(More):
             self.round_button(cv, cx, ccy, 37, icon, "extrude", mm, enabled=not busy)
             cv.text_center(cx, ccy + 44, word, self.c("muted") if busy else self.c("text"), "small")
 
-    # -- Movement -----------------------------------------------------------------------------------------------------
+    # Movement
     def ctl_move(self, cv, x, y, w, h):
         s = self.state
         top, bot = y + 4, y + h - 6
@@ -627,7 +628,8 @@ class StockPages(More):
         cv.text_center(zx, top + 94 - font("body").line // 2, "Z", self.c("text"), "body")
         self.round_button(cv, zx, top + 146, 38, "tri_down", "jog", ("Z", -1))
         pos, homed = s.get("pos"), (s.get("homed") or "").lower()
-        # an axis the printer has not homed has no known position: it shows a question mark, never an old number
+        # an axis that isn't homed has no known position, so show a question
+        # mark
         words = ("   ".join("%s:%s" % (a, ("%.1f" % v) if a.lower() in homed else "?") for a, v in zip("XYZ", pos)) \
             if pos else "Position not reported")
         cv.text_right(self.w - MARGIN - 4, bot - font("small").line - 2, words, self.c("muted"),
@@ -639,7 +641,7 @@ class StockPages(More):
             cv.text(MARGIN + listw + GAP + 4, bot - font("small").line - 2, "A print is running",
                     self.c("warn"), "small")
 
-    # -- More: the tools the stock screen does not have ---------------------------------------------------------------
+    # More: the tools the stock screen does not have
     def ctl_more(self, cv, x, y, w, h):
         q = self.queue()
         job = self.job
@@ -662,7 +664,6 @@ class StockPages(More):
             cv, MARGIN, top, w - 2 * MARGIN, y + h - 6 - top, items, 4, max_h=120, min_h=70
         )
 
-    # -- Filament -----------------------------------------------------------------------------------------------------
     def page_filament(self, cv, x, y, w, h):
         s = self.state
         heads = s.get("heads") or []
@@ -758,7 +759,7 @@ class StockPages(More):
                                "The heads change by themselves during a print", self.c("muted"),
                                "small")
 
-    # -- sheets -------------------------------------------------------------------------------------------------------
+    # sheets
     def adjust_spec(self, arg):
         kind, idx = arg if isinstance(arg, tuple) else (arg, None)
         s = self.state
@@ -997,7 +998,7 @@ class StockPages(More):
         self.st_pill(cv, x + w - 220, by, 220, 44, "Snapmaker's screen", "snapmaker_ask", None,
                      "accent")
 
-    # -- Loading and Unloading ----------------------------------------------------------------------------------------
+    # Loading and Unloading
     def unload_macro(self):
         """(name, head setting or None) from the printer's own macros by the app's rule, or None when none is listed."""
         names = [n for n in (self.macros or {}) if "UNLOAD" in n]
@@ -1076,7 +1077,7 @@ class StockPages(More):
                 self.dirty = True
         self._once("macros", work)
 
-    # -- jogging and pushing filament -----------------------------------------------------------------------------------
+    # jogging and pushing filament
     def jog(self, axis, sign, confirmed=False):
         s = self.state
         if (s.get("state") in ("printing", "paused") and self.move_ok_for != s.get("filename")
@@ -1128,7 +1129,7 @@ class StockPages(More):
                        "Fan off" if value == 0 else "Fan %d%%" % value,
                        on_fail=lambda: (self._pend or {}).pop("fan", None))
 
-    # -- taps -----------------------------------------------------------------------------------------------------
+    # taps
     def act_stock(self, action, arg):
         """Returns True when the action was one of these. Only the stock layout uses most of them."""
         s = self.state
@@ -1149,7 +1150,7 @@ class StockPages(More):
                 self._rise_at = self.anim_clock()
                 self.control_tab = arg
         elif action == "open_heads":
-            self._keep_tab = True            # the page opens on this tab, not on the first one
+            self._keep_tab = True  # open the page on this tab
             try:
                 self.act("nav", "controls")
             finally:
@@ -1193,7 +1194,8 @@ class StockPages(More):
                 self.busy = None
             self.overlay = None
         elif action == "light" and self.stocky():
-            # a second tap before the printer reports the first one switches it back, as a person expects
+            # a second tap before the printer reports the first one switches it
+            # back
             want = not self.light_on()
             self.set_pending("light", 1.0 if want else 0.0)
             self._toggle_at = (self.anim_clock(), want)

@@ -110,7 +110,7 @@ class SimSensor:
             raise AttributeError(name)
         return object.__getattribute__(self, name)
 
-    # -- what the chip does ---------------------------------------------------------------------------------
+    # what the chip does
     def _full_scale(self):
         return min(65535, (self.atime + 1) * (self.astep + 1))
 

@@ -1,21 +1,20 @@
-"""
-The assistant's tools for parts and for the Slicer.
+"""The assistant's tools for parts and for the Slicer.
 
-parts / part_check / part_use: what has been made, how each version measures, and which version the next change
-builds on. All of it lives in `part_versions` and `part_check`; these functions only put it in the assistant's words.
+parts, part_check and part_use cover what has been made, how each version
+measures and which version the next change builds on (part_versions.py,
+part_check.py).
 
-slicer_plan: a list of steps for the Slicer's plate (add a model, arrange, turn, change a setting, slice, send) that the
-owner runs with one press. The assistant never reaches into the Slicer: the plate lives in the owner's browser, so a plan
-is a proposal, checked here against the same tables the Slicer uses (the library, the settings list and their limits) and
-carried out there, step by step, through the Slicer's own buttons. A step that needs the printer to start something goes
-no further than Confirm Print, where only the owner's tap starts a print.
+slicer_plan lists steps for the Slicer's plate: add a model, arrange, turn,
+change a setting, slice, send. The plate lives in the browser, so the plan is
+checked here against the Slicer's own tables and the page carries it out when
+the button is pressed. Starting a print still goes through Confirm Print.
 """
 
 import file_library
 import part_versions
 import plugins
 import process_settings
-from ai_assistant_part1 import Refused, _lib_name
+from assistant_tools import Refused, _lib_name
 
 MAX_STEPS = 24
 MAX_COPIES = 20
@@ -165,7 +164,8 @@ def _step(raw, index, seen):
 
 
 def slicer_plan(steps, why=""):
-    """Check a list of Slicer steps and hand it to the owner as one card with a button. Nothing is done here."""
+    """Check a list of Slicer steps and return it as one card with a button.
+    Nothing is done here."""
     if not isinstance(steps, list) or not steps:
         raise ValueError(
             "steps must be a list: each one an object with do (add, clear, arrange, orient, set, "
@@ -192,11 +192,10 @@ def slicer_plan(steps, why=""):
 
 
 def plugin_draft(plugin, why=""):
-    """
-    A plugin of Confirm Print checks drafted from the owner's words, checked by the same rules as a plugin.json
-    from a folder, and handed back as a card. Nothing is installed here: the owner's press installs it, and a new plugin starts off.
-    A drafted plugin holds checks only: a pane runs a script and an action sends G-code, so those are written by a person.
-    """
+    """Draft a plugin of Confirm Print checks, tested by the same rules as a
+    plugin.json from a folder, and return it as a card. A button installs it,
+    switched off. Drafts hold checks only: a pane runs a script and an action
+    sends G-code, so those are written by hand."""
     if not isinstance(plugin, dict):
         raise ValueError("plugin must be one object: id, name, version, description and checks")
     if plugin.get("pane") or plugin.get("actions"):

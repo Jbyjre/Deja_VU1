@@ -13,8 +13,8 @@ from urllib.request import urlopen
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 
-import colour_runs  # noqa: E402
-import print_preview  # noqa: E402
+import colour_runs
+import print_preview
 
 
 def layered(plan, pauses=(), tower=False):

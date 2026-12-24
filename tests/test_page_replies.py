@@ -50,12 +50,12 @@ console.log(JSON.stringify(wrong));
 
 class ListsAreCheckedBeforeTheyAreRead(unittest.TestCase):
     def test_the_queue_time_lapses_and_auto_print_check_their_lists(self):
-        queue = _read("workshop-part4.js")
+        queue = _read("workshop-files.js")
         self.assertRegex(queue, r"Array\.isArray\(q\.items\)[\s\S]{0,200}q\.items\.filter")
-        lapse = _read("workshop-part5.js")
+        lapse = _read("workshop-live.js")
         self.assertRegex(lapse,
                          r"Array\.isArray\(data\.sessions\)[\s\S]{0,300}data\.sessions\.length")
-        auto = _read("farm-part2.js")
+        auto = _read("farm-autoprint.js")
         self.assertRegex(auto, r"Array\.isArray\(data\.profiles\)[\s\S]{0,200}renderSlicer\(\)")
         self.assertTrue(re.search(r"const ERROR_ONLY_KEYS", _read("app-shell.js")))
 

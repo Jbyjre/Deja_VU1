@@ -1,21 +1,15 @@
-"""
-calibrate_jobs.py
-=================
+"""The guided calibration runs: tune one heater (`PID_CALIBRATE`) or the vibration
+compensation (`SHAPER_CALIBRATE`), then read back what the printer found and
+keep a record (calibrate_records.py).
 
-The guided calibration runs: tune one heater (`PID_CALIBRATE`) or calibrate the vibration compensation (`SHAPER_CALIBRATE`), then read
-back what the printer found and keep a record. A run lives here on the server, not in the page, so a phone that falls asleep cannot stall it.
+A run lives on the server, so a phone that falls asleep can't stall it.
+printer_control checks every command first, one run per printer at a time, and
+other controls are refused while it lasts (`refuse_control`).
 
-Every command is checked first by `printer_control` (the printer must be a U1 that lists the command, must not be printing, must not be in a
-calibration of its own, and every value must fit what the printer reports about itself). One run per printer at a time. A run never starts a
-print and never writes a file but its own record (`calibrate_records`); where the printer keeps the result is the printer's own business
-(`calibrate_read` says how a U1 does it).
-
-What Stop can do: nothing. The printer runs a heater tuning or a vibration run to its end (Klipper has no way to cancel either from here; its
-own documentation names the emergency stop, M112, for the vibration run), so only Halt on the Printer screen stops one, and the printer then
-needs a firmware restart. The page says so before a run starts. While a run lasts every other printer control is refused in words
-(`refuse_control`), except Halt and the firmware restart.
-
-If Deja Vu1 itself stops during a run, the printer finishes it by itself and keeps what it found; the record is not made.
+Klipper can't cancel either command; its documentation names the emergency stop
+(M112). Only Halt stops one, and the printer then needs a firmware restart. The
+page says so before a run starts. If Deja Vu1 stops during a run, the printer
+finishes and keeps its result but no record is made.
 """
 import threading
 import time
@@ -157,12 +151,13 @@ SETTLE_MAX = 4.0         # the longest the job waits for the live lines to hold 
 
 
 def _heard(heard, command, ready=None):
-    """
-    What the printer printed after `command`. The replies arrive on the live link and the command's own answer on another connection, so the
-    answer can come first and leave only some of the lines heard (the release run of 11 December 2026 read just the first line of a vibration run).
-    `ready(lines)` says whether the lines hold what the job needs. The live lines are waited for until they do, or until they stop growing for
-    `SETTLE_QUIET` seconds, at most `SETTLE_MAX`; then the printer's own store, which holds every line before the command's answer is sent, is read.
-    The fuller of the two is used. Without `ready` any heard line counts.
+    """What the printer printed after `command`.
+
+    Replies arrive on the live link and the command's own answer on another
+    connection, so the answer can come first (on 11 December 2026 only the
+    first line of a vibration run was read). Wait until `ready(lines)` or until
+    the lines stop growing for `SETTLE_QUIET` seconds, at most `SETTLE_MAX`,
+    then read the printer's own store as well and use the fuller of the two.
     """
     ready = ready or bool
     lines = heard.snapshot()
@@ -201,7 +196,7 @@ def _pid_from_reading(heater):
     """The values a heater holds waiting for SAVE_CONFIG, read back from the printer: a second source when the replies were missed."""
     try:
         reading = mock_moonraker.printer_reading("calibration")
-    except Exception:                       # noqa: BLE001 - a second source only
+    except Exception:  # a second source only
         return None
     for row in (reading.get("heads") or []) + ([reading["bed"]] if reading.get("bed") else []):
         if row.get("heater") == heater:
@@ -250,10 +245,10 @@ def _run_pid(job, plan):
                          "values": row["values"], "kept": plan["kept"], "target_c": plan["target"]
                      })
                 _step(job, "keep", "done", "Kept with today's date")
-            except Exception as exc:        # noqa: BLE001 - a refusal or a failure is shown in the printer's own words
+            except Exception as exc:  # a refusal or a failure is shown in the printer's own words
                 state, message = "failed", str(exc) or exc.__class__.__name__
                 _fail_step(job)
-    except Exception as exc:                # noqa: BLE001 - the printer vanished from the fleet mid-run
+    except Exception as exc:  # the printer vanished from the fleet mid-run
         state, message = "failed", str(exc) or exc.__class__.__name__
     _finish(job, state, message)
 
@@ -306,10 +301,10 @@ def _run_shaper(job, plan):
                                                     seconds)
                 _set(job, entry_id=made["entry"]["id"], result={"axes": made["entry"]["axes"]})
                 _step(job, "keep", "done", "Kept with today's date")
-            except Exception as exc:        # noqa: BLE001 - a refusal or a failure is shown in the printer's own words
+            except Exception as exc:  # a refusal or a failure is shown in the printer's own words
                 state, message = "failed", str(exc) or exc.__class__.__name__
                 _fail_step(job)
-    except Exception as exc:                # noqa: BLE001
+    except Exception as exc:
         state, message = "failed", str(exc) or exc.__class__.__name__
     _finish(job, state, message)
 
@@ -348,6 +343,6 @@ def _finish(job, state, message):
 
 
 def reset():
-    """Forget every job (tests). A running one finishes by itself."""
+    """Forget every job (tests). A running one still finishes."""
     with _lock:
         _jobs.clear()

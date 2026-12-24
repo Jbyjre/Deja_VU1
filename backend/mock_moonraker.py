@@ -1,59 +1,17 @@
-"""
-mock_moonraker.py
-=================
+"""The one place the rest of the app asks about a printer, real or simulated.
 
-Moonraker is the web API that sits in front of a Klipper-based 3D printer.
-Software (like this dashboard) asks Moonraker questions such as "what is the
-printer doing right now?" or "show me the list of prints I've run", and
-Moonraker answers with JSON.
+Moonraker is the web API in front of a Klipper printer. For the built-in and
+sandbox printers this file answers as Moonraker would, with figures made up
+here. A printer added by address (fleet.py) is a
+moonraker_client.MoonrakerPrinter, and every function passes the call to it.
+The demo and sandbox hooks at the bottom refuse a real printer.
 
-This file is the one place the rest of the project asks about a printer.
-For the built-in and sandbox printers it *pretends* to be Moonraker: every
-function returns the same shape of data a real Moonraker instance would,
-with the numbers generated locally. For a printer added by address it
-passes the call to a real client (see "Real printers" below). Nothing else
-in the project talks to a printer directly.
+Every function answers for the selected printer: the default one, unless the
+caller is inside `with use_printer("u1-studio"):`. The web server does that for
+each request's ?printer=.
 
-More than one printer
----------------------
-A workshop can run several U1s, so this file simulates a small fleet: each
-simulated printer has its own print history, live state, console log and
-current job. Every function below answers for the *selected* printer, which
-is the default one unless a caller wraps its work in
-`with use_printer("u1-studio"):`. The web server does that per request from a
-`?printer=` parameter, which is how every existing module (maintenance,
-control, cost, ...) works for any printer without being rewritten.
-
-Live updates
-------------
-A real Moonraker pushes `notify_status_update` messages for subscribed
-printer objects over its WebSocket. Klipper batches those on a fixed
-250 ms timer (`SUBSCRIPTION_REFRESH_TIME = .25` in klippy/webhooks.py), so a
-quarter of a second is the freshest printer data can ever be. `advance()`
-is this file's stand-in for that feed: the live-feed thread calls it every
-250 ms and the simulated printer moves forward by that much time - progress
-climbs, hotends heat toward their target, the toolhead travels its path.
-
-Real printers
--------------
-A printer added by address (fleet.py's registry) is a real one: it is
-attached here as a moonraker_client.MoonrakerPrinter, and every function
-below hands the call to it instead of the simulation. Callers can't tell
-the difference except through is_connected() and the "real" flag in its
-state - which is the point. The demo and sandbox hooks at the bottom only
-ever touch simulated printers, and refuse a real one.
-
-Real Moonraker endpoints this file imitates:
-  GET  /server/history/list       -> get_print_history()
-  GET  /printer/objects/query     -> get_printer_state()
-  WS   printer.objects.subscribe  -> advance() + get_printer_state()
-  POST /server/files/upload       -> upload_file()
-  POST /printer/print/start       -> start_print()
-  POST /printer/print/pause       -> pause_print()
-  POST /printer/print/resume      -> resume_print()
-  POST /printer/print/cancel      -> cancel_print()
-  POST /printer/gcode/script      -> run_gcode(), home_axes(), set_target_temperature()
-  GET  /machine/update/status     -> get_update_status()
+advance() is the simulated live feed. live_feed.py calls it every 250 ms, the
+rate at which Klipper sends status updates.
 """
 
 import copy
@@ -69,20 +27,15 @@ import mock_calibrate
 import moonraker_client
 import print_eta
 import printer_extras
-from mock_moonraker_part1 import (  # noqa: F401  (callers use these names from here)
-    AMBIENT_C, BUILD_VOLUME_MM, DEFAULT_PRINTER_ID, DEMO_MACROS, FILAMENT_COLORS,
-    MAX_SANDBOX_PRINTERS, PrinterCommandError, PrinterRefused, TOOLHEADS, _FLEET_SPEC, _JOB_NAMES,
-    _REAL, _TUNE_TIMEOUTS, _approach, _build_print_history, _demo_objects, _demo_tuning,
-    _fleet_lock, _plate, _point_on_rectangle, _attach_problem, _clear_problem, _record_failed_job,
-    _selected, _stop_with_error, any_connected, attach_real_printer, detach_real_printer,
-    diagnostics, is_sandbox_printer, retry_link, printer_ids, real_printer, real_printer_ids,
-    selection_only, simulated_printer_ids, starting_scenario, _trouble,
-)
-
-
-# ---------------------------------------------------------------------------
-# One simulated printer
-# ---------------------------------------------------------------------------
+# also reached through this module by other files
+from mock_printers import (
+    AMBIENT_C, DEFAULT_PRINTER_ID, FILAMENT_COLORS, MAX_SANDBOX_PRINTERS, PrinterCommandError,
+    PrinterRefused, TOOLHEADS, _FLEET_SPEC, _JOB_NAMES, _REAL, _TUNE_TIMEOUTS, _approach,
+    _build_print_history, _demo_objects, _demo_tuning, _fleet_lock, _plate, _point_on_rectangle,
+    _attach_problem, _clear_problem, _record_failed_job, _selected, _stop_with_error, any_connected,
+    attach_real_printer, detach_real_printer, diagnostics, is_sandbox_printer, retry_link,
+    printer_ids, real_printer, real_printer_ids, selection_only, simulated_printer_ids,
+    starting_scenario, _trouble)
 
 
 class SimulatedPrinter:
@@ -97,7 +50,7 @@ class SimulatedPrinter:
             random.Random(spec["seed"]), spec["jobs"], spec["days"])
         self.reset()
 
-    # -- lifecycle ----------------------------------------------------------
+    # lifecycle
 
     def reset(self):
         with self.lock:
@@ -110,8 +63,8 @@ class SimulatedPrinter:
             self.motion_phase = 0.0
             self.ripple = {}
             self.sim_clock = 0.0
-            # Sandbox network drop: while set, commands get no answer and
-            # readers see the last state that arrived, labelled as stale.
+            # Sandbox network drop: commands get no answer and readers see the
+            # last state, marked as stale.
             self.link_lost_at = None
             self.last_seen = None
             self.job = {
@@ -229,7 +182,7 @@ class SimulatedPrinter:
                             s["problem"].get("message"))
         return live
 
-    # -- helpers ------------------------------------------------------------
+    # helpers
 
     def log(self, kind, detail):
         self.console.append({
@@ -263,18 +216,15 @@ class SimulatedPrinter:
                 f"No answer from Moonraker since {self.link_lost_at[11:19]} - the network link "
                 "to this printer is down (simulated drop)")
 
-    # -- simulated time -----------------------------------------------------
+    # simulated time
 
     def advance(self, seconds, scaled=True):
-        """
-        Move the simulation forward by `seconds` of wall-clock time.
+        """Move the simulation forward by `seconds` of wall-clock time.
 
-        Temperatures approach their targets on a first-order lag (roughly
-        how a heater under PID control settles), the toolhead travels the
-        current layer's outline, and a running print's progress climbs until
-        it finishes. `time_scale` (demo only) fast-forwards all of it;
-        scaled=False takes `seconds` as simulated time already (the sandbox's
-        "step forward" button).
+        Temperatures follow their targets with a first-order lag, the toolhead
+        travels the current layer's outline, and a running print's progress
+        climbs until it ends. `time_scale` (demo only) speeds it all up;
+        scaled=False means `seconds` is already simulated time.
         """
         with self.lock:
             sim = max(0.0, seconds) * (self.time_scale if scaled else 1.0)
@@ -283,9 +233,9 @@ class SimulatedPrinter:
             live = self.live
             event = None
 
-            # Heaters: the smooth temperature follows its target; what is
-            # reported adds the small ripple a real PID loop shows while it
-            # holds (a few tenths of a degree), kept apart so it never drifts.
+            # The smooth temperature follows its target. What is reported adds
+            # the few tenths of ripple a real PID loop shows, kept apart so it
+            # can't drift.
             self.sim_clock = getattr(self, "sim_clock", 0.0) + sim
             ripple = getattr(self, "ripple", None)
             if ripple is None:
@@ -417,9 +367,7 @@ class SimulatedPrinter:
         return {"type": "print_finished", "job": job}
 
 
-# ---------------------------------------------------------------------------
 # The fleet, and which printer the current request is about
-# ---------------------------------------------------------------------------
 
 _PRINTERS = {spec["id"]: SimulatedPrinter(spec) for spec in _FLEET_SPEC}
 BUILT_IN_IDS = tuple(_PRINTERS)
@@ -471,32 +419,18 @@ def _current():
     return _get(selected_printer_id())
 
 
-# ---------------------------------------------------------------------------
-# Real printers
-# ---------------------------------------------------------------------------
-
-
-# ---------------------------------------------------------------------------
 # The Moonraker-shaped API every other module calls
-# ---------------------------------------------------------------------------
 
 def is_connected(printer_id=None):
-    """
-    Is this printer a real one with a live connection right now?
-
-    Always False for a simulated printer - it's the dashboard's rule for
-    whether figures may be shown without demo data switched on.
-    """
+    """Is this a real printer with a live connection? False for a simulated one.
+    This decides whether figures may be shown without demo data."""
     printer = _REAL.get(printer_id or selected_printer_id())
     return bool(printer and printer.is_connected())
 
 
 def history_loaded():
-    """
-    Whether the selected printer's print history is known yet: always for a
-    simulated printer; for a real one, once its first history fetch (which
-    runs in the background after the connection opens) has succeeded.
-    """
+    """Is the selected printer's print history known yet? A real printer's is
+    fetched in the background after the connection opens."""
     printer = _current()
     return printer.history_loaded() if printer.real else True
 
@@ -515,23 +449,19 @@ def get_print_history():
 
 
 def get_printer_state():
-    """
-    Moonraker's printer objects (GET /printer/objects/query, kept current by
-    printer.objects.subscribe): whether it is printing, how far along,
-    temperatures, which toolhead is active. A copy, so callers can't
-    mutate the live state by editing the dict they were handed.
-    """
+    """The printer's state, as Moonraker's printer objects give it: status,
+    progress, temperatures, active toolhead. A copy, so changing it doesn't
+    touch the live state."""
     printer = _current()
     state = printer.snapshot()
-    # One estimate of the time left for every screen and rule (print_eta.py): the file's own estimate, how the print is
-    # running against it, and a truer share than bytes where the file or the printer gives one.
+    # One estimate of the time left for every screen and rule (print_eta.py).
     if isinstance(state, dict) and state.get("state") in ("printing", "paused"):
         try:
             job = printer.get_current_job() if printer.real else printer.job
             print_eta.attach(state,
                              getattr(printer, "id", None) or selected_printer_id(),
                              (job or {}).get("total_hours"))
-        # the estimate is an extra: never let it stop the state
+        # the state goes out without an estimate
         except Exception:
             state.pop("eta", None)
     return state
@@ -544,13 +474,14 @@ def printer_messages(limit=40):
 
 
 def take_printer_notices(printer_id):
-    """What a real printer announced since the last call and an owner should be told about (an update waiting, the processor throttled)."""
+    """What a real printer announced since the last call that needs a notice (an
+    update waiting, a throttled processor)."""
     printer = _get(printer_id)
     return printer.take_notices() if printer.real else []
 
 
 def advance(seconds, printer_id=None, scaled=True):
-    """Move one simulated printer forward (a real one moves by itself). Returns a finish event, if any."""
+    """Move one simulated printer forward. Returns a finish event, if any."""
     printer = _get(printer_id) if printer_id else _current()
     return printer.advance(seconds, scaled=scaled)
 
@@ -659,13 +590,11 @@ def upload_file(filename, size_bytes=0, data=None):
 
 
 def start_print(filename, job=None):
-    """
-    POST /printer/print/start?filename=...
+    """POST /printer/print/start?filename=...
 
-    `job` carries what the dashboard read from the file itself - estimated
-    time, layer count, filament grams and which toolheads it needs - so the
-    simulation runs the print that was actually chosen rather than a
-    made-up one (and a real printer's finish summary has the right grams).
+    `job` is what the dashboard read from the file (estimated time, layers,
+    grams, toolheads), so the simulation runs that print and a real printer's
+    finish summary has the right grams.
     """
     printer = _current()
     if printer.real:
@@ -723,11 +652,8 @@ def start_print(filename, job=None):
 
 
 def set_target_temperature(toolhead, target):
-    """
-    Set a toolhead's heater target (on a real printer:
-    SET_HEATER_TEMPERATURE HEATER=extruderN). Only the target: the reading
-    then climbs toward it, the way a real heater settles.
-    """
+    """Set a toolhead's heater target (SET_HEATER_TEMPERATURE HEATER=extruderN).
+    The reading then climbs toward it."""
     if toolhead not in TOOLHEADS:
         raise ValueError(f"Unknown toolhead: {toolhead}")
     printer = _current()
@@ -808,12 +734,10 @@ def run_gcode(command):
 
 
 def tune(action, script, effect):
-    """
-    A hands-on command built and checked by printer_control (move, extrude,
-    speed, flow, fan, pressure advance, limits, bed mesh, macro, head change).
-    A real printer runs the G-code through POST /printer/gcode/script and the
-    fresh state comes back; a simulated one changes the same fields.
-    """
+    """Run a command built and checked by printer_control (move, extrude, speed,
+    flow, fan, pressure advance, limits, bed mesh, macro, head change). A real
+    printer gets the G-code and its fresh state comes back; a simulated one
+    changes the same fields."""
     printer = _current()
     if printer.real:
         return printer.tune(action, script, _TUNE_TIMEOUTS.get(action))
@@ -884,10 +808,9 @@ def tune(action, script, effect):
 
 
 def listen_responses():
-    """
-    Collect every line the selected printer prints from now on (the replies to a long command), for `with listen_responses() as heard:`
-    and `heard.snapshot()`. A real printer's come from its WebSocket, a practice printer's from `mock_calibrate`.
-    """
+    """Collect every line the selected printer prints from now on, for `with
+    listen_responses() as heard:` and `heard.snapshot()`. Simulated replies
+    come from `mock_calibrate`."""
     printer = _current()
     if printer.real:
         return printer.listen_responses()
@@ -895,15 +818,16 @@ def listen_responses():
 
 
 def heater_limits():
-    """The highest target each heater takes by the printer's own configuration ({"extruder": 300.0, "heater_bed": 120.0}). {} when unknown,
-    always for a practice printer: the app's own ceilings apply then."""
+    """The highest target each heater takes by the printer's configuration
+    ({"extruder": 300.0, "heater_bed": 120.0}). {} when unknown and for a
+    simulated printer, where the app's own ceilings apply."""
     printer = _current()
     return printer.heater_limits() if printer.real else {}
 
 
 def command_names():
-    """The G-code commands the selected printer lists as its own (upper case), or None when it cannot say. A practice printer has no
-    firmware to ask: it answers None, and `is_real_selected()` says why."""
+    """The G-code commands the selected printer lists (upper case), or None when
+    it can't say. Always None for a simulated printer, which has no firmware."""
     printer = _current()
     return printer.command_names() if printer.real else None
 
@@ -913,7 +837,8 @@ def is_real_selected():
 
 
 def responses_after(command):
-    """The replies the printer's own store holds after the last time `command` was sent: a way to read a result the live link missed."""
+    """The replies in the printer's own store after the last time `command` was
+    sent, for a result the live link missed."""
     printer = _current()
     return printer.responses_after(command) if printer.real else []
 
@@ -940,9 +865,10 @@ def fetch_printer_file(path):
 
 
 def _copy_name(file_library, name):
-    """The library name for a copy of a printer's file. Its own name, unless the library holds a different file by that name (one the person
-    added or edited, which a save would replace): then `name-printer.gcode`, `name-printer-2.gcode` and so on. An earlier copy from a printer
-    is refreshed in place."""
+    """The library name for a copy of a printer's file. If the library holds a
+    different file by that name (added or edited by hand), it becomes
+    `name-printer.gcode`, `name-printer-2.gcode` and so on. An earlier copy
+    from a printer is replaced."""
     stem, dot, ext = name.rpartition(".")
     if not dot:
         stem, ext = name, "gcode"
@@ -988,7 +914,7 @@ def printer_files(limit=40):
 
 
 def rename_printer_file(path, new_name):
-    """Rename one file on the real printer. The file that is printing is never touched; the printer would refuse it too."""
+    """Rename one file on the real printer. The one that is printing is refused."""
     printer = _file_printer()
     old = printer_extras.clean_path(path)
     if old == _running_file(printer):
@@ -997,7 +923,8 @@ def rename_printer_file(path, new_name):
 
 
 def delete_printer_files(paths):
-    """Delete up to 50 files from the real printer, one by one. Returns what went and what did not, each with its reason in words."""
+    """Delete up to 50 files from the real printer. Returns what went and what
+    didn't, with the reason for each."""
     import update_hold
     import watch_only
     printer = _file_printer()
@@ -1122,7 +1049,7 @@ def printer_reading(kind):
     """
     printer = _current()
     if printer.real:
-        return printer.extra(kind)  # nosec B610: a printer method named extra, not a database call
+        return printer.extra(kind)  # nosec B610: a printer method named extra
     with printer.lock:
         if printer.link_lost_at:
             raise PrinterCommandError(
@@ -1176,11 +1103,8 @@ def get_update_status():
 
 
 def get_current_job_requirements():
-    """
-    What the running file was sliced for, per toolhead: from the dashboard's
-    own reading of the file when it started the print, or from Moonraker's
-    metadata for a print started elsewhere.
-    """
+    """What the running file was sliced for, per toolhead: from our own reading of
+    the file when we started the print, or from Moonraker's metadata."""
     printer = _current()
     if printer.real:
         return printer.get_current_job_requirements()
@@ -1200,11 +1124,8 @@ def get_current_job():
         return copy.deepcopy(printer.job)
 
 
-# ---------------------------------------------------------------------------
-# Test and demo hooks - never reachable without an explicit demo request,
-# and never on a real printer: each one refuses a real printer outright,
-# whatever route or scenario asked (a second lock behind the API's own).
-# ---------------------------------------------------------------------------
+# Test and demo hooks. Each one refuses a real printer, on top of the API's own
+# check.
 
 def _sim():
     printer = _current()
@@ -1214,11 +1135,8 @@ def _sim():
 
 
 def fail_next(action, message="Moonraker did not accept the command"):
-    """
-    Make the next `action` (pause, resume, cancel, start, ...) on the
-    selected printer fail with `message`. Used to prove the dashboard shows a
-    failed command as failed, never as done.
-    """
+    """Make the next `action` (pause, resume, cancel, start, ...) on the selected
+    printer fail with `message`, to test that the dashboard shows it as failed."""
     if not isinstance(action, str) or action not in {"pause", "resume", "cancel", "start", "upload",
                                                      "temperature", "home", "gcode", "exclude"}:
         raise ValueError(f"Unknown action: {action}")
@@ -1273,18 +1191,13 @@ def reset_all():
         printer.reset()
 
 
-# ---------------------------------------------------------------------------
-# Sandbox hooks - a farm of any size, and the faults a real farm runs into.
-# Like fail_next, only ever reached through an explicit demo request.
-# ---------------------------------------------------------------------------
+# Sandbox hooks: a farm of any size and the faults a real one runs into.
+# Reached only through a demo request.
 
 
 def add_printer(name, seed, scenario, jobs=12, days=30):
-    """
-    Add one more simulated printer to the fleet. It is a SimulatedPrinter
-    like the built-in three, so every module sees it the moment it exists.
-    `scenario` has the same shape as _FLEET_SPEC's.
-    """
+    """Add a simulated printer to the fleet. `scenario` has the shape of
+    _FLEET_SPEC's."""
     with _fleet_lock:
         extra = [s for s in _FLEET_SPEC if s.get("sandbox")]
         if len(extra) >= MAX_SANDBOX_PRINTERS:
@@ -1332,8 +1245,8 @@ def inject_heater_fault(toolhead=None):
         th = toolhead or printer.live["active_toolhead"] or "T0"
         if th not in TOOLHEADS:
             raise ValueError(f"Unknown toolhead: {th}")
-        # The faulty head is marked, as a jam marks its head, so its dock ring
-        # shows the fault instead of "ready" once the head is put away.
+        # Mark the faulty head, so its dock ring still shows the fault once the
+        # head is put away.
         printer.live["toolheads"][th]["status"] = "error"
         # Klipper's own wording (klippy/extras/verify_heater.py).
         _stop_with_error(printer, f"Heater {th} not heating at expected rate")
@@ -1385,7 +1298,8 @@ def load_filament(toolhead, color_index):
 
 
 def discard_saved_print():
-    """SDCARD_PRINT_PL_CLEAR_ENV on a real U1 that holds a halted print. A simulated printer never holds one."""
+    """SDCARD_PRINT_PL_CLEAR_ENV on a real U1 that holds a halted print. Simulated
+    printers don't hold one."""
     printer = _current()
     if printer.real:
         return printer.discard_saved_print()
@@ -1411,11 +1325,8 @@ def clear_error():
 
 
 def add_wear(hours):
-    """
-    Add `hours` of completed prints to history, as if the printer had been
-    busy - which is what makes maintenance come due, through maintenance.py's
-    own counting rather than by editing its log.
-    """
+    """Add `hours` of completed prints to the history, which makes maintenance
+    come due through maintenance.py's own counting."""
     hours = float(hours)
     if not 0 < hours <= 2000:
         raise ValueError("Wear must be between 0 and 2000 print hours")
@@ -1513,11 +1424,9 @@ def printer_video_download(printer_id, root, path, out, max_bytes, on_progress=N
 
 
 def set_head_map(body):
-    """
-    Which head prints which of the file's colours for the next print. A real printer takes it as
-    SET_PRINT_EXTRUDER_MAP, one slot at a time and only while idle, and clears it when a print ends;
-    a practice printer holds it the same way.
-    """
+    """Which head prints which of the file's colours in the next print. A real
+    printer takes SET_PRINT_EXTRUDER_MAP one slot at a time, only while idle,
+    and clears it when a print ends."""
     printer = _current()
     if printer.real:
         return printer.set_head_map(body)

@@ -1,19 +1,16 @@
-"""
-The look maker for Deja Vu1's screen on the printer (onprinter/dvscreen): design a look, see the real screen drawn with
-it, keep it, and put it on the printer.
+"""The look maker for Deja Vu1's screen on the printer: design a look, preview it,
+save it and put it on the printer.
 
-A look is a small JSON file (colours, a layout, how see-through the panels are, how round the corners are). The
-screen reads up to 12 of them from its looks folder, /home/lava/printer_data/config/dejavu1/looks, when it starts and
-each time its Settings page opens, so a new look shows there with no restart.
+A look is a small JSON file: colours, layout, how see-through the panels are
+and how round the corners. The screen (onprinter/dvscreen) reads up to 12 of
+them from /home/lava/printer_data/config/dejavu1/looks when it starts and when
+its Settings page opens.
 
-Where a saved look goes:
-  - Deja Vu1 running on the printer itself (on_printer.active()): straight into that looks folder.
-  - Deja Vu1 on a computer: <data>/screen-looks/, and "Send to the printer" puts a copy in the printer's looks folder
-    through Moonraker's file upload (config root), the same way a G-code file is uploaded. No Root Access is needed to
-    send a look, only to have the screen installed.
-
-The preview is the screen's own drawing code (sim.preview_png) run here, so what you see is what the printer draws.
-Contrast advice is advice: a look with hard-to-read text still saves and sends.
+On the printer itself, looks are saved straight into that folder. On a computer
+they go to <data>/screen-looks/, and "Send to the printer" uploads a copy
+through Moonraker (config root), which needs no Root Access. The preview runs
+the screen's own drawing code (sim.preview_png), so it matches the printer. A
+look with poor contrast gets a warning and can still be saved.
 """
 
 import json
@@ -29,11 +26,12 @@ _ONPRINTER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file
 if _ONPRINTER not in sys.path:
     sys.path.append(_ONPRINTER)
 
-# A copy updated by a version from before 0.20.89 has no onprinter folder until its next update brings it (that
-# version's updater skipped the folder). The dashboard must still start, so only the look maker waits for it.
+# A copy updated from before 0.20.89 has no onprinter folder until its next
+# update (that updater skipped it). Only the look maker needs it, so the
+# dashboard still starts.
 try:
-    from dvscreen import looks as screen_looks  # noqa: E402
-    from dvscreen import sim as screen_sim  # noqa: E402
+    from dvscreen import looks as screen_looks
+    from dvscreen import sim as screen_sim
 except ImportError:
     screen_looks = screen_sim = None
 MISSING = (
@@ -113,7 +111,7 @@ def preview(look, scene="home-printing"):
     return screen_sim.preview_png(look if isinstance(look, dict) else {}, str(scene or ""))
 
 
-# -- contrast advice (WCAG relative luminance); never stops a save --------------------------------------------------
+# contrast advice (WCAG relative luminance)
 
 def _lum(hex_colour):
     rgb = [int(hex_colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
@@ -155,7 +153,7 @@ def advice(look):
     return notes
 
 
-# -- reading what a person's own AI wrote ----------------------------------------------------------------------------
+# looks pasted from an AI's reply
 
 MAX_PASTE = 60000
 _SMART = {"\u201c": '"', "\u201d": '"', "\u201e": '"', "\u2018": "'", "\u2019": "'", "\u00a0": " "}
@@ -170,8 +168,9 @@ _CHOICES = {
 
 
 def _first_object(text):
-    """The first {...} in text, found by counting braces outside of quoted words, so words after it cannot spoil it.
-    A reply that stops before its last brace gives everything from the first one."""
+    """The first {...} in text, by counting braces outside quoted words, so text
+    after it doesn't matter. A reply cut off before its last brace gives
+    everything from the first one."""
     start = text.find("{")
     if start < 0:
         return None
@@ -227,11 +226,15 @@ def _note(notes, note_id, text, **args):
 
 
 def read_pasted(text, source="paste"):
-    """A look as a person's own AI wrote it, read forgivingly. The AI may wrap it in chat words or a code fence, use
-    curly quotes, leave a comma at the end or write a colour as abc. Whatever is not a look setting is left out, every
-    value is checked the way the screen checks it, and each change is told in plain words. Nothing here is saved.
-    A pasted look is marked as made with the person's AI; a file keeps the mark it carries.
-    Returns {look, notes, advice, reply}; reply is a message to send back to the AI when something needed changing."""
+    """A look as somebody's AI wrote it. Accepts chat text around it, a code
+    fence, curly quotes, a trailing comma and colours written as abc. Unknown
+    settings are dropped and the rest is checked as the screen checks it, with
+    a note for every change. Nothing is saved here.
+
+    The look is marked as made with an AI, unless the text carries its own
+    mark. Returns {look, notes, advice, reply}; reply is a message for the AI
+    when something had to change.
+    """
     _need()
     if not isinstance(text, str) or not text.strip():
         raise ValueError("Paste what your AI wrote first")
@@ -352,7 +355,7 @@ def read_pasted(text, source="paste"):
     return {"look": lk, "notes": notes, "advice": advice(lk), "reply": reply}
 
 
-# -- keeping and sending --------------------------------------------------------------------------------------------
+# keeping and sending
 
 def _file_body(look):
     _need()
@@ -417,7 +420,6 @@ def file_for_printer(look_id):
     except (OSError, ValueError):
         raise ValueError("That look isn't saved here any more") from None
     return look_id + ".json", _file_body(data)[1]
-
 
 
 def check_printer_name(name):

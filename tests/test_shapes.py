@@ -7,8 +7,8 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
 
-import carve  # noqa: E402
-import shapes  # noqa: E402
+import carve
+import shapes
 
 
 def closed(triangles):

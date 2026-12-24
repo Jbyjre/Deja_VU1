@@ -49,17 +49,17 @@ class TestTheScript(unittest.TestCase):
         self.assertEqual(drawn - handled, set(), "a button is drawn that nothing acts on")
 
     def test_every_route_it_calls_is_one_the_server_has(self):
-        import app_part1
+        import app_shared
         script = read("calibrate-care.js")
         routes = set(re.findall(r"'(/api/printer/[a-z/-]+)'", script))
         self.assertTrue(routes)
         for route in routes:
             if route.startswith("/api/printer/control/"):
-                self.assertIn(route, app_part1._CONTROL_ACTIONS, route)
+                self.assertIn(route, app_shared._CONTROL_ACTIONS, route)
             elif route in ("/api/printer/calibrate/keep-offsets", "/api/printer/calibrate/forget"):
                 pass                      # records-only routes live in app_post.py
             else:
-                self.assertIn(route, app_part1._DATA_ROUTES, route)
+                self.assertIn(route, app_shared._DATA_ROUTES, route)
 
     def test_the_records_only_routes_are_answered_by_the_post_handler(self):
         with open(os.path.join(HERE, "..", "backend", "app_post.py"), encoding="utf-8") as fh:

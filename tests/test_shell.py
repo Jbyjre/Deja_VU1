@@ -10,7 +10,7 @@ import re
 import sys
 import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from frontend_parts import read_frontend  # noqa: E402
+from frontend_parts import read_frontend
 
 INDEX = read_frontend("index.html")
 STRIP = read_frontend("strip.js")
@@ -96,7 +96,7 @@ class TestStrip(unittest.TestCase):
 
     def test_the_ask_button_joins_the_dock_and_the_handoff_offer_is_one_message_in_the_orb(self):
         self.assertIn("ai-launch", STRIP)
-        part5 = read_frontend("workshop-part5.js")
+        part5 = read_frontend("workshop-live.js")
         offer = part5[part5.index("async function checkHandoff"):part5.index("function initPhone")]
         # one look: an orb message with the button in it
         self.assertIn("toast(text, 'info', 12000, { action: { label: 'Open here'", offer)
@@ -104,7 +104,7 @@ class TestStrip(unittest.TestCase):
         self.assertNotIn("getElementById", offer)
         self.assertNotIn("$('handoff", offer)
         # nothing for the phone's dock stack to carry
-        self.assertNotIn("offer = $('handoff')", read_frontend("workshop-part3.js"))
+        self.assertNotIn("offer = $('handoff')", read_frontend("workshop-camera.js"))
         for sheet in ("shell.css", "glass.css", "workshop.css", "workshop-files.css"):
             self.assertNotIn("#handoff", read_frontend(sheet))
             self.assertNotIn(".handoff", read_frontend(sheet))

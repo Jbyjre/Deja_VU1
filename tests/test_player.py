@@ -10,7 +10,7 @@ import re
 import sys
 import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from frontend_parts import read_frontend  # noqa: E402
+from frontend_parts import read_frontend
 
 INDEX = read_frontend("index.html")
 PLAYER = read_frontend("player.js")

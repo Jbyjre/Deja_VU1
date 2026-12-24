@@ -10,7 +10,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "onprinter"))
 
-from dvscreen import canvas, gtrack, live, sim  # noqa: E402
+from dvscreen import canvas, gtrack, live, sim
 
 LAYERS, HEIGHT = 60, 0.2
 

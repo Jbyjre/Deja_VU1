@@ -406,7 +406,7 @@ async function main() {
         probed[0][0] = -0.3;
         probed[rows - 1][cols - 1] = 0.3;
         const m = { probed, mesh_min: [20, 20], mesh_max: [250, 250], lowest: -0.3, highest: 0.3 };
-        const art = Twin3DPart1.plateArt(m, PrinterExtras.meshColour);
+        const art = Twin3DShapes.plateArt(m, PrinterExtras.meshColour);
         const x = art.getContext('2d');
 
         const at = (mx, my) =>

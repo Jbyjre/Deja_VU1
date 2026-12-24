@@ -1,8 +1,9 @@
-"""
-Smooth shapes for icons and dots. Each shape is worked out as how much of every pixel it covers (0 to 1), from the
-distance between the pixel's centre and the shape's edge, so lines and curves have soft edges instead of steps.
-A finished mask is turned once into runs of fully covered pixels plus a short list of edge pixels, and the canvas
-copies the runs and blends only the edges. Masks are cached by the caller, so the maths runs once per icon size.
+"""Smooth shapes for icons and dots.
+
+A shape is worked out as how much of every pixel it covers (0 to 1), from the
+distance to its edge. The mask becomes runs of fully covered pixels plus a list
+of edge pixels, and the canvas copies the runs and blends the edges. Callers
+cache the masks, so this runs once per icon size.
 """
 
 import math
@@ -22,7 +23,7 @@ class Mask:
         self.alpha = 1.0      # how strongly the next shapes count (a fading sound wave)
         self._runs = None
 
-    # -- the core: visit every pixel near a shape and ask the shape how much of it is covered -------------------------
+    # the core: visit every pixel near a shape and ask the shape how much of it is covered
     def _each(self, x0, y0, x1, y1, cover):
         a, w = self.a, self.w
         for y in range(max(0, int(y0)), min(self.h, int(math.ceil(y1)) + 1)):
@@ -124,7 +125,7 @@ class Mask:
         xs, ys = [p[0] for p in pts], [p[1] for p in pts]
         self._each(min(xs) - 1, min(ys) - 1, max(xs) + 1, max(ys) + 1, cover)
 
-    # -- output ---------------------------------------------------------------------------------------------------
+    # output
     def runs(self):
         """(full, edges): full = [(y, x0, x1)] fully covered spans; edges = [(x, y, coverage)]."""
         if self._runs is None:

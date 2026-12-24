@@ -1,49 +1,33 @@
-"""
-colour_map.py
-=============
+"""Puts a multi-colour project's colours onto the U1's four heads.
 
-Puts a multi-colour project's colours onto the U1's four heads.
+A project from another slicer can list more filaments than there are heads: an
+AMS project often names eight and uses three, and a painted model can really
+use six. This reads which filaments the model uses, suggests a head for each,
+and writes a copy that uses at most four.
 
-A project from MakerWorld (Bambu Studio), NexPrint (Elegoo Slicer),
-OrcaSlicer, Creality Print, Anycubic Slicer Next, QIDI Studio or another
-slicer of that family, or from Printables (PrusaSlicer), can name more
-filaments than the U1 has heads: an AMS project often lists eight while the
-model uses three, and a painted model can really use five or six. This
-module reads which filaments the model actually uses (each object's and
-part's filament, the per-feature filament settings, height-range modifiers
-and the colour painted onto triangles), suggests which head each one goes
-to, and writes a copy of the project that uses at most four.
+Unused filaments are dropped. Four or fewer keep their order, one per head.
+More are grouped by how alike they look (OKLab distance), keeping different
+materials apart where it can. With a printer connected, the colours are matched
+to the loaded spools as a set (`match_heads`).
 
-The suggestion:
-  * filaments nothing uses are dropped;
-  * four or fewer used filaments each get their own head, in their order;
-  * more than four are grouped by how alike they look (distance in the
-    OKLab colour space, which follows how people see colour), never putting
-    two different materials on one head while another grouping exists;
-  * or, when a printer is connected, the colours go to the loaded heads as
-    a set: every combination is scored and the best one wins (`match_heads`).
-The person can change any of it before saving.
+How the slicers store colour (OrcaSlicer's source, which reads both layouts:
+Format/bbs_3mf.cpp, Format/3mf.cpp, Model.cpp FacetsAnnotation,
+TriangleSelector.cpp, commit 97e6c71 of 28 Oct 2026):
 
-How the slicers store colour (read from OrcaSlicer's source, which reads
-both its own and PrusaSlicer's layout - Format/bbs_3mf.cpp, Format/3mf.cpp,
-Model.cpp FacetsAnnotation and TriangleSelector.cpp serialize/deserialize,
-commit 97e6c71 of 28 Oct 2026):
-  * Orca family: Metadata/project_settings.config (JSON lists, one entry per
-    filament), Metadata/model_settings.config (<metadata key="extruder"> on
-    each object and part, 1-based), Metadata/layer_config_ranges.xml and the
-    "paint_color" attribute on each painted triangle.
-  * PrusaSlicer: Metadata/Slic3r_PE_model.config (<metadata type="object"
-    key="extruder">) and the "slic3rpe:mmu_segmentation" attribute. Orca
-    loads these files with their geometry, paint and extruder numbers but
-    keeps its own printer and filament settings, so only those two are
-    rewritten here.
-  * Painted triangles: a string of hex digits, read from the end, each digit
-    one 4-bit code. A code whose low two bits are 0 is a leaf; its high two
-    bits are the state (0 = the part's own filament, 1 and 2 = filaments 1
-    and 2), or 3, meaning the next digit holds state - 3 (digit F: the digit
-    after that holds state - 18). Any other code splits the triangle into
-    (low bits + 1) children, which follow. Only the states are changed here;
-    the splits are copied as they are.
+- Orca family: Metadata/project_settings.config (JSON lists, one entry per
+  filament), Metadata/model_settings.config (<metadata key="extruder"> on each
+  object and part, 1-based), Metadata/layer_config_ranges.xml, and
+  "paint_color" on each painted triangle.
+- PrusaSlicer: Metadata/Slic3r_PE_model.config (<metadata type="object"
+  key="extruder">) and "slic3rpe:mmu_segmentation". Orca loads these files with
+  their geometry, paint and extruder numbers but its own settings, so only
+  those two are rewritten here.
+- Painted triangles: hex digits read from the end, each a 4-bit code. Low two
+  bits 0 is a leaf, whose high two bits are the state: 0 is the part's own
+  filament, 1 and 2 are filaments 1 and 2, 3 means the next digit holds state -
+  3 (digit F: the one after holds state - 18). Any other code splits the
+  triangle into (low bits + 1) children, which follow. Splits are copied as
+  they are.
 """
 
 import io
@@ -64,14 +48,14 @@ PRUSA_CONFIG = "Metadata/Slic3r_PE.config"
 PRUSA_MODEL = "Metadata/Slic3r_PE_model.config"
 _PART_LIMIT = 256 * 1024 * 1024
 
-# Settings that name a filament by number. 0 means "the object's own".
-# (OrcaSlicer PrintConfig.cpp; the legacy names are renamed on load there.)
+# Settings that name a filament by number, 0 meaning "the object's own"
+# (OrcaSlicer PrintConfig.cpp, which renames the older names on load).
 FEATURE_KEYS = ("extruder", "support_filament", "support_interface_filament", "wipe_tower_filament",
                 "sparse_infill_filament_id", "internal_solid_filament_id",
                 "top_surface_filament_id", "bottom_surface_filament_id", "outer_wall_filament_id",
                 "inner_wall_filament_id")
-# Older names whose "1" meant "default" (Orca turns that "1" into 0 on load,
-# so a "1" is left alone and only other numbers are moved).
+# In these older names "1" meant "default". Orca turns it into 0 on load, so a
+# "1" stays and only other numbers move.
 LEGACY_KEYS = ("sparse_infill_filament", "solid_infill_filament", "top_solid_infill_filament",
                "bottom_solid_infill_filament", "wall_filament", "inner_wall_filament",
                "outer_wall_filament", "infill_extruder", "solid_infill_extruder",
@@ -101,9 +85,7 @@ class ColourMapError(ValueError):
     """The project can't be mapped; the message says why in plain words."""
 
 
-# ---------------------------------------------------------------------------
 # Colour
-# ---------------------------------------------------------------------------
 
 _HEX = re.compile(r"#?([0-9A-Fa-f]{6})(?:[0-9A-Fa-f]{2})?")
 
@@ -165,9 +147,7 @@ def colour_name(hex_colour):
     return name
 
 
-# ---------------------------------------------------------------------------
 # Painted triangles
-# ---------------------------------------------------------------------------
 
 def _nibbles(text):
     try:
@@ -188,11 +168,9 @@ def paint_states(text):
 
 
 def remap_paint(text, table):
-    """
-    One triangle's paint string with each state passed through table(state).
-    Returns "" when nothing is painted any more, the input unchanged if it
-    can't be read (Orca drops such a triangle's paint on load anyway).
-    """
+    """One triangle's paint string with each state passed through table(state).
+    Returns "" when nothing is painted any more, or the input if it can't be
+    read (Orca drops that paint on load anyway)."""
     nib = _nibbles(text)
     if nib is None:
         return text
@@ -250,9 +228,7 @@ def _paint_re(fmt):
     return re.compile(rb'(\s' + re.escape(_PAINT_ATTR[fmt]) + rb'=")([0-9A-Fa-f]*)(")')
 
 
-# ---------------------------------------------------------------------------
 # Reading a project
-# ---------------------------------------------------------------------------
 
 _SOURCES = (
     ("bambustudio", "MakerWorld / Bambu Studio"),
@@ -336,11 +312,11 @@ def _metadata_numbers(xml, keys):
 
 
 def read(data):
-    """
-    What a project's colours are and which the model uses.
+    """A project's colours and which of them the model uses.
 
     Returns {"format": "orca"|"prusa", "application", "source_label",
-             "filaments": [{"n", "colour", "name", "type", "used", "painted"}], "objects": int}.
+    "filaments": [{"n", "colour", "name", "type", "used", "painted"}],
+    "objects": int}.
     """
     try:
         archive = safe_zip.open_archive(data, "3MF project")
@@ -472,9 +448,7 @@ def _usage(archive, fmt, names):
     return {"used": used, "painted": painted, "objects": objects, "bad": bad}
 
 
-# ---------------------------------------------------------------------------
 # Suggesting heads
-# ---------------------------------------------------------------------------
 
 def _material(f):
     t = (f.get("type") or "PLA").upper()
@@ -487,14 +461,15 @@ OTHER_MATERIAL = 1.0    # what a head with another material costs: as much as bl
 
 
 def match_heads(wanted, loaded):
-    """
-    The head (an index into `loaded`) for each wanted filament, chosen for all of them together.
+    """The head (an index into `loaded`) for each wanted filament, chosen for all
+    of them together.
 
-    Taking the nearest head for one colour at a time can put a file's red and its pink on the same red spool while a
-    pink one sits unused. So a combination is scored as a whole: how far each colour is from its head's spool, plus, for
-    every two colours that share a head, how different they were meant to look (that difference is lost in the print). The
-    lowest total wins, and the lower head on a tie. Above MATCH_ALL colours the nearest heads are the start, and single
-    moves are made for as long as one lowers the total. At least one head must have a known colour.
+    One colour at a time, a file's red and pink could both go to the red spool
+    while a pink one sits unused. So a combination is scored as a whole: each
+    colour's distance from its spool, plus, for colours that share a head, how
+    different they were meant to look. Lowest total wins, then the lower head.
+    Above MATCH_ALL colours it starts from the nearest heads and makes single
+    moves while one lowers the total. At least one head needs a known colour.
     """
     known = [h for h, head in enumerate(loaded) if clean_hex(head.get("colour"))]
     cost = []
@@ -536,12 +511,9 @@ def match_heads(wanted, loaded):
 
 
 def suggest(filaments, loaded=None, heads=HEADS):
-    """
-    Which head (0..heads-1) each filament goes to, or None for unused ones.
-
-    loaded: optional [{"colour", "type"}] per head, what the printer has in
-    it now; the colours are then matched to those as a set (`match_heads`).
-    """
+    """Which head (0..heads-1) each filament goes to, or None for unused ones.
+    With `loaded` ([{"colour", "type"}] per head) the colours are matched to
+    those as a set (`match_heads`)."""
     used = [f for f in filaments if f.get("used")]
     plan = [None] * len(filaments)
     if loaded and any(clean_hex(h.get("colour")) for h in loaded):
@@ -569,19 +541,17 @@ def suggest(filaments, loaded=None, heads=HEADS):
     return plan
 
 
-# How close a loaded head's colour is to a filament's, in OKLab distance (about 0.02 is barely visible). Deja Vu1's
-# own bands, chosen so a different shade of the same colour is "near" and another colour is "far".
+# How close a loaded colour is to a filament's, in OKLab distance (about 0.02
+# is barely visible). Chosen so another shade of the same colour is "near" and
+# another colour is "far".
 CLOSE = 0.08
 FAR = 0.18
 
 
 def head_fit(filaments, loaded, heads=HEADS):
-    """
-    For each filament the model uses, how well each head's loaded spool fits it:
-    {n: [{"head", "level", "distance", "source", "other_material"}, ...]} with level "close", "near", "far" or
-    "unknown" (no colour known for that head). source says whether the head's colour was measured by the colour
-    checker ("sensor") or reported by the printer ("printer").
-    """
+    """How well each head's spool fits each used filament: {n: [{"head", "level",
+    "distance", "source", "other_material"}, ...]}. level is "close", "near",
+    "far" or "unknown"; source is "sensor" (the colour checker) or "printer"."""
     out = {}
     if not loaded:
         return out
@@ -635,7 +605,7 @@ def merge_level(gap):
     return "close" if gap <= CLOSE else "near" if gap <= FAR else "far"
 
 
-# One whole sentence per level, so a translation never has to join pieces.
+# whole sentences, so a translation doesn't have to join pieces
 _MERGE_SAYS = {
     "close": "Filament {n} ({name}) will print as filament {lead_n} ({lead}): a barely visible "
              "difference.",
@@ -649,11 +619,9 @@ def merge_says(level, n, name, lead_n, lead):
 
 
 def colour_distances(filaments, limit=32):
-    """
-    How far apart each pair of colours the model uses looks, {"1": {"2": 0.07, ...}, ...} by filament number, so a
-    screen can say what sharing a head costs after every change without asking again. Only used filaments, at most
-    `limit` of them (a project with more says nothing rather than a table nobody reads).
-    """
+    """How far apart each pair of used colours looks, {"1": {"2": 0.07, ...}, ...}
+    by filament number, so the screen can show what sharing a head costs
+    without asking again. Empty above `limit` colours."""
     used = [f for f in filaments if f.get("used")][:limit]
     return {str(a["n"]): {str(b["n"]): round(distance(a.get("colour"), b.get("colour")), 3)
                           for b in used if b is not a} for a in used}
@@ -666,14 +634,14 @@ def over_heads(filaments, heads=HEADS):
 
 
 def describe(filaments, plan, leads=None, handled=()):
-    """
-    What each head gets: [{"head", "colour", "name", "type", "from": [n...], "merged": [...]}], plus warnings.
-    "merged" lists the used filaments that print in the head's colour instead of their own, each with how far
-    apart the two colours look ("distance", and "level": close, near or far).
+    """What each head gets: [{"head", "colour", "name", "type", "from": [n...],
+    "merged": [...]}], plus warnings. "merged" lists the filaments printed in
+    another colour, with "distance" and "level" (close, near or far).
 
-    leads: {head: filament number} whose settings the head takes (the colour loaded at the start when a
-    spool is swapped by hand later), else the one painted most. handled: filament numbers that share a head without
-    printing in its colour (swapped in by hand, or on an object a job leaves out), so no merge is reported for them.
+    leads: {head: filament number} whose settings the head takes (the colour
+    loaded at the start when a spool is swapped later), else the one painted
+    most. handled: filaments that share a head without a merge, because they
+    are swapped in by hand or sit on an object a job leaves out.
     """
     heads, warnings = {}, []
     for f, h in zip(filaments, plan):
@@ -714,22 +682,18 @@ def describe(filaments, plan, leads=None, handled=()):
     return out, warnings
 
 
-# ---------------------------------------------------------------------------
 # Writing the mapped project
-# ---------------------------------------------------------------------------
 
 def apply(data, plan=None, loaded=None, leads=None, handled=()):
-    """
-    A copy of the project with its filaments on heads 1..K (K at most 4).
-    Returns (new_bytes, report). plan: head per filament (0-based, None for
-    unused), or None for the suggestion. leads and handled: see describe.
-    """
+    """A copy of the project with its filaments on heads 1..K, K at most 4, as
+    (new_bytes, report). plan: head per filament (0-based, None for unused), or
+    None for the suggestion. For leads and handled see describe."""
     info = read(data)
     filaments = info["filaments"]
     plan = suggest(filaments, loaded) if plan is None else check_plan(filaments, plan)
     heads, warnings = describe(filaments, plan, leads, handled)
-    # Filament slot k is head k (the U1's heads are fixed places), so a plan
-    # using heads 1, 2 and 4 keeps four slots; slot 3 gets a stand-in.
+    # Slot k is head k, so a plan using heads 1, 2 and 4 keeps four slots and
+    # slot 3 gets a stand-in.
     count = max(h["head"] for h in heads) + 1
     rep = {h["head"]: h["from"] for h in heads}
     # source filament (1-based) -> slot (1-based); 0 stays 0 (the object's own).

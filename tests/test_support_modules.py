@@ -15,10 +15,10 @@ from io import BytesIO
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), "backend"))
 
-import backup       # noqa: E402
-import camera        # noqa: E402
-import pairing       # noqa: E402
-import updates       # noqa: E402
+import backup
+import camera
+import pairing
+import updates
 
 
 class TestUpdates(unittest.TestCase):

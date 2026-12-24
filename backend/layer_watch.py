@@ -1,7 +1,8 @@
-"""
-The first-layer check on a printer: setting up the camera once with four printed shapes, taking pictures after the
-first layer, judging them against the print's own file, keeping the results, and (only if asked) pausing a print
-whose first layer looks wrong. The judging is in layer_check.py; practice printers get a drawn picture
+"""Runs the first-layer check on a printer: the one-time camera setup with four
+printed shapes, the pictures after the first layer, the results, and a pause if
+that was asked for.
+
+The judging is in layer_check.py. Simulated printers get a drawn picture
 (layer_picture.py), labelled as one.
 """
 
@@ -112,9 +113,7 @@ def picture(printer_id, kind):
         return handle.read(), mime
 
 
-# ---------------------------------------------------------------------------
 # The print's own file, colours and heads
-# ---------------------------------------------------------------------------
 
 def _split_lines(chunks):
     tail = b""
@@ -151,13 +150,15 @@ def first_layer(printer_id, name):
 
 
 def _heads(state):
-    """{file tool name: physical head name}: the printer's head map can send a colour to another head."""
+    """{file tool: physical head}, since the printer's head map can send a colour
+    to another head."""
     table = state.get("head_map_table") or []
     return {f"T{n}": f"T{table[n]}" if n < len(table) else f"T{n}" for n in range(4)}
 
 
 def _colours(file):
-    """{"T0": "#rrggbb"}: what the file asks each head for, from the printer's reading of the file, else the library's copy."""
+    """{"T0": "#rrggbb"}: the file's colour for each head, from the printer's
+    reading of the file or the library's copy."""
     needed = mock_moonraker.get_current_job_requirements() or {}
     found = _file_colours(file)
     if needed.get("filename") in (None, file):
@@ -183,9 +184,7 @@ def _file_colours(name):
     return {}
 
 
-# ---------------------------------------------------------------------------
 # Pictures
-# ---------------------------------------------------------------------------
 
 def _decode(raw):
     picture_ = jpeg_reader.decode(raw, scale=2)
@@ -212,12 +211,15 @@ def _box(spots):
 
 
 def _capture(count, gap, sleep, where=None, areas=()):
-    """
-    `count` camera pictures `gap` seconds apart, as (decoded, as sent, nozzle places) rows. A picture that cannot be read
-    (torn while the camera was writing it, or a placeholder while it starts) is skipped, with two extra tries; two good
-    ones are enough. `where` tells where the nozzle is. Each picture waits, up to WAIT_CLEAR_S over all of them, while the
-    head is over one of the printed `areas` or lifted well above the print; a picture still taken with it lifted is not
-    used, as the bed is not where the setup fits. The places noted before and after a picture go with it.
+    """`count` camera pictures `gap` seconds apart, as (decoded, as sent, nozzle
+    places) rows.
+
+    An unreadable picture (torn, or a placeholder while the camera starts) is
+    skipped, with two extra tries; two good ones are enough. Each picture
+    waits, up to WAIT_CLEAR_S in all, while the head is over one of the printed
+    `areas` or lifted well above the print. One taken with it lifted isn't
+    used, because the setup doesn't fit the bed there. `where` tells where the
+    nozzle is.
     """
     good, problem, waited = [], None, 0.0
     for k in range(count + 2):
@@ -249,9 +251,7 @@ def _capture(count, gap, sleep, where=None, areas=()):
     return good
 
 
-# ---------------------------------------------------------------------------
 # What the card shows
-# ---------------------------------------------------------------------------
 
 def _state(printer_id):
     with mock_moonraker.use_printer(printer_id):
@@ -264,7 +264,7 @@ def _layer(state):
 
 
 def _why_not(printer_id, state, data):
-    """Why a check cannot run now, in words; None when it can."""
+    """Why a check can't run now, or None when it can."""
     if state.get("state") not in ("printing", "paused") or not state.get("current_file"):
         return "Start a print: the check looks at its first layer."
     if not mock_moonraker.is_real(printer_id):
@@ -304,9 +304,7 @@ def status(printer_id):
     }
 
 
-# ---------------------------------------------------------------------------
 # Setting up and checking
-# ---------------------------------------------------------------------------
 
 def take_setup_picture(printer_id, sleep=time.sleep):
     """While the setup shapes print: find them in the file and keep a picture to point at."""
@@ -341,7 +339,8 @@ def take_setup_picture(printer_id, sleep=time.sleep):
 
 
 def set_corners(printer_id, points):
-    """The four shapes as the person picked them in the setup picture (fractions of the picture)."""
+    """Store the four shapes as picked in the setup picture (fractions of the
+    picture)."""
     setup = load(printer_id).get("setup") or {}
     if not setup.get("bed"):
         raise ValueError("Take the setup picture first")
@@ -453,7 +452,7 @@ def _pause(printer_id, name, result):
         with mock_moonraker.use_printer(printer_id):
             mock_moonraker.pause_print()
         result["paused"] = True
-    except Exception as exc:                  # noqa: BLE001 - a refused pause is said, never raised over the result
+    except Exception as exc:  # a refused pause goes into the result
         result["pause_problem"] = str(exc)[:200]
 
 
@@ -477,9 +476,7 @@ def add_setup_model():
     return file_library.save(name, model, origin="layer_check")["name"]
 
 
-# ---------------------------------------------------------------------------
-# By itself, after the first layer
-# ---------------------------------------------------------------------------
+# Runs after the first layer
 
 def watch(printer_id, state, publish=None):
     """Called with every reading of a real printer: once a print, after its first layer, look."""
@@ -518,7 +515,7 @@ def _watched(printer_id, is_setup, publish, tried):
                     and any(row["verdict"] == "hidden" for row in result["heads"])):
                 # something was in the way: look again next layer
                 _done[printer_id] = (tried[0], tried[1], False)
-    except Exception as exc:                  # noqa: BLE001 - a background look never takes anything down
+    except Exception as exc:  # a background look must not take anything down
         console.write(f"  first-layer check on {printer_id}: {exc}\n")
 
 

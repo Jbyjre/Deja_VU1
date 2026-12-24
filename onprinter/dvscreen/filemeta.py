@@ -1,14 +1,13 @@
-"""
-What a print file says about itself, read on the printer from the file's own first and last lines.
+"""Reads what a print file says about itself: time, filament and preview picture.
 
-Moonraker's metadata already covers the common slicers. This fills in what it leaves out and works when Moonraker
-did not recognise the slicer: Snapmaker Orca, OrcaSlicer, Bambu Studio, PrusaSlicer, SuperSlicer, Cura and
-Snapmaker Luban all write a few comment lines with the time, the filament and a preview picture. Only the head and
-the tail of the file are read (the settings block sits at the end in Orca's files), so a 200 MB file costs the same
-as a small one.
+Moonraker's metadata covers the common slicers; this fills the gaps from the
+comment lines that Snapmaker Orca, OrcaSlicer, Bambu Studio, PrusaSlicer,
+SuperSlicer, Cura and Snapmaker Luban write. Only the start and the end of the
+file are read (Orca's settings block is at the end), so a 200 MB file costs as
+much as a small one.
 
-It also opens a sliced plate file (.gcode.3mf, a zip with Metadata/plate_N.gcode inside) so the printer can print
-it, and says plainly when a .3mf is a project that was never sliced.
+Also opens a sliced plate file (.gcode.3mf, a zip with Metadata/plate_N.gcode),
+and tells a .3mf project that was never sliced apart from one.
 """
 
 import base64
@@ -20,7 +19,7 @@ import zlib
 
 HEAD_BYTES = 96 * 1024
 TAIL_BYTES = 256 * 1024
-MAX_PICTURE = 512 * 1024          # base64 characters; a bigger picture is skipped, not decoded
+MAX_PICTURE = 512 * 1024  # base64 characters; a bigger picture is skipped
 _KV = re.compile(r"^;\s*([^=:]{2,60}?)\s*[=:]\s*(.*)$")
 _HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
 _PIC_BEGIN = re.compile(r";\s*thumbnail(?:_(PNG|QOI|JPG))?\s+begin\s+(\d+)\s*x\s*(\d+)", re.I)
@@ -109,7 +108,8 @@ def parse(text):
             settings.setdefault("cura_time", line[6:].strip())
         elif line.upper().startswith(";LAYER_COUNT:"):
             settings.setdefault("cura_layers", line[13:].strip())
-        # Bambu puts two figures on one line: "; model printing time: 1h 2m; total estimated time: 1h 5m"
+        # Bambu puts two figures on one line: "; model printing time: 1h 2m;
+        # total estimated time: 1h 5m"
         for part in line.lstrip(";").split(";") if line.count(":") > 1 and ";" in line[1:] else [
                 line.lstrip(";")
         ]:
@@ -184,7 +184,7 @@ def for_another_printer(meta):
 
 
 def slicer_words(meta):
-    """'Snapmaker Orca 2.2.1' or '' (a note on the file card, never a judgement)."""
+    """'Snapmaker Orca 2.2.1' or ''."""
     name = (meta or {}).get("slicer")
     if not name:
         return ""
@@ -192,7 +192,7 @@ def slicer_words(meta):
     return ("%s %s" % (name, meta.get("slicer_version") or "")).strip()
 
 
-# -- preview pictures ---------------------------------------------------------------------------------------------
+# preview pictures
 def best_picture(meta, want=96):
     """The picture closest above `want` pixels wide (else the biggest), PNG or QOI. JPG can't be decoded here."""
     pics = [p for p in (meta or {}).get("_pictures", []) if p["kind"] in ("PNG", "QOI")]
@@ -203,11 +203,11 @@ def best_picture(meta, want=96):
 
 
 def decode_picture(pic):
-    """(w, h, rgba bytes) from a picture parse() found, or None if it is broken. Never raises."""
+    """(w, h, rgba bytes) from a picture parse() found, or None if it is broken."""
     try:
         data = base64.b64decode(pic["data"], validate=False)
         return decode_png(data) if pic["kind"] == "PNG" else decode_qoi(data)
-    # a damaged picture in someone's file must never take the screen down
+    # broken picture, so none
     except Exception:
         return None
 
@@ -221,7 +221,8 @@ def _paeth(a, b, c):
 
 
 def decode_png(data):
-    """8-bit RGB, RGBA, grey, grey+alpha and palette PNGs, not interlaced. Returns (w, h, rgba bytes) or None."""
+    """8-bit RGB, RGBA, grey, grey+alpha and palette PNGs, not interlaced. Returns
+    (w, h, rgba bytes) or None."""
     if data[:8] != b"\x89PNG\r\n\x1a\n":
         return None
     pos, idat, palette, trns = 8, bytearray(), None, None
@@ -360,13 +361,14 @@ def fit(image, size, under):
     return ow, oh, bytes(out)
 
 
-# -- plate files ----------------------------------------------------------------------------------------------------
+# plate files
 def is_plate_file(name):
     return str(name or "").lower().endswith(".3mf")
 
 
 def plates(path):
-    """The sliced plates inside a .3mf: ['Metadata/plate_1.gcode', ...]. [] for a project that was never sliced."""
+    """The sliced plates inside a .3mf: ['Metadata/plate_1.gcode', ...]. [] for a
+    project that was never sliced."""
     try:
         with zipfile.ZipFile(path) as zf:
             names = [n for n in zf.namelist() if re.fullmatch(r"Metadata/plate_\d+\.gcode", n)]

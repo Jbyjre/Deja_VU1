@@ -12,12 +12,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 os.environ.setdefault("DEJAVU_DATA_DIR", tempfile.mkdtemp(prefix="dejavu-bridge-"))
 
-import ai_assistant_part3 as part3  # noqa: E402
-import ai_bridge  # noqa: E402
-import mcp_server  # noqa: E402
-import mock_moonraker  # noqa: E402
-import modules  # noqa: E402
-import terminal  # noqa: E402
+import assistant_loop as part3
+import ai_bridge
+import mcp_server
+import mock_moonraker
+import modules
+import terminal
 
 META = {
     "io.modelcontextprotocol/protocolVersion": "2026-07-28",

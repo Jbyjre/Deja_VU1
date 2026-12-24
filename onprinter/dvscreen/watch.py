@@ -1,11 +1,12 @@
-"""
-Two ways the printer keeps a working screen when Deja Vu1's has trouble.
+"""Two ways back to a working screen when Deja Vu1's has trouble.
 
-Heartbeat: the screen writes the time into a small file every few seconds. The launcher (scripts/gui-launcher.sh)
-stops a screen whose heartbeat has gone quiet, counts that as a crash and, after three, starts Snapmaker's screen.
+Heartbeat: the screen writes the time into a small file every few seconds. The
+launcher (scripts/gui-launcher.sh) stops a screen whose heartbeat went quiet,
+counts a crash, and starts Snapmaker's screen after three.
 
-CornerHold: holding any corner of the screen for eight seconds asks for Snapmaker's screen. Any corner, so a touch
-panel whose axes are set the wrong way round, which would leave every button out of reach, still finds one.
+CornerHold: holding any corner for eight seconds asks for Snapmaker's screen.
+Any corner, because a touch panel with its axes the wrong way round puts every
+button out of reach.
 """
 
 import os

@@ -1,29 +1,18 @@
-"""
-launch_link.py
-==============
+r"""The "Start Deja Vu1" button on the offline page.
 
-The "Start Deja Vu1" button on the offline page. A web page can't start a
-program by itself, and shouldn't. What it can do is open a link that the
-computer has been told belongs to a program, the way mailto: links open the
-mail app. Deja Vu1 registers its own link, deja-vu1://start, for the person
-signed in (no administrator rights). When the offline page's button opens it,
-the browser first asks "Open Deja Vu1?", and only after a yes does the
-computer run `start.py --from-link`, which starts Deja Vu1 in the background
-if it isn't running.
+A web page can't start a program, but it can open a link the computer knows, as
+mailto: opens the mail app. This registers deja-vu1://start for the signed-in
+user. The browser asks "Open Deja Vu1?", and a yes runs `start.py --from-link`.
+The command doesn't include the address that was opened, so any page can at
+most start Deja Vu1.
 
-Nothing from the link reaches the program: the command never includes the
-address that was opened, so a page that opens deja-vu1://anything can at most
-start Deja Vu1 (after the browser has asked).
+- Windows: HKEY_CURRENT_USER\Software\Classes\deja-vu1, running pythonw.exe so
+  no window opens.
+- Linux: ~/.local/share/applications/deja-vu1-link.desktop, the
+  x-scheme-handler/deja-vu1 default in ~/.config/mimeapps.list.
+- macOS: ~/Applications/Deja Vu1 Link.app, whose Info.plist claims the link.
 
-  - Windows: HKEY_CURRENT_USER\\Software\\Classes\\deja-vu1 (the per-user
-    place Windows looks up a link's program), running pythonw.exe so no
-    window opens.
-  - Linux desktops: ~/.local/share/applications/deja-vu1-link.desktop, set as
-    the x-scheme-handler/deja-vu1 default in ~/.config/mimeapps.list.
-  - macOS: ~/Applications/Deja Vu1 Link.app, a small app whose Info.plist
-    claims the link; registered with Launch Services.
-
-Registered at every start, so it always points at this copy's folder.
+Registered at every start, so it points at this copy's folder.
 """
 
 import os

@@ -14,11 +14,11 @@ sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import error_codes   # noqa: E402
-import moonraker_client_part2 as part2   # noqa: E402
-import printer_problems   # noqa: E402
-import wiki_page   # noqa: E402
-from test_moonraker_client import WireTest, wait_for   # noqa: E402
+import error_codes
+import moonraker_state as part2
+import printer_problems
+import wiki_page
+from test_moonraker_client import WireTest, wait_for
 
 TABLE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend",
                      "reference", "u1_error_codes.json")

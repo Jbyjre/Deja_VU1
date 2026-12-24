@@ -1,21 +1,20 @@
-"""
-Plugins: small add-ons that add a pane, Confirm Print checks and actions to Deja Vu1.
+"""Plugins: small add-ons that add a pane, Confirm Print checks and actions.
 
-A plugin is a folder with a plugin.json that says what it adds and which permissions it needs. Built-in plugins ship
-with the app (backend/plugins_builtin/); your own live in the data folder (plugins/<id>/).
+A plugin is a folder with a plugin.json that says what it adds and which
+permissions it needs. Built-in ones are in backend/plugins_builtin/, your own
+in <data>/plugins/<id>/.
 
-Isolation, in three layers:
-- A plugin's own code (its pane script) runs only in the browser, in a sandboxed frame with no origin of its own and
-  a content policy that forbids network access unless "network" is granted. It cannot read the app's page, storage,
-  keys or sign-ins, and cannot call the app's routes: it can only ask the page, which forwards the ask here.
-- Here every ask is checked against the permissions the owner granted (call()). Nothing is granted by default.
-- Checks and actions are declarations (data), never code, so nothing a plugin brings runs on this computer's server.
+- A pane's script runs in the browser, in a sandboxed frame without an origin.
+  Its content policy blocks the network unless "network" was granted, and it
+  can only ask the page, which passes the request on.
+- Every request is checked here against the permissions granted (call()); none
+  are by default.
+- Checks and actions are data, so no plugin code runs on the server.
 
-A new or changed plugin (by the hash of its files) works on the practice printer until the owner allows the real
-printer, and what it did there is kept so the owner can look before allowing it.
-
-Safe start switches every plugin off, built-in ones included, until it is ended. The browser offers it by itself when
-a start with plugins on did not finish.
+A new or changed plugin (by the hash of its files) works on the simulated
+printer until the real one is allowed for it, with a record of what it did.
+Safe start switches every plugin off; the browser offers it after a start with
+plugins that didn't finish.
 """
 
 import hashlib
@@ -344,7 +343,7 @@ def set_safe_start(on):
 
 
 def report_error(pid, message):
-    """A plugin broke: switch it off and keep what happened, so it never takes the app down twice."""
+    """A plugin broke: switch it off and keep what happened."""
     with _lock:
         found = _discover()
         _known(pid, found)
@@ -362,7 +361,8 @@ def report_error(pid, message):
 
 
 def approve_real(pid):
-    """The owner has looked at the practice run: this exact version may now use the real printer."""
+    """Let this exact version use the real printer, once its practice run has been
+    looked at."""
     with _lock:
         found = _discover()
         _, folder, _, _ = _known(pid, found)
@@ -374,7 +374,8 @@ def approve_real(pid):
 
 
 def install(files):
-    """Add or replace one of your own plugins from its files: {"plugin.json": text, "pane.js": text, ...}."""
+    """Add or replace one of your own plugins from its files: {"plugin.json":
+    text, "pane.js": text, ...}."""
     if not isinstance(files, dict) or "plugin.json" not in files:
         raise ValueError("Pick the plugin's folder: it needs a plugin.json")
     total = 0
@@ -449,8 +450,9 @@ def pane(pid):
     }
 
 
-# The script every pane starts with: dejavu.call() asks the page, which checks the frame and asks the server. It also takes the
-# page's colours (a {dv:"theme"} message) so a pane looks like the app. Written for the frame, never run by the page itself.
+# The script every pane starts with. dejavu.call() asks the page, which checks
+# the frame and asks the server. A {dv:"theme"} message brings the page's
+# colours. The page itself doesn't run this.
 PANE_BRIDGE = """(() => {
   const waiting = new Map(); let n = 0;
   window.dejavu = { call(method, args) { return new Promise((ok, fail) => { const id = ++n; waiting.set(id, { ok, fail });
@@ -467,14 +469,14 @@ PANE_BRIDGE = """(() => {
 
 
 def pane_document(pid):
-    """
-    The pane as a page of its own, with the rule it runs under: (html, content-security-policy).
+    """A pane as (html, content-security-policy).
 
-    It is served as its own document, not built into the page that opens it, because a frame built from text inherits the
-    page's script policy (backend/security_headers.py) and the plugin's own script would be refused. As a document it keeps
-    its own policy: scripts written in it, nothing loaded from anywhere, and a network connection only when the plugin was
-    granted "network". The frame is sandboxed without allow-same-origin (plugins.js), so it has no origin of its own: it
-    cannot read the page, its storage or its cookies.
+    It is served as its own document, because a frame built from text inherits
+    the page's script policy (backend/security_headers.py) and the plugin's
+    script would be refused. Its policy allows the scripts written in it, loads
+    nothing, and allows a connection only with "network". The frame is
+    sandboxed without allow-same-origin (plugins.js), so it can't read the
+    page, its storage or its cookies.
     """
     info = pane(pid)
     code = re.sub(r"</script", r"<\/script", str(info["script"]), flags=re.I)
@@ -493,11 +495,12 @@ def pane_document(pid):
     return html, policy
 
 
-# -- calls from a running plugin --------------------------------------------------------------------------------
+# calls from a running plugin
 
 
 def _target(pid, printer_id, found, state):
-    """The printer a call acts on: the practice printer until the owner has allowed the real one."""
+    """The printer a call acts on: the simulated one until the real one is
+    allowed."""
     import mock_moonraker
     manifest, folder, builtin, _ = found[pid]
     approved = builtin or _entry(state, pid).get("approved") == _folder_hash(folder)
@@ -520,7 +523,8 @@ def _note_trial(pid, practice, what):
 
 
 def _printer_view(state):
-    """Temperatures, progress and what each head holds: never the printer's address or serial number."""
+    """Temperatures, progress and what each head holds, without the printer's
+    address or serial number."""
     heads = {}
     for name, head in (state.get("toolheads") or {}).items():
         heads[name] = {
@@ -650,7 +654,7 @@ def run_action(pid, action_id, printer_id=None):
     return {**result, "action": action["name"], "practice": practice}
 
 
-# -- Confirm Print -----------------------------------------------------------------------------------------------
+# Confirm Print
 
 
 def _matches(when, job):

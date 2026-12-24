@@ -1,18 +1,17 @@
-"""
-screen_remote.py: pick the look Deja Vu1's screen on the printer uses, from the computer, and watch what that screen shows.
+"""Picks the look of Deja Vu1's screen on the printer from the computer, and shows
+what that screen shows. onprinter/dvscreen/remote.py is the other end.
 
-How it reaches the printer (onprinter/dvscreen/remote.py is the other end):
-  - Deja Vu1 keeps an ask in Moonraker's database (namespace "dejavu1", key "remote") with a new "id", "live_for" (seconds,
-    at most ten minutes) and, to switch looks, "look". The screen reads it every two seconds. (A stock U1 answers an upload
-    to its config root with 400 "Invalid root request", which is why an earlier upload-based ask failed there.)
-  - While "live_for" lasts, the screen copies what it shows into Moonraker's logs root: `dejavu1-screen.png` and a small
-    note, `dejavu1-screen.json`, whose "beat" goes up every few seconds. Deja Vu1 reads both through Moonraker.
+- The request is in Moonraker's database (namespace "dejavu1", key "remote"): a
+  new "id", "live_for" (seconds, up to ten minutes) and "look" to switch looks.
+  The screen reads it every two seconds. (An upload won't do: a stock U1
+  answers one to its config root with 400 "Invalid root request".)
+- While "live_for" lasts, the screen copies its picture into Moonraker's logs
+  root as `dejavu1-screen.png`, with a note, `dejavu1-screen.json`, whose
+  "beat" goes up every few seconds.
 
-Honest about age: the note's beat is compared with the last one this copy saw. A beat that hasn't moved for BEAT_STALE_S
-means the screen stopped answering (it isn't installed, it is an older version, or it isn't running), and the answer says
-so instead of showing an old picture as if it were live.
-
-A simulated printer (the demo) gets a picture drawn here by the screen's own code, labelled demo; nothing goes anywhere.
+When the beat hasn't moved for BEAT_STALE_S, the screen isn't installed, too
+old or not running, and the answer says that and leaves out the old picture. In
+the demo the picture is drawn here with the screen's own code.
 """
 import json
 import re
@@ -27,7 +26,7 @@ WATCH_S = 180
 MAX_WATCH_S = 600
 BEAT_STALE_S = 12.0    # the screen rewrites its note every 3 s while watched
 _lock = threading.Lock()
-_seen = {}             # printer id -> {"beat": n, "at": monotonic time the beat last moved}
+_seen = {}  # printer id -> {"beat": n, "at": when the beat last moved, monotonic}
 _demo = {"look": "enhanced", "until": 0.0}
 
 
@@ -47,7 +46,7 @@ def ask_body(look=None, seconds=WATCH_S):
 
 
 def check_look(key, choices=None):
-    """A look key the screen could know: a built-in one, or one of the person's own (custom-<name>)."""
+    """A built-in look, or one of your own (custom-<name>)."""
     if not isinstance(key, str) or not key or len(key) > 80:
         raise ValueError("Pick a look first")
     builtin = (list(getattr(screen_looks.screen_looks, "ORDER", []) or [])
@@ -88,8 +87,8 @@ def read_note(printer_id, raw):
             last.update(beat=beat, at=now, moved=True)
         quiet = now - last["at"]
         moved = last["moved"]
-    # A note this copy has only seen once may be an old one left by a screen that stopped: it counts as live only once
-    # its beat has moved while this copy was looking.
+    # A note seen once may be left over from a screen that stopped. It counts
+    # as live once the beat has moved.
     live = bool(moved and note.get("live_left_s") and quiet < BEAT_STALE_S)
     checking = not moved and quiet < BEAT_STALE_S
     looks = [{"key": str(c.get("key"))[:80], "label": str(c.get("label") or c.get("key"))[:40]}
@@ -103,9 +102,10 @@ def read_note(printer_id, raw):
     }
 
 
-# -- the connection log ---------------------------------------------------------------------------------------------------
-# onprinter/scripts/net-keeper.sh writes one line per event ("2026-12-19 11:40:52 Wi-Fi is back after 49 s.") to
-# Moonraker's logs folder while Deja Vu1's screen is on, and keeps it near 64 KB.
+# the connection log: while Deja Vu1's screen is on,
+# onprinter/scripts/net-keeper.sh writes one line per event ("2026-12-19
+# 11:40:52 Wi-Fi is back after 49 s.") to Moonraker's logs folder and keeps it
+# near 64 KB
 NETWORK_LOG = "dejavu1-network.log"
 MAX_LOG_BYTES = 256 * 1024
 MAX_LOG_LINES = 200
@@ -143,8 +143,6 @@ def demo_network_log():
     ]
     return dict(read_network_log("\n".join(rows).encode()), demo=True)
 
-
-# -- the demo: a picture drawn here, never sent anywhere ----------------------------------------------------------------
 
 def demo_state():
     with _lock:

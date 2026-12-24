@@ -1,22 +1,19 @@
-"""
-Finish a stopped print: a new file with only the layers that are missing.
+"""Finish a stopped print: a new file with only the layers that are missing.
 
-A print that failed and came off the bed cannot be resumed. What it already made is still good up to some height, so
-this writes the rest as its own print: the file's own start routine, then every layer from the one you choose, moved
-down to the bed. You print that part and glue it on.
+A print that failed and came off the bed can't be resumed, but it is good up to
+some height. This writes the rest as its own print: the file's start routine,
+then every layer from the chosen one, moved down to the bed. You print that
+part and glue it on.
 
-Moving the layers is the easy half. The other half is what the printer knew by then and a fresh start does not: which
-head was in use, each head's temperature, how far each head's filament was pulled back when it was parked, the fans,
-pressure advance and the speed limits. `_State` follows all of that through the skipped layers, and `_join` hands it
-over. The first layer that touches the bed is slowed down and printed without the part fan.
+The harder half is what the printer knew by then: the head in use, each head's
+temperature, how far its filament was pulled back, fans, pressure advance and
+speed limits. `_State` follows all that through the skipped layers and `_join`
+hands it over. The first layer on the bed is slower and without the part fan.
 
-What cannot be done safely is refused in words: files that print one object after another, spiral vases, files without
+Refused: files that print one object after another, spiral vases, files without
 layer marks, and anything but the prime tower that prints below its own layer.
-
-A prime tower can be shorter than the part: the slicer's "skip the tower on layers without a change" stacks its layers
-without gaps. The rest of such a tower moves down by its own amount (`_tower_down`), so it starts on the bed as well.
-
-Standard library only; files are read line by line, never whole.
+A tower shorter than the part ("skip the tower on layers without a change")
+moves down by its own amount (`_tower_down`).
 """
 
 import math
@@ -129,16 +126,14 @@ def _is_move(code):
     return code[:2] in ("G0", "G1", "G2", "G3") and not code[2:3].isdigit()
 
 
-# ---------------------------------------------------------------------------
 # Reading: the layers a print could be finished from
-# ---------------------------------------------------------------------------
 
 def scan(lines):
-    """
-    What the file holds, layer by layer. `layers` rows: z and height in mm, `minutes` the slicer says are left when the
-    layer starts (None if it does not say), `before` {head: mm of filament used up to there}, `low` the lowest height it
-    prints at, `tower` and `part` the same for the prime tower and for everything else (`tower_top` its highest), `area` cm2 of plastic in it (prime
-    tower left out).
+    """What the file holds, layer by layer. `layers` rows: z and height in mm,
+    `minutes` left by the slicer's count (None if missing), `before` {head: mm
+    of filament used so far}, `low` the lowest height it prints at, `tower` and
+    `part` the same for the prime tower and for the rest (`tower_top` its
+    highest), `area` cm2 of plastic without the tower.
     """
     state, layers, settings = _State(), [], {}
     minutes, kind, row, start_count = None, "", None, 0
@@ -252,10 +247,10 @@ def _slack(row):
 
 
 def _tower_down(layers, layer, down):
-    """
-    How far the prime tower moves down, and the height in the first print of its first layer that is kept (None when the
-    tower keeps pace with the part and simply moves with it). A shorter tower stands on what it had reached before `layer`.
-    """
+    """How far the prime tower moves down, and the height in the first print of
+    its first kept layer (None when the tower keeps pace with the part and
+    moves with it). A shorter tower stands on what it had reached before
+    `layer`."""
     kept = layers[layer - 1:]
     behind = any(r["tower"] is not None and r["tower"] <= r["z"] - _slack(r) for r in kept)
     if not behind and all(r["low"] is None or r["low"] - down >= _slack(kept[0]) for r in kept):
@@ -270,7 +265,8 @@ def _tower_down(layers, layer, down):
     reached = max((r["tower_top"] for r in layers[:layer - 1] if r["tower"] is not None),
                   default=0.0)
     first = towers[0]["tower"]
-    # The rest of the tower must start on the bed, one layer thick, and never stand above the rest of the part.
+    # The rest of the tower has to start on the bed, one layer thick, and stay
+    # below the top of the part.
     if (first - reached < 0.04 or any(
             r["tower_top"] - r["tower"] > 0.001 or r["tower"] - reached > r["z"] - down + _slack(r)
             for r in towers)):
@@ -304,9 +300,7 @@ def plan(info, layer):
     }
 
 
-# ---------------------------------------------------------------------------
 # Writing the rest
-# ---------------------------------------------------------------------------
 
 def _hms(minutes):
     minutes = int(round(minutes))
@@ -348,10 +342,9 @@ def _comment(line, plan_, totals):
 
 
 def _shift_z(line, state, plan_, row):
-    """
-    A move line with its height moved down with the part; a height below the first new layer becomes that layer's. In a file
-    with a short prime tower, a height below the layer being printed (`row`) belongs to the tower and moves with that.
-    """
+    """A move line with its height moved down with the part. A height below the
+    first new layer becomes that layer's. With a short prime tower, a height
+    below the current layer (`row`) belongs to the tower and moves with it."""
     if not state.absolute:
         return line
     cut = line.find(";")
@@ -532,9 +525,7 @@ def _copy(state):
     return other
 
 
-# ---------------------------------------------------------------------------
 # Checking what was written
-# ---------------------------------------------------------------------------
 
 def make(text, layer, name):
     """The rest of the print as text, checked by the same reader Confirm Print uses. (text, plan, the reader's findings)"""

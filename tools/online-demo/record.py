@@ -126,7 +126,7 @@ DEMO_ERROR_SEARCHES = ("filament runout", "tangled", "heated bed")
 
 def error_variants():
     sys.path.insert(0, os.path.join(ROOT, "backend"))
-    import error_codes                              # noqa: E402
+    import error_codes
     codes = []
     for words in DEMO_ERROR_SEARCHES:
         for row in error_codes.search(words)["results"]:
@@ -145,7 +145,7 @@ def key_for(path, params):
 def get_routes():
     """Every GET route the server answers, read from backend/app.py."""
     sys.path.insert(0, os.path.join(ROOT, "backend"))
-    import app                                     # noqa: E402  (data dir is already temporary)
+    import app  # data dir is already temporary
     source = ""
     # the GET routes live in app_get.py since 19 November 2026
     for name in ("app.py", "app_get.py"):
@@ -326,9 +326,9 @@ def record_ai_sample(srv):
 
 def bench_spools():
     """Real spools from the bench test, and what the app says when each one stands where the file asks for one of the demo's colours."""
-    import bench_colour  # noqa: E402  (backend/ is on the path since error_variants)
-    import color_check                              # noqa: E402
-    import mock_moonraker                           # noqa: E402
+    import bench_colour  # backend/ is on the path since error_variants
+    import color_check
+    import mock_moonraker
     with open(os.path.join(ROOT, "frontend", "benchmark", "data.js"), encoding="utf-8") as f:
         text = f.read()
     bench = {s["id"]: s for s in json.loads(text[text.index("{"):text.rindex("}") + 1])["spools"]}

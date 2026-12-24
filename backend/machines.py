@@ -1,19 +1,17 @@
-"""
-Which printer is on the other end: the Snapmaker U1, Deja Vu1's reference,
-or another Klipper printer described from what it reports about itself.
+"""Which printer is on the other end: the Snapmaker U1, or another Klipper printer
+described from its own reports.
 
-A non-U1 printer is never given guessed figures. Its build volume comes
-from Klipper's own axis limits (the toolhead status, kinematics get_status:
-axis_minimum / axis_maximum), its heads from the extruders it lists, and its
-nozzle and kinematics from its config file (configfile settings). Anything
-it doesn't report stays None and the checks that need it say so.
+For the others the build volume comes from Klipper's axis limits (toolhead
+status, axis_minimum / axis_maximum), the heads from the extruders it lists,
+and nozzle and kinematics from configfile settings. What isn't reported stays
+None, and the checks that need it say so.
 """
 
 U1_ID = "snapmaker-u1"
 KLIPPER_ID = "klipper"
 
-# Snapmaker U1: a 270 mm cube with four heads (Snapmaker's U1 machine
-# profile; gcode_tools keeps the slack for its 0.5-270.5 printable area).
+# A 270 mm cube with four heads, from Snapmaker's U1 machine profile.
+# gcode_tools has the slack for its 0.5-270.5 printable area.
 U1 = {
     "model": U1_ID,
     "name": "Snapmaker U1",
@@ -32,7 +30,7 @@ UNTESTED_NOTE = (
     "Klipper settings, and the U1-only parts (dock sensors, loaded-filament colours, the 3D "
     "twin) stay empty.")
 
-# A reported axis outside these limits is a misreading, not a printer.
+# A reported axis outside these limits is a misreading.
 _MIN_SPAN_MM, _MAX_SPAN_MM = 20.0, 2000.0
 
 

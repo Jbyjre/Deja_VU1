@@ -15,14 +15,14 @@ from unittest import mock
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), "backend"))
 
-import app as dv_app         # noqa: E402
-import color_check           # noqa: E402
-import gcode_tools           # noqa: E402
-import led_status            # noqa: E402
-import live_feed             # noqa: E402
-import maintenance           # noqa: E402
-import pairing               # noqa: E402
-import updates               # noqa: E402
+import app as dv_app
+import color_check
+import gcode_tools
+import led_status
+import live_feed
+import maintenance
+import pairing
+import updates
 
 
 class FileMetadataIsSanitised(unittest.TestCase):

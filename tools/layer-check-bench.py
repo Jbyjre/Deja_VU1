@@ -17,9 +17,9 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "backend"))
 
-import layer_check  # noqa: E402
-import layer_picture  # noqa: E402
-import sample_files  # noqa: E402
+import layer_check
+import layer_picture
+import sample_files
 
 COLOURS = {"orange and black": ("#F26A1B", "#1C1C1E"), "white and black": ("#FFFFFF", "#101010"),
            "red and blue": ("#C81E1E", "#1E5AC8"), "green and yellow": ("#2F9E44", "#F5D000"),

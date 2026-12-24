@@ -10,8 +10,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), "backend"))
 
 
-import mesh_tools  # noqa: E402
-import sample_files  # noqa: E402
+import mesh_tools
+import sample_files
 
 MODEL = (
     '<?xml version="1.0"?><model unit="millimeter" '

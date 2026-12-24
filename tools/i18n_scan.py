@@ -36,7 +36,7 @@ PAGES = ("index.html",)
 # are read; a message that is a name or a code is left out by the same rules as the page's own words.
 BACKEND_FILES = ("print_gate.py", "maintenance.py", "readiness.py", "printer_control.py",
                  "modules.py", "slicer_working.py", "color_check.py", "insights.py", "sandbox.py",
-                 "slice_diagnosis.py", "slicer_bridge.py", "slicer_bridge_part1.py",
+                 "slice_diagnosis.py", "slicer_bridge.py", "slicer_engine.py",
                  "project_plates.py", "engine_installer.py", "engine_support.py",
                  "filament_inventory.py", "tool_setup.py", "notifications.py", "automations.py",
                  "app_updates.py", "printer_extras.py", "timelapse.py", "pairing.py", "remote.py",
@@ -161,7 +161,7 @@ def looks_like_words(text, relaxed=False):
     return True
 
 
-# ---- scripts -------------------------------------------------------------------------------------
+# scripts
 
 _ESC = {"n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f", "v": "\v", "0": "\0"}
 _REGEX_AFTER = set("(,=:[!&|?{};+-*%<>~^") | {None}
@@ -333,7 +333,7 @@ def _template(source, i, line, out, call):
     return text, j + 1, line
 
 
-# ---- html ----------------------------------------------------------------------------------------
+# html
 
 # code to copy, keys, and what a person types
 NOT_WORDS = ("script", "style", "pre", "code", "samp", "kbd", "textarea")
@@ -433,7 +433,7 @@ def _collect(text, accept_all=False):
     return [normalise(text)] if looks_like_words(text) else []
 
 
-# ---- the whole app -------------------------------------------------------------------------------
+# the whole app
 
 def source_files(frontend=FRONTEND):
     names = [name for name in PAGES if os.path.exists(os.path.join(frontend, name))]

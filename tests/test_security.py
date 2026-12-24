@@ -32,15 +32,15 @@ from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
-import access_log          # noqa: E402
-import app as dv_app       # noqa: E402
-import app_part1           # noqa: E402
-import backup              # noqa: E402
-import file_library        # noqa: E402
-import modules             # noqa: E402
-import pairing             # noqa: E402
-import safe_zip            # noqa: E402
-import security_headers    # noqa: E402
+import access_log
+import app as dv_app
+import app_shared
+import backup
+import file_library
+import modules
+import pairing
+import safe_zip
+import security_headers
 
 FRONTEND = os.path.join(ROOT, "frontend")
 OTHER = "192.168.1.20"
@@ -243,7 +243,7 @@ class AccessChoices(Served):
             server = dv_app._listen()
         try:
             self.assertEqual(server.server_address[0], "127.0.0.1")
-            self.assertTrue(app_part1.LISTENING["loopback_only"])
+            self.assertTrue(app_shared.LISTENING["loopback_only"])
         finally:
             server.server_close()
         pairing.set_mode("anyone")
@@ -251,19 +251,19 @@ class AccessChoices(Served):
             server = dv_app._listen()
         try:
             self.assertIn(server.server_address[0], ("::", "0.0.0.0"))
-            self.assertFalse(app_part1.LISTENING["loopback_only"])
+            self.assertFalse(app_shared.LISTENING["loopback_only"])
         finally:
             server.server_close()
 
     def test_the_security_page_says_a_restart_is_needed_when_the_port_does_not_match(self):
         pairing.set_mode("this_computer")
-        with mock.patch.dict(app_part1.LISTENING, {"loopback_only": False}):
+        with mock.patch.dict(app_shared.LISTENING, {"loopback_only": False}):
             status, body, _ = self.call("/api/security")
         self.assertEqual((status, body["mode"], body["restart_needed"], body["listening"]),
                          (200, "this_computer", True, "network"))
         self.assertEqual(body["addresses"], [])
         pairing.set_mode("anyone")
-        with mock.patch.dict(app_part1.LISTENING, {"loopback_only": False}):
+        with mock.patch.dict(app_shared.LISTENING, {"loopback_only": False}):
             self.assertFalse(self.call("/api/security")[1]["restart_needed"])
 
 
@@ -627,7 +627,7 @@ class Limits(Served):
         self.assertEqual(self.call("/api/health")[0], 200)
 
     def test_a_flood_of_silent_connections_cannot_use_up_the_server(self):
-        with mock.patch.object(app_part1, "MAX_CONNECTIONS", 3):
+        with mock.patch.object(app_shared, "MAX_CONNECTIONS", 3):
             held = [
                 socket.create_connection(("127.0.0.1", self.port), timeout=10) for _ in range(3)
             ]
@@ -655,7 +655,7 @@ class Limits(Served):
         # 2026): the browser's retries at 1, 3, 7 and 31 s were the "server stopped answering" stalls in a tester's record.
         from http.server import BaseHTTPRequestHandler
         # listening, but taking nothing in
-        server = app_part1.DejaVuServer(("127.0.0.1", 0), BaseHTTPRequestHandler)
+        server = app_shared.DejaVuServer(("127.0.0.1", 0), BaseHTTPRequestHandler)
         held = []
         try:
             port = server.server_address[1]

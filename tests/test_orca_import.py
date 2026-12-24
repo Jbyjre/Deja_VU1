@@ -11,9 +11,9 @@ from unittest.mock import patch
 sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
-import file_library   # noqa: E402
-import orca_import    # noqa: E402
-import slicer_bridge  # noqa: E402
+import file_library
+import orca_import
+import slicer_bridge
 
 
 class OrcaFolder(unittest.TestCase):
@@ -85,7 +85,6 @@ class OrcaFolder(unittest.TestCase):
     def test_no_slicer_found_is_said_plainly(self):
         with patch.dict(os.environ, DEJAVU_ORCA_DIR=str(self.root / "nope")):
             self.assertFalse(orca_import.public()["found"])
-
 
 
 class OtherSlicers(unittest.TestCase):

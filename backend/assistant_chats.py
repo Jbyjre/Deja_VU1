@@ -1,8 +1,4 @@
-"""
-ai_assistant_part2.py: saved chats, and turning a model's answer into words for the person and steps to carry out.
-
-ai_assistant.py imports everything here, so callers only need that one.
-"""
+"""Saved chats, and turning a model's answer into text and steps to carry out."""
 
 import ai_providers
 import ai_signin
@@ -14,7 +10,7 @@ import os
 import re
 import storage
 import time
-from ai_assistant_part1 import MAX_RESULT, MAX_SAVED_CHATS, MAX_THREADS, _CHATS_DIR, _SETTINGS_PATH, _lock, _threads, _watch  # noqa: F401
+from assistant_tools import MAX_RESULT, MAX_SAVED_CHATS, MAX_THREADS, _CHATS_DIR, _SETTINGS_PATH, _lock, _threads, _watch
 
 
 def reset():
@@ -59,7 +55,7 @@ _ACTION = re.compile(r"```action\s*(.*?)```", re.S | re.I)
 
 
 def parse(answer):
-    """Split a model's answer into the words for the owner and the steps it asks for."""
+    """Split a model's answer into its text and the steps it asks for."""
     actions = []
     for block in _ACTION.findall(answer or ""):
         try:
@@ -329,7 +325,8 @@ _PICTURE = re.compile(r"^data:(image/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)
 
 
 def _picture(picture):
-    """A photo the owner attached (a data: address the browser made), as (mime, base64), or None."""
+    """An attached photo (a data: address from the browser) as (mime, base64), or
+    None."""
     if not picture:
         return None
     m = _PICTURE.match(str(picture))

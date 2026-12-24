@@ -1,16 +1,16 @@
-"""
-Which build plate suits which material on a Snapmaker U1, and when glue goes on it. Pure: no printer I/O.
+"""Which build plate suits which material on a U1, and when glue goes on it.
 
-Every row comes from a page Snapmaker publishes, named in `SOURCES` with the day it was read:
+From pages Snapmaker publishes, listed in `SOURCES` with the day each was read:
 
-- The textured and smooth PEI steel plates for the U1: the "Filament Compatibility & Recommended Settings" table on each
-  plate's page in Snapmaker's shop (bed temperature and whether glue stick or liquid glue goes on).
-- The smooth PEI plate and the carbon-fiber textured ("graphic effect") plate: Snapmaker's Build Plate Guide for the U1
-  (glue is strongly recommended on smooth PEI for every material but PLA; the graphic effect plate must never get glue,
-  which fills its texture; smooth PEI stays under 105 °C, the graphic effect plate under 80 °C).
+- Textured and smooth PEI: the "Filament Compatibility & Recommended Settings"
+  tables in Snapmaker's shop.
+- Smooth PEI and the carbon-fiber textured ("graphic effect") plate: the Build
+  Plate Guide for the U1. Glue is strongly recommended on smooth PEI for
+  everything but PLA, and must not go on the graphic effect plate, whose
+  texture it fills. Smooth PEI stays under 105 °C, the graphic effect plate
+  under 80 °C.
 
-A material the tables do not list (PCTG, plain PET, a blend Snapmaker does not name) gets no advice at all: an unknown pair
-is never warned about.
+A material the tables don't list (PCTG, plain PET) gets no advice.
 """
 
 TEXTURED, SMOOTH, GRAPHIC, OTHER = "textured_pei", "smooth_pei", "graphic_effect", "other"
@@ -91,11 +91,9 @@ def row_for(material):
 
 
 def advice(plate, materials):
-    """
-    One entry per listed material on this plate: {material, row, glue, bed, say, level, source}. `glue` is True, False or None
-    (the plate's table has no glue column for it); `level` is info for advice and warn when the plate's own limit is in the way.
-    Unlisted materials and "another plate" give nothing.
-    """
+    """One entry per listed material on this plate: {material, row, glue, bed,
+    say, level, source}. `glue` is True, False or None (no glue column);
+    `level` is info, or warn when the plate's own limit is in the way."""
     out, seen = [], set()
     if plate not in PLATES or plate == OTHER:
         return out
@@ -127,7 +125,8 @@ def advice(plate, materials):
 
 
 def _graphic(material, row):
-    """The graphic effect plate: never glue (the guide); a material both PEI tables put above its 80 °C limit is a warning."""
+    """The graphic effect plate: no glue, and a warning for a material both PEI
+    tables put above its 80 °C limit."""
     low = min(TABLES[TEXTURED][row][0], TABLES[SMOOTH][row][0])
     if low > MAX_BED[GRAPHIC]:
         return {

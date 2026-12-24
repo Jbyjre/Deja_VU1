@@ -16,13 +16,13 @@ sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import discovery      # noqa: E402
-import fleet          # noqa: E402
-import mock_moonraker  # noqa: E402
-import refind         # noqa: E402
-import remote         # noqa: E402
-from fake_moonraker import FakeMoonraker      # noqa: E402
-from test_moonraker_client import fast, wait_for      # noqa: E402
+import discovery
+import fleet
+import mock_moonraker
+import refind
+import remote
+from fake_moonraker import FakeMoonraker
+from test_moonraker_client import fast, wait_for
 
 # The shape of `tailscale status --json` (ipn/ipnstate/ipnstate.go: Peer map, TailscaleIPs,
 # PrimaryRoutes, Online, HostName).

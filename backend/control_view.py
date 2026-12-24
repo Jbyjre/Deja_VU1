@@ -1,10 +1,6 @@
-"""
-control_view.py: what the Printer screen's controls may do right now.
-
-Reads the printer's state and the printer's own limits and answers `GET /api/printer/safety`: which controls are locked and why, the
-highest target each heater takes, the lowest the nozzle goes by hand, and a bed temperature suggestion for the plate and the loaded
-materials. It sends nothing to the printer.
-"""
+"""`GET /api/printer/safety`: which controls are locked and why, the highest
+target for each heater, how low the nozzle goes by hand, and a bed temperature
+suggestion."""
 import calibrate_jobs
 import control_safety
 import mesh_measure
@@ -21,7 +17,8 @@ def _job_words(printer_id):
 
 
 def view():
-    """The whole answer for the selected printer. Never raises: a printer that cannot be read gives the waiting answer."""
+    """The whole answer for the selected printer. One that can't be read gives the
+    waiting answer."""
     printer_id = mock_moonraker.selected_printer_id()
     state = mock_moonraker.get_printer_state() or {}
     limits = mock_moonraker.heater_limits()

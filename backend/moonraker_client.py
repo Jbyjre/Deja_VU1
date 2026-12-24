@@ -1,95 +1,63 @@
-"""
-moonraker_client.py
-===================
+"""The connection to a real printer, over Moonraker's HTTP API and WebSocket,
+giving the same dictionaries as the simulated printers in mock_moonraker.py.
 
-The real connection to a printer. It talks to Moonraker - the web API in
-front of Klipper - over HTTP and over Moonraker's WebSocket, and turns
-what Moonraker says into exactly the dictionaries mock_moonraker.py has
-always handed every other module. Nothing else in the dashboard changes
-when a printer is real: mock_moonraker.py passes each call for a real
-printer to one of these objects instead of its simulation.
+Written against the source of Moonraker (github.com/Arksine/moonraker,
+1cfb0c4), Klipper (github.com/Klipper3d/klipper, ce7002b) and Snapmaker's forks
+(u1-moonraker a308cfa, u1-klipper 10f2f69):
 
-Everything here was written against Moonraker's and Klipper's own source
-and documentation, not against this project's simulation:
+- HTTP replies are {"result": ...}, except a file upload's; errors are
+  {"error": {"code", "message"}}. Klipper's refusals arrive as 400, "Klipper
+  isn't connected" as 503. History pages hold 50 jobs unless more are asked for
+  and include the running one as "in_progress"; times are Unix seconds,
+  filament is in mm.
+- The WebSocket is JSON-RPC 2.0. notify_status_update carries only the changed
+  fields, which are merged into the copy kept here. A Klipper restart drops the
+  subscription, so it is made again on notify_klippy_ready.
+- PAUSE and CANCEL change print_stats.state before their request returns.
+  RESUME and SDCARD_PRINT_FILE only schedule the print, so the state is read
+  back until it moves or a timeout says it didn't.
+- On the U1, T0-T3 are extruder, extruder1, extruder2 and extruder3.
+  print_task_config has what each is loaded with and the file-to-toolhead
+  table. `M104 T1` goes through that table, so temperatures are set with
+  SET_HEATER_TEMPERATURE HEATER=extruder1. A refused start is a 200 with
+  {"state": "error", "message": ...}. File metadata uses other field names
+  (filament_colour as one "#RRGGBB;#RRGGBB" string, filament_weight per
+  filament); both spellings are read.
 
-  - Moonraker (github.com/Arksine/moonraker, commit 1cfb0c4) and
-    Snapmaker's U1 fork of it (github.com/Snapmaker/u1-moonraker, a308cfa):
-    every HTTP reply is {"result": ...} except a file upload's; errors are
-    {"error": {"code", "message"}}; Klipper's own refusals arrive as 400,
-    "Klipper isn't connected" as 503; history pages are 50 jobs unless
-    asked for more and include the running job as "in_progress"; history
-    times are Unix seconds and filament is in millimetres.
-  - The WebSocket speaks JSON-RPC 2.0. notify_status_update carries only
-    the fields that changed (Klipper's webhooks.py sends a field whenever
-    its value differs from the last one sent), so each one is merged into
-    the copy kept here. A Klipper restart drops the subscription; it is
-    made again on notify_klippy_ready.
-  - Klipper (github.com/Klipper3d/klipper, ce7002b) and the U1's fork
-    (github.com/Snapmaker/u1-klipper, 10f2f69): print_stats.state is
-    standby / printing / paused / complete / cancelled / error. PAUSE and
-    CANCEL change it before their request returns; RESUME and
-    SDCARD_PRINT_FILE only schedule the print, so the state is read back
-    until it moves (or a clear timeout says it didn't).
-  - The U1 specifically: toolheads T0-T3 are Klipper's extruder,
-    extruder1, extruder2, extruder3; print_task_config reports what each
-    one has loaded (filament_exist, filament_type, filament_color_rgba)
-    and the file-to-toolhead mapping (extruder_map_table); `M104 T1` is
-    remapped through that table, so temperatures are set with
-    SET_HEATER_TEMPERATURE HEATER=extruder1, which names the physical
-    heater. A refused /printer/print/start comes back as a 200 whose
-    result is {"state": "error", "message": ...} - treated as a failure.
-    The U1's file metadata uses different field names from upstream
-    Moonraker (filament_colour as one "#RRGGBB;#RRGGBB" string,
-    filament_weight per filament) - both spellings are read.
-
-This client runs on a real U1 with stock firmware (docs/testing.md). The
-contract tests (tests/test_moonraker_client.py) serve the replies above,
-copied from that source, to this client over real sockets, so they need no
-printer. Every exchange is kept in a log (diagnostics(), GET
-/api/printers/diagnostics), every failure is put in words, and nothing is
-ever reported done that wasn't read back.
-
-Only the Python standard library is used.
+Runs on a real U1 with stock firmware (docs/testing.md).
+tests/test_moonraker_client.py serves replies copied from that source over real
+sockets. Every exchange is logged (diagnostics(), GET
+/api/printers/diagnostics).
 """
 
-import base64
 import copy
 import hashlib
 import http.client
 import json
-import os
-import re
 import socket
-import ssl
-import struct
 import sys
 import threading
 import time
-import uuid
 from collections import deque
 from datetime import datetime
-from urllib.parse import quote, urlencode, urlparse
+from urllib.parse import quote
 
 import error_codes
-import gcode_tools
 import machines
 import printer_extras
 import printer_problems
 import websocket as ws
-from moonraker_client_part1 import (  # noqa: F401  (callers use these names from here)
-    CLIENT_VERSION, COMMAND_TIMEOUT, CONNECT_TIMEOUT, ComputerWoke, DEAD_AFTER, EXTRA_LIMIT,
-    Endpoint, FACTORY_NAMES, FILAMENT_REQUERY, GCODE_TIMEOUT, HISTORY_MAX_JOBS, HISTORY_PAGE,
-    HOME_TIMEOUT, HttpTransport, KLIPPY_RETRY, LOG_LINES, MACRO_LIMIT, MAX_RESPONSE, PING_INTERVAL,
-    PrinterCommandError, PrinterRefused, PrinterUnreachable, QUIET_PRINTING, READ_TIMEOUT,
-    RECONNECT_MAX, SLEEP_JUMP, START_WAIT, STATE_WAIT, STATUS_CHECK, VERBOSE, WS_MAX_MESSAGE,
-    WebSocketClient, _BASE_OBJECTS, _CHAMBER_RE, _EXTRA_FAN_TYPES, _EXTRUDER_FIELDS, _HEX6,
-    _LED_TYPES, _PRINT_STATES, _RUNOUT_TYPES, _TOOL_RE, _at, _grams_used, _hex, _iso, _num, _obj,
-    _pretty, _short, _slept_between, _split, _str, _summary, clean_error, device_name_from,
-    exclude_refusal, extras_from, extruder_for, filament_from_metadata, heads_named,
-    live_or_commanded, mm_to_grams, multipart, packages_from_update_status, placeholder_state,
-    plate_objects, print_sync, refused_words, toolhead_for, translate_history_job, tuning_from,
-)
-from moonraker_client_part2 import _count, _toolheads, job_from_metadata, translate_state  # noqa: F401
+# also reached through this module by other files
+from moonraker_transport import (
+    CLIENT_VERSION, COMMAND_TIMEOUT, ComputerWoke, DEAD_AFTER, Endpoint, FILAMENT_REQUERY,
+    GCODE_TIMEOUT, HISTORY_MAX_JOBS, HISTORY_PAGE, HOME_TIMEOUT, HttpTransport, KLIPPY_RETRY,
+    LOG_LINES, PING_INTERVAL, PrinterCommandError, PrinterRefused, PrinterUnreachable,
+    QUIET_PRINTING, READ_TIMEOUT, RECONNECT_MAX, START_WAIT, STATE_WAIT, STATUS_CHECK, VERBOSE,
+    WebSocketClient, _BASE_OBJECTS, _CHAMBER_RE, _EXTRUDER_FIELDS, _grams_used, _iso, _num, _obj,
+    _slept_between, _str, _summary, clean_error, device_name_from, exclude_refusal, extras_from,
+    extruder_for, filament_from_metadata, heads_named, multipart, packages_from_update_status,
+    placeholder_state, refused_words, toolhead_for, translate_history_job)
+from moonraker_state import _count, job_from_metadata, translate_state
 
 # Notifications moonraker_announce.py keeps (see printer_announcements.py for what each carries).
 ANNOUNCED = ("notify_update_refreshed", "notify_update_response", "notify_cpu_throttled",
@@ -99,33 +67,12 @@ from moonraker_calibrate import PrinterCalibrate
 from moonraker_files import PrinterFiles
 
 
-# ---------------------------------------------------------------------------
-# Translating Moonraker's words into the dashboard's (pure functions - the
-# contract tests check each one against replies copied from the source)
-# ---------------------------------------------------------------------------
-
-
-# ---------------------------------------------------------------------------
-# HTTP
-# ---------------------------------------------------------------------------
-
-
-# ---------------------------------------------------------------------------
-# The WebSocket (client side of RFC 6455; websocket.py has the framing)
-# ---------------------------------------------------------------------------
-
-
-# ---------------------------------------------------------------------------
 # One real printer
-# ---------------------------------------------------------------------------
 
 
 class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
-    """
-    Everything the dashboard knows about one real printer, kept current by
-    a background connection, with the same methods mock_moonraker.py calls
-    on a simulated printer.
-    """
+    """One real printer, kept current by a background connection. Has the methods
+    mock_moonraker.py calls on a simulated one."""
 
     real = True
 
@@ -147,7 +94,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         self._calib_facts = None
 
         self._status = {}              # the merged subscription
-        # counts status pushes, so an answer to an older question never undoes a newer push
+        # counts status pushes, so an older answer can't undo a newer push
         self._push_seq = 0
         self._pushed_at = {}           # (object, field) -> the push that last set it
         self._objects = []             # what printer.objects.list said
@@ -156,7 +103,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         # product_info.serial_number: the same printer at a new address
         self.serial = None
         self._config = {}              # kinematics and nozzle from a non-U1 printer's config
-        self._extruders = {}           # {"T0": "extruder", ...}
+        self._extruders = {}
         self._chamber = None
         self._extras = {}
         self._macro_info = None
@@ -201,7 +148,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         self._need_setup = threading.Event()
         self._threads = []
 
-    # -- lifecycle ------------------------------------------------------------
+    # lifecycle
 
     def start(self):
         if self._threads:
@@ -225,7 +172,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         with self.lock:
             self._link_up = False
 
-    # -- how fast the printer answers --------------------------------------------
+    # how fast the printer answers
 
     # Only quick questions count: a macro or a file listing makes the printer work before it answers, and says nothing about the link.
     RTT_METHODS = ("printer.objects.query", "printer.objects.list", "printer.info", "server.info")
@@ -269,13 +216,13 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         self._retry_now.clear()
         return False
 
-    # -- logging --------------------------------------------------------------
+    # logging
 
     def _record(self, entry):
         with self.lock:
             self._log.append(entry)
-        # The terminal gets every failure and every command sent (POST);
-        # DEJAVU_MOONRAKER_LOG=1 adds every read and every WebSocket message.
+        # The terminal gets every failure and every POST;
+        # DEJAVU_MOONRAKER_LOG=1 adds the reads and the WebSocket messages.
         is_command = entry.get("via") == "http" and entry.get("method") != "GET"
         if VERBOSE or entry.get("error") or is_command:
             line = f"  [{self.name}] {entry.get('method', '')} {entry.get('path', '')}"
@@ -294,7 +241,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
             **({"error": error} if error else {})
         })
 
-    # -- the connection -------------------------------------------------------
+    # the connection
 
     def _run(self):
         backoff = 1.0
@@ -305,8 +252,8 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
                 self._connect_once()
             except (PrinterCommandError, ws.ProtocolError, ws.ConnectionClosed, OSError, ValueError) as exc:
                 self._down(str(exc) or exc.__class__.__name__)
-                # Nothing answered on this door (refused, timed out, unreachable): after two tries
-                # in a row, try the printer's other door (port 80 is the one its own web page uses).
+                # No answer twice in a row (refused, timed out, unreachable):
+                # try the printer's other port. Its own web page uses 80.
                 if isinstance(exc, ComputerWoke):
                     # waking up says nothing about the printer's doors
                     misses, backoff = 0, 1.0
@@ -315,7 +262,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
                     if misses >= 2:
                         misses = 0
                         self._switch_door()
-            except Exception as exc:          # noqa: BLE001 - the connection must keep trying
+            except Exception as exc:  # the connection must keep trying
                 self._down(f"Unexpected error: {exc!r}")
             if time.monotonic() - began > 60:
                 backoff = 1.0
@@ -367,8 +314,8 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
             try:
                 self._call("server.connection.identify", identify)
             except PrinterRefused as exc:
-                # Not fatal on its own: if it was about authorisation, the
-                # very next call is refused too, in words.
+                # Not fatal: if it was about authorisation, the next call is
+                # refused too.
                 self._note("identify refused (carrying on)", error=str(exc))
             self._need_setup.set()
             last_ping = time.monotonic()
@@ -406,11 +353,9 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
             reader.join(timeout=2)
 
     def _catch_up_if_quiet(self, now=None):
-        """
-        Mid-print, Klipper reports new positions several times a second. If none has come for
-        QUIET_PRINTING seconds while the socket stays open, ask the printer directly, every
-        STATUS_CHECK seconds, until its own reports start again. The page and the twin keep moving.
-        """
+        """Klipper reports positions several times a second during a print. If
+        none came for QUIET_PRINTING seconds while the socket stays open, ask
+        the printer every STATUS_CHECK seconds until its reports start again."""
         now = time.monotonic() if now is None else now
         with self.lock:
             printing = (self._status.get("print_stats") or {}).get("state") == "printing"
@@ -468,34 +413,33 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         return self.device_name or self.typed_name
 
     def _read_device_name(self):
-        # Snapmaker's Moonraker keeps the printer's own name in system_info.product_info.device_name and
-        # fills it with "Snapmaker U1" until someone renames it (u1-moonraker components/machine.py).
+        # The printer's own name is in system_info.product_info.device_name,
+        # "Snapmaker U1" until someone renames it (u1-moonraker
+        # components/machine.py).
         try:
             info = self._call("machine.system_info")
-        except Exception:                 # noqa: BLE001 - a printer that won't say keeps the typed name
+        except Exception:  # a printer that won't say keeps the typed name
             return
         found = device_name_from(info)
         product = _obj(_obj(info if isinstance(info, dict) else {}, "system_info"), "product_info")
         with self.lock:
             self.device_name = found
-            # Snapmaker's Moonraker names the model here (u1-moonraker machine.py MACHINE_TYPE): a second
-            # sign of a U1 besides Klipper's print_task_config object.
+            # The model name (u1-moonraker machine.py MACHINE_TYPE), a second
+            # sign of a U1 besides print_task_config.
             self._machine_type = _str(product.get("machine_type"))
             serial = (_str(product.get("serial_number")) or "").strip().upper()[:40]
             self.serial = serial or None
 
     def version_facts(self):
-        """
-        The versions this printer reports about itself, for Tester mode: Moonraker's version and every
-        version-named field of Snapmaker's product_info. Names, serial numbers and addresses are never
-        read into the result. Two read-only calls that watch-only mode allows.
-        """
+        """The versions this printer reports, for Tester mode: Moonraker's and
+        every version field of Snapmaker's product_info. Names, serial numbers
+        and addresses are left out."""
         facts = {}
         try:
             info = self._call("server.info")
             if isinstance(info, dict) and _str(info.get("moonraker_version")):
                 facts["moonraker_version"] = _str(info.get("moonraker_version"))[:60]
-        except Exception:                 # noqa: BLE001
+        except Exception:
             pass
         try:
             system = self._call("machine.system_info")
@@ -507,7 +451,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
                 if ("version" in str(key).lower() and isinstance(value, (str, int, float))
                         and not isinstance(value, bool)):
                     facts["product_info." + str(key)[:30]] = str(value)[:60]
-        except Exception:                 # noqa: BLE001
+        except Exception:
             pass
         return facts
 
@@ -534,8 +478,8 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         extruders = {toolhead_for(o): o for o in objects if toolhead_for(o)}
         chamber = next((o for o in objects if _CHAMBER_RE.match(o)), None)
         subscription = {k: v for k, v in _BASE_OBJECTS.items() if k in objects}
-        # print_task_config exists only on Snapmaker's U1 Klipper. Any other
-        # printer is described from its own config: kinematics and nozzle.
+        # Only Snapmaker's U1 Klipper has print_task_config. Another printer is
+        # described from its config: kinematics and nozzle.
         with self.lock:
             said = (self._machine_type or "").strip().lower()
         is_u1 = "print_task_config" in objects or said == "snapmaker u1"
@@ -561,7 +505,8 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
             self._extruders = extruders
             self._chamber = chamber
             self._extras = {**extras, "bed_mesh": "bed_mesh" in objects,
-                            # The limits Klipper started with: hand changes never go above them.
+                            # The limits Klipper started with; changes by hand
+                            # stay within them.
                             "config_velocity": _num(_obj(full, "toolhead").get("max_velocity")),
                             "config_accel": _num(_obj(full, "toolhead").get("max_accel"))}
             self._subscription = subscription
@@ -571,9 +516,9 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
             self._reading_directly = False
             self._klippy_state = None if state == "ready" else state
             self._klippy_message = None
-            # Merged into what was known before the link dropped, not
-            # replacing it: a print that finished while the Wi-Fi was down
-            # is still seen going printing -> complete, with its summary.
+            # Merge into what was known before the link dropped, so a print
+            # that finished while the Wi-Fi was down is still seen going from
+            # printing to complete.
             self._merge_answer(full, since)
             self._link_up = True
             self._link_lost_at = None
@@ -610,7 +555,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
                 if method:
                     try:
                         self._notification(method, msg.get("params"))
-                    except Exception as exc:      # noqa: BLE001 - one odd message must not end the link
+                    except Exception as exc:  # one odd message must not end the link
                         self._note(f"{method} not understood", msg.get("params"), error=repr(exc))
         except (ws.ConnectionClosed, ws.ProtocolError, OSError, ValueError) as exc:
             with self.lock:
@@ -619,7 +564,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
             self._wake.set()
 
     def _call(self, method, params=None, timeout=READ_TIMEOUT):
-        """One JSON-RPC request over the WebSocket, answered or refused in words."""
+        """One JSON-RPC request over the WebSocket."""
         import watch_only
         import update_hold
         watch_only.check_call(method)
@@ -723,18 +668,17 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
             self._feed_taps(line)
 
     def _read_standing(self, objects):
-        """
-        The problems the printer is holding, read once per connection. What was remembered before the link dropped is
-        forgotten first, because the printer may have cleared it meanwhile; its Moonraker then lists what it holds
-        (`server.exception.query`, only where the U1's exception manager exists). A missing answer is never a failed connection.
-        """
+        """Read the problems the printer is holding, once per connection
+        (`server.exception.query`, only with the U1's exception manager). Older
+        ones are forgotten first, as the printer may have cleared them
+        meanwhile. No answer doesn't fail the connection."""
         with self.lock:
             self._standing = []
         if "exception_manager" not in objects:
             return
         try:
             got = self._call("server.exception.query")
-        except Exception:                      # noqa: BLE001 - an older firmware, or a refusal: the subscription still reports
+        except Exception:  # an older firmware, or a refusal: the subscription still reports
             return
         rows = got.get("exceptions") if isinstance(got, dict) else None
         if isinstance(rows, list):
@@ -763,11 +707,9 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         self.messages.append(row)
 
     def _exception_report(self, method, params):
-        """
-        The U1's own problem reports, which its Moonraker sends to every client: one raised just now
-        (`notify_exception_notification`, with the time) or the whole list of problems that stay until cleared
-        (`notify_exception_status`).
-        """
+        """The U1's own problem reports, which Moonraker sends to every client:
+        one just raised (`notify_exception_notification`, with the time) or the
+        list of those that stay until cleared (`notify_exception_status`)."""
         first = params[0] if isinstance(params, list) and params else params
         with self.lock:
             if method == "notify_exception_notification":
@@ -782,7 +724,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
                                    if isinstance(r, dict)] if isinstance(rows, list) else [])
         self.on_change(self.id)
 
-    # -- the status, and noticing a print finish --------------------------------
+    # the status, and noticing a print finish
 
     def _push_mark(self):
         """Where the pushes stand before a question is asked: see _merge_answer."""
@@ -799,11 +741,13 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         self._merge(delta)
 
     def _merge_answer(self, status, since):
-        """
-        Apply the answer to a query or subscribe asked when the pushes stood at `since`. A field a push set after the
-        question was asked keeps the pushed value: the answer may have been read before that push, and Moonraker sends only
-        changes, so an older value laid over it would stay until the field changed again (a bed that reached its target
-        would read cold for good). Call with the lock held.
+        """Apply the answer to a query or subscribe asked when the pushes stood at
+        `since`.
+
+        A field pushed after the question keeps the pushed value. Moonraker
+        sends only changes, so an older value laid over it would stay until the
+        field changed again, and a bed at its target could read cold for good.
+        Call with the lock held.
         """
         fresh = {}
         for obj, fields in status.items():
@@ -878,7 +822,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
             got = self._call("printer.objects.query", {"objects": {"configfile": ["settings"]}})
             settings = (((got or {}).get("status", {}).get("configfile", {}) or {}).get("settings")
                         or {})
-        except Exception:                      # noqa: BLE001 - a missing fact, never a failed connection
+        except Exception:  # go on without that fact
             return {}
         return {"kinematics": _str((settings.get("printer") or {}).get("kinematics")),
                 "nozzle_mm": _num((settings.get("extruder") or {}).get("nozzle_diameter"))}
@@ -931,12 +875,12 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         """A real printer moves on its own; the live feed just reads it."""
         return None
 
-    # -- the background worker: history and file metadata ----------------------
+    # the background worker: history and file metadata
 
     def _work(self):
         while not self._stop.is_set():
-            # Woken when the history changes, a print starts, or the link
-            # opens; otherwise re-read every 10 minutes as a safety net.
+            # Woken when the history changes, a print starts or the link opens,
+            # and every 10 minutes.
             self._history_dirty.wait(600.0)
             if self._stop.is_set():
                 break
@@ -960,8 +904,8 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         with self.lock:
             mine = self._job if self._job and self._job.get("filename") == filename else None
             if mine:
-                # Keep what the dashboard read from the file itself; add
-                # what only the metadata has (layer heights for the layer).
+                # Keep what we read from the file and add what only the
+                # metadata has (layer heights).
                 for key, value in found.items():
                     if mine.get(key) in (None, [], "") and value not in (None, []):
                         mine[key] = value
@@ -978,12 +922,10 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
     VIDEO_KINDS = (".mp4", ".mkv", ".webm", ".mov", ".avi")
 
     def printer_videos(self):
-        """
-        Time-lapse videos the printer itself recorded. Moonraker lists its file roots (GET /server/files/roots);
-        the U1's stock firmware keeps its recordings in a read-only root called "camera" (reported by owners on
-        firmware 2.0.0), and the moonraker-timelapse plugin, as the Extended Firmware uses, in "timelapse".
-        Each root is listed with GET /server/files/list?root=<root>.
-        """
+        """Time-lapse videos the printer recorded. Stock U1 firmware keeps them in
+        a read-only root called "camera" (reported by owners on 2.0.0);
+        moonraker-timelapse, as in the Extended Firmware, uses "timelapse".
+        From GET /server/files/roots and GET /server/files/list?root=<root>."""
         roots = self.http.request("GET", "/server/files/roots") or []
         names = [
             str(r.get("name"))
@@ -1026,7 +968,8 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         return f"/server/files/{root}/" + quote(path)
 
     def stream_video(self, root, path, byte_range=None):
-        """A context manager for one video, passed on as it arrives (see HttpTransport.stream). Playing never waits for the whole file."""
+        """A context manager for one video, passed on as it arrives
+        (HttpTransport.stream)."""
         return self.http.stream(self._video_path(root, path), byte_range=byte_range)
 
     def download_video(self, root, path, out, max_bytes, on_progress=None):
@@ -1074,7 +1017,8 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         return "/server/files/gcodes/" + quote(name)
 
     def stream_gcode(self, filename):
-        """The same file, passed on as it arrives (a context manager giving (status, headers, chunks), see HttpTransport.stream): a file of any size is read without holding it."""
+        """The same file as it arrives, as a context manager giving (status,
+        headers, chunks); see HttpTransport.stream."""
         return self.http.stream(self._gcode_path(filename))
 
     def _load_history(self):
@@ -1100,7 +1044,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
             self._history_at = datetime.now().isoformat(timespec="seconds")
             self._history_error = None
 
-    # -- reading ------------------------------------------------------------
+    # reading
 
     def history_loaded(self):
         """True once the first history fetch has succeeded."""
@@ -1108,11 +1052,9 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
             return self._history_at is not None
 
     def get_print_history(self):
-        """
-        The printer's finished jobs, oldest first, from memory - fetched in
-        the background when the connection opens and whenever Moonraker
-        says the history changed, so reading it never waits on the network.
-        """
+        """The printer's finished jobs, oldest first, from memory. Fetched in the
+        background when the connection opens and when Moonraker says the
+        history changed."""
         with self.lock:
             return list(self._history)
 
@@ -1266,7 +1208,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
                 "log": list(reversed(self._log)),
             }
 
-    # -- commands (each checked first, then read back from the printer) --------
+    # commands (each checked first, then read back from the printer)
 
     def _require_link(self):
         if not self.is_connected():
@@ -1353,11 +1295,9 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         return self._await(lambda s: s["state"] not in ("printing", "paused"), STATE_WAIT)
 
     def discard_saved_print(self):
-        """
-        Forget the print the U1 saved after a Halt or a power cut, so it can no longer restart it by itself (SDCARD_PRINT_PL_CLEAR_ENV,
-        the same command its own screen uses to decline the restart). Only on a printer at rest that says it holds one; the firmware
-        refuses it during a print as well.
-        """
+        """Forget the print the U1 saved after a Halt or power cut, so it can't
+        restart it (SDCARD_PRINT_PL_CLEAR_ENV, which its own screen uses to
+        decline). Only while the printer is at rest and says it holds one."""
         state = self._fresh_state()
         if state["state"] in ("printing", "paused"):
             raise ValueError("A print is running, so there is no halted print to discard")
@@ -1374,11 +1314,8 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         return state
 
     def upload_file(self, filename, size_bytes=0, data=None):
-        """
-        POST /server/files/upload with a SHA-256 checksum: Moonraker checks
-        it and refuses (422) a file that arrived damaged, so a truncated
-        upload can never be printed.
-        """
+        """POST /server/files/upload with a SHA-256 checksum. Moonraker refuses
+        (422) a file that arrived damaged."""
         self._require_link()
         if data is None:
             raise ValueError("A real printer needs the file's contents to upload it")
@@ -1406,9 +1343,9 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         }
 
     def start_print(self, filename, job=None):
-        # Klipper ends a command's arguments at "#", "*" or ";" (gcode.py),
-        # so SDCARD_PRINT_FILE gets no name; U1 firmware 2.0.0 then refuses
-        # with "Confirm whether the filename is legal" (virtual_sdcard.py).
+        # Klipper ends a command's arguments at "#", "*" or ";" (gcode.py), so
+        # SDCARD_PRINT_FILE would get no name. U1 firmware 2.0.0 refuses with
+        # "Confirm whether the filename is legal" (virtual_sdcard.py).
         if any(c in str(filename) for c in "#*;"):
             raise ValueError(
                 f"The U1 can't start a file whose name contains #, * or ; ({filename}). "
@@ -1423,8 +1360,8 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         self._log_command("start", filename)
         result = self.http.request("POST", "/printer/print/start", body={"filename": filename},
                                    timeout=COMMAND_TIMEOUT)
-        # The U1's Moonraker says no to a start with a *successful* reply
-        # holding {"state": "error", "message": ...}.
+        # The U1 refuses a start with a successful reply holding {"state":
+        # "error", "message": ...}.
         if isinstance(result, dict) and str(result.get("state", "")).lower() == "error":
             raise PrinterRefused(
                 clean_error(result.get("message") or "The printer refused to start the print"))
@@ -1469,8 +1406,9 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
             raise ValueError("Filament settings can only change while the printer is idle")
         if state["toolheads"].get(toolhead, {}).get("filament_loaded") is not True:
             raise ValueError(f"Load filament into {toolhead} before changing its identity")
-        # Physical CONFIG_EXTRUDER bypasses a job's logical tool mapping.
-        # No FORCE: firmware protects tagged spools from manual replacement.
+        # CONFIG_EXTRUDER names the physical head, past a job's tool mapping.
+        # No FORCE: the firmware protects tagged spools from being replaced by
+        # hand.
         self._gcode(f"SET_PRINT_FILAMENT_CONFIG CONFIG_EXTRUDER={toolhead[1]} "
                     f"FILAMENT_COLOR_RGBA={colour[1:].upper()}FF "
                     f"VENDOR=Snapmaker FILAMENT_TYPE={material} FILAMENT_SUBTYPE=Basic")
@@ -1486,11 +1424,12 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         return {"toolhead": toolhead, "color_hex": colour, "material": material, "verified": True}
 
     def set_head_map(self, body):
-        """Send which head prints which file colour for the next print, then read the table back.
+        """Send which head prints which file colour in the next print, then read
+        the table back.
 
-        The printer takes one slot per command and only while idle; it clears the table itself when a print
-        ends. A slot that fails part way would leave two colours on one head, so the earlier table is
-        put back before the error is raised.
+        The printer takes one slot per command, only while idle, and clears the
+        table when a print ends. A slot that fails part way would leave two
+        colours on one head, so the earlier table is put back before raising.
         """
         import head_map
         state = self._fresh_state()
@@ -1522,8 +1461,8 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
 
     def set_target_temperature(self, toolhead, target):
         heater = self._toolhead_name(toolhead)
-        # SET_HEATER_TEMPERATURE names the physical heater; on a U1, "M104 T1"
-        # would be remapped through the print's filament mapping.
+        # SET_HEATER_TEMPERATURE names the physical heater. On a U1, "M104 T1"
+        # would go through the print's filament mapping.
         self._gcode(f"SET_HEATER_TEMPERATURE HEATER={heater} TARGET={float(target):.1f}",
                     timeout=READ_TIMEOUT * 2)
         return self._fresh_state()
@@ -1560,9 +1499,9 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
 
     def run_gcode(self, command):
         if command.strip().upper().split(" ")[0] == "M112":
-            # Moonraker's docs: M112 through gcode/script waits behind every
-            # queued move. The emergency stop endpoint acts at once (the U1
-            # only offers it over the WebSocket).
+            # M112 through gcode/script waits behind queued moves (Moonraker's
+            # docs). The emergency stop endpoint acts at once, which the U1
+            # only offers over the WebSocket.
             self._require_link()
             self._log_command("gcode", "M112 -> emergency stop")
             self._call("printer.emergency_stop", timeout=READ_TIMEOUT)

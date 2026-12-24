@@ -1,7 +1,5 @@
-"""
-The page for a printer that isn't answering: what is wrong in plain words (offline.py), how long it has been, a button
-that asks again at once and a way to Snapmaker's screen. The screen keeps asking by itself either way.
-"""
+"""The page for a printer that isn't answering: what is wrong (offline.py), for
+how long, a button to ask again and a way to Snapmaker's screen."""
 
 from . import icons, offline
 

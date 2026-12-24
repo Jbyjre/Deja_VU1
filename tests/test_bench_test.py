@@ -17,13 +17,13 @@ from urllib.request import urlopen
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 
-import bench_colour  # noqa: E402
-import bench_report  # noqa: E402
-import bench_test  # noqa: E402
-import companion_sensor as sensor  # noqa: E402
-import modules  # noqa: E402
-import sensor_calibration as cal  # noqa: E402
-from tests.test_real_printer import RealPrinterAPI  # noqa: E402
+import bench_colour
+import bench_report
+import bench_test
+import companion_sensor as sensor
+import modules
+import sensor_calibration as cal
+from tests.test_real_printer import RealPrinterAPI
 
 BANDS = [name for name, _ in cal.AS7341_BANDS]
 SETTINGS = {

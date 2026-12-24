@@ -35,12 +35,12 @@ from urllib.parse import urlparse, parse_qs
 sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
-import home_assistant_bridge   # noqa: E402
-import led_status              # noqa: E402
-import mock_moonraker          # noqa: E402
-import notifications           # noqa: E402
-import outbound                # noqa: E402
-import wled_bridge             # noqa: E402
+import home_assistant_bridge
+import led_status
+import mock_moonraker
+import notifications
+import outbound
+import wled_bridge
 
 
 class StandIn:

@@ -17,9 +17,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 
-import pairing  # noqa: E402
-from tests.test_colour_wifi import WifiCase  # noqa: E402
-from tests.test_real_printer import dv_app  # noqa: E402
+import pairing
+from tests.test_colour_wifi import WifiCase
+from tests.test_real_printer import dv_app
 
 
 def lan_address():

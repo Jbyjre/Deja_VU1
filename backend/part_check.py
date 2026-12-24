@@ -1,13 +1,11 @@
-"""
-What a 3D model is, worked out from its triangles: size, volume, weight if solid, and whether it is closed.
+"""Measures a 3D model from its triangles: size, volume, weight if solid, and
+whether it is closed.
 
-A model a slicer can print is a closed shell: every edge is shared by exactly two triangles, and the
-triangles agree on which way is outside. This reads the triangles once, welds corners that sit within a
-micron of each other (an STL repeats every corner for each triangle that uses it), and counts the edges.
-
-Nothing here is estimated: the volume is the exact sum over the triangles, and the weight is that volume
-times the material's density when the model is solid all the way through. A real print uses less (walls and
-sparse infill), so the figure is named as a ceiling. The slicer's own figure is the one to quote for a print.
+A printable model is a closed shell: every edge is shared by exactly two
+triangles that agree on which way is outside. Corners within a micron of each
+other are welded first, because an STL repeats every corner for each triangle.
+The volume is the exact sum, and the weight that volume times the material's
+density, which is a ceiling: a real print has walls and sparse infill.
 """
 
 import math
@@ -29,7 +27,7 @@ def density_of(material):
 
 
 def density_table():
-    """Material word to grams per cm3, for a screen that lets the owner pick one."""
+    """Material to grams per cm3, for a screen that offers a choice."""
     return {name: gcode_tools.DENSITY[name] for name in sorted(gcode_tools.DENSITY)}
 
 

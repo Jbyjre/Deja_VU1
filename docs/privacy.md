@@ -100,7 +100,7 @@ Deja Vu1 never sends:
 - **When:** While Deja Vu1 is open and a printer is connected.
 - **What is sent:** Reads of the printer's state, and the commands you press. The camera picture is fetched from the printer's own address.
 - **How to stop it:** Remove the printer, or turn on Watch-only mode to stop commands.
-- **Code:** `backend/moonraker_client_part1.py`, `backend/camera.py`, `backend/stock_camera.py`, `backend/webrtc_camera.py`, `backend/webrtc_relay.py`
+- **Code:** `backend/moonraker_transport.py`, `backend/camera.py`, `backend/stock_camera.py`, `backend/webrtc_camera.py`, `backend/webrtc_relay.py`
 
 ### Home Assistant, WLED and Spoolman
 

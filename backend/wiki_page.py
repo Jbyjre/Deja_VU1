@@ -1,11 +1,6 @@
-"""
-wiki_page.py
-============
-
-Turns the HTML of one page of Snapmaker's public wiki into a short list of plain blocks, so the dashboard
-can show a troubleshooting guide in its own style without ever handing the browser someone else's HTML.
-
-What comes out is data only:
+"""Turns a page of Snapmaker's wiki into a list of plain blocks, so a
+troubleshooting guide can be shown in the dashboard's own style without passing
+on the wiki's HTML:
 
     {"title": "U1 homing anomaly", "codes": ["0002-0528-0000-0000", ...],
      "blocks": [{"t": "h", "l": 1, "x": "Procedure"},
@@ -17,12 +12,10 @@ What comes out is data only:
                 {"t": "table", "rows": [[[...runs...], ...], ...]}],
      "videos": [{"id": "agm4H0GITqE", "title": "...", "start": 615}]}
 
-A run is {"x": text} plus, where they apply, "b" (bold), "u" (a link) and "yt" / "start" (a YouTube video the
-link points to). Every link, picture and clip is checked: only https addresses are kept, pictures and clips only
-from the wiki's own host, YouTube only by its 11-character video id. Nothing in the page can reach the browser
-as markup, so the page that shows it only has to escape the text, as it does everywhere else.
-
-Standard library only.
+A run is {"x": text} plus "b" (bold), "u" (a link) and "yt" / "start" (a
+YouTube video) where they apply. Only https addresses are kept, pictures and
+clips only from the wiki's own host, and YouTube only by its 11-character id.
+The page still escapes the text.
 """
 
 import re
@@ -150,17 +143,17 @@ class _Reader(HTMLParser):
         self._skip = 0
         self._runs = []
         self._bold = 0
-        self._link = None            # {"u": ..., "yt": ..., "start": ...} while inside a link
+        self._link = None  # {"u": ..., "yt": ..., "start": ...} inside a link
         self._heading = None
-        self._lists = []             # open lists, innermost last: {"o": ordered}
+        self._lists = []  # open lists, innermost last: {"o": ordered}
         self._list_items = None      # the outermost list's items while it is open
-        self._item = None            # the list item being read: {"d": depth}
-        self._note = None            # {"k": kind, "p": [runs, ...]} while inside a blockquote
-        self._table = None           # {"rows": [...], "row": [...] or None, "cell": runs or None}
+        self._item = None  # the current list item: {"d": depth}
+        self._note = None  # {"k": kind, "p": [runs, ...]} inside a blockquote
+        self._table = None  # {"rows": [...], "row": [...] or None, "cell": runs or None}
         self._pre = None
         self._video_open = False
 
-    # -- helpers ------------------------------------------------------------------------------------------
+    # helpers
 
     def _full(self):
         return len(self.blocks) >= MAX_BLOCKS
@@ -225,7 +218,7 @@ class _Reader(HTMLParser):
                 block["alt"] = _clean(alt).strip()[:200]
             self._push(block)
 
-    # -- the tags -----------------------------------------------------------------------------------------
+    # the tags
 
     def handle_starttag(self, tag, attrs):
         a = {k: (v or "") for k, v in attrs}
@@ -381,7 +374,7 @@ class _Reader(HTMLParser):
             return
         self._add_text(data)
 
-    # -- finishing ----------------------------------------------------------------------------------------
+    # finishing
 
     def _end_item(self):
         if self._item is None:
@@ -407,12 +400,13 @@ def _video_title(text):
 
 
 def parse(html, max_table_rows=60):
-    """One wiki page's HTML to {"title", "codes", "blocks", "videos"}. Never raises on odd HTML."""
+    """One wiki page's HTML to {"title", "codes", "blocks", "videos"}. Odd HTML
+    doesn't raise."""
     reader = _Reader(max_table_rows)
     try:
         reader.feed(str(html or ""))
         reader.close()
-    except Exception:                           # noqa: BLE001 - a page that breaks the parser is shown as far as it got
+    except Exception:  # a page that breaks the parser is shown as far as it got
         reader._flush_all()
     title = re.sub(r"\s*\|\s*Snapmaker Wiki\s*$", "", _clean(reader.title)).strip()
     in_title = []

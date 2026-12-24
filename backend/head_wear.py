@@ -1,26 +1,18 @@
-"""
-head_wear.py
-=====================
+"""What each toolhead has been through, and the care Snapmaker's guide asks for.
 
-What each toolhead of the printer has been through, and the care Snapmaker's own guide asks for.
+- Tool changes, retries and errors: the printer's own counters, with what they
+  were when care was last recorded.
+- Print hours: from finished prints whose file says it used that head. Others
+  are counted apart.
+- Care, from the U1 core components maintenance guide: clean the pogo pins
+  every 4 to 6 months, clean and grease the steel pins and balls quarterly. A
+  month is 30 days. Due soon starts at the shorter end (80 % of a single
+  interval), overdue at the longer one.
+- An optional reminder after a number of tool changes. No default, because no
+  published figure exists.
 
-Four kinds of fact, each from one place and none made up:
-
-  * Tool changes, retries and errors per head: the printer's own counters, read live. The printer keeps them; this
-    module only reads them and remembers what they were when you recorded care, so it can say how many tool changes
-    a head has made since.
-  * Print hours per head: the hours of finished prints whose file says it used that head. A print whose file does not
-    say which heads it uses is counted apart and never given to a head.
-  * Care: two jobs per head with the intervals in Snapmaker's U1 core components maintenance guide: clean the pogo
-    pins every 4 to 6 months, clean and grease the steel pins and balls quarterly. A month is counted as 30 days.
-    Due soon starts at the shorter end (80 per cent of a single interval), overdue at the longer end, the same
-    reading the printer-wide tasks use. Nothing else here is a threshold.
-  * Your own limit, if you set one: "remind me after this many tool changes since the care". There is no default,
-    because no published figure exists (the printer raises its own maintenance message, which is shown as it
-    arrived).
-
-Care is recorded by you, with the day it was done (today unless you say otherwise). A head with nothing recorded
-says so instead of guessing a date. Records live in one small file per printer, demo and real apart.
+Care is recorded by hand with its date, and a head without a record says so.
+One small file per printer, demo and real apart.
 """
 
 import datetime
@@ -73,9 +65,7 @@ _RANK = {"ok": 0, "unrecorded": 1, "due_soon": 2, "overdue": 3}
 SWAP_CODE = ("0523", "0037")
 
 
-# ---------------------------------------------------------------------------
 # What the printer and its history say now
-# ---------------------------------------------------------------------------
 
 def _count(value):
     return (int(value) if isinstance(value, (int, float)) and not isinstance(value, bool)
@@ -98,10 +88,9 @@ def counters(state):
 
 
 def hours_by_head(history):
-    """
-    ({head: {hours, prints}}, {hours, prints} of the prints whose file does not name its heads). Failed and cancelled
-    prints count: the head moved either way. A job without the flag (simulated printers) names its heads.
-    """
+    """({head: {hours, prints}}, {hours, prints} of the prints whose file does not
+    name its heads). Failed and cancelled prints count: the head moved either
+    way."""
     per, apart = {}, {"hours": 0.0, "prints": 0}
     for job in history or []:
         if not isinstance(job, dict):
@@ -126,7 +115,7 @@ def _printer_said(printer_id, demo):
     newest = None
     try:
         rows = logbook.entries(printer_id, demo=demo).get("entries") or []
-    except Exception:                      # noqa: BLE001 - a log that cannot be read is no message, never an error
+    except Exception:  # read the log without it
         return None
     for entry in rows:
         parsed = error_codes.parse(((entry.get("incident") or {}).get("code")))
@@ -140,16 +129,14 @@ def _printer_said(printer_id, demo):
     if newest:
         try:
             info = error_codes.describe(newest["code"])
-        except Exception:                  # noqa: BLE001 - the table's words are a bonus; the message stands without them
+        except Exception:  # the table's words are a bonus; the message stands without them
             info = None
         words = info.get("details") if isinstance(info, dict) and info.get("known") else None
         newest["words"] = words if isinstance(words, str) and words else None
     return newest
 
 
-# ---------------------------------------------------------------------------
 # The records
-# ---------------------------------------------------------------------------
 
 def _path(printer_id):
     safe = "".join(c for c in str(printer_id) if c.isalnum() or c in "-_") or "default"
@@ -188,9 +175,7 @@ def _parse_day(text):
         return None
 
 
-# ---------------------------------------------------------------------------
 # Reading it all together
-# ---------------------------------------------------------------------------
 
 def _task_view(task, record, now_counters, now_hours, limit, today):
     out = {
@@ -250,10 +235,9 @@ def _task_view(task, record, now_counters, now_hours, limit, today):
 
 
 def status(printer_id, demo, state=None, history=None, today=None, said=None):
-    """
-    Every head with its counters, its hours and its care, the printer's own message if there is one, and the
-    worst state. `state`, `history`, `today` and `said` are for tests; left out, they are read from the printer.
-    """
+    """Every head with its counters, hours and care, the printer's own message if
+    there is one, and the worst state. `state`, `history`, `today` and `said`
+    are for tests; left out, they are read from the printer."""
     if state is None:
         state = mock_moonraker.get_printer_state()
     if history is None:
@@ -300,9 +284,7 @@ def status(printer_id, demo, state=None, history=None, today=None, said=None):
     }
 
 
-# ---------------------------------------------------------------------------
 # Recording
-# ---------------------------------------------------------------------------
 
 def mark_done(printer_id,
               demo,
@@ -314,10 +296,9 @@ def mark_done(printer_id,
               today=None,
               now=None,
               note=""):
-    """
-    Record care for one head. `on` is the day it was done (YYYY-MM-DD, today if left out, never in the future).
-    The head's counters and hours are kept as they are now: the tool changes since are counted from this moment.
-    """
+    """Record care for one head. `on` is the day it was done (YYYY-MM-DD, today by
+    default, not in the future). The counters and hours are saved as they are
+    now, and later tool changes count from here."""
     task = _TASKS_BY_ID.get(task_id)
     if task is None:
         raise ValueError("Unknown care task")
@@ -378,10 +359,9 @@ def set_limit(printer_id, demo, limit):
 
 
 def across(printer_ids):
-    """
-    Every head of the printers given, the one with the most tool changes first (the printer's own count, so the numbers can be set side
-    by side), each with its care and the day care was last recorded. A printer that cannot be read is left out; it never stops the others.
-    """
+    """Every head of the given printers, most tool changes first, each with its
+    care and the day it was last recorded. A printer that can't be read is left
+    out."""
     rows, printers = [], 0
     for pid in printer_ids:
         try:
@@ -389,7 +369,7 @@ def across(printer_ids):
             with mock_moonraker.use_printer(pid):
                 report = status(pid, demo)
             name = mock_moonraker.printer_name(pid)
-        except Exception:                  # noqa: BLE001 - removed while this was made, or not answering
+        except Exception:  # removed while this was made, or not answering
             continue
         printers += 1
         for head in report["heads"]:

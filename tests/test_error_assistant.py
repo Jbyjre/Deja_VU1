@@ -14,13 +14,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 sys.path.insert(0, HERE)
 
-import ai_assistant   # noqa: E402
-import ai_providers   # noqa: E402
-import error_guides   # noqa: E402
-import mock_moonraker   # noqa: E402
-import modules   # noqa: E402
-from test_ai_assistant import Base, Script, act   # noqa: E402
-from test_error_guides import FakeWiki   # noqa: E402
+import ai_assistant
+import ai_providers
+import error_guides
+import mock_moonraker
+import modules
+from test_ai_assistant import Base, Script, act
+from test_error_guides import FakeWiki
 
 STUDIO = "u1-studio"
 

@@ -1,9 +1,10 @@
-"""
-Finishing a stopped print: where the file comes from, what each layer would mean, and saving the rest as a new file.
+"""Finishing a stopped print: finds the file, shows what each layer would mean,
+and saves the rest as a new file.
 
-`finish_print.py` does the work on the text. This module finds the text (the library's file, or the copy the printer
-holds), keeps the last reading so moving a slider costs nothing, and puts the new file in the library beside the old one.
-The first file is never changed and nothing is started: the new file is printed through Confirm Print like any other.
+finish_print.py does the work on the text. This finds it (in the library, or
+the copy on the printer), keeps the last reading so a moved slider answers at
+once, and saves the new file beside the old one, to be printed through Confirm
+Print.
 """
 
 import threading
@@ -16,7 +17,7 @@ import sample_files
 # read from a printer into memory; the library itself takes 64 MB a file
 MAX_TEXT = 256 * 1024 * 1024
 _lock = threading.Lock()
-_last = {}                          # {"key": ..., "info": scan}: the file someone is looking at
+_last = {}  # {"key": ..., "info": scan} of the file being looked at
 
 
 def _from_printer(printer_id, name):

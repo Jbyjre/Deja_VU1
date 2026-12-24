@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""
-Puts Deja Vu1 on a Snapmaker U1 from a computer, in one step, over the network.
+"""Puts Deja Vu1 on a Snapmaker U1 from a computer, over the network.
 
     python3 onprinter/install-from-computer.py 192.168.1.60 check      check the printer first; changes nothing
     python3 onprinter/install-from-computer.py 192.168.1.60            try it until the next restart
@@ -11,9 +10,10 @@ Puts Deja Vu1 on a Snapmaker U1 from a computer, in one step, over the network.
     add  pause                                                         to wait for Enter before the window closes
                                                                        (Deja Vu1's Install button opens it this way)
 
-Needs Root Access switched on on the printer (Settings > Maintenance > Root Access) and the ssh program, which comes
-with Windows 10 and later, macOS and Linux. ssh asks for the printer's root password once (Snapmaker's standard one is
-snapmaker, for the user root). Nothing else is installed on the computer, and nothing keeps running on it.
+Needs Root Access switched on on the printer (Settings > Maintenance > Root
+Access) and the ssh program, which comes with Windows 10 and later, macOS and
+Linux. ssh asks for the printer's root password once (Snapmaker's standard one
+is snapmaker, for the user root). Nothing is installed on the computer.
 """
 
 import io
@@ -76,9 +76,10 @@ def build_archive(root=ROOT):
     return buf.getvalue(), count
 
 
-# Unpacks on the printer. Each file is written beside its old copy and then put in its place in one step, so a script
-# or screen that is running at that moment keeps its own copy to the end instead of reading a half-written new one.
-# Only plain files and folders inside the target folder are unpacked. (No double quotes: it travels inside them.)
+# Unpacks on the printer. Each file is written beside its old copy and swapped
+# in, so a running script or screen doesn't read a half-written one. Only plain
+# files and folders inside the target folder are unpacked. (No double quotes:
+# it travels inside them.)
 UNPACK = ("import os,sys,tarfile\n"
           "root=sys.argv[1]\n"
           "t=tarfile.open(fileobj=sys.stdin.buffer,mode='r|gz')\n"
@@ -114,7 +115,8 @@ def remote_command(mode, phone=True):
 
 
 def ssh_args(address):
-    # Password first: the person's own key is not on the printer, and trying it first can use up the printer's tries.
+    # Password first. Your own key isn't on the printer, and trying it can use
+    # up the printer's tries.
     return ["ssh", "-o", "StrictHostKeyChecking=accept-new", "-o", "ConnectTimeout=10",
             "-o", "PreferredAuthentications=password,keyboard-interactive", "root@%s" % address]
 

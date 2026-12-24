@@ -1,8 +1,7 @@
-"""
-The wall behind every page: a gradient, a soft glow, a drafting grid, a dot grid, diagonal stripes or waves. Drawn once per look and screen
-size, then copied each frame, so a glow costs the printer nothing after the first frame.
-Also the progress ring of the focus layout, from a table of ring pixels worked out once per size.
-"""
+"""The wall behind every page: a gradient, a soft glow, a drafting grid, dots,
+diagonal stripes or waves. Drawn once per look and screen size, then copied
+each frame. Also the focus layout's progress ring, from a table of ring pixels
+worked out once per size."""
 
 import math
 
@@ -168,8 +167,9 @@ def _arc_table(r, thick, start, sweep):
 
 
 def arc(cv, cx, cy, r, thick, frac, track, fill, start=GAUGE_START, sweep=GAUGE_SWEEP, shine=None):
-    """A dial: an arc of `sweep` turns from `start` (turns clockwise from the top), its first `frac` in `fill`.
-    `shine` is (where 0 to 1, colour): a soft bright patch that travels along the filled part."""
+    """A dial: an arc of `sweep` turns from `start` (turns clockwise from the
+    top), its first `frac` in `fill`. `shine` is (where 0 to 1, colour), a soft
+    bright patch that travels along the filled part."""
     key = (r, thick, start, sweep)
     table = _ARCS.get(key)
     if table is None:

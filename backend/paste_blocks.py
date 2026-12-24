@@ -1,23 +1,18 @@
-"""
-The copy-and-paste blocks, written once. README, getting started, the product
-page, Settings, the offline page and the launcher window show these exact lines
-(tests/test_install_blocks.py). tools/update_blocks.py reads them from here, so
-the copy that travels with every update (backend/) is the one the tests check.
+"""The copy-and-paste blocks, kept in one place. README, getting started, the
+product page, Settings, the offline page and the launcher window show these
+lines (tests/test_install_blocks.py); tools/update_blocks.py reads them from
+here.
 
-Both kinds start Deja Vu1 with --background: it keeps running after the
-PowerShell or Terminal window closes, and stops by itself once no page has been
-open for a while and nothing is under way (idle_stop.py). Deja Vu1 never starts
-with the computer, so no block asks for that.
+START blocks start the copy in Documents/Deja_VU1, or download it when that
+folder has no start.py. The launcher then prints whether Deja Vu1 works, or
+what is wrong and which block to paste next.
 
-START blocks ("Start and check"): start the copy in Documents/Deja_VU1 (or
-download it first when that folder has no start.py), then the launcher prints
-whether Deja Vu1 is ready and fully working, or what is wrong and which block
-to paste next. When Deja Vu1 is already running they only print that check.
+UPDATE blocks (also the Repair blocks) stop that copy through /api/app/stop, or
+by ending its processes when the version has no such route, put the newest
+release over it and start it again. Saved data isn't in the ZIP.
 
-UPDATE blocks (also the Repair blocks): stop the copy in Documents/Deja_VU1
-(politely through /api/app/stop when the version has it, otherwise by ending
-its server process and the launcher that would start it again), put the newest
-release over it and start it again. Saved data is never in the ZIP.
+Both start with --background: Deja Vu1 keeps running after the window closes
+and stops once nobody uses it (idle_stop.py).
 """
 ASSET = 'https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip'
 

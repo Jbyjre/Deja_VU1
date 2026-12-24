@@ -1,10 +1,10 @@
-"""
-Which firmware and which screen program this printer is running, read from the printer itself.
+"""Which firmware and which screen program this printer runs.
 
-The screen works the same on Snapmaker's own firmware (with Root Access) and on the Extended Firmware: both run
-Klipper and Moonraker the same way. What differs is where settings live, whether Moonraker asks for a key, and
-whether another screen program (HelixScreen and the like) has already taken Snapmaker's place. Nothing here changes
-the printer; it only reads files and the process list.
+The screen works on Snapmaker's firmware (with Root Access) and on the Extended
+Firmware, since both run Klipper and Moonraker the same way. They differ in
+where settings live, whether Moonraker asks for a key, and whether another
+screen program (HelixScreen, say) has taken Snapmaker's place. This only reads
+files and the process list.
 """
 
 import os

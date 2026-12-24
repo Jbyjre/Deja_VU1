@@ -7,12 +7,12 @@ import unittest
 sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
-import file_library     # noqa: E402
-import maintenance      # noqa: E402
-import mock_moonraker   # noqa: E402
-import print_gate       # noqa: E402
-import print_queue      # noqa: E402
-import printer_control  # noqa: E402
+import file_library
+import maintenance
+import mock_moonraker
+import print_gate
+import print_queue
+import printer_control
 
 
 class PrintAnywayCase(unittest.TestCase):

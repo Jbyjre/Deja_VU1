@@ -19,9 +19,9 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 sys.path.insert(0, HERE)
 
-import screen_looks                # noqa: E402
-from dvscreen import looks as dv_looks   # noqa: E402
-from test_api import APITestCase               # noqa: E402
+import screen_looks
+from dvscreen import looks as dv_looks
+from test_api import APITestCase
 
 GOOD = {
     "base": "night", "label": "Harbour", "about": "Blue and calm", "layout": "timer",

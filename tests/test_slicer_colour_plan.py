@@ -15,14 +15,14 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 sys.path.insert(0, HERE)
 
-import file_library  # noqa: E402
-import material_bond  # noqa: E402
-import plate_project  # noqa: E402
-import process_settings  # noqa: E402
-import sample_files  # noqa: E402
-import slicer_bridge  # noqa: E402
-import slicer_colours as sc  # noqa: E402
-from test_slicer_bridge import SlicerBridgeTest  # noqa: E402
+import file_library
+import material_bond
+import plate_project
+import process_settings
+import sample_files
+import slicer_bridge
+import slicer_colours as sc
+from test_slicer_bridge import SlicerBridgeTest
 
 PLA4 = ["PLA", "PLA", "PLA", "PLA"]
 

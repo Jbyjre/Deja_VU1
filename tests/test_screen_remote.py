@@ -23,11 +23,11 @@ sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "onprinter"))
 sys.path.insert(0, HERE)
 
-import mock_moonraker              # noqa: E402
-import screen_remote               # noqa: E402
-import watch_only                  # noqa: E402
-from dvscreen import canvas, remote, settings, sim, ui   # noqa: E402
-from test_real_printer import RealPrinterAPI   # noqa: E402
+import mock_moonraker
+import screen_remote
+import watch_only
+from dvscreen import canvas, remote, settings, sim, ui
+from test_real_printer import RealPrinterAPI
 
 PNG_START = b"\x89PNG\r\n\x1a\n"
 

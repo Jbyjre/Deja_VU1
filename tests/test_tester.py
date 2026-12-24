@@ -27,10 +27,10 @@ from urllib.request import Request, urlopen
 sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
-import app as dv_app                 # noqa: E402
-import modules                       # noqa: E402
-import tester                        # noqa: E402
-import tester_report                 # noqa: E402
+import app as dv_app
+import modules
+import tester
+import tester_report
 
 PRIVATE = [
     "192.168.1.77", "10.20.30.40", "fe80::dead:beef", "aa:bb:cc:dd:ee:ff",

@@ -1,34 +1,25 @@
-"""
-idle_stop.py
-============
+"""Stops Deja Vu1 when nobody is using it, so Python doesn't run all day after the
+last window closed.
 
-Deja Vu1 stops by itself when nobody is using it, so Python doesn't keep running all day after its last window
-closed.
+It stops once no page has been open on any device for IDLE_MINUTES and nothing
+is under way: no print on a real printer, slice, engine install, app update or
+time-lapse copy. The server then ends with exit code 0, as Settings > Stop
+does, and the launcher ends too. The offline page's Start button starts it
+again (launch_link.py).
 
-It stops once, for IDLE_MINUTES in a row, no Deja Vu1 page has been open on any device and nothing is under way:
-no print on a real printer, no slice, no engine install, no app update, no time-lapse being copied. Then the
-server ends the way Settings > Stop ends it (exit code 0), so the launcher that started it ends too, and nothing of
-Deja Vu1 is left running. Opening the dashboard's address or the installed app again shows the offline page, whose
-Start button starts it (deja-vu1:// link, launch_link.py); the double-click launcher works as before.
+Only copies the launcher started do this (start.py sets DEJAVU_BACKGROUND=1).
+DEJAVU_IDLE_MINUTES sets the wait for one start; 0 switches it off. With no
+page open the live feed also slows down (live_feed.QUIET_TICK_SECONDS).
 
-It is armed for every copy the launcher started (start.py sets DEJAVU_BACKGROUND=1): the double-click launchers,
-the paste blocks, the offline page's Start button. There is no longer a way to keep it running: since 24 November
-2026 Deja Vu1 never starts with the computer (autostart.py removes what older versions made). A server run by hand
-(python3 backend/app.py, the tests, a developer) never stops by itself. DEJAVU_IDLE_MINUTES sets the wait for one
-start; 0 switches the stop off.
-
-While no page is open the live feed also slows from four looks a second to one every two seconds
-(live_feed.QUIET_TICK_SECONDS), so a print being recorded with nobody watching costs almost nothing.
-
-A print never depends on it: the printer runs its file by itself. What stops with Deja Vu1 is what Deja Vu1 does
-while it watches (time-lapse frames, the print record, filament use), which is why it waits while a print runs.
+A print runs on the printer either way. What would be missed is what Deja Vu1
+records while it watches, so it waits for a running print.
 """
 
 import os
 import threading
 import time
 
-# short on purpose: a laptop with 8 GB should not carry an unused server
+# short, since an 8 GB laptop shouldn't carry an unused server
 IDLE_MINUTES = 5
 CHECK_EVERY = 30                 # seconds between looks
 # a page that polled (no WebSocket) this recently still counts as open
@@ -48,11 +39,11 @@ def minutes():
 
 
 def armed():
-    """Does this copy stop by itself? Every copy the launcher started; not one run by hand."""
+    """Does this copy stop when unused? True for a copy the launcher started."""
     return os.environ.get("DEJAVU_BACKGROUND") == "1" and minutes() > 0
 
 
-# ---- what counts as someone using it --------------------------------------------------------------------------
+# what counts as someone using it
 
 def page_seen():
     """A page asked for something (the launcher's own checks are not counted; see app.py)."""
@@ -78,16 +69,17 @@ def pages_open(now=None):
         return _state["sockets"] > 0 or now - _state["last_page"] < PAGE_GRACE
 
 
-# ---- what keeps it running with no page open -------------------------------------------------------------------
+# what keeps it running with no page open
 
 def busy():
-    """What is under way, in words. Each check stands alone, so one that fails never hides the others."""
+    """What is under way. Each check runs on its own, so one that fails doesn't
+    hide the others."""
     reasons = []
 
     def check(fn):
         try:
             words = fn()
-        except Exception:             # noqa: BLE001 - an unknown answer counts as busy: never stop mid-job
+        except Exception:  # an unknown answer counts as busy
             words = "a job whose state could not be read"
         if words:
             reasons.append(words)
@@ -105,8 +97,8 @@ def busy():
         return f"a print on {len(names)} printer{'s' if len(names) != 1 else ''}" if names else ""
 
     def slicing():
-        import slicer_bridge_part1
-        return "a slice" if slicer_bridge_part1.any_active() else ""
+        import slicer_engine
+        return "a slice" if slicer_engine.any_active() else ""
 
     def engine():
         import engine_installer
@@ -133,10 +125,10 @@ def busy():
     return reasons
 
 
-# ---- the watcher ------------------------------------------------------------------------------------------------
+# the watcher
 
 def status(now=None):
-    """For Settings > Desktop app: whether it stops by itself, and when."""
+    """For Settings > Desktop app: whether it stops when unused, and when."""
     now = time.monotonic() if now is None else now
     on = armed()
     with _lock:

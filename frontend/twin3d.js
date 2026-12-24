@@ -50,8 +50,8 @@
 'use strict';
 
 const Twin3D = (() => {
-  /* The rest of this closure lives in twin3d-part1.js (shapes, materials, maths). create() builds each twin; two of its
-   * areas live in twin3d-part2.js (the print on the plate and the live scene) and twin3d-part3.js (the readings on
+  /* The rest of this closure lives in twin3d-shapes.js (shapes, materials, maths). create() builds each twin; two of its
+   * areas live in twin3d-motion.js (the print on the plate and the live scene) and twin3d-labels.js (the readings on
    * the machine, the engineering drawing and picking), all three loaded before this file. */
   const {
     BED,
@@ -117,7 +117,7 @@ const Twin3D = (() => {
     timeAtByte,
     tri,
     tube
-  } = Twin3DPart1;
+  } = Twin3DShapes;
 
   function create(host, { onPick } = {}) {
     const wrap = document.createElement('div');
@@ -587,7 +587,7 @@ const Twin3D = (() => {
       }
     };
 
-    // What the parts in twin3d-part2.js and twin3d-part3.js use of this function: what was set up above, handed over once,
+    // What the parts in twin3d-motion.js and twin3d-labels.js use of this function: what was set up above, handed over once,
     // and this function's own changing values as accessors, so a part reads and writes the very same variable.
     const shared = {
       allItems,
@@ -736,9 +736,9 @@ const Twin3D = (() => {
       }
     };
 
-    /* ---- the print on the plate, the live scene and the touchscreen: twin3d-part2.js ---- */
+    /* ---- the print on the plate, the live scene and the touchscreen: twin3d-motion.js ---- */
     const { click, follow, following, liveScene, screenUpdate, setPrint, setSlicerPlate } =
-      Twin3DPart2.install(shared);
+      Twin3DMotion.install(shared);
 
     shared.liveScene = liveScene; // part 3 draws the live scene into the ids and the drawing
 
@@ -1050,8 +1050,8 @@ const Twin3D = (() => {
       if (drawHook) drawHook();
     }
 
-    /* ---- the readings on the machine, the engineering drawing and picking: twin3d-part3.js ---- */
-    const { pickAt, renderDrawing, renderTags } = Twin3DPart3.install(shared);
+    /* ---- the readings on the machine, the engineering drawing and picking: twin3d-labels.js ---- */
+    const { pickAt, renderDrawing, renderTags } = Twin3DLabels.install(shared);
 
     window.addEventListener('dv-theme', () => queue());
 

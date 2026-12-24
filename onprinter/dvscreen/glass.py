@@ -1,18 +1,16 @@
-"""
-Glass panels that behave like glass, worked out from the look's own wall (the screen draws the wall itself, so it
-knows exactly what sits behind every panel):
+"""Glass panels, worked out from the look's own wall. The screen draws the wall
+itself, so it knows what is behind every panel.
 
-1. Backdrop blur with a colour lift: the wall is shrunk, blurred, made a little more saturated and grown back once
-   per look ("frost"). A panel shows the frost behind it, so the wall's glow and lines show through softly.
-2. Edge lensing: within a few pixels of the edge, each pixel shows the frost from a little further out, so the wall
-   visibly bends round the panel's edge the way it does through a thick pane.
-3. A highlight: the top of the panel catches light and fades down, strongest on the light-facing top edge.
-4. A bright rim: a one-pixel edge, brighter on top, faint at the sides, moderate at the bottom.
-5. Two shadows: a tight contact shadow and a wider soft one under the panel, so it sits above the wall.
+- Backdrop: the wall is shrunk, blurred, made slightly more saturated and grown
+  back, once per look ("frost").
+- Edge lensing: near the edge a pixel shows the frost from further out, so the
+  wall bends round the panel.
+- Highlight: the top catches light and fades down.
+- Rim: one pixel, bright on top, faint at the sides.
+- Shadows: a tight one and a wide soft one.
 
-Everything is worked out once per look and panel size and kept, then copied a row at a time each frame, so the
-printer pays for the maths only the first time a panel appears. Panels that sit on other panels (a button in a
-card) stay plain fills: glass cannot see other glass, so nested parts share one surface.
+Each panel size is worked out once per look and then copied a row at a time.
+Buttons on a panel stay plain fills, so nested parts share one surface.
 """
 
 import math

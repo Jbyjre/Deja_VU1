@@ -12,7 +12,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 
-import color_check  # noqa: E402
+import color_check
 
 
 def _read(path):
@@ -78,11 +78,11 @@ class TestBesidePrinterReport(unittest.TestCase):
 
 class TestCardSource(unittest.TestCase):
     def test_the_spool_card_reads_the_checker_only_for_a_spool_and_only_with_the_module_on(self):
-        text = _read("frontend/workshop-part2.js")
+        text = _read("frontend/workshop-twin.js")
         self.assertIn("get colour() { return twin.colour; }", text)
         self.assertIn("id.startsWith('spool:') && !modGate.off.has('color_check')", text)
         self.assertIn("/api/colorcheck", text)
-        self.assertIn("colour: null, colourAt: 0", _read("frontend/workshop-part1.js"))
+        self.assertIn("colour: null, colourAt: 0", _read("frontend/workshop-status.js"))
 
     def test_the_spool_card_line_needs_a_fresh_reading(self):
         text = _read("frontend/twin-touch.js")

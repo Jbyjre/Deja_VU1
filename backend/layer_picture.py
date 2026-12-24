@@ -1,8 +1,9 @@
-"""
-A drawn camera picture of a file's first layer, for practice printers and the tests, and a small PNG writer to
-show it. The camera sits above and in front of the bed. `fault` puts a mistake into the picture so the check
-can be seen to catch it: "swap" loads two spools the wrong way round, "missing" leaves one head's plastic out,
-"patchy" punches holes into one head's printing.
+"""Draws a camera picture of a file's first layer, for simulated printers and the
+tests, and writes it as PNG. The camera sits above and in front of the bed.
+
+`fault` puts in a mistake for the check to find: "swap" loads two spools the
+wrong way round, "missing" leaves one head's plastic out, "patchy" punches
+holes in it.
 """
 
 import random

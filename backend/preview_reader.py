@@ -1,19 +1,13 @@
-"""
-preview_reader.py
-=================
+"""Reads a real printer's big print file for the 3D twin, in the background.
 
-Reads a real printer's big print file for the 3D twin, in the background and in pieces.
+A file of several hundred megabytes takes minutes, too long for one request and
+too big for memory. The first request starts one job per file, which reads it
+as it downloads (print_preview.for_stream); later ones get the progress until
+the preview is ready. A new file on the same printer stops the old job, and a
+failed one is tried again by a request 20 seconds or more later.
 
-A print of a few hundred megabytes (or a gigabyte or more: a long multi-colour print with arcs turned into
-tiny segments) cannot be downloaded into memory and read inside one request. It takes minutes, a browser
-should not wait that long on one answer, and the file should never be held whole. So the first request starts
-one job per file, which downloads the file as it arrives (print_preview.for_stream, memory bounded), and every
-request after it gets the progress in words until the preview is ready, then the preview itself.
-
-  answer(printer_id, name, version, total)  ->  the preview, or {"file", "reason", "retry_s", "reading"}
-
-At most one job runs per file; a new file on the same printer stops the old one. A failed job is reported with
-its reason and tried again by a request that comes 20 seconds or more later.
+answer(printer_id, name, version, total) -> the preview, or {"file", "reason",
+"retry_s", "reading"}
 """
 
 import threading
@@ -112,7 +106,7 @@ def _work(job):
     except _Stopped:
         job.state = "failed"
         job.error = "A newer file is on the printer"
-    except Exception as exc:        # noqa: BLE001 - whatever stopped the read is told in words, never raised into a thread
+    except Exception as exc:  # goes into the job's reason
         job.state = "failed"
         job.error = str(exc) or exc.__class__.__name__
     finally:
@@ -127,7 +121,8 @@ def _forget_old():
 
 
 def answer(printer_id, name, version, total, wait=WAIT_SECONDS):
-    """The preview of this printer's file when it is ready; otherwise what is happening to it, in words."""
+    """The preview of this printer's file when it is ready, else how the read is
+    going."""
     source = f"printer:{printer_id}"
     key = (source, name, version)
     hit = print_preview.cached(source, name, version) if version != (None, None) else None

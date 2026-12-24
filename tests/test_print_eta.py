@@ -7,7 +7,7 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), "backend"))
 
-import print_eta  # noqa: E402
+import print_eta
 
 
 def old_guess(progress, elapsed):

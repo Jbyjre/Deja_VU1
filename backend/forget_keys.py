@@ -1,30 +1,14 @@
-"""
-forget_keys.py
-==============
+"""Settings, Security, Forget all keys: removes every key, token and password Deja
+Vu1 keeps on this computer.
 
-Settings, Security, Forget all keys: take every key, token and password Deja
-Vu1 keeps on this computer out of it, in one press. For someone who is handing
-the computer on, sharing a screen, or just wants to start clean.
+Removed: AI keys and a ChatGPT sign-in, paired devices, every settings field
+named like a key, token, password, secret or webhook, and the login inside a
+saved address (rtsp://user:pass@host), by the rule a backup uses. The copy
+storage.py keeps beside each file (`.name.prev`) is cleaned too, or deleted
+when the file holds nothing but secrets.
 
-What it removes:
-  - every saved AI key (each from the place it rests: the computer's protected
-    store or the owner-only file) and a ChatGPT sign-in;
-  - every paired device (its browser stops being let in);
-  - every field in the app's settings files named like a key, token, password,
-    secret or webhook (printers' API keys, alert and smart-home tokens), and
-    the user name and password inside a saved address (rtsp://user:pass@host).
-    It uses the same rule a backup uses to leave them out.
-  - the earlier copy storage.py keeps beside each file (`.name.prev`), which
-    would otherwise still hold what was just removed. A file that holds only
-    keys and device hashes (the AI keys, the paired devices) loses its copy.
-
-What it leaves alone: printers (they stay in the list and say they need a key
-again), every setting that is not a secret, and the files themselves apart
-from the fields above. Nothing is sent anywhere; this is a local clean-up.
-
-The computer's own programs that hold a sign-in (a Claude Code or ChatGPT
-login made in that program) are not Deja Vu1's to clear: only the connection
-to them is forgotten here.
+Printers stay in the list and ask for a key again. A login made in Claude Code
+or ChatGPT's own program isn't touched; only the connection to it is forgotten.
 """
 
 import json
@@ -43,7 +27,8 @@ MAX_FILE_BYTES = 2 * 1024 * 1024          # settings files are small; big ones a
 MAX_FILES = 5000
 SKIP_DIRS = set(
     backup._EXCLUDED) | {"engine", "slicer-presets", "library", "timelapse", "thumbnails"}
-# Files whose whole content is a secret or a hash of one: their earlier copy is deleted, not cleaned.
+# Files that hold nothing but secrets or their hashes: the earlier copy is
+# deleted.
 VAULT_FILES = ("ai_keys.json", "paired_devices.json")
 
 

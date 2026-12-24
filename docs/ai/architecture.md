@@ -22,7 +22,7 @@ Read this when: you are going to explain how Deja Vu1 works, find where a behavi
  frontend/                     plain HTML, CSS and JavaScript, served as files, no build step
 ```
 
-- **Server.** `http.server.ThreadingHTTPServer` from the standard library. `backend/app.py` holds the route tables, the security checks and `DejaVuHandler`. The GET answers are in `app_get.py`, the POST answers in `app_post.py` and shared helpers and the route tables in `app_part1.py`. `backend/websocket.py` is a hand-written RFC 6455 implementation.
+- **Server.** `http.server.ThreadingHTTPServer` from the standard library. `backend/app.py` holds the route tables, the security checks and `DejaVuHandler`. The GET answers are in `app_get.py`, the POST answers in `app_post.py` and shared helpers and the route tables in `app_shared.py`. `backend/websocket.py` is a hand-written RFC 6455 implementation.
 - **No dependencies.** Python 3.8 or newer, standard library only. Nothing is installed with pip. The frontend has no framework and no build.
 - **The browser** opens `/api/live`. If the WebSocket cannot open it falls back to asking `/api/live/snapshot` and `/api/live/events` once a second, and its status badge says "Polling 1 s".
 
@@ -40,7 +40,7 @@ Modules that keep the dashboard's own settings (`modules.py`, `pairing.py`, `acc
 
 ## Printing safely
 
-- `backend/print_gate.py` is Confirm Print. It reads the G-code (`gcode_tools.py`) and the printer together and returns a verdict (clear, warn or block) with reasons. `frontend/workshop-part3.js` draws the dialog. The server runs the same check again at the moment a print starts, so a dialog drawn earlier cannot let a changed state through. `override=True` is a person's **Print anyway**: the firmware decides what is impossible. The print queue's automatic starts never override.
+- `backend/print_gate.py` is Confirm Print. It reads the G-code (`gcode_tools.py`) and the printer together and returns a verdict (clear, warn or block) with reasons. `frontend/workshop-camera.js` draws the dialog. The server runs the same check again at the moment a print starts, so a dialog drawn earlier cannot let a changed state through. `override=True` is a person's **Print anyway**: the firmware decides what is impossible. The print queue's automatic starts never override.
 - `backend/printer_control.py` and `backend/control_safety.py` hold controls that could harm a running print. Halt, pause, cancel and Restart firmware always go through. Watch-only mode makes the server refuse every write to a real printer.
 - `backend/update_hold.py` holds printer writes while Deja Vu1 restarts for an update. Updates never wait for a print: the printer runs its file by itself.
 
@@ -93,9 +93,9 @@ Deja Vu1 does not slice. It prepares a plate (placing, turning, cutting, giving 
 
 | To change or explain | Look at |
 |---|---|
-| A route's answer | `generated/routes.md`, then `backend/app_get.py`, `app_post.py` and the tables in `app_part1.py` |
+| A route's answer | `generated/routes.md`, then `backend/app_get.py`, `app_post.py` and the tables in `app_shared.py` |
 | What a printer reports | `backend/moonraker_client.py`, `backend/mock_moonraker.py` |
-| Confirm Print | `backend/print_gate.py`, `frontend/workshop-part3.js` |
+| Confirm Print | `backend/print_gate.py`, `frontend/workshop-camera.js` |
 | Controls held while printing | `backend/printer_control.py`, `backend/control_safety.py` |
 | The assistant's limits | `backend/ai_assistant.py`, `backend/ai_providers.py`, `backend/ai_vault.py`, `backend/ai_watch_policy.py` |
 | Error codes | `backend/error_codes.py`, `backend/error_guides.py`, the table in `backend/reference/u1_error_codes.json` |

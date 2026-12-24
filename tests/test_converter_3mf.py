@@ -14,8 +14,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), "backend"))
 
 
-import converter_3mf  # noqa: E402
-import sample_files  # noqa: E402
+import converter_3mf
+import sample_files
 
 
 def _config(data):

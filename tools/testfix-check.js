@@ -445,7 +445,7 @@ async function aiwidth(browser, base) {
 
   await sleep(300);
 
-  // What assistant-part2.js's decorate() adds to a card heading, once an AI is connected.
+  // What assistant-chat.js's decorate() adds to a card heading, once an AI is connected.
   await page.evaluate(() => {
     const head = document.querySelector('#timelapse-card .card-head');
     const b = document.createElement('button');

@@ -12,7 +12,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "onprinter"))
 
-from dvscreen import canvas, settings, sim, ui, ui_inbox  # noqa: E402
+from dvscreen import canvas, settings, sim, ui, ui_inbox
 
 LOOK = {
     "label": "Harbour", "about": "Blue and calm", "base": "night", "accent": "#3AA0FF",

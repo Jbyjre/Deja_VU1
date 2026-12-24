@@ -1,16 +1,15 @@
-"""
-Deja Vu1 running on the printer itself, for a phone or tablet on the same Wi-Fi with no computer at all.
+"""Deja Vu1 running on the printer itself, for a phone on the same Wi-Fi without a
+computer.
 
-onprinter/scripts/phone-page.sh starts the server on the U1 with DEJAVU_ON_PRINTER=1. Then:
-  - the printer it runs on is added by itself as "This printer" (Moonraker on 127.0.0.1:7125), once;
-  - the phone page can switch the printer's touchscreen between Deja Vu1's screen and Snapmaker's own.
+onprinter/scripts/phone-page.sh starts the server on the U1 with
+DEJAVU_ON_PRINTER=1. The printer is then added as "This printer" (Moonraker on
+127.0.0.1:7125), and the page can switch the touchscreen between Deja Vu1's
+screen and Snapmaker's.
 
-The switch is a small file in /tmp that the screen and its stand-in read (onprinter/scripts/gui-launcher.sh):
-/tmp/dejavu1-use-stock means Snapmaker's screen until the next restart; onprinter/scripts/start.sh switches back.
-Switching the screen touches nothing on the printer's disk. Whether Deja Vu1 starts again after a restart is the one thing
-that does: set_stays() runs onprinter/scripts/install.sh `stay` or `leave`, which put the start-up file in place or take it
-away and leave the screen on show alone. status() says plainly what a restart will do and, when Snapmaker's screen is on, why.
-On a computer every answer is {"on_printer": false} and nothing can be switched.
+The switch is a file that gui-launcher.sh reads: /tmp/dejavu1-use-stock means
+Snapmaker's screen until the next restart, and start.sh switches back.
+set_stays() runs install.sh `stay` or `leave`, which put the start-up file in
+place or take it away. On a computer every answer is {"on_printer": false}.
 """
 
 import os
@@ -85,9 +84,10 @@ def _last_line(path, limit=200):
 
 
 def persistence():
-    """Will a restart start Deja Vu1 again? Two things must hold: the start-up file is in place, and the printer keeps its
-    own changes through a restart (the Extended Firmware's data persistence page: the /oem/.debug file does that, and a
-    firmware update takes both away again)."""
+    """Will Deja Vu1 start again after a restart? Needs the start-up file, and a
+    printer that keeps its own changes (the Extended Firmware's data
+    persistence page: the /oem/.debug file does that; a firmware update takes
+    both away)."""
     boot = os.path.isfile(BOOT_FILE) and os.access(BOOT_FILE, os.X_OK)
     kept = os.path.exists(OEM_FILE)
     return {"stays": bool(boot and kept), "boot_file": bool(boot), "printer_keeps": bool(kept)}
@@ -127,8 +127,9 @@ def _lines_marked(output, mark):
 
 
 def set_stays(stay, run=subprocess.run):
-    """Deja Vu1 starts after every restart (True) or stops doing that (False). The screen on show now is left alone.
-    Returns status() plus `said`, the printer's own sentence about it."""
+    """Start Deja Vu1 after every restart (True) or stop doing that (False). The
+    screen on show stays. Returns status() plus `said`, the printer's own
+    sentence about it."""
     if not active():
         raise ValueError(
             "Keeping Deja Vu1 through restarts works when Deja Vu1 runs on the printer itself.")
@@ -164,7 +165,8 @@ def switch_screen(which, run=subprocess.run, mounts_path="/proc/mounts"):
     if which not in ("deja_vu1", "snapmaker"):
         raise ValueError("Pick deja_vu1 or snapmaker")
     if which == "snapmaker":
-        # The screen sees the file within a second and hands over to Snapmaker's screen by itself.
+        # The screen sees the file within a second and hands over to
+        # Snapmaker's.
         with open(FLAG, "w", encoding="utf-8") as fh:
             fh.write("asked for from Deja Vu1's phone page\n")
         return status(mounts_path)
@@ -181,8 +183,9 @@ def switch_screen(which, run=subprocess.run, mounts_path="/proc/mounts"):
         # start.sh stops anything left of an earlier copy, starts one copy of Deja Vu1's screen and stops Snapmaker's.
         run(["sh", START_SCRIPT], capture_output=True, timeout=60)
         return status(mounts_path)
-    # Not switched on yet (a fresh start of the printer): the install script checks the printer, starts the screen and
-    # waits for it to draw, and puts Snapmaker's screen back with its reason if it does not.
+    # After a fresh start of the printer: the install script checks the
+    # printer, starts the screen and waits for it to draw. If it doesn't,
+    # Snapmaker's screen comes back with the reason.
     try:
         done = run(["sh", INSTALL_SCRIPT, "try"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                    universal_newlines=True, timeout=120, env=dict(os.environ, DEJAVU_DIR=ROOT))
@@ -195,10 +198,10 @@ def switch_screen(which, run=subprocess.run, mounts_path="/proc/mounts"):
     return status(mounts_path)
 
 
-# -- putting the screen on a printer from this computer (Settings, The printer's screen) --------------------------------
-# One press opens a window on this computer that runs onprinter/install-from-computer.py. ssh asks for the printer's
-# root password in that window, so the password never passes through Deja Vu1 or the page. The window waits for Enter
-# and then closes; nothing keeps running. Only someone at this computer may open it (app_post.py).
+# Putting the screen on a printer from this computer (Settings, The printer's
+# screen). Opens a window here that runs onprinter/install-from-computer.py,
+# where ssh asks for the printer's root password, so it doesn't pass through
+# Deja Vu1 or the page. Only this computer may open it (app_post.py).
 
 def install_info():
     """What the Install button needs: the address of the first real printer added here, and whether ssh is there."""

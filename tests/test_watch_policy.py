@@ -1,7 +1,7 @@
 """Tests for what print watch does with what it sees: the owner's policy for each kind of problem, the AI's
 severity and reasoning, the watch log with its pictures, the owner's right and wrong marks that the next looks learn
 from, the look at the last layers and a rehearsal on a time-lapse frame (backend/ai_watch_policy.py and the watch in
-backend/ai_assistant_part3.py). The watch may pause a print but never cancels or starts one."""
+backend/assistant_loop.py). The watch may pause a print but never cancels or starts one."""
 
 import base64
 import json
@@ -15,13 +15,13 @@ sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import ai_assistant     # noqa: E402
-import ai_providers     # noqa: E402
-import ai_watch_policy  # noqa: E402
-import mock_moonraker   # noqa: E402
-import modules          # noqa: E402
-import test_ai_assistant as helpers  # noqa: E402  (a module import, so its tests aren't collected here a second time)
-from test_api import APITestCase  # noqa: E402
+import ai_assistant
+import ai_providers
+import ai_watch_policy
+import mock_moonraker
+import modules
+import test_ai_assistant as helpers  # a module import, so its tests aren't collected here a second time
+from test_api import APITestCase
 
 FRAME = "data:image/jpeg;base64," + base64.b64encode(helpers.FakeJpeg.data).decode()
 

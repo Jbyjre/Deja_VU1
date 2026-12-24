@@ -1,19 +1,9 @@
-"""
-insights.py
-===========
+"""Findings from a printer's own print history (Moonraker's job history on a real
+U1).
 
-What a printer's own history says, in plain sentences.
-
-Read from get_print_history(): Moonraker's job history on a real U1 (so a
-printer that has been printing for months arrives with everything it has
-done), or the simulated history in the demo. Nothing is estimated.
-
-Each finding is careful about evidence, so one bad evening can't turn into
-a "pattern":
-  - a comparison needs at least MIN_GROUP prints on each side and a clear
-    gap (GAP_POINTS percentage points) before it is said;
-  - every finding states what it is based on ("from 38 prints");
-  - nothing is said at all below MIN_PRINTS prints.
+One bad evening isn't a pattern, so nothing is said below MIN_PRINTS prints,
+and a comparison needs MIN_GROUP prints on each side and a gap of GAP_POINTS
+percentage points. Every finding says what it rests on ("from 38 prints").
 """
 
 from collections import Counter, defaultdict

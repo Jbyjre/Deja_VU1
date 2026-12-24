@@ -31,7 +31,7 @@ class PlaceCase(unittest.TestCase):
         self.assertIn("['screen', 'Printer screen', 'screen', 'screen', null]", rail)
         self.assertRegex(PAGE, r'data-tab="screen" data-dest="screen"')
         self.assertIn("'tab:screen'", (FRONTEND / "finder.js").read_text(encoding="utf-8"))
-        assistant = (ROOT / "backend" / "ai_assistant_part1.py").read_text(encoding="utf-8")
+        assistant = (ROOT / "backend" / "assistant_tools.py").read_text(encoding="utf-8")
         self.assertIn('"printer_screen": ("screen"', assistant)
         self.assertRegex(assistant, r'PLACES = \([^)]*"screen"\)')
 

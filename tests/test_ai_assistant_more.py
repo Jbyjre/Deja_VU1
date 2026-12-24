@@ -19,14 +19,14 @@ sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import ai_assistant  # noqa: E402
-import ai_providers  # noqa: E402
-import ai_vault  # noqa: E402
-import file_library  # noqa: E402
-import mock_moonraker  # noqa: E402
-import modules  # noqa: E402
-from test_api import APITestCase  # noqa: E402
-from test_ai_assistant import (  # noqa: E402
+import ai_assistant
+import ai_providers
+import ai_vault
+import file_library
+import mock_moonraker
+import modules
+from test_api import APITestCase
+from test_ai_assistant import (
     Base, PRINTER, Recorder, Script, act, closed, serve, volume,
 )
 
@@ -341,13 +341,13 @@ class TestRound3(Base):
         # The answer is on disk before the conversation reads as finished, so Start over never races its save.
         busy_at_save = []
         # the part that runs a turn holds its own name for the save
-        import ai_assistant_part3
-        save = ai_assistant_part3._save_chat
+        import assistant_loop
+        save = assistant_loop._save_chat
 
         def watched(thread):
             busy_at_save.append(thread["busy"])
             save(thread)
-        with patch.object(ai_assistant_part3, "_save_chat", watched):
+        with patch.object(assistant_loop, "_save_chat", watched):
             self.say("hello", "Hi there.")
         self.assertIs(busy_at_save[-1], True, busy_at_save)     # the save at the end of the answer
         # An answer still arriving for a cleared conversation does not write it back.
@@ -940,7 +940,7 @@ class TestAnotherAIAfterAnError(Base):
         return ask
 
     def test_the_error_names_the_other_ready_ais(self):
-        with patch("ai_assistant_part3.status", return_value=self.connections()), patch.object(
+        with patch("assistant_loop.status", return_value=self.connections()), patch.object(
             ai_providers, "ask", self.failing()
         ):
             ai_assistant.chat(self.tid, "what is connected?", PRINTER, demo=True)
@@ -951,15 +951,15 @@ class TestAnotherAIAfterAnError(Base):
         self.assertEqual([a["id"] for a in error["alternatives"]], ["codex"])
 
     def test_asking_again_with_another_ai_answers_the_same_question(self):
-        with patch("ai_assistant_part3.status", return_value=self.connections()), patch.object(
+        with patch("assistant_loop.status", return_value=self.connections()), patch.object(
             ai_providers, "ask", self.failing()
         ):
             ai_assistant.chat(self.tid, "what is connected?", PRINTER, demo=True)
             self.wait()
         chosen = []
         script = Script("Four heads.")
-        with patch("ai_assistant_part3.status", return_value=self.connections()), patch(
-            "ai_assistant_part3.select",
+        with patch("assistant_loop.status", return_value=self.connections()), patch(
+            "assistant_loop.select",
             side_effect=lambda p, *a, **k: chosen.append(p) or self.connections(p),
         ), patch.object(ai_providers, "ask", script):
             ai_assistant.retry(self.tid, "codex", PRINTER, demo=True)
@@ -974,12 +974,12 @@ class TestAnotherAIAfterAnError(Base):
         ])
 
     def test_an_ai_that_is_not_connected_cannot_be_asked(self):
-        with patch("ai_assistant_part3.status", return_value=self.connections()):
+        with patch("assistant_loop.status", return_value=self.connections()):
             with self.assertRaises(ValueError):
                 ai_assistant.retry(self.tid, "nobody", PRINTER, demo=True)
 
     def test_there_is_nothing_to_ask_again_before_a_question(self):
-        with patch("ai_assistant_part3.status", return_value=self.connections()):
+        with patch("assistant_loop.status", return_value=self.connections()):
             with self.assertRaises(ValueError):
                 ai_assistant.retry(self.tid, "codex", PRINTER, demo=True)
 

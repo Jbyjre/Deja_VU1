@@ -13,13 +13,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 sys.path.insert(0, HERE)
 
-import control_safety  # noqa: E402
-import control_view  # noqa: E402
-import mock_moonraker  # noqa: E402
-import printer_control  # noqa: E402
-from app_part1 import _CONTROL_ACTIONS  # noqa: E402
-from test_calibrate_jobs import SETTINGS  # noqa: E402
-from test_real_printer import RealPrinterAPI  # noqa: E402
+import control_safety
+import control_view
+import mock_moonraker
+import printer_control
+from app_shared import _CONTROL_ACTIONS
+from test_calibrate_jobs import SETTINGS
+from test_real_printer import RealPrinterAPI
 
 # The guide's table, row by row (wiki.snapmaker.com, multi-colour printing guide, Bed Temp for Textured PEI Plate).
 GUIDE = {

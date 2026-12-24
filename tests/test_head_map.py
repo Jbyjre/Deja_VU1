@@ -12,12 +12,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 sys.path.insert(0, HERE)
 
-import control_safety  # noqa: E402
-import head_map  # noqa: E402
-import mock_moonraker  # noqa: E402
-import moonraker_client as mc  # noqa: E402
-from fake_moonraker import FakeMoonraker  # noqa: E402
-from test_real_printer import RealPrinterAPI  # noqa: E402
+import control_safety
+import head_map
+import mock_moonraker
+import moonraker_client as mc
+from fake_moonraker import FakeMoonraker
+from test_real_printer import RealPrinterAPI
 
 
 class TestPureRules(unittest.TestCase):

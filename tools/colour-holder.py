@@ -152,7 +152,7 @@ def write_stl(path, triangles, name):
                 struct.pack("<12fH", n[0] / length, n[1] / length, n[2] / length, *a, *b, *c, 0))
 
 
-# -- the sensor block -----------------------------------------------------------------------------------------------
+# the sensor block
 
 def layout(p):
     """Every coordinate the block is built from. x runs across the board, y along the strand, z up (0 = the board's underside)."""

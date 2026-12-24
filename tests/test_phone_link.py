@@ -18,11 +18,11 @@ from unittest import mock
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
 sys.path.insert(0, os.path.dirname(__file__))
 
-import app as dv_app         # noqa: E402
-import discovery             # noqa: E402
-import pairing               # noqa: E402
-import qr                    # noqa: E402
-from test_api import APITestCase  # noqa: E402
+import app as dv_app
+import discovery
+import pairing
+import qr
+from test_api import APITestCase
 
 
 def _digest(rows):

@@ -17,7 +17,7 @@ from unittest.mock import patch
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'backend'))
-import app_updates as updates  # noqa: E402
+import app_updates as updates
 
 BASE = {
     'VERSION': '0.2.0', 'start.py': '# launcher', 'backend/app.py': '# new',

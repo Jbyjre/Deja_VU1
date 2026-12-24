@@ -1,18 +1,10 @@
-"""
-logbook.py
-==========
+"""A logbook for each printer: what went wrong, what fixed it, and how many print
+hours it had by then. Next time a nozzle clogs, search "clog" and see what
+worked.
 
-A logbook for each printer: what went wrong, what fixed it, and how many
-print hours the printer had at the time, so the next time a nozzle clogs
-you can search "clog" and see what worked before.
-
-You add entries yourself. Pauses and failures the printer reports are
-added by themselves (live_feed.py), in the printer's own words, waiting
-for you to write what fixed them. Entries from the simulated farm are
-marked as demo and only shown in demo mode, so they never mix with a real
-printer's history.
-
-Stored per printer in <data>/logbook.<printer>.json.
+Entries are written by hand, and live_feed.py adds the pauses and failures the
+printer reports, for you to add the fix. Simulated printers' entries are marked
+as demo and only shown in demo mode. Stored in <data>/logbook.<printer>.json.
 """
 
 import os
@@ -29,7 +21,7 @@ _DATA_DIR = storage.DATA_DIR
 _lock = threading.Lock()
 MAX_ENTRIES = 500
 MAX_TEXT = 600
-# a problem still open after a restart is the same incident, not a new one
+# a problem still open after a restart is the same incident
 ADOPT_HOURS = 12
 # seconds between the readings kept for "what the printer was doing just before"
 SAMPLE_EVERY = 5.0
@@ -206,10 +198,9 @@ def _open_entry(printer_id, code, demo):
 
 
 def record_problem(printer_id, state, problem, demo):
-    """
-    A code the printer reported: one logbook entry in the wiki's words, with what was printing and the readings from
-    just before. Returns (entry, new): `new` is False when the same problem was already open (after a restart).
-    """
+    """Add an entry for a code the printer reported, in the wiki's words, with
+    what was printing and the readings from just before. Returns (entry, new);
+    `new` is False when the same problem was already open."""
     open_one = _open_entry(printer_id, problem["code"], demo)
     if open_one:
         return open_one, False
@@ -242,7 +233,7 @@ def record_problem(printer_id, state, problem, demo):
 
 
 def clear_problem(printer_id, code):
-    """The printer no longer reports this code: its entry keeps a time for when it went away."""
+    """The printer stopped reporting this code: put the time on its entry."""
     with _lock:
         rows = _load(printer_id)
         changed = False

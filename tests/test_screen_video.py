@@ -29,13 +29,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 sys.path.insert(0, os.path.join(ROOT, "onprinter"))
 
-import app as dv_app           # noqa: E402
-import idle_stop               # noqa: E402
-import mock_moonraker          # noqa: E402
-import modules                 # noqa: E402
-import pairing                 # noqa: E402
-import screen_video as sv      # noqa: E402
-from dvscreen import tube      # noqa: E402
+import app as dv_app
+import idle_stop
+import mock_moonraker
+import modules
+import pairing
+import screen_video as sv
+from dvscreen import tube
 
 # Snapmaker's "How to Remove the Side Panels", linked from the error table
 VID = "GgDL4Bqjk_Y"

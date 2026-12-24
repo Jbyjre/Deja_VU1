@@ -1,4 +1,5 @@
-"""Save-as plate projects with independent source parts and recoverable original files."""
+"""Saves a plate as a 3MF project with its source parts and a copy of the original
+files."""
 
 import io
 import json
@@ -114,9 +115,10 @@ def _write_mesh(target, path, data, name):
         )
         with tempfile.SpooledTemporaryFile(max_size=2 * 1024 * 1024) as faces:
             count = 0
-            # Corners that print the same number are one vertex. A 3MF that gives every triangle its own three corners
-            # reads as a surface in loose pieces: the engine finds "empty layers" in it and refuses to slice a real model
-            # (the 3DBenchy, a gear, a vase), while a 20-triangle part with whole-number corners happened to pass.
+            # Corners that print the same number are one vertex. When every
+            # triangle has its own three corners, the engine reads loose
+            # pieces, finds "empty layers" and refuses a real model (the
+            # 3DBenchy, a gear, a vase).
             shared = {}
             for tri in triangles:
                 ids = []
@@ -177,10 +179,9 @@ def _block(data, name, start, end):
 
 
 def _compact_mesh(data, start, end):
-    """
-    The mesh at data[start:end] without the points no triangle uses, as (the new text between <mesh> and </mesh>, how many
-    points went), or None when nothing needs to go or the mesh has a shape this does not fully understand (then it stays as it is).
-    """
+    """The mesh at data[start:end] without points no triangle uses, as (the text
+    between <mesh> and </mesh>, points removed). None when nothing needs to go
+    or the mesh has a shape this doesn't understand."""
     vertices, triangles = (
         _block(data, b'vertices', start, end),
         _block(data, b'triangles', start, end),
@@ -223,12 +224,14 @@ def _compact_mesh(data, start, end):
 
 
 def compact_vertices(data):
-    """
-    A model part (the XML of a 3MF) without the points that no triangle uses, as (bytes, points removed). The engine measures every stored
-    point, used or not, when it decides whether an object is inside the plate: one stray point left in a model file by the program that
-    saved it, even a single one far from the model, makes it refuse a whole plate with "Nothing to slice". The screen measures only
-    the surface, so it shows such a model well inside the plate. Only meshes that have unused points are rewritten (triangles keep their
-    order and are renumbered); everything else, namespaces and vendor data included, stays byte for byte.
+    """A 3MF model part without the points no triangle uses, as (bytes, points
+    removed).
+
+    The engine measures every stored point when it decides whether an object is
+    inside the plate, so one stray point far from the model makes it refuse the
+    plate with "Nothing to slice", though the screen shows the model well
+    inside. Only meshes with unused points are rewritten; everything else stays
+    byte for byte.
     """
     removed, pieces, copied, search = 0, [], 0, 0
     while True:
@@ -257,10 +260,9 @@ def _attribute(tag, name):
 
 
 def _shapes(data):
-    """
-    {object id: (kind, components)} for one model part, read without building the meshes. kind is "mesh" (the object holds a mesh),
-    "group" (it holds only components: [(part path or None, object id, transform text)]) or "mixed" (both, which is not flattened).
-    """
+    """{object id: (kind, components)} for one model part, without building the
+    meshes. "mesh" holds a mesh, "group" only components ([(part path or None,
+    object id, transform text)]), "mixed" both, which isn't flattened."""
     shapes, at = {}, 0
     while True:
         opening = _OBJECT_OPEN.search(data, at)
@@ -282,12 +284,14 @@ def _shapes(data):
 
 
 def _flatten(archive, root):
-    """
-    For each printable build item of a source 3MF, the mesh objects it is made of as [(part name in the archive, object id, transform)],
-    with the transforms of every level between the item and the mesh combined, or None for an item whose structure is not understood.
-    Slicers that save a project with several parts (Bambu Studio, Orca) make a build item point at an object that only lists components,
-    and those point at the mesh objects in other parts. This app's reader follows that to any depth, but the slicing engine does not:
-    it loads an object whose components are themselves containers as empty, and then reports that no object is inside the plate.
+    """For each printable build item, the mesh objects it is made of as [(part
+    name in the archive, object id, transform)] with the transforms combined,
+    or None when its structure isn't understood.
+
+    Bambu Studio and Orca make a build item point at an object that only lists
+    components in other parts. The slicing engine loads an object whose
+    components are containers as empty, and then reports that nothing is inside
+    the plate.
     """
     names = {n.lower(): n for n in archive.namelist()}
     cache = {}
@@ -346,14 +350,16 @@ def plate_columns(count):
 
 
 def plate_offset(index, count, bed=U1_BED):
-    """Where plate `index` (from 0) of `count` sits in a project file: its column times a bed and a fifth, its row the same way down."""
+    """Where plate `index` (from 0) of `count` sits in a project file: its column
+    times a bed and a fifth, and its row the same way down."""
     columns = plate_columns(count)
     return ((index % columns) * bed[0] * (1 + PLATE_GAP), -(index // columns) * bed[1] *
             (1 + PLATE_GAP))
 
 
 def _plates(body, rows):
-    """The number of plates and their names. A row's `plate` says which plate it is on (from 0); without it, everything is on plate 1."""
+    """The number of plates and their names. A row's `plate` is its plate (from
+    0); without it, plate 1."""
     info = body.get('plates') or {}
     if not isinstance(info, dict):
         raise ValueError('The plate list must be an object')
@@ -390,11 +396,13 @@ def _label(row, name):
 
 
 def build(body):
-    """
-    A plate project: every row is one object from a library file (all of a 3MF's printable build items, or only build item `item`),
-    where the Slicer put it, with its head and its own settings. Rows may name a plate (`plate`, from 0) and `plates` may give the
-    count and the names: then the project holds several plates laid out the way Snapmaker Orca lays them out, so it opens there with
-    the same plates. A file used by several rows is stored once.
+    """A plate project. Every row is one object from a library file (all of a
+    3MF's printable build items, or only `item`), where the Slicer put it, with
+    its head and settings.
+
+    Rows may name a plate (`plate`, from 0) and `plates` the count and names;
+    the plates are then laid out as Snapmaker Orca does it. A file used by
+    several rows is stored once.
     """
     rows = body.get('objects')
     if not isinstance(rows, list) or not 1 <= len(rows) <= MAX_PLATES * MAX_PER_PLATE:
@@ -501,7 +509,7 @@ def build(body):
                     root = _xml(original)
                 if root.get('unit', 'millimeter') != 'millimeter':
                     raise ValueError("Convert this model to millimetres before combining it")
-                # Recovery copies are never modified or interpreted as executable code.
+                # Copies of the originals, stored as they are.
                 target.writestr(f'DejaVu/Sources/{k}/{name}', data)
                 source = sources[name] = {
                     'index': k, 'root': root, 'flat': flat, 'main': main, 'contract': contract
@@ -607,7 +615,8 @@ def build(body):
             '<Default Extension="png" ContentType="image/png"/>'
             '<Default Extension="jpg" ContentType="image/jpeg"/></Types>',
         )
-        # Snapmaker Orca reads every plate, empty ones too, numbered from 1 in order; it then puts each object on the plate it stands on.
+        # Snapmaker Orca reads every plate, empty ones too, numbered from 1,
+        # and puts each object on the plate it stands on.
         plates_xml = []
         for plate in range(count):
             members = ''
@@ -688,11 +697,10 @@ MAX_SETTINGS_BYTES = 262144
 
 
 def _settings_of(body):
-    """
-    The Slicer's settings at the moment the plate was saved (a saved set's shape: the print preset's name, the settings changed on top of
-    it, the speed, each head's filament and numbers), kept as DejaVu/settings.json so the project a G-code came from can bring them back.
-    Only that shape is kept and only as plain data; the Slicer checks every value against the engine's list again before it uses one.
-    """
+    """The Slicer's settings when the plate was saved (print preset, changed
+    settings, speed, each head's filament), kept as DejaVu/settings.json so the
+    project can bring them back. The Slicer checks every value again before it
+    uses one."""
     raw = body.get('settings')
     if raw is None:
         return None

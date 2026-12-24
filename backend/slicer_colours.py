@@ -1,34 +1,39 @@
-"""
-slicer_colours.py
-=================
+"""Colours beyond one head per object:
 
-Colours the Slicer asks the engine for beyond one head per object:
+- changes by height: every object switches to another head, or the print pauses
+  for a spool swap;
+- blends: two heads take turns layer by layer in a pattern (A A B, A B, ...),
+  which looks like a new colour from a little way off;
+- the prime tower's filament: a head whose material bonds well with the others
+  on the plate.
 
-- **changes by height**: at a height, switch every object to another head, or pause so a spool can be swapped by hand;
-- **blends**: two heads taking turns layer by layer in a set pattern (A A B, A B, ...), which reads as a new colour from a
-  little way off; an object can print with a blend the way it prints with a head;
-- **the prime tower's filament**: a head whose material bonds well with every other material on the plate.
+Snapmaker Orca v2.4.1 does all three. What it reads, from its source (13
+December 2026; names and formats only):
 
-Snapmaker Orca v2.4.1, the engine Deja Vu1 installs, does all three itself. What it reads was taken from its source
-(names and formats only, no code; read on 13 December 2026):
+- `--load-custom-gcodes <json>` loads `{"mode", "gcodes": [{"type", "print_z",
+  "extruder", "color", "extra"}]}` for the plate
+  (`CustomGCode::Info::from_json`). In a project the list is
+  `Metadata/custom_gcode_per_layer.xml`
+  (`<custom_gcodes_per_layer><plate><plate_info id/><layer top_z type extruder
+  color extra gcode/><mode value/>`). Type 1 is a pause, 2 a head change. A
+  change applies to the first layer whose top is past the middle between it and
+  the layer below (`ToolOrdering::assign_custom_gcodes`).
+- A head change by height works only while every object prints with one head
+  (`mode` MultiAsSingle, `object_extruders().size() == 1`). With several heads
+  the engine drops head changes and keeps pauses. A pause writes the machine
+  preset's `machine_pause_gcode` (M600 in the U1 0.4 mm preset).
+- `mixed_filament_definitions` is a list of rows separated by `;`:
+  `a,b,enabled,custom,mix,0,m<mode>,u<id>,<pattern>`. a and b are the physical
+  filaments from 1; the pattern is `1` (a) and `2` (b), one per layer, and wins
+  over any ratio (`MixedFilamentManager::resolve`). With automatic pairs off
+  (the default) the rows are the only mixed filaments, starting at filament 5
+  on a four-head printer.
+- `wipe_tower_filament` (0 = the engine chooses) prints the prime tower's
+  walls, and `interlocking_beam` is Beam Interlocking; both are in
+  `process_settings.py`.
 
-- `--load-custom-gcodes <json>` loads `{"mode", "gcodes": [{"type", "print_z", "extruder", "color", "extra"}]}` for the plate
-  being sliced (`CustomGCode::Info::from_json`); the same list lives in a project as `Metadata/custom_gcode_per_layer.xml`
-  (`<custom_gcodes_per_layer><plate><plate_info id/><layer top_z type extruder color extra gcode/><mode value/>`), where type 1 is
-  a pause and 2 a head change. A change applies to the first layer whose top is past the middle between that layer and the one
-  below (`ToolOrdering::assign_custom_gcodes`).
-- **A head change by height works only while every object on the plate prints with one head** (`mode` MultiAsSingle, the
-  engine's `object_extruders().size() == 1`); with several heads the engine leaves head changes out and keeps pauses. A pause
-  writes the machine preset's `machine_pause_gcode` (M600 in Snapmaker's U1 0.4 mm preset).
-- `mixed_filament_definitions` is a list of rows separated by `;`: `a,b,enabled,custom,mix,0,m<mode>,u<id>,<pattern>` with a and
-  b the two physical filaments from 1, and a pattern of `1` (a) and `2` (b), one character per layer, taken before any ratio
-  (`MixedFilamentManager::resolve`). With the engine's automatic pairs off (its default), the rows are the only mixed filaments
-  and the first is filament 5 on a four-head printer, the next 6, and so on. Snapmaker ships a "Color Mixing" U1 process preset.
-- `wipe_tower_filament` (0 = the engine chooses) is the filament the prime tower's walls are printed with, and
-  `interlocking_beam` is Beam Interlocking; both are in `process_settings.py`.
-
-Nothing here talks to the printer or the engine: `plate_project` writes what `clean` returns into the plate, and
-`slicer_bridge` hands it to the engine and checks the G-code that comes back with `check`.
+`plate_project` writes what `clean` returns into the plate, and `slicer_bridge`
+hands it to the engine and reads the G-code back with `check`.
 """
 
 import json
@@ -93,12 +98,13 @@ def blend_problem(material_a, material_b):
 
 
 def clean(plan, heads_used, materials=None):
-    """
-    The colour plan of one plate, checked: {"changes": [...], "blends": [...]} or None when there is nothing in it.
+    """The checked colour plan of one plate: {"changes": [...], "blends": [...]},
+    or None when it is empty.
 
-    heads_used: the heads (1 to 4) the plate's objects print with on their own, blends left out. materials: each head's material,
-    T0 first, for the blend rule. A change is {"z", "kind": "head" | "pause", "head" (for a head change), "note"}; a blend is
-    {"a", "b", "ratio"} with the heads from 1. Every refusal is a sentence.
+    heads_used: the heads (1 to 4) the plate's objects print with, without
+    blends. materials: each head's material, T0 first, for the blend rule. A
+    change is {"z", "kind": "head" | "pause", "head" (for a head change),
+    "note"}; a blend is {"a", "b", "ratio"} with the heads from 1.
     """
     if plan is None:
         return None
@@ -278,10 +284,9 @@ def _gamma(c):
 
 
 def predict(hex_a, hex_b, ratio="1:1"):
-    """
-    The colour a blend should read as from a little way off: the two colours mixed in proportion to their layers, in linear light
-    (thin alternating layers are seen side by side, so the eye averages light, not paint). A prediction, named as one where shown.
-    """
+    """The colour a blend should look like from a little way off: the two colours
+    mixed by their share of the layers in linear light, since the eye averages
+    the light of thin layers. An estimate, and shown as one."""
     if (not _HEX.match(str(hex_a or "")) or not _HEX.match(str(hex_b or ""))
             or ratio not in PATTERNS):
         return None
@@ -292,10 +297,11 @@ def predict(hex_a, hex_b, ratio="1:1"):
 
 
 def tower_choice(materials, heads_used):
-    """
-    The head whose material bonds strongly (or is the same) with every other material the plate prints, for the prime tower's walls:
-    {"head", "material", "why"}; None when every head would do or no head bonds well with all (then nothing is suggested).
-    Snapmaker's published U1 bonding table decides (material_bond.py); a material the table lacks rules a head out.
+    """The head whose material bonds strongly with every other material on the
+    plate, or is the same, for the prime tower's walls: {"head", "material",
+    "why"}. None when every head would do or none bonds well with all. From
+    Snapmaker's U1 bonding table (material_bond.py); a material it lacks rules
+    a head out.
     """
     used = sorted({h for h in heads_used or [] if 1 <= h <= HEADS})
     mats = list(materials or [])
@@ -335,7 +341,7 @@ def interlocking_advised(materials, heads_used):
 
 
 def read(data):
-    """The colour plan a plate 3MF carries, or None. A damaged part is refused in words, never half read."""
+    """The colour plan a plate 3MF carries, or None. Raises for a damaged one."""
     try:
         archive = safe_zip.open_archive(data)
     except Exception:
@@ -384,10 +390,8 @@ def scan(text):
 
 
 def check(text, plan, tolerance=0.65):
-    """
-    Read the sliced G-code back and say, for each change and blend, whether the engine wrote it: [{"ok", "words"}]. The engine is
-    never trusted blindly, and a change it left out is named (the slice is kept: what it printed is what the Preview shows).
-    """
+    """Read the sliced G-code and say for each change and blend whether the engine
+    wrote it: [{"ok", "words"}]. The slice is kept either way."""
     if not plan:
         return []
     layers = scan(text)

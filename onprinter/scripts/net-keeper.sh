@@ -1,18 +1,21 @@
 #!/bin/sh
-# Keeps the printer on the network while Deja Vu1's screen stands in for Snapmaker's.
+# Keeps the printer on the network while Deja Vu1's screen stands in for
+# Snapmaker's, whose program (/usr/bin/gui) does two network jobs on a U1:
 #
-# On a U1, Snapmaker's screen program (/usr/bin/gui) does network jobs that nothing else on the printer does:
-#   - it loads the Wi-Fi network saved on its screen (printer_data/gui/wpa_supplicant.conf) into the Wi-Fi service, so
-#     after a restart, or after the service stops, Wi-Fi comes back only while it runs;
-#   - with Root Access switched on, it starts the SSH service at start-up (S50dropbear only starts with --force on a
-#     retail printer, and the screen program is what passes it).
-# With Deja Vu1's screen in its place those jobs fall to this keeper. It never touches a link that works: it acts only
-# when Wi-Fi has been down for a while, the Wi-Fi service is gone or SSH should be running and isn't. It also keeps the
-# Wi-Fi chip's power saving off (a sleeping chip answers the computer late or not at all) and writes what it saw and
-# did, in plain words, to Moonraker's logs folder, where Deja Vu1 on the computer and the printer's screen read it.
-# It stops by itself once Snapmaker's screen is back (the flag file), because that program does these jobs again.
+# - It loads the Wi-Fi network saved on its screen
+#   (printer_data/gui/wpa_supplicant.conf) into the Wi-Fi service. Without it,
+#   Wi-Fi doesn't come back after a restart.
+# - With Root Access on, it starts SSH at start-up (S50dropbear needs --force
+#   on a retail printer, and the screen program passes it).
 #
-# Every path and program can be set from outside, so the tests run it with stand-ins. `--once` does one round.
+# This does both when Wi-Fi has been down for a while, the Wi-Fi service is
+# gone, or SSH should run and doesn't. It also keeps the Wi-Fi chip's power
+# saving off (a sleeping chip answers late or not at all) and logs what it did
+# to Moonraker's logs folder. It ends once Snapmaker's screen is back (the flag
+# file).
+#
+# Paths and programs can be set from outside for the tests. `--once` does one
+# round.
 FLAG=${DEJAVU_FLAG:-/tmp/dejavu1-use-stock}
 PIDFILE=${DEJAVU_NET_PID:-/tmp/dejavu1-net.pid}
 LOGS=${DEJAVU_LOGS:-/home/lava/printer_data/logs}
@@ -176,7 +179,7 @@ keep_wifi() {
         fi
         return 0
     fi
-    # Joining, scanning or disconnected: give Wi-Fi time to come back by itself first.
+    # Joining, scanning or disconnected: give Wi-Fi time to come back first.
     down=$(num "$(get down_since)" 0)
     if [ "$down" -eq 0 ]; then
         put down_since "$now"

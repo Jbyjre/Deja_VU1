@@ -1,33 +1,20 @@
-"""
-print_queue.py
-==============
+"""An ordered list of files to print one after another on a printer.
 
-A short, ordered list of files to print one after another on a printer.
+Every start goes through Confirm Print (print_gate.py). When the queue advances
+after a print, a file with warnings or a blocking reason is held with the
+reasons.
 
-Every start goes through the same Confirm Print gate as a manual start
-(print_gate.py): when a print finishes and the queue is set to advance on
-its own, the next file is checked first -
-  clear    -> it starts
-  confirm  -> it is held: there are warnings a person has to read
-  blocked  -> it is held, with the reasons
-so the queue can never start a print a person couldn't have started from
-the confirm screen. Held items say exactly why they are waiting.
+When a print ends, the bed is "awaiting_clear", and nothing in the queue starts
+on that printer until "Part removed, bed clear" is pressed for that print
+(confirm_bed_clear). The confirmation names the print, so one for an earlier
+print doesn't clear a later one. It is kept on disk. A print started any other
+way puts the bed in use again.
 
-Bed clearance. When a print ends (finished, failed or cancelled), the
-printer's bed is "awaiting_clear": something may still be on it. Nothing in
-the queue starts on that printer, by hand or by itself, until someone
-presses "Part removed, bed clear" for that printer and that print
-(confirm_bed_clear). The confirmation names the print it is for, so one
-given for an earlier print never clears a later one, and it is kept on disk,
-so a restart neither loses the hold nor forgets the confirmation. A print
-that starts any other way (Confirm Print, the printer's own screen) means
-the bed is in use again.
-
-Start at a time (day_plan.py, "Fit it to your day"). An item may carry start_at (seconds since 1970, UTC): it
-waits until then and is started by start_due(), with the decision the person made when they planned it (confirmed,
-and Print anyway if they chose it). A print that ended on this printer after they planned it is new to them, so its
-bed hold still applies. Start next and the queue's own advance pass over an item whose time hasn't come. An item
-more than LATE_S past its time (Deja Vu1 or the printer wasn't running then) is held for the person instead.
+An item with start_at (seconds since 1970, UTC; day_plan.py) waits until then
+and is started by start_due() with the choices made when it was planned. A
+print that ended on the printer since then still holds the bed, and the queue
+passes over an item whose time hasn't come. More than LATE_S late, it waits for
+someone.
 
 Stored per printer in backend/data/print_queue.json.
 """
@@ -82,11 +69,8 @@ def _awaiting_note(bed):
 
 
 def print_ended(printer_id, filename, outcome="finished"):
-    """
-    A print ended on this printer (finished, failed or cancelled): its bed now
-    waits to be cleared. A newer end replaces an older one, which is what
-    makes a confirmation for the older print no longer count.
-    """
+    """A print ended on this printer, so its bed waits to be cleared. This
+    replaces an older end, which makes a confirmation for that one void."""
     now = datetime.now().isoformat(timespec="seconds")
     with _lock:
         data = _load()
@@ -110,12 +94,10 @@ def print_started(printer_id, filename):
 
 
 def confirm_bed_clear(printer_id=None, job_key=None):
-    """
-    Someone says the part is off and the bed is clear, for this printer and
-    this print. Refused when it names another print than the one that ended
-    last (a stale page, or another print has ended since). Then, when the
-    queue advances by itself, the next file goes through Confirm Print.
-    """
+    """The part is off and the bed is clear, for this printer and this print.
+    Refused when it names another print than the last one to end (a stale
+    page). If the queue advances on its own, the next file then goes through
+    Confirm Print."""
     printer_id = printer_id or mock_moonraker.selected_printer_id()
     with _lock:
         data = _load()
@@ -189,11 +171,8 @@ def _waiting_for_time(item, now=None):
 
 
 def transfer(item_id, from_printer, to_printer):
-    """
-    Move a waiting item to another printer's queue, all at once: it is
-    either on the new queue and gone from the old one, or (on any refusal)
-    exactly where it was. Returns (filename, the new queue).
-    """
+    """Move a waiting item to another printer's queue in one step; on a refusal it
+    stays where it was. Returns (filename, the new queue)."""
     with _lock:
         data = _load()
         source = _queue(data, from_printer)
@@ -290,20 +269,18 @@ def _settle(printer_id, item_id, **fields):
 def start_next(
     printer_id=None, confirmed=False, automatic=False, override=False, item_id=None, planned=False
 ):
-    """
-    Try to start the first waiting file. Returns what happened:
-    {"started": item} or {"held": item, "gate": ...} or {"empty": True},
-    or {"busy": True} when a start is already under way on this printer.
+    """Try to start the first waiting file. Returns {"started": item}, {"held":
+    item, "gate": ...}, {"empty": True}, or {"busy": True} when a start is
+    already under way.
 
-    The item is claimed ("starting") under the queue's lock, then the slow
-    part - the gate, the upload to the printer, the start and its read-back,
-    which with a real printer take seconds to minutes - runs without it, so
-    no other queue (or this one's list) waits on a network. Two devices
-    pressing "start next" at once start one print, not two.
+    The item is claimed ("starting") under the queue's lock. The gate, the
+    upload and the start run without it, since they can take minutes and other
+    queues shouldn't wait on a network. Two devices pressing "start next" start
+    one print.
 
-    override=True is a person's Print anyway: it starts past Confirm Print's advice and a bed that may not be clear,
-    never past the printer's own refusals. An automatic start never overrides: no one is there to decide.
-    item_id picks one item; planned=True is start_due() starting it at the time the person chose, with their decision.
+    override=True is a pressed Print anyway: it gets past Confirm Print's
+    advice and an uncleared bed, but not the printer's own refusals. Automatic
+    starts don't use it. item_id picks one item; planned=True is start_due().
     """
     anyway = bool(override and confirmed and (planned or not automatic))
     printer_id = printer_id or mock_moonraker.selected_printer_id()
@@ -340,7 +317,8 @@ def start_next(
             _save(data)
             return {"held": dict(item), "bed_clear_needed": True, **get(printer_id)}
         if bed["state"] == "awaiting_clear" and not anyway:
-            # Never started over a part still on the bed unless a person says so (Print anyway).
+            # Not over a part that may be on the bed, unless Print anyway was
+            # pressed.
             item.update(status="held", note=_awaiting_note(bed))
             _save(data)
             return {"held": dict(item), "bed_clear_needed": True, **get(printer_id)}
@@ -375,7 +353,7 @@ def start_next(
                 )
                 return {"held": held, **get(printer_id)}
     except BaseException:
-        # Anything unexpected: put the item back as it was, never stuck "starting".
+        # Put the item back as it was, so it isn't stuck at "starting".
         _settle(printer_id, item_id, **previous)
         raise
     started = _settle(printer_id, item_id, status="started",
@@ -385,14 +363,14 @@ def start_next(
     return {"started": started, **get(printer_id)}
 
 
-LATE_S = 30 * 60                          # a planned start this late is not started by itself
+LATE_S = 30 * 60  # a planned start this late waits for someone
 
 
 def start_due(now=None):
     """Start every planned item whose time has come, on a printer that isn't printing. Returns what happened."""
     import modules
     if not modules.is_enabled("print_queue"):
-        return []                         # the queue is switched off: nothing starts by itself
+        return []  # the queue is off
     now = now if now is not None else time.time()
     with _lock:
         data = _load()
@@ -406,8 +384,9 @@ def start_due(now=None):
             continue                      # one start per printer per round
         seen.add(printer_id)
         if now - item["start_at"] > LATE_S:
-            # Deja Vu1 or the printer wasn't ready at the time: a print that starts hours later than chosen could
-            # land in the night, which the plan was made to avoid. It waits for the person, who can press Start now.
+            # Deja Vu1 or the printer wasn't ready at the time. Starting hours
+            # late could land in the night, which the plan was there to avoid,
+            # so it waits for Start now.
             _settle(printer_id,
                     item_id,
                     status="held",
@@ -443,11 +422,8 @@ def watch(sleep=time.sleep, every_s=30):
 
 
 def on_print_finished(printer_id, filename=None):
-    """
-    Called by the live feed when a print completes. The bed now waits to be
-    cleared, so an automatic advance holds the next file until someone
-    confirms it (see confirm_bed_clear).
-    """
+    """Called by the live feed when a print completes. The bed now waits to be
+    cleared, which holds an automatic advance (see confirm_bed_clear)."""
     print_ended(printer_id, filename, "finished")
     with _lock:
         data = _load()

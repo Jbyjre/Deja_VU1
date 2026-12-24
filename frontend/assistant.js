@@ -19,9 +19,9 @@
  * demo there is no server, so a small scripted helper answers and says that it is one.
  */
 (function () {
-  /* The rest of this closure lives in assistant-part1.js, assistant-part2.js (loaded before this file). */
+  /* The rest of this closure lives in assistant-view.js, assistant-chat.js (loaded before this file). */
   const { aiState, deleteChat, demo, el, glow, pickPhoto, ready, shrink, threadId } =
-    AssistantPart1;
+    AssistantView;
   const {
     addPlugin,
     applyProposal,
@@ -42,7 +42,7 @@
     stopPlan,
     toggle,
     wirePage
-  } = AssistantPart2;
+  } = AssistantChat;
 
   function wire() {
     el.body.addEventListener('click', e => {

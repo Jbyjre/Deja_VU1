@@ -1,25 +1,14 @@
-"""
-rate_limit.py
-=============
+"""Limits how often one device may send commands (POST requests), so a stuck
+script or runaway page can't hammer the printer.
 
-A limit on how often one device may send commands (POST requests) to this
-dashboard. It stops a runaway page, a script stuck in a loop or something
-else on the network from hammering the printer with Pause, Resume or a move
-a few hundred times a second. A person pressing buttons never gets near it.
+Every address has a sliding window of WINDOW_SECONDS. Commands that act on a
+printer (control, queue, fleet and print routes) are counted separately with a
+tighter limit. Over it, the answer is 429 with the seconds to wait. The
+emergency stop, Pause, Cancel and the routine posts in access_log.QUIET are not
+limited.
 
-How it counts: every address has a sliding window of WINDOW_SECONDS. Commands
-that act on a printer (control, queue, fleet and print routes) are counted
-apart from everything else and held tighter. Over the limit, the command is
-answered with 429 and the seconds to wait; nothing reaches the printer.
-
-What it never holds back: the emergency stop, Pause and Cancel (stopping a
-print must always work), the routine posts a page or a sensor makes all the
-time (access_log.QUIET) and anything not sent as a POST. The address is the
-one the connection came from, never a header the sender can set. Everything
-lives in memory; a restart starts the count again.
-
-Set DEJAVU_RATE_LIMIT=0 to turn the limit off for one start, or 1 to turn it
-on under the test runner (tests/test_security_printer.py does).
+The address is the one the connection came from, since a header can be forged.
+Counts are in memory. DEJAVU_RATE_LIMIT=0 turns it off for one start.
 """
 
 import os
@@ -45,8 +34,9 @@ _held = {"commands": 0}   # how many commands were answered 429 since the start
 
 
 def enabled():
-    """On, unless DEJAVU_RATE_LIMIT says no. Under the test runner it is off unless a test turns it on (as storage.py does for
-    its data folder): the suite sends hundreds of commands a second from one address."""
+    """On, unless DEJAVU_RATE_LIMIT says no. Off under the test runner, which
+    sends hundreds of commands a second from one address, unless a test sets it
+    to 1."""
     value = os.environ.get("DEJAVU_RATE_LIMIT")
     if value is None:
         return "unittest" not in sys.modules and "pytest" not in sys.modules
@@ -62,7 +52,7 @@ def limits():
 
 
 def kind(route):
-    """'printer', 'other', or None for a command that is never held back."""
+    """'printer', 'other', or None for a command without a limit."""
     route = str(route or "").split("?")[0]
     if route in NEVER_HELD or any(route.startswith(q) for q in access_log.QUIET):
         return None
@@ -70,10 +60,9 @@ def kind(route):
 
 
 def check(address, route, now=None):
-    """
-    Count one command and say whether it may go on: (True, 0), or (False, seconds to wait).
-    A command that is turned away is not counted again, so waiting the answer out always works.
-    """
+    """Count one command and say whether it may go on: (True, 0) or (False,
+    seconds to wait). A refused command isn't counted, so waiting that long
+    works."""
     which = kind(route)
     if which is None or not enabled():
         return True, 0

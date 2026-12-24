@@ -22,7 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 
-from fake_moonraker import FakeMoonraker   # noqa: E402
+from fake_moonraker import FakeMoonraker
 
 
 def picture(width, colour):

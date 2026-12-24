@@ -1,4 +1,5 @@
-"""Resolve installed presets and write private working copies, without bundling engine data."""
+"""Resolves the engine's installed presets and writes working copies of them. No
+engine data ships with Deja Vu1."""
 
 import copy
 import hashlib
@@ -17,8 +18,8 @@ import slicing_contract
 _DATA_DIR = storage.DATA_DIR
 MAX_FILES = 5000
 MAX_BYTES = 4 * 1024 * 1024
-# The process settings and their limits live in process_settings.py (the
-# same table the profile editor is drawn from).
+# The process settings and their limits are in process_settings.py, which the
+# profile editor is drawn from too.
 NUMBERS = {k: (o["min"], o["max"]) for k, o in process_settings.OPTIONS.items() if "min" in o}
 FILAMENT_NUMBERS = {
     'nozzle_temperature': (170, 320),
@@ -40,8 +41,9 @@ FILAMENT_NUMBERS = {
     'filament_retraction_length': (0, 10),
 }
 
-# Printer settings the Slicer may change for one slice, and no others: a calibration test asks for firmware retraction, and printing one
-# object at a time uses the person's own clearance numbers (millimetres) in place of the printer preset's.
+# The printer settings the Slicer may change for one slice: firmware retraction
+# for a calibration test, and your own clearances (millimetres) when printing
+# one object at a time.
 MACHINE_FLAGS = ('use_firmware_retraction',)
 MACHINE_NUMBERS = {
     'extruder_clearance_radius': (0, 400),
@@ -67,7 +69,8 @@ def material_options(options):
             raise ValueError(f'{key} must be between {lo} and {hi}')
         result[key] = [f'{number:g}']
     if 'pressure_advance' in result:
-        # The engine only writes the value when the switch is on; a value of 0 is the way to say "leave pressure advance off".
+        # The engine writes the value only when the switch is on; 0 leaves
+        # pressure advance off.
         result['enable_pressure_advance'] = [
             '1' if float(result['pressure_advance'][0]) > 0 else '0'
         ]
@@ -99,8 +102,9 @@ def clearance_of(facts):
 
 
 def machine_options(options):
-    """Printer settings for one slice: only the names in MACHINE_OPTIONS. A switch is true or false and is written as the engine's '1' or '0';
-    a clearance is a finite number of millimetres inside its range, written as text."""
+    """Printer settings for one slice, limited to MACHINE_OPTIONS. A switch
+    becomes the engine's '1' or '0'; a clearance is a number of millimetres in
+    its range, written as text."""
     if options in (None, {}):
         return {}
     if not isinstance(options, dict):
@@ -144,15 +148,14 @@ def roots(program, preset_folder=None):
 
 
 def _data_folder_roots():
-    """
-    The slicer's own data folder keeps a copy of each vendor's system presets in system/<vendor>/ (PresetBundle.cpp,
-    data_dir() / PRESET_SYSTEM_DIR / vendor_name), so a program folder with an unexpected layout (a different
-    installer, a portable copy) still has presets to read. Used only when the program folder has none.
-    """
+    """Folders where the slicer keeps its copy of each vendor's system presets:
+    system/<vendor>/ in its data folder (PresetBundle.cpp, data_dir() /
+    PRESET_SYSTEM_DIR / vendor_name). Used when the program folder has none, as
+    with a portable copy."""
     try:
         import orca_import
         return [folder / 'system' for _label, folder, _key in orca_import.data_folders()]
-    except Exception:  # noqa: BLE001 - a missing or unreadable data folder just means no fallback
+    except Exception:  # a missing or unreadable data folder just means no fallback
         return []
 
 
@@ -193,8 +196,9 @@ _CATALOG_LOCK = threading.Lock()
 
 
 def _files_signature(program, preset_folder):
-    """Every preset file's path, time and size. Reading thousands of JSON files took seconds on Windows each time the
-    Slicer asked; a stat of each is quick, and any added, removed or changed file makes the next ask read them again."""
+    """Every preset file's path, time and size. Reading thousands of JSON files
+    took seconds on Windows each time, and a stat of each is quick; any
+    difference makes the next request read them again."""
     root = roots(program, preset_folder)
     if root is None:
         return None
@@ -230,9 +234,9 @@ def _catalog(program, preset_folder=None):
     for key, e in entries.items():
         d = e['data']
         name = str(d.get('name') or '')
-        # Snapmaker's own U1 presets don't all say U1 in their names: for the standard 0.4 mm nozzle the
-        # stock materials are "Generic PLA", "Generic PETG" and so on, made for the U1 by their compatible
-        # printers list. Those count too.
+        # Snapmaker's U1 presets don't all have U1 in their names. For the 0.4
+        # mm nozzle the stock materials are "Generic PLA", "Generic PETG" and
+        # so on, tied to the U1 by their compatible printers list.
         made_for_u1 = ('u1' in name.lower() or any('snapmaker u1' in str(c).lower()
                                                    for c in d.get('compatible_printers') or []))
         if str(d.get('instantiation')).lower() != 'true' or not made_for_u1:
@@ -292,8 +296,8 @@ def resolve(key, entries, stack=()):
         out.update(resolve(matches[0][0], entries, stack + (key,)))
     out.update(d)
     out.pop('inherits', None)
-    # CLI uses a system preset's own name for compatibility; a User preset
-    # without an inherited system name is treated as an unnamed machine.
+    # The command line matches a system preset by its own name. A User preset
+    # without an inherited system name counts as an unnamed machine.
     out['from'] = 'system'
     return out
 
@@ -306,10 +310,8 @@ def validate_options(options):
 
 
 def _apply(config, values):
-    """
-    Write checked values into a preset copy, keeping the preset's own shape:
-    newer engines store some settings as one value per extruder (a list).
-    """
+    """Write checked values into a preset copy and keep its shape: newer engines
+    store some settings as a list with one value per extruder."""
     for key, value in values.items():
         old = config.get(key)
         config[key] = [value] * max(1, len(old)) if isinstance(old, list) else value
@@ -384,15 +386,15 @@ def prepare(program, body, heads, capabilities=None, preset_folder=None):
     machine['extruder_colour'] = [h['color_hex'] for h in heads]
     machine['printer_settings_id'] = machine['name']
     process['print_settings_id'] = process['name']
-    # Some CLI builds normalize a process before merging its machine context.
-    # A process with wipe-tower tool selection needs the actual nozzle count
-    # at that stage. Supply the same fitted nozzles in both working copies.
+    # Some builds normalize the process before merging in its machine. A
+    # process with wipe-tower tool selection needs the real nozzle count by
+    # then, so both working copies get the fitted nozzles.
     process['nozzle_diameter'] = machine['nozzle_diameter'][:]
     _apply(process, validate_options(body.get('options') or {}))
     if (capabilities or {}).get('per_tool_heights'):
-        # Older preset files use flow markers that the newer CLI materializes
-        # as empty vectors during merging. Translate the verified standard-flow
-        # format only. Other flow variants require a current engine export.
+        # Older presets use flow markers that the newer command line turns into
+        # empty vectors when merging. Only the verified standard-flow format is
+        # translated; other variants need an export from a current engine.
         for config, old, new in [
             (machine, 'printer_flow_support', 'printer_extruder_variant'),
             (process, 'process_flow_support', 'print_extruder_variant'),
@@ -426,8 +428,8 @@ def prepare(program, body, heads, capabilities=None, preset_folder=None):
             'physical head before printing'
         )
     if len(set(h['nozzle'] for h in heads)) > 1:
-        # Percentage bridge widths are evaluated against the largest nozzle,
-        # but engine validation caps bridges at the smallest fitted nozzle.
+        # Bridge widths in percent are taken from the largest nozzle, but the
+        # engine caps bridges at the smallest fitted one.
         process['bridge_line_width'] = str(min(h['nozzle'] for h in heads))
         notes.append(
             'Bridge line width is limited to the smallest fitted nozzle. Review the material flow '
@@ -456,8 +458,7 @@ def prepare(program, body, heads, capabilities=None, preset_folder=None):
         )
         machine['extruder_layer_height'] = [f"{h['height']:g}" for h in heads]
         if (capabilities or {}).get('thick_layer_modes'):
-            # Print-process options in engines that list them (read from the
-            # engine's own exported schema, never assumed from a version name).
+            # Print-process options the engine lists in its exported schema.
             process['extruder_layer_height_mode'] = plan['thick_mode']
             process['extruder_layer_height_tolerance'] = f"{plan['thick_tolerance']}%"
         elif plan['thick_mode'] != 'fixed' or plan['thick_tolerance'] != 80:
@@ -465,8 +466,8 @@ def prepare(program, body, heads, capabilities=None, preset_folder=None):
                 'This engine does not list thick-layer region options, so it combines layers its '
                 'own way. The mode and tolerance you chose are kept with the profile but not sent'
             )
-        # This integration accepts only exactly coordinated heights. Never allow
-        # an engine to silently round the requested per-head thicknesses.
+        # Accept only heights that line up exactly, so the engine doesn't round
+        # a head's thickness.
         if (capabilities or {}).get('exact_tool_heights'):
             machine['extruder_layer_height_exact'] = '1'
         process['layer_height'] = f"{plan['grid']:g}"
@@ -536,11 +537,10 @@ def stock_rank(row, kind):
 
 
 def stock_choice(presets, heads):
-    """
-    Snapmaker's stock U1 presets that fit the fitted heads: the printer preset for those nozzles, its Standard
-    process nearest 0.2 mm, and for each head the stock material of its type (Snapmaker's own Basic first,
-    then Generic). Returns {"machine", "process", "filaments", "names", "notes"} or raises ValueError in words.
-    """
+    """Snapmaker's stock U1 presets that fit the fitted heads: the printer preset
+    for those nozzles, its Standard process nearest 0.2 mm, and each head's
+    stock material (Snapmaker's own Basic first, then Generic). Returns
+    {"machine", "process", "filaments", "names", "notes"} or raises ValueError."""
     nozzles = sorted(float(h['nozzle']) for h in heads)
     if len(set(nozzles)) != 1:
         raise ValueError(
@@ -554,7 +554,7 @@ def stock_choice(presets, heads):
             f'No stock Snapmaker U1 printer preset for a {size:g} mm nozzle was found in your '
             'slicer. Open the slicer once, add the Snapmaker U1 there, then try again')
     machine = machines[0]
-    fits = lambda r: not r['compatible_printers'] or machine['name'] in r['compatible_printers']  # noqa: E731
+    fits = lambda r: not r['compatible_printers'] or machine['name'] in r['compatible_printers']
 
     def layer(r):
         try:
@@ -573,7 +573,7 @@ def stock_choice(presets, heads):
     notes, filaments, names = [], [], []
     for h in sorted(heads, key=lambda x: x['toolhead']):
         kind = str(h.get('material') or 'PLA').upper()
-        rank = lambda r, kind=kind: stock_rank(r, kind)  # noqa: E731
+        rank = lambda r, kind=kind: stock_rank(r, kind)
         same = [r for r in materials if str(r.get('material') or '').upper() == kind]
         if not same:
             same = [r for r in materials if str(r.get('material') or '').upper() == 'PLA']

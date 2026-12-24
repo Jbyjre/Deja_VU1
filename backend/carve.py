@@ -1,14 +1,14 @@
-"""
-Solid modelling on a grid: join parts, cut holes, keep where parts overlap.
+"""Solid modelling on a grid: join parts, cut holes, keep where parts overlap.
+Standard library only.
 
-Standard library only. Every solid is a closed triangle mesh (a simple shape the assistant made, or a model
-from the library). Each one is sampled on a regular grid of points: rays along X, Y and Z find exactly where
-its surface crosses the grid lines, which says which points are inside. The solids are combined point by
-point in the order given (add joins, cut removes, keep leaves only the overlap), and a new surface is drawn
-through the crossings (surface nets: one vertex per grid cell the surface passes through, joined across
-every crossed grid edge). Flat faces stay flat; edges and corners come out rounded by about one grid cell,
-so the cell size is the accuracy, and it is reported with the result. A cell of 0.4 mm matches a common
-nozzle's line width, which is about the finest detail a printer lays down in X and Y anyway.
+Each closed mesh is sampled on a regular grid: rays along X, Y and Z find where
+its surface crosses the grid lines, which says which points are inside. The
+solids are combined point by point in order (add, cut, keep) and a new surface
+is drawn through the crossings (surface nets: one vertex per cell the surface
+passes through).
+
+Flat faces stay flat; edges and corners come out rounded by about one cell, so
+the result reports the cell size. 0.4 mm matches a common nozzle's line width.
 """
 
 import math
@@ -17,11 +17,12 @@ DEFAULT_CELL = 0.4          # mm
 FINEST_CELL = 0.1
 # grid points; a larger model gets a coarser grid, and the result says so
 MAX_POINTS = 4_000_000
-# empty cells around everything, so the surface never touches the grid's edge
+# empty cells around everything, so the surface stays off the grid's edge
 _PAD = 2
 _FAR = 1.5                  # values are distances in cells, clipped to this
-# The grid sits a little off round numbers so rays don't run exactly along the edges of a mesh made in
-# whole millimetres. Different on each axis so a diagonal x = y doesn't line up either.
+# Set the grid a little off round numbers, so rays don't run along the edges of
+# a mesh made in whole millimetres. Different per axis, or a diagonal x = y
+# would line up.
 _OFFSET = (0.123457, 0.234571, 0.345713)
 OPS = ("add", "cut", "keep")
 
@@ -44,24 +45,23 @@ def bounds(triangles):
 
 
 def _edge(a, b, p):
-    """Twice the signed area of (a, b, p), worked out the same way whichever end comes first, so a point
-    on an edge two triangles share gets exactly opposite values from the two of them."""
+    """Twice the signed area of (a, b, p), worked out the same way whichever end
+    comes first. Two triangles sharing an edge then get opposite values for a
+    point on it."""
     if (a[0], a[1]) > (b[0], b[1]):
         return -((a[0] - b[0]) * (p[1] - b[1]) - (a[1] - b[1]) * (p[0] - b[0]))
     return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
 
 
 def _owns(a, b):
-    """Which of the two triangles on either side of an edge counts a point that lies exactly on it."""
+    """Which of the two triangles at an edge counts a point lying on it."""
     return b[1] < a[1] or (b[1] == a[1] and b[0] > a[0])
 
 
 def _crossings(grid_tris, axis, lo, hi):
-    """
-    For each grid ray along `axis` inside the index box lo..hi, where it passes through the surface.
-    grid_tris are in grid units. Returns {(u, v): [w, ...]} with (u, v) the ray's indices on the other two
-    axes, in the order (axis + 1, axis + 2).
-    """
+    """Where each grid ray along `axis` inside the index box lo..hi passes through
+    the surface. grid_tris are in grid units. Returns {(u, v): [w, ...]}, with
+    (u, v) the ray's indices on axes (axis + 1, axis + 2)."""
     ua, va = (axis + 1) % 3, (axis + 2) % 3
     u_lo, u_hi, v_lo, v_hi = lo[ua], hi[ua], lo[va], hi[va]
     rays = {}
@@ -71,7 +71,7 @@ def _crossings(grid_tris, axis, lo, hi):
         wa, wb, wc = t[0][axis], t[1][axis], t[2][axis]
         area = _edge(a, b, c)
         if area == 0:
-            # edge-on to the rays: they run along it, never through
+            # edge-on to the rays
             continue
         if area < 0:
             b, c, wb, wc, area = c, b, wc, wb, -area
@@ -123,11 +123,10 @@ class _Grid:
 
 
 def _field(grid, grid_tris):
-    """
-    The solid sampled on the grid inside its own box: negative inside, positive outside, near the surface
-    the distance in cells to the nearest crossing along a grid line. Returns (box lo, box hi, rows, leaks)
-    with rows[(i, j)] the values along Z for k = lo[2]..hi[2].
-    """
+    """The solid sampled on the grid inside its own box: negative inside, positive
+    outside; near the surface, the distance in cells to the nearest crossing
+    along a grid line. Returns (box lo, box hi, rows, leaks) with rows[(i, j)]
+    the values along Z for k = lo[2]..hi[2]."""
     lo_g, hi_g = bounds(grid_tris)
     lo = [max(0, int(math.floor(lo_g[a])) - 1) for a in range(3)]
     hi = [min(grid.n[a], int(math.ceil(hi_g[a])) + 1) for a in range(3)]
@@ -284,10 +283,9 @@ def _surface(grid):
 
 
 def carve(solids, cell=None, max_points=MAX_POINTS):
-    """
-    solids: [(op, triangles)] in order; the first must be "add". Returns (triangles, report) where the
-    report gives the cell size used and anything worth telling the owner. cell None picks one by size.
-    """
+    """solids: [(op, triangles)] in order; the first must be "add". Returns
+    (triangles, report), the report with the cell size and any warnings. cell
+    None picks one by size."""
     if not solids:
         raise CarveError("Nothing to make")
     if solids[0][0] != "add":

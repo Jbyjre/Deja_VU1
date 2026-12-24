@@ -12,12 +12,12 @@ import unittest
 sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
-import automations   # noqa: E402
-import live_feed   # noqa: E402
-import logbook   # noqa: E402
-import mock_moonraker   # noqa: E402
-import modules   # noqa: E402
-import tester   # noqa: E402
+import automations
+import live_feed
+import logbook
+import mock_moonraker
+import modules
+import tester
 
 # Big Bertha: paused on 0002-0523-0000-0038 (Printing Anomaly, toolhead 1)
 STUDIO = "u1-studio"

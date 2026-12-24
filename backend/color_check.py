@@ -1,47 +1,19 @@
-"""
-color_check.py
-==============
+"""The colour checker: is the right spool loaded?
 
-MODULE 3 - the colour checker: is the right spool loaded?
+An AS7341 colour sensor in a printed holder on the side of the U1 looks at the
+filament, and a Raspberry Pi Pico W sends its counts to Deja Vu1 over Wi-Fi or
+USB (hardware/colour-checker/). companion_sensor.py takes the counts,
+sensor_calibration.py turns them into a colour, and compare_reading() says how
+far that is from the file's colour, with CIEDE2000 and lightness at half
+weight. The limits are in colour_prefs.py.
 
-Why
----
-A multi-toolhead printer makes it easy to load the wrong spool. You start a
-two-color print, walk away, and come back to find the logo printed in grey
-instead of orange. Confirm Print (print_gate.py) already refuses a file whose
-colours don't match what the printer reports, but a spool without an RFID tag
-and with no colour typed on the printer's screen reports no colour, so it can
-only say "check it by eye".
+With four of the 22 spools in docs/colour-checker-benchmark.md loaded it names
+the right one 97.1 % of the time; tests/test_bench_score.py checks that figure.
+It can't tell azure from cyan, and see-through filament takes the colour of
+whatever is behind it.
 
-So a sensor looks at the plastic itself. An AS7341 (eight colour bands, with its
-own white light) sits in a printed holder on the side of the U1 and a Raspberry
-Pi Pico W sends its counts to Deja Vu1 over Wi-Fi or USB. Nothing is wired to the
-printer. The sensor's program is in hardware/colour-checker/.
-
-How a reading becomes a sentence
---------------------------------
-1. companion_sensor.py takes the counts from a sensor assigned to a head. Missing,
-   old, uncalibrated and low-quality readings never become a matching colour.
-2. sensor_calibration.py turns counts into a colour, from a white and a black
-   reference recorded in the holder.
-3. `compare_reading` measures how far that is from the colour the file wants with
-   CIEDE2000, lightness at half weight (bench_colour.strand_difference), and
-   colour_prefs.py holds the limits: 9 or less matches, over 14 is a mismatch.
-
-Both limits and the half weight are tested on 22 real spools in
-docs/colour-checker-benchmark.md: with four loaded it names the right one 97.1 %
-of the time. tests/test_bench_score.py fails if that stops being true.
-
-What it may do
---------------
-Confirm Print, the Filament screen's card (`_beside_printer_report`) and the
-Printer screen's spool card show what the sensor sees beside the file's colour and
-the printer's report. It is advice: it never blocks a start and writes nothing to
-the printer. One press fills the spool form with the measured colour.
-
-What it can't do: tell azure from cyan, read see-through filament (it takes the
-colour of what is behind it), or watch more than the heads that have a sensor.
-In the demo the readings are made up and say so.
+The result is advice: it doesn't block a start or write to the printer. In the
+demo the readings are made up and say so.
 """
 
 import os
@@ -68,20 +40,15 @@ MAX_OVERRIDES = 200
 # Same fixed seed idea as the mock printer: consistent demos.
 _RNG = random.Random(4242)
 
-# How far apart two colors can be and still count as "the same color".
-# Measured as straight-line distance in RGB space, where 0 is identical and
-# about 441 is the maximum possible (black vs white).
-#   under 40  -> confident match
-#   40 to 90  -> close, warn the user but do not block
-#   over 90   -> mismatch
+# Straight-line distance in RGB, from 0 (identical) to about 441 (black and
+# white). Under 40 is a match, 40 to 90 is close and gets a warning, over 90 is
+# a mismatch.
 MATCH_TOLERANCE = 40
 WARN_TOLERANCE = 90
 
-# DEMO SETTING - has no effect once real hardware is connected.
-# The simulated sensor reads the spool that is loaded, so it disagrees with a
-# file only when the wrong spool is on the head. When the demo printers start
-# in trouble (mock_moonraker.start_in_trouble), the heads listed here read a
-# wrong spool on top of that, for the tests and pictures of the warning.
+# Demo only. The simulated sensor reads the loaded spool. When the demo
+# printers start in trouble (mock_moonraker.start_in_trouble), the heads listed
+# here read a wrong one, for the tests and pictures of the warning.
 DEMO_MISMATCH_TOOLHEADS = {"T1"}
 
 
@@ -104,29 +71,15 @@ def _rgb_to_hex(rgb):
 
 
 def color_distance(hex_a, hex_b):
-    """
-    Measure how different two colors are.
-
-    Straight-line (Euclidean) distance between the two colors treated as
-    points in RGB space. Simple, fast, and good enough to tell orange from
-    grey - which is the actual job here. If real sensor testing shows it is
-    too crude, this can move to the CIE Lab color space later without
-    changing anything that calls it.
-
-    Returns a number: 0 means identical, larger means more different.
-    """
+    """Straight-line distance between two colours in RGB space; 0 means identical."""
     a = _hex_to_rgb(hex_a)
     b = _hex_to_rgb(hex_b)
     return round(sum((x - y) ** 2 for x, y in zip(a, b)) ** 0.5, 1)
 
 
 def compare(expected_hex, detected_hex):
-    """
-    Decide whether a detected color matches the expected one.
-
-    This is the real logic and it works today. Returns the verdict, the
-    measured distance, and a plain-language message for the dashboard.
-    """
+    """Does a detected colour match the expected one? Returns the verdict, the
+    distance and a message for the dashboard."""
     distance = color_distance(expected_hex, detected_hex)
     # the sensitivity chosen in Settings
     match, warn = colour_prefs.tolerances(MATCH_TOLERANCE, WARN_TOLERANCE)
@@ -150,10 +103,9 @@ def compare(expected_hex, detected_hex):
 
 
 def compare_reading(expected_hex, detected_hex):
-    """
-    The same verdict for a colour the sensor read. A strand reads brighter or darker with where it sits in the holder,
-    so lightness counts half as much here as hue. compare() stays for two colours that are both exact codes.
-    """
+    """The same verdict for a colour the sensor read. Lightness counts half as
+    much as hue here, since a strand reads brighter or darker with where it
+    sits in the holder."""
     distance = round(bench_colour.strand_difference(detected_hex, expected_hex), 1)
     match, warn = colour_prefs.reading_tolerances()
     result = compare(expected_hex, detected_hex)
@@ -167,16 +119,10 @@ def compare_reading(expected_hex, detected_hex):
     return result
 
 
-# ---------------------------------------------------------------------------
-# Sensor interface - deliberately not implemented yet
-# ---------------------------------------------------------------------------
-
 def connect_sensor(toolhead_id):
-    """
-    Reports whether an explicitly assigned sensor has a recent observation.
-    The companion owns I2C and the sensor's gain and integration time.
-    Missing hardware must never cause a real printer to fall back to simulation.
-    """
+    """Whether the sensor assigned to a head has a recent observation. The
+    companion owns the I2C bus, gain and integration time. A real printer
+    without one doesn't fall back to simulated readings."""
     if not mock_moonraker.is_real(mock_moonraker.selected_printer_id()):
         return False
     reading = companion_sensor.read(toolhead_id)
@@ -185,15 +131,10 @@ def connect_sensor(toolhead_id):
 
 
 def calibrate(toolhead_id, step="white"):
-    """
-    Record one reference for a head's sensor from its latest reading: the white
-    target ("white"), the empty housing ("dark"), or forget both ("clear").
-
-    Optical sensors read differently with the light and the distance to the
-    filament. The dark housing fixes both; the white reference is what turns
-    later raw counts into a colour (sensor_calibration.py). The reading used
-    must be a few seconds old at most, so the target is already in place.
-    """
+    """Record a reference for a head's sensor from its latest reading: the white
+    target ("white"), the empty housing ("dark"), or forget both ("clear"). The
+    reading must be a few seconds old at most, so the target is already in
+    place."""
     pid = mock_moonraker.selected_printer_id()
     if not mock_moonraker.is_real(pid):
         raise ValueError(
@@ -216,7 +157,7 @@ def calibrate(toolhead_id, step="white"):
             f"Wait for a new reading from {toolhead_id}'s sensor: the newest one is more than "
             f"{REFERENCE_MAX_AGE_S} seconds old, so the target may have moved since. Check that the "
             "Pico has power and try again")
-    # An empty housing is dim on purpose, so "low_light" does not refuse a dark reference.
+    # An empty housing is dim, so "low_light" doesn't refuse a dark reference.
     blocking = [
         flag for flag in reading["quality_flags"] if not (step == "dark" and flag == "low_light")
     ]
@@ -246,8 +187,8 @@ _FLAG_MEANS = {
 
 
 def _why_not(step, flags):
-    """The refusal for a reference taken from a flagged reading: what the sensor saw and what to do about it. One cause is
-    named, in plain words, so each part of the sentence is a whole text a translation can use."""
+    """Why a flagged reading can't be a reference, and what to do. One cause, as
+    whole sentences a translation can use."""
     flag = next((f for f in ("unstable", "saturated", "low_light") if f in flags), flags[0])
     said = _FLAG_MEANS.get(flag, flag)
     if "unstable" in flags:
@@ -268,10 +209,9 @@ def _why_not(step, flags):
 
 
 def connection_info(port):
-    """
-    What a colour checker on Wi-Fi needs to know to reach this app: the computer's home-network addresses and port,
-    the selected printer's id and whether the device lock is on. Local to this computer; never part of the demo.
-    """
+    """What a colour checker on Wi-Fi needs to reach this app: the computer's
+    home-network addresses and port, the selected printer's id and whether the
+    device lock is on."""
     import discovery
     import pairing
 
@@ -290,16 +230,9 @@ def connection_info(port):
 
 
 def read_sensor(toolhead_id):
-    """
-    Read the color currently in a toolhead's filament path.
-
-    For a real printer, returns the assigned sensor's current status, never a
-    simulated value. For demo printers, this returns the color the mock
-    printer says is loaded, then adds a small random wobble so the numbers
-    look like a real measurement rather than a perfect copy.
-
-    No calibrated value is derived from raw channels here.
-    """
+    """The colour in a toolhead's filament path. A real printer gets its assigned
+    sensor's status. A demo printer gets the loaded colour with a little random
+    noise."""
     if mock_moonraker.is_real(mock_moonraker.selected_printer_id()):
         return (companion_sensor.read(toolhead_id) or {
             "toolhead": toolhead_id, "status": "no_sensor", "simulated": False,
@@ -309,11 +242,12 @@ def read_sensor(toolhead_id):
     loaded = printer["toolheads"].get(toolhead_id, {})
     base_hex = loaded.get("filament_color_hex", "#808080")
 
-    # Demo only: pretend the user grabbed the wrong spool for this toolhead.
+    # the demo's wrong spool
     if _demo_wrong_spool(toolhead_id):
         base_hex = "#f2f2f0"      # white loaded where black was expected
 
-    # Add sensor noise: a few points of drift on each channel, less on a dark spool, where a few points already read as another colour.
+    # A few points of noise per channel, less on a dark spool, where a few
+    # points already read as another colour.
     r, g, b = _hex_to_rgb(base_hex)
     drift = 3 + round(9 * max(r, g, b) / 255)
     noisy = tuple(
@@ -330,18 +264,12 @@ def read_sensor(toolhead_id):
     }
 
 
-# ---------------------------------------------------------------------------
 # Confirm Print: the sensor's view, beside the file's colour and the printer's report
-# ---------------------------------------------------------------------------
 
 def evidence(toolhead_id, state, expected_hex):
-    """
-    What the colour sensor says about one head, for Confirm Print. Advice only: it is shown next to the file's
-    colour and the printer's own report, and it never blocks a start.
-
-    Returns None when this head has no sensor, so there is nothing to say. Demo printers get a labelled
-    simulation with no randomness, so the same file always shows the same thing.
-    """
+    """What the sensor says about one head, for Confirm Print, or None when the
+    head has no sensor. Demo printers get a labelled simulation without
+    randomness, so the same file always shows the same thing."""
     if mock_moonraker.is_real(mock_moonraker.selected_printer_id()):
         sensor = companion_sensor.read(toolhead_id)
         if sensor is None:
@@ -374,12 +302,10 @@ def _said(hex_colour):
 
 
 def advice(where, expected_hex, printer_hex, seen):
-    """
-    One plain sentence for a sensor reading, as ("warn" | "info", text), or None when there is nothing to say.
-    A warning asks for a look at the spool; it is never proof. A simulated reading only ever gets a note, and only when it differs from the file,
-    so a demo can show what a mis-loaded spool looks like without changing any verdict. Colours are said by
-    name first, with the code after it, so the sentence reads without knowing colour codes.
-    """
+    """One sentence about a sensor reading, as ("warn" | "info", text), or None. A
+    warning asks for a look at the spool. A simulated reading gets only a note,
+    and only when it differs from the file. Colours go by name first, with the
+    code after."""
     if seen["simulated"]:
         if seen.get("versus_file") == "mismatch":
             return "info", (
@@ -412,10 +338,8 @@ def advice(where, expected_hex, printer_hex, seen):
 
 
 def record_override(filename, gate):
-    """
-    Keep a note when a print starts after the colour sensor disagreed with the file, so there is a record of
-    who went ahead and what the sensor, the printer and the file each said. Real sensors only.
-    """
+    """Keep a note when a print starts after the sensor disagreed with the file:
+    what the sensor, the printer and the file each said. Real sensors only."""
     heads = [{
         "toolhead": row["toolhead"], "file_hex": row.get("expected_hex"),
         "printer_hex": row.get("loaded_hex"), "sensor_hex": row["measured"]["hex"],
@@ -448,20 +372,15 @@ def overrides(limit=50):
     return {"printer_id": pid, "overrides": list(reversed(rows))[:limit]}
 
 
-# ---------------------------------------------------------------------------
 # Public API - what the dashboard calls
-# ---------------------------------------------------------------------------
 
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
 def _beside_printer_report(sensors, heads):
-    """
-    Put what the printer itself reports for each head (its colour and its name for it) beside the sensor's reading, so
-    the Filament screen can say whether the two agree. `versus_printer` is "match", "close" or "mismatch" by the same
-    limits as every other sensor reading (compare_reading), and None when the sensor has no colour now or the printer reports none.
-    Advice only: neither side is known to be right.
-    """
+    """Put the printer's own colour for each head beside the sensor's reading.
+    `versus_printer` is "match", "close" or "mismatch" by the same limits, or
+    None when either has no colour. Either one can be the wrong one."""
     out = []
     for sensor in sensors:
         head = heads.get(sensor.get("toolhead")) or {}
@@ -478,12 +397,9 @@ def _beside_printer_report(sensors, heads):
 
 
 def check_current_job():
-    """
-    Check every toolhead the current print file needs.
-
-    Demo values are compared with the sample file. For real printers, return
-    companion observations separately without issuing an optical print verdict.
-    """
+    """Check every toolhead the current file needs. A real printer gets its
+    companion observations without a verdict; demo values are compared with the
+    sample file."""
     job = get_current_job_requirements()
     if mock_moonraker.is_real(mock_moonraker.selected_printer_id()):
         listing = companion_sensor.status()
@@ -522,8 +438,8 @@ def check_current_job():
         })
         results.append(result)
 
-    # The whole job is only OK if every toolhead is OK. A file that names no
-    # colour for any toolhead has nothing to compare, which isn't a match.
+    # OK only if every toolhead is. A file that names no colours has nothing to
+    # compare, which isn't a match.
     if not results:
         overall = "nothing_to_check"
     elif any(r["verdict"] == "mismatch" for r in results):
@@ -543,9 +459,7 @@ def check_current_job():
     }
 
 
-# ---------------------------------------------------------------------------
 # Console simulation:  python3 backend/color_check.py
-# ---------------------------------------------------------------------------
 
 def simulate():
     """Print to the terminal what the color checker would report."""

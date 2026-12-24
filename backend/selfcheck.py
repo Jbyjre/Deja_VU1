@@ -1,17 +1,7 @@
-"""
-selfcheck.py
-============
-
-"Check it yourself": a handful of real checks run inside the copy of Deja
-Vu1 you are using, in a couple of seconds, so anyone can see the safety
-features work instead of taking a description's word for it. Each check
-uses the same code the dashboard uses, on files and values that show the
-behaviour; none of them contacts a printer or changes your settings.
-
-The full proof is the automated test suite (python3 -m unittest discover
-tests, several hundred tests against stand-ins built from Moonraker's and
-Klipper's source); this is the part that fits in a button.
-"""
+""""Check it yourself": a few safety checks that run inside this copy in a couple
+of seconds, with the dashboard's own code on files and values that show the
+behaviour. No printer is contacted and no setting changes. The full set is the
+test suite (python3 -m unittest discover tests)."""
 
 import json
 import os
@@ -31,7 +21,7 @@ def _check(name, what, fn):
     started = time.perf_counter()
     try:
         ok, detail = fn()
-    except Exception as exc:               # a check that crashes has failed, in words
+    except Exception as exc:  # a crashed check counts as failed
         ok, detail = False, f"{type(exc).__name__}: {exc}"
     return {"name": name, "what": what, "passed": bool(ok), "detail": detail,
             "ms": round((time.perf_counter() - started) * 1000, 1)}

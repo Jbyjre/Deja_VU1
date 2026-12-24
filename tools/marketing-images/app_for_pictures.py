@@ -14,9 +14,9 @@ sys.path.insert(0, BACKEND)
 
 NAMES = {}
 
-import mock_moonraker_part1  # noqa: E402
+import mock_printers
 
-for spec in mock_moonraker_part1._FLEET_SPEC:
+for spec in mock_printers._FLEET_SPEC:
     spec["name"] = NAMES.get(spec["id"], spec["name"])
 
 runpy.run_path(os.path.join(BACKEND, "app.py"), run_name="__main__")

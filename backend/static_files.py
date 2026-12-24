@@ -1,17 +1,12 @@
-"""
-static_files.py
-===============
+"""Sends the page's own files (about 2.6 MB of scripts, styles and HTML)
+compressed to a quarter, for phones over Wi-Fi.
 
-The page's own files (its scripts, styles and HTML, about 2.6 MB in all) sent compressed, so the dashboard opens
-faster, above all on a phone over Wi-Fi: compressed they come to about a quarter of that.
-
-A browser on this same computer gets the files as they are: nothing travels over a network there, so compressing
-would only cost time (measured 24 November 2026: the first visit took about 650 ms plain and 970 ms compressed).
-
-Each file is compressed once and kept in memory until it changes on disk, so a second visit costs no work. A
-browser that already has the file gets a short "304 Not Modified" (the ETag says which version it has). Files that
-are already compressed (pictures, videos, fonts), small files and requests for part of a file are left to the
-built-in file server, which sends them as they are.
+A browser on this computer gets them uncompressed: with no network in between,
+compressing only costs time (24 November 2026: a first visit took about 650 ms
+plain and 970 ms compressed). Each file is compressed once and kept in memory
+until it changes, and a browser that has it gets a 304 by its ETag. Pictures,
+videos, fonts, small files and range requests go through the built-in file
+server.
 """
 
 import email.utils

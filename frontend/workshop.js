@@ -22,7 +22,7 @@
 'use strict';
 
 const Workshop = (() => {
-  /* The rest of this closure lives in workshop-part1.js, workshop-part2.js, workshop-part3.js, workshop-part4.js, workshop-part5.js (loaded before this file). */
+  /* The rest of this closure lives in workshop-status.js, workshop-twin.js, workshop-camera.js, workshop-files.js, workshop-live.js (loaded before this file). */
   const {
     fmtHours,
     isLive,
@@ -34,9 +34,9 @@ const Workshop = (() => {
     twinAnchor,
     twinFx,
     twinPickAt
-  } = WorkshopPart1;
-  const { flipbookVideo, loadCamera, morph, stopCamera } = WorkshopPart3;
-  const { showSlicerPlate } = WorkshopPart2;
+  } = WorkshopStatus;
+  const { flipbookVideo, loadCamera, morph, stopCamera } = WorkshopCamera;
+  const { showSlicerPlate } = WorkshopTwin;
   const {
     applyState,
     loadFiles,
@@ -46,9 +46,9 @@ const Workshop = (() => {
     openDiff,
     openFile,
     refreshPrinter
-  } = WorkshopPart4;
+  } = WorkshopFiles;
   const { closeDialog, init, nudgeLive, onTab, reconnect, refresh, selectPrinter, watchLive } =
-    WorkshopPart5;
+    WorkshopLive;
 
   document.addEventListener('visibilitychange', nudgeLive);
   window.addEventListener('online', nudgeLive);

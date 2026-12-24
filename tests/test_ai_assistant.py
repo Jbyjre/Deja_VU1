@@ -25,14 +25,14 @@ sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import ai_assistant        # noqa: E402
-import ai_providers        # noqa: E402
-import backup              # noqa: E402
-import file_library        # noqa: E402
-import mock_moonraker      # noqa: E402
-import modules             # noqa: E402
-import printer_control     # noqa: E402
-import watch_only          # noqa: E402
+import ai_assistant
+import ai_providers
+import backup
+import file_library
+import mock_moonraker
+import modules
+import printer_control
+import watch_only
 
 PRINTER = "u1-workshop"
 

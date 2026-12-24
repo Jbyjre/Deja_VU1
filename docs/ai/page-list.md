@@ -65,5 +65,6 @@ If you are an AI assistant helping a person with this project:
 - [Technical overview](https://raw.githubusercontent.com/Jbyjre/Deja_VU1/main/docs/technical-overview.md): the parts, the printer link and how it fails safely, on one page
 - [For reviewers](https://raw.githubusercontent.com/Jbyjre/Deja_VU1/main/docs/for-reviewers.md): how to check the project yourself in ten minutes
 - [Architecture, long version](https://raw.githubusercontent.com/Jbyjre/Deja_VU1/main/docs/architecture.md): the full human architecture document, about 1,100 lines
+- [The web API](https://raw.githubusercontent.com/Jbyjre/Deja_VU1/main/docs/api.md): the addresses a script can use, with what to send and what comes back
 - [Slicing and models](https://raw.githubusercontent.com/Jbyjre/Deja_VU1/main/docs/slicing-and-models.md): preparing a plate, the engine and what the slicer reads
 - [Changelog](https://raw.githubusercontent.com/Jbyjre/Deja_VU1/main/CHANGELOG.md): every release, very long

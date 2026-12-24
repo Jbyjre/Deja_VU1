@@ -1,9 +1,9 @@
-/* workshop-part3.js: the camera, automations, saved time-lapses, and how glass menus, tabs and presses move.
- * Loads after workshop-part2.js; workshop.js takes its functions from WorkshopPart3. */
+/* workshop-camera.js: the camera, automations, saved time-lapses, and how glass menus, tabs and presses move.
+ * Loads after workshop-twin.js; workshop.js takes its functions from WorkshopCamera. */
 'use strict';
-const WorkshopPart3 = (() => {
-  const { REDUCED, empty, enc, fmtHours, money, printerName, qs, qsa, since } = WorkshopPart1;
-  const { ar, files, loadHealth } = WorkshopPart2;
+const WorkshopCamera = (() => {
+  const { REDUCED, empty, enc, fmtHours, money, printerName, qs, qsa, since } = WorkshopStatus;
+  const { ar, files, loadHealth } = WorkshopTwin;
 
   function closeFile() {
     if (ar.handle) ar.handle.end();

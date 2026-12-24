@@ -18,7 +18,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
-import colour_pico_sim as sim  # noqa: E402
+import colour_pico_sim as sim
 
 
 def library_source():

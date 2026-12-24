@@ -30,13 +30,13 @@ sys.path.insert(0, os.path.join(ROOT, "backend"))
 os.environ.setdefault("DEJAVU_DATA_DIR", tempfile.mkdtemp(prefix="dejavu-selftest-"))
 os.environ["DEJAVU_TESTER"] = "0"
 
-import engine_installer  # noqa: E402
-import file_library  # noqa: E402
-import plate_project  # noqa: E402
-import sample_files  # noqa: E402
-import slicer_bridge  # noqa: E402
-import slicer_working  # noqa: E402
-import tool_setup  # noqa: E402
+import engine_installer
+import file_library
+import plate_project
+import sample_files
+import slicer_bridge
+import slicer_working
+import tool_setup
 
 steps = []
 

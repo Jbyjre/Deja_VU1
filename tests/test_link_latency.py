@@ -16,10 +16,10 @@ from unittest import mock
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 sys.path.insert(0, HERE)
-import mock_moonraker                      # noqa: E402
-import moonraker_client as mc              # noqa: E402
-from test_moonraker_client import WireTest, wait_for   # noqa: E402
-from test_security import Served                       # noqa: E402
+import mock_moonraker
+import moonraker_client as mc
+from test_moonraker_client import WireTest, wait_for
+from test_security import Served
 
 
 class TheMiddleOfRecentTimes(unittest.TestCase):
@@ -86,7 +86,7 @@ class PongsAreTimedOnlyWhenAsked(unittest.TestCase):
 
     def reader(self, *frames):
         import io
-        import moonraker_client_part1 as part1
+        import moonraker_transport as part1
         import websocket as ws
         data = b"".join(ws.encode_frame(payload, opcode) for payload, opcode in frames)
         return part1.WebSocketClient(None, io.BytesIO(data)), ws
@@ -121,7 +121,7 @@ class PongsAreTimedOnlyWhenAsked(unittest.TestCase):
 
     def test_ping_remembers_when_it_was_sent(self):
         import io
-        import moonraker_client_part1 as part1
+        import moonraker_transport as part1
         sent = io.BytesIO()
         fake_socket = mock.Mock()
         fake_socket.sendall = sent.write

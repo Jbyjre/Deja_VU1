@@ -21,10 +21,10 @@ import zipfile
 sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
-import modules                       # noqa: E402
-import tester                        # noqa: E402
-import tester_report                 # noqa: E402
-import tester_study                  # noqa: E402
+import modules
+import tester
+import tester_report
+import tester_study
 
 
 class InsightBase(unittest.TestCase):
@@ -996,20 +996,20 @@ class TestFixFirst(InsightBase):
             "t": self.ago(30)
         }, {
             "k": "err", "s": "sessa1", "kind": "js", "msg": "TypeError: x is null",
-            "file": "workshop-part2.js", "line": 617, "screen": "printer",
+            "file": "workshop-twin.js", "line": 617, "screen": "printer",
             "last": ["click #nav-0", "click #nav-1", "click #open-files"], "t": self.ago(20)
         }, {
             "k": "err", "s": "sessa1", "kind": "js", "msg": "TypeError: x is null",
-            "file": "workshop-part2.js", "line": 617, "screen": "printer",
+            "file": "workshop-twin.js", "line": 617, "screen": "printer",
             "last": ["click #open-files"], "t": self.ago(10)
         }])
         f = next(x for x in self.report()["findings"] if x.get("fix_first") == 1)
         self.assertEqual((f["count"], f["screens"], f["code"][0]),
-                         (2, ["printer"], "frontend/workshop-part2.js:617"))
+                         (2, ["printer"], "frontend/workshop-twin.js:617"))
         self.assertEqual(f["trail"], ["click #open-files"])
         self.assertIn("2 times in 1 session", f["detail"])
         page = tester_report.build_html()
-        self.assertIn("frontend/workshop-part2.js:617", page)
+        self.assertIn("frontend/workshop-twin.js:617", page)
 
     def test_a_replay_of_the_first_testers_run_puts_its_faults_in_fix_first_and_its_conditions_beside_them(
             self):
@@ -1151,7 +1151,7 @@ class TestFixFirst(InsightBase):
         self.assertLessEqual(len(line["report"]), tester.MAX_NOTE)
 
     def test_the_code_pointers_name_files_that_exist(self):
-        import tester_report_part4 as causes
+        import tester_causes as causes
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         paths = [p for _prefix, files in causes.ROUTE_CODE
                  for p in files] + [p for files in causes.AREA_CODE.values() for p in files]

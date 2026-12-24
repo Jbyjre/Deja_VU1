@@ -1,16 +1,12 @@
-"""
-slicer_working.py
-=================
+"""The Slicer's sidebar: one working profile, rebuilt when something changes or a
+slice starts.
 
-What the Slicer's sidebar shows and sets: one *working profile*, rebuilt from the sidebar whenever something changes or a slice starts.
-
-The sidebar is not a list of saved profiles. It shows the stock Snapmaker U1 presets that fit the four fitted heads (the engine's own
-files, read from the engine that is installed), a choice of process preset, and what the person changed on top of it. This module reads
-that state for the screen and, on request, writes the working profile the slice then uses, through the same checks as every other
-profile (slicer_profiles.prepare): nozzle sizes, layer-height limits per nozzle, material match. Nothing is invented here: a setting
-nobody changed is never written, and the engine applies its own limits when it slices.
-
-The four heads are the same records Tools & filaments keeps (tool_setup.py), so a change in the Slicer changes them everywhere.
+It is made of the stock U1 presets that fit the four heads (read from the
+installed engine), a process preset, and what was changed on top. The result
+goes through the same checks as every other profile (slicer_profiles.prepare:
+nozzle sizes, layer heights per nozzle, material match). A setting nobody
+changed isn't written. The heads are the records Tools & filaments keeps
+(tool_setup.py), so a change here shows everywhere.
 """
 
 import process_settings
@@ -64,10 +60,9 @@ def _process_rows(presets, machine):
 
 
 def _filament_rows(presets, machine):
-    """
-    The engine's own filament presets that fit this printer, as the screen offers them per head: only the materials a head record can hold
-    (tool_setup.MATERIALS: the U1 firmware's material types and the engine's own), one row for each name, Snapmaker's own first.
-    """
+    """The engine's filament presets that fit this printer, per head: only
+    materials a head record can hold (tool_setup.MATERIALS), one row per name,
+    Snapmaker's own first."""
     out, seen = [], set()
     for r in presets:
         if r["type"] != "filament":
@@ -166,10 +161,11 @@ def sync_heads():
 
 
 def set_working(body):
-    """
-    Replace the working profile with one built from the sidebar: `process` (a preset id, or none for the stock choice), `options` (the
-    process settings changed), `layer_mode` ('shared' or 'per_tool'), `heads` (the four head records, when changed) and
-    `material_options`. Returns the profile and the engine's plain-words notes.
+    """Replace the working profile with one built from the sidebar: `process` (a
+    preset id, or none for the stock choice), `options` (process settings that
+    were changed), `layer_mode` ('shared' or 'per_tool'), `heads` (the four
+    head records, when changed) and `material_options`. Returns the profile and
+    the engine's notes.
     """
     problem = _engine_problem()
     if problem:
@@ -223,8 +219,9 @@ def set_working(body):
     }
     settings = slicer_bridge.get_settings()
     old = [p["id"] for p in settings["profiles"] if p.get("working")]
-    # Checked first, so a refused change leaves the working profile that was there; the old one goes only once the new one exists
-    # (unless the list is full, when the old one has to make room).
+    # Checked first, so a refused change leaves the old working profile. The
+    # old one is removed once the new one exists, or before that when the list
+    # is full.
     if len(settings["profiles"]) >= slicer_bridge.MAX_PROFILES:
         for pid in old:
             slicer_bridge.remove_profile(pid)

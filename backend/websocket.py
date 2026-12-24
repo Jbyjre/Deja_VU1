@@ -1,27 +1,14 @@
-"""
-websocket.py
-============
+"""The server side of WebSocket (RFC 6455), which the standard library doesn't
+have. The dashboard pushes live printer updates to the browser with it.
 
-A small, dependency-free WebSocket server side (RFC 6455), so the dashboard
-can push live printer updates to the browser the instant they happen instead
-of the browser asking "anything new?" over and over.
+The browser sends an HTTP GET with `Upgrade: websocket` and a random
+`Sec-WebSocket-Key`, and the server answers 101 with base64(sha1(key +
+"258EAFA5-E914-47DA-95CA-C5AB0DC85B11")). Messages then travel in frames: a FIN
+bit and an opcode, a length (7, 16 or 64 bits), and a 4-byte XOR mask on frames
+from the browser.
 
-Python's standard library has no WebSocket server, so this implements the
-two pieces the protocol needs by hand:
-
-  1. The opening handshake. The browser sends an ordinary HTTP GET with
-     `Upgrade: websocket` and a random `Sec-WebSocket-Key`. The server proves
-     it understood by answering 101 with
-     base64(sha1(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")).
-  2. Framing. Every message after that travels in small binary frames: a
-     FIN bit and an opcode, a length (7 bits, or 16 or 64 bits for longer
-     payloads), and - for frames from the browser only - a 4-byte mask the
-     payload is XOR-ed with.
-
-What is supported: text and binary messages, fragmented messages from the
-client, ping/pong, and a clean close handshake. What is deliberately not:
-compression extensions (none are offered, so the browser won't use them)
-and subprotocols. Neither is needed to push small JSON messages.
+Text, binary and fragmented messages, ping/pong and a clean close are
+supported. Compression and subprotocols aren't.
 """
 
 import base64
@@ -37,8 +24,8 @@ OP_CLOSE = 0x8
 OP_PING = 0x9
 OP_PONG = 0xA
 
-# Anything the browser sends us is tiny (a ping, a "select printer" note).
-# Refuse anything larger instead of buffering it.
+# The browser only sends tiny messages (a ping, a "select printer" note), so
+# refuse anything larger.
 MAX_INCOMING_BYTES = 64 * 1024
 
 
@@ -127,11 +114,11 @@ def _read_exact(reader, count):
 
 
 def read_frame(reader, require_mask=True, max_bytes=MAX_INCOMING_BYTES):
-    """
-    Read one frame using `reader(n)` (for example a socket file's .read).
-    Returns (fin, opcode, payload). Enforces the rules a server must:
-    client frames are masked, control frames are short and unfragmented,
-    reserved bits are zero. A client (moonraker_client.py) reads the
+    """Read one frame using `reader(n)` (for example a socket file's .read).
+    Returns (fin, opcode, payload).
+
+    Checks what a server must: client frames are masked, control frames are
+    short and unfragmented, reserved bits are zero. moonraker_client.py reads a
     server's unmasked frames with require_mask=False and its own size cap.
     """
     b1, b2 = _read_exact(reader, 2)
@@ -164,12 +151,8 @@ def read_frame(reader, require_mask=True, max_bytes=MAX_INCOMING_BYTES):
 
 
 class WebSocketConnection:
-    """
-    One open WebSocket on an already-upgraded socket.
-
-    `send_text` may be called from any thread (writes are serialized);
-    `receive` should be called from a single reader thread.
-    """
+    """One open WebSocket on an upgraded socket. `send_text` may be called from
+    any thread; `receive` from one reader thread."""
 
     def __init__(self, rfile, wfile, lock):
         self._rfile = rfile

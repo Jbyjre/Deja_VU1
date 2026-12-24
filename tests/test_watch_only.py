@@ -8,9 +8,9 @@ from unittest import mock
 sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
-import mock_moonraker    # noqa: E402
-import printer_control   # noqa: E402
-import watch_only        # noqa: E402
+import mock_moonraker
+import printer_control
+import watch_only
 
 
 class TestSwitch(unittest.TestCase):

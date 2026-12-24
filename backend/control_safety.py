@@ -1,22 +1,18 @@
-"""
-control_safety.py: controls that are safe by design.
+"""The rules behind the Printer screen's controls, shared by the buttons, the
+server and the assistant. Nothing here talks to a printer.
 
-One place for the rules behind the Printer screen's hands-on controls, so the buttons, the server and the assistant agree and every refusal
-says why:
-
-- `locks(state)` says, for each control, whether it works right now and why not. A running or paused print locks everything that moves the head
-  or changes what is loaded (moving, homing, extruding, head changes, feeding, probing, macros); heating, fans, speed, flow, pressure advance and
-  the nozzle height nudge stay open because tuning is what a running print is for. A lost link, a heater tuning, a vibration run and a bed
-  measure lock everything but the emergency stop.
-- `z_refusal` keeps a hand move or a nudge from driving the nozzle into the bed (the printer's own lowest Z plus `Z_MARGIN_MM`, corrected by the
-  printer's Z offset when it reports one). When the printer does not say where the nozzle is, a move down is refused, never guessed.
-- `heater_ceiling` caps a target at the limit the printer's own configuration gives that heater (`max_temp`), never above the app's own ceiling.
-- `one_motion_at_a_time` refuses a second move, home, extrusion, head change, feed or macro while the first is still running on that printer.
-- `bed_advice` suggests a bed temperature from the plate and the materials loaded. The figures are Snapmaker's own published ranges for the
-  textured PEI plate (`BED_TABLE`); a material or a plate the table does not cover gets no figure. Nothing is ever sent from here: the page
-  sends the number when the person presses the button.
-
-Nothing in this file talks to a printer.
+- `locks(state)`: which controls work now, and why the others don't. A running
+  or paused print locks what moves the head or changes what is loaded; heating,
+  fans, speed, flow, pressure advance and the height nudge stay open. A lost
+  link, a calibration or a bed measure locks everything but the emergency stop.
+- `z_refusal`: keeps a move or nudge `Z_MARGIN_MM` above the printer's lowest
+  Z, corrected by its Z offset. Without a known position a move down is
+  refused.
+- `heater_ceiling`: the heater's own `max_temp`, capped by the app's ceiling.
+- `one_motion_at_a_time`: refuses a second motion while one is running on that
+  printer.
+- `bed_advice`: a bed temperature for the loaded materials, from Snapmaker's
+  ranges for the textured PEI plate (`BED_TABLE`).
 """
 import contextlib
 import os
@@ -29,11 +25,14 @@ import storage
 _DATA_DIR = storage.DATA_DIR
 SETTINGS_FILE = "control_safety.json"
 
-# The lowest a hand move or a nudge takes the nozzle above the printer's own lowest Z. This is Deja Vu1's own margin, not a printer figure.
+# How far above the printer's lowest Z a hand move or nudge stops. Our own
+# margin, not a printer figure.
 Z_MARGIN_MM = 0.1
 
-# Snapmaker's multi-colour printing guide, section "Print Temperature and Bed Temperature" (wiki.snapmaker.com, page updated 19 January 2026,
-# read 11 December 2026): the bed range for the Textured PEI Plate, per material. The guide says the U1 is paired with a textured PEI plate.
+# Bed range per material on the Textured PEI Plate, from Snapmaker's
+# multi-colour printing guide, "Print Temperature and Bed Temperature"
+# (wiki.snapmaker.com, updated 19 January 2026, read 11 December 2026). The
+# guide pairs the U1 with that plate.
 SOURCE = {
     "title": "Snapmaker U1 multi-colour printing guide, Print Temperature and Bed Temperature",
     "url": "https://wiki.snapmaker.com/en/snapmaker_u1/printing_guides/multi-color_printing_guide",
@@ -79,7 +78,7 @@ LABELS = {
 }
 MOTION_ACTIONS = ("home", "jog", "move", "extrude", "tool", "feed", "motors_off", "bed_mesh",
                   "macro")
-# Routes taken whatever else runs: stopping things is never held back.
+# stopping things works whatever else runs
 NEVER_HELD = ("/api/printer/control/estop", "/api/printer/control/pause",
               "/api/printer/control/cancel", "/api/printer/control/restart")
 ROUTE_TO_ACTION = {
@@ -95,13 +94,13 @@ class ControlBusy(Exception):
     """A second motion while the first is still running (409, with the first one's name)."""
 
 
-# -- what is locked ---------------------------------------------------------------------------------------------------------------------
+# what is locked
 
 def locks(state, job_words=None):
-    """
-    {control: {"ok": bool, "why": text or None}} for every control the Printer screen has. `state` is the printer's state (None: unknown);
-    `job_words` is the sentence a running calibration or bed measure gives (calibrate_jobs.busy_words), or None.
-    """
+    """{control: {"ok": bool, "why": text or None}} for every control on the
+    Printer screen. `state` is the printer's state or None; `job_words` is the
+    sentence a running calibration or bed measure gives
+    (calibrate_jobs.busy_words), or None."""
     out = {}
     names = tuple(LOCKED_IN_A_PRINT) + ALWAYS_OK
     if not state or not state.get("state"):
@@ -152,10 +151,11 @@ def refuse_in_a_print(action, state):
             "the print first, or use Halt to stop everything")
 
 
-# -- the nozzle and the bed --------------------------------------------------------------------------------------------------------------
+# the nozzle and the bed
 
 def z_floor(state):
-    """The lowest Z (in the printer's own coordinates) a hand move may reach: its lowest Z, plus the margin, corrected for its Z offset."""
+    """The lowest Z a hand move may reach, in the printer's coordinates: its
+    lowest Z plus the margin, corrected for its Z offset."""
     machine = (state or {}).get("machine") or {}
     lows = machine.get("min_mm")
     low = (float(lows[2]) if isinstance(lows, list) and len(lows) == 3
@@ -174,10 +174,9 @@ def _z_now(state):
 
 
 def z_refusal(state, new_z=None, delta=None, what="Moving the head"):
-    """
-    Why the nozzle may not go there, in words, or None. Give `new_z` (a target) or `delta` (a move down is negative). A move up is never refused.
-    A move down with no known position is refused: the printer has not said where the nozzle is.
-    """
+    """Why the nozzle may not go there, or None. Give `new_z` (a target) or
+    `delta` (down is negative). Moving up is always fine; moving down needs a
+    known position."""
     floor = z_floor(state)
     now = _z_now(state)
     if new_z is None:
@@ -203,10 +202,9 @@ def z_refusal(state, new_z=None, delta=None, what="Moving the head"):
 
 
 def nudge_refusal(state, delta):
-    """
-    The nozzle height nudge (SET_GCODE_OFFSET Z_ADJUST) moves the nozzle by `delta` at once. It is refused when the printer does not say its
-    Z offset or position (a nudge down), or when the result would leave less than the margin between the nozzle and the bed.
-    """
+    """Why a height nudge (SET_GCODE_OFFSET Z_ADJUST) of `delta` is refused, or
+    None: the printer doesn't report its Z offset or position, or less than the
+    margin would be left above the bed."""
     if delta >= 0:
         return None
     offset = ((state or {}).get("tuning") or {}).get("z_offset")
@@ -234,7 +232,7 @@ def heater_ceiling(limits, heater, app_max):
     return float(app_max)
 
 
-# -- one motion at a time ---------------------------------------------------------------------------------------------------------------
+# one motion at a time
 
 _motion_lock = threading.Lock()
 _motion = {}                 # printer id -> (action, started)
@@ -276,7 +274,7 @@ def reset():
         _motion.clear()
 
 
-# -- the plate and the bed temperature ---------------------------------------------------------------------------------------------------
+# the plate and the bed temperature
 
 def _path():
     return os.path.join(_DATA_DIR, SETTINGS_FILE)
@@ -321,10 +319,9 @@ def _mid(low, high):
 
 
 def bed_advice(state, plate=None, ceiling=None):
-    """
-    The bed temperature to suggest for the plate and the materials in the heads, with where each figure comes from. Never a figure without a
-    row in Snapmaker's table. Only for the idle printer: while a print runs its file sets the bed.
-    """
+    """The bed temperature to suggest for the plate and loaded materials, and
+    where each figure comes from. Idle printers only, since a running file sets
+    its own."""
     plate = plate if plate in PLATES else get_plate((state or {}).get("printer_id"))
     out = {
         "plate": plate, "plate_label": PLATES[plate], "plates": PLATES, "source": SOURCE,

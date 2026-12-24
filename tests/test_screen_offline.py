@@ -8,7 +8,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "onprinter"))
 
-from dvscreen import canvas, moon, offline, sim   # noqa: E402
+from dvscreen import canvas, moon, offline, sim
 
 WHYS = ("unreachable", "klipper", "key", "http", "reply", "reading", None)
 

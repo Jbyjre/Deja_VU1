@@ -1,18 +1,9 @@
-"""
-safe_zip.py
-===========
+"""Opens uploaded ZIP archives (3MF files are ZIPs) without trusting them.
 
-Opening ZIP archives someone uploaded (3MF projects and models are ZIPs)
-without letting a damaged or hostile one hurt the dashboard.
-
-  - Every part's unpacked size is checked *before* it is unpacked, and the
-    read is capped too: zipfile never unpacks more than a part declares,
-    so a "zip bomb" (a small file that unpacks to gigabytes) is refused in
-    words instead of filling the Raspberry Pi's memory.
-  - Every way a damaged archive fails - not a zip at all, a bad checksum,
-    corrupt compressed data, a compression method or ZIP version Python
-    can't read, an encrypted part - becomes a ValueError that says so, which
-    the web server reports as a 400 in words, never a crash.
+Every part's declared size is checked before it is unpacked and the read is
+capped, so a small file can't unpack to gigabytes and fill a Raspberry Pi's
+memory. A damaged archive, bad checksum, unknown compression or encrypted part
+raises ValueError, which the web server answers with a 400.
 """
 
 import io

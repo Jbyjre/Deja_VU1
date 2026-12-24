@@ -1,4 +1,5 @@
-"""Versioned app-data snapshots and isolated restore; the running installation is never overwritten."""
+"""Makes backups of the app's data and restores them beside the running
+installation, without overwriting it."""
 
 import hashlib
 import io
@@ -34,20 +35,19 @@ _EXCLUDED = {
 # snapshots: memory.py's safety copies; tester: Tester mode's own record; layer_pictures, black_box:
 # camera pictures
 }
-# Who may use the dashboard is a decision about this computer's network, not data to carry to another one: a restored
-# backup must never bring back a device that was unpaired since, and a shared backup must not carry device key hashes.
-# An older backup that still holds these files has them left out when it is restored (_validate).
+# Left out of backups: who may use the dashboard belongs to this network. A
+# restored backup must not bring back an unpaired device, and a shared one must
+# not carry device key hashes. _validate drops these files from older backups
+# too.
 NEVER_SAVED = {'paired_devices.json', 'access.json', 'access_log.json'}
 _SECRET = re.compile(r'(?:api[_-]?key|token|password|secret|webhook|authorization|private[_-]?key)',
                      re.I)
 
 
 def _write_exact(path, text):
-    """
-    Write a text file as UTF-8, with its line endings exactly as given. A plain text write uses the computer's own code
-    page (a data folder path with letters outside the Windows one would fail to save) and turns every \n into \r\n on
-    Windows (so a \r\n written on purpose came out as \r\r\n).
-    """
+    """Write a text file as UTF-8 with its line endings as given. A plain text
+    write uses the computer's own code page, which can't hold every folder
+    name, and adds a second carriage return on Windows."""
     with open(path, 'w', encoding='utf-8', newline='') as handle:
         handle.write(text)
 
@@ -68,11 +68,10 @@ def _safe_name(name):
 
 
 def _clean(value, name, omitted, prefix='', paths=True):
-    """
-    A copy of `value` without its secrets (a field named like a key, token or password, and the credentials inside a
-    saved address). `paths` also turns this data folder's own path into @DATA@, which a backup wants and
-    Settings, Security's "Forget all keys" (forget_keys.py) must not do to the files it keeps.
-    """
+    """A copy of `value` without its secrets: fields named like a key, token or
+    password, and credentials inside a saved address. `paths` also turns the
+    data folder's path into @DATA@, which a backup wants and "Forget all keys"
+    (forget_keys.py) does not."""
     if isinstance(value, dict):
         result = {}
         for key, item in value.items():
@@ -259,7 +258,8 @@ def preview_restore(data):
     token = uuid.uuid4().hex
     folder = Path(_DATA_DIR) / 'restore-staging'
     folder.mkdir(parents=True, exist_ok=True)
-    # At most three reviewable uploads. Do not silently delete a previous preview.
+    # At most three uploads to look over. An earlier one is not deleted without
+    # asking.
     if len(list(folder.glob('*.zip'))) >= 3:
         raise ValueError(
             'Three backup previews are already staged. Restore one or remove an unwanted staged '
@@ -339,8 +339,9 @@ def restore(body):
         ):
             settings[module] = False
         modules_path.write_text(json.dumps(settings, indent=2))
-        # A backup can carry the person's own script (Your changes), and anyone who may restore could have made the backup: the restored
-        # copy keeps the files but holds them off until someone at that computer switches them on.
+        # A backup can carry a script (Your changes) that somebody else wrote,
+        # so the restored copy keeps it switched off until someone at that
+        # computer turns it on.
         if any(name.startswith(your_changes.FOLDER + '/') for name in payload):
             (staging / 'data'
              / 'your_changes.json').write_text(json.dumps({'on': True, 'held': 'backup'}))

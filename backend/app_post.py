@@ -1,7 +1,5 @@
-"""
-app_post.py: the web server's answers to every POST request (/api/...): the actions a page or the assistant asks for.
-DejaVuHandler in app.py takes these methods on through the mixin class PostRoutes.
-"""
+"""Answers to POST /api/...: the actions a page or the assistant asks for.
+DejaVuHandler in app.py takes these methods from PostRoutes."""
 
 import base64
 import os
@@ -91,12 +89,13 @@ import screen_setup
 import day_plan
 import screen_looks
 import your_changes
-from app_part1 import (  # noqa: F401
+from app_shared import (
     PORT, _CONTROL_ACTIONS, _QUEUE_ACTIONS, _loaded_heads, _printer_mesh, _q, _restart_soon,
 )
 
-# app.py hands these over right after it defines them (they stay there because they read settings that tests and
-# the launcher change on app itself): _install_update, phone_link.
+# Set by app.py right after it defines them: _install_update, phone_link. They
+# stay there because they read settings that tests and the launcher change on
+# app itself.
 _install_update = None
 phone_link = None
 
@@ -206,7 +205,8 @@ class PostRoutes:
             return self._send_json({"error": "Unknown endpoint"}, status=404)
 
         if route in ("/api/ai-bridge/level", "/api/ai-bridge/call"):
-            # An AI app of the owner's, on this computer only (ai_bridge.py). Off until it is switched on in Settings.
+            # An AI app on this computer (ai_bridge.py). Off until switched on
+            # in Settings.
             if self._module_blocked("ai_assistant"):
                 return None
             if not self._this_computer():
@@ -341,7 +341,7 @@ class PostRoutes:
             self._read_json_body()
             return self._send_json(_install_update(self.server, repair=True, background=True))
         if route == "/api/app/ready":
-            # "Is it really working?" in words: the launcher window, Settings and start.py --check show it.
+            # Shown by the launcher window, Settings and start.py --check.
             self._read_json_body()
             return self._send_json(readiness.report(PORT))
         if route == "/api/app/report":
@@ -360,15 +360,16 @@ class PostRoutes:
             _restart_soon(self.server, reason="restart")
             return self._send_json({"restarting": True, "version": app_updates.version()})
         if route == "/api/app/stop":
-            # Only from the computer it runs on: a phone could stop it but never start it again.
+            # Only from the computer it runs on: a phone could stop it but not
+            # start it again.
             body = self._read_json_body()
             if not self._this_computer():
                 return self._send_json({"error": "Stop Deja Vu1 from the computer it runs on. "
                                                  "A phone can't start it again"}, status=403)
-            # Stopped on purpose: the 5-minute check (Task Scheduler) leaves it stopped until it is
-            # started again by hand, the computer restarts or a few hours pass. Not when the update
-            # blocks ask (for_update): they stop it only to start it again, and one that failed half way
-            # (no internet, a locked file) must not leave a note that keeps Deja Vu1 off.
+            # The 5-minute check (Task Scheduler) leaves a stopped copy alone
+            # until it is started by hand, the computer restarts or a few hours
+            # pass. An update stops it only to start it again (for_update), and
+            # one that fails half way must not leave this note behind.
             if not (isinstance(body, dict) and body.get("for_update") is True):
                 autostart.mark_stopped(storage.DATA_DIR)
             threading.Timer(0.5, self.server.shutdown).start()
@@ -431,8 +432,8 @@ class PostRoutes:
                 return None
             return self._send_json(orca_import.import_profile(self._read_json_body()))
         if route == "/api/app/updates/git":
-            # A development copy: git pull --ff-only, then a restart through
-            # the launcher if there is one (otherwise the person restarts it).
+            # A git checkout: git pull --ff-only, then a restart through the
+            # launcher if there is one.
             self._read_json_body()
             result = app_updates.git_update()
             if result["updated"] and os.environ.get("DEJAVU_LAUNCHER") == "1":
@@ -514,8 +515,8 @@ class PostRoutes:
             return self._send_json({"modules": result})
 
         if route in ("/api/printer/heads/done", "/api/printer/heads/limit"):
-            # Records of care done to a toolhead and your own tool change limit. Records only: the printer is read, never
-            # written to, so watch-only mode allows them.
+            # Records of toolhead care and the tool change limit. Nothing is
+            # written to the printer, so watch-only mode allows them.
             if self._module_blocked("maintenance"):
                 return None
             if force_disconnected or (not connected and not self._wants_demo()):
@@ -549,8 +550,9 @@ class PostRoutes:
             return self._send_json({**black_box.status(printer_id), "made": made and made["id"]})
 
         if route in _LAYER_ROUTES:
-            # The first-layer check. It reads the printer and the camera and writes only its own records; the one
-            # command it can send is a pause, when the person asked for that, and watch-only refuses it.
+            # The first-layer check reads the printer and camera and writes its
+            # own records. The one command it can send is a pause, if that was
+            # chosen, and watch-only refuses it.
             if self._module_blocked(layer_watch.MODULE):
                 return None
             if force_disconnected or (not connected and not self._wants_demo()):
@@ -583,8 +585,8 @@ class PostRoutes:
             return self._send_json(control_view.set_plate(body.get("plate")))
 
         if route in ("/api/printer/calibrate/keep-offsets", "/api/printer/calibrate/forget"):
-            # The kept head offsets and calibration records. Records only: the printer is read, never written to, so watch-only
-            # mode allows them.
+            # The kept head offsets and calibration records; nothing is written
+            # to the printer.
             if self._module_blocked("printer_control"):
                 return None
             if force_disconnected or (not connected and not self._wants_demo()):
@@ -595,7 +597,7 @@ class PostRoutes:
             return self._send_json(calibrate_view.keep_offsets())
 
         if route in ("/api/printer/mesh/keep", "/api/printer/mesh/forget"):
-            # The kept bed meshes. Records only: the printer is read, never written to, so watch-only mode allows it.
+            # The kept bed meshes; nothing is written to the printer.
             if self._module_blocked("printer_control"):
                 return None
             if force_disconnected or (not connected and not self._wants_demo()):
@@ -624,15 +626,16 @@ class PostRoutes:
             body = self._read_json_body()
             if (is_control and route != "/api/printer/control/estop" and watch_only.is_on()
                     and mock_moonraker.is_real(printer_id)):
-                # Said first, whatever else the command would be refused for. moonraker_client
-                # refuses it again underneath, for anything that reaches a printer another way.
+                # Checked before anything else the command could be refused
+                # for. moonraker_client refuses it again underneath.
                 raise watch_only.WatchOnly(watch_only.MESSAGE)
             if (route != "/api/printer/control/estop" and mock_moonraker.is_real(printer_id)
                     and update_hold.active()):
                 raise update_hold.UpdateHold(update_hold.MESSAGE)
             if route == "/api/printer/control/gcode" and not self._this_computer():
-                # The Console takes any line from the computer Deja Vu1 runs on. Another device may send what the
-                # buttons could (heat, move, macros) but not what rewrites the printer's own settings.
+                # The Console takes any line from this computer. Another device
+                # may send what the buttons could (heat, move, macros) but not
+                # what rewrites the printer's settings.
                 why = gcode_tools.firmware_setting(body.get("command"))
                 if why:
                     self._note_refused(403, "settings_command")
@@ -653,8 +656,8 @@ class PostRoutes:
                     result = action(body)
             else:
                 result = action(body)
-            # Re-read the printer straight away rather than waiting for the
-            # next 250 ms tick, and wake every live connection with it.
+            # Read the printer again now, without waiting for the next 250 ms
+            # tick, and wake every live connection.
             fresh = live_feed.refresh(printer_id)
             payload = result if isinstance(result, dict) else {"result": result}
             payload.update({"confirmed_state": fresh,
@@ -740,8 +743,8 @@ class PostRoutes:
             name = _q(query, "name")
             file_library.clean_name(name)          # refuse bad names before reading the body
             if _q(query, "keep", "") == "1":
-                # a page that must never replace a library file (the Parts card) asks for a free
-                # name
+                # the Parts card asks for a free name, so it can't replace a
+                # library file
                 name = file_library.free_name(name)
             return self._send_json(file_library.save(name, self._read_raw_body(), origin="upload"))
 
@@ -795,7 +798,8 @@ class PostRoutes:
             root, path = body.get("root"), body.get("path")
             if force_disconnected or not connected:
                 return self._send_json({"connected": False, "demo": False})
-            # Checked now, in words, so a wrong press is refused at once; the copy itself runs in the background and streams to disk.
+            # Checked now, so a wrong press is refused at once. The copy runs
+            # in the background and streams to disk.
             if not mock_moonraker.is_real(printer_id):
                 raise ValueError("Demo printers record no videos")
             if not mock_moonraker.is_connected(printer_id):
@@ -843,7 +847,8 @@ class PostRoutes:
             if verb == "find":
                 return self._send_json(slicer_bridge.find_slicers())
             if verb == "engine/check":
-                # The person pressed "Check for a newer engine": the only time the engine's release list is asked for.
+                # "Check for a newer engine" was pressed, the only time the
+                # engine's release list is fetched.
                 return self._send_json(engine_installer.check_for_update())
             if verb == "engine/install":
                 return self._send_json(engine_installer.install(
@@ -1024,8 +1029,8 @@ class PostRoutes:
             return self._send_json({"error": "Unknown endpoint"}, status=404)
 
         if route == "/api/printers/discover":
-            # This computer's own home networks; with {"wider": true} also nearby home ranges and
-            # the Tailscale network (discovery.wider_places). Nothing outside networks you control.
+            # This computer's own networks; {"wider": true} adds nearby home
+            # ranges and the Tailscale network (discovery.wider_places).
             if self._module_blocked("fleet"):
                 return None
             body = self._read_json_body() or {}
@@ -1055,15 +1060,15 @@ class PostRoutes:
             fleet.check_url(url)
             key = str(body.get("api_key") or "").strip() or None
             result = discovery.probe(url, key)
-            # "http://192.168.1.50" is the printer's web page; when nothing
-            # there speaks Moonraker, try Moonraker's own port before saying no.
+            # "http://192.168.1.50" is the printer's web page. If nothing there
+            # speaks Moonraker, try Moonraker's own port.
             other = fleet.moonraker_port_variant(url)
             if other and not result["ok"] and not result["needs_key"]:
                 second = discovery.probe(other, key)
                 if second["ok"] or second["needs_key"]:
                     result, url = second, other
-            # And the other way round: the U1's web server on port 80 forwards to the same
-            # Moonraker (the door the printer's own web page uses), for when 7125 doesn't answer.
+            # The other way round: the U1's web server on port 80 forwards to
+            # the same Moonraker, for when 7125 doesn't answer.
             web = fleet.web_port_variant(url)
             if web and not result["ok"] and not result["needs_key"]:
                 third = discovery.probe(web, key)
@@ -1072,8 +1077,8 @@ class PostRoutes:
             return self._send_json({**result, "url": url})
 
         if route == "/api/printers/login":
-            # Signs in once with the printer's own username and password and
-            # hands back its API key. Neither the password nor the key is saved here.
+            # Signs in once with the printer's username and password and
+            # returns its API key. Neither is saved here.
             if self._module_blocked("fleet"):
                 return None
             body = self._read_json_body()
@@ -1107,7 +1112,8 @@ class PostRoutes:
             return self._send_json(mock_moonraker.fetch_printer_file(body.get("path")))
 
         if route in ("/api/printer/files/rename", "/api/printer/files/delete"):
-            # Changing what the real printer holds: the printer's own refusals (the file it is running) come back in words.
+            # The printer refuses to touch the file it is running; that comes
+            # back as its own message.
             if self._module_blocked("printer_control"):
                 return None
             body = self._read_json_body()
@@ -1126,8 +1132,8 @@ class PostRoutes:
             return self._send_json(webrtc_relay.signal(printer, self._read_json_body()))
 
         if route == "/api/camera/find":
-            # Reads the selected printer's camera list and saves the first
-            # feed that really answers with a picture.
+            # Reads the printer's camera list and saves the first feed that
+            # answers with a picture.
             if self._module_blocked("camera"):
                 return None
             self._read_json_body()
@@ -1240,7 +1246,7 @@ class PostRoutes:
                         "Turn on Away from home first, on the computer running Deja Vu1")
                 return self._send_json(phone_link(shared))
             # Sharing changes this computer's Tailscale settings, so only this
-            # computer may switch it (not a phone, not through the share itself).
+            # computer may switch it.
             if not self._this_computer():
                 return self._send_json(
                     {
@@ -1285,9 +1291,9 @@ class PostRoutes:
                     "Choose who may use Deja Vu1: any device, this computer and paired devices, or "
                     "only this computer"
                 )
-            # Tightening to paired devices may come from a paired device. Anything else changes who is let in at all,
-            # or lets everyone in again, and is for the computer running Deja Vu1 (a lost phone must not undo the lock,
-            # and a remote device must not shut itself out).
+            # A paired device may tighten the lock to paired devices. Anything
+            # else decides who gets in at all, so it is for the computer
+            # running Deja Vu1: a lost phone must not undo the lock.
             if wanted == "paired" and not (self._this_computer() or self._device()):
                 raise ValueError(
                     "Pair this device first, or change this on the computer running Deja Vu1")
@@ -1378,7 +1384,8 @@ class PostRoutes:
                     "advice": screen_looks.advice(body.get("look"))
                 })
             if route == "/api/screen-looks/read":
-                # What a person's own AI wrote, read forgivingly and checked the way the screen checks it. Saves nothing.
+                # What an AI wrote, checked the way the screen checks it. Saves
+                # nothing.
                 source = "file" if body.get("source") == "file" else "paste"
                 return self._send_json(screen_looks.read_pasted(body.get("text"), source))
             if route == "/api/screen-looks/save":
@@ -1440,7 +1447,8 @@ class PostRoutes:
             return self._send_json(mock_moonraker.screen_remote_back())
 
         if route == "/api/on-printer/install":
-            # Opens a window on this computer that asks the printer's root password itself; the page never sees it.
+            # Opens a window on this computer that asks for the printer's root
+            # password; the page doesn't see it.
             body = self._read_json_body()
             if not self._this_computer():
                 return self._send_json(
@@ -1454,7 +1462,8 @@ class PostRoutes:
                                           body.get("phone") not in (False, 0, "0", "false")))
 
         if route.startswith("/api/printer-screen/"):
-            # The root password arrives here and goes only to this computer's ssh, in memory; it is never logged.
+            # The root password goes to this computer's ssh in memory and isn't
+            # logged.
             body = self._read_json_body()
             if not self._this_computer():
                 return self._send_json(
@@ -1487,8 +1496,9 @@ class PostRoutes:
             return self._send_json(day_plan.set_hours(body.get("from"), body.get("to")))
 
         if route == "/api/your-changes":
-            # The folder holds a script that runs in every page, so only someone at this computer may make it,
-            # open it or switch it; nothing here ever writes the files themselves.
+            # The folder holds a script that runs in every page, so only this
+            # computer may make, open or switch it. Nothing here writes the
+            # files themselves.
             body = self._read_json_body()
             if not self._this_computer():
                 return self._send_json(

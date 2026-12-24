@@ -50,7 +50,7 @@ except ImportError:
 FIRMWARE = "1.0.2"
 PROTOCOL = 1
 
-# -- Settings you may edit ------------------------------------------------------------------------------
+# Settings you may edit
 SDA_PIN = board.GP4  # physical pin 6
 SCL_PIN = board.GP5  # physical pin 7
 # names this sensor's place; change it only when more than one sensor shares a Pico
@@ -91,7 +91,6 @@ LED_HELP = {
     "4 blinks": "the sensor is not answering: check its four wires",
 }
 HUMAN_LINES = True  # also print a plain line per reading, for the serial console
-# --------------------------------------------------------------------------------------------------------
 
 GAINS = (0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512)  # the chip's register value is the index
 NAMES = ("f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8")
@@ -280,7 +279,7 @@ class Link:
         self.failed_at = -1000
         self.reported = None
 
-    # -- facts ------------------------------------------------------------------------------------------
+    # facts
     def public(self):
         """What may be shown or sent about the network settings. Never the password or the pairing key."""
         net = self.net
@@ -316,7 +315,7 @@ class Link:
     def set(self, state, words):
         self.state, self.message = state, words
 
-    # -- joining the Wi-Fi ------------------------------------------------------------------------------
+    # joining the Wi-Fi
     def join(self):
         """True when the board is on the Wi-Fi. Tries again every WIFI_RETRY_S seconds, never faster."""
         if self.state == "off":
@@ -344,7 +343,7 @@ class Link:
         self.pool = socketpool.SocketPool(wifi.radio)
         return True
 
-    # -- talking to the app -----------------------------------------------------------------------------
+    # talking to the app
     def request(self, method, path, body=None, cookie=True):
         """One HTTP call to the app, trying its addresses in turn. Returns (status, headers, data) or raises OSError."""
         servers = self.net["server"]
@@ -584,7 +583,7 @@ class Checker:
             except (AttributeError, ValueError, RuntimeError):
                 self.led = None
 
-    # -- the sensor -------------------------------------------------------------------------------------
+    # the sensor
     def connect(self):
         """Open the sensor. Returns None when it works, else a (code, words) pair."""
         if self.i2c is None:
@@ -704,7 +703,7 @@ class Checker:
         raw["nir"] = int(round(sum(nirs) / len(nirs)))
         return raw, flags
 
-    # -- commands from the app --------------------------------------------------------------------------
+    # commands from the app
     def read_commands(self):
         """Take whatever the host has typed, one line at a time, without waiting for more."""
         while supervisor.runtime.serial_bytes_available:
@@ -840,7 +839,7 @@ class Checker:
         self.settings["gain"] = gain
         self.apply()
 
-    # -- Wi-Fi settings, over USB -----------------------------------------------------------------------
+    # Wi-Fi settings, over USB
     def net_command(self, name, command):
         link = self.link
         if name == "net":
@@ -918,7 +917,7 @@ class Checker:
             "net": link.public()
         }
 
-    # -- the board's LED ------------------------------------------------------------------------------------
+    # the board's LED
     def blinks(self):
         if self.sensor is None:
             return 4
@@ -938,7 +937,7 @@ class Checker:
             time.sleep(0.18)
         time.sleep(0.3)
 
-    # -- output -----------------------------------------------------------------------------------------
+    # output
     def hello(self):
         message = {
             "t": "hello",

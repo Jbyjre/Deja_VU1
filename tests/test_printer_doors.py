@@ -15,8 +15,8 @@ import unittest
 sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
-import fleet  # noqa: E402
-import moonraker_client as mc  # noqa: E402
+import fleet
+import moonraker_client as mc
 
 
 class Doors(unittest.TestCase):

@@ -1,35 +1,20 @@
-"""
-project_index.py
-================
+"""The Projects part of Files: everything you can open, whichever slicer made it.
 
-The Projects part of Files: one list of everything you can open, whichever
-slicer made it, and the one action that matters, Open.
+listing() puts the library's files beside the recent projects of the slicers on
+this computer (see orca_import.py), newest first, with what each file says
+about itself: slicer, plates, colours, heads, and print time and filament once
+it was sliced. The slicers' folders are read only after you said yes to it in
+Files (set_slicers), and only read.
 
-  - listing()   the library's files and the recent projects of every slicer
-                found on this computer (Snapmaker Orca, OrcaSlicer, Bambu
-                Studio, Creality Print, Elegoo Slicer, QIDI Studio,
-                Flashforge Orca, PrusaSlicer), newest first, each with what the
-                file says about itself: the slicer, plates, colours and heads,
-                and print time and filament when the project was sliced.
-                Nothing in the slicers' folders is changed.
-  - open_project()   brings a project in (a copy in the library) and, when it
-                was made for another printer, sets it up for the U1 by itself
-                with the converter, then says in words what carried over and
-                what did not. A project the slicer changed since it was
-                brought in is brought in again; the earlier copy stays.
-  - reveal()    opens the slicer's own file with this computer's .3mf program
-                or shows it in the folder, so you can carry on there.
+open_project() copies a project into the library and, when it was made for
+another printer, runs the U1 converter on it. A project that changed in the
+slicer since then is brought in again and the earlier copy stays. reveal()
+opens the slicer's own file on this computer.
 
-What a file says about itself is read from the project's own parts. The sliced
-time and weight are in Metadata/slice_info.config: one <plate> per plate with
-<metadata key="prediction"> (estimated seconds) and <metadata key="weight">
-(grams), as the Bambu Studio family writes them (checked against the writer
-and the reader in OrcaSlicer's bbs_3mf.cpp and PartPlate.cpp, 29 November 2026).
-A project that was never sliced has no such part and shows no time.
-
-Paths stay on this computer: the browser only sees names and ids. The slicers' folders are read only after the
-person said yes once (set_slicers, shown in Files as a question with two buttons); with no or no answer they are
-never opened.
+The sliced time and weight come from Metadata/slice_info.config: one <plate>
+per plate with <metadata key="prediction"> in seconds and <metadata
+key="weight"> in grams (OrcaSlicer's bbs_3mf.cpp and PartPlate.cpp, 29 November
+2026). The browser gets names and ids, not paths.
 """
 
 import math
@@ -60,7 +45,7 @@ THUMB_PARTS = ("Metadata/plate_1.png", "Metadata/thumbnail.png")
 DETAIL_MAX_BYTES = 96 * 1024 * 1024      # larger projects are listed by name, size and date only
 # uncached projects read per listing; the page asks again for the rest
 DETAILS_PER_REQUEST = 4
-DETAILS_SECONDS = 2.5                    # and a listing never spends longer than this reading them
+DETAILS_SECONDS = 2.5  # time one listing may spend reading them
 CACHE_LIMIT = 300
 SAFE_OPEN_SUFFIX = ".3mf"
 _cache = {}
@@ -70,9 +55,7 @@ class ProjectError(ValueError):
     """A request the Projects list can't carry out; the message says why in plain words."""
 
 
-# ---------------------------------------------------------------------------
 # What a project file says about itself
-# ---------------------------------------------------------------------------
 
 def _num(value):
     try:
@@ -83,7 +66,8 @@ def _num(value):
 
 
 def _slice_info(archive):
-    """{"hours", "grams"} summed over the plates that were sliced, or None for a project never sliced."""
+    """{"hours", "grams"} summed over the sliced plates, or None for a project
+    that was never sliced."""
     if SLICE_INFO not in archive.namelist():
         return None
     try:
@@ -121,7 +105,8 @@ def _slice_info(archive):
 
 
 def read_details(source):
-    """What a 3MF project says about itself. source is the file's bytes or a path; never raises."""
+    """What a 3MF project says about itself. source is the file's bytes or a path.
+    Doesn't raise."""
     out = {
         "slicer": "", "source": "unknown", "ready": False, "has_settings": False, "plates": 1,
         "colours": [], "types": [], "filaments": 0, "heads": 0, "over_heads": False, "sliced": None,
@@ -171,7 +156,8 @@ def _is_cached(key):
 
 
 def _details_for(key, path, size, budget):
-    """(details, state): state is ready, pending (asked again later) or too_large (never read here)."""
+    """(details, state), where state is ready, pending (asked again later) or
+    too_large (not read here)."""
     if _is_cached(key):
         return _cached(key, None), "ready"
     if size > DETAIL_MAX_BYTES:
@@ -183,19 +169,18 @@ def _details_for(key, path, size, budget):
     return _cached(key, lambda: read_details(path)), "ready"
 
 
-# ---------------------------------------------------------------------------
 # Permission to look in the slicers' folders
-# ---------------------------------------------------------------------------
 
 def slicers_allowed():
-    """True or False once the person has answered, None while they have not been asked."""
+    """True or False once the question was answered, None before that."""
     data = storage.load_json(_SETTINGS_PATH, {})
     value = data.get("slicers") if isinstance(data, dict) else None
     return value if isinstance(value, bool) else None
 
 
 def set_slicers(allowed):
-    """Show the projects in the slicers on this computer (True) or never read their folders (False)."""
+    """Show the projects in the slicers on this computer (True), or leave their
+    folders alone (False)."""
     if not isinstance(allowed, bool):
         raise ProjectError("Choose on or off")
     storage.save_json(_SETTINGS_PATH, {"slicers": allowed})
@@ -203,7 +188,8 @@ def set_slicers(allowed):
 
 
 def _scan():
-    """The slicers' recent projects, only when the person allowed it. Nothing else reads their folders here."""
+    """The slicers' recent projects, if that was allowed. Nothing else here reads
+    their folders."""
     return orca_import.scan(presets=False) if slicers_allowed() else []
 
 
@@ -211,9 +197,7 @@ def _find(item_id):
     return orca_import.find_project(item_id) if slicers_allowed() else None
 
 
-# ---------------------------------------------------------------------------
 # Which library file came from which slicer project
-# ---------------------------------------------------------------------------
 
 def _links():
     data = storage.load_json(_LINKS_PATH, {})
@@ -239,9 +223,7 @@ def _stat(path):
     return int(st.st_mtime), st.st_size
 
 
-# ---------------------------------------------------------------------------
 # The list
-# ---------------------------------------------------------------------------
 
 def _gcode_details(summary):
     colours = [c for c in (summary.get("colours") or []) if isinstance(c, str)]
@@ -374,10 +356,6 @@ def _row_for_slicer(item, app, budget):
     }
 
 
-# ---------------------------------------------------------------------------
-# Thumbnails
-# ---------------------------------------------------------------------------
-
 def thumbnail(key):
     """The picture a project carries for its first plate, or None."""
     kind, _, value = str(key or "").partition(":")
@@ -397,9 +375,7 @@ def thumbnail(key):
     return None
 
 
-# ---------------------------------------------------------------------------
 # Open: bring in, set up for the U1, say what happened
-# ---------------------------------------------------------------------------
 
 def _stamp():
     return datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -459,13 +435,14 @@ def open_project(key, plan=None, loaded=None, again=False, convert=True):
 
 
 def _open_project(key, plan, loaded, again, convert):
-    """
-    Bring the project in and set it up for the U1. key is "file:<name>" or "slicer:<id>".
+    """Bring a project in and set it up for the U1. key is "file:<name>" or
+    "slicer:<id>".
 
-    Returns {"name": the library file to open in the Slicer, "file": its entry, "original": the copy as it came
-    or None, "converted": bool, "source", "source_label", "words": [...], "report", "earlier": [...],
-    "unchanged": bool, "problem": None or the converter's own error}. A project that cannot be converted still
-    comes in as it is, with "problem" saying why, so nothing is lost.
+    Returns {"name": the library file to open in the Slicer, "file": its entry,
+    "original": the copy as it came or None, "converted": bool, "source",
+    "source_label", "words": [...], "report", "earlier": [...], "unchanged":
+    bool, "problem": None or the converter's own error}. A project that can't
+    be converted still comes in as it is, with the reason in "problem".
     """
     kind, _, value = str(key or "").partition(":")
     earlier, links = [], _links()
@@ -587,9 +564,7 @@ def _already(ready, raw, link):
     }
 
 
-# ---------------------------------------------------------------------------
 # Carry on in the slicer it came from
-# ---------------------------------------------------------------------------
 
 def _path_for(key):
     kind, _, value = str(key or "").partition(":")
@@ -608,11 +583,9 @@ def _path_for(key):
 
 
 def slicer_app():
-    """
-    (program, name) of the Snapmaker Orca on this computer a project can open in by name, or OrcaSlicer when that is the
-    only one, or (None, None). It is the program the Slicer already slices with (a chosen path, the engine Deja Vu1
-    installed, the usual install folders) or one found in the folders the engine search looks through; nothing is run.
-    """
+    """(program, name) of the Snapmaker Orca a project can open in, or OrcaSlicer
+    if that is the only one, or (None, None). Looks where the Slicer looks for
+    its engine; runs nothing."""
     import slicer_bridge
     paths = [slicer_bridge.slicer_path()[0], slicer_bridge.found_elsewhere()]
     usable = [p for p in paths if p and os.path.isfile(p) and os.access(p, os.X_OK)]
@@ -643,12 +616,10 @@ def _open_in(program, path):
 
 
 def reveal(key, how):
-    """
-    Open the file with the program this computer uses for .3mf files ("open"), in Snapmaker Orca by name ("orca"),
-    or show it in its folder ("show"). The path comes from the slicer's own recent list or the library, never from
-    the browser, and only a .3mf is opened. This starts a program on this computer: the server only calls it for a
-    request from this computer.
-    """
+    """Open the file with this computer's .3mf program ("open") or in Snapmaker
+    Orca ("orca"), or show it in its folder ("show"). The path comes from the
+    slicer's recent list or the library, and only a .3mf is opened. The server
+    calls this only for a request from this computer."""
     if how not in ("open", "show", "orca"):
         raise ProjectError("Choose open, orca or show")
     path = _path_for(key)

@@ -1,6 +1,6 @@
-/* assistant-part2.js: what the AI assistant does: sends a message, follows the answer, runs the steps it hands over, and answers from
- * a script in the online demo. Loads after assistant-part1.js and before assistant.js, which takes its functions from AssistantPart2. */
-const AssistantPart2 = (() => {
+/* assistant-chat.js: what the AI assistant does: sends a message, follows the answer, runs the steps it hands over, and answers from
+ * a script in the online demo. Loads after assistant-view.js and before assistant.js, which takes its functions from AssistantChat. */
+const AssistantChat = (() => {
   const {
     FEATURES,
     I,
@@ -50,7 +50,7 @@ const AssistantPart2 = (() => {
     tile,
     whoLabel,
     wireModel
-  } = AssistantPart1;
+  } = AssistantView;
 
   function build() {
     const launch = document.createElement('button');

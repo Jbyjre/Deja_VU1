@@ -8,8 +8,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), "backend"))
 
 
-import gcode_tools  # noqa: E402
-import sample_files  # noqa: E402
+import gcode_tools
+import sample_files
 
 BASIC = """; filament_type = PLA;PETG
 ; filament_colour = #F26A1B;#1C1C1E

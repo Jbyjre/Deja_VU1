@@ -16,11 +16,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 sys.path.insert(0, HERE)
 
-import mock_moonraker              # noqa: E402
-import modules                     # noqa: E402
-import printer_extras as px        # noqa: E402
-import watch_only                  # noqa: E402
-from test_real_printer import RealPrinterAPI, wait_for      # noqa: E402
+import mock_moonraker
+import modules
+import printer_extras as px
+import watch_only
+from test_real_printer import RealPrinterAPI, wait_for
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"picture" * 30
 

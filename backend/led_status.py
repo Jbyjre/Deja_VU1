@@ -1,40 +1,11 @@
-"""
-led_status.py
-=============
+"""The LED dock rings: decides what each toolhead's ring should show, and
+simulates it. The hardware isn't built.
 
-MODULE 2 - LED Dock Status Rings.  STATUS: interface + simulation only.
-No hardware driver code lives here yet, on purpose.
-
-The plan
---------
-The Snapmaker U1 parks its toolheads in docks. When a toolhead is sitting in
-its dock you cannot tell at a glance whether it is ready, in use, out of
-filament, or faulted - you have to walk over and read the screen.
-
-This module will drive a small ring of WS2812 addressable LEDs mounted beside
-each dock. WS2812 LEDs are individually controllable: one data wire carries a
-color for every LED in the chain. Each ring shows that dock's state as a
-color, readable from across the room:
-
-    idle / docked   soft white
-    active          green, gently pulsing
-    heating         amber
-    error           red, blinking
-    progress        a filling arc of green around the ring
-
-What is here today
-------------------
-Everything except the hardware. The state-decision logic is real and runs on
-mock Moonraker data. `simulate()` prints what each ring *would* show. When a
-real LED strip is available, only `_write_to_hardware()` needs to be filled
-in - the rest already works.
-
-Why no driver code yet
-----------------------
-The U1's controller is a sealed Rockchip SoC with no exposed GPIO, so the LEDs
-will be driven by a separate small board (a Pi Pico or ESP32) that reads
-printer state over the network. Writing a driver before knowing which board is
-used would mean throwing it away. See docs/hardware-modules.md.
+The plan is a ring of WS2812 LEDs beside each dock, readable from across the
+room: soft white idle, pulsing green active, amber heating, blinking red error,
+and a green arc for progress. The U1's controller has no exposed GPIO, so a
+small board (Pi Pico or ESP32) would drive them over the network;
+`_write_to_hardware()` is where that goes. See docs/hardware-modules.md.
 """
 
 from mock_moonraker import get_printer_state
@@ -69,34 +40,20 @@ def _rgb_to_hex(rgb):
 
 
 def decide_ring_state(toolhead_id, toolhead_data, printer_state):
-    """
-    Work out what one dock's ring should display.
-
-    This is the real decision logic and it already works. It takes the state
-    of a single toolhead plus the printer's overall state, and returns a
-    description of the color, effect, and progress arc for that ring.
-
-    Args:
-        toolhead_id:   e.g. "T0"
-        toolhead_data: that toolhead's entry from the printer state
-        printer_state: the whole printer state dictionary
-
-    Returns:
-        A dictionary describing what to show on that ring.
-    """
+    """What one dock's ring should show: colour, effect and progress arc, from
+    that toolhead's state and the printer's."""
     status = toolhead_data.get("status", "docked")
     if status == "active" and printer_state.get("state") not in ("printing", "paused", "error"):
         # A real U1 reports which head sits on the carriage even when idle;
-        # an idle head is ready, not printing.
+        # that head is ready and not printing.
         status = "docked"
     temperature = toolhead_data.get("temperature") or 0
 
     if printer_state.get("state") == "error" and status == "active":
         # Checked first: a heater fault leaves the head cooling below 180 C,
-        # which would otherwise read as amber "heating up".
+        # which would read as "heating".
         state = "error"
-    # A toolhead that is actively printing but still below temperature is
-    # heating, not printing. Show amber so the user knows to wait.
+    # An active toolhead below temperature is still heating.
     elif status == "active" and temperature < 180:
         state = "heating"
     elif printer_state.get("state") == "paused" and status == "active":
@@ -129,13 +86,7 @@ def decide_ring_state(toolhead_id, toolhead_data, printer_state):
 
 
 def get_all_ring_states():
-    """
-    Return what every dock ring should currently display.
-
-    The dashboard calls this to draw its row of colored circles. It works
-    entirely off mock printer data today, and will work off real data later
-    without any change.
-    """
+    """What every dock ring should show now, for the dashboard's row of circles."""
     printer_state = get_printer_state()
 
     rings = [
@@ -154,45 +105,23 @@ def get_all_ring_states():
     }
 
 
-# ---------------------------------------------------------------------------
-# Hardware interface - deliberately not implemented yet
-# ---------------------------------------------------------------------------
+# Hardware (not built)
 
 def connect_hardware(host=None, port=None):
-    """
-    NOT IMPLEMENTED. Will open a connection to the LED controller board.
-
-    Once built, this will connect to the small companion microcontroller (Pi
-    Pico W or ESP32) that physically drives the WS2812 chains, most likely
-    over a simple HTTP or MQTT message on the local network.
-
-    Returns False today so callers know to fall back to simulation.
-    """
+    """Would connect to the LED controller board. Returns False, so callers
+    simulate."""
     return False
 
 
 def _write_to_hardware(ring_states):
-    """
-    NOT IMPLEMENTED. Will push colors to the physical LEDs.
-
-    Once built, this will send each ring's color, effect, and progress arc to
-    the controller board, which writes them onto the WS2812 chains. This is
-    the only function that will ever touch hardware - everything above it is
-    already final.
-    """
+    """Would send each ring's colour, effect and arc to the board."""
     raise NotImplementedError(
         "LED hardware driver not implemented yet."
     )
 
 
 def push_update():
-    """
-    Send the current ring states to the LEDs, or simulate if there is no
-    hardware.
-
-    Today this always takes the simulation path. Once `connect_hardware()`
-    returns True, the same call will light up real LEDs with no other change.
-    """
+    """Send the ring states to the LEDs, or simulate them without hardware."""
     states = get_all_ring_states()
 
     if connect_hardware():
@@ -203,9 +132,7 @@ def push_update():
     return states
 
 
-# ---------------------------------------------------------------------------
 # Console simulation:  python3 backend/led_status.py
-# ---------------------------------------------------------------------------
 
 def simulate():
     """Print to the terminal what each LED ring would be showing."""

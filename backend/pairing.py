@@ -1,25 +1,15 @@
-"""
-pairing.py
-==========
+"""Pairs a phone or a second browser with this dashboard, without an account.
 
-Lets a phone (or any second browser) find and remember this dashboard,
-without an account or a password. The desktop shows a short numeric code;
-entering that code on the phone adds it to the paired-devices list.
+The desktop shows a short code; typing it on the phone adds the phone to the
+paired devices and gives it a secret key in a cookie, of which only a hash is
+stored here. `mode` (access.json) says who may use the dashboard: "anyone" on
+the network (the default), "paired" (this computer and paired devices), or
+"this_computer", where the network port also closes at the next start
+(app._listen).
 
-Pairing also gives each device a secret key, kept in that browser as a
-cookie (only a hash of it is stored here). Who may use the dashboard is one
-of three choices (`mode`, kept in access.json):
-
-  anyone         Every device on the network may (the default).
-  paired         This computer and paired devices only. Any other device is
-                 asked for a pairing code instead.
-  this_computer  Only this computer. Paired devices are refused too, and the
-                 network port is closed at the next start (app._listen).
-
-This computer, reached as localhost, always works, so the person at that
-computer can never be locked out; a request that arrives through a tunnel's
-domain or a network address counts as another device, even when it comes
-from this machine. Unpairing a device withdraws its key at once.
+This computer at localhost is always let in, so nobody can lock themselves out.
+A request through a tunnel's domain or a network address counts as another
+device, even from this machine. Unpairing withdraws a key at once.
 """
 
 import hashlib
@@ -37,8 +27,7 @@ COOKIE = "dv_device"
 COOKIE_DAYS = 365
 
 CODE_TTL_MINUTES = 10
-# Wrong guesses allowed per code. After that the code stops working and a
-# new one has to be shown, so nobody can simply try all million codes.
+# Wrong guesses allowed per code, so nobody can try all million of them.
 MAX_ATTEMPTS = 5
 MAX_DEVICES = 50
 MODES = ("anyone", "paired", "this_computer")
@@ -73,9 +62,9 @@ def _save_devices(devices):
 
 
 def redeem_code(code, device_name, replaces=None, address=None, agent=None):
-    """Use the waiting code. `replaces` is the id of the device this browser is already paired as:
-    pairing it again swaps its key instead of listing the same phone twice. `address` and `agent` (the
-    browser's own description of itself) are kept so the owner can recognise a device in the list."""
+    """Use the waiting code. `replaces` is the id this browser is already paired
+    as, so pairing again swaps its key and doesn't list the phone twice.
+    `address` and `agent` are kept so a device can be recognised in the list."""
     global _current_code, _code_expires_at, _failed_attempts
     with _lock:
         if _current_code is None or _code_expires_at is None:
@@ -94,8 +83,8 @@ def redeem_code(code, device_name, replaces=None, address=None, agent=None):
         if replaces:
             devices = [d for d in devices if d.get("id") != replaces]
         if len(devices) >= MAX_DEVICES:
-            # Checked before the code is used up, so after unpairing one
-            # device the same code still works.
+            # Checked before the code is used up, so the same code still works
+            # after unpairing a device.
             raise ValueError(f"At most {MAX_DEVICES} paired devices - unpair one first")
         # Each code pairs one device, then it is used up.
         _current_code = _code_expires_at = None

@@ -1,40 +1,16 @@
-"""
-automations.py
-==============
+""""When this happens, do that" rules, run on this computer.
 
-"When this happens, do that" rules that run on this machine, with no cloud
-service in the loop. Each rule is one trigger, an optional condition and
-one action, stored as plain JSON in backend/data/automations.json.
+A rule is one trigger, an optional condition and one action, stored in
+backend/data/automations.json. Triggers: temperature (chamber, bed or a
+toolhead above or below a value), state (started, finished, failed, paused,
+resumed, cancelled), filament_mismatch, maintenance_overdue. Conditions:
+always, while_printing, outside_quiet_hours. Actions: notify, light (WLED),
+home_assistant, pause, ai_look (print watch's check).
 
-Triggers
-  temperature          chamber, bed, a toolhead, or "whichever nozzle is
-                       active" goes above / below a value
-  state                a print started, finished, failed, paused, resumed
-                       or was cancelled
-  filament_mismatch    a toolhead the current job uses has the wrong colour
-                       loaded (as the printer reports it)
-  maintenance_overdue  any (or one named) maintenance task becomes overdue
-
-Conditions
-  always, while_printing, outside_quiet_hours
-
-Actions
-  notify          notifications.py - same channels and quiet-hours rules
-  light           wled_bridge.py - set the strip to a colour
-  home_assistant  home_assistant_bridge.py - set a sensor's state
-  pause           pause the print on the printer that triggered the rule
-  ai_look         the owner's AI looks through the camera (print watch's check), and may
-                  pause the print if it clearly failed and a second picture agrees
-
-Rules fire on the *edge*: when a trigger goes from false to true, not on
-every 250 ms tick while it stays true, and never more often than the
-rule's cooldown. Every firing is logged with what each action really did -
-a notification with no channel set up is logged as "not sent", never as
-sent.
-
-Demo rules (made with demo data switched on) only ever watch the
-simulated printers, and any message they send is prefixed "[Demo data]",
-so a simulated printer can never produce a real-looking alert.
+A rule fires when its trigger goes from false to true, at most once per
+cooldown, and the log says what the action did: a notification without a
+channel is logged as "not sent". Rules made with demo data on watch only
+simulated printers, and their messages start with "[Demo data]".
 """
 
 import os
@@ -74,9 +50,7 @@ _work = queue.Queue()
 _worker = None
 
 
-# ---------------------------------------------------------------------------
 # Storage
-# ---------------------------------------------------------------------------
 
 def _load(path, default):
     if not os.path.exists(path):
@@ -94,11 +68,8 @@ def list_rules():
 
 
 def _load_edges():
-    """
-    Which rules were already true before this start. Without it an update or a restart in the middle
-    of a print made every rule whose trigger was already true fire a second time (a "50% done" message
-    again, a macro again), because "was it true a moment ago?" lived only in memory.
-    """
+    """Which rules were already true before this start. Without it a restart in
+    the middle of a print fired them all again (a second "50% done")."""
     global _edge_loaded
     if _edge_loaded:
         return
@@ -121,9 +92,7 @@ def get_log(limit=40):
         return list(reversed(_load(_LOG_PATH, [])))[:limit]
 
 
-# ---------------------------------------------------------------------------
 # Validation - a rule is checked completely before it is saved
-# ---------------------------------------------------------------------------
 
 def _number(value, name):
     try:
@@ -314,9 +283,7 @@ def delete_rule(rule_id):
     return kept
 
 
-# ---------------------------------------------------------------------------
 # Evaluation - called by the live feed on every tick, per printer
-# ---------------------------------------------------------------------------
 
 def _temperature(state, sensor):
     if sensor == "chamber":
@@ -339,8 +306,7 @@ def _mismatch(printer_id, state):
     for req in required:
         head = mapping.get(req["toolhead"], req["toolhead"])
         dock = state["toolheads"].get(head)
-        # Only a colour the printer actually reports can be a mismatch; an
-        # unknown one is never guessed at.
+        # Only a colour the printer reports can be a mismatch.
         if (dock and req.get("expected_color_hex") and dock.get("filament_color_hex") and \
                 color_check.compare(req["expected_color_hex"], dock["filament_color_hex"])["verdict"] == "mismatch"):
             return True, f"{head} has {dock.get('filament_color_name') or dock['filament_color_hex']} loaded"
@@ -389,8 +355,9 @@ def _trigger_now(rule, printer_id, state, events, cache):
         return printing and isinstance(layer, int) and layer >= trigger["value"], f"layer {layer}"
     if t == "error":
         problem = state.get("problem") or {}
-        # A stopped print, or a problem the printer itself rates a warning or an error (a pause it raised, which
-        # the state alone shows only as "paused"): the detail names the printer's own words and code.
+        # A stopped print, or a problem the printer rates a warning or an
+        # error; the state alone shows a pause it raised only as "paused". The
+        # detail carries the printer's own message and code.
         hit = ((state.get("state") == "error" or (problem.get("level") or 0) >= 2)
                and not state.get("link_lost"))
         return hit, state.get("state_message") or "error"
@@ -430,11 +397,9 @@ def _condition_ok(rule, state):
 
 
 def evaluate(printer_id, state, events, demo_printer, slow_checks=True):
-    """
-    Check every enabled rule against one printer's latest state and the
-    print events this tick produced. Queues the actions of any rule whose
-    trigger just became true. Returns the rule ids that fired.
-    """
+    """Check every enabled rule against one printer's state and this tick's print
+    events. Queues the actions of rules that just became true and returns their
+    ids."""
     fired = []
     cache = {}
     now = datetime.now()
@@ -478,9 +443,7 @@ def evaluate(printer_id, state, events, demo_printer, slow_checks=True):
     return fired
 
 
-# ---------------------------------------------------------------------------
 # Running actions - off the live-feed thread, since they may wait on a network
-# ---------------------------------------------------------------------------
 
 def _enqueue(rule, printer_id, detail):
     global _worker
@@ -495,7 +458,7 @@ def _work_loop():
         rule, printer_id, detail = _work.get()
         try:
             run_action(rule, printer_id, detail)
-        except Exception as exc:          # noqa: BLE001 - a bad action must not kill the worker
+        except Exception as exc:  # a bad action must not kill the worker
             _record(rule, printer_id, detail, {"ok": False, "error": str(exc)})
         finally:
             _work.task_done()
@@ -541,8 +504,8 @@ def run_action(rule, printer_id, detail, manual=False):
         has_channel = settings.get("ntfy_topic") or settings.get("discord_webhook_url") or (
             settings.get("telegram_bot_token") and settings.get("telegram_chat_id"))
         if not has_channel:
-            # Checked first: a message "queued for later" with nowhere to go
-            # would never arrive, so it must not be reported as queued.
+            # Checked first: a message with nowhere to go must not be reported
+            # as queued.
             return _record(
                 rule,
                 printer_id,
@@ -650,7 +613,7 @@ def _record(rule, printer_id, detail, result, manual=False):
     for listener in list(_listeners):
         try:
             listener(entry)
-        except Exception:                 # noqa: BLE001
+        except Exception:
             pass
     return entry
 

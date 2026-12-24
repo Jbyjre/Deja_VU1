@@ -1,9 +1,9 @@
-"""
-The printer screen itself: pages, overlays and what each tap does. Immediate mode: every frame is drawn from the
-latest printer state, and each drawn button records where it is so a tap finds it.
+"""The printer's screen: pages, overlays and what each tap does. Immediate mode:
+every frame is drawn from the latest printer state, and each button records
+where it is so a tap can find it.
 
-Nothing here blocks a print the printer would accept. Notes about colours or materials are only notes, and the
-Print button is always there; Cancel asks once because it can't be undone, and that is the only question asked.
+Notes about colours or materials don't stop a print, and the Print button is
+always there. Only Cancel asks first, since it can't be undone.
 """
 
 import math
@@ -110,8 +110,7 @@ def _clean_history(rows):
 
 
 def grouped_history(rows):
-    """One row per code, newest first, with how many times it was seen and when first, so a problem that keeps coming
-    back stands out."""
+    """One row per code, newest first, with how often it was seen and when first."""
     out, by_code = [], {}
     for r in rows:
         g = by_code.get(r["code"])
@@ -175,7 +174,7 @@ class App(Recovery, Private, Offline, Stock):
         self.lock = threading.RLock()
         self.more_init()
 
-    # -- look helpers -----------------------------------------------------------------------------------------
+    # look helpers
     @property
     def look(self):
         key = self.look_key()
@@ -271,7 +270,6 @@ class App(Recovery, Private, Offline, Stock):
     def pressed_on(self, action, arg):
         return bool(self.pressed) and self.pressed[:2] == (action, arg)
 
-    # -- state ------------------------------------------------------------------------------------------------
     def update(self, state):
         with self.lock:
             old = self.state
@@ -368,8 +366,9 @@ class App(Recovery, Private, Offline, Stock):
         self._async(work)
 
     def gcode(self, script, done_words, wait=None, on_fail=None):
-        """Send a script. When the printer refuses, `on_fail` takes back whatever the screen showed ahead of the answer, so a
-        refused 'heat to 80' never stays on screen as if the printer had agreed."""
+        """Send a script. When the printer refuses, `on_fail` takes back what the
+        screen showed ahead of the answer, so a refused 'heat to 80' doesn't
+        stay."""
         def work():
             ok, said = self.client.gcode(script,
                                          wait=wait or (120 if script.startswith("G28") else None))
@@ -380,7 +379,7 @@ class App(Recovery, Private, Offline, Stock):
             self.say(done_words if ok else "Refused: " + said, bad=not ok, seconds=3 if ok else 6)
         self._async(work)
 
-    # -- input ------------------------------------------------------------------------------------------------
+    # input
     def hit(self, x, y):
         for hx, hy, hw, hh, action, arg in reversed(self.hits):
             if hx <= x < hx + hw and hy <= y < hy + hh:
@@ -519,7 +518,7 @@ class App(Recovery, Private, Offline, Stock):
                 self.dirty = True
         self._async(work)
 
-    # -- drawing ----------------------------------------------------------------------------------------------
+    # drawing
     def render(self, cv):
         with self.lock:
             self.hits = []
@@ -602,7 +601,7 @@ class App(Recovery, Private, Offline, Stock):
         if abs(now - at) >= 10:
             try:
                 level = self.read_wifi()
-            except Exception:       # a reader that fails shows no Wi-Fi, never a wrong one
+            except Exception:  # shows no Wi-Fi then
                 level = None
             self._wifi = (now, level)
         return level
@@ -615,8 +614,9 @@ class App(Recovery, Private, Offline, Stock):
         return heads[0] if heads else None
 
     def top_temp(self, cv, rx, cy, name, reading, fnt):
-        """One reading on the top bar, drawn leftwards from rx: an icon, the temperature, and while it heats a thin
-        bar under the number that fills as it nears the set temperature. Returns where it ended on the left."""
+        """One reading on the top bar, drawn leftwards from rx: an icon, the
+        temperature, and while it heats a thin bar that fills up. Returns where
+        it ended on the left."""
         reading = reading or {}
         t, target = reading.get("temp"), reading.get("target") or 0
         word = "%d°" % round(t) if t is not None else "-"
@@ -687,7 +687,7 @@ class App(Recovery, Private, Offline, Stock):
         for i, line in enumerate(lines):
             cv.text_center(self.w / 2, y + 8 + i * (font(f).line + 2), line, fg, f)
 
-    # -- pages ------------------------------------------------------------------------------------------------
+    # pages
     def page_home(self, cv, x, y, w, h):
         busy = self.state.get("state") in ("printing", "paused")
         getattr(self, "home_" + self.layout)(cv, x, y, w, h, busy)
@@ -1079,9 +1079,9 @@ class App(Recovery, Private, Offline, Stock):
             cv.paragraph(14, yy + 4, hint, self.c("muted"), w - 28, f["s"])
         self.button(cv, 14, y + h - 50, 200, 42, "Help on my phone", "phone", None)
 
-    # -- overlays ---------------------------------------------------------------------------------------------
+    # overlays
     def sheet(self, cv, pad=12):
-        # the page under a sheet takes no taps, not even at its edges
+        # the page under a sheet takes no taps, also at its edges
         self.hits = []
         cv.gradient(0, 0, self.w, self.h, mix(self.c("wall_top"), (0, 0, 0), 0.35),
                     mix(self.c("wall_bottom"), (0, 0, 0), 0.35))
@@ -1248,7 +1248,7 @@ class App(Recovery, Private, Offline, Stock):
                     None, "danger")
 
     def file_notes(self, meta):
-        """What the file wants against what is loaded: notes only, never a reason to refuse."""
+        """Notes on what the file wants against what is loaded."""
         notes = []
         heads = self.state.get("heads") or []
         colours = _split(meta.get("filament_colors") or meta.get("filament_colour"))
@@ -1310,7 +1310,7 @@ class App(Recovery, Private, Offline, Stock):
         if meta is not None and filemeta.is_plate_file(name):
             return self.plate_card(cv, name, meta, x, yy, w + (96 if pic else 0))
         top, bottom = yy, self.h - 70
-        # measure first, so the note about more never covers a line
+        # measure first, so the note about more doesn't cover a line
         cv.set_clip(0, 0, 0, 0)
         end = self._file_body(cv, meta, x, 0, w)
         if end > bottom - top:

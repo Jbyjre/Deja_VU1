@@ -17,7 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
-import privacy_doc  # noqa: E402
+import privacy_doc
 
 BACKEND = os.path.join(ROOT, "backend")
 FRONTEND = os.path.join(ROOT, "frontend")
@@ -102,14 +102,14 @@ class TestTheListIsComplete(unittest.TestCase):
         listed = {name for item in listing()["connections"] for name in item["code"]}
         found = {name for name, text in source_files(BACKEND, ".py") if CLIENT_CALLS.search(text)}
         missing = sorted(found - listed
-                         - {"app.py", "app_get.py", "app_post.py", "app_part1.py", "websocket.py"})
+                         - {"app.py", "app_get.py", "app_post.py", "app_shared.py", "websocket.py"})
         self.assertEqual(
             missing, [], "These modules open a connection and the privacy list does not name them: "
             + ", ".join(missing) + ". Add them to frontend/privacy.json first.")
 
     def test_the_servers_own_modules_only_listen(self):
         # The web server and the WebSocket module answer connections; they are the one place a socket call is not a way out.
-        for name in ("app.py", "app_get.py", "app_post.py", "app_part1.py"):
+        for name in ("app.py", "app_get.py", "app_post.py", "app_shared.py"):
             with open(os.path.join(BACKEND, name), encoding="utf-8") as fh:
                 text = fh.read()
             self.assertNotRegex(

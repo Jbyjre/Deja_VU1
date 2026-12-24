@@ -16,11 +16,11 @@ sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import mock_moonraker      # noqa: E402
-import printer_control     # noqa: E402
-import printer_extras as px      # noqa: E402
-from fake_moonraker import FakeMoonraker      # noqa: E402
-from test_moonraker_client import fast, wait_for      # noqa: E402
+import mock_moonraker
+import printer_control
+import printer_extras as px
+from fake_moonraker import FakeMoonraker
+from test_moonraker_client import fast, wait_for
 
 
 class TestReadingMacros(unittest.TestCase):

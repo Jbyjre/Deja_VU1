@@ -7,8 +7,8 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
 
-import ai_assistant  # noqa: E402
-import carve  # noqa: E402
+import ai_assistant
+import carve
 
 
 def box(w, d, h, at=(0, 0, 0)):

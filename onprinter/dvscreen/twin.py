@@ -1,9 +1,10 @@
-"""
-A small 3D drawing of the U1 for the start-up screen, built from the same measurements as the 3D twin in the
-Deja Vu1 app (frontend/twin3d-part1.js: the body, the door, the plate, the gantry rail and the four docked heads).
-The app's twin needs WebGL, which the printer's screen does not have, so this one is drawn in plain Python: flat
-shaded faces, back faces dropped, far faces drawn first. A frame is drawn once at twice the size and shrunk, so the
-edges stay smooth, then kept, so turning the model costs almost nothing after the first pass.
+"""A small 3D drawing of the U1 for the start-up screen, with the measurements of
+the app's twin (frontend/twin3d-shapes.js).
+
+The printer's screen has no WebGL, so this is flat shaded faces: back faces
+dropped, far ones first. A frame is drawn once at twice the size, shrunk for
+smooth edges and kept, so turning the model costs almost nothing after the
+first round.
 """
 
 import math
@@ -33,8 +34,8 @@ def _norm(v):
 
 
 def _box(faces, x0, x1, y0, y1, z0, z1, colour, inside=None, skip=()):
-    """Six faces of a box. `inside` colours the faces that look into the chamber (`skip` names faces to leave out:
-    -x, +x, -y, +y, -z, +z)."""
+    """Six faces of a box. `inside` colours the faces that look into the chamber;
+    `skip` names faces to leave out (-x, +x, -y, +y, -z, +z)."""
     p = [(x, y, z) for z in (z0, z1) for y in (y0, y1) for x in (x0, x1)]
     quads = {"-x": (0, 4, 6, 2), "+x": (1, 3, 7, 5), "-y": (0, 1, 5, 4), "+y": (2, 6, 7, 3),
              "-z": (0, 2, 3, 1), "+z": (4, 5, 7, 6)}
@@ -81,11 +82,11 @@ def shell_faces():
 
 
 def model(heads=None, active=0, plate_z=170.0, made=0.0, head_x=135.0):
-    """The faces of the printer. `heads` is a list of filament colours (four), `active` the head on the gantry,
-    `made` how much of the little part on the plate is printed (0 to 1)."""
+    """The faces of the printer. `heads` is a list of four filament colours,
+    `active` the head on the gantry, `made` how much of the part on the plate
+    is printed (0 to 1)."""
     faces = shell_faces()
     x0, x1 = BODY["x0"], BODY["x1"]
-    # The plate.
     px0, py0 = PLATE["x"] - PLATE["w"] / 2.0, PLATE["y"] - PLATE["d"] / 2.0
     _box(faces, px0, px0 + PLATE["w"], py0, py0 + PLATE["d"], plate_z - 6, plate_z, PEI)
     # The rail across the top and the head riding on it.
@@ -154,8 +155,8 @@ def _fill_poly(cv, pts, colour):
 
 
 def render(w, h, yaw, pitch=0.58, background=(20, 21, 24), **kw):
-    """One picture of the printer, w by h, turned by `yaw` radians, as an image (w, h, rgb bytes). `background` is
-    one colour, or a (top, bottom) pair for a picture laid over a gradient."""
+    """One picture of the printer, w by h, turned by `yaw` radians, as (w, h, rgb
+    bytes). `background` is one colour, or a (top, bottom) pair for a gradient."""
     ss = 2
     big = Canvas(w * ss, h * ss, "rgbx")
     if len(background) == 2 and isinstance(background[0], (tuple, list)):

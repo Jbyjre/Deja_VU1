@@ -1,10 +1,10 @@
-"""
-The video player page of Deja Vu1's screen ("Play here", or a link sent from the computer): a video played on
-this screen with the pictures made by Deja Vu1 on the computer (tube.py reads them, backend/screen_video.py sends them).
+"""The video player page ("Play here", or a link sent from the computer). tube.py
+reads the pictures that backend/screen_video.py sends.
 
-The picture fills the top 480 x 270; the controls sit in the 50 px under it: back ten seconds, pause, forward ten seconds,
-the time and Close. A tap on the picture pauses it too. Captions sit over the bottom of the picture when YouTube has them.
-Every wait and every failure is said in words; a failure offers the phone's code instead.
+The picture fills the top 480 x 270, with the controls in the 50 px under it:
+back ten seconds, pause, forward ten seconds, the time and Close. A tap on the
+picture pauses too. Captions sit over the bottom of the picture. When a video
+fails, the page offers the phone's code.
 """
 from . import tube
 from .canvas import font
@@ -48,7 +48,8 @@ class TubePlayer(Plus):
         self.overlay = "tube"
 
     def tube_sent(self, sent):
-        """A video sent from Deja Vu1 on the computer (remote.py). It starts by itself; Close goes back to where you were."""
+        """A video sent from the computer (remote.py). Close goes back to where
+        you were."""
         vid = tube.video_id(tube.WATCH + str(sent.get("v") or ""))
         offer = tube.offer_from(getattr(self, "video_offer", None))
         self.dirty = True

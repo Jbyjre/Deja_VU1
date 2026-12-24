@@ -15,7 +15,7 @@ from unittest import mock
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 sys.path.insert(0, ROOT)
-import idle_stop  # noqa: E402
+import idle_stop
 
 
 class TestIdleStop(unittest.TestCase):
@@ -91,13 +91,13 @@ class TestBusyReadsTheRealJobs(unittest.TestCase):
         self.assertEqual(idle_stop.busy(), [])
 
     def test_a_running_slice_counts(self):
-        import slicer_bridge_part1
-        with mock.patch.object(slicer_bridge_part1, "any_active", return_value=True):
+        import slicer_engine
+        with mock.patch.object(slicer_engine, "any_active", return_value=True):
             self.assertIn("a slice", idle_stop.busy())
 
     def test_a_check_that_fails_counts_as_busy(self):
-        import slicer_bridge_part1
-        with mock.patch.object(slicer_bridge_part1, "any_active", side_effect=RuntimeError("boom")):
+        import slicer_engine
+        with mock.patch.object(slicer_engine, "any_active", side_effect=RuntimeError("boom")):
             self.assertIn("a job whose state could not be read", idle_stop.busy())
 
 

@@ -25,9 +25,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 sys.path.insert(0, HERE)
 
-import modules                   # noqa: E402
-import timelapse                 # noqa: E402
-from test_real_printer import RealPrinterAPI, wait_for   # noqa: E402
+import modules
+import timelapse
+from test_real_printer import RealPrinterAPI, wait_for
 
 VIDEO = b"\x00\x00\x00\x18ftypmp42" + bytes(range(256)) * 4096          # about 1 MB
 

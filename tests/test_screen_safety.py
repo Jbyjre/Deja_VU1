@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "backend"))
 sys.path.insert(0, os.path.join(HERE, "..", "onprinter"))
 sys.path.insert(0, HERE)
 
-from dvscreen import canvas, loop as loop_mod, moon, remote, safety, settings, sim, ui, watch  # noqa: E402
+from dvscreen import canvas, loop as loop_mod, moon, remote, safety, settings, sim, ui, watch
 
 STATUS = {
     "print_stats": {"state": "standby"}, "heater_bed": {"temperature": 30.0, "target": 0},

@@ -13,7 +13,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "backend"))
 
-import slice_diagnosis as diag  # noqa: E402
+import slice_diagnosis as diag
 
 LOADER = ("/opt/snapmaker-orca/bin/snapmaker-orca: error while loading shared libraries: "
           "libwebkit2gtk-4.1.so.0: cannot open shared object file: No such file or directory")

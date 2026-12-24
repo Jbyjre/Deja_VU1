@@ -19,10 +19,10 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 sys.path.insert(0, HERE)
 
-import mock_moonraker as mock          # noqa: E402
-import moonraker_client as mc          # noqa: E402
-import tool_setup                      # noqa: E402
-from fake_moonraker import FakeMoonraker   # noqa: E402
+import mock_moonraker as mock
+import moonraker_client as mc
+import tool_setup
+from fake_moonraker import FakeMoonraker
 
 # The main types in the firmware's filament table (its generic_<TYPE>_generic rows), as read on 14 December 2026.
 FIRMWARE_TYPES = ("ABS", "ASA", "PA", "PA-CF", "PA-GF", "PA6-CF", "PA6-GF", "PAHT-CF", "PC",

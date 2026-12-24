@@ -10,12 +10,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(ROOT, "backend"), os.path.join(ROOT, "tests")]
 os.environ.setdefault("DEJAVU_DATA_DIR", tempfile.mkdtemp(prefix="dejavu-finish-"))
 
-import file_library  # noqa: E402
-import finish_job  # noqa: E402
-import finish_print  # noqa: E402
-import mock_moonraker  # noqa: E402
-import sample_files  # noqa: E402
-from finish_print_reader import compare, laid_down  # noqa: E402
+import file_library
+import finish_job
+import finish_print
+import mock_moonraker
+import sample_files
+from finish_print_reader import compare, laid_down
 
 HEIGHTS = [0.25] + [0.2] * 11
 

@@ -83,7 +83,7 @@ window.HeadSwap = (() => {
       () => null
     );
     if (!gate || gate.filename !== file || !dialog.open) return;
-    WorkshopPart3.renderGate(gate);
+    WorkshopCamera.renderGate(gate);
     if (window.Recall) Recall.intoConfirm($('confirm-body'), file);
   }
 

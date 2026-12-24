@@ -1,23 +1,22 @@
-"""
-calibrate_read.py
-=================
+"""Reads what the printer says during and after a calibration. No network, no
+files.
 
-What the calibration helpers read from the printer and how they read what it says back. Pure functions: no network, no files.
+From Klipper's documentation (G-Codes.md, Config_checks.md,
+Measuring_Resonances.md) and the U1's published software, read 11 December
+2026:
 
-Everything here was written from Klipper's documentation (G-Codes.md, Config_checks.md, Measuring_Resonances.md) and from what the U1's published
-printer software says it prints and reports (read 11 December 2026). The facts the helpers rest on:
+- `PID_CALIBRATE` prints "PID parameters: pid_Kp=... pid_Ki=... pid_Kd=...".
+  Stock Klipper then waits for SAVE_CONFIG. The U1 writes the result to its own
+  JSON file and applies it, unless the heater has `ignore_pid_json: True`.
+- `SHAPER_CALIBRATE` on the U1 homes if needed, picks T0, shakes along X then
+  Y, and applies and keeps the result without SAVE_CONFIG. It keeps the
+  configured `fixed_shaper` type (mzv by default) with the fitted frequency.
+  `SET_INPUT_SHAPER` without values reports the shaper in use.
+- Each head's status carries `extruder_offset` (X, Y, Z in mm). The multi-head
+  offset calibration has steps done by hand on the printer's screen, so it is
+  read here and not started.
 
-- `PID_CALIBRATE HEATER=<name> TARGET=<temperature>` heats that heater, cycles it around the target and prints
-  "PID parameters: pid_Kp=... pid_Ki=... pid_Kd=...". Stock Klipper then waits for SAVE_CONFIG. The U1's own copy also writes the result into a
-  JSON file of its own for that heater and applies it, unless the heater's config says `ignore_pid_json: True`, so on a U1 nothing needs saving.
-- `SHAPER_CALIBRATE` on the U1 homes if needed, picks head T0, shakes the head along X then Y while its accelerometer listens, prints what it
-  fitted and, with no SAVE_CONFIG, applies and keeps the result itself (it calls its own SET_INPUT_SHAPER, which writes the printer's own file).
-  It keeps its configured `fixed_shaper` type (mzv unless the config says otherwise) and the frequency fitted for it.
-  `SET_INPUT_SHAPER` with no values changes nothing and reports the shaper now in use.
-- Each head's status carries `extruder_offset` (X, Y, Z in mm) and the multi-head offset calibration is a screen-guided job with physical steps
-  (cleaning nozzles, checking the plate) that Deja Vu1 reads but does not start.
-
-Never invent a figure: a value the printer did not report is None.
+A value the printer didn't report is None.
 """
 import re
 
@@ -102,11 +101,14 @@ def parse_pid(lines):
 
 
 def parse_shaper(lines):
-    """
-    What a SHAPER_CALIBRATE run said: {"x": axis, "y": axis} with only the axes it spoke of. An axis holds `fits` (every shaper it
-    tried: type, frequency, vibrations left in percent, smoothing), `recommended` and `selected` ({"type", "freq"}) and `default_used`
-    (the printer found the fitted frequency out of range and used its own default instead; the default is then in `selected`).
-    The fits are collected in the order the printer printed them: those before an axis's "Recommended" line belong to that axis.
+    """What a SHAPER_CALIBRATE run said, as {"x": axis, "y": axis} for the axes it
+    reported.
+
+    An axis holds `fits` (each shaper tried: type, frequency, vibrations left
+    in percent, smoothing), `recommended` and `selected` ({"type", "freq"}),
+    and `default_used` when the fitted frequency was out of range and the
+    printer used its default. Fits printed before an axis's "Recommended" line
+    belong to that axis.
     """
     axes, pending = {}, []
 
@@ -146,7 +148,8 @@ def parse_shaper(lines):
 
 
 def parse_shaper_state(lines):
-    """The shaper in use, from the printer's reply to a bare SET_INPUT_SHAPER: {"x": {"type", "freq", "damping"}, "y": ...} or None."""
+    """The shaper in use, from the reply to a bare SET_INPUT_SHAPER: {"x":
+    {"type", "freq", "damping"}, "y": ...} or None."""
     found = {}
     for text in _lines(lines):
         for m in STATE_LINE.finditer(text):
@@ -157,10 +160,8 @@ def parse_shaper_state(lines):
 
 
 def settings_facts(settings):
-    """
-    The few things the helpers need from the printer's parsed configuration (Klipper's `configfile.settings`: every option it read, with
-    the default filled in). The rest is dropped here, so a large configuration is never kept.
-    """
+    """The few options the helpers need from Klipper's `configfile.settings`, so
+    the whole configuration isn't kept."""
     settings = settings if isinstance(settings, dict) else {}
     heaters = {}
     for name in (("extruder", "extruder1", "extruder2", "extruder3", BED_HEATER)):
@@ -190,11 +191,10 @@ def settings_facts(settings):
 
 
 def pid_kept(heater_facts):
-    """
-    Does the printer keep a new PID result for this heater by itself? True when the heater uses PID and the printer's own saved file is
-    on (the U1's `ignore_pid_json` is False); False when that file is switched off (the result would wait for SAVE_CONFIG, which this
-    app never sends); None when the printer does not say (not a U1, or no configuration read).
-    """
+    """Does the printer keep a new PID result for this heater? True when the
+    heater uses PID and `ignore_pid_json` is False, False when the result would
+    wait for SAVE_CONFIG (which this app doesn't send), None when the printer
+    doesn't say."""
     if not heater_facts:
         return None
     ignore = heater_facts.get("ignore_pid_json")
@@ -236,11 +236,10 @@ def _heater_row(label, heater, status, facts, pending_items):
 
 
 def build_reading(extruders, status, facts, commands, is_u1):
-    """
-    The calibration card's reading of a real printer from the objects it was asked for. `extruders` maps a head to its heater object
-    ({"T0": "extruder"}), `status` is Klipper's answer ({object: {field: value}}), `facts` is `settings_facts` of its configuration (or an
-    empty reading), `commands` the set of command names the printer lists (None when the list could not be read).
-    """
+    """The calibration card's reading of a real printer. `extruders` maps a head
+    to its heater object ({"T0": "extruder"}), `status` is Klipper's answer,
+    `facts` comes from `settings_facts`, `commands` is the set of command names
+    the printer lists or None."""
     status = status if isinstance(status, dict) else {}
     facts = facts if isinstance(facts, dict) else settings_facts(None)
     cfg = status.get("configfile") if isinstance(status.get("configfile"), dict) else {}
@@ -287,11 +286,10 @@ def build_reading(extruders, status, facts, commands, is_u1):
 
 
 def compare_offsets(older, newer):
-    """
-    How each head's offset differs between two kept readings. `older` and `newer` map a head to [x, y, z]. Only heads in both are
-    compared; the answer says how far each axis moved in millimetres and which single move was the largest. No threshold of our own:
-    whether a movement matters is for the print to show (Snapmaker suggests printing a four-colour test model).
-    """
+    """How far each head's offset moved between two kept readings ({head: [x, y,
+    z]}), in mm per axis, and the largest single move. Only heads in both are
+    compared. Whether a move matters is for a test print to show; Snapmaker
+    suggests a four-colour model."""
     heads, largest = [], None
     for label in HEADS:
         a, b = (older or {}).get(label), (newer or {}).get(label)

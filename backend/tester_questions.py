@@ -1,25 +1,18 @@
-"""
-tester_questions.py
-===================
+"""The 22 questions a tester can answer inside Deja Vu1, in nine sections, in the
+order and words of the tester questions sheet. They ask what the report can't
+record: what was expected, what confused, whether the figures matched reality.
+All can be skipped.
 
-The 22 questions a tester can answer inside Deja Vu1, in nine sections, in the same order and words as the tester
-questions sheet, so a tester can answer in the app or in a message and never needs a second list. They ask only what
-the tester report cannot record: what the tester expected, what confused them, whether the app's figures matched
-reality and whether they would trust it. Every question can be skipped. Questions 16 and 17 are optional, and
-"Didn't try it" is a one-press answer for them.
+Each question has:
 
-Each question has
-  n         its number, 1 to 22 (the id is "q<n>")
-  text      the question, as the sheet words it
-  help      an optional line that tells the tester how to find the answer
-  optional  True where "Didn't try it" is a normal answer (the phone, the AI assistant)
-  auto      a fact the app already recorded ("firmware", "computer", "engine"), shown next to the question
-  saw       what the report can say about it: "feature:<id>" (tester_report.FEATURES), "screen:<name>",
-            "fact:<name>" (see tester_study.hints)
-  finding   True for a free answer that goes into the findings list as written (see _TELL_US)
-  sev       how serious that answer is for the findings list
-
-The questions hold nothing private and are the same for every tester. Nothing here reads or writes a file.
+    n         its number, 1 to 22 (the id is "q<n>")
+    text      the question
+    help      an optional line about how to find the answer
+    optional  True where "Didn't try it" is a normal answer
+    auto      a fact the app already recorded ("firmware", "computer", "engine")
+    saw       what the report can say about it: "feature:<id>" (tester_report.FEATURES), "screen:<name>", "fact:<name>" (see tester_study.hints)
+    finding   True for a free answer that goes into the findings list (see _TELL_US)
+    sev       how serious that answer is there
 """
 
 CHOICES = {"didnt_try": "Didn't try it"}
@@ -153,8 +146,9 @@ SECTIONS = [{
     ]
 }, ]
 
-# Free answers that are findings in their own right: what frustrated or confused them, and the one change they would make
-# first. The other answers are read in the report's Answers section next to what the app recorded.
+# Free answers that count as findings: what frustrated or confused, and the one
+# change they would make first. Other answers appear in the report's Answers
+# section.
 _TELL_US = {19: "medium", 20: "medium"}
 
 QUESTIONS = []

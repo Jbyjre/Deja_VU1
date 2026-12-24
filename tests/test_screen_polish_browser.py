@@ -55,7 +55,7 @@ class TestTheStylesAreReadable(unittest.TestCase):
 
 class TestTheOfferAndTheBuilder(unittest.TestCase):
     def test_the_offer_is_one_message_in_the_orb(self):
-        part5 = _read("frontend", "workshop-part5.js")
+        part5 = _read("frontend", "workshop-live.js")
         body = part5[part5.index("function checkHandoff"):]
         body = body[: body.index("\n}\n")] if "\n}\n" in body else body[:2500]
         self.assertIn("toast(text, 'info', 12000, { action: { label: 'Open here'", body)
@@ -101,7 +101,7 @@ class TestTheOfferAndTheBuilder(unittest.TestCase):
         self.assertIn("Workshop.loadRegistry()", settings)
 
     def test_a_printer_that_is_not_connected_offers_try_again(self):
-        part1 = _read("frontend", "workshop-part1.js")
+        part1 = _read("frontend", "workshop-status.js")
         self.assertIn('data-reg-retry="${esc(p.id)}"', part1)
         self.assertIn("postJSON('/api/printers/retry', { printer: b.dataset.regRetry })", part1)
 

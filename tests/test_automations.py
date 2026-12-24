@@ -7,10 +7,10 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), "backend"))
 
-import automations     # noqa: E402
-import maintenance     # noqa: E402
-import mock_moonraker  # noqa: E402
-import notifications   # noqa: E402
+import automations
+import maintenance
+import mock_moonraker
+import notifications
 
 NOTIFY = {"type": "notify", "message": "Hot!", "priority": "high"}
 

@@ -1,13 +1,6 @@
-"""
-calibrate_view.py
-=================
-
-What the calibration card shows: the printer's own reading (`mock_moonraker.printer_reading("calibration")`), the records Deja Vu1 kept
-(`calibrate_records`), the run in progress (`calibrate_jobs`) and Snapmaker's own words on when each calibration is worth doing.
-
-Nothing here is a limit of our own. A head's offset moving is reported in millimetres against the copy kept before; whether a move matters is
-for a test print to show, which is what Snapmaker's guide suggests. Reading writes nothing.
-"""
+"""Puts the calibration card together: the printer's own reading, the records
+(`calibrate_records`), the run in progress (`calibrate_jobs`) and Snapmaker's
+advice on when each calibration is worth doing."""
 import calibrate_jobs
 import calibrate_read
 import calibrate_records
@@ -67,13 +60,14 @@ def _current_offsets(reading):
 
 
 def view(printer_id=None, demo=None):
-    """The whole card for the selected printer. Never raises: a printer that does not answer is told in `problem`."""
+    """The whole card for the selected printer. If the printer doesn't answer,
+    `problem` says so."""
     printer_id = printer_id or mock_moonraker.selected_printer_id()
     demo = (not mock_moonraker.is_real(printer_id)) if demo is None else demo
     problem, reading = None, None
     try:
         reading = mock_moonraker.printer_reading("calibration")
-    except Exception as exc:                # noqa: BLE001 - a printer that does not answer is said in words, not a 500
+    except Exception as exc:
         problem = str(exc) or "The printer did not answer"
     records = calibrate_records.listing(printer_id, demo)
     newest = records["offsets"][0] if records["offsets"] else None
@@ -85,7 +79,7 @@ def view(printer_id=None, demo=None):
 
 
 def keep_offsets():
-    """Keep a copy of the head offsets the printer reports now. Records only: the printer is read, never written to."""
+    """Keep a copy of the head offsets the printer reports now."""
     printer_id = mock_moonraker.selected_printer_id()
     demo = not mock_moonraker.is_real(printer_id)
     reading = mock_moonraker.printer_reading("calibration")

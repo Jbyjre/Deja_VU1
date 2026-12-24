@@ -13,13 +13,13 @@ sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import day_plan         # noqa: E402
-import file_library     # noqa: E402
-import maintenance      # noqa: E402
-import mock_moonraker   # noqa: E402
-import modules          # noqa: E402
-import print_queue      # noqa: E402
-from test_api import APITestCase   # noqa: E402
+import day_plan
+import file_library
+import maintenance
+import mock_moonraker
+import modules
+import print_queue
+from test_api import APITestCase
 
 # 22:00 in a browser five hours behind UTC
 NIGHT = datetime(2026, 12, 16, 3, 0, tzinfo=timezone.utc)

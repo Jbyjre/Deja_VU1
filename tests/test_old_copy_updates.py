@@ -22,8 +22,8 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'backend'))
-import app_updates  # noqa: E402
-import readiness  # noqa: E402
+import app_updates
+import readiness
 
 OLD_FOLDERS = ('backend', 'frontend', 'docs')    # the rule in every updater from before 0.20.89
 
@@ -256,7 +256,6 @@ class TheFailureIsToldInWords(unittest.TestCase):
                                   note['message'])
                 finally:
                     stop(proc)
-
 
 
 class TheLauncherNamesWhatWasLeftOut(unittest.TestCase):

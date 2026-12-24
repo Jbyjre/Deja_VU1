@@ -18,12 +18,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import app as dv_app      # noqa: E402
-import automations        # noqa: E402
-import mock_moonraker     # noqa: E402
-import modules            # noqa: E402
-import plugins            # noqa: E402
-from frontend_parts import read_frontend  # noqa: E402
+import app as dv_app
+import automations
+import mock_moonraker
+import modules
+import plugins
+from frontend_parts import read_frontend
 
 EXAMPLE = os.path.join(ROOT, "docs", "plugins", "house-rules")
 

@@ -14,10 +14,10 @@ import zipfile
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), "backend"))
 
-import file_library        # noqa: E402
-import filament_inventory  # noqa: E402
-import modules             # noqa: E402
-import photo_studio        # noqa: E402
+import file_library
+import filament_inventory
+import modules
+import photo_studio
 
 
 def box_stl(w=40.0, d=30.0, h=2.0):

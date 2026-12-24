@@ -1,18 +1,13 @@
-"""
-The live twin: a 3D drawing of the U1 whose head moves where the printer's head moves and whose print grows where the
-print really is.
+"""The live twin: a 3D drawing of the U1 that follows the printer.
 
-What is exact, and why:
-- the head is drawn at the position the printer reports (asked for several times a second while this shows) and glides
-  between two readings, so it is never ahead of or behind the machine by more than a short glide;
-- the print is the file's own toolpath (gtrack.py) up to the piece of path nearest the head, so it is always the part of the
-  file the head has laid, not a guess from the percentage;
-- the bed lowers as the print grows, as the U1's does: the printed part is drawn once in the bed's own frame and moved down
-  by the bed's travel, so nothing has to be drawn again layer by layer.
+The head is drawn at the position the printer reports several times a second
+and glides between readings. The print is the file's own toolpath (gtrack.py)
+up to the piece nearest the head. The bed lowers as the print grows, as on the
+U1, so the part is drawn once in the bed's frame and moved down with it.
 
-Drawing: the machine's body and the docked heads are drawn once per bed height into a picture; each frame copies that
-picture, lays the print over it (a bitwise select, one row at a time) and draws the moving gantry and head on top with
-smooth edges. A frame costs a few milliseconds, so the screen can show it a few times a second on the printer.
+The machine's body and the docked heads are drawn once per bed height into a
+picture. Each frame copies that, lays the print over it with a bitwise select
+per row and draws the gantry and head on top, which takes a few milliseconds.
 """
 
 import math
@@ -161,7 +156,7 @@ class Live:
         self.view = view if view in VIEWS else "corner"
         self.look(self.view)
 
-    # -- the camera -------------------------------------------------------------------------------------------------
+    # the camera
     def look(self, view, dyaw=0.0, dpitch=0.0):
         """Point the camera: a preset angle (corner, front, side or top), turned by (dyaw, dpitch) radians."""
         view = view if view in VIEWS else "corner"
@@ -234,7 +229,6 @@ class Live:
         xr, up, depth = self._raw(x, y, z)
         return self.ox + xr * self.scale, self.oy - up * self.scale, depth
 
-    # -- faces ------------------------------------------------------------------------------------------------------
     def _polys(self, faces):
         light = twin._norm(twin.LIGHT)
         out = []
@@ -269,8 +263,9 @@ class Live:
                 ink_line(cv, a[0], a[1], b[0], b[1], ink)
 
     def _shell(self):
-        """The machine cut open: the floor, the back and the side wall behind the bed. The front, the near wall and the lid
-        are left out so the whole bed and the print on it can be seen."""
+        """The machine cut open: the floor, the back and the side wall behind the
+        bed. Without the front, the near wall and the lid the whole bed can be
+        seen."""
         b, W = twin.BODY, twin.WALL
         faces = []
         twin._box(faces,
@@ -352,7 +347,7 @@ class Live:
                   self.colours[self.active % 4])
         return faces
 
-    # -- the drawing's sheet: what the app's engineering drawing adds to the lines -------------------------------------
+    # the drawing's sheet: what the app's engineering drawing adds to the lines
     def _line3(self, cv, a, b, col, dash=None):
         p, q = self.project(*a), self.project(*b)
         ink_line(cv, p[0], p[1], q[0], q[1], col, dash)
@@ -397,8 +392,9 @@ class Live:
                 my - font("small").line - 1 if horizontal else my - 6, label, INK, "small", PAPER)
 
     def _sheet(self, cv, hx, hy, hz, plate_z):
-        """The parts of the sheet that follow the printer: the nozzle's place on the plate, the dimensions, a balloon on
-        each head with its colour, and the title block."""
+        """The parts of the sheet that follow the printer: the nozzle's place on
+        the plate, the dimensions, a balloon with its colour on each head, and
+        the title block."""
         px, py, _d = self.project(hx, hy, plate_z)
         cv.ring_outline(px, py, 4, INK, 1)
         ink_line(cv, px - 8, py, px + 8, py, INK)
@@ -442,7 +438,6 @@ class Live:
                 PAPER,
                 maxw=bw - cut - 8)
 
-    # -- the print --------------------------------------------------------------------------------------------------
     def clear_print(self):
         self.sprite = bytearray(self.w * self.h * 4)
         self.mask = bytearray(self.w * self.h * 4)
@@ -495,7 +490,8 @@ class Live:
         self._stroke(x0, y0, x1, y1, z, tool)
 
     def _chord(self, i, j):
-        """Pieces i to j as one stroke when they lie on one layer in one colour; else the first and the last."""
+        """Pieces i to j as one stroke when they lie on one layer in one colour,
+        else the first and the last."""
         a, b = self.track.piece(i), self.track.piece(j)
         if abs(a[4] - b[4]) < 0.05 and a[5] == b[5]:
             self._stroke(a[0], a[1], b[2], b[3], a[4], a[5])
@@ -504,8 +500,9 @@ class Live:
             self._piece(j)
 
     def grow(self, index, limit=CHUNK):
-        """Draw the print up to piece `index`. A long stretch is drawn over several frames; while the machine turns the
-        whole stretch is drawn at once as longer strokes, and in full again when the picture has been still a moment."""
+        """Draw the print up to piece `index`. A long stretch takes several
+        frames. While the machine turns it is drawn at once in longer strokes,
+        then in full when the picture has been still a moment."""
         if index is None or not self.track:
             return
         # the print went back (a new layer view or a restart): start again
@@ -531,8 +528,9 @@ class Live:
         self.drawn = max(self.drawn, stop)
 
     def set_cut(self, index):
-        """Show the print only up to this piece (an earlier layer, chosen on the slider); None goes back to following the
-        head. Going back to a lower piece starts the drawing again so nothing above the cut stays."""
+        """Show the print only up to this piece (an earlier layer, from the
+        slider); None follows the head again. Going back starts the drawing
+        over, so nothing above the cut stays."""
         if index == self.cut:
             return
         if index is not None and index < self.drawn:
@@ -541,7 +539,7 @@ class Live:
         # the next reading is taken again, so the picture changes at once
         self._fed = None
 
-    # -- one frame --------------------------------------------------------------------------------------------------
+    # one frame
     def feed(self, state, track, now):
         """Take the printer's latest reading: where the head is, which head, their colours, how far into the file."""
         ready = bool(track is not None and track.ready())
@@ -612,8 +610,8 @@ class Live:
         return cv
 
     def _lay_print(self, cv, z):
-        """Copy the print over the picture, moved down by how far the bed has come down. A pixel is taken from the print
-        where its mask is set, with one bitwise select a row."""
+        """Copy the print over the picture, moved down with the bed. Its mask
+        picks the pixels, with one bitwise select a row."""
         top, bottom, left, right = self.box
         shift = int(round(z * self.cp * self.scale))
         a, b = left * 4, (right + 1) * 4

@@ -1,7 +1,9 @@
-"""Colour arithmetic for the bench test: CIELAB, the CIEDE2000 difference and plain words for both. No printer, no files.
+"""Colour arithmetic for the bench test: CIELAB, the CIEDE2000 difference and
+words for both.
 
-sRGB is turned into CIELAB with the D65 white point; the difference is CIEDE2000 (Sharma, Wu and Dalal, 2005), the
-measure most colour work uses because equal numbers look about equally different. The words are a rough guide only.
+sRGB becomes CIELAB with the D65 white point. The difference is CIEDE2000
+(Sharma, Wu and Dalal, 2005), where equal numbers look about equally different.
+The words are a rough guide.
 """
 
 import math
@@ -51,9 +53,10 @@ def lab_to_hex(value):
     return "#%02x%02x%02x" % tuple(out)
 
 
-# How much a lightness step counts against a hue or strength step when a strand is matched to a colour. A strand sits a
-# little nearer to or further from the sensor each time, which changes how bright it reads and leaves its hue alone.
-# 2 is the published weighting for materials like that (CIEDE2000 2:1:1, used for textiles since CIE 142-2001).
+# How much a lightness step counts against a hue or strength step when matching
+# a strand. A strand sits nearer to or further from the sensor each time, which
+# changes its brightness and not its hue. 2 is the published weighting for
+# materials like that (CIEDE2000 2:1:1, textiles, CIE 142-2001).
 STRAND_LIGHTNESS = 2.0
 
 

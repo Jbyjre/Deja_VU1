@@ -1,10 +1,8 @@
-"""
-The start-up screen: the 3D twin of the U1 turning slowly, the name, and a progress bar that moves only when a real
-step is done. The steps are what the screen waits for before it can show anything true: itself, the printer
-answering, the heads and heaters read, and the firmware saying it is ready. Each finished step slides its share of
-the bar in, so the bar never runs ahead of the printer and never sits on a word like "Starting" with nothing behind
-it. If the printer does not answer, the words say so and count the seconds, then the screen moves on to its page for
-a printer that is not answering.
+"""The start-up screen: the 3D twin turning slowly, the name, and a progress bar.
+
+The bar follows real steps: the screen itself, the printer answering, heads and
+heaters read, the firmware ready. If the printer doesn't answer, it says so and
+counts the seconds, then moves on to the page for that.
 """
 
 from . import twin, twin_pic
@@ -41,7 +39,7 @@ def step_done(state, key):
 
 
 def mark(marks, state, now, start, moving=True):
-    """Note the time each step was first seen done, in order: a later step never lands before an earlier one."""
+    """Note when each step was first seen done, keeping them in order."""
     last = start
     for key, _done, _doing in STEPS:
         if key not in marks:
@@ -96,9 +94,10 @@ LIGHT_TEXT, LIGHT_MUTED = (244, 246, 250), (160, 170, 186)
 
 
 def draw(cv, colours, state, marks, now, start, version="", moving=True):
-    """One frame of the start-up screen. `colours` is (wall top, wall bottom, text, accent, muted). With the app twin's
-    pictures present (twin_frames.bin) the twin's own studio is the wall and the words are light; without them the
-    older Python model is drawn on the look's wall."""
+    """One frame of the start-up screen. `colours` is (wall top, wall bottom,
+    text, accent, muted). With twin_frames.bin present, its studio is the wall
+    and the words are light; otherwise the Python model is drawn on the look's
+    wall."""
     t = max(0.0, now - start)
     p = progress(marks, now, moving)
     words = doing(marks)

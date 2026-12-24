@@ -15,11 +15,11 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
 
-import slicer_bridge  # noqa: E402
-import slicer_bridge_part1  # noqa: E402
-import slicer_profiles  # noqa: E402
-import slicer_working as work  # noqa: E402
-import tool_setup  # noqa: E402
+import slicer_bridge
+import slicer_engine
+import slicer_profiles
+import slicer_working as work
+import tool_setup
 
 
 class WorkingProfile(unittest.TestCase):
@@ -62,15 +62,15 @@ class WorkingProfile(unittest.TestCase):
                 "type": "filament", "name": "Generic PLA @U1", "instantiation": "true",
                 "filament_type": ["PLA"], "compatible_printers": ["Snapmaker U1 (0.4 nozzle)"]
             })
-        # the settings file is read by functions in slicer_bridge_part1, so that is the module whose names are replaced
-        for target, value in ((slicer_bridge_part1, "_DATA_DIR"), (slicer_profiles, "_DATA_DIR"),
+        # the settings file is read by functions in slicer_engine, so that is the module whose names are replaced
+        for target, value in ((slicer_engine, "_DATA_DIR"), (slicer_profiles, "_DATA_DIR"),
                               (tool_setup, "_DATA_DIR")):
             p = patch.object(target, value, str(root / "data"))
             p.start()
             self.addCleanup(p.stop)
         for target, name, value in (
-            (slicer_bridge_part1, "_PATH", str(root / "data" / "slicer.json")),
-            (slicer_bridge_part1, "_RECEIPTS", str(root / "data" / "r.json")),
+            (slicer_engine, "_PATH", str(root / "data" / "slicer.json")),
+            (slicer_engine, "_RECEIPTS", str(root / "data" / "r.json")),
             (tool_setup, "_PATH", str(root / "data" / "tool_setup.json")),
         ):
             p = patch.object(target, name, value)
@@ -94,7 +94,7 @@ class TestState(WorkingProfile):
         os.environ.pop(slicer_bridge.ENV_PATH)
         with patch.object(
             slicer_bridge.engine_installer, "managed_program", return_value=None
-        ), patch("slicer_bridge_part1.found_elsewhere", return_value=""), patch(
+        ), patch("slicer_engine.found_elsewhere", return_value=""), patch(
             "shutil.which", return_value=None
         ):
             state = work.state()

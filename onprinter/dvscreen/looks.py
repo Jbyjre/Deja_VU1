@@ -1,39 +1,34 @@
-"""
-Whole looks for the printer screen. A look is more than colours: it also picks the layout.
+"""Whole looks for the printer's screen: layout, colours, panel material, wall and
+text size.
 
-Every look shares ONE colour set, so the screen reads the same whatever look is on: neutral greys for walls, cards,
-borders and words, one light green for the highlight and for "fine", amber for "needs a look" and a light red for
-"stop" or a problem. A look changes the layout, the material and how bright the greys sit, never what a colour means.
+    enhanced  the default: the plain dark printer screen, smoother, with graphite cards and icons on every button
+    glass     frosted panels over a graphite wall with a faint green and slate light behind them
+    halo      one big progress ring you can read from the door
+    big       huge numbers and two big buttons per row, on black
+    workshop  dense: all four heads with targets, speed and layer
+    daylight  the same colours on white cards, for a bright room
+    night     dimmed greys on black with nothing moving, for a bedroom
+    contrast  black and white with larger text and the brightest green
 
-  enhanced  the default: the plain dark printer screen, smoother, with solid graphite cards and icons on every button
-  glass     frosted panels over a graphite wall with a faint green and slate light behind them
-  halo      one big progress ring you can read from the door
-  big       Big and simple: huge numbers and two big buttons per row, on black
-  workshop  dense: all four heads with targets, speed and layer at a glance
-  daylight  the same colours on white cards, for a bright room or a window behind the printer
-  night     dimmed greys on black with nothing moving, for a printer in a bedroom
-  contrast  black and white with larger text and the brightest green, the easiest to read
+All looks share one colour set: greys, light green for the highlight and
+"fine", amber for "needs a look", light red for "stop" or a problem. palette()
+makes four versions of it (dark, light, night, high contrast) in OKLCH, where
+equal lightness looks equally light. Words reach at least 7:1 against their
+card, quieter words and status colours 4.5:1, the highlight 3:1
+(tests/test_screen_colours.py checks every look). Retired looks (aurora,
+blueprint, neon, sunset, carbon, paper, workshop) open as the one that replaced
+them, so an old settings file still works.
 
-How the colours are made: palette() builds four versions of the one set (dark, light, night and high contrast) in
-OKLCH, where equal lightness looks equally light. The greys carry a hint of cool tint; the green, amber and red keep
-the same hue in every version and only move in lightness, lighter on dark cards and deeper on white ones. Words reach
-at least 7:1 against their card, quieter words 4.5:1, the status colours 4.5:1 and the highlight 3:1
-(tests/test_screen_colours.py checks every look). Retired looks (aurora, blueprint, neon, sunset, carbon, paper, workshop) still
-open as the look that replaced them, so an old settings file never breaks.
+Panels are glass, solid or flat. Layouts are roomy, big, dense, focus or
+gauges; walls are gradient, glow, grid, dots, stripes or waves in the "glow"
+colour. A look also sets how icons show (full, nav, off), motion, its sound
+style (soft, bright, retro, chime, wood) and optionally its own tunes
+("sounds", see sound.py). In the picker, looks are grouped as Enhanced, Preset,
+New and Yours.
 
-Each look also picks a material for its panels: glass (the wall shows through, blurred and bent at the edges, with
-a lit top edge and a soft shadow), solid (an opaque card with a shadow) or flat (plain fills, the clearest to read).
-
-Besides colours, a look picks a layout (roomy, big, dense, focus or gauges), a wall (gradient, glow, grid, dots, stripes or waves, drawn in
-the "glow" colour) and a text size (normal or large).
-
-Every look sits in one of four levels: Enhanced (the plain printer screen made smoother), Preset (the first four),
-New (made for this release) and Yours (made in the look maker, mixed on the screen, or written by your own AI).
-A look also says how icons show (full, nav or off), whether things move (motion on or off), its sound style
-(soft, bright, retro, chime or wood) and, if it likes, its own tunes ("sounds", see sound.py).
-
-Your own look: put a .json file with the same keys in the looks folder next to the screen's settings
-(see onprinter/README.md). Any key you leave out comes from the look you name in "base".
+Your own look is a .json file with the same keys in the looks folder next to
+the screen's settings (onprinter/README.md). Keys you leave out come from the
+look named in "base".
 """
 
 import json
@@ -41,8 +36,9 @@ import math
 import os
 
 def _oklch(L, C, h):
-    """A colour from lightness (0 to 1), chroma and hue in OKLCH, the space where equal lightness looks equally light.
-    Chroma is lowered until the colour fits the screen's range, so a scale never clips to a different hue."""
+    """A colour from lightness (0 to 1), chroma and hue in OKLCH. Chroma is
+    lowered until the colour fits the screen's range, so a scale doesn't drift
+    to another hue."""
     def rgb(c):
         a, b = c * math.cos(math.radians(h)), c * math.sin(math.radians(h))
         l_ = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
@@ -91,11 +87,10 @@ def _on(accent, dark, light):
     return dark if contrast(accent, dark) >= contrast(accent, light) else light
 
 
-# One colour set for every look. Every screen uses the same black, the same greys and the same three working
-# colours, so green always means go or done, red always means stop or a problem and amber always means wait or
-# careful. Looks change the layout, the size of the words and the panels, never what a colour means. The light,
-# night and high-contrast sets are the same colours tuned for a bright room, a dark bedroom and weaker eyesight.
-# a grey with the faintest cool cast, the way phone and car screens do it
+# One colour set for every look: green for go or done, red for stop or a
+# problem, amber for wait or careful. The light, night and high-contrast sets
+# are the same colours tuned for a bright room, a dark bedroom and weaker
+# eyesight. The greys have the faintest cool cast.
 GREY_HUE, GREY_TINT = 260, 0.005
 GREEN_HUE, RED_HUE, AMBER_HUE = 150, 24, 78
 
@@ -436,8 +431,9 @@ TIER_WORDS = {"enhanced": "Enhanced", "preset": "Preset", "new": "New", "yours":
 ORDER = [
     "enhanced", "dots", "timer", "twin", "dashboard", "halo", "big", "daylight", "night", "contrast"
 ]
-# Looks taken out of the picker because another look does the same job better. A screen set to one of these shows
-# the look it points to; the old definitions stay so a mix or a home-made look built from them still works.
+# Looks taken out of the picker because another does the job better. A screen
+# set to one shows its replacement; the old definitions stay for home-made
+# looks built from them.
 RETIRED = {
     "glass": "enhanced", "aurora": "enhanced", "blueprint": "enhanced", "neon": "enhanced",
     "sunset": "halo", "carbon": "enhanced", "paper": "daylight", "workshop": "enhanced"
@@ -465,7 +461,8 @@ STOCK_LAYOUTS = ("stock", "timer", "twin")
 
 
 def clean(data, fallback_label="My look"):
-    """A look someone made, checked key by key: a bad value falls back to the base look's, never a crash."""
+    """A home-made look, checked key by key. A bad value falls back to the base
+    look's."""
     if not isinstance(data, dict):
         data = {}
     base_name = data.get("base") if data.get("base") in BUILTIN else "enhanced"
@@ -523,8 +520,9 @@ MIX_PARTS = {
 
 
 def mix(all_looks, picks, label=None):
-    """A new look made of parts of others: picks maps 'layout', 'colours', 'wall' and 'extras' to look keys.
-    Returns the data to save as a .json file; clean() checks it again when it loads."""
+    """A new look from parts of others: picks maps 'layout', 'colours', 'wall' and
+    'extras' to look keys. Returns the data to save as a .json file; clean()
+    checks it again when it loads."""
     data = {"base": "glass", "made_with": "mix"}
     names = []
     for part in ("colours", "layout", "wall", "extras"):
@@ -545,7 +543,7 @@ def mix(all_looks, picks, label=None):
 
 
 def load_custom(folder):
-    """Your own looks from folder/*.json. A bad file is skipped, never a crash on the printer's screen."""
+    """Your own looks from folder/*.json, without the bad files."""
     found = {}
     if not folder or not os.path.isdir(folder):
         return found

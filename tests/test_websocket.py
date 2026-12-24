@@ -18,11 +18,11 @@ from urllib.request import Request, urlopen
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), "backend"))
 
-import app as dv_app       # noqa: E402
-import live_feed           # noqa: E402
-import mock_moonraker      # noqa: E402
-import modules            # noqa: E402
-import websocket           # noqa: E402
+import app as dv_app
+import live_feed
+import mock_moonraker
+import modules
+import websocket
 
 
 class _Reader:
@@ -135,9 +135,7 @@ class TestFrames(unittest.TestCase):
             conn.receive()
 
 
-# ---------------------------------------------------------------------------
 # The live endpoint, over a real socket
-# ---------------------------------------------------------------------------
 
 class LiveClient:
     """A minimal WebSocket client: enough to talk to /api/live like a browser."""

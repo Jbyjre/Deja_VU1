@@ -12,9 +12,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "backend"))
 sys.path.insert(0, HERE)
 
-import discovery                      # noqa: E402
-import fleet                          # noqa: E402
-from fake_moonraker import FakeMoonraker   # noqa: E402
+import discovery
+import fleet
+from fake_moonraker import FakeMoonraker
 
 
 def _name(n):

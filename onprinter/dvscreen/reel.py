@@ -1,12 +1,12 @@
-"""
-A reel of the screen's own pages in motion: the start-up with the 3D twin, Home, Control with a heating bed, Toolheads,
-Movement, Filament, and a print running. It plays the real screen program against a made-up printer, taps buttons the way a
-finger does (so the press bounce, the rising cards and the gliding highlight all show) and writes:
-
-  reel.mp4   30 frames a second, three times the screen's size, for an editor (needs ffmpeg)
-  reel.dvc   15 frames a second at the screen's own size, for the printer's screen to play (Settings, This printer, Play clip)
+"""Makes a reel of the screen's own pages in motion: start-up, Home, Control with
+a heating bed, Toolheads, Movement, Filament and a running print. It plays the
+real screen program against a made-up printer and taps the buttons.
 
     python3 -m dvscreen --reel OUT_FOLDER
+
+reel.mp4 is for an editor (30 frames a second, three times the size, needs
+ffmpeg). reel.dvc plays on the printer's screen (15 frames a second; Settings,
+This printer, Play clip).
 """
 
 import os

@@ -1,34 +1,25 @@
-"""On-demand U1 camera pictures, with a separate authenticated socket per printer.
+"""Pictures from the U1's camera, over a separate authenticated socket per
+printer.
 
-Two sources, tried in this order:
+Two sources, in this order:
 
-1. A camera Moonraker lists (GET /server/webcams/list). The community
-   Extended Firmware publishes its camera this way, with snapshot_url
-   "/webcam/snapshot.jpg" served by the printer's web server on port 80;
-   Moonraker resolves a partial address against the printer's own address
+1. A camera Moonraker lists (GET /server/webcams/list). The community Extended
+   Firmware publishes its camera there with snapshot_url
+   "/webcam/snapshot.jpg", served by the web server on port 80. Moonraker
+   resolves a partial address against the printer's own
    (moonraker/components/webcam.py, WebCam._get_url).
-2. Snapmaker's own monitor: camera.start_monitor over the WebSocket only
-   (u1-moonraker components/repeater.py registers it for every transport
-   but HTTP and forwards it to the printer's camera service, which answers
-   within 10 s), with {"domain": "lan", "interval": 0}. A successful reply
-   is read as {"state": "success", "url": <where the pictures are>} (how
-   Snapmaker's desktop app reads it); the printer
-   keeps rewriting one JPEG, /server/files/camera/monitor.jpg, readable on
-   Moonraker's port and through the printer's web server on port 80. A
-   failure can come back as a normal reply,
-   {"state": "failed", "message": ...}.
+2. Snapmaker's monitor: camera.start_monitor with {"domain": "lan", "interval":
+   0}, over the WebSocket only (u1-moonraker components/repeater.py forwards it
+   to the camera service, which answers within 10 s). The reply is {"state":
+   "success", "url": ...} or {"state": "failed", "message": ...}. The printer
+   then keeps rewriting one JPEG, /server/files/camera/monitor.jpg, readable on
+   Moonraker's port and on port 80.
 
-How it stays fast and forgiving:
-  - The camera is started and the picture is asked for without waiting on
-    the start reply (it can take seconds); the reply's reason is only used
-    when no picture comes.
-  - Pictures come over one kept-open connection, asked for one after another.
-  - Port 80 and Moonraker's own port are both tried; whichever answers is kept.
-  - A picture that stops changing restarts the camera once (at most every
-    5 seconds: Snapmaker's camera service misbehaves when started too often).
-
-Whichever source works is remembered for the session; if both fail, both
-reasons are given in words.
+The picture is asked for without waiting for the start reply, which can take
+seconds; its reason is used when no picture comes. Pictures come over one open
+connection. A picture that stops changing restarts the camera, at most every 5
+seconds, because Snapmaker's camera service misbehaves when it is started too
+often. The source that works is remembered for the session.
 """
 import http.client
 import json
@@ -47,8 +38,8 @@ FIRST_PICTURE_SECONDS = 4   # how long a just-started camera gets to write its f
 STALE_SECONDS = 8           # an unchanged picture this old restarts the camera once
 SHARE_SECONDS = 0.05
 MAX_FRAME = 8 * 1024 * 1024
-# The printer's own forwarding gives up after 10 s (repeater.py timeout=10),
-# so wait a little longer than that to hear its reason.
+# The printer's own forwarding gives up after 10 s (repeater.py, timeout=10),
+# so wait slightly longer to hear its reason.
 CALL_SECONDS = 12
 LIST_SECONDS = 60
 _sessions = {}
@@ -139,9 +130,10 @@ class Monitor:
             self.timer = None
         if self.ws:
             try:
-                # The repeater needs an integer req_id to match the camera service's answer. Not while
-                # Deja Vu1 restarts: an update sends the printer nothing, and the next
-                # camera.start_monitor after the restart starts the camera again.
+                # The repeater needs an integer req_id to match the camera
+                # service's answer. Skipped while Deja Vu1 restarts for an
+                # update; the next camera.start_monitor starts the camera
+                # again.
                 if not update_hold.active():
                     self.seq += 1
                     self.ws.send_text(
@@ -219,8 +211,8 @@ class Monitor:
             if not url or cam.get('enabled') is False:
                 continue
             parsed = urlparse(url if '://' in url else 'http://' + ep.host + '/' + url.lstrip('/'))
-            # Only ever the printer itself: a camera address is never a way to
-            # make this computer fetch some other machine on the network.
+            # The printer itself only. A camera address must not make this
+            # computer fetch from other machines on the network.
             if parsed.scheme not in ('http', 'https') or parsed.hostname != ep.host:
                 continue
             tls = parsed.scheme == 'https'
@@ -297,7 +289,7 @@ class Monitor:
                 port = parsed.port or (443 if parsed.scheme == 'https' else 80)
             except ValueError:
                 port = None
-            # Only ever the printer itself, never another machine named in a reply.
+            # the printer itself, not another machine named in a reply
             if (port and parsed.scheme in ('http', 'https')
                     and parsed.hostname in (ep.host, 'localhost', '127.0.0.1')):
                 found.append((ep.host, port, parsed.scheme == 'https',
@@ -342,8 +334,9 @@ class Monitor:
                 response, data = self._fetch_monitor()
                 break
             except ValueError as exc:
-                # A camera just started needs a moment to write its first picture (it answers 404 till then),
-                # unless the printer has already said why it won't start.
+                # A camera that was just started answers 404 until its first
+                # picture is written, unless the printer already said why it
+                # won't start.
                 _, why = self._reply_words()
                 if (not why and time.monotonic() < deadline
                         and time.monotonic() - self.started < FIRST_PICTURE_SECONDS + 1):
@@ -375,8 +368,9 @@ class Monitor:
                 self.timer = threading.Timer(IDLE_SECONDS, self.close)
                 self.timer.daemon = True
                 self.timer.start()
-                # Concurrent viewers share one recent frame; never share between printers. Short, so one
-                # viewer asking as fast as pictures arrive still gets a new one each time.
+                # Viewers of the same printer share one recent frame. The time
+                # is short, so a single fast viewer still gets a new one each
+                # time.
                 if self.frame and time.monotonic() - self.frame_at < SHARE_SECONDS:
                     return self.frame
                 reasons = []

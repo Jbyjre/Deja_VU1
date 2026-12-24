@@ -1,4 +1,5 @@
-"""Select one documented 3MF plate without merging its neighbours or editing its source."""
+"""Takes one plate out of a 3MF project for slicing, without merging its
+neighbours or changing the source file."""
 
 import io
 import json
@@ -39,8 +40,9 @@ def _parts(archive):
     nodes = root.findall('plate')
     for index, node in enumerate(nodes):
         meta = {m.get('key'): m.get('value') for m in node.findall('metadata')}
-        # Snapmaker Orca numbers plates by plater_id (1 to the number of plates) and places plate n by that number among all of
-        # them, empty plates included (PartPlate.cpp, compute_shape_position).
+        # Snapmaker Orca numbers plates by plater_id, from 1, and places plate
+        # n by that number among all of them, empty ones included
+        # (PartPlate.cpp, compute_shape_position).
         try:
             number = int(meta.get('plater_id'))
         except (TypeError, ValueError):
@@ -148,8 +150,8 @@ def extract(data, plate_id):
             matrix[9] -= dx
             matrix[10] -= dy
             transforms.append(' '.join(f'{v:.9g}' for v in matrix))
-        # Preserve model XML and all namespace/extension spelling verbatim. Only
-        # replace the build list; ET reserialization can break requiredextensions.
+        # Keep the model XML and its namespaces as written and replace only the
+        # build list. Writing it again with ET can break requiredextensions.
         build_match = re.search(rb'(<(?:[\w.-]+:)?build\b[^>]*>)(.*?)(</(?:[\w.-]+:)?build\s*>)',
                                 model_data, re.S)
         if not build_match:
@@ -230,11 +232,10 @@ def save(body):
 
 
 def _compact_sources(data):
-    """
-    A 3MF with the points no triangle uses left out of its models, as (bytes, notes); the bytes are the input's own when nothing
-    changed. The engine measures every stored point when it asks whether an object is inside the plate (see plate_project.compact_vertices),
-    so this is done on the temporary copy it gets, never on the library file.
-    """
+    """A 3MF without the points no triangle uses, as (bytes, notes); the same
+    bytes when nothing changed. The engine measures every stored point (see
+    plate_project.compact_vertices). Done on the temporary copy it gets, not on
+    the library file."""
     with safe_zip.open_archive(data) as archive:
         names = archive.namelist()
         if len(names) != len(set(names)):
@@ -292,12 +293,16 @@ def _bed_box(area):
 
 
 def volume_check(data, machine, limit=3):
-    """
-    Which objects of a plate the engine would count as outside the printer's build volume, in words (an empty list when none, or
-    when the file or the preset can't be read). The engine measures every stored point, not only the ones triangles use, so a stray
-    point far from a model counts like the model. Checked on the real engine (22 November 2026, a cube with one extra point): a
-    point outside the plate's width or depth fails it with -50 at any height, even below the bed; a point above the height limit
-    fails it too; a point under the bed but inside the plate is accepted and the slice then fails with -100.
+    """Which objects of a plate the engine would count as outside the build
+    volume, as sentences. Empty when none, or when the file or preset can't be
+    read.
+
+    The engine measures every stored point, so a stray one far from a model
+    counts too. On the real engine (22 November 2026, a cube with one extra
+    point), a point outside the plate's width or depth fails with -50 at any
+    height, even below the bed, and so does one above the height limit. A point
+    under the bed but inside the plate is accepted, and then the slice fails
+    with -100.
     """
     try:
         box = _bed_box((machine or {}).get('printable_area'))
@@ -343,7 +348,7 @@ def volume_check(data, machine, limit=3):
                 found.append(
                     f'{who} is {high[2]:.1f} mm tall and this printer prints up to {height:g} mm.')
         return found[:limit]
-    except Exception:                           # noqa: BLE001 - this only adds detail to a refusal that is already worded
+    except Exception:  # this only adds detail to a refusal that is already worded
         return []
 
 

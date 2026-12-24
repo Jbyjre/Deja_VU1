@@ -40,6 +40,7 @@ New here? Start with [getting started](getting-started.md). It covers installing
 |---|---|
 | [How it works](technical-overview.md) | The parts on one page. [What runs on your computer](how-it-runs.md), and [the long version](architecture.md) |
 | [Add-ons](plugins.md) | Write your own |
+| [The web API](api.md) | The addresses a script can use, and what to send them |
 | [Check a sliced file](check-gcode.md) | On the command line, or on GitHub with every push |
 | [Colour sensor messages](colour-sensor-api.md) | For a sensor of your own design. [Hardware ideas](hardware-modules.md) |
 | [Testing on your U1](u1-test-guide.md) | A 30-minute run, and [how to report what you find](beta-testing.md) |

@@ -1,21 +1,13 @@
-"""
-readiness.py
-============
+"""Checks whether Deja Vu1 is ready: page files present, demo data answering, each
+printer's link, saved data writable, the last update's outcome.
 
-"Is Deja Vu1 ready and fully working?" answered with real checks, in words.
+report() runs in the server (POST /api/app/ready). The launcher (start.py) asks
+for it over HTTP, adds what only shows from outside (the address answers, the
+page loads) and prints render(); Settings shows the same list. A check is "ok",
+"note" (works, with something to know) or "bad", and ready means no "bad".
+`next` names the paste-in block that helps: "start" or "repair".
 
-report() runs inside the server (POST /api/app/ready): the pages and every file
-they load are there, demo data answers, each printer you added says its link
-state, saved data can be written, and the last update's outcome. The launcher
-(start.py) asks for it over HTTP once the server answers, adds what only an
-outside view can see (the address answers, the page loads), and prints render()
-in its window. Settings shows the same list.
-
-Each check is "ok", "note" (works, with something to know) or "bad" (not
-working). Ready means no "bad". Every "bad" names its fix, and `next` says which
-paste-in block helps: "start" (Start and check) or "repair" (the update block).
-
-The launcher imports this file, so only light modules are imported at the top.
+The launcher imports this file, so keep the imports at the top light.
 """
 import json
 import os
@@ -37,7 +29,7 @@ def _check(cid, label, state, detail, fix=''):
     return {'id': cid, 'label': label, 'state': state, 'detail': detail, 'fix': fix}
 
 
-# ---- what the launcher leaves for the server ------------------------------
+# what the launcher leaves for the server
 
 def record_update(data_dir, ok, version, previous, message=''):
     """The launcher's note of an update attempt, read back by last_update()."""
@@ -49,11 +41,12 @@ def record_update(data_dir, ok, version, previous, message=''):
                                     'message': message, 'at': int(time.time())}), encoding='utf-8')
         os.replace(temp, path)
     except OSError:
-        pass                         # the note is a courtesy; it never stops the dashboard starting
+        pass  # start without the note
 
 
 def start_error_words(line):
-    """The last line of a Python error from a version that stopped as it started, in words a person can act on."""
+    """What to say about the last line of a Python error, from a version that
+    stopped while starting."""
     line = str(line or '').strip()
     if not line:
         return ''
@@ -84,13 +77,14 @@ def launcher_version():
             if os.environ.get('DEJAVU_LAUNCHER') == '1' else '')
 
 
-# ---- the checks -----------------------------------------------------------
+# the checks
 
 _LOCAL = re.compile(r'''(?:src|href)=["']([^"'#?]+)''')
 
 
 def page_files(page='index.html'):
-    """The files a page loads from this copy (scripts, styles, fonts, icons), never other sites."""
+    """The scripts, styles, fonts and icons a page loads from this copy, without
+    other sites."""
     text = (FRONTEND / page).read_text(encoding='utf-8')
     found = []
     for ref in _LOCAL.findall(text):
@@ -242,7 +236,8 @@ def _program(port):
 
 
 def _keeps_running():
-    """Whether Deja Vu1 runs without a window, stops by itself when unused, and no older entry starts it with the computer."""
+    """Does Deja Vu1 run without a window, stop when unused, and not start with
+    the computer from an older entry?"""
     import autostart
     out = []
     if os.environ.get('DEJAVU_LAUNCHER') == '1' and os.environ.get('DEJAVU_BACKGROUND') != '1':
@@ -307,7 +302,7 @@ def report(port):
                _printers, lambda: [_phone(port)], lambda: [_saved_data()], lambda: [_updates()]):
         try:
             checks.extend(fn())
-        except Exception as exc:          # a check that crashes is a failure in words, never a 500
+        except Exception as exc:  # a crashed check counts as failed
             checks.append(_check('error', 'Check', 'bad', f'{type(exc).__name__}: {exc}',
                                  'Paste the Repair block'))
     return summarise(checks, port)
@@ -328,7 +323,7 @@ def summarise(checks, port):
             'next': nxt, 'url': f'http://localhost:{port}', 'checked_at': int(time.time())}
 
 
-# ---- the window display ---------------------------------------------------
+# the window display
 
 def _can_draw(stream):
     encoding = getattr(stream, 'encoding', None) or 'ascii'
@@ -390,7 +385,7 @@ def render(rep, stream=None, windows=None, width=62):
     return '\n'.join(lines)
 
 
-# ---- a report to send for help ---------------------------------------------
+# a report to send for help
 
 _SECRET = re.compile(
     r'(?i)((?:api[_-]?key|token|password|passwd|secret|authorization)["\'=: ]+)([^\s"\',&]+)')
@@ -409,12 +404,10 @@ def _tail(path, lines=LOG_LINES):
 
 
 def help_report(port):
-    """
-    What someone helping needs, as plain text to paste: version, system, how
-    Deja Vu1 was started and starts by itself, the readiness check, each real
-    printer's connection report and the last lines of each log. Keys, tokens and
-    passwords are blanked; only this computer may ask for it (it shows folders).
-    """
+    """What someone helping needs, as text to paste: version, system, how Deja Vu1
+    was started, the readiness check, each printer's connection report and the
+    end of each log. Keys, tokens and passwords are blanked. It shows folders,
+    so only this computer may ask for it."""
     import platform
     import sys
     import autostart

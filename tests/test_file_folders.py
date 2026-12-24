@@ -11,10 +11,10 @@ from urllib.request import Request, urlopen
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), "backend"))
 
-import app as dv_app       # noqa: E402
-import file_library        # noqa: E402
-import storage             # noqa: E402
-import modules             # noqa: E402
+import app as dv_app
+import file_library
+import storage
+import modules
 
 GCODE = b"; test\nG28\nG1 X10 Y10 E1\n"
 

@@ -11,7 +11,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "onprinter"))
 
-from dvscreen import canvas, icons, sim, ui_style   # noqa: E402
+from dvscreen import canvas, icons, sim, ui_style
 
 COLOURS = ((10, 10, 12), (8, 8, 9), (240, 240, 240), (110, 225, 140), (160, 160, 165))
 

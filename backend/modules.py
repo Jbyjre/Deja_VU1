@@ -1,35 +1,19 @@
-"""
-modules.py
-==========
+"""The dashboard's features and whether each is switched on.
 
-The list of features this dashboard offers, and whether each one is turned
-on. A module here is metadata, not code that gets loaded dynamically: each
-module ID corresponds to one of the other backend files. Disabling a module
-just makes its API routes refuse to answer; the code itself is never
-unloaded, uninstalled, or swapped out. That is deliberate - dynamically
-loading arbitrary code is a security problem this project does not need to
-take on to deliver the useful part of the idea, which is "let me see
-everything this dashboard can do, and turn off what I don't want."
+A module here is an entry in a list; switching it off makes its API routes
+refuse to answer.
 
-status meanings:
-  "ready"            - works today against a live printer, no extra parts
-  "hardware_pending"  - logic is done, waiting on a physical add-on
-  "optional"          - works today, off by default, not essential
+status: "ready" works with a live printer and no extra parts,
+"hardware_pending" waits for a physical add-on, "optional" is off by default.
 
-kind says where a feature's switch lives (November 2026: the Modules list had grown to 29 rows,
-most of them parts of Deja Vu1 itself, and nobody could tell what a switch was for):
-  "extra"    - an optional extra that needs something outside Deja Vu1 (a program you install,
-               a device, another service). The only kind in Settings > Optional extras.
-  "setting"  - a normal setting that sits in its own card (the camera, time-lapses, continue on
-               another device), with its switch there.
-  "core"     - part of Deja Vu1 and always on. The server can still refuse its routes when told to
-               (tests do), but no screen offers a switch, and a copy saved with one off is switched
-               back on once (see DEFAULTS_VERSION).
+kind says where its switch is. "extra" needs something outside Deja Vu1 (a
+program, a device, another service) and is listed in Settings > Optional
+extras. "setting" has its switch in its own card. "core" is always on and has
+no switch, though tests can turn it off.
 
-Tester mode is a "setting": off until the person switches it on in Settings, its one switch.
-While on it keeps a report on this computer only; nothing sends it anywhere. Setting TESTER_ALWAYS_ON to True
-gives back the old tester build, which recorded from the first start with no switch. A developer can still
-start with DEJAVU_TESTER=0 to keep a run out of the record; nothing in the app offers that.
+Tester mode is a "setting", off until switched on. TESTER_ALWAYS_ON = True
+brings back the old tester build that recorded from the first start.
+DEJAVU_TESTER=0 keeps one run out of the record.
 """
 
 import os
@@ -379,21 +363,22 @@ def _load_state():
     for module_id, enabled in _default_state().items():
         if module_id != "_defaults":
             state.setdefault(module_id, enabled)
-    # November 2026: four features people need from day one start switched on
-    # (DEFAULTS_ON). A copy saved before then still holds the old "off" default
-    # for them, so they are switched on once; anything turned off afterwards stays off.
+    # Version 2, November 2026: four features most people need start switched
+    # on (DEFAULTS_ON). A copy saved before then has the old "off", so they are
+    # switched on once.
     version = state.get("_defaults", 1)
     if version < 3:
         for module_id in DEFAULTS_ON:
             state[module_id] = True
-        # Version 3: the parts of Deja Vu1 itself lost their switches. One that an earlier copy had
-        # switched off would stay off with no way back on screen, so they are all on again, once.
+        # Version 3: the parts of Deja Vu1 itself lost their switches. One
+        # switched off in an earlier copy would have no way back, so all go on
+        # once.
         for module in REGISTRY:
             if module["kind"] == "core":
                 state[module["id"]] = True
     if version < 4:
-        # Version 4 (18 December 2026): the tester builds saved Tester mode as on by themselves, and the opt-in
-        # build kept that saved "on". It is off now unless the person switched it on (_tester_chosen).
+        # Version 4, 18 December 2026: the tester builds saved Tester mode as
+        # on. It is off now unless it was switched on by hand (_tester_chosen).
         if not state.get("_tester_chosen"):
             state["tester"] = False
     if version < DEFAULTS_VERSION:
@@ -451,12 +436,8 @@ def get_all():
 
 
 def is_enabled(module_id):
-    """
-    Is this module currently switched on?
-
-    Unknown IDs count as enabled, so a route with no matching module entry
-    is never accidentally blocked.
-    """
+    """Is this module switched on? Unknown IDs count as on, so a route without a
+    module entry isn't blocked."""
     if module_id not in _BY_ID:
         return True
     return bool(_effective(module_id, _load_state()))
@@ -471,17 +452,15 @@ def set_enabled(module_id, enabled):
         state = _load_state()
         state[module_id] = bool(enabled)
         if module_id == "tester":
-            # the person's own choice, kept over the version 4 reset
+            # a choice made by hand survives the version 4 reset
             state["_tester_chosen"] = True
         _save_state(state)
     return get_all()
 
 
 def apply_environment():
-    """
-    DEJAVU_TESTER=1 switches Tester mode on at start (when the build does not keep it on already). Settings can
-    still switch it off afterwards in that case. DEJAVU_TESTER=0 is read by _tester_override(), not here.
-    """
+    """DEJAVU_TESTER=1 switches Tester mode on at start; Settings can switch it
+    off again. DEJAVU_TESTER=0 is handled by _tester_override()."""
     if os.environ.get("DEJAVU_TESTER", "").strip().lower() in ("1", "true", "yes", "on"):
         if not _load_state().get("tester"):
             set_enabled("tester", True)

@@ -39,7 +39,7 @@ META = os.path.join(STRINGS, "meta.json")
 DUE_AFTER_MERGES = 5            # translate again every 5 to 10 merges
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import i18n_scan  # noqa: E402
+import i18n_scan
 
 
 def _tool(name):
@@ -54,7 +54,7 @@ def _tool(name):
 translate = _tool("translate")
 
 
-# ---- files ---------------------------------------------------------------------------------------
+# files
 
 def read_json(path, default=None):
     if not os.path.exists(path):
@@ -95,7 +95,7 @@ def known(code):
     return code
 
 
-# ---- checking a translation ---------------------------------------------------------------------
+# checking a translation
 
 # A translation may choose words by the English piece a slot gets ({1|=Spule|s=Spulen}, see frontend/i18n.js): it counts as {1}.
 CHOICE = re.compile(r"\{([A-Za-z0-9_]+)\|[^{}\n]*\}")
@@ -141,7 +141,7 @@ def check_language(code, en=None, glossary=None):
     return len(have) - len(bad) - len(stale), bad, stale
 
 
-# ---- commands ------------------------------------------------------------------------------------
+# commands
 
 def cmd_extract(args):
     found = i18n_scan.scan()

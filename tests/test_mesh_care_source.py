@@ -23,7 +23,7 @@ class TestThePage(unittest.TestCase):
         self.assertEqual(page.count('id="pp-mesh-care"'), 1)
         order = [
             page.index(f'<script src="{name}"></script>')
-            for name in ("workshop-part2.js", "printer-extras.js", "mesh-care.js", "rail.js")
+            for name in ("workshop-twin.js", "printer-extras.js", "mesh-care.js", "rail.js")
         ]
         self.assertEqual(order, sorted(order))
 
@@ -40,13 +40,13 @@ class TestThePage(unittest.TestCase):
 
 class TestTheTwin(unittest.TestCase):
     def test_the_workshop_hands_the_twin_model_to_the_card(self):
-        text = read("workshop-part2.js")
+        text = read("workshop-twin.js")
         self.assertIn("MeshCare.twin(twin.model)", text)
         self.assertIn("MeshCare.twin(null)", text)
 
     def test_the_plate_centre_used_to_paint_is_the_one_the_scene_uses(self):
         scene = re.search(r"const bc = \[([\d.]+), ([\d.]+)\];", read("twin3d-scene.js"))
-        paint = re.search(r"const PLATE_AT = \[([\d.]+), ([\d.]+)\];", read("twin3d-part1.js"))
+        paint = re.search(r"const PLATE_AT = \[([\d.]+), ([\d.]+)\];", read("twin3d-shapes.js"))
         self.assertTrue(scene and paint)
         self.assertEqual(scene.groups(), paint.groups())
 

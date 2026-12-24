@@ -1,15 +1,12 @@
-"""
-Parts: the models the assistant makes, kept as versions you can go back to.
+"""Parts: the models the assistant makes, kept as versions you can go back to.
 
-A part is a name and a list of versions. Every model the assistant saves (a shape, a joined build, a changed
-copy, drilled holes) is the next version of a part, together with what was measured on it: its size, its volume,
-what it weighs if solid, and whether it is a closed shell a slicer can print. A change to a library model that
-is not yet a part starts one, with the model itself as version 1, so "take this STL and make it bigger" has
-its starting point to go back to.
+A part is a name and a list of versions, each a library file with its measured
+size, volume, solid weight and whether it is a closed shell. Every model the
+assistant saves becomes the next version; changing a library model that isn't a
+part yet starts one with that model as version 1.
 
-Versions are library files. Nothing here deletes or replaces one: the library keeps them, and "forget" only
-removes the record. A version whose file has since been edited in Files or deleted says so instead of
-showing figures that no longer fit.
+"Forget" removes only the record and leaves the files. A version whose file was
+edited or deleted since says so.
 """
 
 import os
@@ -79,8 +76,8 @@ def _find_file(data, file):
 
 
 def _by_name(data, word):
-    """The part someone means by a name. "Phone stand", "phone-stand" and "phone_stand" are one name: a part is called after its
-    file, where a space becomes a hyphen, and people and assistants write the space."""
+    """Find a part by name. "Phone stand", "phone-stand" and "phone_stand" are the
+    same: a part is named after its file, where a space becomes a hyphen."""
     def plain(text):
         return re.sub(r"[\s_-]+", " ", str(text or "")).strip().lower()
 
@@ -134,12 +131,13 @@ def _brief(part, version):
 
 
 def record(file, how, parent=None, part=None, name=None, facts=None, origin="assistant"):
-    """
-    Keep a saved model as the next version of a part and return where it went (part id, name, version number).
+    """Keep a saved model as the next version of a part and return where it went
+    (part id, name, version number).
 
-    The part is the one named by `part`; else the one the `parent` file belongs to (a library model that is not a part
-    yet becomes version 1 of a new one); else the part already called `name`; else a new part. `facts` are the measurements
-    when the caller has the triangles in hand; otherwise the file is read.
+    The part is the one named by `part`, else the one the `parent` file belongs
+    to (a library model becomes version 1 of a new part), else the one called
+    `name`, else a new one. `facts` are the measurements if the caller has
+    them; otherwise the file is read.
     """
     file = file_library.clean_name(file)
     if facts is None:

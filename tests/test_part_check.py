@@ -9,7 +9,7 @@ from unittest.mock import patch
 sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
-import part_check  # noqa: E402
+import part_check
 
 FACES = [(0, 2, 3), (0, 3, 1), (4, 5, 7), (4, 7, 6), (0, 1, 5), (0, 5, 4), (2, 6, 7), (2, 7, 3),
          (0, 4, 6), (0, 6, 2), (1, 3, 7), (1, 7, 5)]

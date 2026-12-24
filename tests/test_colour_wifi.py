@@ -18,12 +18,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 
-import colour_pico_sim as sim  # noqa: E402
-import companion_sensor as sensor  # noqa: E402
-import idle_stop  # noqa: E402
-import modules  # noqa: E402
-import sensor_calibration as cal  # noqa: E402
-from tests.test_real_printer import RealPrinterAPI  # noqa: E402
+import colour_pico_sim as sim
+import companion_sensor as sensor
+import idle_stop
+import modules
+import sensor_calibration as cal
+from tests.test_real_printer import RealPrinterAPI
 
 DEVICE = "pico-deadbeef00000001"
 

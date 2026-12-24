@@ -1,12 +1,9 @@
-"""
-mock_calibrate.py: the practice printers' side of the calibration helpers.
+"""The simulated printers' side of the calibration helpers.
 
-A simulated printer answers the same readings and the same three commands as a real U1 (`PID_CALIBRATE`, `SHAPER_CALIBRATE` and a bare
-`SET_INPUT_SHAPER`), in the same words, so the helpers run end to end on demo data. Everything it makes up is demo data: the figures follow no
-physics (they come from the heater, the target and how many times the run was repeated) and the reading says `demo: true`. A real printer
-never reaches this file: `mock_moonraker` only calls it for a simulated printer.
-
-A run takes `SIM_SECONDS` of real time, so a page sees it working; tests set it to 0.
+Answers `PID_CALIBRATE`, `SHAPER_CALIBRATE` and a bare `SET_INPUT_SHAPER` in a
+U1's words, so the helpers can run on demo data. The figures follow no physics:
+they come from the heater, the target and how often the run was repeated. A run
+takes `SIM_SECONDS` of real time; tests set it to 0.
 """
 import re
 import threading

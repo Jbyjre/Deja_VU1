@@ -12,7 +12,7 @@ import re
 import shutil
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from frontend_parts import read_frontend  # noqa: E402
+from frontend_parts import read_frontend
 import subprocess
 import unittest
 
@@ -175,7 +175,7 @@ class ToolbarEdgeSource(unittest.TestCase):
         # On a phone the box sits in the More sheet: its results open below it, above the sheet's buttons.
         self.assertIn("#more-sheet .ms-search:focus-within { z-index: 3; }", SHELL)
         self.assertIn("top: calc(100% + 6px); bottom: auto", SHELL)
-        dock = read("frontend", "workshop-part3.js")
+        dock = read("frontend", "workshop-camera.js")
         # the bar's height leaves the sheet out, or the two chase each other
         self.assertIn("c.id !== 'more-sheet'", dock)
         dark = read("frontend", "dark.css")

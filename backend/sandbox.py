@@ -1,35 +1,17 @@
-"""
-sandbox.py
-==========
+"""The farm simulator: adds simulated printers to the fleet and plays scenarios on
+them.
 
-The digital-twin farm simulator: a control panel bolted onto
-mock_moonraker.py, not a second simulator. It adds printers to the same
-simulated fleet every other module already reads, and drives the same
-simulation clock the live feed does, so the fleet view, automations, the
-queue, notifications and the time-lapse all react exactly as they would to
-a real farm - because as far as they can tell, it is one.
+It uses mock_moonraker's fleet and the live feed's clock, so the fleet view,
+automations, queue, notifications and time-lapse react as they would to real
+printers. build_farm() and teardown() add and remove printers, up to
+mock_moonraker.MAX_SANDBOX_PRINTERS. A scenario is a list of timed steps ("at
+20 min, jam a printing printer"), built in or your own. The clock plays at the
+sandbox's speed or steps forward.
 
-Three parts:
-
-  build_farm() / teardown()   add or remove simulated printers (up to
-                              mock_moonraker.MAX_SANDBOX_PRINTERS), each a
-                              SimulatedPrinter like the built-in three
-  scenario                    timed steps: "at 20 min, jam a printing
-                              printer", "at 30 min, drop the network to
-                              the same one"... Built-in presets, or your own
-  the clock                   play (the live feed moves it, at the sandbox's
-                              speed) or step forward by a chosen amount now
-
-Every step's outcome is logged as what really happened - a jam aimed at a
-printer that isn't printing is logged as refused, not as done - and
-published as a live event.
-
-Starting a print from a scenario goes through the Confirm Print gate
-exactly as the queue does: "blocked" never starts, and "confirm" starts
-only when the step says a person accepted the warnings.
-
-Only reachable with demo data on, and never while a real printer is
-connected (the API enforces it, like the other demo hooks).
+The log says what happened: a jam aimed at a printer that isn't printing is
+logged as refused. Prints started from a scenario go through Confirm Print, and
+"confirm" starts only when the step accepts the warnings. Needs demo data on
+and no real printer connected (the API checks).
 """
 
 import random
@@ -134,9 +116,7 @@ _state = {"running": False, "speed": 1.0, "clock_s": 0.0, "steps": [], "log": []
           "scenario_name": None, "previous": None, "rng": random.Random(1)}
 
 
-# ---------------------------------------------------------------------------
 # The farm
-# ---------------------------------------------------------------------------
 
 def _scenario_for(rng, busy):
     """A starting state for one new printer, in _FLEET_SPEC's shape."""
@@ -215,9 +195,7 @@ def teardown():
     return status()
 
 
-# ---------------------------------------------------------------------------
 # Scenarios
-# ---------------------------------------------------------------------------
 
 def _clean_step(step):
     if not isinstance(step, dict):
@@ -271,10 +249,8 @@ def load_scenario(steps=None, preset=None, seed=None):
 
 
 def _resolve(target):
-    """
-    Which printer(s) a step's target means right now - only ever simulated
-    ones: "all" and "random" never reach a real printer.
-    """
+    """The simulated printers a step's target means right now. "all" and "random"
+    leave real printers out."""
     ids = mock_moonraker.simulated_printer_ids()
     if target == "all":
         return ids
@@ -334,8 +310,8 @@ def _start(printer_id, params):
             file_library.save(name, sample_files.build(name), origin="sample")
         else:
             raise ValueError(f"No file called {name} in the library")
-    # The same order the queue uses: read the gate, respect it, then start
-    # (printer_control.start_print runs the gate once more as it starts).
+    # Same order as the queue: read the gate, then start
+    # (printer_control.start_print runs the gate again).
     gate = print_gate.summary(name)
     if gate["verdict"] == "blocked":
         raise ValueError("Confirm Print blocked it: " + "; ".join(gate["blocking"])[:300])
@@ -347,7 +323,7 @@ def _start(printer_id, params):
 
 
 def _perform(printer_id, event, params):
-    """Do one event on one printer. Returns what happened, in words."""
+    """Do one event on one printer. Returns what happened, as a sentence."""
     with mock_moonraker.use_printer(printer_id):
         state = mock_moonraker.get_printer_state()
         if event == "start_print":
@@ -413,8 +389,8 @@ def fire(event, printer="random", params=None, step=None):
         outcomes.append(_log(None, event, False, str(exc), step))
         return outcomes
     for pid in targets:
-        # Read it first, so the live feed has a "before" to compare with and
-        # turns the change this event makes into its usual print event.
+        # Read the state first, so the live feed can compare and publish its
+        # usual print event.
         live_feed.refresh(pid)
         try:
             detail = _perform(pid, event, params)
@@ -463,9 +439,7 @@ def _fire_due():
             }
 
 
-# ---------------------------------------------------------------------------
 # The clock
-# ---------------------------------------------------------------------------
 
 def set_running(running):
     with _lock:
@@ -490,12 +464,9 @@ def set_speed(speed):
 
 
 def step(seconds):
-    """
-    Move the whole farm forward by `seconds` of simulated time, now. It goes
-    through the live feed's own tick, cut into short slices and split at
-    each scenario step, so every event, automation and queue advance
-    happens at the moment it would have in real time.
-    """
+    """Move the farm forward by `seconds` of simulated time. This runs the live
+    feed's own tick in short slices, split at each scenario step, so events,
+    automations and the queue come at the right moment."""
     try:
         seconds = float(seconds)
     except (TypeError, ValueError):

@@ -9,10 +9,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 os.environ.setdefault("DEJAVU_DATA_DIR", tempfile.mkdtemp(prefix="dejavu-ahead-"))
 
-import file_library  # noqa: E402
-import print_ahead  # noqa: E402
-import print_gate  # noqa: E402
-import sample_files  # noqa: E402
+import file_library
+import print_ahead
+import print_gate
+import sample_files
 
 RED_GREEN, BLUE_YELLOW = "red-green colour blindness", "blue-yellow colour blindness"
 

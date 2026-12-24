@@ -1,13 +1,11 @@
-"""
-The start-up picture: the app's own 3D twin of the U1, swinging slowly from side to side.
+"""The start-up picture: the app's own 3D twin, swinging slowly from side to side.
 
-The printer's screen cannot run WebGL, so it plays pictures of the real twin that tools/bake-screen-twin.js
-photographed in a browser (tools/make-screen-twin.py packs them into twin_frames.bin next to this file). Each picture
-is the whole screen, so the twin's own studio backdrop is the start-up wall and nothing has to be matched. A picture
-opens with zlib when it is first needed and is kept while the start-up shows; `forget()` drops them after.
-
-Standard library only. When the file is missing or damaged `available()` is False and the start-up draws the
-older Python model (twin.py) instead.
+It plays pictures that tools/bake-screen-twin.js took in a browser and
+tools/make-screen-twin.py packed into twin_frames.bin beside this file. Each
+covers the whole screen, so the twin's studio is the wall. A picture is
+unpacked when it is first needed, and `forget()` drops them after start-up.
+When the file is missing or damaged, `available()` is False and the Python
+model (twin.py) is drawn.
 """
 
 import math
@@ -105,8 +103,8 @@ def pixel(i, x, y, path=None):
 
 
 def draw(cv, t, moving=True, path=None):
-    """Paint the picture for `t` seconds in over the whole canvas. Returns the picture's number, or None when there
-    is none to draw (the caller then draws its own)."""
+    """Paint the picture for `t` seconds in over the whole canvas. Returns its
+    number, or None when there is none to draw."""
     i = position(t, moving)
     pic = picture(i, path)
     if not pic:

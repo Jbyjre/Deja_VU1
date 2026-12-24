@@ -1,10 +1,9 @@
-"""
-The screen never shows the printer's network address unless the person asks for it.
+"""Hides the printer's network address on the screen, since a screen gets
+photographed and filmed.
 
-A screen is photographed, filmed and shared, and an address on it goes with every copy. So the Wi-Fi page, the network
-sheet, the Printer page and the phone sheet leave the address out, and one button (Address on the Wi-Fi page, Show
-address on the phone sheet) brings it back for REVEAL_S seconds on all of them together. It is never remembered. The
-phone sheet's QR code still carries the address, which is how a phone gets to the page.
+The Wi-Fi page, the network sheet, the Printer page and the phone sheet leave
+it out. Address (Wi-Fi page) or Show address (phone sheet) brings it back on
+all of them for REVEAL_S seconds. The phone sheet's QR code still carries it.
 """
 
 import re
@@ -18,7 +17,7 @@ class Private:
     reveal_until = 0.0
 
     def net_shown(self):
-        """True while the person has asked to see the address (30 seconds, then it hides itself)."""
+        """True for the 30 seconds after someone asked to see the address."""
         return self.clock() < self.reveal_until
 
     def hides(self, target):
@@ -26,7 +25,8 @@ class Private:
         return bool(IP_URL.match(str(target or ""))) and not self.net_shown()
 
     def masked(self, text):
-        """`text` with any network address in it replaced by words, unless the person asked to see addresses."""
+        """`text` with any network address replaced by words, unless addresses are
+        shown right now."""
         return text if self.net_shown() else IPV4.sub("(address hidden)", text)
 
     def act_private(self, action, arg=None):

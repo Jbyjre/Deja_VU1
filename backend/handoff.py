@@ -1,16 +1,8 @@
-"""
-handoff.py
-==========
+""""Continue on your phone": remembers what each open dashboard is looking at
+(printer, tab, file), so another device can offer to pick up there.
 
-"Continue on your phone." Every open dashboard tells the server, now and
-then, what it is looking at: which printer, which tab, which file. When
-you open the dashboard on another device, it can offer to pick up exactly
-there - the way a phone offers to continue what the laptop was doing.
-
-Paired devices already read the same server state (pairing.py), so there
-is no syncing to do; this module only remembers the last few "I'm looking
-at..." notes, for a short while, in memory. Nothing is written to disk and
-nothing leaves the local network.
+Only the last few notes, for a short while, in memory. Paired devices already
+read the same server state, so nothing needs syncing.
 """
 
 import threading

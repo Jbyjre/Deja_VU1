@@ -17,8 +17,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), "backend"))
 
-import filament_inventory  # noqa: E402
-import spoolman_bridge     # noqa: E402
+import filament_inventory
+import spoolman_bridge
 
 
 def spool(sid,

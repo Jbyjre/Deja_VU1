@@ -1,10 +1,10 @@
-"""
-Two things Confirm Print looks ahead for: the layer a short spool runs dry on, and colours that are hard to tell apart.
+"""Looks ahead for Confirm Print: the layer a short spool runs dry on, and colours
+that are hard to tell apart.
 
-The colour check turns the file's colours into how they look with full colour vision and with the three kinds of colour
-blindness (the matrices of Machado, Oliveira and Fernandes, 2009, doi:10.1109/TVCG.2009.113, at full strength) and
-measures the distance between them in CIELAB. Real plastic, light and eyes differ, so it says "look much alike" and
-never blocks anything.
+Colours are compared in CIELAB as they look with full colour vision and with
+the three kinds of colour blindness (matrices of Machado, Oliveira and
+Fernandes, 2009, doi:10.1109/TVCG.2009.113, at full strength). Plastic, light
+and eyes differ, so this is a note and doesn't block.
 """
 
 import threading
@@ -23,11 +23,11 @@ _EYES = (("red-green colour blindness",
                                            (-0.078411, 0.930809, 0.147602), (0.004733, 0.691367,
                                                                              0.303900))),
          )
-# CIELAB distance under which two colours are named; 2 is about the least a trained eye sees side by
-# side
+# CIELAB distance under which two colours are named; a trained eye sees about 2
+# side by side
 ALIKE = 11.0
-# wider for colour blindness: strong red against strong green is 10 to 15 there and over 100 with
-# full colour vision
+# wider for colour blindness: strong red and green are 10 to 15 apart there,
+# over 100 with full colour vision
 ALIKE_BLIND = 16.0
 _lock = threading.Lock()
 _scans = {}
@@ -50,7 +50,8 @@ def _scan(name):
 
 
 def runs_dry(filename, spools):
-    """Where each short spool ends: {"T1": {"layer", "layers", "z", "minutes"}}. `minutes` from the start, None if the file does not say."""
+    """Where each short spool ends: {"T1": {"layer", "layers", "z", "minutes"}}.
+    `minutes` from the start, None if the file does not say."""
     out = {}
     short = [s for s in spools or [] if s.get("status") == "short" and s.get("grams_needed")]
     if not short:
@@ -110,11 +111,10 @@ def _far(a, b):
 
 
 def alike(colours):
-    """
-    Pairs that are hard to tell apart. `colours`: [(head, "#rrggbb")]. Each pair once: `eyes` None when they look alike to
-    everyone, else the kinds of colour blindness they look alike with. Two heads with the very same colour are left out:
-    that is a spare spool or one colour on purpose.
-    """
+    """Pairs that are hard to tell apart, each once. `colours`: [(head,
+    "#rrggbb")]. `eyes` is None when they look alike to everyone, else the
+    kinds of colour blindness. Two heads with the same colour are left out:
+    that is a spare spool or one colour on two heads."""
     known = [(head, _linear(c), c)
              for head, c in colours
              if isinstance(c, str) and len(c) == 7 and c[0] == "#"]

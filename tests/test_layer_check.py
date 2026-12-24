@@ -9,9 +9,9 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "backend"))
 
-import layer_check  # noqa: E402
-import layer_picture  # noqa: E402
-import sample_files  # noqa: E402
+import layer_check
+import layer_picture
+import sample_files
 
 TWO_BENCHIES = "two_benchies_two_colours.gcode"
 ORANGE_BLACK = {"T0": "#F26A1B", "T1": "#1C1C1E"}

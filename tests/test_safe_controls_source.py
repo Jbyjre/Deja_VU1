@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FRONTEND = os.path.join(HERE, "..", "frontend")
 sys.path.insert(0, os.path.join(HERE, "..", "backend"))
 
-import app  # noqa: E402
+import app
 
 
 def read(name):
@@ -35,7 +35,7 @@ class TestThePage(unittest.TestCase):
 
     def test_the_script_loads_after_what_it_uses_and_before_the_sidebar(self):
         page = read("index.html")
-        names = ("workshop-part2.js", "printer-page.js", "calibrate-care.js", "safe-controls.js",
+        names = ("workshop-twin.js", "printer-page.js", "calibrate-care.js", "safe-controls.js",
                  "cockpit.js", "rail.js")
         order = [page.index(f'<script src="{name}"></script>') for name in names]
         self.assertEqual(order, sorted(order))

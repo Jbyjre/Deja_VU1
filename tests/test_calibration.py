@@ -16,14 +16,14 @@ sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import calibration  # noqa: E402
-import file_library  # noqa: E402
-import printer_extras  # noqa: E402
-import slicer_bridge  # noqa: E402
-import slicer_profiles  # noqa: E402
+import calibration
+import file_library
+import printer_extras
+import slicer_bridge
+import slicer_profiles
 
-from test_api import APITestCase  # noqa: E402
-from test_slicer_bridge import SlicerBridgeTest  # noqa: E402
+from test_api import APITestCase
+from test_slicer_bridge import SlicerBridgeTest
 
 
 class TestTheTests(unittest.TestCase):

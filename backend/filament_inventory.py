@@ -1,31 +1,10 @@
-"""
-filament_inventory.py
-======================
+"""The spools you own, as a list the user keeps: does it cover what a file needs,
+and which spools have been loaded for weeks (damp filament prints worse)?
 
-Tracks the spools you actually own, separate from what happens to be loaded
-in the printer right now (that part is mock_moonraker's job). Two things
-this makes possible:
-
-  1. "Do I have what this file needs?" - compare a job's required colors
-     against what's in the inventory before you start printing.
-  2. "Has this spool been sitting loaded too long?" - filament left loaded
-     for weeks absorbs moisture and prints worse. A nudge, not an alarm.
-
-Nothing here needs a printer connection or extra hardware; it is a plain
-list the user maintains, the same way the maintenance log is a plain list
-Deja Vu1 maintains for you automatically.
-
-Weights carry where they came from. `grams_remaining` is None when nobody
-knows it (a Spoolman spool with no starting weight, a spool added without
-one), which is never the same as an empty roll. `weight_source` says how far
-to trust a number:
-
-  "weighed"    you put the spool on a scale and typed what it showed
-  "estimated"  a label or guess, Spoolman's own count, or a weighed figure
-               with finished prints subtracted since
-  "unknown"    no figure at all (grams_remaining is None)
-
-`weight_from` says whose figure it is: "you" or "spoolman".
+`grams_remaining` is None when nobody knows it, which is not an empty roll.
+`weight_source` is "weighed" (on a scale), "estimated" (a label, a guess,
+Spoolman's count, or a weighed figure with prints taken off since) or
+"unknown". `weight_from` is "you" or "spoolman".
 """
 
 import math
@@ -56,7 +35,7 @@ _lock = threading.RLock()
 
 
 def _default_inventory():
-    """Ownership and weight must come from the person or their tracker."""
+    """Empty: spools and weights come from the user or their tracker."""
     return []
 
 
@@ -71,11 +50,8 @@ def _load():
 
 
 def _describe_weight(spool):
-    """
-    Give a spool saved before weights carried their source one, from what it
-    does say. Nothing is changed that the record states: a number stays the
-    number, and only the label is added.
-    """
+    """Give a spool saved before weights had a source one, from what it says. The
+    number itself doesn't change."""
     if spool.get("weight_source") in WEIGHT_SOURCES:
         return spool
     spool.setdefault("weight_from", "spoolman" if spool.get("spoolman_id") else "you")
@@ -98,11 +74,9 @@ def get_inventory():
 
 
 def _grams(value, allow_unknown=False):
-    """
-    A real, sensible weight. NaN or infinity would break the page's data.
-    With allow_unknown, None or an empty field means "not known" and comes
-    back as None - never as 0, which would say the roll is empty.
-    """
+    """A weight as a sensible number; NaN or infinity would break the page's data.
+    With allow_unknown, None or an empty field gives None and not 0, which
+    would mean an empty roll."""
     if allow_unknown and (value is None or (isinstance(value, str) and not value.strip())):
         return None
     try:
@@ -127,11 +101,8 @@ def _source_for(grams, weight_source):
 def add_spool(
     material, color_name, color_hex, grams_remaining=None, weight_source=None, brand=None
 ):
-    """
-    A spool you own. Leave the grams out when you don't know them: the spool
-    is then "unknown", and nothing treats it as empty. A typed figure counts
-    as an estimate unless you say you weighed it.
-    """
+    """Add a spool. Without grams its weight is "unknown"; a typed figure is an
+    estimate unless it was weighed."""
     material = str(material or "").strip()[:20] or "PLA"
     color_name = str(color_name or "").strip()[:40] or "Unnamed"
     color_hex = str(color_hex or "").strip()
@@ -168,14 +139,13 @@ def add_spool(
 
 
 def merge_external(source, rows):
-    """
-    Spools from another tracker (Spoolman): each row carries the other
-    tracker's id under "<source>_id". A spool already imported is updated in
-    place; a new one is added; spools added by hand are left alone. Grams
-    of None mean the other tracker doesn't know them: a new spool comes in
-    as "unknown" (never 0 g), and an update keeps what was there. The one
-    exception repairs older imports, which saved an unknown weight as 0 g:
-    such a spool, never weighed here, goes back to unknown.
+    """Bring in spools from another tracker (Spoolman), whose id is under
+    "<source>_id". Known ones are updated, new ones added, and spools added by
+    hand stay as they are.
+
+    Grams of None mean the tracker doesn't know: a new spool is "unknown" and
+    an update keeps the old figure. Older imports saved an unknown weight as 0
+    g, so such a spool, if it wasn't weighed here, goes back to unknown.
     """
     key = f"{source}_id"
     added = updated = repaired = 0
@@ -230,10 +200,8 @@ def remove_spool(spool_id):
 
 
 def update_grams(spool_id, grams_remaining, weight_source="weighed"):
-    """
-    A new figure for a spool, weighed unless you say it is an estimate.
-    None (or an empty field) sets it back to unknown.
-    """
+    """A new figure for a spool, weighed unless it is marked as an estimate. None
+    or an empty field sets it to unknown."""
     grams = _grams(grams_remaining, allow_unknown=True)
     source = _source_for(grams, weight_source)
     with _lock:
@@ -267,7 +235,7 @@ def set_low_grams(grams):
 
 
 def low_spools(line=None):
-    """Spools whose known weight is under the low-stock line, emptiest first. An unknown weight is never "low"."""
+    """Spools with a known weight under the low-stock line, emptiest first."""
     line = get_low_grams() if line is None else line
     if not line:
         return []
@@ -292,13 +260,8 @@ def _low_words(spool, before, line):
 
 
 def check_job_requirements(required_filament=None):
-    """
-    Does the inventory cover what a job needs?
-
-    `required_filament` defaults to the currently "sliced" job's metadata
-    (mock_moonraker.get_current_job_requirements), same source the color
-    checker module already reads.
-    """
+    """Does the inventory cover what a job needs? `required_filament` defaults to
+    the current job's metadata (mock_moonraker.get_current_job_requirements)."""
     if required_filament is None:
         required_filament = mock_moonraker.get_current_job_requirements()["required_filament"]
 
@@ -330,9 +293,7 @@ def idle_spools(threshold_days=IDLE_DAYS_THRESHOLD):
     return flagged
 
 
-# ---------------------------------------------------------------------------
 # Weight-based estimates: what a file will use, and what prints actually used
-# ---------------------------------------------------------------------------
 
 def _match_spool(inventory, material, color_hex):
     """The spool that best fits a toolhead's needs: same material, nearest colour."""
@@ -353,10 +314,8 @@ def _match_spool(inventory, material, color_hex):
 
 
 def estimate_for_job(required, state=None):
-    """
-    For each toolhead a file uses: which spool it will draw from, how much
-    the file itself says it needs, and how much will be left afterwards.
-    """
+    """For each toolhead a file uses: the spool it draws from, how much the file
+    needs, and how much is left afterwards."""
     inventory = _load()
     import tool_setup
     assignments = {
@@ -384,7 +343,7 @@ def estimate_for_job(required, state=None):
             "weight_source": spool.get("weight_source", "estimated"),
         }
         if spool.get("grams_remaining") is None:
-            # No figure, so no "enough" or "short": say so instead of guessing.
+            # no figure, so neither "enough" nor "short"
             row.update(grams_remaining=None, grams_after=None, status="unknown_weight")
         else:
             left = spool["grams_remaining"] - reserved[spool['id']]
@@ -395,9 +354,7 @@ def estimate_for_job(required, state=None):
     return out
 
 
-# ---------------------------------------------------------------------------
-# Which roll a print used: fixed when it starts, not read again when it ends
-# ---------------------------------------------------------------------------
+# Which roll a print used, fixed when it starts
 
 def _starts():
     data = storage.load_json(_STARTS_PATH, None)
@@ -413,11 +370,9 @@ def _now():
 
 
 def record_print_start(printer_id, state):
-    """
-    Keep the head-to-roll map as it is when a print starts, so the print is
-    later charged to the rolls that were really loaded, even if someone
-    assigns another roll to a head before it ends.
-    """
+    """Keep the head-to-roll map at the start of a print, so the print is charged
+    to the rolls that were loaded even if a head gets another roll before it
+    ends."""
     import tool_setup
     heads = {
         h["toolhead"]: (h.get("spool_id") or None) for h in tool_setup.get(printer_id)["heads"]
@@ -437,11 +392,8 @@ def print_start_record(printer_id):
 
 
 def note_assignment_change(printer_id, before, after):
-    """
-    A head's roll changed in Preparation. While a print runs on that printer
-    the change is written down beside its start record; the charge at the end
-    still goes to the roll it started with.
-    """
+    """A head got another roll in Preparation. During a print this is noted beside
+    its start record; the charge still goes to the roll it started with."""
     with _lock:
         data = _starts()
         record = data["printing"].get(printer_id)
@@ -473,18 +425,13 @@ def recent_charges(printer_id=None):
 
 
 def deduct_after_print(job, printer_id=None):
-    """
-    Take a finished print's filament off the roll it used, so the remaining
-    weight follows what was printed rather than waiting for someone to weigh
-    the spool again.
+    """Take a finished print's filament off the roll it used.
 
-    The roll is the one assigned to the head when the print started (its
-    start record). A roll assigned later is never charged instead; the result
-    names the change so it can be corrected by hand (move_charge). Without a
-    start record (the print was already running when Deja Vu1 started), a
-    roll assigned now is not charged either, because nothing shows it was
-    the one loaded; only an unassigned head falls back to the nearest
-    matching spool, as before.
+    That is the roll assigned when the print started. One assigned later isn't
+    charged; the result names the change so it can be moved by hand
+    (move_charge). Without a start record (Deja Vu1 started mid-print) an
+    assigned roll isn't charged either, since nothing shows it was loaded then.
+    An unassigned head falls back to the nearest matching spool.
     """
     with _lock:                           # runs on the live feed's thread
         data = _starts()
@@ -565,10 +512,8 @@ def deduct_after_print(job, printer_id=None):
 
 
 def move_charge(charge_id, to_spool_id):
-    """
-    The explicit correction: give a charge's grams back to the roll it was
-    made against and take them from another one. Moving it twice is refused.
-    """
+    """Correct a charge: give its grams back and take them from another roll.
+    Moving it twice is refused."""
     with _lock:
         data = _starts()
         charge = next((c for c in data["charges"] if c["id"] == charge_id), None)
@@ -607,11 +552,8 @@ def move_charge(charge_id, to_spool_id):
 
 
 def forecast(history):
-    """
-    Per spool: grams left, the average a completed print in the same
-    material and colour has used in your history, and how many more such
-    prints that leaves - an estimate from real print records.
-    """
+    """Per spool: grams left, the average use of a finished print in that material
+    and colour, and how many more such prints that makes."""
     out = []
     for spool in _load():
         similar = [j["filament_used_grams"] for j in history
@@ -634,7 +576,7 @@ def forecast(history):
 
 
 def reset():
-    """Wipe and reseed the default inventory, with no start records or charges. Useful for tests."""
+    """Reset the inventory and forget start records and charges (tests)."""
     inventory = _default_inventory()
     _save(inventory)
     storage.save_json(_STARTS_PATH, {"printing": {}, "charges": []})

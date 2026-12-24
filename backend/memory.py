@@ -1,29 +1,14 @@
-"""
-memory.py
-=========
+"""Safety copies of the dashboard's JSON records: printers, spools, maintenance,
+logbook, rules, queues, profiles, preferences.
 
-Safety copies of everything the dashboard remembers, kept on this computer.
+One is made every 6 hours while the dashboard runs, at start-up if the newest
+is older, before every app update, and on request. The newest 12 stay in
+<data>/snapshots/. They hold connection keys, since they don't leave this
+computer, but no model files or camera frames (backup.py covers those).
 
-The dashboard's memory is its small JSON files: printers added, spools,
-maintenance done, the logbook, rules, queues, profiles, preferences. Losing
-them (a disk fault, a bad edit, an update gone wrong, a mistaken click)
-means setting everything up again, so this module keeps safety copies:
-
-  - automatically every 6 hours while the dashboard runs, at start-up if the
-    newest copy is older than that, and before every app update;
-  - on request ("Make a safety copy now" in Settings).
-
-The newest 12 are kept, in <data>/snapshots/ (left out of full backups,
-which already hold the same files). A copy holds every JSON record as it
-is on disk, connection keys included, because it never leaves this
-computer; the library's model files and camera frames are not copied (the
-full backup in backup.py covers those).
-
-Restoring writes the chosen copy's files back after taking one more copy of
-how things are now ("before-restore"), so a restore can itself be undone.
-The dashboard then restarts so every module reads the restored files.
-storage.load_json also asks recover() for a damaged file's newest good
-version, so one bad file is repaired without anyone having to ask.
+Restoring first takes a "before-restore" copy, so it can be undone, and then
+restarts the dashboard. storage.load_json asks recover() for a damaged file's
+newest good version.
 """
 
 import hashlib
@@ -44,8 +29,8 @@ KEEP = 12
 EVERY = 6 * 3600
 MAX_FILE_BYTES = 8 * 1024 * 1024
 MAX_TOTAL_BYTES = 48 * 1024 * 1024
-# Folders that are not memory: staging and restore areas, the copies
-# themselves, and bulky content the full backup covers.
+# Left out: staging and restore folders, the copies themselves, and large files
+# that the full backup covers.
 _SKIP_DIRS = {
     "snapshots", "restore-staging", "restored", "updates", "update-staging", "tester",
     "layer_pictures", "black_box"
@@ -224,11 +209,9 @@ def recover(path):
 
 
 def restore(snapshot_id, only=None):
-    """
-    Write a safety copy's records back (all of them, or just `only`, one
-    file name). Takes a "before-restore" copy first. Every file is checked
-    against the copy's own list before any is written.
-    """
+    """Write a safety copy's records back, all of them or just the file named in
+    `only`. Takes a "before-restore" copy first and checks every file against
+    the copy's list before writing any."""
     with _open(snapshot_id) as archive:
         manifest = _manifest(archive)
         entries = manifest.get("entries", [])

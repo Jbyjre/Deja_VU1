@@ -23,7 +23,7 @@ def read(name):
 
 def lum(hex_colour):
     r, g, b = (int(hex_colour[i:i + 2], 16) / 255 for i in (1, 3, 5))
-    f = lambda c: c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4  # noqa: E731
+    f = lambda c: c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
     return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
 
 
@@ -95,10 +95,10 @@ class TestStatusColours(unittest.TestCase):
         self.assertIn("clip-path: polygon(50% 4%, 100% 96%, 0 96%)", self.looks)
 
     def test_scripts_draw_states_from_the_stylesheet(self):
-        part1 = read("workshop-part1.js")
+        part1 = read("workshop-status.js")
         self.assertIn("const STATE_HEX = new Proxy(", part1)
         self.assertIn("getPropertyValue(token)", part1)
-        self.assertIn("stateColour('bad'", read("workshop-part3.js"))
+        self.assertIn("stateColour('bad'", read("workshop-camera.js"))
         self.assertIn("stateColour('warn'", read("app-shell.js"))
 
     def test_no_id_inside_is(self):

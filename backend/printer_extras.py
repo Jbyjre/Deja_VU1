@@ -1,32 +1,26 @@
-"""
-printer_extras.py
-=================
+"""What the Printer page reads on request: macros and their settings, the bed
+mesh, endstops, the command list (HELP), 20 minutes of temperatures and the
+feeder wiring.
 
-What the Printer page reads from a printer on request, beyond the live state:
-its macros and the settings each one takes, its bed mesh, its endstops, its own
-list of commands (HELP), the last 20 minutes of temperatures and how its
-automatic filament feeders are wired.
-
-A real printer answers through moonraker_client (Moonraker's own endpoints:
-printer.objects.query, query_endstops/status, gcode/help, temperature_store).
-A simulated printer answers from the functions below, every answer marked
-"demo": True. Nothing here is guessed for a real printer: what it doesn't
-report is left out, and the page says so.
+A real printer answers through moonraker_client (printer.objects.query,
+query_endstops/status, gcode/help, temperature_store), and what it doesn't
+report is left out. A simulated one answers from the functions below, marked
+"demo": True.
 """
 
 import math
 import re
 
-# Macro settings are read from the macro's own text, the way people write them
-# in Klipper's Jinja templates: params.NAME or params["NAME"], optionally
-# followed by | default(value).
+# Macro settings are read from the macro's text, as people write them in
+# Klipper's Jinja templates: params.NAME or params["NAME"], optionally followed
+# by | default(value).
 _PARAM = re.compile(
     r"""params\s*(?:\.\s*([A-Za-z_]\w*)|\[\s*['"]([A-Za-z_]\w*)['"]\s*\])"""
     r"""(?:\s*\|\s*default\s*\(\s*([^()]*?)\s*\))?""")
 MAX_PARAMS = 20
 MAX_DEFAULT = 40
-# What a macro setting may be sent as: one word of letters, digits and . _ - : # +
-# (no spaces, quotes or new lines, so a value can't add a second command).
+# One word of letters, digits and . _ - : # +, so a value can't add a second
+# command.
 PARAM_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,31}$")
 PARAM_VALUE = re.compile(r"^[A-Za-z0-9_.:#+\-]{1,64}$")
 
@@ -155,10 +149,8 @@ def help_from(reply, limit=400):
 
 
 def feeding_from(variables, heads):
-    """
-    The U1's _FILAMENT_FEED_VARIABLE macro -> which feeder module and channel serve each head.
-    Only what the printer's own variable says; a head it doesn't name is left out.
-    """
+    """The U1's _FILAMENT_FEED_VARIABLE macro -> which feeder module and channel
+    serve each head. A head it doesn't name is left out."""
     variables = variables if isinstance(variables, dict) else {}
     modules, channels = variables.get("module_sequence"), variables.get("channel_sequence")
     if not isinstance(modules, (list, tuple)) or not isinstance(channels, (list, tuple)):
@@ -173,8 +165,9 @@ def feeding_from(variables, heads):
 
 
 def help_names(reply, limit=3000):
-    """gcode/help -> every listed command name, upper case and sorted: the Printer page shows a capped list, but a check for one
-    command (the Slicer's calibration tests look for TUNING_TOWER) must see them all."""
+    """gcode/help -> every command name, upper case and sorted. The Printer page
+    shows a capped list, but checks for one command need them all (the Slicer's
+    calibration tests look for TUNING_TOWER)."""
     reply = reply if isinstance(reply, dict) else {}
     return sorted({
         k.upper() for k in reply if isinstance(k, str) and re.match(r"^[A-Za-z0-9_]{1,64}$", k)
@@ -208,8 +201,9 @@ _BAD_NAME_CHARS = set('\\/:*?"<>|')
 
 
 def clean_path(path, kinds=GCODE_KINDS):
-    """A file's path on the printer as Moonraker lists it (under its gcodes folder): no leading slash, no "..", no empty parts, no control
-    characters, one of `kinds`. Returns it, or raises ValueError in words."""
+    """A path under the printer's gcodes folder: no leading slash, no "..", no
+    empty parts or control characters, one of `kinds`. Returns it or raises
+    ValueError."""
     text = str(path or "").replace("\\", "/").strip().lstrip("/")
     parts = text.split("/")
     if (not text or any(not part or part == ".." or part == "." for part in parts) or len(text) > 250 \
@@ -221,8 +215,9 @@ def clean_path(path, kinds=GCODE_KINDS):
 
 
 def file_rows(listed, printing=None, limit=MAX_FILE_ROWS):
-    """Moonraker's file list as rows for the Files screen: `files_from`'s fields plus the file's own name, the folder it sits in and `printing`
-    (true for the file the printer is running or has paused, which the printer will not let anyone rename or delete)."""
+    """Moonraker's file list for the Files screen: `files_from`'s fields plus the
+    name, the folder and `printing`, true for the running or paused file, which
+    can't be renamed or deleted."""
     rows = []
     for row in files_from(listed, limit):
         folder, _, name = row["path"].rpartition("/")
@@ -234,8 +229,8 @@ def file_rows(listed, printing=None, limit=MAX_FILE_ROWS):
 
 
 def download_name(path):
-    """The name a downloaded file is saved under: the file's own name with anything a header or a file system could trip on (quotes, accents, other
-    alphabets) turned into an underscore."""
+    """The name to save a download under: quotes, accents and other alphabets,
+    which can trip a header or a file system, become underscores."""
     name = str(path or "").replace("\\", "/").rpartition("/")[2]
     safe = "".join(ch if (ch.isascii() and (ch.isalnum() or ch in "._-() ")) else "_"
                    for ch in name).strip(". ")
@@ -243,8 +238,9 @@ def download_name(path):
 
 
 def rename_pair(path, new_name):
-    """(old path, new path) for renaming a file to `new_name` in the folder it is in. The extension stays if it was left off. A name with a slash,
-    a character a computer's file system refuses, a leading dot or no letters at all is refused, so a downloaded file always saves."""
+    """(old path, new path) for renaming a file in its folder. The extension is
+    added if it was left off. A slash, a character file systems refuse, a
+    leading dot or a name without letters is refused."""
     old = clean_path(path)
     folder, _, old_name = old.rpartition("/")
     name = str(new_name or "").strip()
@@ -265,9 +261,10 @@ def rename_pair(path, new_name):
 
 
 def thumbnail_path(path, metadata):
-    """Where, under the printer's gcodes folder, the picture a slicer put in this file lives, or None. Moonraker's metadata lists each picture with
-    a path relative to the G-code file's own folder (file_manager.py, `_handle_list_thumbs`); the closest to 300 pixels wide wins, because a card
-    shows it small and the biggest ones are the slowest to send over the printer's Wi-Fi."""
+    """The path, under the printer's gcodes folder, of the picture a slicer put in
+    this file, or None. Moonraker's paths are relative to the G-code file's
+    folder (file_manager.py, `_handle_list_thumbs`). Takes the one closest to
+    300 pixels wide; the biggest are slow over the printer's Wi-Fi."""
     options = []
     for item in (metadata.get("thumbnails") if isinstance(metadata, dict) else None) or []:
         if not isinstance(item, dict) or not isinstance(item.get("relative_path"), str):
@@ -304,9 +301,7 @@ def job_queue_from(reply):
     return {"queue_state": str(state)[:20] if state else None, "queued_jobs": jobs[:50]}
 
 
-# ---------------------------------------------------------------------------
 # Simulated printers: demo answers in the same shapes, always labelled
-# ---------------------------------------------------------------------------
 
 DEMO_MACRO_TEXT = {
     "PREHEAT_PLA": {
@@ -326,10 +321,9 @@ def demo_macros(listed):
 
 
 def demo_mesh(profile, run=0):
-    """
-    A gentle, made-up bowl with a tilt, 7 x 7 points: demo data only. Each probe (`run`) leans the
-    tilt a little more and moves a small bump, so two kept demo meshes differ the way real ones do.
-    """
+    """A gentle made-up bowl with a tilt, 7 x 7 points, for demo data. Each probe
+    (`run`) tilts it a little more and moves a small bump, so two kept meshes
+    differ."""
     size = 7
     run = max(0, int(run or 0))
     lean = 1 + 0.18 * run

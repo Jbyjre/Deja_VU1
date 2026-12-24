@@ -1,21 +1,22 @@
-"""
-The Printer screen place: puts Deja Vu1's screen on a Snapmaker U1 from this computer, one plain step at a time.
+"""Puts Deja Vu1's screen on a Snapmaker U1 from this computer (the Printer screen
+page).
 
-What the page asks for, and what answers it:
-  status(address)        live checks that need no password: the printer answers (Moonraker, port 7125), Root Access is on
-                         (the printer's SSH, port 22, answers), this copy has the screen files, this computer has ssh,
-                         and what the last run found on that printer. Changes nothing.
-  start(address, mode, password)
-                         runs one step on the printer in the background: check (changes nothing), try (until the next
-                         restart), keep (after every restart), off (Snapmaker's screen for good) or remove.
-  job()                  where that step is: a stage, a percentage from real figures (bytes sent, steps the printer
-                         reported), the printer's own lines and, at the end, what happened in words.
-  forget_key(address)    after a firmware update the printer's key changes; this forgets the old one from our own list.
+- status(address): checks that need no password. Does the printer answer
+  (Moonraker, port 7125), is Root Access on (SSH, port 22), are the screen
+  files and ssh here, and what the last run found.
+- start(address, mode, password): one step in the background. check changes
+  nothing, try lasts until the next restart, keep starts it after every
+  restart, off brings Snapmaker's screen back for good, remove takes everything
+  away.
+- job(): the stage, a percentage from bytes sent and steps reported, the
+  printer's own lines and how it ended.
+- forget_key(address): a firmware update changes the printer's key, so drop the
+  old one from our list.
 
-The password is typed on the page, kept only in this process's memory for the one run and handed to the computer's own
-ssh program through SSH_ASKPASS: a small helper that ssh starts prints it. It is never written to a file, a log, the job
-or a reply. When this computer's ssh never asks the helper (an old or unusual ssh), the job says so and the page offers
-the terminal window from on_printer.open_installer instead.
+The password is kept in memory for the one run and handed to ssh through
+SSH_ASKPASS, a small helper that ssh starts. It isn't written to a file, a log,
+the job or a reply. If this computer's ssh doesn't call the helper, the job
+says so and the page offers the terminal window from on_printer.open_installer.
 """
 
 import os
@@ -99,10 +100,10 @@ _probes_lock = threading.Lock()
 
 
 def _probed(address, port):
-    """The port check for the page, without holding up its answer. The page asks every few seconds; a printer port
-    that drops the connection instead of refusing it took the whole 1.5 s timeout each time (a tester's report showed
-    every answer of this route at about 1.5 s), so a recent answer is reused and an older one is checked again in the
-    background. Only the first check for an address waits."""
+    """The port check for the page, without holding up its answer. The page asks
+    every few seconds, and a port that drops connections took the whole 1.5 s
+    timeout each time. A recent answer is reused and an older one refreshed in
+    the background; only the first check for an address waits."""
     key = (address, port)
     now = time.monotonic()
     with _probes_lock:
@@ -155,9 +156,9 @@ def _remember(address, facts):
 
 
 def status(address="", ports=PORTS):
-    """Everything the page shows before a password is typed. Never changes anything on the printer or here.
-    `phone_page` says whether Deja Vu1's own page answers on the printer: it starts with the screen after a restart, so
-    it is the live sign that Deja Vu1 is running there now (None when the third port was not asked)."""
+    """What the page shows before a password is typed. Changes nothing.
+    `phone_page` is whether Deja Vu1's page answers on the printer, which means
+    it is running there now (None when that port wasn't asked)."""
     info = on_printer.install_info()
     address = str(address or "").strip() or info.get("address") or ""
     answer = {"on_printer": info.get("on_printer", False), "files": on_printer.files_present(),
@@ -195,7 +196,8 @@ def job():
 
 
 def forget_key(address):
-    """Drop the printer's old key from Deja Vu1's own list (not the person's), so its new one is taken next time."""
+    """Drop the printer's old key from Deja Vu1's list, so the new one is
+    accepted. Your own known_hosts isn't touched."""
     address = str(address or "").strip()
     if not _valid(address):
         raise ValueError("Type the printer's IP address, such as 192.168.1.60")
@@ -231,8 +233,8 @@ _VERSIONS = {}
 
 
 def ssh_name(program, run=subprocess.run):
-    """This computer's ssh program in its own words ("OpenSSH_for_Windows_9.5p1, LibreSSL 3.8.2"), or "" if it doesn't
-    say. Shown when a step fails, so a report says which ssh refused the password."""
+    """This computer's ssh version ("OpenSSH_for_Windows_9.5p1, LibreSSL 3.8.2"),
+    or "". Shown when a step fails, so a report says which ssh it was."""
     if not program:
         return ""
     if program not in _VERSIONS:
@@ -430,8 +432,10 @@ def _run(current, installer, program, password, phone, popen):
         for t in readers:
             t.start()
         try:
-            # ssh reads what it sends only once the printer let it in. The first SLACK bytes fit in the pipe before
-            # that, so the bar moves only for bytes past them, and the printer's first line moves it on (_line).
+            # ssh reads its input only once the printer has let it in, but the
+            # first SLACK bytes fit in the pipe before that. So the bar counts
+            # bytes past them, and the printer's first line moves it on
+            # (_line).
             total = len(payload)
             for at in range(0, total, CHUNK):
                 proc.stdin.write(payload[at:at + CHUNK])

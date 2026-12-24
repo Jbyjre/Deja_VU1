@@ -18,7 +18,7 @@ from unittest.mock import patch
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "backend"))
 
-import remote  # noqa: E402
+import remote
 
 FAKE = textwrap.dedent('''\
     #!/usr/bin/env python3

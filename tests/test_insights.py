@@ -8,8 +8,8 @@ from datetime import datetime, timedelta
 sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
-import insights        # noqa: E402
-import mock_moonraker  # noqa: E402
+import insights
+import mock_moonraker
 
 NOW = datetime(2026, 10, 24, 12, 0)
 

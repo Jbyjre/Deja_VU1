@@ -130,14 +130,14 @@ class TheCardsAndTheirFiles(unittest.TestCase):
         self.assertEqual(styles.index("farm-cams.css"), styles.index("farm.css") + 1)
 
     def test_every_card_has_a_picture_that_opens_its_printer_and_a_name_for_a_screen_reader(self):
-        part = self.text("frontend", "workshop-part5.js")
+        part = self.text("frontend", "workshop-live.js")
         button = re.search(r'<button type="button" class="fc-cam"[^>]*>', part)
         self.assertIsNotNone(button)
         self.assertIn('data-open="${esc(p.id)}"', button.group(0))
         self.assertIn('aria-label="Open printer ${esc(p.name)}"', button.group(0))
 
     def test_what_the_card_prints_about_a_spool_is_escaped(self):
-        part = self.text("frontend", "workshop-part5.js")
+        part = self.text("frontend", "workshop-live.js")
         at = part.index("Each head with the spool it holds")
         block = part[at:at + 900]
         for field in ("d.name", "d.material", "d.status", "d.color"):

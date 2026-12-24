@@ -28,16 +28,16 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 sys.path.insert(0, ROOT)
 
-import app_updates                 # noqa: E402
-import autostart                   # noqa: E402
-import automations                 # noqa: E402
-import discovery                   # noqa: E402
-import live_feed                   # noqa: E402
-import moonraker_client as mc      # noqa: E402
-import readiness                   # noqa: E402
-import stock_camera                # noqa: E402
-import timelapse                   # noqa: E402
-import update_hold                 # noqa: E402
+import app_updates
+import autostart
+import automations
+import discovery
+import live_feed
+import moonraker_client as mc
+import readiness
+import stock_camera
+import timelapse
+import update_hold
 
 
 class TheHold(unittest.TestCase):

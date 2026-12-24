@@ -17,8 +17,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
 
-import print_preview  # noqa: E402
-import sample_files  # noqa: E402
+import print_preview
+import sample_files
 
 RUNNER = r"""
 const fs = require('fs'), vm = require('vm');
@@ -99,7 +99,7 @@ class TwinFollowsTheGcode(unittest.TestCase):
         cls.preview = print_preview.build(text)
         result = subprocess.run([
             "node", "-e", RUNNER,
-            str(ROOT / "frontend/twin3d-part1.js"),
+            str(ROOT / "frontend/twin3d-shapes.js"),
             str(ROOT / "frontend/twin3d.js")
         ],
                                 input=json.dumps(cls.preview),

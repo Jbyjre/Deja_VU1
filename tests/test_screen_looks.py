@@ -18,16 +18,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 sys.path.insert(0, HERE)
 
-import mock_moonraker              # noqa: E402
-import screen_looks                # noqa: E402
-import watch_only                  # noqa: E402
-from dvscreen import looks as dv_looks   # noqa: E402
-from dvscreen import ui as dv_ui         # noqa: E402
-from dvscreen import sim as dv_sim       # noqa: E402
-from test_real_printer import RealPrinterAPI   # noqa: E402
-from test_api import APITestCase               # noqa: E402
-import app as dv_app                           # noqa: E402
-import on_printer                              # noqa: E402
+import mock_moonraker
+import screen_looks
+import watch_only
+from dvscreen import looks as dv_looks
+from dvscreen import ui as dv_ui
+from dvscreen import sim as dv_sim
+from test_real_printer import RealPrinterAPI
+from test_api import APITestCase
+import app as dv_app
+import on_printer
 
 PNG_START = b"\x89PNG\r\n\x1a\n"
 

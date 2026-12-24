@@ -1,22 +1,21 @@
-"""
-firmware_commands.py: does the printer know the commands a file calls? (pure, no printer I/O.)
+"""Does the printer know the commands a file calls?
 
-A sliced file calls the printer's own commands (PRINT_START, a pause for a colour change, a timelapse hook and so on). Klipper answers a command
-it has no handler for with an "Unknown command" note and carries on with the next line: nothing stops, and whatever the command should have done
-(heating, a purge, a pause) does not happen. Read from the printer's published firmware source on 11 December 2026 (`gcode.py`: the dispatcher
-falls back to a default handler that responds with `Unknown command:"..."`).
+Klipper answers a command it has no handler for with "Unknown command" and
+carries on, so a missing macro (a purge, a pause) is skipped without stopping
+the print (gcode.py in the published firmware, read 11 December 2026). The
+printer's `gcode` object lists every command it handles, macros included: `GET
+/printer/objects/query?gcode=commands`. In an error state that list is short,
+so the check waits.
 
-The list to compare with is the printer's own: Klipper's `gcode` object reports `commands`, a table of every command it has a handler for (the
-printer's own macros included), asked for with `GET /printer/objects/query?gcode=commands`. A printer in an error state lists only the few
-commands it keeps for starting up, so the check waits for it to recover. Nothing here ever blocks a print: it is advice, with the commands named,
-and "cannot tell" when the printer gives no list. No list of commands is written here from memory.
+This is advice and doesn't block a print. Without a list from the printer the
+answer is "cannot tell".
 """
 
 MAX_SHOWN = 8                        # command names written out in a sentence
 # a file asks the printer to stop with these (colour_runs.PAUSE_COMMANDS)
 PAUSE_COMMANDS = ("M600", "M601", "PAUSE")
-# Klipper reads the number that starts a message's text as part of the word; the handler is the
-# first four letters
+# Klipper reads a number at the start of a message's text as part of the word;
+# the command is the first four letters.
 TEXT_COMMANDS = ("M117 ", "M118 ")
 
 
@@ -36,7 +35,8 @@ def listed_names(status):
 
 
 def used_words(commands):
-    """The file's analysis `commands` ({word: {count, line}}) -> {normalised word: {count, line}}, the first line kept."""
+    """The file's analysis `commands` ({word: {count, line}}) -> {normalised word:
+    {count, line}}, the first line kept."""
     out = {}
     for word, row in (commands if isinstance(commands, dict) else {}).items():
         if not isinstance(row, dict):
@@ -107,9 +107,11 @@ def _sentences(missing, partial):
 def check(commands, listed, *, real=True, error=False, capped=False):
     """Compare the commands a file calls with the printer's own list.
 
-    `commands`: the analysis' `commands`; `listed`: set of upper-case names, or None when the printer gave none; `real`: False for a practice
-    printer (it has no firmware to ask: nothing is said); `error`: the printer is in an error state (its list is short then).
-    Returns {state: checked | cannot_tell | practice | none, missing: [{command, count, line}], missing_total, used, listed, words, why}.
+    `commands`: the analysis' `commands`. `listed`: upper-case names, or None
+    when the printer gave none. `real`: False for a simulated printer, which
+    has no firmware to ask. `error`: the printer is in an error state. Returns
+    {state: checked | cannot_tell | practice | none, missing: [{command, count,
+    line}], missing_total, used, listed, words, why}.
     """
     used = used_words(commands)
     out = {

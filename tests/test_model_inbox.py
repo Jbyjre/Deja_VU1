@@ -24,10 +24,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import app as dv_app       # noqa: E402
-import file_library        # noqa: E402
-import model_inbox         # noqa: E402
-from frontend_parts import read_frontend  # noqa: E402
+import app as dv_app
+import file_library
+import model_inbox
+from frontend_parts import read_frontend
 
 MODEL = (
     '<?xml version="1.0"?><model xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">'
@@ -307,7 +307,7 @@ class TestPage(unittest.TestCase):
         page = read_frontend("index.html")
         for part in ('id="file-q"', 'id="file-sort"', 'value="used"', 'value="long"'):
             self.assertIn(part, page)
-        js = read_frontend("workshop-part4.js")
+        js = read_frontend("workshop-files.js")
         self.assertIn("dejavu1.files.sort", js)
         self.assertIn("May be in inches", js)
 

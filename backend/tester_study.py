@@ -1,18 +1,10 @@
-"""
-tester_study.py
-===============
+"""The tester's answers to the 22 questions in tester_questions.py, kept in
+<data>/tester/study.json. They leave this computer only inside a report the
+tester saves and sends. Each answer is masked like every other string.
 
-The tester's answers to the 22 questions in tester_questions.py. They live in <data>/tester/study.json beside the recorded
-events, stay on this computer, and go into the saved report only when the tester saves one.
-
-Recording is always on and never has an end date, so nothing here asks how long to test. The tester answers when they like
-(Settings, Tester mode), in any order, and every question can be skipped.
-
-Answers are typed text, so each one is passed through tester.mask() like every other string. Nothing here touches the
-network.
-
-study.json version 1 came from the build that asked for a round of one to three days and 52 questions. Its question
-numbers mean different questions now, so those answers are set aside under "earlier_answers" and never shown or exported.
+A version 1 study.json comes from an older set of 52 questions, whose numbers
+meant something else. Those answers are kept under "earlier_answers" and not
+shown or exported.
 """
 
 import os
@@ -104,10 +96,10 @@ def describe(now=None, create=True):
 
 
 def save_answers(batch):
-    """
-    Store answers: {"q16": {"c": "didnt_try", "t": ""}, "q19": {"c": null, "t": "The twin lagged"}, ...}. An answer
-    with no choice and no words clears that question. Unknown questions and choices are ignored. Returns how many were kept.
-    """
+    """Store answers: {"q16": {"c": "didnt_try", "t": ""}, "q19": {"c": null, "t":
+    "The twin lagged"}, ...}. An answer without a choice or words clears that
+    question; unknown questions and choices are ignored. Returns how many were
+    kept."""
     if not isinstance(batch, dict):
         raise ValueError("Send {\"answers\": {\"q19\": {\"c\": null, \"t\": \"...\"}}}")
     now = _now_ms()
@@ -184,9 +176,7 @@ def for_report(now=None):
     return view(describe(now, create=False), answers_view())
 
 
-# ---------------------------------------------------------------------------
-# What the app saw, shown next to a question (built from the report, never from typed text)
-# ---------------------------------------------------------------------------
+# what the app saw, shown next to a question
 
 def _auto_values(report):
     server = (report.get("setup") or {}).get("server") or {}
@@ -217,11 +207,9 @@ def _count_word(n, one, many=None):
 
 
 def hints(report):
-    """
-    {"auto": {"q1": "Ubuntu 24.04", ...}, "saw": {"q8": "The app saw: ...", ...}}
-    Short facts the report already holds, so a tester can check their memory and the owner can compare the answer
-    with what happened.
-    """
+    """{"auto": {"q1": "Ubuntu 24.04", ...}, "saw": {"q8": "The app saw: ...",
+    ...}}: facts from the report, so an answer can be compared with what
+    happened."""
     features = {f["id"]: f for f in (report.get("features") or {}).get("detail", [])}
     screens = {s["screen"]: s for s in (report.get("screens") or {}).get("totals", [])}
     printer = report.get("printer") or {}

@@ -1,37 +1,19 @@
-"""
-fleet.py
-========
+"""More than one printer: the list, the overview and the farm's group actions.
 
-More than one printer. Two separate things live here:
+- The registry holds printers added by address (a Moonraker URL). It is a
+  setting, so it works without a connection; one that can't be reached shows as
+  "not connected".
+- overview(): one row per printer. With demo data on, the simulated fleet from
+  mock_moonraker.py.
+- broadcast(): one action (preheat, pause, resume, cancel, home) to several
+  printers in parallel, each outcome read back from the printer and reported on
+  its own.
+- route_file(): put a library file on another printer's queue, or move a
+  waiting item across. Starting it still goes through Confirm Print.
+- history(): prints, material and hours over time, per printer and in total.
 
-  1. The registry - the printers the user has added by address (a
-     Moonraker URL on the home network). That is the dashboard's own
-     setting, like the filament list, so it is always available. A
-     registered printer that can't be reached shows as "not connected";
-     it is never filled in with made-up numbers.
-
-  2. The overview - one at-a-glance row per printer (state, progress,
-     alerts, health). Those are printer figures, so the API only serves
-     them for connected printers or, with demo data switched on, for the
-     simulated fleet in mock_moonraker.py.
-
-Selecting a printer anywhere in the dashboard adds ?printer=<id> to every
-request; the server then answers every existing module for that printer.
-
-The command center (operating the farm as a group) lives here too:
-
-  3. broadcast() - one action (preheat, pause, resume, cancel, home) sent to
-     several printers at once, in parallel, through printer_control's own
-     per-printer functions. Each printer's outcome is reported separately
-     and read back from the printer afterwards: a broadcast that half
-     works says exactly which half, never "done".
-  4. route_file() - put a library file on another printer's queue (or move
-     a waiting queue item across). The library is shared, so this is just
-     print_queue.add() for the target; starting it still goes through the
-     Confirm Print gate like every other start.
-  5. history() - print counts, completed vs failed, material and hours over
-     time, per printer and for the farm, aggregated from each printer's own
-     get_print_history(). No new data source.
+Any request can carry ?printer=<id>, and every module then answers for that
+printer.
 """
 
 import os
@@ -65,8 +47,8 @@ def _save(items):
     storage.save_json(_PATH, items)
 
 
-# The live feed hands this a function to call whenever a real printer's
-# state changes, so browsers are woken at once rather than on the next tick.
+# Set by the live feed: called when a real printer's state changes, so browsers
+# are woken before the next tick.
 _on_change = None
 
 
@@ -79,16 +61,14 @@ def _changed(printer_id):
     if _on_change:
         try:
             _on_change(printer_id)
-        except Exception:                 # noqa: BLE001 - a listener must never break the connection
+        except Exception:  # a listener must not break the connection
             pass
 
 
 def sync_real_printers():
-    """
-    Connect every registered printer (when the printer_link module is on)
-    and disconnect any that were removed or switched off. Called at start-up,
-    and whenever the registry or the module changes.
-    """
+    """Connect every registered printer (when the printer_link module is on) and
+    disconnect any that were removed or switched off. Called at start-up and
+    when the registry or the module changes."""
     import modules
     wanted = {p["id"]: p for p in registered()} if modules.is_enabled("printer_link") else {}
     for pid in mock_moonraker.real_printer_ids():
@@ -110,13 +90,10 @@ def sync_real_printers():
 
 
 def normalise_url(url):
-    """
-    What people type, as a Moonraker address: "192.168.1.50" or
-    "u1.local" become http://...:7125 (the port Moonraker listens on; the
-    printer's own web page on port 80 forwards to the same Moonraker).
-    Only the scheme, host and port count, so an address copied from the
-    browser bar ("http://192.168.1.50/#/", "192.168.1.50/fluidd") works too.
-    """
+    """What people type, as a Moonraker address: "192.168.1.50" or "u1.local"
+    become http://...:7125. Only the scheme, host and port count, so one copied
+    from the browser ("http://192.168.1.50/#/", "192.168.1.50/fluidd") works
+    too."""
     url = str(url or "").strip()
     if not url:
         return ""
@@ -146,7 +123,7 @@ def web_port_variant(url):
 
 
 def check_url(url):
-    """A Moonraker address the dashboard can connect to, or a reason in words."""
+    """A Moonraker address the dashboard can connect to, or the reason it can't."""
     if not _URL.match(str(url or "").strip()):
         raise ValueError("Enter the printer's Moonraker address, like http://192.168.1.50:7125")
     m = re.search(r":(\d+)/?$", str(url).strip())
@@ -154,8 +131,9 @@ def check_url(url):
     if port is not None and not 1 <= port <= 65535:
         raise ValueError(
             f"{port} isn't a port number - ports run from 1 to 65535 (Moonraker usually uses 7125)")
-    # Numbers and dots only is meant as an IP address. The system reads a short one such as 192.168.1 as a different
-    # address (192.168.0.1) without a word, so an incomplete or impossible one is refused here, with the fix.
+    # Numbers and dots are meant as an IP address. The system would read a
+    # short one such as 192.168.1 as 192.168.0.1, so refuse it here with the
+    # fix.
     host = re.sub(r"^https?://", "", str(url).strip()).split("/")[0].split(":")[0]
     if re.fullmatch(r"[0-9.]+", host):
         parts = host.split(".")
@@ -242,7 +220,7 @@ def _public(entry):
     """A registry entry for the browser: the API key masked, the link described."""
     out = {k: v for k, v in entry.items() if k != "api_key"}
     out["api_key"] = storage.mask_secret(entry.get("api_key"))
-    # a login inside an address is a key too: the page never needs it
+    # a login in an address counts as a key, and the page doesn't need it
     for field in ("moonraker_url", "camera_url"):
         if out.get(field):
             out[field] = storage.mask_address(out[field])
@@ -272,11 +250,9 @@ def _link_module_on():
 
 
 def web_page(printer_id):
-    """
-    The printer's own web page: the same host as its Moonraker address, on
-    the ordinary web port, where Klipper printers usually serve Fluidd or
-    Mainsail. Opened by the browser on your network; nothing is fetched here.
-    """
+    """The printer's own web page: the same host on the ordinary web port, where
+    Klipper printers usually serve Fluidd or Mainsail. The browser opens it;
+    nothing is fetched here."""
     entry = next((p for p in registered() if p["id"] == printer_id), None)
     match = re.match(r"(https?)://(\[[^\]]+\]|[^/:]+)", entry["moonraker_url"]) if entry else None
     return f"{match.group(1)}://{match.group(2)}/" if match else None
@@ -374,7 +350,7 @@ def summary_for(printer_id, state=None):
             if state.get("problem")
             else None
         ),
-        # a real U1 that still holds a halted print and could restart it by itself
+        # a U1 that holds a halted print and could restart it
         "resume_saved": bool(state.get("resume_saved")),
         "health": health["score"],
         # "blocked" while Confirm Print would refuse the loaded job
@@ -386,22 +362,20 @@ def summary_for(printer_id, state=None):
 
 
 def overview():
-    """
-    One row per printer - real and simulated, each row saying which. One
-    printer failing to report never stops the others' rows.
-    """
+    """One row per printer, real and simulated, each saying which. One that fails
+    to report doesn't stop the others."""
     rows = []
     for pid in mock_moonraker.printer_ids():
         try:
             row = summary_for(pid)
         except ValueError:
             continue                          # removed while the overview was being made
-        except Exception as exc:              # noqa: BLE001 - one printer can't sink the overview
+        except Exception as exc:  # one printer can't sink the overview
             import sys
             sys.stderr.write(f"  fleet overview: {pid} couldn't be summarised: {exc!r}\n")
             try:
                 name = mock_moonraker.printer_name(pid)
-            except Exception:                 # noqa: BLE001 - the id still names it
+            except Exception:  # the id still names it
                 name = pid
             row = {
                 "id": pid, "name": name, "state": "error",
@@ -422,16 +396,13 @@ def visible_ids(include_demo):
             if mock_moonraker.is_real(pid) or include_demo]
 
 
-# ---------------------------------------------------------------------------
 # The command center: one action, many printers
-# ---------------------------------------------------------------------------
 
 BROADCAST_ACTIONS = ("preheat", "pause", "resume", "cancel", "home")
-# What each action should leave the printer reporting. Used to check the
-# read-back, the same way the single-printer buttons do (runCommand's
-# "expect"): a command the printer accepted but didn't act on is a failure.
-# A target read back within this counts as the one asked for: real
-# printers are sent temperatures to 0.1 °C.
+# What each action should leave the printer reporting. A command it accepted
+# but didn't act on counts as a failure, as on the single-printer buttons.
+# Temperatures are sent to 0.1 °C, so a target within this is the one asked
+# for.
 TARGET_TOLERANCE = 0.051
 
 _EXPECT = {
@@ -442,12 +413,9 @@ _EXPECT = {
 
 
 def _targets(printer_ids, include_demo=True):
-    """
-    Validate the chosen printers. None or [] means every printer this
-    request can see: the real ones, or - with demo data on - the simulated
-    ones only, so a demo "pause all" can never reach a real printer. A
-    simulated printer named without demo data on is refused.
-    """
+    """Check the chosen printers. None or [] means all of them: the real ones, or
+    with demo data on only the simulated ones, so a demo "pause all" can't
+    reach a real printer. A simulated printer without demo data is refused."""
     known = mock_moonraker.printer_ids()
     registered_ids = {p["id"] for p in registered()}
     if not printer_ids:
@@ -480,8 +448,7 @@ def _preheat_params(params):
         toolheads = list(mock_moonraker.TOOLHEADS)
     if not isinstance(toolheads, list) or any(t not in mock_moonraker.TOOLHEADS for t in toolheads):
         raise ValueError("toolheads must be a list like [\"T0\"] or \"all\"")
-    # Validate once, up front, so a bad number fails the whole request with
-    # one clear message instead of the same error once per printer.
+    # Check once here, so a bad number is one message and not one per printer.
     for value, top, what in ((nozzle, printer_control.MAX_TEMP, "Nozzle"),
                              (bed, printer_control.MAX_BED_TEMP, "Bed")):
         if value in (None, ""):
@@ -498,7 +465,7 @@ def _preheat_params(params):
 
 
 def _run_one(printer_id, action, params):
-    """One printer's part of a broadcast. Never raises: every outcome is a row."""
+    """One printer's part of a broadcast. Every outcome is a row, errors included."""
     row = {"printer": printer_id, "action": action}
     if not mock_moonraker.has_printer(printer_id):
         name = next((p["name"] for p in registered() if p["id"] == printer_id), printer_id)
@@ -513,9 +480,8 @@ def _run_one(printer_id, action, params):
             if action == "preheat":
                 busy = mock_moonraker.get_printer_state()
                 if busy["state"] in ("printing", "paused") and not busy.get("link_lost"):
-                    # A farm-wide preheat is for idle printers. Sent to one
-                    # mid-print it would rewrite the running print's nozzle
-                    # and bed temperatures; change those from its own page.
+                    # Farm-wide preheat is for idle printers. Mid-print it
+                    # would replace the running print's temperatures.
                     raise ValueError(
                         f"It's {busy['state']} - preheat is for idle printers; change a running "
                         "print's temperatures from its own Control page")
@@ -540,7 +506,7 @@ def _run_one(printer_id, action, params):
         }
     except ValueError as exc:
         return {**row, "ok": False, "kind": "refused", "error": str(exc)}
-    except Exception as exc:                       # noqa: BLE001 - one printer can't sink the rest
+    except Exception as exc:  # one printer can't sink the rest
         return {**row, "ok": False, "kind": "error", "error": f"Unexpected error: {exc}"}
     row["confirmed_state"] = state
     expect = _EXPECT.get(action)
@@ -548,9 +514,8 @@ def _run_one(printer_id, action, params):
         return {**row, "ok": False, "kind": "not_confirmed",
                 "error": f"Sent, but the printer now reports \"{state['state']}\""}
     if action == "preheat":
-        # The same read-back the single-printer temperature control makes:
-        # the target the printer now reports must be the one asked for (to
-        # the 0.1 °C a real printer is sent - moonraker_client's TARGET=%.1f).
+        # Read the target back: it must be the one asked for, to the 0.1 °C
+        # that moonraker_client sends.
         wrong = [
             th for th in params["toolheads"]
             if params["nozzle"] is not None and abs(state["toolheads"][th]["target_temperature"]
@@ -577,12 +542,7 @@ def _run_one(printer_id, action, params):
 
 
 def broadcast(action, printer_ids=None, params=None, include_demo=True):
-    """
-    Send one action to several printers at once and report each outcome.
-
-    Runs in parallel - a farm is only as responsive as its slowest printer,
-    so one that is slow to answer mustn't hold the others back.
-    """
+    """Send one action to several printers in parallel and report each outcome."""
     if action not in BROADCAST_ACTIONS:
         raise ValueError(f"Unknown action: {action}. Choose one of {', '.join(BROADCAST_ACTIONS)}")
     targets = _targets(printer_ids, include_demo)
@@ -607,11 +567,8 @@ def broadcast(action, printer_ids=None, params=None, include_demo=True):
 
 
 def route_file(filename, target, from_printer=None, item_id=None, include_demo=True):
-    """
-    Put a file on another printer's queue. With from_printer + item_id it's
-    a move: the item leaves the first queue only once it's safely on the
-    second, so a refusal never loses it.
-    """
+    """Put a file on another printer's queue. With from_printer + item_id it is a
+    move, and the item leaves the first queue only once it is on the second."""
     target = str(target or "")
     if not mock_moonraker.has_printer(target):
         if any(p["id"] == target for p in registered()):
@@ -626,8 +583,8 @@ def route_file(filename, target, from_printer=None, item_id=None, include_demo=T
             raise ValueError("Say which printer's queue the item comes from")
         if from_printer == target:
             raise ValueError("It's already on that printer's queue")
-        # One step under the queue's lock: the item can't be started on the
-        # first printer between being copied and being taken off it.
+        # One step under the queue's lock, so the item can't start on the first
+        # printer in between.
         filename, result = print_queue.transfer(item_id, from_printer, target)
     else:
         result = print_queue.add(filename, printer_id=target)
@@ -650,14 +607,11 @@ def _rates(counts):
 
 
 def history(days=30, bucket="day", include_demo=True):
-    """
-    The farm's output over time: per printer and totalled, with a time
-    series of prints and grams per day (or week). Every figure is summed
-    from the printers' own print history - nothing is estimated.
+    """The farm's output over time, per printer and in total, with prints and
+    grams per day or week, summed from the printers' own print history.
 
-    A print counts on the day it *ended* (its start, if it has no end
-    time): an overnight print that fails at 2 am is one of today's
-    failures, not a print from yesterday that today's figures miss.
+    A print counts on the day it ended (its start if it has no end), so an
+    overnight print that fails at 2 am is one of today's failures.
     """
     try:
         days = int(days)
@@ -685,7 +639,7 @@ def history(days=30, bucket="day", include_demo=True):
 
     # grams_<outcome> splits material by how the print ended - what failures cost.
     empty = lambda: {
-        "completed": 0, "error": 0, "cancelled": 0, "grams": 0.0, "hours": 0.0,  # noqa: E731
+        "completed": 0, "error": 0, "cancelled": 0, "grams": 0.0, "hours": 0.0,
         "grams_completed": 0.0, "grams_error": 0.0, "grams_cancelled": 0.0
     }
     farm_series = {k: empty() for k in keys}

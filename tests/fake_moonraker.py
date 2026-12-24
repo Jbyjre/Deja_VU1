@@ -252,7 +252,7 @@ class FakeMoonraker:
         self.url = f"http://127.0.0.1:{self.port}"
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
-    # -- test controls ------------------------------------------------------
+    # test controls
 
     def close(self):
         for t in self._timers:
@@ -362,7 +362,7 @@ class FakeMoonraker:
             self.klippy_state = "ready"
         self.notify("notify_klippy_ready")
 
-    # -- Klipper behaviour ----------------------------------------------------
+    # Klipper behaviour
 
     def _query(self, objects):
         out = {}
@@ -524,7 +524,7 @@ class FakeMoonraker:
                  mesh_max=[250.0, 250.0],
                  profiles={"default": {}})
 
-    # -- HTTP + WebSocket -----------------------------------------------------
+    # HTTP + WebSocket
 
     def _handler_class(self):
         fake = self

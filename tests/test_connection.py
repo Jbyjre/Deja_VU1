@@ -22,9 +22,9 @@ from unittest import mock
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 
-import app as dv_app  # noqa: E402
-import static_files  # noqa: E402
-from app_part1 import DejaVuServer  # noqa: E402
+import app as dv_app
+import static_files
+from app_shared import DejaVuServer
 
 FRONTEND = os.path.join(ROOT, "frontend")
 
@@ -248,7 +248,7 @@ class TestTheLiveLinkStaysAwake(unittest.TestCase):
             self.assertIn('conn.send_text(\'{"type":"alive"}\')', f.read())
 
     def test_the_page_reconnects_a_quiet_link(self):
-        with open(os.path.join(FRONTEND, "workshop-part5.js"), encoding="utf-8") as f:
+        with open(os.path.join(FRONTEND, "workshop-live.js"), encoding="utf-8") as f:
             part = f.read()
         with open(os.path.join(FRONTEND, "workshop.js"), encoding="utf-8") as f:
             main = f.read()

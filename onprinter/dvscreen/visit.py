@@ -1,20 +1,18 @@
-"""
-The way back from Snapmaker's screen.
+"""The way back from Snapmaker's screen.
 
-"Snapmaker's screen" in Deja Vu1's settings hands the printer's screen to Snapmaker's own program, for what only it can do
-(Local Update, the account, its wizards, the Root Access switch). Before this file, the way back was a printer restart or
-"Put it on my printer" from a computer. Now the keeper starts this watcher as it hands over, and the watcher brings Deja
-Vu1's screen back when either of these happens:
+"Snapmaker's screen" in Deja Vu1's settings hands the display to Snapmaker's
+program for what only that can do. The keeper starts this watcher as it does,
+and it brings Deja Vu1's screen back when
 
-- **The computer asks:** Deja Vu1's Printer screen page leaves a new id in Moonraker's database (namespace "dejavu1", key
-  "back"). An id that was already there when the watcher started is not an ask.
-- **A hold on the screen:** a finger held in the bottom left corner (CORNER pixels square) for HOLD_S seconds. The watcher
-  only reads the touch panel; Snapmaker's program still gets every touch. If that program keeps the panel to itself, the
-  hold is not seen, and the computer or a restart still bring the screen back.
+- the computer asks: Deja Vu1's Printer screen page puts a new id in
+  Moonraker's database (namespace "dejavu1", key "back"). An id that was there
+  at the start doesn't count.
+- a finger is held in the bottom left corner (CORNER pixels square) for HOLD_S
+  seconds. The watcher only reads the touch panel, so Snapmaker's program still
+  gets every touch. If that program keeps the panel to itself, this doesn't
+  work and the other ways do.
 
-Coming back runs start.sh, the same steps that put the screen on in the first place, so nothing new is done to the
-printer. The watcher stops by itself when the flag file is gone (something else already brought a screen back).
-Standard library only.
+Coming back runs start.sh. The watcher ends when the flag file is gone.
 """
 import argparse
 import os

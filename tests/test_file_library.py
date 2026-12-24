@@ -7,8 +7,8 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), "backend"))
 
-import file_library  # noqa: E402
-import sample_files  # noqa: E402
+import file_library
+import sample_files
 
 
 class TestLibrary(unittest.TestCase):

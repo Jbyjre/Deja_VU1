@@ -21,8 +21,8 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 sys.path.insert(0, HERE)
 
-import on_printer                              # noqa: E402
-from test_api import APITestCase               # noqa: E402
+import on_printer
+from test_api import APITestCase
 
 INSTALL_SH = os.path.join(ROOT, "onprinter", "scripts", "install.sh")
 HAS_SH = os.name != "nt" and bool(shutil.which("sh"))

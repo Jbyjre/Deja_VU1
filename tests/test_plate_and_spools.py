@@ -8,11 +8,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import control_safety        # noqa: E402
-import filament_inventory    # noqa: E402
-import plate_advice as pa    # noqa: E402
-import spool_tags            # noqa: E402
-from moonraker_client_part2 import translate_state   # noqa: E402
+import control_safety
+import filament_inventory
+import plate_advice as pa
+import spool_tags
+from moonraker_state import translate_state
 
 
 class PlateTables(unittest.TestCase):

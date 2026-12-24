@@ -18,7 +18,7 @@ class TestTheHeadSwapPage(unittest.TestCase):
     def test_the_script_is_loaded_after_the_workshop_and_the_printer_screen(self):
         page = read("index.html")
         self.assertIn('<script src="head-swap.js"></script>', page)
-        self.assertGreater(page.index("head-swap.js"), page.index("workshop-part5.js"))
+        self.assertGreater(page.index("head-swap.js"), page.index("workshop-live.js"))
         self.assertGreater(page.index("head-swap.js"), page.index("safe-controls.js"))
 
     def test_nothing_is_inline_and_text_from_the_printer_is_escaped(self):
@@ -37,12 +37,12 @@ class TestTheHeadSwapPage(unittest.TestCase):
                 )
 
     def test_the_gate_marks_each_colour_row_and_hands_the_page_to_the_script(self):
-        part = read("workshop-part3.js")
+        part = read("workshop-camera.js")
         self.assertIn('data-th="${esc(f.toolhead)}"', part)
         self.assertIn("HeadSwap.into($('confirm-body'), gate)", part)
         self.assertIn('id="gate-fil-h"', part)
         self.assertIn("data-fix-colour", part)
-        self.assertIn("HeadSwap.swap(", read("workshop-part5.js"))
+        self.assertIn("HeadSwap.swap(", read("workshop-live.js"))
 
     def test_the_close_handler_ignores_a_late_event_and_the_demo_refuses_in_words(self):
         script = read("head-swap.js")

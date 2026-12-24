@@ -14,14 +14,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 sys.path.insert(0, HERE)
 
-import ai_assistant      # noqa: E402
-import colour_runs       # noqa: E402
-import file_library      # noqa: E402
-import gcode_tools       # noqa: E402
-import mock_moonraker    # noqa: E402
-import modules           # noqa: E402
-import print_preview     # noqa: E402
-import storage           # noqa: E402
+import ai_assistant
+import colour_runs
+import file_library
+import gcode_tools
+import mock_moonraker
+import modules
+import print_preview
+import storage
 
 PRINTER = "u1-workshop"
 

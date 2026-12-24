@@ -436,7 +436,7 @@ dropped, four or fewer keep their own, more are merged by average OKLab distance
 with a large penalty for mixing materials, or each goes to the nearest loaded
 head. `head_fit` then rates each loaded head against each used colour in
 OKLab bands (close up to 0.08, near up to 0.18, far beyond) and marks another
-material; `_loaded_heads` in `app_part1.py` takes a head's colour from the
+material; `_loaded_heads` in `app_shared.py` takes a head's colour from the
 colour checker when it has a fresh, calibrated reading (never on demo data) and
 says which source it used. Writing the plan cuts every per-filament list in `project_settings.config`
 to the heads used (slot k is head k; an empty slot keeps filament 1's settings),
@@ -747,7 +747,7 @@ README, packed into one zip. Both pages open with the same top (`tester_report_t
 ten faults in Deja Vu1 itself, each with what happened, how often, the screen, the last presses before it and where to look in the
 code), then the conditions around the app (printer off, network down, computer asleep), then the rest by part of the app. Requests
 that waited at the same moment are one stall that names what the server was running; requests lost with the server are one finding
-(`tester_report_part4.py`, which also holds the code pointers). A failed slice keeps the engine's whole output. When the raw events
+(`tester_causes.py`, which also holds the code pointers). A failed slice keeps the engine's whole output. When the raw events
 would pass 20 MB it replaces the oldest routine ones with one line per day and control, keeps every error, slow action, note and
 printer event, counts before it thins, and says so in the report.
 `tools/tester-reports.py` combines several zips into totals, the combined fix-first list (each fix with how many testers hit it) and every written answer;
@@ -974,9 +974,7 @@ standing, unlike terrain tiles that lean on their neighbors.
 
 ## API
 
-See the docstring at the top of `backend/app.py` for the full, current route
-list - it's kept there rather than duplicated here so it can't drift out of
-sync with the code.
+[The web API](api.md) lists the addresses and what to send them.
 
 ### No printer, no figures
 

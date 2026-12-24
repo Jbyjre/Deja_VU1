@@ -1,18 +1,16 @@
-"""
-moonraker_files.py: the files a real printer keeps (its gcodes folder), seen from Deja Vu1.
+"""The files on a real printer (its gcodes folder). A mixin for `MoonrakerPrinter`
+(moonraker_client.py), from Moonraker's file API
+(docs/external_api/file_manager.md, file_manager.py, read 10 December 2026).
 
-A mixin for `MoonrakerPrinter` (moonraker_client.py): the class keeps its other methods, this file keeps the ones about files. Written from
-Moonraker's own file API (docs/external_api/file_manager.md and file_manager.py, read 10 December 2026):
-
-- `GET /server/files/list?root=gcodes` lists files; `GET /server/files/metadata?filename=` lists the pictures a slicer put in a file, each with a
-  path relative to the G-code file's own folder.
-- `POST /server/files/move` with `source` and `dest`, both beginning with the root's name (`gcodes/...`), renames a file. **It replaces a file
-  already at the destination without asking**, so `rename_file` looks first.
+- `GET /server/files/list?root=gcodes` lists files. `GET
+  /server/files/metadata?filename=` lists a file's pictures, with paths
+  relative to its folder.
+- `POST /server/files/move` renames; `source` and `dest` begin with the root's
+  name (`gcodes/...`). It replaces a file already at the destination, so
+  `rename_file` looks first.
 - `DELETE /server/files/gcodes/<path>` deletes a file.
-- Moving or deleting the file that is printing or paused is refused with HTTP 403 "File currently in use". Deja Vu1's generic wording for a 403
-  blames the API key, so this file words that refusal itself.
-
-`tests/fake_moonraker.py` is built from the same source.
+- Moving or deleting the running file is refused with 403 "File currently in
+  use". Our usual text for a 403 blames the API key, so this file has its own.
 """
 import json
 import threading
@@ -21,7 +19,7 @@ import uuid
 from urllib.parse import quote
 
 import printer_extras
-from moonraker_client_part1 import PrinterRefused
+from moonraker_transport import PrinterRefused
 
 ROOT = "gcodes"
 SCREEN_LOOKS = "config/dejavu1/looks"
@@ -48,7 +46,8 @@ class PrinterFiles:
         return self.http.request("GET", "/server/files/list", query={"root": ROOT})
 
     def _refusal(self, exc, verb):
-        """The printer answered no. A 403 about a file in use is said in words; anything else keeps the printer's own text."""
+        """The printer said no. A 403 about a file in use gets our own text,
+        anything else keeps the printer's."""
         detail = str(getattr(exc, "detail", "") or "")
         if getattr(exc, "status", None) == 403 and "in use" in detail.lower():
             refused = PrinterRefused(_in_use_words(verb))
@@ -57,7 +56,8 @@ class PrinterFiles:
         return exc
 
     def rename_file(self, path, new_name):
-        """Rename one G-code file in the folder it is in; returns the new path. Refuses a name that is already taken (Moonraker would replace it)."""
+        """Rename one G-code file in its folder and return the new path. Refuses a
+        taken name, since Moonraker would replace that file."""
         old, new = printer_extras.rename_pair(path, new_name)
         have = {row.get("path") for row in (self.file_listing() or []) if isinstance(row, dict)}
         if old not in have:
@@ -74,14 +74,17 @@ class PrinterFiles:
             raise self._refusal(exc, "renamed") from None
         return new
 
-    # -- looks for Deja Vu1's own screen on the printer (config/dejavu1/looks, read by onprinter/dvscreen) ------------------
-    # Moonraker's "config" root is writable unless the printer's owner made it read-only; `path` makes the folder when missing.
+    # Looks for Deja Vu1's own screen on the printer (config/dejavu1/looks,
+    # read by onprinter/dvscreen). Moonraker's "config" root is writable unless
+    # it was made read-only; `path` makes the folder when missing.
 
-    # -- Deja Vu1's screen on the printer: its looks and the computer's asks travel in Moonraker's database -------------
-    # A stock U1's Moonraker refuses uploads to its config root ("Invalid root request: config", 400) unless the printer is
-    # in factory mode or holds Fluidd's ".fluidd" flag (u1-moonraker server.py and file_manager.py). Its database accepts
-    # any namespace but "moonraker" and "database", so the looks and asks go there, in the namespace "dejavu1"; the screen
-    # reads them from 127.0.0.1 and keeps a copy in its own folder. Older copies of the screen read config/dejavu1 only.
+    # Looks and requests for Deja Vu1's screen on the printer go through
+    # Moonraker's database, namespace "dejavu1". A stock U1 refuses uploads to
+    # its config root ("Invalid root request: config", 400) unless it is in
+    # factory mode or has Fluidd's ".fluidd" flag (u1-moonraker server.py,
+    # file_manager.py), but its database takes any namespace except "moonraker"
+    # and "database". The screen reads them from 127.0.0.1 and keeps a copy.
+    # Older versions of the screen read config/dejavu1 only.
 
     def _db_get(self, key):
         """A value Deja Vu1 keeps in the printer's database, or None when there is none yet."""
@@ -179,8 +182,8 @@ class PrinterFiles:
         return path
 
     def file_picture(self, path):
-        """The small picture a slicer put in a G-code file, as bytes, or None when the file carries none (or the printer won't say).
-        Kept in memory for a few minutes, so a screen that redraws asks the printer once, not on every draw."""
+        """The small picture in a G-code file, as bytes, or None. Kept for a few
+        minutes, so a screen that redraws asks the printer once."""
         path = printer_extras.clean_path(path)
         lock = self.__dict__.setdefault("_picture_lock", threading.Lock())
         kept = self.__dict__.setdefault("_pictures", {})
@@ -214,6 +217,7 @@ class PrinterFiles:
             return None
 
     def stream_file(self, path, byte_range=None):
-        """A context manager for one G-code file, passed on as it arrives (HttpTransport.stream): a download never holds the file in memory."""
+        """A context manager for one G-code file, passed on as it arrives
+        (HttpTransport.stream)."""
         return self.http.stream(f"/server/files/{ROOT}/" + quote(printer_extras.clean_path(path)),
                                 byte_range=byte_range)

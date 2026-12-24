@@ -12,7 +12,7 @@ import unittest
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(ROOT, "onprinter"))
 
-from dvscreen import canvas, looks, sim   # noqa: E402
+from dvscreen import canvas, looks, sim
 
 NAMES_MAY_BE_SHORTENED = ("Last: ", "Note: ")   # a file's name after "Last:", the owner's own note
 

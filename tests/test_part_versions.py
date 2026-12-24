@@ -9,16 +9,16 @@ sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import ai_assistant  # noqa: E402
-import assistant_create  # noqa: E402
-import file_library  # noqa: E402
-import mesh_tools  # noqa: E402
-import part_check  # noqa: E402
-import modules  # noqa: E402
-import part_versions  # noqa: E402
-import storage  # noqa: E402
-from test_ai_assistant import PRINTER, Base, act, volume  # noqa: E402
-from test_part_check import box  # noqa: E402
+import ai_assistant
+import assistant_create
+import file_library
+import mesh_tools
+import part_check
+import modules
+import part_versions
+import storage
+from test_ai_assistant import PRINTER, Base, act, volume
+from test_part_check import box
 
 
 class Clean(unittest.TestCase):

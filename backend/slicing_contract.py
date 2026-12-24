@@ -1,4 +1,5 @@
-"""Conservative, independently computed contracts for an external slicing engine."""
+"""What Deja Vu1 asks of a slicing engine and checks in its output: layer heights,
+line widths and tool order, worked out here without the engine."""
 
 import math
 import re
@@ -11,12 +12,11 @@ THICK_MODES = ('consistent', 'adaptive', 'fixed')
 
 
 def thick_layer_settings(mode='fixed', tolerance=80):
-    """
-    How a head with a thicker preferred height combines layers where a part's
-    outline changes: consistent (two heights at most, most uniform walls),
-    adaptive (also intermediate multiples) or fixed (always the preferred
-    height; curved edges become steps). Tolerance is how far an outline may
-    drift sideways across one thick run, as a percentage of that head's nozzle.
+    """How a head with a thicker layer height combines layers where a part's
+    outline changes: consistent (two heights at most), adaptive (also multiples
+    in between) or fixed (always the preferred height, so curved edges become
+    steps). Tolerance is how far an outline may drift sideways across one thick
+    run, as a percentage of the nozzle.
     """
     mode = str(mode or 'fixed').strip().lower()
     if mode not in THICK_MODES:
@@ -31,12 +31,10 @@ def thick_layer_settings(mode='fixed', tolerance=80):
 
 
 def tool_layers(heads, first_height, mode='fixed', tolerance=80):
-    """
-    Accept exact 0.005 mm heights on a grid every fitted head can print. The
-    grid is the base (object) layer: every head prints a whole number of base
-    layers at once, so a 0.6 mm head at three times the base prints one thick
-    layer for every three thin ones.
-    """
+    """Exact 0.005 mm heights on a grid every fitted head can print. The grid is
+    the base (object) layer, and a head prints a whole number of base layers at
+    once: a 0.6 mm head at three times the base prints one thick layer for
+    every three thin ones."""
     thick = thick_layer_settings(mode, tolerance)
     if len(heads) != 4 or [h['toolhead'] for h in heads] != ['T0', 'T1', 'T2', 'T3']:
         raise ValueError('Save all four physical heads T0 to T3 first')
@@ -155,8 +153,8 @@ def deposition_evidence(text):
             recovered = min(max(delta, 0.0), debt.get(tool, 0.0))
             debt[tool] = debt.get(tool, 0.0) - recovered
             if delta - recovered > 1e-7 and math.hypot(dest[0] - xyz[0], dest[1] - xyz[1]) > 1e-7:
-                # Restrict this evidence to the model envelope; startup outside it is still
-                # checked by the full pre-flight analyser and never granted an allowance.
+                # Only inside the model's box. Startup moves outside it are
+                # checked by the pre-flight analyser, without an allowance.
                 if (
                     all(0 <= v <= 270 for v in dest)
                     and feature in model_features

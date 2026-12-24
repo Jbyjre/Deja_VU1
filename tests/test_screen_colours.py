@@ -11,7 +11,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "onprinter"))
 
-from dvscreen import canvas, looks, sim, ui_plus   # noqa: E402
+from dvscreen import canvas, looks, sim, ui_plus
 
 IDLE = dict(sim.DEMO, state="standby", progress=0.0, left=None, layer=None)
 

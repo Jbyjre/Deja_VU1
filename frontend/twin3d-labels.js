@@ -1,11 +1,11 @@
-/* twin3d-part3.js: the temperature tags on the 3D twin, the engineering drawing, and which part is under the pointer.
+/* twin3d-labels.js: the temperature tags on the 3D twin, the engineering drawing, and which part is under the pointer.
  *
- * create() in twin3d.js calls Twin3DPart3.install(shared) once per twin, with the same `shared` object twin3d-part2.js gets.
- * Loads after twin3d-part2.js and before twin3d.js. */
+ * create() in twin3d.js calls Twin3DLabels.install(shared) once per twin, with the same `shared` object twin3d-motion.js gets.
+ * Loads after twin3d-motion.js and before twin3d.js. */
 'use strict';
 
-const Twin3DPart3 = (() => {
-  const { BED, BODY, DOCK, HEAD, PLATE, RAIL_Z, srgb, TIP } = Twin3DPart1;
+const Twin3DLabels = (() => {
+  const { BED, BODY, DOCK, HEAD, PLATE, RAIL_Z, srgb, TIP } = Twin3DShapes;
 
   function install(shared) {
     const {

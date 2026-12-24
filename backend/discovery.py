@@ -1,32 +1,20 @@
-"""
-Finding printers on the home network, and testing an address before it is
-added - so nobody has to look up an IP address first.
+"""Finds printers on the home network and tests an address before it is added.
+Standard library only.
 
-Two ways to find them, both with the standard library only:
+1. mDNS. Snapmaker's U1 build announces `_snapmaker._tcp.local.` with its
+   address in the TXT record (github.com/Snapmaker/u1-moonraker a308cfa,
+   moonraker/components/zeroconf.py); stock Moonraker announces
+   `_moonraker._tcp.local.`. The question goes out from an ordinary port, so
+   the answers come straight back (RFC 6762, "legacy unicast").
+2. Where a router drops multicast, every address of this computer's home
+   networks (private /24s only) is tried on port 7125.
+3. With wider=True, also the ranges home routers commonly hand out, for a
+   printer behind a second router or mesh, and the Tailscale network: each
+   online device and the home networks it shares.
 
-1. Asking. Moonraker announces itself over multicast DNS (mDNS, the
-   "Bonjour"/".local" protocol). Snapmaker's U1 build announces
-   `_snapmaker._tcp.local.` with its address in the record's text
-   (github.com/Snapmaker/u1-moonraker a308cfa, moonraker/components/
-   zeroconf.py; lava/moonraker.conf turns it on); stock Moonraker announces
-   `_moonraker._tcp.local.`. The question is sent from an ordinary port, so
-   responders answer this computer directly (RFC 6762's "legacy unicast").
-2. Looking. Where a router drops multicast, every address on each of this
-   computer's own home networks (private /24s only) is tried on port 7125,
-   Moonraker's port in the U1's shipped config.
-3. Looking further, when asked (wider=True): the address ranges home routers
-   commonly hand out, so a printer on a second router, a mesh system or an
-   extender with its own range is found where the routers pass traffic between
-   them; and your Tailscale network: each online device's own address and the
-   home networks a device there shares (subnet routes), which is how a
-   computer away from home reaches a U1 at home. Snapmaker's own app reaches a
-   U1 from another network through Snapmaker's cloud (the printer keeps a
-   connection out to it); Deja Vu1 has no cloud of its own, so it goes through
-   networks you control.
-
-Whatever is found is then asked what it is (GET /server/info and
-/printer/objects/list), so the list only shows real Moonrakers, says which
-are U1s, and says in words which need an API key.
+Whatever turns up is asked what it is (GET /server/info,
+/printer/objects/list), so the list holds only real Moonrakers and says which
+are U1s and which need an API key.
 """
 
 import ipaddress
@@ -48,7 +36,7 @@ MDNS_ADDR = ("224.0.0.251", 5353)
 _lock = threading.Lock()
 
 
-# -- multicast DNS -------------------------------------------------------------
+# multicast DNS
 
 def _encode_name(name):
     out = b""
@@ -82,7 +70,8 @@ def _read_name(data, pos, depth=0):
 
 
 def parse_response(data):
-    """The records in one mDNS answer: {"ptr": [...], "srv": {}, "txt": {}, "a": {}}."""
+    """The records in one mDNS answer: {"ptr": [...], "srv": {}, "txt": {}, "a":
+    {}}."""
     out = {"ptr": [], "srv": {}, "txt": {}, "a": {}}
     if len(data) < 12:
         return out
@@ -138,10 +127,8 @@ def _from_records(records):
 
 
 def ask_network(wait=1.5):
-    """
-    Ask the network who runs Moonraker, from every home-network connection this computer has
-    (Wi-Fi and a cable can be on different networks). Returns what answered.
-    """
+    """Ask over mDNS from every home-network connection this computer has (Wi-Fi
+    and a cable can be on different networks). Returns what answered."""
     records = {"ptr": [], "srv": {}, "txt": {}, "a": {}}
     socks = []
     for addr in home_addresses() or [""]:
@@ -179,7 +166,7 @@ def ask_network(wait=1.5):
     return _from_records(records)
 
 
-# -- the home network, port 7125 -------------------------------------------------
+# the home network, port 7125
 
 HOME_RANGES = ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
 
@@ -196,12 +183,10 @@ def home_address():
 
 
 def home_addresses():
-    """
-    Every home-network address this computer has, the one its internet
-    traffic leaves by first. A computer with a VPN, a virtual machine or both
-    Wi-Fi and a cable has several, and the first is not always the one the
-    phone's Wi-Fi can reach, so the phone screen offers the others too.
-    """
+    """Every home-network address of this computer, the one its internet traffic
+    uses first. With a VPN, a virtual machine or two connections the first
+    isn't always the one a phone can reach, so the phone screen offers the
+    others too."""
     found = []
     first = home_address()
     if first:
@@ -225,13 +210,11 @@ def _three_numbers(ip):
 
 
 def network_hint(url, own=None):
-    """
-    A printer that doesn't answer may simply be on another network: a second Wi-Fi name, a guest network,
-    another router. Says so from the two addresses alone, in words, or None when it can't tell (the printer
-    is typed as a name, or has a public address) or when both share their first three numbers.
-    {"same": False|None, "printer": "10.0.0.5", "computer": ["192.168.1.20"], "words": "..."}.
-    This looks at the addresses only; a router that passes traffic between two networks makes them reachable
-    anyway, and the words say so.
+    """Is a printer that doesn't answer on another network (a guest Wi-Fi, a
+    second router)? Compares the first three numbers of both addresses. None
+    when they match or when it can't tell. {"same": False|None, "printer":
+    "10.0.0.5", "computer": ["192.168.1.20"], "words": "..."}. A router may
+    still pass traffic between the two, and the words say so.
     """
     match = re.match(r"(?:[a-z]+://)?(\[[^\]]+\]|[^/:\s]+)", str(url or "").strip(), re.I)
     host = match.group(1).strip("[]") if match else ""
@@ -270,8 +253,7 @@ def home_network():
     ip = home_address()
     if ip is None:
         return None
-    # Only the three ranges home routers hand out (RFC 1918): never a
-    # public, carrier or documentation range (home_address checks).
+    # Only the three private ranges (RFC 1918); home_address checks.
     return ipaddress.ip_network(f"{ip}/24", strict=False)
 
 
@@ -285,8 +267,7 @@ def home_networks():
     return nets[:4]
 
 
-# Address ranges home routers commonly hand out. Tried only when someone asks to look further,
-# and only where this computer's own routers pass the traffic on: nothing leaves the home.
+# Ranges home routers commonly hand out, tried only for a wider search.
 COMMON_HOME_NETWORKS = ("192.168.0.0/24", "192.168.1.0/24", "192.168.2.0/24", "192.168.4.0/24",
                         "192.168.8.0/24", "192.168.10.0/24", "192.168.31.0/24", "192.168.50.0/24",
                         "192.168.68.0/24", "192.168.86.0/24", "192.168.100.0/24",
@@ -296,10 +277,8 @@ COMMON_HOME_NETWORKS = ("192.168.0.0/24", "192.168.1.0/24", "192.168.2.0/24", "1
 
 
 def wider_places(tailnet=None):
-    """
-    Where to look further: [(network, why)] and single Tailscale addresses [(ip, why)].
-    A tailnet route larger than a /22 is skipped (too many addresses to try).
-    """
+    """Where else to look: [(network, why)] and single Tailscale addresses [(ip,
+    why)]. A tailnet route larger than a /22 is skipped."""
     own = home_networks()
     nets = [(ipaddress.ip_network(n), "a range home routers often use")
             for n in COMMON_HOME_NETWORKS]
@@ -345,14 +324,11 @@ def sweep_many(networks, port=MOONRAKER_PORT, timeout=0.4, singles=()):
         return [str(h) for h, ok in hits if ok]
 
 
-# -- what is it? -------------------------------------------------------------------
+# what is it?
 
 def probe(url, api_key=None, timeout=3.0):
-    """
-    Ask an address what it is. Always an answer in words:
-    {"ok", "url", "moonraker_version", "klippy_state", "u1", "toolheads",
-     "needs_key", "error"}.
-    """
+    """Ask an address what it is. Returns {"ok", "url", "moonraker_version",
+    "klippy_state", "u1", "toolheads", "needs_key", "error"}."""
     url = str(url or "").strip().rstrip("/")
     headers = {"X-Api-Key": api_key} if api_key else None
     out = {"ok": False, "url": url, "moonraker_version": None, "klippy_state": None, "u1": None,
@@ -385,8 +361,9 @@ def probe(url, api_key=None, timeout=3.0):
                                if n == "extruder" or (n.startswith("extruder") and n[8:].isdigit()))
         # print_task_config is Snapmaker's own object (u1-klipper).
         out["u1"] = "print_task_config" in names
-    # Snapmaker's Moonraker names the model and its serial number (u1-moonraker machine.py product_info):
-    # the serial lets Deja Vu1 recognise the same printer at a new address.
+    # Snapmaker's Moonraker reports the model and serial number (u1-moonraker
+    # machine.py product_info). The serial identifies the same printer at a new
+    # address.
     out["serial"] = None
     system = outbound.send(
         f"{url}/machine/system_info", "the printer", method="GET", headers=headers, timeout=timeout
@@ -405,15 +382,14 @@ def probe(url, api_key=None, timeout=3.0):
 
 
 def key_from_login(url, username, password, timeout=6.0):
-    """
-    The printer's Moonraker API key, read once with its own username and
-    password, for printers whose web page asks for a login (the Extended
-    Firmware's "Web Authentication" creates an "admin" user and switches off
-    the trusted-network rule). Moonraker's routes, from its source
-    (moonraker/components/authorization.py): POST /access/login
-    {username, password, source} -> {"token", ...}; GET /access/api_key with
-    "Authorization: Bearer <token>" -> the key. The password is used for
-    these two requests only and never saved; the key is what gets saved.
+    """Read the printer's Moonraker API key with its username and password, for
+    printers whose web page asks for a login (the Extended Firmware's "Web
+    Authentication").
+
+    From Moonraker's source (components/authorization.py): POST /access/login
+    {username, password, source} -> {"token", ...}, then GET /access/api_key
+    with "Authorization: Bearer <token>". The password is used for these two
+    requests and not saved; the key is.
     """
     url = str(url or "").strip().rstrip("/")
     username = str(username or "").strip()
@@ -448,11 +424,8 @@ def key_from_login(url, username, password, timeout=6.0):
 
 def discover(
         registered_urls=(), wait=1.5, sweep_network=True, hosts=None, wider=False, tailnet=None):
-    """
-    Everything that answers as Moonraker, checked. wider=True also looks on nearby home ranges and
-    your Tailscale network (wider_places). `hosts` (["127.0.0.1:7125", ...]) replaces asking and
-    sweeping, for tests.
-    """
+    """Everything that answers as Moonraker, checked. `hosts` (["127.0.0.1:7125",
+    ...]) replaces the search, for tests."""
     if not _lock.acquire(blocking=False):
         raise ValueError("Already looking - give it a few seconds")
     try:

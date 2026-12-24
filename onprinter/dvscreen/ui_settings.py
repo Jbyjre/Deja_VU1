@@ -1,13 +1,14 @@
-"""
-Settings on Deja Vu1's printer screen, laid out the way Snapmaker's own Settings are: Wi-Fi, Calibration, Maintenance
-(the heads, Root Access, the filament sensors), Print preferences, Detection and About, then Deja Vu1's own Look, Screen
-and Sound pages, and a way to Snapmaker's screen for the few jobs only it does (the head offset and flow wizards,
-turning Root Access on or off, Local Update).
+"""Settings, laid out like Snapmaker's own: Wi-Fi, Calibration, Maintenance (the
+heads, Root Access, the filament sensors), Print preferences, Detection and
+About, then Deja Vu1's Look, Screen and Sound pages. A few jobs only
+Snapmaker's screen does (the head offset and flow wizards, switching Root
+Access, Local Update), so there is a way there.
 
-What the printer reports is read with one Moonraker query while one of these pages is open (stock_settings.QUERY) and
-a switch sends the same command Snapmaker's screen sends (stock_settings.*_gcode). A value the printer does not report
-shows as "Not reported", never as off. Wi-Fi goes through the printer's own wpa_cli (wifi.py), so a network joined
-here is the one Snapmaker's screen finds when it comes back.
+One Moonraker query reads what the printer reports while a page is open
+(stock_settings.QUERY), and a switch sends the command Snapmaker's screen sends
+(stock_settings.*_gcode). A missing value shows as "Not reported". Wi-Fi goes
+through the printer's wpa_cli (wifi.py), so Snapmaker's screen knows a network
+joined here.
 """
 
 import os
@@ -78,7 +79,7 @@ class SettingsPages(TubePlayer):
             self.wifi_link = wifi_mod.Wifi()
         return self.wifi_link
 
-    # -- reading, one job at a time and only while a page needs it ---------------------------------------------------
+    # reading, one job at a time and only while a page needs it
     def settings_tick(self, now):
         if self.page != "settings" or self.overlay == "keyboard":
             return
@@ -117,7 +118,7 @@ class SettingsPages(TubePlayer):
             self.log_page = 0
             self.dirty = True
 
-    # -- the menu and the page frame -----------------------------------------------------------------------------------
+    # the menu and the page frame
     def settings_title(self):
         return TITLES.get(self.settings_tab, "Settings")
 
@@ -199,7 +200,7 @@ class SettingsPages(TubePlayer):
             icons.draw(cv, "chev", rx + cw - 14, ry + rh / 2, 14, self.c("muted"))
             self.hits.append((int(rx), int(ry), int(cw), int(rh), action, arg))
 
-    # -- Wi-Fi ---------------------------------------------------------------------------------------------------------
+    # Wi-Fi
     def settings_wifi(self, cv, y, w, h):
         f = self.fonts()
         st = self.wifi_state
@@ -356,7 +357,6 @@ class SettingsPages(TubePlayer):
 
     _forget_sure = None
 
-    # -- the keyboard ------------------------------------------------------------------------------------------------
     def overlay_keyboard(self, cv):
         kb = self.kb or {}
         self.hits = []
@@ -425,7 +425,6 @@ class SettingsPages(TubePlayer):
             self.button(cv, kx, by, kw, bh, label, action, arg, kind, fontname="small")
             kx += kw + gap
 
-    # -- Calibration ---------------------------------------------------------------------------------------------------
     def settings_calibrate(self, cv, y, w, h):
         f = self.fonts()
         busy = self.state.get("state") in ("printing", "paused")
@@ -494,7 +493,6 @@ class SettingsPages(TubePlayer):
             self.toggle(cv, rx + cw - 12 - 46, ry + (rh - 26) / 2, 46, 26, bool(on))
             self.hits.append((int(rx), int(ry), int(cw), int(rh), action, (key, not on)))
 
-    # -- Maintenance ---------------------------------------------------------------------------------------------------
     def settings_maint(self, cv, y, w, h):
         f = self.fonts()
         heads = stock_settings.heads(self.printer_settings)
@@ -587,7 +585,7 @@ class SettingsPages(TubePlayer):
         self.button(cv, x + (w - 8) / 2 + 8, by, (w - 8) / 2, 44, "Restart", "fw_restart", None,
                     "danger" if busy else "accent")
 
-    # -- Print preferences and Detection ---------------------------------------------------------------------------
+    # Print preferences and Detection
     def settings_prefs(self, cv, y, w, h):
         prefs = stock_settings.preferences(self.printer_settings, stock_settings.PREFERENCES)
         rows = [(field, label, prefs[field]) for field, _word, label in stock_settings.PREFERENCES]
@@ -608,7 +606,7 @@ class SettingsPages(TubePlayer):
                        [("Low", "low"), ("Medium", "medium"),
                         ("High", "high")], "detect_sen", det["sensitivity"])
 
-    # -- the connection log --------------------------------------------------------------------------------------------
+    # the connection log
     def settings_log(self, cv, y, w, h):
         rows = self.log_rows
         if rows is None:
@@ -670,7 +668,7 @@ class SettingsPages(TubePlayer):
                     fontname="small")
         self.button(cv, w - 120, by, 110, 34, "Read again", "log_read", None, fontname="small")
 
-    # -- what each press does ------------------------------------------------------------------------------------------
+    # what each press does
     def act_settings(self, action, arg):
         """Returns True when the action was one of these."""
         if action == "settings_tab":

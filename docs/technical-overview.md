@@ -87,7 +87,7 @@ The slicing engines I've run for real are Snapmaker_Orca 02.08.01.55 and OrcaSli
 | The custom UI on the printer | `onprinter/` |
 | The printer link | `backend/moonraker_client.py`. The simulated printers in `backend/mock_moonraker.py` share its interface |
 | The Slicer | `frontend/slicer*.js`, `backend/slicer_bridge.py` |
-| The 3D twin | `frontend/twin3d-part1.js`, `frontend/twin3d.js` |
+| The 3D twin | `frontend/twin3d-shapes.js`, `frontend/twin3d.js` |
 | A map of everything | [Architecture](architecture.md) |
 
 Deja Vu1 is MIT licensed, and every change is in the public history. [CREDITS.md](../CREDITS.md) lists every project it talks to or learned file formats from, with its licence.

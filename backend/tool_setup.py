@@ -1,4 +1,5 @@
-"""Persistent per-printer preparation choices; physical readings stay authoritative."""
+"""What each head is set up with (nozzle, material, colour, roll), saved per
+printer. What the printer itself reports is kept apart."""
 import copy
 import os
 import re
@@ -11,14 +12,17 @@ import storage
 _DATA_DIR = storage.DATA_DIR
 _PATH = os.path.join(_DATA_DIR, "tool_setup.json")
 _lock = threading.RLock()
-# The material types a head can hold. The first eight are the everyday ones; the rest are the other main types the U1 firmware's
-# filament table knows (klippy/extras/filament_parameters.py in Snapmaker's u1-klipper: carbon and glass filled blends, PA6, PAHT,
-# PC-ABS and the flexible PEBA) and three the engine's U1 filament profiles add (PETG-GF, PCTG, BVOH). The firmware takes any name
-# in SET_PRINT_FILAMENT_CONFIG and looks its own values up by type, so these names match its table word for word.
+# The material types a head can hold. The first eight are the everyday ones,
+# then the other main types in the U1 firmware's filament table
+# (klippy/extras/filament_parameters.py in Snapmaker's u1-klipper) and three
+# from the engine's U1 profiles (PETG-GF, PCTG, BVOH).
+# SET_PRINT_FILAMENT_CONFIG takes any name and looks up its values by type, so
+# these match the firmware's table exactly.
 MATERIALS = ("PLA", "PETG", "ABS", "ASA", "TPU", "PVA", "PA", "PC", "PLA-CF", "PETG-CF", "PETG-GF",
              "PCTG", "PA-CF", "PA-GF", "PA6-CF", "PA6-GF", "PAHT-CF", "PC-ABS", "PEBA", "BVOH")
-# The firmware's own rule for a 0.2 mm nozzle (filament_parameters.py, is_allow_to_print): these types, any PA or PC type and any
-# carbon or glass filled type are refused at the start of a print.
+# The firmware's rule for a 0.2 mm nozzle (filament_parameters.py,
+# is_allow_to_print): these types, any PA or PC and anything carbon or glass
+# filled are refused at the start of a print.
 _FINE_NOZZLE_REFUSED = ("PLA-CF", "PETG-CF", "TPU", "PVA", "PA", "PC", "PEBA")
 
 
@@ -117,8 +121,8 @@ def save(body):
         storage.save_json(_PATH, data)
     after = {h["toolhead"]: h["spool_id"] or None for h in checked}
     import filament_inventory
-    # Mid-print, the change is written beside the print's start record; the print still
-    # charges the roll it started with.
+    # Mid-print, the change is noted beside the print's start record, and the
+    # print still charges the roll it started with.
     changed = filament_inventory.note_assignment_change(pid, before, after)
     result = get(pid)
     if changed:

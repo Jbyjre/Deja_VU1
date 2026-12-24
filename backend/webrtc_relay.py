@@ -1,22 +1,21 @@
-"""
-webrtc_relay.py
-===============
+"""The live camera over WebRTC, where the printer offers it. The community
+Extended Firmware for the U1 lists its camera in Moonraker as service
+"webrtc-camerastreamer" with stream_url "/webcam/webrtc"
+(SnapmakerU1-Extended-Firmware 36fbd40, docs/camera_support.md and
+moonraker/02_internal_camera.cfg).
 
-The live camera over WebRTC where the printer offers it. The community Extended Firmware for
-the U1 lists its camera in Moonraker as service "webrtc-camerastreamer" with stream_url
-"/webcam/webrtc" (SnapmakerU1-Extended-Firmware 36fbd40, docs/camera_support.md and
-moonraker/02_internal_camera.cfg). Its signalling, read from the camera program it ships
-(paxx12/v4l2-mpp 87bda8e, apps/stream-http: the protocol only; no code was copied, it is GPL-3):
+Its signalling, from the camera program it ships (paxx12/v4l2-mpp 87bda8e,
+apps/stream-http; the protocol only, since the code is GPL-3):
 
-  POST stream_url {"type": "request", "iceServers": [...], "keepAlive": true}
-       -> {"type": "offer", "sdp": ..., "id": ..., "iceServers": [...]}
-  POST stream_url {"type": "answer", "id": ..., "sdp": ...}
-  POST stream_url {"type": "remote_candidate", "id": ..., "candidates": [...]}
+    POST stream_url {"type": "request", "iceServers": [...], "keepAlive": true}
+           -> {"type": "offer", "sdp": ..., "id": ..., "iceServers": [...]}
+    POST stream_url {"type": "answer", "id": ..., "sdp": ...}
+    POST stream_url {"type": "remote_candidate", "id": ..., "candidates": [...]}
 
-A web page can't post to the printer itself (another address), so these three messages pass
-through Deja Vu1 unchanged; the video then flows straight from the printer to the browser.
-Only ever to the printer's own address, only these three message types, small bodies.
-Stock U1 firmware lists no such camera: the page then uses the picture stream as before.
+A web page can't post to the printer's address itself, so these three messages
+pass through here unchanged, and only to the printer. The video goes from the
+printer to the browser. Stock firmware has no such camera, and the page then
+uses the picture stream.
 """
 
 import http.client
@@ -56,7 +55,7 @@ def _listed(printer):
         if not url:
             continue
         parsed = urlparse(url if "://" in url else "http://" + host + "/" + url.lstrip("/"))
-        # Only ever the printer itself: never a way to make this computer post somewhere else.
+        # the printer itself only, so this can't be used to post anywhere else
         if parsed.scheme not in ("http", "https") or parsed.hostname != host:
             continue
         try:

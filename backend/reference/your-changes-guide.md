@@ -85,7 +85,7 @@ The app's own helpers are there too: `toast(text, 'info' | 'ok' | 'warn' | 'bad'
 `getJSON(url)` reads one of the app's routes, `postJSON(url, body)` sends one and answers `{ ok, body }`,
 `esc(text)` makes text safe to put in HTML, `api(path)` adds the selected printer to a route's address and
 `currentPrinter` is that printer's id. Read
-`@APP@/frontend/app.js` and `app-shell.js` for the rest, and `@APP@/backend/app_part1.py` for the routes.
+`@APP@/frontend/app.js` and `app-shell.js` for the rest, and `@APP@/backend/app_shared.py` for the routes.
 
 A call that throws is caught and shown to the person once, with a way to open the app without the
 changes: a mistake never stops the app.

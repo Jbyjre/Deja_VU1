@@ -12,11 +12,11 @@ sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import mock_moonraker      # noqa: E402
-import moonraker_client as mc      # noqa: E402
-import print_preview       # noqa: E402
-import sample_files        # noqa: E402
-from fake_moonraker import FakeMoonraker   # noqa: E402
+import mock_moonraker
+import moonraker_client as mc
+import print_preview
+import sample_files
+from fake_moonraker import FakeMoonraker
 
 
 def decode(path, unit=0.01):

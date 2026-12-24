@@ -33,8 +33,8 @@ from urllib.error import HTTPError
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
 
-import console  # noqa: E402
-import launch_link  # noqa: E402
+import console
+import launch_link
 
 
 def free_port():

@@ -1,20 +1,14 @@
-"""
-printer_problems.py
-===================
+"""Puts what a printer says is wrong into one shape for every screen, rule and
+record.
 
-What a printer says is wrong, put into one shape for every screen, rule and record.
+The U1 reports a problem as level, module, sub-module, issue and a message, in
+four places: print_stats.exception (why the print is paused or stopped, cleared
+on resume or cancel), exception_manager.exceptions (problems that stay until
+cleared), notify_exception_notification (one just raised, with the time), and
+the message text, which can carry the code. Other printers have only the text.
 
-The U1's firmware reports a problem as five numbers (level, module, sub-module, issue, plus a message) and tells
-Moonraker's clients about it in four places:
-
-    print_stats.exception           why the print is paused or stopped (cleared when it resumes or is cancelled)
-    exception_manager.exceptions    problems that stay until they are cleared
-    notify_exception_notification   one problem, the moment it is raised, with the time
-    the printer's own words         the message text, which can carry the code written out
-
-A printer that is not a U1 reports none of the first three; its message text is still searched for a code.
-This module takes whatever arrived and returns the problems in a fixed order with the wiki's explanation
-attached (error_codes.py). It does not read the network or a file of its own, and it never raises.
+Returns the problems in a fixed order with the wiki's explanation
+(error_codes.py). Doesn't raise.
 """
 
 import time
@@ -64,13 +58,14 @@ def from_text(text, source="message"):
 
 
 def collect(state_name, print_exception=None, standing=None, notified=None, texts=None):
-    """
-    The problems that matter now, the one behind a paused or stopped print first.
+    """The problems that matter now, the one behind a paused or stopped print
+    first.
 
-    `state_name` is the dashboard's word (printing, paused, error, ready, complete). The print's own exception
-    counts only while the print is paused or stopped. Problems the firmware keeps standing are listed whatever the
-    state. Codes written into message `texts` count only while the print is paused or stopped. `notified` is the
-    recent notifications: they supply the time a problem was raised and nothing else.
+    `state_name` is the dashboard's word (printing, paused, error, ready,
+    complete). The print's own exception and codes in message `texts` count
+    only while it is paused or stopped; standing problems are always listed.
+    `notified` is the recent notifications, used only for the time a problem
+    was raised.
     """
     stopped = state_name in ("paused", "error")
     found = []
@@ -104,10 +99,10 @@ def collect(state_name, print_exception=None, standing=None, notified=None, text
 
 
 def public(item):
-    """An entry with the wiki's explanation, trimmed to what the screens use. Never raises."""
+    """An entry with the wiki's explanation, trimmed to what the screens use."""
     try:
         shown = error_codes.describe(item["code"], item.get("message"))
-    except Exception:                      # noqa: BLE001 - a missing or damaged table must not hide the code itself
+    except Exception:  # a missing or damaged table must not hide the code itself
         shown = None
     if not shown:
         shown = {

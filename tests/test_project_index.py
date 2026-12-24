@@ -16,13 +16,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 sys.path.insert(0, HERE)
 
-import converter_3mf   # noqa: E402
-import file_library    # noqa: E402
-import orca_import     # noqa: E402
-import project_index   # noqa: E402
-import safe_zip        # noqa: E402
-import sample_files    # noqa: E402
-from test_colour_map import five_colour_project, prusa_project   # noqa: E402
+import converter_3mf
+import file_library
+import orca_import
+import project_index
+import safe_zip
+import sample_files
+from test_colour_map import five_colour_project, prusa_project
 
 SLICE_INFO = b"""<?xml version="1.0" encoding="UTF-8"?>
 <config><header><header_item key="X-BBL-Client-Type" value="slicer"/></header>

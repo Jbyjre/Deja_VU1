@@ -1,9 +1,10 @@
-"""
-The other end of `ai_bridge.py`: a small Model Context Protocol server an AI app starts with `start.py --mcp`.
+"""A small Model Context Protocol server that an AI app starts with `start.py
+--mcp`. It passes every question to the running Deja Vu1 (ai_bridge.py).
 
-It reads one JSON message a line and writes one a line, and passes every question to the Deja Vu1 running on this
-computer. It speaks the protocol of 28 July 2026, where every request carries its own version, and the ones before it,
-which open with an `initialize` handshake (https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning).
+One JSON message per line in and out. It speaks the protocol of 28 July 2026,
+where every request carries its own version, and the earlier ones, which open
+with an `initialize` handshake
+(https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning).
 """
 
 import json
@@ -74,7 +75,7 @@ class Server:
             except terminal.Refused as exc:
                 return self.error(number, -32603, str(exc))
             if modern:
-                # the owner can change the switch at any moment
+                # the switch in Settings can change at any moment
                 result.update(ttlMs=0, cacheScope="private")
         elif method == "tools/call":
             if not isinstance(params.get("name"), str):

@@ -3,7 +3,7 @@ import sys
 import unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'backend'))
-import storage  # noqa: F401  (sets the temporary data folder first)
+import storage  # sets the temporary data folder first
 import mesh_history
 
 AREA = {'mesh_min': [3, 3], 'mesh_max': [267, 267]}

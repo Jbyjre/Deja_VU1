@@ -19,17 +19,17 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import app as dv_app       # noqa: E402
-import file_library        # noqa: E402
-import fleet               # noqa: E402
-import live_feed           # noqa: E402
-import maintenance         # noqa: E402
-import mock_moonraker      # noqa: E402
-import modules             # noqa: E402
-import print_queue         # noqa: E402
-import sandbox             # noqa: E402
-import slicer_bridge       # noqa: E402
-from test_photo_studio import box_stl   # noqa: E402
+import app as dv_app
+import file_library
+import fleet
+import live_feed
+import maintenance
+import mock_moonraker
+import modules
+import print_queue
+import sandbox
+import slicer_bridge
+from test_photo_studio import box_stl
 
 NO_PRINTER = {"connected": False, "demo": False}
 

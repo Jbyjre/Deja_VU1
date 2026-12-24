@@ -18,14 +18,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 sys.path.insert(0, os.path.join(ROOT, "onprinter"))
 
-import bench_colour  # noqa: E402
-import bench_report  # noqa: E402
-import bench_score  # noqa: E402
-import bench_test  # noqa: E402
-import color_check  # noqa: E402
-import colour_prefs  # noqa: E402
-import sensor_calibration as cal  # noqa: E402
-from dvscreen import colourcheck  # noqa: E402
+import bench_colour
+import bench_report
+import bench_score
+import bench_test
+import color_check
+import colour_prefs
+import sensor_calibration as cal
+from dvscreen import colourcheck
 
 FILE = os.path.join(ROOT, "frontend", "benchmark", "bench-2026-12-22.json")
 PAGE = os.path.join(ROOT, "frontend", "benchmark", "data.js")

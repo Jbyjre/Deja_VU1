@@ -8,7 +8,7 @@ from unittest import mock
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 
-import terminal  # noqa: E402
+import terminal
 
 FLEET = [{
     "id": "a1", "name": "Workshop", "state": "printing", "progress": 0.5,

@@ -11,10 +11,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "backend"))
 sys.path.insert(0, HERE)
 
-import mock_moonraker   # noqa: E402
-import printer_announcements as pa   # noqa: E402
-from test_moonraker_client import DOC_UPDATE_STATUS, WireTest, wait_for   # noqa: E402
-from test_real_printer import RealPrinterAPI   # noqa: E402
+import mock_moonraker
+import printer_announcements as pa
+from test_moonraker_client import DOC_UPDATE_STATUS, WireTest, wait_for
+from test_real_printer import RealPrinterAPI
 
 
 class TestWords(unittest.TestCase):
@@ -432,7 +432,7 @@ class TestThePage(unittest.TestCase):
         self.assertIn("esc(m.link)", script)
 
     def test_a_notice_becomes_a_message_and_refreshes_the_list(self):
-        self.assertIn("event.type === 'printer_notice'", self.read("workshop-part5.js"))
+        self.assertIn("event.type === 'printer_notice'", self.read("workshop-live.js"))
         self.assertIn("e.detail.type === 'printer_notice'", self.read("errorhelp.js"))
 
 

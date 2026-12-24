@@ -1,9 +1,9 @@
-"""Version 1 colour-checker messages. No sensor driver is inferred here.
+"""Colour-checker messages, version 1.
 
-Bindings survive restart; readings deliberately do not. A companion must send a new
-sample after restart, reassignment or replacement before anything can be current.
-A colour comes from the companion's own claim, or from this sensor's white reference
-(sensor_calibration.py) when the companion sent raw counts only.
+Which sensor belongs to which head survives a restart; readings don't, so a
+sensor has to send a new one after a restart, reassignment or replacement. A
+colour comes from the sensor's own claim, or from its white reference
+(sensor_calibration.py) when it sent raw counts only.
 """
 
 import copy
@@ -23,9 +23,10 @@ _DATA_DIR = storage.DATA_DIR
 _PATH = os.path.join(_DATA_DIR, "colour_sensors.json")
 _lock = threading.RLock()
 _readings = {}
-# {printer_id: {identity tuple: what a sensor that is not assigned yet last sent}}
+# {printer_id: {identity tuple: the last message of a sensor that isn't
+# assigned yet}}
 _unassigned = {}
-_commands = {}     # {printer_id: {toolhead: the latest command for that head's sensor}}
+_commands = {}  # {printer_id: {toolhead: latest command}}
 _command_ids = [0]
 VERSION = 1
 MAX_AGE_S = 30
@@ -34,7 +35,7 @@ MIN_CONFIDENCE = 0.8
 # a sensor that is not assigned is listed this long after its last message
 UNASSIGNED_TTL_S = 600
 MAX_UNASSIGNED = 8
-COMMAND_TTL_S = 120        # a command nobody picked up in this long is dropped
+COMMAND_TTL_S = 120  # drop a command nobody picked up
 GAINS = (0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512)
 # the same conservative limit as the firmware: the board's LED limit is not published
 MAX_LED_MA = 20
@@ -159,7 +160,8 @@ def configure(body):
 
 
 def parse(body):
-    """One message from a colour checker, checked: (identity, reading, command_result). Raises ValueError in words."""
+    """Check one message from a colour checker and return (identity, reading,
+    command_result). Raises ValueError with the reason."""
     _version(body)
     identity = {key: _identifier(body.get(key), key) for key in
                 ("device_id", "channel_id", "sensor_id", "sensor_model")}
@@ -278,7 +280,7 @@ def _unassigned_view(pid):
     return sorted(rows, key=lambda row: row["age_s"])
 
 
-# -- commands to a sensor (carried in the reply to its next message) -----------------------------------------
+# commands to a sensor (carried in the reply to its next message)
 
 def _command_args(name, body):
     if name == "set":
@@ -369,8 +371,8 @@ def _view(binding, entry):
                         ("device_id", "channel_id", "sensor_id", "sensor_model")):
         return result
     reading = entry["reading"]
-    # The capture clock prevents delayed/replayed samples becoming new. The monotonic
-    # clock also expires a sample if the computer's wall clock is put back.
+    # The capture clock keeps delayed or replayed samples from counting as new.
+    # The monotonic clock expires a sample even if the wall clock is put back.
     age = max(
         0,
         time.time() - reading["captured_at"],
@@ -393,7 +395,8 @@ def _view(binding, entry):
             status="low_confidence",
             message="Couldn't read this colour with enough confidence. Try another sample.")
     else:
-        # The colour shown rests on the newest readings that agree, so one odd reading never makes it jump.
+        # Use the newest readings that agree, so one odd reading doesn't make
+        # the colour jump.
         shown, steady, changing = colour_prefs.smooth(entry.get("history") or [calibrated["hex"]])
         shown = shown or calibrated["hex"]
         result.update(
@@ -422,8 +425,9 @@ def status():
                 view["message"] = view["calibration"]["message"]
             view["command"] = _command_view(_commands.get(pid, {}).get(b["toolhead"]))
             sensors.append(view)
-        # server_time lets a sensor that has no clock of its own line up with this computer's. A whole number of
-        # seconds: a CircuitPython float cannot hold a Unix time to better than minutes.
+        # server_time lets a sensor without a clock line up with this computer.
+        # Whole seconds, since a CircuitPython float can't hold a Unix time to
+        # better than minutes.
         prefs = colour_prefs.get()
         match, warn = colour_prefs.tolerances(*colour_prefs.NORMAL,
                                               sensitivity=prefs["sensitivity"])
@@ -434,7 +438,7 @@ def status():
                 "on_screen": prefs["on_screen"], "names": prefs["names"],
                 "sensitivity": prefs["sensitivity"], "smoothing": prefs["smoothing"],
                 "match": match, "close": warn,
-                # for a colour the sensor read: bench_colour.strand_difference, not an RGB distance
+                # from bench_colour.strand_difference, not RGB
                 "reading_match": seen_match, "reading_close": seen_close
             }, "max_age_s": MAX_AGE_S, "server_time": int(time.time()), "sensors": sensors,
             "unassigned": _unassigned_view(pid) if mock_moonraker.is_real(pid) else []

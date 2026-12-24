@@ -1,14 +1,13 @@
-"""
-The screen's main loop, in pieces that can each fail without ending the screen.
+"""The screen's main loop. Each pass listens for a touch, acts on it, keeps the
+clocks and the computer's requests, and draws if something changed.
 
-Each pass listens for a touch, acts on it, keeps the clocks and the computer's asks, then draws if anything changed.
-Before this file one surprise in any of those ended the program, and three of them in ten minutes gave the printer
-back to Snapmaker's screen. Now every piece runs inside safety.attempt: a surprise is written down (safety.py), a
-page or button that met one is dropped back to Home with a note on the screen, and the loop goes on. Only a screen
-that cannot read its touch panel or cannot draw anything at all, pass after pass, stops itself with CRASH_EXIT, and
-the keeper starts a fresh copy.
+Every piece runs inside safety.attempt, so an error is logged, the page or
+button that caused it drops back to Home with a note, and the loop goes on.
+(Before that, three errors in ten minutes gave the printer back to Snapmaker's
+screen.) A screen that can't read its touch panel or draw anything for several
+passes stops with CRASH_EXIT, and the keeper starts a new copy.
 
-The reader thread (moon.Poller) is watched here too: one that ended or went quiet is replaced.
+A reader thread (moon.Poller) that ended or went quiet is replaced here too.
 """
 
 import os
@@ -40,8 +39,8 @@ class Loop:
                  ask_stock=None,
                  clock=None,
                  nap=None):
-        # The clock and the nap are looked up in `time` each time they are used (not fixed here), so a test that swaps
-        # them, as the old loop allowed, still steers this one.
+        # Look the clock and the nap up in `time` on each use, so a test can
+        # swap them.
         clock = clock or (lambda: time.time())
         nap = nap or (lambda seconds: time.sleep(seconds))
         self.app, self.st, self.fb, self.cv, self.touch, self.light = app, st, fb, cv, touch, light
@@ -66,7 +65,7 @@ class Loop:
         self.start_poller()
         app.poll_now = self.ask_again       # the offline page's Try now
 
-    # -- the reader thread ------------------------------------------------------------------------------------------
+    # the reader thread
     def changed(self, new):
         if self.app.update(new):
             self.wake = True
@@ -89,12 +88,12 @@ class Loop:
             self.trouble.note("the printer reader", words="had stopped, so a new one was started")
             self.start_poller(p)
 
-    # -- one pass ---------------------------------------------------------------------------------------------------
+    # one pass
     def attempt(self, where, fn, *args):
         return safety.attempt(self.trouble, where, fn, *args)
 
     def step(self):
-        """One pass. Returns the code to end with, or None to go on. Never raises."""
+        """One pass. Returns the code to end with, or None to go on."""
         app = self.app
         if self.stop_code is not None:
             return self.stop_code
@@ -138,7 +137,7 @@ class Loop:
                 self.poller.stop_flag.set()
                 return code
 
-    # -- the pieces ---------------------------------------------------------------------------------------------------
+    # the pieces
     def pace(self):
         ok, wait = self.attempt("working out how long to wait", self.app.wait_time)
         wait = wait if ok and isinstance(wait, (int, float)) else 0.2
@@ -255,11 +254,12 @@ class Loop:
         self.hinted = held == "hint"
         return None
 
-    # -- drawing --------------------------------------------------------------------------------------------------
+    # drawing
     def due(self, now):
-        """True when a frame is worth drawing. A frame costs tens of milliseconds of Python on the printer, so it is drawn
-        only when something on it changed; the clock in the corner needs one frame a minute. Small animations add a few
-        frames a second while something moves (one a second with motion set to light, none with it off)."""
+        """Is a frame worth drawing? One costs tens of milliseconds on the
+        printer, so only when something changed. The clock needs one a minute;
+        small animations add a few a second (one a second with motion set to
+        light)."""
         app = self.app
         toast_over = app.toast and app.clock() > app.toast[1]
         moving = app.animating() and now - self.last_frame > app.frame_gap()
@@ -267,8 +267,9 @@ class Loop:
                 and bool(app.dirty or toast_over or moving or now - self.last_frame > 20.0))
 
     def paint(self):
-        """Draw the screen and send it to the panel. A page that can't be drawn is replaced by Home, and if Home can't
-        be drawn either, by a plain page that says so. True when something reached the panel."""
+        """Draw the screen and send it to the panel. A page that can't be drawn is
+        replaced by Home, and that by a plain page that says so. True when
+        something reached the panel."""
         app, cv = self.app, self.cv
         ok, _ = self.attempt("drawing the screen", app.render, cv)
         if not ok:

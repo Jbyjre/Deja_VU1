@@ -14,8 +14,8 @@ from datetime import datetime, timedelta
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), "backend"))
 
-import filament_inventory      # noqa: E402
-import mock_moonraker          # noqa: E402
+import filament_inventory
+import mock_moonraker
 
 
 class TestInventoryBasics(unittest.TestCase):
@@ -125,7 +125,6 @@ class TestIdleSpools(unittest.TestCase):
         self._set_loaded_since(spool["id"], datetime.now() - timedelta(days=5))
         self.assertGreaterEqual(len(filament_inventory.idle_spools(threshold_days=3)), 1)
         self.assertEqual(filament_inventory.idle_spools(threshold_days=10), [])
-
 
 
 class TestUnknownWeights(unittest.TestCase):

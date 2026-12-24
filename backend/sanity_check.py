@@ -1,14 +1,6 @@
-"""
-sanity_check.py
-================
-
-One "is it safe to print?" verdict, combining three signals this dashboard
-already reads on their own: is anything overdue for maintenance, is any dock
-showing an error, and does the loaded filament match what the file expects.
-
-Nothing new is measured here - this only reads the other three modules and
-decides what "safe" means from what they already say.
-"""
+"""Combines three things the dashboard already knows into one "is it safe to
+print?": overdue maintenance, a dock error, and loaded filament that doesn't
+match the file."""
 
 import color_check
 import led_status
@@ -20,8 +12,8 @@ def check():
     rings = led_status.get_all_ring_states()
     colors = color_check.check_current_job()
 
-    # Blocking reasons stop a print from starting (see print_gate.py, which
-    # enforces this on the server). Warnings are shown and must be accepted.
+    # Blocking reasons stop a start (print_gate.py enforces that); warnings
+    # have to be accepted.
     blocking, warnings = [], []
 
     overdue = [t for t in maintenance_status["tasks"] if t["status"] == "overdue"]

@@ -1,7 +1,6 @@
-"""
-tester_report_part1.py: the names of screens and features, the counting helpers, and the findings (what went wrong, worst first).
-tester_report.py imports everything here.
-"""
+"""Finds what went wrong in a tester's record and ranks it, worst first. Also has
+the names of screens and features and the counting helpers for
+tester_report.py."""
 
 from collections import Counter
 import json
@@ -12,7 +11,7 @@ import statistics
 import storage
 import tester
 import tester_questions
-import tester_report_part4 as causes
+import tester_causes as causes
 import time
 
 
@@ -38,9 +37,11 @@ SCREEN_NAMES = {
 }
 
 
-# Every main feature: how the report decides it was used, and which section of the 22 questions covers it (None: no question asks).
-# rule kinds: screen (a place that was opened), route (method + path pattern of a request), kind (an event
-# the server noted), ctl (a control that was pressed), fps (a smoothness sample), flag (a feature event).
+# Every main feature: how the report decides it was used, and which section of
+# the 22 questions covers it (None: no question asks). Rule kinds: screen (a
+# place that was opened), route (method + path pattern), kind (an event the
+# server noted), ctl (a control that was pressed), fps (a smoothness sample),
+# flag (a feature event).
 FEATURES = [
     ("needs_you", "Needs you", 4, "Watching the printer", [("ctl", r"#attention\b"),
                                                            ("flag", "needs_you")]),
@@ -98,7 +99,7 @@ NEVER = [
 ]
 
 
-# What kind of error it is, in words: (short label, what it usually means).
+# What kind of error it is: (short label, what it usually means).
 CATEGORIES = {
     "app_bug": (
         "A script error in the page",
@@ -143,7 +144,7 @@ _CLICK_BUCKETS = ((100, "up to 100 ms"), (300, "100 to 300 ms"), (1000, "0.3 to 
                   (3000, "1 to 3 s"), (float("inf"), "over 3 s"))
 
 
-# The screens a person opens, as the report's areas (a screen is the first part of the address, see tester.js).
+# The report's areas. A screen is the first part of the address, see tester.js.
 AREA_NAMES = {
     "overview": "Overview", "printers": "Printers", "printer": "Printer page", "files": "Files",
     "slice": "Slicing", "queue": "Queue", "filament": "Filament", "maintenance": "Maintenance",
@@ -183,7 +184,7 @@ ROUTE_AREAS = (
 
 
 def iter_events(paths):
-    """Every event in the given files, in file order. A damaged line is skipped, never fatal."""
+    """Every event in the given files, in file order, without damaged lines."""
     for path in paths:
         try:
             with open(path, "rb") as handle:
@@ -524,11 +525,12 @@ def _times(n):
     return "%d time%s" % (n, "" if n == 1 else "s")
 
 
-FIX_FIRST_MAX = 10            # the report's "fix first" list never holds more than this
+FIX_FIRST_MAX = 10  # length of the "fix first" list
 
 
 def _job(x):
-    """A running request in words: 'keeping a time-lapse video (POST /api/timelapse/keep, 28 s)'."""
+    """A running request as a phrase: 'keeping a time-lapse video (POST
+    /api/timelapse/keep, 28 s)'."""
     where = "%s %s" % (x["method"], x["route"])
     return (("%s (%s, %d s)" % (x["what"], where, x["seconds"])) if x["what"] != x["route"] else
             ("%s (%d s)" % (where, x["seconds"])))
@@ -632,13 +634,16 @@ def _lost_link_finding(ll, net, add):
 
 
 def _findings(r):
-    """
-    The report's work list, ranked, each item with what happened, how often, the screen, the last presses before it and where to
-    look in the code. Every item is either the app's own fault (origin "app": a script error, a server error, a failed slice, a
-    refused command, a slow press, a freeze, a stall, a tester's note) or a condition around the app (origin "condition": the printer
-    off, the network down, the computer asleep). The ten worst app faults rated high or medium are marked "fix_first": that is
-    the list the report opens with. When many requests waited at the same moment that is one stall, and requests that failed
-    because the page lost the server are one finding.
+    """The report's ranked list. Each item has what happened, how often, the
+    screen, the last presses before it and where to look in the code.
+
+    An item is the app's fault (origin "app": a script or server error, a
+    failed slice, a refused command, a slow press, a freeze, a stall, a
+    tester's note) or a condition around it (origin "condition": the printer
+    off, the network down, the computer asleep). The ten worst app faults rated
+    high or medium get "fix_first". Requests that waited together count as one
+    stall, and those that failed because the page lost the server as one
+    finding.
     """
     items = []
     base = {"high": 100.0, "medium": 50.0, "low": 10.0}
@@ -748,8 +753,8 @@ def _findings(r):
     for (method, route), rows in failing.items():
         statuses = Counter(x["status"] for x in rows)
         if set(statuses) <= {403, 409, 423}:
-            # a refusal on purpose (watch-only, a safety check, a switched-off part): listed under
-            # the printer
+            # refused by watch-only, a safety check or a switched-off part;
+            # listed under the printer
             continue
         worst = max(statuses)
         severity = ("high" if worst >= 500 else "medium" if

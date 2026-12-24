@@ -1,19 +1,15 @@
-"""
-calibration.py
-==============
+"""Calibration prints for the Slicer: a tuning tower, Klipper's `TUNING_TOWER`
+command added to the sliced file, and the reading of the printed tower turned
+into a setting.
 
-Calibration prints for the Slicer: a tuning tower made here, the printer's own `TUNING_TOWER` command added to the sliced file, and the
-person's reading of the printed tower turned into a number they can keep.
+The printer runs `TUNING_TOWER COMMAND=<command> PARAMETER=<name> START=<value>
+...` before the first layer and then changes one value with the height of the
+print (Klipper's G-Codes.md, Pressure_Advance.md, Resonance_Compensation.md).
+Start values for temperature and flow come from the head's filament, the rest
+from Klipper's documentation.
 
-How a test works (Klipper's documented way, `docs/G-Codes.md` "TUNING_TOWER", `docs/Pressure_Advance.md`, `docs/Resonance_Compensation.md`):
-the printer runs `TUNING_TOWER COMMAND=<command> PARAMETER=<name> START=<value> ...` once before the first layer and then changes one value
-with the height of the print. The tower's bands show where each value took over. Nothing here guesses a number for a printer: the start
-value of a temperature or flow test comes from the head's own filament, the rest come from Klipper's documentation and are shown in the
-panel before anything is printed.
-
-Pure functions: no file or network access. The slice job calls `apply_to_gcode`; the Slicer's panel calls `plan`, `model_stl` and `result`.
-Nothing here writes to a printer: the tuning command travels inside the sliced file like any other line of G-code, and the printer's own
-list of commands (`gcode/help`) decides whether the panel warns that a command may be missing.
+The Slicer's panel calls `plan`, `model_stl` and `result`; the slice job calls
+`apply_to_gcode`. No files, no network.
 """
 
 import math
@@ -30,10 +26,11 @@ def _spec(key, label, unit, default, lo, hi, kind="float", help_text=""):
     }
 
 
-# Every test: what it is for, the printer commands it needs, the values it asks for, what the slice should look like, and what it saves.
-# `needs` names only commands Klipper registers with a help text, because that is all `gcode/help` lists: M104 and M221 are standard
-# G-code every Klipper printer has, and they never appear in that list (checked in Klipper's gcode.py, gcode_move.py), so asking the
-# list for them would warn about a command that is there.
+# Every test: its purpose, the commands it needs, the values it asks for, how
+# to slice it and what it saves. `needs` lists only commands that `gcode/help`
+# reports. M104 and M221 are standard on every Klipper printer but have no help
+# text (gcode.py, gcode_move.py), so checking for them would warn about
+# nothing.
 TESTS = {
     "temperature": {
         "title": "Temperature tower",
@@ -156,7 +153,8 @@ TESTS = {
 
 ORDER = ("temperature", "flow", "pressure_advance", "retraction", "ringing")
 
-# The marker the engine writes before every layer (the Preview reads layers from it too); the tuning lines go in front of the first one.
+# The engine writes this before every layer; the tuning lines go in front of
+# the first one.
 LAYER_MARK = ";LAYER_CHANGE"
 
 
@@ -231,8 +229,8 @@ def tower_command(test_id, params):
 
 
 def lines(test_id, params):
-    """Lines to add before the first layer: `required` always, `optional` only when the printer lists the command (an unknown
-    command stops a print, so a command nobody has confirmed is left out and the panel says so)."""
+    """Lines to add before the first layer: `required` always, `optional` only
+    when the printer lists the command, since an unknown command stops a print."""
     p = normalise(test_id, params)
     required, optional = [], []
     if test_id == "pressure_advance":
@@ -246,8 +244,9 @@ def lines(test_id, params):
 
 
 def slice_hints(test_id, params, nozzle=0.4):
-    """What the slice should look like for this test, as settings the Slicer already knows: `process` (process settings), `filament`
-    (per-head numbers), `machine` (printer settings allowed through the working profile) and `advice` (things only the person can check)."""
+    """How to slice this test: `process` settings, `filament` numbers per head,
+    `machine` settings allowed through the working profile, and `advice` for
+    what can't be set."""
     p = normalise(test_id, params)
     process, filament, machine, advice = {}, {}, {}, []
     if test_id == "temperature":
@@ -291,8 +290,8 @@ def slice_hints(test_id, params, nozzle=0.4):
 
 
 def check_commands(test_id, known):
-    """Which of the test's commands the printer lists. `known` is a set of command names, or None when the printer was not asked or did
-    not answer: then nothing is claimed ('unknown')."""
+    """Which of the test's commands the printer lists. `known` is a set of names,
+    or None when the printer didn't answer ('unknown')."""
     needs = test(test_id)["needs"]
     if known is None:
         return {"state": "unknown", "needs": needs, "missing": []}
@@ -333,15 +332,12 @@ def model_name(test_id, params):
     return f"calibration-{test_id.replace('_', '-')}-{tag}.stl"
 
 
-# ---------------------------------------------------------------------------------------------------------------------------------------
-# Results: the number the person reads off the printed tower
-# ---------------------------------------------------------------------------------------------------------------------------------------
+# Results: the number read off the printed tower
 def result(test_id, params, reading, current=None):
-    """
-    `reading` is what the person measured: a `band` (temperature, flow), a `height` in mm (pressure advance, retraction) or
-    `speed`, `distance` and `waves` (ringing). `current` is the head's present value of the setting this test saves, when known.
-    Returns {value, key, text, save} where `save` is the setting to keep (or None).
-    """
+    """`reading` is what was measured: a `band` (temperature, flow), a `height` in
+    mm (pressure advance, retraction), or `speed`, `distance` and `waves`
+    (ringing). `current` is the head's present value, if known. Returns {value,
+    key, text, save}, with `save` the setting to keep or None."""
     p = normalise(test_id, params)
     reading = reading if isinstance(reading, dict) else {}
 
@@ -392,8 +388,9 @@ def result(test_id, params, reading, current=None):
             "text": f"{p['start']:g} + {height:g} mm × {p['factor']:g} = {value:g} mm of "
                     "retraction."
         }
-    # Ringing: frequency = speed × waves / distance (Klipper's Resonance Compensation guide). Nothing is saved: the printer's own
-    # input shaper settings are not written by Deja Vu1.
+    # frequency = speed × waves / distance (Klipper's Resonance Compensation
+    # guide). Nothing is saved: Deja Vu1 doesn't write the printer's input
+    # shaper settings.
     speed = get("speed", "outer wall speed", 5, 500)
     waves = get("waves", "number of ripples", 1, 100)
     distance = get("distance", "distance", 0.5, 400)
@@ -406,8 +403,9 @@ def result(test_id, params, reading, current=None):
 
 
 def spec_from(body):
-    """The calibration part of a slice request, checked: {test, params, known}, or None when the slice is an ordinary one.
-    `known` is the printer's command names as the browser read them from the printer, or None when it could not."""
+    """The calibration part of a slice request, checked: {test, params, known}, or
+    None for an ordinary slice. `known` is the printer's command names as the
+    browser read them, or None."""
     if not body:
         return None
     if not isinstance(body, dict):
@@ -422,15 +420,12 @@ def spec_from(body):
     return {"test": test_id, "params": params, "known": known}
 
 
-# ---------------------------------------------------------------------------------------------------------------------------------------
 # Adding the tuning lines to a sliced file
-# ---------------------------------------------------------------------------------------------------------------------------------------
 def apply_to_gcode(text, test_id, params, known=None):
-    """
-    Return (new_text, report): the sliced file with the test's lines in front of its first layer. Raises ValueError (in words) when the
-    file has no layer marker, so a calibration job never saves a file that would print without its tuning command.
-    `known`: the printer's command names, or None. An optional line is added only when `known` lists its command.
-    """
+    """Put the test's lines in front of the first layer and return (new_text,
+    report). Raises ValueError when the file has no layer marker, so a file
+    without its tuning command isn't saved. An optional line goes in only when
+    `known` lists its command."""
     p = normalise(test_id, params)
     spec = test(test_id)
     at = text.find(LAYER_MARK)
@@ -468,9 +463,7 @@ def apply_to_gcode(text, test_id, params, known=None):
     }
 
 
-# ---------------------------------------------------------------------------------------------------------------------------------------
 # The tower models (own geometry: boxes, prisms and seven-segment digits; binary STL)
-# ---------------------------------------------------------------------------------------------------------------------------------------
 def _cross(a, b):
     return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
 
@@ -601,7 +594,8 @@ def _build_ringing(p):
     for fy in (-hy * 0.5, hy * 0.5):
         _box(tris, -hx - rib, fy - 3, 0, -hx + 0.3, fy + 3, height)
         _box(tris, hx - 0.3, fy - 3, 0, hx + rib, fy + 3, height)
-    # One dot on the right wall (parallel to Y: X-axis ripples) and two on the back wall (parallel to X: Y-axis ripples).
+    # One dot on the right wall (ripples along X), two on the back wall
+    # (ripples along Y).
     mid = height / 2
     _box(tris, hx, -1, mid - 1, hx + 0.6, 1, mid + 1)
     _box(tris, -4 - 1, hy, mid - 1, -4 + 1, hy + 0.6, mid + 1)

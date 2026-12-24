@@ -11,7 +11,7 @@ import unittest
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(ROOT, "onprinter"))
 
-from dvscreen import canvas, device, glass, looks, moon, sim, twin_pic, walls   # noqa: E402
+from dvscreen import canvas, device, glass, looks, moon, sim, twin_pic, walls
 
 STOCK_LOOKS = ("enhanced", "glass", "daylight", "night", "contrast")
 OTHER_LOOKS = ("dashboard", "halo", "big")

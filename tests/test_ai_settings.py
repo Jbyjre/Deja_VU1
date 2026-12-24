@@ -16,11 +16,11 @@ sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import ai_assistant         # noqa: E402
-import ai_assistant_part3   # noqa: E402
-import ai_providers         # noqa: E402
-from frontend_parts import read_frontend   # noqa: E402
-from test_ai_assistant import Base, PRINTER   # noqa: E402
+import ai_assistant
+import assistant_loop
+import ai_providers
+from frontend_parts import read_frontend
+from test_ai_assistant import Base, PRINTER
 
 
 class AISettingsBase(Base):
@@ -55,16 +55,16 @@ class TestHints(AISettingsBase):
     def test_the_choice_is_kept_and_a_wrong_one_is_refused_in_words(self):
         for level in ("few", "none", "all"):
             self.assertEqual(ai_assistant.select(hints=level)["hints"], level)
-            self.assertEqual(ai_assistant_part3._settings()["hints"], level)
+            self.assertEqual(assistant_loop._settings()["hints"], level)
         with self.assertRaises(ValueError) as caught:
             ai_assistant.select(hints="loud")
         self.assertIn("all, few or none", str(caught.exception))
         self.assertEqual(ai_assistant.status()["hints"], "all")
 
     def test_a_damaged_saved_value_reads_as_every_hint(self):
-        s = ai_assistant_part3._settings()
+        s = assistant_loop._settings()
         s["hints"], s["mode"], s["talk"] = ["nonsense"], {"a": 1}, 7
-        ai_assistant_part3.storage.save_json(ai_assistant_part3._SETTINGS_PATH, s)
+        assistant_loop.storage.save_json(assistant_loop._SETTINGS_PATH, s)
         status = ai_assistant.status()
         self.assertEqual((status["hints"], status["talk"], status["mode"]),
                          ("all", "normal", ai_assistant.DEFAULT_MODE))
@@ -90,18 +90,18 @@ class TestWhichAIDoesWhat(AISettingsBase):
 
     def test_the_watch_choice_lands_where_the_watch_reads_it(self):
         ai_assistant.select(jobs={"watch": {"ai": "codex", "model": "eyes-1"}})
-        watch = ai_assistant_part3._settings()["watch"]
+        watch = assistant_loop._settings()["watch"]
         self.assertEqual((watch["ai"], watch["model"]), ("codex", "eyes-1"))
-        chosen = ai_assistant_part3._watch_ai(ai_assistant.status(), watch)
+        chosen = assistant_loop._watch_ai(ai_assistant.status(), watch)
         self.assertEqual((chosen["provider"], chosen["model"]), ("codex", "eyes-1"))
 
     def test_choosing_the_watch_ai_on_the_watch_card_drops_the_model_of_the_other_ai(self):
         ai_assistant.select(jobs={"watch": {"ai": "codex", "model": "eyes-1"}})
         ai_assistant.watch_settings(ai="claude-code")
-        watch = ai_assistant_part3._settings()["watch"]
+        watch = assistant_loop._settings()["watch"]
         self.assertEqual((watch["ai"], watch["model"]), ("claude-code", ""))
         ai_assistant.watch_settings(ai="")
-        self.assertEqual(ai_assistant_part3._settings()["watch"]["ai"], "")
+        self.assertEqual(assistant_loop._settings()["watch"]["ai"], "")
 
     def test_same_as_chat_clears_the_choice_and_a_model_needs_its_ai(self):
         ai_assistant.select(jobs={"parts": {"ai": "codex", "model": "small-one"}})

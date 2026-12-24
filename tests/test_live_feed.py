@@ -7,13 +7,13 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), "backend"))
 
-import automations     # noqa: E402
-import file_library    # noqa: E402
-import live_feed       # noqa: E402
-import maintenance     # noqa: E402
-import mock_moonraker  # noqa: E402
-import print_queue     # noqa: E402
-import timelapse       # noqa: E402
+import automations
+import file_library
+import live_feed
+import maintenance
+import mock_moonraker
+import print_queue
+import timelapse
 
 
 class TestLiveFeed(unittest.TestCase):

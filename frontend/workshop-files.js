@@ -1,7 +1,7 @@
-/* workshop-part4.js: the file library and its dialogs: open, compare, edit and convert a file, the queue, and Confirm Print.
- * Loads after workshop-part3.js; workshop.js takes its functions from WorkshopPart4. */
+/* workshop-files.js: the file library and its dialogs: open, compare, edit and convert a file, the queue, and Confirm Print.
+ * Loads after workshop-camera.js; workshop.js takes its functions from WorkshopFiles. */
 'use strict';
-const WorkshopPart4 = (() => {
+const WorkshopFiles = (() => {
   const {
     REDUCED,
     demoNeeded,
@@ -15,7 +15,7 @@ const WorkshopPart4 = (() => {
     renderChip,
     tintRoom,
     wsState
-  } = WorkshopPart1;
+  } = WorkshopStatus;
   const {
     files,
     loadHealth,
@@ -25,7 +25,7 @@ const WorkshopPart4 = (() => {
     renderTwin,
     setupAR,
     updateChamberNow
-  } = WorkshopPart2;
+  } = WorkshopTwin;
   const {
     HEAD_COUNT,
     SPRING,
@@ -39,7 +39,7 @@ const WorkshopPart4 = (() => {
     renderGate,
     renderQuickActions,
     reportView
-  } = WorkshopPart3;
+  } = WorkshopCamera;
 
   /* Every fresh printer state lands here - from the WebSocket, the polling
    * fallback, or straight back from a control command. */

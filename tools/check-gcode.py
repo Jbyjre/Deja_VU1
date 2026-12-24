@@ -21,7 +21,7 @@ import zipfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "backend"))
 
-import gcode_tools  # noqa: E402
+import gcode_tools
 
 # a sliced file beyond this is not read (and no zip entry expands past it)
 MAX_BYTES = 500 * 1024 * 1024

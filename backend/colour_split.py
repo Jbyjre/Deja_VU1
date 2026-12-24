@@ -1,25 +1,22 @@
-"""
-colour_split.py
-===============
+"""Two ways to print a project with more colours than the U1 has heads. (The
+third, similar colours sharing a head, is in colour_map.)
 
-More colours than heads: two ways to print every colour of a project that uses more than the U1's four heads,
-next to colour_map's third way (colours that look alike share a head).
+Jobs: when the colours sit on separate objects, group the objects into the
+fewest prints of at most four colours. Each job is a copy with the other
+objects switched off (printable="0" on the build item) and its colours on heads
+1 to 4.
 
-* **Jobs.** When the colours sit on separate objects, the objects are grouped into the fewest prints that each use at most
-  four colours. Each job is a copy of the project with the other objects switched off (the build item's printable="0", which
-  the Orca family of slicers reads as an object that stays on the plate and is not printed; plate_project reads it the same
-  way) and that job's colours on heads 1 to 4 (colour_map.apply).
-* **Hand swaps.** When colours follow each other in height (one ends before another begins), the later colour reuses a head
-  and the print pauses between them so the spool on that head can be swapped by hand. The heights come from the model: the
-  triangles that carry each colour (an object's and a part's own filament, painted triangles, modifiers, height-range
-  modifiers), with a margin above and below for the solid layers a painted face colours and one layer more. A colour the
-  model gives no height to (support, the prime tower, a per-feature filament) counts as used at every height. The plan is
-  written into the copy (Metadata/dejavu_hand_swaps.json); after a slice in Deja Vu1, add_pauses puts a PAUSE into the
-  G-code before the first layer the slicing engine cuts above the colour that ends (it cuts each layer at its middle).
+Hand swaps: when one colour ends below where another begins, the later one
+reuses its head and the print pauses for a spool swap. Heights come from the
+triangles that carry each colour, with a margin for solid layers and one layer
+more. A colour without heights of its own (support, prime tower, a per-feature
+filament) counts as used everywhere. The plan is saved in the copy
+(Metadata/dejavu_hand_swaps.json), and add_pauses puts the PAUSEs in after
+slicing.
 
-The pause command is PAUSE: the command a pause from Moonraker runs, which a real U1 obeyed from Deja Vu1 on 22 November 2026.
-A U1 owner reported on Snapmaker's forum (thread "Can the U1 do more than 4 colors? Yes") printing six colours with one
-pause and two spools swapped by hand. Pure: no printer, no files of its own.
+A real U1 obeyed PAUSE from Deja Vu1 on 22 November 2026, and an owner on
+Snapmaker's forum printed six colours this way ("Can the U1 do more than 4
+colors? Yes").
 """
 
 import io
@@ -58,9 +55,7 @@ class SplitError(ValueError):
     """The project can't be split; the message says why in plain words."""
 
 
-# ---------------------------------------------------------------------------
 # Reading where each colour is
-# ---------------------------------------------------------------------------
 
 def _number(value, default=None):
     if isinstance(value, list):
@@ -73,10 +68,9 @@ def _number(value, default=None):
 
 
 def margins(config):
-    """
-    How far (mm) a colour can reach past its own triangles: a painted top face colours the solid layers under it and a
-    bottom face the ones over it (the shell settings), and the interlocking depth both ways, plus one layer either way.
-    """
+    """How far (mm) a colour can reach past its own triangles: the solid layers
+    under a top face and over a bottom face, the interlocking depth, and one
+    layer either way."""
     lh = _number((config or {}).get("layer_height"), 0.2) or 0.2
     top = max((_number(config.get("top_shell_layers"), 5) or 0) * lh,
               _number(config.get("top_shell_thickness"), 1.0) or 0)
@@ -145,7 +139,8 @@ def _read_part(stream, name):
 
 
 def _settings(xml):
-    """model_settings.config -> {object id: {"name", "extruder", "keys": {key: n}, "parts": {part id: (extruder, subtype)}}}."""
+    """model_settings.config -> {object id: {"name", "extruder", "keys": {key: n},
+    "parts": {part id: (extruder, subtype)}}}."""
     out = {}
     for m in re.finditer(rb'<object\s+id="([^"]+)"[^>]*>(.*?)</object>', xml or b"", re.S):
         body = m.group(2)
@@ -202,12 +197,12 @@ def _ranges(xml):
 
 
 def read_layout(data):
-    """
-    Where each colour of a project is, by height above the plate.
+    """Where each colour of a project is, by height above the plate.
 
-    Returns {"filaments" (colour_map.read's), "objects": [{"id", "name", "z": [lo, hi], "colours": {n: [lo, hi]}}],
-    "everywhere": [n...] (colours with no height of their own), "top", "margin", "plates"}. Heights in mm, the margin
-    already added and kept inside the object.
+    Returns {"filaments" (colour_map.read's), "objects": [{"id", "name", "z":
+    [lo, hi], "colours": {n: [lo, hi]}}], "everywhere": [n...], "top",
+    "margin", "plates"}. Heights in mm, with the margin added and kept inside
+    the object.
     """
     info = colour_map.read(data)
     if info["format"] != "orca":
@@ -372,9 +367,7 @@ def _item_colours(load, object_id, transform, settings, scale):
     return lo, hi, out
 
 
-# ---------------------------------------------------------------------------
 # Planning
-# ---------------------------------------------------------------------------
 
 def _filament(layout, n):
     return next((f for f in layout["filaments"] if f["n"] == n),
@@ -415,12 +408,13 @@ def _busiest(heights):
 
 
 def plan_swaps(layout, heads=HEADS):
-    """
-    One print with hand swaps: which colours share each head, one after the other in height, and where the print pauses.
+    """One print with hand swaps: which colours share each head, one after the
+    other in height, and where the print pauses.
 
-    Returns {"possible": True, "plan": [head or None per filament], "heads": [{"head", "filaments"}], "leads": {head: n},
-    "handled": [n...], "pauses": [{"z", "swaps": [{"head", "out", "in", "out_name", "in_name"}]}], "sentences"} or
-    {"possible": False, "reason"}.
+    Returns {"possible": True, "plan": [head or None per filament], "heads":
+    [{"head", "filaments"}], "leads": {head: n}, "handled": [n...], "pauses":
+    [{"z", "swaps": [{"head", "out", "in", "out_name", "in_name"}]}],
+    "sentences"} or {"possible": False, "reason"}.
     """
     heights = colour_heights(layout)
     if len(heights) <= heads:
@@ -491,7 +485,7 @@ def plan_swaps(layout, heads=HEADS):
 
 
 def swap_sentences(pauses):
-    """One whole sentence per swap, so a translation never joins pieces."""
+    """One sentence per swap."""
     out = []
     for i, p in enumerate(pauses, 1):
         for s in p["swaps"]:
@@ -544,10 +538,9 @@ def _min_jobs(sets, heads):
 
 
 def plan_jobs(layout, heads=HEADS):
-    """
-    The fewest jobs of at most `heads` colours, grouping whole objects: {"possible": True, "jobs": [{"objects": [ids],
-    "names": [...], "colours": [n...]}], "sentences"} or {"possible": False, "reason"}.
-    """
+    """The fewest jobs of at most `heads` colours, grouping whole objects:
+    {"possible": True, "jobs": [{"objects": [ids], "names": [...], "colours":
+    [n...]}], "sentences"} or {"possible": False, "reason"}."""
     objects = layout["objects"]
     everywhere = set(layout["everywhere"])
     sets = [set(o["colours"]) | everywhere for o in objects]
@@ -603,9 +596,7 @@ def options(data, heads=HEADS):
     }
 
 
-# ---------------------------------------------------------------------------
 # Writing the copies
-# ---------------------------------------------------------------------------
 
 def _replace_parts(data, replaced, extra=None):
     archive = safe_zip.open_archive(data, "3MF project")
@@ -648,11 +639,9 @@ def _main_name(data):
 
 
 def _for_u1(data, report):
-    """
-    The copy set up for the U1 as Convert does it (the printer, print and filament settings of Snapmaker's U1 profiles), so
-    it slices for the U1 straight away. A project already set up for a Snapmaker printer stays as it is; one the converter
-    can't take stays too, and the report says why.
-    """
+    """The copy with Snapmaker's U1 profile settings, as Convert does it. A
+    project already for a Snapmaker printer, or one the converter can't take,
+    stays as it is and the report says why."""
     try:
         new, converted = converter_3mf.convert(data)
     except converter_3mf.ConversionError as exc:
@@ -735,9 +724,7 @@ def split_name(filename, what):
     return f"{stem} ({what}).3mf"
 
 
-# ---------------------------------------------------------------------------
 # After slicing: the pauses go into the G-code
-# ---------------------------------------------------------------------------
 
 def stored_plan(data):
     """The hand-swap plan a copy carries, or None. A plan that can't be read raises SplitError (it must not be ignored)."""
@@ -815,11 +802,10 @@ def layer_tops(text):
 
 
 def add_pauses(text, plan):
-    """
-    The G-code with a PAUSE before the first layer cut above each pause height, and what was added:
-    [{"z", "layer", "after_layer", "swaps"}]. Raises SplitError when a pause can't be placed (the file would print the
-    wrong colours, so it must not be saved without them).
-    """
+    """The G-code with a PAUSE before the first layer cut above each pause height,
+    and what was added: [{"z", "layer", "after_layer", "swaps"}]. Raises
+    SplitError when a pause can't be placed, since the file would print the
+    wrong colours."""
     if SWAP_MARK in text:
         raise SplitError("This file already has Deja Vu1's hand-swap pauses")
     layers, lines = layer_tops(text)
@@ -833,7 +819,8 @@ def add_pauses(text, plan):
             raise SplitError(
                 f"The sliced file has no layer above {p['z']:g} mm to pause before, so the hand "
                 "swaps can't be placed. Make the copy again from the original project")
-        # %-templates: a G-code comment, never a screen sentence, so the translation scanner leaves it out.
+        # %-templates here, so the translation scanner skips these G-code
+        # comments.
         what = "; ".join("head %d: %s in place of %s" % (s["head"] + 1, s["in_name"], s["out_name"])
                          for s in p["swaps"])
         block = ["%s %d of %d at %g mm: %s" % (SWAP_MARK, k, total, p["z"], what), PAUSE_COMMAND]

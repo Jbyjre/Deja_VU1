@@ -30,7 +30,7 @@ import urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 
-import wiki_page  # noqa: E402
+import wiki_page
 
 OUT = os.path.join(ROOT, "backend", "reference", "u1_error_codes.json")
 ORIGIN = wiki_page.WIKI_ORIGIN

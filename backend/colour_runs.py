@@ -1,15 +1,9 @@
-"""
-colour_runs.py
-==============
+"""Which colours a G-code file prints layer by layer, and the pauses it asks for.
 
-Which colours a G-code file prints, layer by layer: the bands a file is made of when its colours change with height, and the pauses it
-asks for. Read from the file itself. Nothing here talks to a printer or edits a file.
-
-A band is a run of layers that use the same tools. Only extrusion counts, so a tool that only purges on the prime tower is not "printing" a
-layer (print_preview leaves the tower out of the tally). A file in which every layer uses one tool and the tool changes from band to band
-is a file whose colours go by height. A file in which some layers use several tools mixes colours within layers.
-
-Building such a file (typing the layers or heights where colours change) waits for the real slicing engine: this module only reads.
+A band is a run of layers that use the same tools. Only extrusion counts, so
+purging on the prime tower isn't printing a layer (print_preview leaves the
+tower out). If every layer uses one tool and it changes from band to band, the
+colours go by height; otherwise the file mixes colours within layers.
 """
 
 # a tool that pushed less than this through its nozzle in a layer did not print it
@@ -38,8 +32,10 @@ def swap_fields(note):
 def summarise(tops, used, pauses, tool_changes=0):
     """The bands, tools and pauses of one file.
 
-    tops: the top of each layer in millimetres, lowest first. used: {layer index (0-based, same order as tops): {tool number: mm of filament}}.
-    pauses: [{"command", "after_layer", "line"}] with after_layer the layer number (1-based) last printed before it, 0 before the first.
+    tops: the top of each layer in mm, lowest first. used: {layer index
+    (0-based): {tool: mm of filament}}. pauses: [{"command", "after_layer",
+    "line"}], after_layer being the last layer printed before it (1-based, 0
+    before the first).
     """
     bands = []
     seen = set()
@@ -83,7 +79,8 @@ def _mm(value):
 
 
 def words(summary):
-    """What to tell a person about the file's colours, as whole sentences. Empty when there is nothing to say."""
+    """Whole sentences about the file's colours; empty when there is nothing to
+    say."""
     if not summary:
         return []
     out = []

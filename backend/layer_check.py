@@ -1,13 +1,14 @@
-"""
-The first-layer check: where the file's first layer puts plastic, does the printer's camera see it there, in
-the colour the file asks for? Pure functions: no printer, no files, no clock.
+"""The first-layer check: does the camera see plastic where the file puts it, in
+the colour the file asks for? No printer, files or clock here.
 
-`read_first_layer` reads which square millimetres each head covers on the first layer. Four points the person
-picked in the camera picture tie the bed's millimetres to the picture (`homography`). `judge` then samples the
-picture where each head's plastic should be and where bare plate should be, and says per head: it is there, it
-is missing, it is patchy, its colour is wrong, two heads look swapped, or the camera cannot tell. Lighting and
-the camera's white balance move colours a lot, so only gross colour differences count, and a part that looks
-like the plate (black on a dark plate) is "cannot tell", never a guess.
+`read_first_layer` finds which square millimetres each head covers. Four points
+picked in the camera picture tie bed millimetres to the picture (`homography`).
+`judge` samples where plastic should be and where bare plate should be, and
+says per head: there, missing, patchy, wrong colour, swapped with another, or
+can't tell.
+
+Lighting and white balance move colours a lot, so only gross differences count,
+and a part that looks like the plate (black on a dark plate) is "cannot tell".
 """
 
 import itertools
@@ -36,23 +37,20 @@ UNSTABLE = 36
 # a spot this close to the nozzle is behind the print head: the picture says nothing of it
 HEAD_HIDES_MM = 45.0
 ORDER = ("square", "circle", "triangle", "ring")
-# Lines the camera should not be asked about: the purge lines and tower mix colours, supports and sparse infill
-# are printed with gaps on purpose, and a skirt is one thin line.
+# Not judged: purge lines and the tower mix colours, supports and sparse infill
+# have gaps, and a skirt is one thin line.
 _NOT_SAMPLED = ("custom", "skirt", "prime tower", "prime-tower", "wipe tower", "support",
                 "sparse infill", "fill")
 BAD = ("missing", "patchy", "colour", "swapped")
 
 
-# ---------------------------------------------------------------------------
 # The file's first layer
-# ---------------------------------------------------------------------------
 
 def read_first_layer(lines):
-    """
-    What the first layer covers. `lines` is any iterable of text lines; reading stops where the second layer
-    begins, so a printer's file can be read as it arrives. Returns {"tools", "cells" (tool: spots the camera
-    can judge), "paint" (every printed spot: tool), "parts" ((tool, object): spots)} or {"reason"}.
-    """
+    """What the first layer covers. `lines` is any iterable of text lines; reading
+    stops at the second layer, so a file can be read as it arrives. Returns
+    {"tools", "cells" (tool: spots the camera can judge), "paint" (every
+    printed spot: tool), "parts" ((tool, object): spots)} or {"reason"}."""
     x = y = e = 0.0
     absolute = absolute_e = True
     tool, obj, feature, width = 0, None, "", DEFAULT_WIDTH
@@ -187,9 +185,7 @@ def _grown(spots, reach):
     return grown
 
 
-# ---------------------------------------------------------------------------
 # Tying the bed to the picture
-# ---------------------------------------------------------------------------
 
 def _area(points):
     return sum(points[k][0] * points[(k + 1) % 4][1] - points[(k + 1) % 4][0] * points[k][1]
@@ -205,7 +201,8 @@ def _convex(points):
 
 
 def corner_problem(bed_points, picture_points):
-    """Why these four picked points cannot tie the bed to the picture, in words; None when they can."""
+    """Why these four points can't tie the bed to the picture, or None when they
+    can."""
     if len(picture_points) != 4 or len(bed_points) != 4:
         return "Pick all four shapes"
     for u, v in picture_points:
@@ -225,7 +222,8 @@ def corner_problem(bed_points, picture_points):
 
 
 def homography(bed_points, picture_points):
-    """The 3 x 3 map from bed millimetres to picture fractions (0 to 1) through four points; ValueError in words."""
+    """The 3 x 3 map from bed millimetres to picture fractions (0 to 1) through
+    four points. Raises ValueError with the reason."""
     problem = corner_problem(bed_points, picture_points)
     if problem:
         raise ValueError(problem)
@@ -263,9 +261,7 @@ def project(h, bx, by):
     return (h[0] * x + h[1] * y + h[2]) / w, (h[3] * x + h[4] * y + h[5]) / w
 
 
-# ---------------------------------------------------------------------------
 # Colour
-# ---------------------------------------------------------------------------
 
 def parse_hex(text):
     value = str(text or "").strip().lstrip("#")
@@ -338,10 +334,9 @@ def de2000(first, second, light_weight=1.0):
 
 
 def colour_is_wrong(expected, seen, plate_light=50.0):
-    """
-    Only gross differences between two L*a*b* colours: another hue, grey for a vivid colour, or black for white.
-    `plate_light` is the plate's L* in the same picture: in a dim one, a white part can look dark grey.
-    """
+    """Is there a gross difference between two L*a*b* colours: another hue, grey
+    for a vivid colour, black for white? `plate_light` is the plate's L* in the
+    same picture, since a white part can look dark grey in a dim one."""
     le, ae, be = expected
     ls, a_s, bs = seen
     chroma_e, chroma_s = math.hypot(ae, be), math.hypot(a_s, bs)
@@ -358,9 +353,7 @@ def colour_is_wrong(expected, seen, plate_light=50.0):
     return (le > 80 and ls < 35 and plate_light > 20) or (le < 20 and ls > 70)
 
 
-# ---------------------------------------------------------------------------
 # The judgement
-# ---------------------------------------------------------------------------
 
 def _spread(items, limit):
     if len(items) <= limit:
@@ -393,10 +386,9 @@ def _open(frames, heads_at, i, j):
 
 
 def _read(frames, px, py):
-    """
-    The middle colour of a spot over the pictures; None when no two of them agree, because something moved
-    across it. With three pictures a moving head that covers a spot once does not count.
-    """
+    """The middle colour of a spot over the pictures, or None when no two agree
+    because something moved across it. With three pictures a head that covers a
+    spot once doesn't count."""
     if not frames:
         return None
     values = [frame.pixel(px, py) for frame in frames]
@@ -424,12 +416,15 @@ def _plate(frames, h, grown, width, height, box, heads_at=None):
 
 
 def judge(frames, first, h, colours, heads_at=None):
-    """
-    What the pictures show for each head of the first layer. `frames` are pictures of one size taken a few
-    seconds apart (the middle value hides a moving head), `first` is `read_first_layer`'s answer, `h` the bed to
-    picture map and `colours` {"T0": "#rrggbb" or None}. `heads_at` gives, for each picture, the places (bed mm)
-    the nozzle was as it was taken: spots behind the print head are left out of that picture. Returns {"verdict", "heads", "dots"}; verdict is "look"
-    (something is wrong), "ok" (every head is there in its colour) or "cannot_tell".
+    """What the pictures show for each head of the first layer.
+
+    `frames`: pictures of one size a few seconds apart (the middle value hides
+    a moving head). `first`: from `read_first_layer`. `h`: the bed to picture
+    map. `colours`: {"T0": "#rrggbb" or None}. `heads_at`: for each picture,
+    where the nozzle was (bed mm); spots behind the print head are left out.
+
+    Returns {"verdict", "heads", "dots"}, the verdict being "look" (something
+    is wrong), "ok" or "cannot_tell".
     """
     width, height = frames[0].width, frames[0].height
     grown = _grown(first["paint"], 6)
@@ -490,10 +485,8 @@ def judge(frames, first, h, colours, heads_at=None):
 
 
 def _light(measured):
-    """
-    How the pictures show the heads that are clearly there against the file's colours: a gain for red, green and
-    blue (brightness and the camera's colour cast), or None when no head says.
-    """
+    """A gain for red, green and blue (brightness and colour cast) from the heads
+    that are clearly there, or None when there are none."""
     gains = [[], [], []]
     for _head, _tool, expected, seen, _plate_lab, _threshold, coverage, _visible in measured:
         if not expected or coverage < COVERED or sum(expected) <= 180:
@@ -505,10 +498,9 @@ def _light(measured):
 
 
 def shows_against(expected, plate, light=None):
-    """
-    How far the file's colour would differ from the plate (L*a*b*) in these pictures: under the light the other
-    heads show, or, when none says, the least over a range of brightnesses.
-    """
+    """How far the file's colour would differ from the plate (L*a*b*) in these
+    pictures: under the light the other heads show, else the least over a range
+    of brightnesses."""
     lights = (light,) if light else tuple((k, k, k) for k in EXPOSURES)
     return min(
         de2000(lab(tuple(min(255, int(c * g)) for c, g in zip(expected, gain))), plate)
@@ -522,7 +514,8 @@ def _verdict(expected, seen, plate, coverage, visible, threshold, light=None):
         return "too_dark"
     if coverage >= COVERED:
         return "colour" if expected and colour_is_wrong(lab(expected), seen, plate[0]) else "ok"
-    # A colour that could pass for the plate in this light is never "missing" or "patchy": it is "cannot tell".
+    # A colour that could pass for the plate in this light can't be called
+    # missing or patchy.
     if expected:
         shows = shows_against(expected, plate, light) >= MUST_SHOW
     else:
@@ -533,10 +526,9 @@ def _verdict(expected, seen, plate, coverage, visible, threshold, light=None):
 
 
 def _worst_part(frames, first, tool, h, width, height, plate_lab, threshold, heads_at=None):
-    """
-    With several objects on a head, one missing object hides in the head's average: judge each alone. Returns the
-    worst share of an object that shows, and whether the print head hid most of one of them.
-    """
+    """One missing object hides in the average of a head with several, so judge
+    each alone. Returns the worst share of an object that shows, and whether
+    the print head hid most of one."""
     parts = [spots for (t, _obj), spots in first["parts"].items() if t == tool]
     if len(parts) < 2:
         return None, False
@@ -558,11 +550,9 @@ def _worst_part(frames, first, tool, h, width, height, plate_lab, threshold, hea
 
 
 def _find_swaps(heads):
-    """
-    Two heads loaded the wrong way round show the other's colour. The light moves both colours alike, so the
-    difference between the two places is compared with the difference the file asks for: the opposite direction
-    means swapped.
-    """
+    """Two heads loaded the wrong way round show each other's colour. Light moves
+    both alike, so compare the difference between the two places with the one
+    the file asks for; the opposite direction means swapped."""
     seen = [
         x for x in heads
         if x["expected"] and x["seen"] and x["verdict"] in ("ok", "colour", "cannot_tell")
@@ -612,7 +602,8 @@ def headline(verdict, rows):
 
 
 def say(head, other=None, verdict=None, coloured=True):
-    """One sentence about one head; `head` and `other` are the names shown to the person (T0 to T3)."""
+    """One sentence about one head. `head` and `other` are the names shown (T0 to
+    T3)."""
     if verdict == "ok" and not coloured:
         return f"{head} is there. The file gives no colour, so only the plastic was checked."
     if verdict == "ok":
@@ -634,9 +625,7 @@ def say(head, other=None, verdict=None, coloured=True):
     return f"{head}'s part is outside the camera picture."
 
 
-# ---------------------------------------------------------------------------
 # The setup shapes: print them once, then pick each in the camera picture
-# ---------------------------------------------------------------------------
 
 def setup_points(first):
     """The centres of the four setup shapes as the file places them, in ORDER (bed mm); None for any other file."""

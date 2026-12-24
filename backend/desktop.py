@@ -1,8 +1,9 @@
-"""How the launcher opens the dashboard: a browser tab, its own app window, or nothing.
+"""How the launcher opens the dashboard: a browser tab, its own app window, or
+nothing.
 
-An app window is the same dashboard in a window with no tabs or address bar,
-using Microsoft Edge or Google Chrome's --app mode. Nothing extra is installed.
-The launcher window still runs the server; closing an app window does not stop it.
+An app window uses Microsoft Edge or Google Chrome's --app mode, so nothing
+extra is installed. The launcher window still runs the server; closing the app
+window doesn't stop it.
 """
 import os
 from pathlib import Path

@@ -15,14 +15,14 @@ sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import mock_moonraker       # noqa: E402
-import moonraker_client as mc   # noqa: E402
-import preview_reader       # noqa: E402
-import preview_store        # noqa: E402
-import print_preview        # noqa: E402
-import sample_files         # noqa: E402
-from test_print_preview import file_with, square   # noqa: E402
-from test_real_printer import RealPrinterAPI, wait_for   # noqa: E402
+import mock_moonraker
+import moonraker_client as mc
+import preview_reader
+import preview_store
+import print_preview
+import sample_files
+from test_print_preview import file_with, square
+from test_real_printer import RealPrinterAPI, wait_for
 
 
 def ring(cx, cy, r, z, kind, sides=120):

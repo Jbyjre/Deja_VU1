@@ -1,11 +1,11 @@
-"""
-Reads a JPEG camera picture with the standard library alone, for the layer-one check (layer_check.py).
+"""Reads a JPEG camera picture with the standard library, for the first-layer
+check (layer_check.py).
 
-It reads what printer cameras write: baseline and extended sequential JPEG (SOF0, SOF1), 8 bits, grey or
-YCbCr with any sampling factors, restart markers. A progressive file is refused in words. `scale` 2, 4 or 8
-keeps only the lowest frequencies of each 8 by 8 block and gives a picture that many times smaller, several
-times faster than the whole picture and plenty for areas a few millimetres across. tests/test_jpeg_reader.py
-compares it with pictures made by another encoder.
+It handles what printer cameras write: baseline and extended sequential JPEG
+(SOF0, SOF1), 8 bits, grey or YCbCr with any sampling factors, restart markers.
+Progressive files are refused. `scale` 2, 4 or 8 keeps only the lowest
+frequencies of each 8 by 8 block, which gives a smaller picture several times
+faster.
 """
 
 import math
@@ -69,8 +69,9 @@ class Picture:
         return out
 
 
-# Cameras that stream Motion JPEG often leave the decoding tables out and count on the standard ones from the JPEG
-# standard (ITU-T T.81, Annex K.3). These are the four of them, written as a DHT segment holds them.
+# Cameras that stream Motion JPEG often leave the decoding tables out and rely
+# on the standard ones (ITU-T T.81, Annex K.3). These are the four, written as
+# a DHT segment holds them.
 _STANDARD_TABLES = bytes.fromhex(
     "0000010501010101010100000000000000000102030405060708090a0b"
     "100002010303020403050504040000017d01020300041105122131410613516107227114328191a1082342b1c11552d1"

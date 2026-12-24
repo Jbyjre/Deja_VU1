@@ -26,13 +26,13 @@ from unittest.mock import patch
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), "backend"))
 
-import file_library    # noqa: E402
-import plate_project   # noqa: E402
-import mock_moonraker  # noqa: E402
-import slicer_bridge_part1  # noqa: E402
-import print_queue     # noqa: E402
-import sample_files    # noqa: E402
-import slicer_bridge   # noqa: E402
+import file_library
+import plate_project
+import mock_moonraker
+import slicer_engine
+import print_queue
+import sample_files
+import slicer_bridge
 
 FAKE_ORCA = textwrap.dedent('''\
     #!{python}
@@ -463,7 +463,7 @@ class TestFindSlicers(SlicerBridgeTest):
         self.place("Downloads", "OrcaSlicer_Linux_V2.3.0.AppImage")
         places = [(os.path.join(self.tmp, "places", "Downloads"), "Downloads"),
                   (os.path.join(self.tmp, "places", "Programs"), "your programs")]
-        with patch("slicer_bridge_part1._search_places", return_value=places), \
+        with patch("slicer_engine._search_places", return_value=places), \
                 patch.object(slicer_bridge.engine_installer, "managed_program", return_value=None), patch("shutil.which", return_value=None):
             self.assertEqual(slicer_bridge.slicer_path(), (mine, "detected"))
             self.assertEqual(slicer_bridge.own_engine(),
@@ -471,7 +471,7 @@ class TestFindSlicers(SlicerBridgeTest):
 
     def test_the_look_through_folders_is_kept_for_a_while(self):
         places = [(os.path.join(self.tmp, "places", "Downloads"), "Downloads")]
-        with patch("slicer_bridge_part1._search_places", return_value=places) as look:
+        with patch("slicer_engine._search_places", return_value=places) as look:
             self.assertEqual(slicer_bridge.found_elsewhere(), "")
             self.assertEqual(slicer_bridge.found_elsewhere(), "")
             self.assertEqual(look.call_count, 1)
@@ -482,22 +482,22 @@ class TestFindSlicers(SlicerBridgeTest):
     def test_an_old_look_answers_at_once_and_looks_again_beside_it(self):
         # A tester's Windows computer held the engine check about two seconds each time the look ran out of date.
         places = [(os.path.join(self.tmp, "places", "Downloads"), "Downloads")]
-        with patch("slicer_bridge_part1._search_places", return_value=places):
+        with patch("slicer_engine._search_places", return_value=places):
             self.assertEqual(slicer_bridge.found_elsewhere(fresh=True), "")
             later = self.place("Downloads", "orca-slicer")
             gate = threading.Event()
-            real = slicer_bridge_part1._look_again
+            real = slicer_engine._look_again
 
             def slow_look():
                 gate.wait(5)
                 return real()
-            with patch.object(slicer_bridge_part1, "_found", dict(slicer_bridge_part1._found, at=-1e9)), \
-                    patch.object(slicer_bridge_part1, "_look_again", slow_look):
+            with patch.object(slicer_engine, "_found", dict(slicer_engine._found, at=-1e9)), \
+                    patch.object(slicer_engine, "_look_again", slow_look):
                 # the old answer, without waiting
                 self.assertEqual(slicer_bridge.found_elsewhere(), "")
                 gate.set()
                 for _ in range(100):
-                    if slicer_bridge_part1._found["path"] == later:
+                    if slicer_engine._found["path"] == later:
                         break
                     time.sleep(0.05)
                 self.assertEqual(slicer_bridge.found_elsewhere(), later)

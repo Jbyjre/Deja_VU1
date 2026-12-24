@@ -1,14 +1,13 @@
-"""
-The black box: what a print looked like just before it stopped.
+"""The black box: camera pictures and readings from just before a print stopped.
 
-While a real printer prints, the last seconds of camera pictures and readings are kept in this computer's memory and
-thrown away as new ones come. When the print pauses, fails, is cancelled or reports a problem, the pictures from before
-and a little after are written to disk with the readings beside them, so you can watch it happen. Every stop also adds
-one line to a tally of which head was in use, which is kept when the pictures are not: one head that keeps stopping
-prints shows up there.
+While a real printer prints, the last seconds are kept in memory. When the
+print pauses, fails, is cancelled or reports a problem, those and a little
+after are written to disk. Every stop also adds a line to a tally of the head
+in use, kept after the pictures are gone, so a head that keeps stopping prints
+shows up.
 
-Reads only. Nothing is sent to the printer and nothing leaves this computer; a recording is a file you may choose to
-share. Practice printers record nothing by themselves; "Show an example" makes a drawn one, labelled as drawn.
+Only reads from the printer. Simulated printers record nothing; "Show an
+example" makes a drawn one, labelled as drawn.
 """
 
 import base64
@@ -39,7 +38,7 @@ KEPT = 12
 TALLY = 200
 COLD_C = 10.0                   # a head this far under its target is worth saying
 CHANGE_S = 15.0                 # a head change this close to the stop is worth saying
-# a pause or a cancel is often on purpose, so neither is held against a head
+# pausing or cancelling is often intended, so neither counts against a head
 COUNTED = ("problem", "failed")
 _ID = re.compile(r"[0-9]{8}-[0-9]{6}(-[0-9]+)?")
 
@@ -67,9 +66,7 @@ class _Box:
                 kept.popleft()
 
 
-# ---------------------------------------------------------------------------
 # Files
-# ---------------------------------------------------------------------------
 
 def _path(printer_id):
     return os.path.join(_DATA_DIR, f"black_box.{printer_id}.json")
@@ -151,9 +148,7 @@ def _prune(printer_id):
         shutil.rmtree(_folder(printer_id, rid), ignore_errors=True)
 
 
-# ---------------------------------------------------------------------------
 # Watching a print
-# ---------------------------------------------------------------------------
 
 def reading(state):
     """The part of a printer's state worth keeping every second."""
@@ -189,7 +184,7 @@ def _problem(state, seen):
 
 
 def watch(printer_id, state, publish=None, now=None):
-    """Called with every reading of a real printer. Never waits for anything."""
+    """Called with every reading of a real printer. Must not wait for anything."""
     now = time.time() if now is None else now
     if state.get("never_connected"):
         return
@@ -257,7 +252,7 @@ def _take_picture(printer_id, box):
             with _lock:
                 box.frames.append((time.time(), data, mime))
                 box.no_picture = None
-    except Exception as exc:                    # noqa: BLE001 - no camera is a normal answer
+    except Exception as exc:  # no camera is a normal answer
         box.no_picture = str(exc)[:200]
     finally:
         box.asking = False
@@ -274,14 +269,12 @@ def save_now(printer_id):
     return _save(printer_id, stop, frames, readings)
 
 
-# ---------------------------------------------------------------------------
 # Writing a recording
-# ---------------------------------------------------------------------------
 
 def _save_quietly(printer_id, stop, frames, readings, publish):
     try:
         rec = _save(printer_id, stop, frames, readings)
-    except Exception as exc:                    # noqa: BLE001 - a full disk must not stop the live readings
+    except Exception as exc:  # a full disk must not stop the live readings
         console.write(f"  black box on {printer_id}: the recording was not saved ({exc})\n")
         return
     if publish:
@@ -344,9 +337,7 @@ def _count(printer_id, rec):
         storage.save_json(_path(printer_id), data)
 
 
-# ---------------------------------------------------------------------------
 # Saying what the readings show
-# ---------------------------------------------------------------------------
 
 _WORDS = {
     "failed": "The print failed", "paused": "The print paused",
@@ -450,9 +441,7 @@ def detail(printer_id, record_id):
     return rec
 
 
-# ---------------------------------------------------------------------------
 # One file to share
-# ---------------------------------------------------------------------------
 
 _PAGE = """<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -501,9 +490,7 @@ def share_page(printer_id, record_id):
     return f"black-box-{rec['id']}.html", page.encode("utf-8")
 
 
-# ---------------------------------------------------------------------------
 # An example, on a practice printer
-# ---------------------------------------------------------------------------
 
 def example(printer_id):
     """A drawn recording of a head change that goes wrong, so the card can be tried without a failure."""

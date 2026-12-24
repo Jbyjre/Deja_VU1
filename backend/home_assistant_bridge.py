@@ -1,17 +1,6 @@
-"""
-home_assistant_bridge.py
-=========================
-
-Pushes printer state into Home Assistant as a handful of REST sensors, so it
-shows up on an existing HA dashboard alongside everything else in the house.
-No MQTT broker, no custom component, no dependency - Home Assistant's REST
-API accepts a plain `POST /api/states/<entity_id>` with a long-lived access
-token in the Authorization header, which is all this file does.
-
-This only pushes state outward. It never reads anything back from Home
-Assistant, and never controls the printer from it - the dashboard's own
-printer_control.py stays the only thing that can do that.
-"""
+"""Pushes printer state to Home Assistant as REST sensors: `POST
+/api/states/<entity_id>` with a long-lived access token. It reads nothing back
+and can't control the printer."""
 
 import os
 import re
@@ -82,8 +71,8 @@ def save_settings(updates):
 
 
 # Home Assistant refuses a state longer than this (homeassistant/const.py
-# MAX_LENGTH_STATE_STATE; the REST API answers 400 "Invalid state specified").
-# A Klipper error message can be longer, so text states are shortened.
+# MAX_LENGTH_STATE_STATE; the API answers 400 "Invalid state specified"). A
+# Klipper error message can be longer, so text states are shortened.
 MAX_STATE_LENGTH = 255
 
 
@@ -154,8 +143,8 @@ def _sensors_from_state(state, prefix, extras=None):
             round(state.get("bed_target") or 0.0, 1), "bed target", "°C", "temperature"
         ),
     }
-    # A reading the printer doesn't give (no heated bed, no chamber sensor)
-    # is left out rather than published as 0 °C.
+    # Leave out a reading the printer doesn't give (no heated bed, no chamber
+    # sensor); 0 °C would be wrong.
     if state.get("bed_temperature") is not None:
         sensors[f"{prefix}_bed_temperature"] = s(
             round(state["bed_temperature"], 1), "bed temperature", "°C", "temperature")
@@ -199,11 +188,8 @@ def _sensors_from_state(state, prefix, extras=None):
 
 
 def push_sensors(settings=None, extras=None, only=None):
-    """
-    Push the printer's current state to Home Assistant as several sensor
-    entities. Returns {"ok": False, "error": ...} for a missing or
-    unreachable configuration rather than raising.
-    """
+    """Push the printer's state to Home Assistant as several sensors. Returns
+    {"ok": False, "error": ...} when it isn't set up or can't be reached."""
     settings = settings or get_settings()
     base_url = settings.get("base_url")
     token = settings.get("token")
@@ -219,23 +205,21 @@ def push_sensors(settings=None, extras=None, only=None):
     unreachable = None
     for entity_id, (value, attributes) in sensors.items():
         if unreachable:
-            # One failed connection is enough to know; don't wait out a
-            # timeout for each of the remaining entities.
+            # Stop at the first failed connection, or each remaining sensor
+            # waits out its own timeout.
             results[entity_id] = {"ok": False, "error": f"Skipped: {unreachable}"}
             continue
         results[entity_id] = _put_state(base_url, token, entity_id, value, attributes)
         r = results[entity_id]
         if not r["ok"] and (r.get("status") is None or r.get("status") in (401, 403)):
-            # Unreachable, or the token refused: every other entity would
-            # meet the same, so say it once instead of waiting it out each time.
+            # Unreachable, or the token was refused: the other sensors would
+            # fail the same way.
             unreachable = r["error"]
 
     out = {"ok": all(r["ok"] for r in results.values()), "results": results,
            "entities": len(results)}
     if not out["ok"]:
-        # One reason in words for the whole push: the dashboard shows this,
-        # not "unknown error", when Home Assistant can't be reached or some
-        # sensors are refused.
+        # One reason for the whole push, for the dashboard to show.
         failed = [r for r in results.values() if not r["ok"]]
         out["error"] = unreachable or (
             f"{len(failed)} of {len(results)} sensors were refused - the first said: "

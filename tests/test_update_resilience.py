@@ -21,10 +21,10 @@ from unittest.mock import patch
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'backend'))
-import app_updates as updates  # noqa: E402
-import paste_blocks  # noqa: E402
-import readiness  # noqa: E402
-import update_hold  # noqa: E402
+import app_updates as updates
+import paste_blocks
+import readiness
+import update_hold
 
 
 def package():

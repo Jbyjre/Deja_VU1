@@ -1,10 +1,10 @@
-"""
-Deja Vu1 in a terminal: `python3 start.py --terminal`, or one command such as `python3 start.py --terminal status`.
+"""Deja Vu1 in a terminal: `python3 start.py --terminal`, or one command such as
+`python3 start.py --terminal status`. For a printer looked after over SSH, a
+Raspberry Pi without a desktop, or a script.
 
-For a printer you look after over SSH, on a Raspberry Pi with no desktop, or in a script. It is another window on the
-Deja Vu1 that is already running on this computer (it starts one when none is), so every rule there holds here too:
-Confirm Print checks a file before it starts, watch-only refuses, and a command the printer turns down is shown as
-turned down. It never talks to a printer by itself.
+It talks to the Deja Vu1 running on this computer and starts one if there is
+none, so Confirm Print, watch-only and the printer's own refusals work as in
+the browser.
 """
 
 import json
@@ -43,12 +43,10 @@ when no printer is connected."""
 
 
 class Refused(Exception):
-    """Deja Vu1 or the printer said no; the words are for the person."""
+    """Deja Vu1 or the printer refused, with the reason to show."""
 
 
-# ---------------------------------------------------------------------------
 # Talking to the Deja Vu1 on this computer
-# ---------------------------------------------------------------------------
 
 class Link:
     def __init__(self, port=PORT, demo=False, printer=None):
@@ -120,9 +118,7 @@ class NoPrinter(Refused):
     pass
 
 
-# ---------------------------------------------------------------------------
 # Words and colours
-# ---------------------------------------------------------------------------
 
 _CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 _SGR = re.compile(r"\x1b\[[0-9;]*m")
@@ -247,12 +243,10 @@ def check_lines(found, ink):
     return out
 
 
-# ---------------------------------------------------------------------------
 # One command
-# ---------------------------------------------------------------------------
 
 def _options(args):
-    """(words, options) of a command line. A flag nobody knows is refused, never ignored."""
+    """(words, options) of a command line. An unknown flag is an error."""
     words, options, takes = [], {}, ("printer", "height", "layer")
     args = list(args)
     while args:
@@ -378,9 +372,7 @@ def command(link, words, options, say=print, ink=None):
     raise ValueError(f"There is no command {verb}")
 
 
-# ---------------------------------------------------------------------------
 # The full screen
-# ---------------------------------------------------------------------------
 
 class Screen:
     """What is on the screen, as plain data; `lines()` draws it, so a test can read it without a terminal."""
@@ -392,7 +384,7 @@ class Screen:
         self.mesh, self.picture, self.typed, self.log = None, None, None, []
         self.running, self.wake = True, threading.Event()
 
-    # -- reading, in its own thread so a slow camera never holds a key press --
+    # a thread for reading, so a slow camera doesn't hold up key presses
 
     def read(self):
         turn = 0
@@ -428,7 +420,7 @@ class Screen:
         except (Refused, ValueError) as exc:
             self.picture = str(exc)
 
-    # -- drawing --
+    # drawing
 
     def current(self):
         return next((r for r in self.rows if r["id"] == self.link.printer), {})
@@ -596,7 +588,7 @@ class Screen:
         return "   ".join(f"{self.ink(k, BOLD)} {self.ink(w, DIM)}" for k, w in keys
                           + [("q", "quit")])
 
-    # -- keys --
+    # keys
 
     def do(self, words, path, body, timeout=60):
         try:
@@ -769,7 +761,7 @@ def full_screen(link, ink):
 
 
 def main(args, ensure=None):
-    """`ensure` starts Deja Vu1 when none is running (start.py gives it)."""
+    """`ensure` starts Deja Vu1 when none is running (start.py passes it)."""
     try:
         words, options = _options(args)
         if options.get("help") or words[:1] == ["help"]:

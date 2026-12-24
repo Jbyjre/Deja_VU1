@@ -1,17 +1,15 @@
-"""
-tester_report_top.py
-====================
+"""The top of the tester report, shared by report.html and findings.md:
 
-The top of the tester report, shared by report.html and findings.md so the two always agree:
+1. a strip of totals: time used, presses, errors, slow spots, freezes and
+   server stalls;
+2. "Fix first": at most ten of the app's own faults, with what happened, how
+   often, the screen, the last presses before it and where to look in the code;
+3. "Around the app": conditions that aren't its fault (the printer off, the
+   network down, the computer asleep);
+4. "More findings": the rest, by part of the app.
 
-  1. a headline strip: time used, presses, errors, slow spots, freezes and server stalls;
-  2. "Fix first": at most ten of the app's own faults, each with what happened, how often, the screen, the last presses
-     before it and where to look in the code;
-  3. "Around the app": conditions that are not the app's fault (the printer off, the network down, the computer asleep);
-  4. "More findings": everything else, grouped by the part of the app.
-
-It also holds the few formatting helpers both pages use. Nothing here reads a file, the clock or the network, and it imports
-nothing from the report builder, so tester_report_render.py and tester_report_part*.py can both import it.
+Imports nothing from the report builder, so both pages can use its formatting
+helpers.
 """
 
 import html

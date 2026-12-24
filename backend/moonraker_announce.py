@@ -1,18 +1,16 @@
-"""
-moonraker_announce.py: keeping what a real printer announces.
+"""Keeps what a real printer announces. A mixin for `MoonrakerPrinter`
+(moonraker_client.py).
 
-A mixin for `MoonrakerPrinter` (moonraker_client.py), like `moonraker_files.py` and `moonraker_calibrate.py`. `printer_announcements.py` turns each
-notification into words; this keeps them in the printer's list of messages ("What the printer said lately") and queues a notice for the browser
-for the two an owner acts on: an update waiting, and the processor reporting that it is throttled.
+printer_announcements.py words each notification. This keeps them in the
+printer's messages and queues a browser notice for two of them: an update
+waiting and a throttled processor.
 
-- A row that describes a state (updates waiting, the processor, an announcement, a power device) replaces its earlier row, so the list never
-  fills with the same thing, and is dropped when the printer says the state is over. A progress line of an update replaces its own earlier line.
-- On every connection the update manager's status is read once (`GET /machine/update/status`, a read that watch-only mode allows), because
-  Moonraker only pushes its status after it checks for new versions, which can be hours away. A printer without an update manager answers 404 and
-  says nothing here.
-- A notice for the browser is queued once per change (`take_notices`): the same update list or the same flags a second time, or after the link came
-  back, is not announced again while this program runs.
-`tests/fake_moonraker.py` is built from the same documents.
+- A row about a state (updates, processor, power device) replaces its earlier
+  row and goes when the state is over, and so does an update's progress line.
+- Moonraker only pushes the update status after its own check, which can be
+  hours away, so it is read once per connection (`GET /machine/update/status`).
+  A printer without an update manager answers 404.
+- A notice is queued once per change (`take_notices`), also across reconnects.
 """
 from datetime import datetime
 
@@ -20,10 +18,11 @@ import printer_announcements as pa
 
 
 class PrinterAnnouncements:
-    # -- the notifications ---------------------------------------------------------------------------------------------------------------
+    # the notifications
 
     def _announce(self, method, params):
-        """Called for each notification that is not the printer's status. Never raises: a line this does not understand is ignored."""
+        """Called for each notification that isn't the printer's status. A line it
+        doesn't understand is ignored."""
         try:
             if method == "notify_update_refreshed":
                 first = params[0] if isinstance(params, list) and params else params
@@ -49,7 +48,7 @@ class PrinterAnnouncements:
                 row = pa.power(params)
                 if row:
                     self._keep_notice("power", row["key"], row["text"], state=row["state"])
-        except Exception as exc:                  # noqa: BLE001 - an announcement is never worth a dropped connection
+        except Exception as exc:  # drop the announcement, keep the connection
             self._note("announcement unreadable", method, error=str(exc)[:200])
 
     def _updates_waiting(self, status):
@@ -74,7 +73,7 @@ class PrinterAnnouncements:
         if not reading["text"]:
             return
         self._keep_notice("throttled", "processor", reading["text"])
-        # an earlier throttling since start-up is kept, but nobody needs a pop-up for it
+        # keep an earlier throttling, without a pop-up for it
         if reading["now"]:
             self._queue_notice("throttled", ",".join(reading["now"]), reading["text"])
 
@@ -82,14 +81,15 @@ class PrinterAnnouncements:
         """The update manager's status once per connection. A missing manager or a refusal says nothing: it is not a failed connection."""
         try:
             result = self.http.request("GET", "/machine/update/status", expected=(404,))
-        except Exception:                          # noqa: BLE001 - no update manager (404), an older Moonraker, a slow answer
+        except Exception:  # no update manager (404), an older Moonraker, a slow answer
             return
         self._updates_waiting(result)
 
-    # -- the list and the notices ----------------------------------------------------------------------------------------------------------
+    # the list and the notices
 
     def _keep_notice(self, kind, key, text, replace_kind=False, **extra):
-        """Keep one row of kind `kind`. It replaces the earlier row with the same key (or, with `replace_kind`, of that kind for the same application)."""
+        """Keep one row of kind `kind`, in place of the earlier row with the same
+        key (or, with `replace_kind`, of that kind for the same application)."""
         row = {
             "time": datetime.now().isoformat(timespec="seconds"), "kind": kind, "key": key,
             "detail": text

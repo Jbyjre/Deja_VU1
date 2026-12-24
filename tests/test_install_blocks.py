@@ -7,7 +7,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
-import update_blocks  # noqa: E402
+import update_blocks
 ASSET = 'https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip'
 STOP = 'api/app/stop'          # only the update blocks stop a running copy first
 
@@ -132,4 +132,3 @@ class StartBlocks(unittest.TestCase):
             self):
         # Only a parent whose command line runs start.py, never the window someone typed into.
         self.assertIn("$p.CommandLine -like '*start.py*'", update_blocks.POWERSHELL)
-

@@ -17,10 +17,10 @@
 'use strict';
 
 const Farm = (() => {
-  /* The rest of this closure lives in farm-part1.js, farm-part2.js (loaded before this file). */
+  /* The rest of this closure lives in farm-fleet.js, farm-autoprint.js (loaded before this file). */
   const { ap, bindCause, broadcast, causeHtml, cmd, hist, loadHistory, loadSandbox, sb } =
-    FarmPart1;
-  const { init, loadAutoPrint } = FarmPart2;
+    FarmFleet;
+  const { init, loadAutoPrint } = FarmAutoprint;
 
   init();
 

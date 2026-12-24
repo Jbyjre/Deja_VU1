@@ -17,10 +17,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 sys.path.insert(0, os.path.join(ROOT, "onprinter"))
 
-import attention        # noqa: E402
-import on_printer       # noqa: E402
-import print_eta        # noqa: E402
-from dvscreen import canvas, device, errors, looks, moon, qr, settings, sim, ui, watch  # noqa: E402
+import attention
+import on_printer
+import print_eta
+from dvscreen import canvas, device, errors, looks, moon, qr, settings, sim, ui, watch
 
 LAUNCHER = os.path.join(ROOT, "onprinter", "scripts", "gui-launcher.sh")
 INSTALL_SH = os.path.join(ROOT, "onprinter", "scripts", "install.sh")
@@ -295,7 +295,7 @@ class KeeperCase(unittest.TestCase):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp)
         _fake_screen_package(os.path.join(self.tmp, "dir"))
-        p = lambda name: os.path.join(self.tmp, name)   # noqa: E731
+        p = lambda name: os.path.join(self.tmp, name)
         self.flag, self.crashes, self.runs, self.plan, self.pid = p("flag"), p("crashes"), p(
             "runs"), p("plan"), p("pid")
         self.env = dict(os.environ,
@@ -502,7 +502,7 @@ class StandInCase(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp)
-        p = lambda name: os.path.join(self.tmp, name)   # noqa: E731
+        p = lambda name: os.path.join(self.tmp, name)
         self.ran, self.flag, self.pid = p("stock-ran"), p("flag"), p("keeper.pid")
         self.stock = p("stock")
         with open(self.stock, "w") as fh:
@@ -741,7 +741,7 @@ class OneCopyCase(unittest.TestCase):
 
     def test_a_second_copy_takes_over_from_the_first(self):
         try:
-            import fcntl   # noqa: F401
+            import fcntl
         except ImportError:
             self.skipTest("no file locks here")
         from dvscreen import __main__ as main

@@ -19,7 +19,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 
-from tests.fake_moonraker import FakeMoonraker  # noqa: E402
+from tests.fake_moonraker import FakeMoonraker
 
 
 def main():

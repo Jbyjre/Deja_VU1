@@ -22,10 +22,10 @@ sys.path.insert(0, os.path.join(ROOT, "backend"))
 # never touch the app's own data
 os.environ.setdefault("DEJAVU_DATA_DIR", tempfile.mkdtemp(prefix="bench-score-"))
 
-import bench_colour  # noqa: E402
-import bench_report  # noqa: E402
-import bench_score  # noqa: E402
-import bench_test  # noqa: E402
+import bench_colour
+import bench_report
+import bench_score
+import bench_test
 
 
 def read(path):

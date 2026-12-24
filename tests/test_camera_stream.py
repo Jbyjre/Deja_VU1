@@ -9,7 +9,7 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), "backend"))
 
-import camera  # noqa: E402
+import camera
 
 JPEG = b"\xff\xd8\xff\xe0fakejpegdata\xff\xd9"
 

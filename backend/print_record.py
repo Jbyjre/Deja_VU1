@@ -1,20 +1,14 @@
-"""
-print_record.py
-===============
+"""The print record: one entry for every print Deja Vu1 watches.
 
-The print record: one entry for every print a printer runs while Deja Vu1 watches it, kept on this
-computer. An entry is opened when the live feed sees a print start (the file, what the file says it will
-take, which roll is on each head) and filled in when it ends (how it ended, the real time, the filament,
-the cost, the time-lapse it got and a camera picture taken at the end). Notes are yours to add.
+It opens when a print starts, with the file, its estimate and the roll on each
+head, and is filled in at the end: how it ended, the real time, filament, cost,
+time-lapse and a camera picture. Prints the printer itself remembers
+(Moonraker's job history) are listed beside these, marked as the printer's.
 
-Older prints the printer itself remembers (Moonraker's job history) are listed beside these, marked as
-the printer's, so the record is never empty on a printer that printed before Deja Vu1 was installed.
-
-Entries from the simulated printers are marked as demo and shown only in demo mode, so they never mix
-with a real printer's history (the logbook does the same). Entries older than the chosen time (Settings
-on the Prints part, default a year) are removed with their pictures.
-
-Stored in <data>/print_record.json, pictures in <data>/print_record/<id>.jpg (or .svg for a demo).
+Simulated printers' entries are marked as demo and shown only in demo mode.
+Entries older than the chosen time (a year by default) are removed with their
+pictures. Stored in <data>/print_record.json, pictures in
+<data>/print_record/<id>.jpg (.svg for a demo).
 """
 
 import os
@@ -37,7 +31,8 @@ KEEP_CHOICES = (30, 90, 365, 0)          # days; 0 keeps everything
 DEFAULT_KEEP_DAYS = 365
 NOTE_LIMIT = 1000
 _ID = re.compile(r"^[a-f0-9]{12}$")
-# A printer's own history entry is the same print as one of ours when it names the same file and ended within this many seconds of it.
+# A printer's own entry is the same print as ours when it names the same file
+# and ended within this many seconds of it.
 SAME_PRINT_SECONDS = 15 * 60
 ENDED = ("finished", "failed", "cancelled")
 
@@ -156,10 +151,9 @@ def started(printer_id, printer_name, state, job, demo):
 
 
 def ended(printer_id, how, state, job=None, cost=None, timelapse_session=None, demo=False):
-    """
-    The open print on this printer ended (`how` is finished, failed or cancelled). Fills in what is known now. Returns the entry,
-    or None when no print was open (it started before Deja Vu1 was watching: one is made from what the end says).
-    """
+    """The open print on this printer ended (`how` is finished, failed or
+    cancelled). Returns the entry. If it started before Deja Vu1 was watching,
+    one is made from what the end says; None when that isn't possible."""
     if how not in ENDED:
         raise ValueError("A print ends as finished, failed or cancelled")
     job = job or {}
@@ -407,10 +401,8 @@ def _stamp(text):
 def listing(
     demo=False, query=None, printer_history=None, printer_id=None, printer_name=None, status=None
 ):
-    """
-    Newest first. Our own entries (real ones outside demo mode, demo ones in it), and the printer's own history entries that are
-    not already one of ours. `query` matches words in the file, printer, material, status and note.
-    """
+    """Our own entries and the printer's that aren't already one of ours, newest
+    first. `query` matches the file, printer, material, status and note."""
     with _lock:
         data = _load()
         own = [dict(e) for e in data["prints"] if bool(e.get("demo")) == bool(demo)]
@@ -446,10 +438,9 @@ def listing(
 
 
 def seen_printing(printer_id, printer_name, state, job, demo):
-    """
-    A print already running when Deja Vu1 started watching has no entry yet (its start was never seen): this row shows it
-    under Now until it ends, when ended() records it. Nothing is written. None when the printer isn't printing.
-    """
+    """The row for a print that was already running when Deja Vu1 started, which
+    has no entry until it ends. Nothing is written. None when the printer isn't
+    printing."""
     if (state or {}).get("state") not in ("printing", "paused"):
         return None
     row = {

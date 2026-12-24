@@ -1,15 +1,7 @@
-"""
-printer_control.py
-===================
-
-Direct control over what the printer is doing right now: pause, resume,
-cancel, set a temperature, home an axis, or send a raw G-code line.
-
-Like maintenance.py, this module needs no extra hardware, only a live
-connection to Moonraker. Every function calls mock_moonraker, which runs
-the command against the simulation or hands it to the real printer's
-moonraker_client, depending on which printer is selected.
-"""
+"""Direct control of the selected printer: pause, resume, cancel, temperatures,
+homing, moving, G-code. Every command is checked here and then sent through
+mock_moonraker, which runs it on the simulation or passes it to the real
+printer's client."""
 
 import threading
 
@@ -59,26 +51,19 @@ class PrintBlocked(Exception):
 
 
 def start_print(filename, confirmed=False, bed_clear=False, override=False):
-    """
-    Start a print from the file library - with the interlock in front of it.
+    """Start a print from the file library, with Confirm Print in front of it.
 
-    The Confirm Print gate runs again here, on the server, at the moment of
-    starting (not just when the confirm screen was drawn - things change):
-      - "blocked": refused, whatever the caller says.
-      - "confirm": refused unless the caller passes confirmed=True, which
-        the dashboard only sends from the final confirm screen.
-      - a print that ended here may still be on the bed: confirmed is not enough, bed_clear=True (the screen's tick that
-        the bed was looked at and is clear) is needed as well.
-      - override=True (the screen's Print anyway, pressed by a person) starts past every "blocked" reason and the bed
-        tick, except the printer's own refusals (gate["hard"]: busy or in an error). Deja Vu1 advises; the person decides.
-    Then the file is uploaded to the printer and the print is started, the
-    same two calls a real Moonraker needs.
+    The gate runs again here, because things change after the screen was drawn.
+    "blocked" is refused. "confirm" needs confirmed=True, which the dashboard
+    sends from the final confirm screen. If the last print may still be on the
+    bed, bed_clear=True is needed too. override=True (Print anyway) gets past
+    all of these except the printer's own refusals (gate["hard"]). Then the
+    file is uploaded and started.
     """
     if not file_library.exists(filename):
         raise ValueError(f"No file called {filename} in the library")
-    # One start at a time per printer: with a real printer the upload and
-    # start take a while, and two devices pressing Start together must get
-    # one print and one clear refusal - not two uploads racing.
+    # One start at a time per printer. The upload takes a while, and two
+    # devices pressing Start together should get one print and one refusal.
     lock = _start_lock(mock_moonraker.selected_printer_id())
     if not lock.acquire(blocking=False):
         raise ValueError(
@@ -110,8 +95,8 @@ def _start_locked(filename, confirmed, bed_clear=False, override=False):
         raise PrintBlocked({**gate, "blocking": [], "verdict": "confirm",
                             "warnings": gate["warnings"] or ["Confirm the print summary to start"]})
     data = file_library.read_bytes(filename)
-    # The file's bytes, not just its size: a real printer stores exactly
-    # these (checked on arrival by their SHA-256) before it prints them.
+    # The file's bytes, which a real printer stores and checks by SHA-256
+    # before printing.
     mock_moonraker.upload_file(filename, len(data), data)
     state = mock_moonraker.start_print(filename, gate["job"])
     printer_id = mock_moonraker.selected_printer_id()
@@ -122,7 +107,7 @@ def _start_locked(filename, confirmed, bed_clear=False, override=False):
             # went ahead against the colour sensor, if it said so
             color_check.record_override(filename, gate)
         except (OSError, ValueError, KeyError, TypeError):
-            # a note that cannot be saved never stops a print
+            # start without the note
             pass
     return state
 
@@ -145,11 +130,8 @@ def discard_saved_print():
 
 
 def clear_error():
-    """
-    Klipper's FIRMWARE_RESTART, to recover a printer that has stopped with an
-    error. Only while it reports an error: a restart at any other time would
-    abandon a running print.
-    """
+    """Klipper's FIRMWARE_RESTART, for a printer that stopped with an error.
+    Refused otherwise, since it would abandon a running print."""
     state = mock_moonraker.get_printer_state()
     if state.get("state") != "error":
         raise ValueError("The printer isn't reporting an error, so there is nothing to restart for")
@@ -157,12 +139,9 @@ def clear_error():
 
 
 def exclude_object(name):
-    """
-    Skip one labelled object for the rest of the print - the others carry
-    on (Klipper's EXCLUDE_OBJECT). The name must be one the running file
-    defined; the result is read back, and anything short of the printer
-    listing it as skipped is reported as a failure, never as done.
-    """
+    """Skip one labelled object for the rest of the print (EXCLUDE_OBJECT). The
+    running file must have defined the name, and the printer must list it as
+    skipped afterwards, or this fails."""
     name = str(name or "").strip().upper()
     if (not name or len(name) > 128
             or any(c.isspace() or c in ';"\'\\' or ord(c) < 32 for c in name)):
@@ -221,10 +200,11 @@ def home(axes):
     return mock_moonraker.home_axes(cleaned)
 
 
-# What the Console will not send while a print is running or paused: commands that move the head, home or probe it, or change how the
-# print's own moves are read (absolute or relative, the position the printer believes it is at, which head is active). They would drive
-# the head through the print, which is why the buttons refuse the same things (moonraker_client.tune). Heating, fans, speed, flow and
-# pressure advance stay open: tuning is what a running print is for. M112 (emergency stop) is never held back.
+# Refused in the Console while a print runs or is paused: commands that move,
+# home or probe the head, or change how the print's moves are read (absolute or
+# relative, the assumed position, the active head). The buttons refuse the same
+# ones (moonraker_client.tune). Heating, fans, speed, flow, pressure advance
+# and M112 stay open.
 MOTION_COMMANDS = {
     "G0", "G1", "G2", "G3", "G28", "G29", "G30", "G90", "G91", "G92", "M82", "M83", "M84", "M18",
     "BED_MESH_CALIBRATE", "QUAD_GANTRY_LEVEL", "Z_TILT_ADJUST", "SCREWS_TILT_CALCULATE", "PROBE",
@@ -233,7 +213,8 @@ MOTION_COMMANDS = {
 
 
 def motion_refusal(command, state):
-    """Why the Console will not send this command now, in words, or None. `state` is the printer's state (or None when unknown)."""
+    """Why the Console won't send this command now, or None. `state` is the
+    printer's state, or None when unknown."""
     if not state or state.get("state") not in ("printing", "paused"):
         return None
     head = gcode_tools.klipper_command(command)[0]
@@ -261,14 +242,10 @@ def get_console_log(limit=30):
     return mock_moonraker.get_console_log(limit)
 
 
-# ---------------------------------------------------------------------------
-# Hands-on controls: move, extrude, speed, flow, fan, pressure advance, bed mesh,
-# the printer's own macros and the emergency stop. Each one becomes standard
-# Klipper G-code (docs/G-Codes.md in Snapmaker's u1-klipper), checked here first so
-# a typo or a stale page can never send a wild number. Motion is refused while a
-# print runs; tuning (speed, flow, fan, pressure advance, Z nudge) is what a running
-# print is for, so it stays open.
-# ---------------------------------------------------------------------------
+# Hands-on controls: move, extrude, speed, flow, fan, pressure advance, bed
+# mesh, macros and the emergency stop. Each becomes standard Klipper G-code
+# (docs/G-Codes.md in Snapmaker's u1-klipper) after a range check. Motion is
+# refused while a print runs; tuning isn't.
 
 JOG_STEPS = (0.01, 0.05, 0.1, 0.5, 1, 5, 10, 25, 50, 100)
 MAX_JOG_SPEED = {"X": 300, "Y": 300, "Z": 15}            # mm/s, kept gentle for hand moves
@@ -300,7 +277,8 @@ def _idle_for(what):
 
 
 def _homed_or_refuse(state, axis):
-    """A move needs the axis homed: the printer must say so. A printer that does not report it gets no moves, never a guess."""
+    """A move needs the axis homed. A printer that doesn't report homing gets no
+    moves."""
     homed = state.get("homed_axes")
     if homed is None:
         raise ValueError(
@@ -424,7 +402,7 @@ def set_pressure_advance(toolhead, value, smooth_time=None):
 
 
 def set_limits(velocity=None, accel=None):
-    """SET_VELOCITY_LIMIT: never above what the printer started with."""
+    """SET_VELOCITY_LIMIT, at most what the printer started with."""
     state = mock_moonraker.get_printer_state() or {}
     tuning = state.get("tuning") or {}
     parts, change = [], {}
@@ -456,11 +434,9 @@ def bed_mesh():
 
 
 def run_macro(name, params=None):
-    """
-    One of the printer's own macro buttons, by the exact name it lists, with the
-    settings the macro's own text reads (printer_extras.macro_params). Each value
-    is one word, so it can't carry a second command.
-    """
+    """One of the printer's own macros, by its exact name, with the settings its
+    text reads (printer_extras.macro_params). A value is one word, so it can't
+    carry a second command."""
     name = str(name or "").strip()
     if not _MACRO_NAME.match(name):
         raise ValueError("That isn't a macro name")
@@ -489,17 +465,17 @@ def run_macro(name, params=None):
     return mock_moonraker.tune("macro", script, {"name": name, "params": parts})
 
 
-# ---------------------------------------------------------------------------
-# Calibration helpers: a heater tuning and the vibration compensation. Both are the printer's own commands, sent only when the printer
-# lists them; a value is checked against what the printer reports about itself (its heaters, their limits, its accelerometer). Neither writes a
-# settings file from here: on a U1 the printer keeps the result itself (calibrate_read.py says how, and where that was read).
-# ---------------------------------------------------------------------------
+# Calibration helpers: a heater tuning and the vibration compensation, with the
+# printer's own commands. Sent only when the printer lists them, and checked
+# against its heaters, limits and accelerometer. On a U1 the printer keeps the
+# result (see calibrate_read.py).
 
 MIN_PID_TARGET = 30
 
 
 def _calibration_reading(what, busy_check=True):
-    """The printer's calibration reading, refused in words when it is not a U1 or is busy with a calibration of its own."""
+    """The printer's calibration reading. Refused when it isn't a U1 or is busy
+    with a calibration of its own."""
     reading = mock_moonraker.printer_reading("calibration")
     if not reading.get("u1"):
         raise ValueError(
@@ -520,11 +496,10 @@ def _listed_command(reading, name):
 
 
 def pid_plan(heater, target):
-    """
-    Check a heater tuning and give the command that would run it: {"heater", "label", "target", "script", "kept"}. Nothing is sent. The heater must be
-    one the printer reports, the printer must list PID_CALIBRATE and allow it for that heater, and the target stays between a little above
-    room temperature and the lower of this app's own limit and the heater's own `max_temp`.
-    """
+    """Check a heater tuning and return the command for it: {"heater", "label",
+    "target", "script", "kept"}. Sends nothing. The printer must report the
+    heater and list PID_CALIBRATE for it, and the target must be above room
+    temperature and under both this app's limit and the heater's `max_temp`."""
     _idle_for("Tuning a heater")
     import mesh_measure              # here and not at the top: mesh_measure imports this module
     mesh_measure.refuse_if_running(what="tuning a heater")
@@ -558,7 +533,8 @@ def run_pid(plan):
 
 
 def shaper_plan(clear):
-    """Check the vibration compensation run: the plate must be confirmed clear, the printer must list SHAPER_CALIBRATE and say it has an accelerometer set up."""
+    """Check a vibration compensation run: the plate confirmed clear,
+    SHAPER_CALIBRATE listed, an accelerometer set up."""
     if clear is not True:
         raise ValueError(
             "Confirm the plate is clear first: the printer homes, picks up its first head (T0) and "
@@ -654,10 +630,8 @@ def mesh_profile(action, profile=None):
 
 
 def feed(toolhead):
-    """
-    Snapmaker's automatic feeding for one head: the printer's own AUTO_FEEDING macro, which looks up
-    that head's feeder module and channel itself (_FILAMENT_FEED_VARIABLE). Deja Vu1 names neither.
-    """
+    """Snapmaker's AUTO_FEEDING macro for one head. The macro finds that head's
+    feeder module and channel itself (_FILAMENT_FEED_VARIABLE)."""
     if toolhead not in mock_moonraker.TOOLHEADS:
         raise ValueError(f"Unknown toolhead: {toolhead}")
     _idle_for("Feeding filament")

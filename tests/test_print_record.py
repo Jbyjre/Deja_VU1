@@ -11,14 +11,14 @@ sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import file_library    # noqa: E402
-import live_feed       # noqa: E402
-import maintenance     # noqa: E402
-import mock_moonraker  # noqa: E402
-import print_queue     # noqa: E402
-import print_record    # noqa: E402
-import timelapse       # noqa: E402
-from test_api import APITestCase  # noqa: E402
+import file_library
+import live_feed
+import maintenance
+import mock_moonraker
+import print_queue
+import print_record
+import timelapse
+from test_api import APITestCase
 
 STATE = {
     "current_file": "bracket.gcode", "printer_name": "Bench", "active_toolhead": "T0",

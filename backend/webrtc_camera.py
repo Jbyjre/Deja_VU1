@@ -1,23 +1,17 @@
-"""
-Low-latency camera (optional): WebRTC through a go2rtc you run yourself.
+"""An optional low-latency camera: WebRTC through a go2rtc you run yourself
+(https://github.com/AlexxIT/go2rtc). When it isn't set up, isn't running or
+answers wrongly, the browser uses the MJPEG relay in camera.py.
 
-The dashboard's default camera is still the MJPEG relay in camera.py. This
-module only helps the browser *start* a WebRTC connection with go2rtc
-(https://github.com/AlexxIT/go2rtc) - a separate program the user installs.
-Nothing here imports or needs go2rtc: if it isn't set up, isn't running, or
-answers wrongly, the browser falls back to MJPEG.
-
-The one go2rtc call used, read from its source (internal/webrtc/server.go,
-`outputWebRTC`), is:
+The one call used, from go2rtc's source (internal/webrtc/server.go,
+`outputWebRTC`):
 
     POST {go2rtc}/api/webrtc?src={stream name}
     Content-Type: application/json
     {"type": "offer", "sdp": "v=0..."}   ->   {"type": "answer", "sdp": "v=0..."}
 
-go2rtc's API listens on port 1984 by default (internal/api/api.go). The
-offer goes through this server rather than straight from the browser, so
-go2rtc needs no cross-origin (CORS) setting. The video itself still flows
-directly between go2rtc and the browser (go2rtc's WebRTC port, 8555).
+The API is on port 1984 (internal/api/api.go). The offer goes through this
+server, so go2rtc needs no CORS setting; the video flows straight to the
+browser (port 8555).
 """
 
 import base64
@@ -46,12 +40,9 @@ def get_settings():
 
 
 def _split_auth(url):
-    """
-    'http://user:pw@host:1984' -> ('http://host:1984', ('user', 'pw')).
-    go2rtc can ask for a username and password (internal/api/api.go, HTTP
-    Basic auth). urllib doesn't take them from the address - it would look
-    up "user:pw@host" as a host name - so they're sent as a header instead.
-    """
+    """'http://user:pw@host:1984' -> ('http://host:1984', ('user', 'pw')). go2rtc
+    can ask for a password (HTTP Basic auth). urllib would look up
+    "user:pw@host" as a host name, so they are sent as a header."""
     parsed = urllib.parse.urlsplit(url)
     if parsed.username is None:
         return url, None
@@ -130,11 +121,8 @@ def _check_sdp(desc, kind):
 
 
 def exchange(offer, timeout=8):
-    """Send the browser's offer to go2rtc and return its answer.
-
-    Raises ValueError with a plain-language reason on any problem, so the
-    browser can say why it fell back to MJPEG.
-    """
+    """Send the browser's offer to go2rtc and return its answer. Raises ValueError
+    with a reason, so the browser can say why it uses MJPEG."""
     settings = get_settings()
     if not is_configured(settings):
         raise ValueError(

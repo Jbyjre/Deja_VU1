@@ -1,18 +1,11 @@
-"""
-tester_report_render.py
-=======================
+"""The tester report's pages: report.html (one page without scripts or outside
+files), findings.md and the zip's README.txt. The numbers come from
+tester_report.py."""
 
-The tester report's pages: report.html (one page, no scripts, nothing loaded from outside) and findings.md, plus the
-README.txt that goes in the zip. How the report looks is decided here. tester_report.py builds the numbers (Aggregator, the findings) and the zip, and
-imports README, render_html and render_findings from here; nothing here imports tester_report.
-"""
+from tester_report_top import (
+    SEV_PILL as _SEV_PILL, TOP_CSS, _h, _hm, _plural, headline_text, top_html, top_md)
 
-import html  # noqa: F401  (tests and callers escape through _h)
-from tester_report_top import SEV_PILL as _SEV_PILL, TOP_CSS, _h, _hm, _plural, finding_md, headline_text, top_html, top_md  # noqa: F401
-
-# ---------------------------------------------------------------------------
 # report.html: one page, no scripts, nothing loaded from outside
-# ---------------------------------------------------------------------------
 
 def _ms(value):
     """A duration as plain text (escape it where it is put into a page)."""
@@ -253,7 +246,6 @@ def render_html(report, theme=None, sample=False):
             % (_h(thin["limit_mb"]), _h(thin["dropped_events"])))
     add("</section>")
 
-    # Their answers
     add("<section aria-labelledby=\"ans\"><h2 id=\"ans\">Their answers</h2>")
     answers = study.get("answers") or []
     if not study.get("answered"):
@@ -319,7 +311,6 @@ def render_html(report, theme=None, sample=False):
         add(_empty("Nothing has been recorded yet."))
     add("</section>")
 
-    # Onboarding
     ob = report["onboarding"]
     wz, tr = ob["wizard"], ob["tour"]
     add("<section aria-labelledby=\"ob\"><h2 id=\"ob\">The first run</h2><p class=\"small\">"
@@ -462,7 +453,6 @@ def render_html(report, theme=None, sample=False):
         add(_empty("No actions recorded yet."))
     add("</details></section>")
 
-    # Setup
     add("<section aria-labelledby=\"setup\"><h2 id=\"setup\">Setup</h2><dl>")
     for label, value in (("Deja Vu1", server.get("app_version")), ("Computer", server.get("os")),
                          ("Python", server.get("python")), ("Printers added",
@@ -541,7 +531,6 @@ def render_html(report, theme=None, sample=False):
                 for r in lt["examples"][:20]]))
     add("</section>")
 
-    # Errors
     errs = report["errors"]
     add("<section aria-labelledby=\"err\"><h2 id=\"err\">Errors</h2><p class=\"small\">"
         "Grouped by what they said. Each group says what kind of error it is, which part of the app "
@@ -587,7 +576,6 @@ def render_html(report, theme=None, sample=False):
         add("</details>")
     add("</section>")
 
-    # The printer
     pr = report["printer"]
     add("<section aria-labelledby=\"pr\"><h2 id=\"pr\">The printer</h2>")
     link = pr["connections"]
@@ -835,9 +823,7 @@ def render_findings(report):
     return "\n".join(lines).rstrip() + "\n"
 
 
-# ---------------------------------------------------------------------------
 # The zip
-# ---------------------------------------------------------------------------
 
 README = """Deja Vu1 tester report
 ======================

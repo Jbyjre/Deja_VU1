@@ -13,8 +13,8 @@ from unittest import mock
 sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
-import live_feed          # noqa: E402
-import mock_moonraker     # noqa: E402
+import live_feed
+import mock_moonraker
 
 
 class TestReadingsGoOutFirst(unittest.TestCase):

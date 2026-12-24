@@ -7,7 +7,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "onprinter"))
 
-from dvscreen import canvas, moon, sim, ui_stock_pages   # noqa: E402
+from dvscreen import canvas, moon, sim, ui_stock_pages
 
 
 class Recording(canvas.Canvas):

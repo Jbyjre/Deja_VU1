@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tests"))
-from frontend_parts import read_frontend  # noqa: E402  (a split file comes back whole)
+from frontend_parts import read_frontend  # a split file comes back whole
 
 RUNNER = r"""
 const fs = require('fs'), vm = require('vm');
@@ -157,7 +157,7 @@ class TwinTouchCards(unittest.TestCase):
                                 check=True)
         cls.out = json.loads(result.stdout)
 
-    # ---- a head ----
+    # a head
     def test_a_head_shows_its_readings_and_where_it_is(self):
         v = self.out["headIdle"]
         self.assertEqual(v["title"], "T0")
@@ -280,7 +280,7 @@ class TwinTouchCards(unittest.TestCase):
                          ["spool:T0", "temps", "macros"])
         self.assertEqual([l["go"] for l in self.out["spool"]["links"]], ["head:T0"])
 
-    # ---- a spool ----
+    # a spool
     def test_a_spool_shows_its_colour_material_and_what_its_sensor_says(self):
         facts = dict(map(tuple, self.out["spool"]["facts"]))
         self.assertEqual(facts["Colour"], "Red")
@@ -303,7 +303,7 @@ class TwinTouchCards(unittest.TestCase):
     def test_loading_from_a_spool_waits_for_the_print_to_end(self):
         self.assertTrue(control(self.out["spoolPrinting"], "load")["disabled"])
 
-    # ---- the bed ----
+    # the bed
     def test_the_bed_shows_its_temperature_and_the_chamber_beside_it(self):
         facts = dict(map(tuple, self.out["bed"]["facts"]))
         self.assertEqual(facts["Temperature"], "60°C → 65°C")
@@ -320,7 +320,7 @@ class TwinTouchCards(unittest.TestCase):
     def test_a_printer_with_no_bed_reading_has_no_bed_card(self):
         self.assertIsNone(self.out["bedNothing"])
 
-    # ---- the chamber ----
+    # the chamber
     def test_the_chamber_card_holds_the_light_the_fan_and_the_part_fan(self):
         v = self.out["chamber"]
         self.assertEqual([c["id"] for c in v["controls"]], ["light", "chamberfan", "partfan"])
@@ -337,7 +337,7 @@ class TwinTouchCards(unittest.TestCase):
     def test_a_printer_that_reports_nothing_about_the_chamber_has_no_card(self):
         self.assertIsNone(self.out["chamberNothing"])
 
-    # ---- an object ----
+    # an object
     def test_an_object_can_be_skipped_only_while_the_print_runs(self):
         live = control(self.out["objectPrinting"], "skip")
         self.assertFalse(live["disabled"])
@@ -361,7 +361,7 @@ class TwinTouchCards(unittest.TestCase):
     def test_things_that_are_not_parts_have_no_card(self):
         self.assertEqual(self.out["unknownPart"], [None, None, None, None])
 
-    # ---- what a control sends ----
+    # what a control sends
     def test_heating_a_head_sends_its_name_and_target_and_checks_the_printers_answer(self):
         self.assertEqual(self.out["heat"]["path"], "/api/printer/control/temperature")
         self.assertEqual(self.out["heat"]["body"], {"toolhead": "T0", "target": 215})
@@ -416,7 +416,7 @@ class TwinTouchCards(unittest.TestCase):
         self.assertEqual(self.out["unknownControl"], [None, None, None])
 
     def test_every_control_on_every_card_goes_to_a_route_the_server_has(self):
-        source = (ROOT / "backend/app_part1.py").read_text(encoding="utf-8")
+        source = (ROOT / "backend/app_shared.py").read_text(encoding="utf-8")
         routes = set(re.findall(r'^    "(/api/printer/control/[a-z-]+)":', source, re.M))
         self.assertGreater(len(routes), 20)
         self.assertGreater(len(self.out["table"]), 25)
@@ -424,11 +424,11 @@ class TwinTouchCards(unittest.TestCase):
             self.assertIsNone(row.get("error"), row)
             self.assertIn(row["path"], routes, row)
 
-    # ---- the files that carry it ----
+    # the files that carry it
     def test_the_page_loads_the_card_and_its_styles_in_the_right_order(self):
         html = (ROOT / "frontend/index.html").read_text(encoding="utf-8")
         self.assertLess(html.index('src="twin3d.js"'), html.index('src="twin-touch.js"'))
-        self.assertLess(html.index('src="twin-touch.js"'), html.index('src="workshop-part1.js"'))
+        self.assertLess(html.index('src="twin-touch.js"'), html.index('src="workshop-status.js"'))
         self.assertLess(html.index('href="cockpit.css"'), html.index('href="twin-touch.css"'))
         self.assertLess(html.index('href="twin-touch.css"'), html.index('href="glass.css"'))
 

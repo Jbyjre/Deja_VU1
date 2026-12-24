@@ -9,14 +9,14 @@ sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import file_library         # noqa: E402
-import live_feed            # noqa: E402
-import mock_moonraker       # noqa: E402
-import print_record         # noqa: E402
-import print_track          # noqa: E402
-import recall               # noqa: E402
-import sample_files         # noqa: E402
-from test_api import APITestCase  # noqa: E402
+import file_library
+import live_feed
+import mock_moonraker
+import print_record
+import print_track
+import recall
+import sample_files
+from test_api import APITestCase
 
 SAMPLE = "3dbenchy_pla.gcode"
 

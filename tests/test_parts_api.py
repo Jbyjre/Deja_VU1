@@ -11,13 +11,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 sys.path.insert(0, HERE)
 
-import ai_assistant  # noqa: E402
-import file_library  # noqa: E402
-import mesh_tools  # noqa: E402
-import modules  # noqa: E402
-import part_versions  # noqa: E402
-from test_api import APITestCase  # noqa: E402
-from test_part_check import box  # noqa: E402
+import ai_assistant
+import file_library
+import mesh_tools
+import modules
+import part_versions
+from test_api import APITestCase
+from test_part_check import box
 
 
 class TestPartRoutes(APITestCase):

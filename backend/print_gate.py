@@ -1,38 +1,13 @@
-"""
-print_gate.py
-=============
+"""Confirm Print: one summary of whether this file can print on this printer now,
+and the server-side refusal when it can't.
 
-The last stop before a print starts: one summary that answers "is it OK to
-print this file on this printer, right now?" and a hard interlock that
-refuses to start a print when the answer is no.
+It checks that the printer is idle, every move in the file (gcode_tools), the
+filament and nozzle in each head against what the file was sliced for, the
+filament left on each spool, overdue maintenance and the cost.
 
-It combines checks that already exist elsewhere, plus the file itself:
-
-  printer ready?     the printer must be idle (ready or finished) with no
-                     dock reporting an error                    -> blocks
-  pre-flight         gcode_tools' check of every move in the file:
-                     errors (out of bounds, below the bed, unknown
-                     toolhead, too hot, SAVE_CONFIG) block; warnings need a
-                     confirm (a command that rewrites printer settings is one)
-  filament match     each toolhead the file uses must have filament
-                     loaded, in the colour the file was sliced for,
-                     as the printer itself reports it     -> mismatch blocks
-  nozzles            the nozzle each toolhead was sliced for must match
-                     the one the printer reports fitted    -> mismatch blocks
-  spool weight       enough filament left on the matching spool? (from the
-                     filament inventory, when that module is on) -> warns
-  maintenance        overdue tasks                           -> warns
-  cost               material + electricity estimate          -> info
-
-Verdicts: "blocked" (the start button is refused, by the server, not just
-greyed out), "confirm" (warnings the person must read and accept) and
-"clear".
-
-The "print health" number is the same inputs folded into one 0-100 score
-for the gauge, with every deduction listed so it is never a mystery. The
-score never overrules the gate: while anything blocks the start, health says
-"blocked" and stays below the "fair" line, so no screen can show a good
-score beside a refused print.
+The verdict is "blocked", "confirm" (warnings to accept) or "clear". The health
+gauge turns the same inputs into 0-100 with every deduction listed; when
+something blocks the start it says "blocked" and stays under the "fair" line.
 """
 
 
@@ -56,14 +31,11 @@ import tool_setup
 
 
 def _filament_match(required, state):
-    """
-    Compare what the file needs with what the printer reports loaded.
+    """Compare what the file needs with what the printer reports loaded.
 
-    A real printer may not know (no filament sensor, or a spool with no
-    RFID tag and nothing set on its screen): that is "unknown" - a warning
-    to check by eye - never treated as empty and never as a match. On a
-    U1 whose filament mapping sends the file's T0 to another head, the
-    head that will really print is the one checked.
+    A printer without a filament sensor, or a spool without a tag, is
+    "unknown", a warning to check by eye. When a U1's filament mapping sends
+    the file's T0 to another head, that head is the one checked.
     """
     rows, blocking, warnings = [], [], []
     mapping = state.get("extruder_map") or {}
@@ -118,8 +90,8 @@ def _filament_match(required, state):
                     f"{req['expected_material']}"
                 )
         if dock is not None:
-            # What the colour sensor reads, kept apart from the file's colour and the printer's report.
-            # Advice only: a warning asks for a look, nothing here blocks a start.
+            # The colour sensor's reading, kept apart from the file's colour
+            # and the printer's report. Advice only.
             seen = color_check.evidence(head, state, req.get("expected_color_hex"))
             if seen:
                 row["measured"] = seen
@@ -134,10 +106,8 @@ def _filament_match(required, state):
 
 
 def _bond_notes(rows, state):
-    """Which materials share this print, and a sentence for each weak pair (material_bond.py). Advice only.
-
-    A file that names its materials is judged by them; one that does not, by what the heads that will print it hold.
-    """
+    """Which materials share this print, with a sentence for each weak pair
+    (material_bond.py): the ones the file names, else what its heads hold."""
     mapping = state.get("extruder_map") or {}
     materials = []
     for row in rows:
@@ -154,8 +124,9 @@ def _bond_notes(rows, state):
 
 
 def _firmware_check(analysis, state):
-    """The file's command words against the commands the printer lists (firmware_commands.py). Advice only: a practice printer has nothing to
-    ask, a real one that gives no list is "cannot tell", and the printer's list is asked for only when the file calls commands."""
+    """The file's commands against the ones the printer lists
+    (firmware_commands.py). Advice only. The printer is asked only when the
+    file calls commands."""
     real = mock_moonraker.is_real_selected()
     error = state.get("state") == "error"
     listed = None
@@ -166,7 +137,8 @@ def _firmware_check(analysis, state):
 
 
 def _head_panel(state):
-    """What Confirm Print needs to let a person send a colour to another head: the table, who may change it and what each head holds."""
+    """What Confirm Print needs to send a colour to another head: the table,
+    whether it can change, and what each head holds."""
     table = head_map.current(state)
     if table is None:
         return None
@@ -186,11 +158,9 @@ def _head_panel(state):
 
 
 def _head_suggestions(required, state, blocked_now):
-    """Swaps that would clear a filament refusal, worked out by running the same check on each swapped table.
-
-    Only a swap that leaves fewer refusals than now is offered, at most one per colour and three in all: the
-    check itself decides, so a swap that would break another colour is never suggested.
-    """
+    """Swaps that would clear a filament refusal, found by running the same check
+    on each swapped table. Offered only when fewer refusals are left, one per
+    colour and three in all."""
     now = head_map.current(state)
     if now is None or head_map.refusal(state) or not blocked_now:
         return []
@@ -223,10 +193,9 @@ def _box(analysis):
 
 
 def _leftover(bed, analysis, machine):
-    """
-    The print that ended on this bed and may still be there, against where this file will print. The last file's place is known only
-    while it is still in the library; a part the printer was halted in is somewhere in that same box.
-    """
+    """The last print, if it may still be on the bed, against where this file will
+    print. Its place is known only while the file is in the library; a part the
+    printer was halted in is somewhere in that same box."""
     name = bed.get("file")
     last = None
     if name and file_library.exists(name) and file_library.kind_of(name) == "gcode":
@@ -254,7 +223,8 @@ def _model_of(filename):
 
 
 def _fixes(filename, state, pre, fil_block, noz_block, bed_check, swaps=()):
-    """Each refusal's way out, in the order the screen offers them: one per kind, each a place, never a start."""
+    """The way out of each refusal, one per kind, in the order the screen offers
+    them."""
     out = []
 
     def add(kind, label, **extra):
@@ -288,7 +258,7 @@ def summary(filename, printer_state=None):
     if file_library.kind_of(filename) != "gcode":
         raise ValueError("Only G-code files can be printed - slice models first")
     if not file_library.exists(filename):
-        # Said in words: a deleted or never-added file was a server error before.
+        # a deleted or unknown file used to be a server error
         raise ValueError(
             f"No file called {filename} in your files. Add it again, or pick another one")
     state = printer_state or mock_moonraker.get_printer_state()
@@ -299,9 +269,8 @@ def summary(filename, printer_state=None):
     if modules.is_enabled('filament_inventory'):
         warnings += tool_setup.check_saved(state)
 
-    # -- the printer itself ---------------------------------------------------
-    # What the printer itself refuses: the only reasons no one can print past. Everything else Confirm Print finds is
-    # advice the person can print past with one tap (Print anyway): the firmware decides what is impossible, not us.
+    # What the printer itself refuses. Everything else Confirm Print finds is
+    # advice that "Print anyway" gets past.
     hard = []
     if state["state"] in ("printing", "paused"):
         hard.append(
@@ -310,7 +279,8 @@ def summary(filename, printer_state=None):
         hard.append(f"The printer is reporting an error: {state.get('state_message')}")
     blocking += hard
     if state.get("resume_saved"):
-        # The U1 kept the print it was halted in and can restart it by itself, onto whatever is on the bed now.
+        # The U1 kept the print it was halted in and can restart it onto
+        # whatever is on the bed now.
         blocking.append(
             "The printer still holds a halted print and can restart it by itself. Discard it on the "
             "Printer screen, or restore it on the printer's own screen, before starting another")
@@ -321,14 +291,14 @@ def summary(filename, printer_state=None):
         if th not in used:
             warnings.append(f"Dock {th} is reporting an error (this file doesn't use it)")
 
-    # -- the file -------------------------------------------------------------
+    # the file
     pre = analysis["preflight"]
     blocking += [f"Pre-flight: {e['message']}" + (f" (line {e['line']})" if e["line"] else "")
                  for e in pre["errors"]]
     warnings += [f"Pre-flight: {w['message']}" + (f" (line {w['line']})" if w["line"] else "")
                  for w in pre["warnings"]]
 
-    # -- filament -------------------------------------------------------------
+    # filament
     info += [
         print_ahead.alike_words(pair)
         for pair in print_ahead.alike(
@@ -377,15 +347,15 @@ def summary(filename, printer_state=None):
                     f"{s['toolhead']}: no matching spool in your filament inventory to check weight "
                     "against")
 
-    # -- nozzles: what each used toolhead was sliced for, against what the
-    # printer reports fitted (matters most for mixed-nozzle prints) --------
+    # nozzles: what each used toolhead was sliced for, against what the printer
+    # reports fitted
     noz_block, noz_info, nozzles = layer_planner.check_nozzles(
         analysis["meta"], used, state["toolheads"]
     )
     blocking += noz_block
     info += noz_info
 
-    # -- the bed: a print that ended here may still be on it ----------------------
+    # the bed: a print that ended here may still be on it
     if modules.is_enabled("print_queue"):
         import print_queue                       # here: print_queue imports this module
         bed = print_queue.bed_state(state.get("printer_id"))
@@ -400,13 +370,12 @@ def summary(filename, printer_state=None):
                     f"This print would sit where {bed.get('file') or 'the last print'} did: X "
                     f"{lx0:.0f} to {lx1:.0f} mm, Y {ly0:.0f} to {ly1:.0f} mm")
 
-    # -- maintenance ----------------------------------------------------------
     maint = maintenance.get_status()
     overdue = [t["name"] for t in maint["tasks"] if t["status"] == "overdue"]
     if overdue:
         warnings.append("Maintenance overdue: " + ", ".join(overdue))
 
-    # -- cost -----------------------------------------------------------------
+    # cost
     material = (analysis["meta"].get("filament_types") or ["PLA"])[0]
     cost = cost_calculator.compute_job_cost(material, analysis["filament_grams"],
                                             analysis["estimated_hours"])
@@ -417,7 +386,7 @@ def summary(filename, printer_state=None):
         changes = dict(changes,
                        tower_cost=tower["material_cost"] if changes["tower_grams"] else None)
 
-    # -- your plugins' own checks (house rules such as "no PETG on the smooth plate") ----------
+    # your plugins' own checks (house rules such as "no PETG on the smooth plate")
     p_refuse, p_warn = plugins.gate_checks(
         {
             "materials": [r.get("expected_material") for r in rows if r.get("expected_material")]
@@ -439,8 +408,8 @@ def summary(filename, printer_state=None):
         "filename": filename,
         "verdict": verdict,
         "blocking": blocking,
-        # The printer's own refusals (busy, in an error): nothing starts past these. Any other blocking reason is
-        # advice: can_override says the person may start anyway, with one tap and no second form to fill.
+        # Nothing starts past the printer's own refusals (busy, in an error).
+        # can_override means the other reasons can be passed with one tap.
         "hard": hard,
         "can_override": bool(blocking) and not hard,
         # What each refusal's fix is, as a place to go: the screen turns each one into a button.
@@ -448,7 +417,8 @@ def summary(filename, printer_state=None):
         "warnings": warnings,
         "info": info,
         "printer_state": state["state"],
-        # Set while a print that ended here may still be on the bed: the start then needs the bed_clear tick, not only the warnings read.
+        # Set while the last print may still be on the bed; the start then
+        # needs the bed_clear tick too.
         "bed_check": bed_check,
         "estimated_hours": analysis["estimated_hours"],
         "estimated_hours_source": analysis["estimated_hours_source"],
@@ -498,12 +468,11 @@ _BAD_FILAMENT = ("mismatch", "not_loaded", "missing_toolhead")
 
 
 def health(preflight, filament_rows, maint, blocking=None):
-    """
-    One 0-100 number for the gauge. Starts at 100; every deduction is listed.
+    """One 0-100 number for the gauge: 100 minus the listed deductions.
 
-    `blocking` is the gate's list of reasons it refuses the start. When there
-    are any, the band is "blocked" whatever the score, and the score is held
-    at BLOCKED_CEILING or below with that cap listed as its own deduction.
+    `blocking` is the gate's list of reasons it refuses the start. With any,
+    the band is "blocked" and the score is held at BLOCKED_CEILING, with that
+    cap as its own deduction.
     """
     score, parts = 100, []
 

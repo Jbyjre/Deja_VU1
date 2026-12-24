@@ -8,8 +8,8 @@ from unittest.mock import patch
 sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
-import moonraker_client     # noqa: E402
-import timelapse            # noqa: E402
+import moonraker_client
+import timelapse
 
 
 class FakeHTTP:

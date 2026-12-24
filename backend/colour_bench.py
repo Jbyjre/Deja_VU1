@@ -1,27 +1,16 @@
-"""
-colour_bench.py
-===============
+"""Bench readings of spools whose colour is known: how steady the colour checker
+reads, how far it is from the label colour, and which near shades it mixes up.
 
-Bench readings of spools whose colour is known, and the honest numbers they give.
+A sample is one reading of one spool: brand, material, name and label colour,
+whether it is in the blind set, which insertion of the strand it was, the raw
+counts, flags, settings and references, and the colour worked out. The raw
+counts stay, so the sums can be redone.
 
-The point is to find out, with real spools, what the colour checker can and cannot do before anyone relies on it: how steady
-its readings are, how far they sit from the colour on the spool's label, and which near shades it mixes up. Nothing here is
-a result until real readings have been taken. The code only records them and does the sums.
-
-What a sample is
-----------------
-One reading of one spool: which spool (brand, material, colour name and the colour on its label or listing), whether it is
-in the blind set, which insertion of the strand it was (take it out and put it back for the next), the raw counts, the
-quality flags, the settings, the white and dark references in force, and the colour Deja Vu1 worked out. The raw counts and
-references are kept so the sums can be redone later with a better method.
-
-What it will not do
--------------------
-* A label colour is the maker's or the seller's colour, not a measurement. Distances to it show how far the checker is from
-  what the spool says, not its accuracy.
-* It never quotes a rate from fewer than MIN_SPOOLS spools. It always shows the counts and a 95 % range.
-* Blind spools are kept apart so nobody tunes the method on them; their numbers are reported separately.
-* Samples marked synthetic (the tool's own test data) put a banner on every report.
+A label colour is the maker's or seller's, so distances to it are not the
+sensor's accuracy. No rate is given for fewer than MIN_SPOOLS spools, and
+counts and a 95 % range always go with it. Blind spools are reported apart, so
+nobody tunes the method on them. Synthetic samples put a banner on every
+report.
 """
 
 import math
@@ -49,7 +38,7 @@ _HEX = re.compile(r"#[0-9a-fA-F]{6}\Z")
 _TEXT = re.compile(r"[ -~]{1,40}\Z")
 
 
-# -- recording ------------------------------------------------------------------------------------------------------
+# recording
 
 def _text(value, field, required=True):
     value = "" if value is None else str(value).strip()
@@ -90,7 +79,8 @@ def _load():
 
 
 def record(body):
-    """Keep the latest reading of a head's sensor as one labelled sample. The counts come from the app, never from the page."""
+    """Keep the latest reading of a head's sensor as one labelled sample. The
+    counts come from the app and not from the page."""
     if not isinstance(body, dict):
         raise ValueError("Send the spool and the head as a JSON object")
     pid = mock_moonraker.selected_printer_id()
@@ -195,7 +185,7 @@ def delete(body):
     return listing()
 
 
-# -- the sums ---------------------------------------------------------------------------------------------------------
+# the sums
 
 def _rgb(value):
     return tuple(int(value[i:i + 2], 16) for i in (1, 3, 5))
@@ -361,7 +351,7 @@ def analyse(samples, min_spools=MIN_SPOOLS, min_repeats=MIN_REPEATS):
 
 
 def render(result):
-    """The report as Markdown, in words a spool owner can read."""
+    """The report as Markdown."""
     out = ["# Colour checker bench report", ""]
     if result["synthetic"]:
         out += [

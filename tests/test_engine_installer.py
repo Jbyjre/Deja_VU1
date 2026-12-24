@@ -24,8 +24,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "backend"))
 
-import engine_installer as inst  # noqa: E402
-import slicer_bridge  # noqa: E402
+import engine_installer as inst
+import slicer_bridge
 
 ENGINE = textwrap.dedent('''\
     #!{python}

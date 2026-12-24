@@ -1,14 +1,13 @@
-"""Opt-in update checks and validated update staging. No user data is uploaded.
+"""Checks for updates and stages them. No user data is uploaded.
 
-Two channels:
-  stable  - published GitHub releases with a checksummed update package;
-  latest  - the newest build on the main branch. Every app file is compared
-            with GitHub's record of it (its git blob hash), only the files
-            that differ are downloaded, and each download must hash to that
-            exact record before anything is staged.
-Either way the double-click launcher swaps the files in with the server
-stopped and rolls back if the new version doesn't start (apply_pending).
-Your data folder is never part of an update.
+Two channels: "stable" is published GitHub releases with a checksummed package;
+"latest" is the newest build on main, where each file is compared with GitHub's
+blob hash, only the differing ones are downloaded, and each download must match
+its hash.
+
+The launcher swaps the files in with the server stopped, and rolls back if the
+new version doesn't start (apply_pending). The data folder isn't part of an
+update.
 """
 import hashlib
 import importlib
@@ -30,9 +29,10 @@ import zipfile
 import storage
 
 if 'ROOT' in globals():
-    # The launcher keeps running through every update and loads this file again before it applies the next one. What this
-    # file uses has to be loaded again with it: storage from the version the launcher started with may lack a function
-    # that this version calls, and then every later update was put back until Deja Vu1 was closed and opened.
+    # The launcher stays running through updates and loads this file again
+    # before applying the next one, so what it uses must be reloaded too. With
+    # an old storage module lacking a function this version calls, every later
+    # update was put back until Deja Vu1 was closed and opened.
     storage = importlib.reload(storage)
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -50,7 +50,7 @@ RELEASE_EVERY = 60 * 60         # and for a new release: every merge to main pub
 CHECK_READ = 15                 # seconds one GitHub answer about versions may take
 MAX_BYTES = 128 * 1024 * 1024
 MAX_UNPACKED = 512 * 1024 * 1024
-# held only for an instant: the page's status reads must never wait behind GitHub
+# held only for an instant, so the page's status reads don't wait for GitHub
 _lock = threading.Lock()
 # one GitHub check at a time; a second caller waits for the first one's answer
 _check_lock = threading.Lock()
@@ -112,7 +112,7 @@ def save_settings(body):
                 != before['channel'] else before.get('checked_at', 0)
             })
         if changes.get('channel', before['channel']) != before['channel']:
-            _last = None            # a check on the other channel no longer applies
+            _last = None  # a check on the other channel no longer applies
     return status()
 
 
@@ -120,7 +120,8 @@ _ORIGIN_PATH = os.path.join(_DATA_DIR, 'update-origin.json')
 
 
 def _remember_origin(record):
-    """Where the release just staged came from, for Settings, Updates. A failed write never stops an update."""
+    """Where the staged release came from, for Settings, Updates. A failed write
+    doesn't stop an update."""
     try:
         storage.save_json(_ORIGIN_PATH, {**record, 'at': int(time.time())})
     except OSError:
@@ -128,11 +129,9 @@ def _remember_origin(record):
 
 
 def origin():
-    """
-    Where this copy of Deja Vu1 came from, as far as the updater knows, in words and facts Settings can show: the
-    source, what it was checked against and when. None-valued fields are things it did not record. A copy that was
-    not installed by the updater (a download or a git folder) says so instead of guessing.
-    """
+    """Where this copy came from, as far as the updater knows: the source, what it
+    was checked against and when. Fields it didn't record are None, and a
+    downloaded or git copy says so."""
     root_kind = install_kind()
     note = storage.load_json(_ORIGIN_PATH, {})
     note = note if isinstance(note, dict) else {}
@@ -203,10 +202,8 @@ def status():
     }
 
 
-# ---- copies made with git or GitHub Desktop -------------------------------
-# A git copy follows its branch on GitHub. Updating is a fast-forward only:
-# it refuses when files were changed by hand or the copy has its own commits,
-# so nothing local is ever overwritten or merged.
+# A git copy follows its branch with a fast-forward only. It refuses when files
+# were changed by hand or the copy has its own commits.
 
 def _desktop_git_key(path):
     match = re.search(r'app-(\d+)\.(\d+)\.(\d+)', str(path))
@@ -404,11 +401,9 @@ def _read_url(url, limit, progress=None, timeout=30):
     return data
 
 
-# ---- the install job ------------------------------------------------------
-# Installing runs on its own thread, not inside the Install request: a 58 MB
-# download on a slow line took minutes with nothing on screen, and a reload
-# lost even that. The page asks for this record (in /api/app/info) and shows
-# each step; a reload finds the same record.
+# Installing runs on its own thread: a 58 MB download on a slow line took
+# minutes with nothing on screen, and a reload lost it. The page reads this
+# record (in /api/app/info) to show each step.
 
 STEPS = {
     'checking': 'Getting ready. Your printers are not touched and a print keeps going',
@@ -441,13 +436,13 @@ def job_running():
         return _job.get('state') in ('working', 'restarting')
 
 
-# The release's packages. FULL_ASSET holds every app file. LEGACY_ASSET leaves out the folders that updaters from
-# before 0.20.89 refuse (they reject the whole package for one file outside the folders they know), so a copy that
-# old can still update; the version it installs then offers the missing folders as an Install of its own.
+# The release's packages. FULL_ASSET holds every app file. LEGACY_ASSET leaves
+# out the folders that updaters from before 0.20.89 refuse, so a copy that old
+# can still update; the version it installs then offers the missing folders.
 FULL_ASSET = 'Deja_VU1.zip'
 LEGACY_ASSET = 'deja-vu1-update.zip'
 LEGACY_LEAVES_OUT = ('onprinter',)
-# A file that shows each folder is present, and its name in words.
+# A file that shows each folder is present, and the folder's name for the page.
 PARTS = {'onprinter/dvscreen/looks.py': 'the printer-screen files'}
 
 
@@ -490,12 +485,9 @@ def release_info(data, repair=False):
 
 
 def check():
-    """
-    Ask GitHub whether a newer version exists. The slow part (the network) runs outside _lock, so
-    /api/app/info, which the launcher and every open page ask all the time, answers at once even
-    while GitHub is slow; before, a hung check made the dashboard look stopped and a freshly
-    updated copy look dead.
-    """
+    """Ask GitHub whether a newer version exists. The network part runs outside
+    _lock, so /api/app/info answers at once while GitHub is slow; a hung check
+    once made the dashboard look dead."""
     global _last
     if not _check_lock.acquire(timeout=CHECK_WAIT):
         return status()
@@ -521,7 +513,8 @@ def check():
         except ValueError as exc:
             found = {'error': str(exc), 'checked_at': int(time.time())}
         except Exception:
-            # No exception text: proxy URLs and credentials must never enter a public response.
+            # Leave the exception out of the answer: it can hold proxy URLs and
+            # credentials.
             found = {
                 'error': 'Could not check GitHub. Check your internet connection or try again '
                          'later.',
@@ -537,7 +530,7 @@ def check():
         _check_lock.release()
 
 
-# -- the newest build on main ---------------------------------------------------
+# the newest build on main
 
 _HEX40 = re.compile(r'[0-9a-f]{40}')
 _hash_cache = {}
@@ -546,7 +539,7 @@ _hash_cache = {}
 def git_blob_sha(data):
     """Git's own name for a file's content: sha1 of "blob <size>\0" + bytes."""
     return hashlib.sha1(b'blob %d\x00' % len(data)
-                        + data).hexdigest()  # nosec B324: git's own object id, not a security check
+                        + data).hexdigest()  # nosec B324: git's object id, not a security check
 
 
 def _local_sha(path):
@@ -650,10 +643,8 @@ def _stage_latest(root, base, before_commit, step=None):
 
 
 def git_update(root=ROOT):
-    """
-    A development copy (a git checkout) updates with git itself: a fast-forward
-    pull, refused if any tracked file has local changes, so nothing is lost.
-    """
+    """Update a git checkout with a fast-forward pull. Refused if a tracked file
+    has local changes."""
     root = Path(root)
     if not (root / '.git').exists():
         raise ValueError('This copy was not installed with git')
@@ -694,7 +685,7 @@ def escapes(name):
 
 
 def _name_problem(name):
-    """Why one file of a release can't be written here, in words, or '' when it can."""
+    """Why a file of a release can't be written here, or '' when it can."""
     parts = name.split('/')
     if any(x != x.rstrip(' .') or x.split('.')[0].casefold() in _RESERVED for x in parts):
         return "Windows can't use its name"
@@ -705,7 +696,7 @@ def _name_problem(name):
     return ''
 
 
-# Read only on GitHub and on the public demo site, never by an installed copy, so no download carries them.
+# Used only on GitHub and the public demo site, so downloads leave them out.
 NOT_PACKAGED = ('docs/img/', 'frontend/demo/', 'frontend/media/')
 
 
@@ -719,11 +710,9 @@ def allowed_path(name):
 
 
 def release_path(name):
-    """
-    What this copy accepts from a checked release package: any file the app folder
-    can hold, so a folder a later version adds installs too. allowed_path is the
-    narrower list a package is built from.
-    """
+    """What this copy accepts from a checked package: any file the app folder can
+    hold, so a folder a later version adds installs too. allowed_path is the
+    narrower list a package is built from."""
     return not escapes(name) and not _name_problem(name)
 
 
@@ -737,12 +726,10 @@ def _protect_data(root, files):
 
 
 def unpack(data, target, expected_version, left_out=None):
-    """
-    Check every entry before writing any file. A name that could land outside the
-    app folder stops the whole update. Any other file this computer can't take (a
-    link, a name Windows can't use, your saved data, a second copy of one name) is
-    left out and named in left_out as (name, why), so one odd file never blocks the rest.
-    """
+    """Check every entry before writing any file. A name that could land outside
+    the app folder stops the update. Other files this computer can't take (a
+    link, a name Windows can't use, saved data, a duplicate name) are skipped
+    and listed in left_out as (name, why)."""
     target = Path(target)
     left = []
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
@@ -803,13 +790,10 @@ def left_out_words(left):
 
 
 def _clear_stale_stage(base):
-    """
-    A staging folder left by an update that never restarted (the page closed, the restart didn't
-    happen) is only a half-done download: the launcher swaps the files in while this server is
-    stopped, so while it runs nothing is applying that folder, and it is removed so the update can
-    start over. A folder that holds a recovery journal (a swap that was interrupted) or a git
-    rollback note is kept: the launcher needs it at the next start.
-    """
+    """Remove a staging folder from an update that didn't restart. The launcher
+    applies it only while this server is stopped, so right now nothing uses it.
+    One with a recovery journal or a git rollback note is kept for the
+    launcher's next start."""
     if (base.exists() and not (base / 'journal.json').exists()
             and not (base / 'git-pending.json').exists()):
         _discard(base)
@@ -819,11 +803,9 @@ def _clear_stale_stage(base):
 
 
 def prepare(root=ROOT, before_commit=None, channel=None, repair=False, step=None):
-    """
-    Stage an update for the launcher to apply. With repair=True the newest
-    published files go back over this copy even when the version is the same,
-    which mends files that were deleted or changed by hand.
-    """
+    """Stage an update for the launcher to apply. With repair=True the newest
+    files go over this copy even at the same version, which mends deleted or
+    edited files."""
     global _busy
     root = Path(root)
     channel = channel or settings()['channel']
@@ -891,11 +873,9 @@ def _words(exc):
 
 
 def _discard(base):
-    """
-    Remove a finished update folder. The plan files go first, so whatever
-    Windows keeps locked (an antivirus scan, an open folder window) can never be
-    applied or rolled back a second time; a folder that won't go is moved aside.
-    """
+    """Remove a finished update folder. The plan files go first, so what Windows
+    keeps locked can't be applied or rolled back twice; a folder that won't go
+    is moved aside."""
     for name in ('pending.json', 'git-pending.json', 'journal.json'):
         try:
             (base / name).unlink()
@@ -914,12 +894,13 @@ last_note = ''
 
 
 def apply_pending(root, health_check):
-    """Launcher only, with server stopped. Journal first; roll back on startup failure.
+    """Swap the staged files in. For the launcher, with the server stopped.
 
-    health_check starts the new server, checks its version, and stops it before
-    returning False. Data lives outside these paths and is never moved. When it
-    returns False, last_error says why in words. It raises only when the previous
-    files could not be put back; the journal is then kept for the next start.
+    Writes the journal first and rolls back if the start fails. health_check
+    starts the new server, checks its version, and stops it before returning
+    False. When this returns False, last_error says why. It raises only when
+    the old files couldn't be put back; the journal then stays for the next
+    start.
     """
     global last_error, last_note
     last_error = last_note = ''
@@ -1009,11 +990,9 @@ def apply_pending(root, health_check):
 
 
 def automatic_check():
-    """
-    One automatic check, if one is due: the newest builds (and git copies, which
-    follow main) every 15 minutes, releases every hour. Off until
-    the user opts in. Returns the result when a check ran.
-    """
+    """One automatic check if one is due: new builds (and git copies) every 15
+    minutes, releases every hour. Off until switched on. Returns the result
+    when a check ran."""
     s = settings()
     if not s['automatic']:
         return None
@@ -1029,14 +1008,12 @@ def automatic_check():
 
 
 def watch(install, stop=None, tick=60, first_wait=45):
-    """
-    For the server's lifetime: run automatic checks as they fall due and, if
-    the user chose it, install a ready update through `install` (a print
-    never stops it: the printer runs its file by itself; a refusal is tried again next round).
-    """
+    """Run automatic checks as they fall due and, if chosen, install a ready
+    update through `install`. A refused install is tried again next round."""
     stop = stop or threading.Event()
-    # Not at once: right after a start (above all after an update) the launcher is checking that this
-    # copy answers, and the network may still be coming up. The first check waits a little.
+    # Right after a start the launcher is still checking that this copy
+    # answers, and the network may be coming up, so the first check waits a
+    # little.
     if first_wait and stop.wait(first_wait):
         return
     while not stop.is_set():

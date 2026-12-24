@@ -1,37 +1,22 @@
-"""
-mesh_history.py
-===============
+"""Keeps the printer's bed meshes with their dates, describes them and compares
+each with the last.
 
-The printer's bed mesh, kept with dates, read in words and compared with the
-last one.
+A mesh is a grid of bed heights (Klipper's ``bed_mesh`` ``probed_matrix``). Row
+0 is the lowest Y, usually the front, and each row starts at the lowest X, the
+left.
 
-A mesh is the printer's own measurement of how flat the bed is: a grid of
-heights (Klipper's ``bed_mesh`` ``probed_matrix``). Higher number, higher bed.
-Row 0 is the lowest Y (the front of a printer set up the usual Klipper way) and
-each row's first value is the lowest X (the left), as Klipper builds it.
+The figures are those of Klipper's mesh analysis: lowest, highest, mean and
+standard deviation, and the change per point between two meshes. The shape is a
+fit of five simple ones (slope left to right, slope front to back, a bowl or
+dome each way, a twist between corners). On an even grid they don't overlap, so
+each one's share of the variation adds up; the rest is bumps and dips.
 
-What this module does, and where the words come from:
+The advice uses Klipper's Bed Mesh guide, where a printer that can probe its
+whole bed normally varies by one layer height or less, and Snapmaker's wiki
+page on a tilted bed when the spread is larger and mostly a tilt.
 
-* **Figures** are the ones Klipper's own mesh analysis lists (the lowest and
-  highest height, the mean, the standard deviation) and, between two meshes of
-  the same shape, the change at each point (smallest, largest, mean, standard
-  deviation, largest absolute, mean absolute).
-* **The shape in words** is arithmetic, not a judgement: the heights are fitted
-  with five simple shapes (a slope left to right, a slope front to back, a bowl
-  or dome across, a bowl or dome front to back, and a twist between opposite
-  corners). On an even grid those five shapes do not overlap, so the share of the
-  variation each one explains adds up exactly. What none of them explains is the
-  rest (bumps and dips).
-* **The one thing to do** uses a single published reference: Klipper's Bed Mesh
-  guide says a printer that can probe its whole bed normally reaches a maximum
-  variance of one layer height or less. It adds Snapmaker's wiki page on a
-  severely tilted heated bed (the three guide blocks) when the spread is larger and
-  mostly a tilt. No other limit is invented.
-
-Stored per printer in <data>/mesh_history.<printer>.json. Entries from a
-simulated printer carry ``demo`` and are listed only in demo mode, so they never
-mix with a real printer's history. Nothing here deletes a file other than its
-own record, and nothing sends anything anywhere.
+Stored in <data>/mesh_history.<printer>.json. A simulated printer's entries
+carry ``demo`` and are listed only in demo mode.
 """
 
 import math
@@ -67,9 +52,7 @@ SOURCE_WORDS = {
 }
 
 
-# ---------------------------------------------------------------------------
 # Reading a mesh
-# ---------------------------------------------------------------------------
 
 def _grid(mesh):
     """The heights as a list of equal rows of numbers, or None."""
@@ -116,7 +99,8 @@ _WHERE = {
 
 
 def where(r, c, rows, cols):
-    """In words, where on the bed a grid point sits (front is row 0, left is column 0). Each phrase is a whole text."""
+    """Where on the bed a grid point is, as a whole phrase (row 0 is the front,
+    column 0 the left)."""
     v, u = _unit(r, rows), _unit(c, cols)
     v_side = "front" if v < -1 / 3 else "back" if v > 1 / 3 else ""
     u_side = "left" if u < -1 / 3 else "right" if u > 1 / 3 else ""
@@ -167,10 +151,9 @@ def _regressors(rows, cols):
 
 
 def decompose(grid):
-    """
-    Split the heights into the five shapes. Returns the coefficients (millimetres, over the whole
-    side of the mesh), the sum of squares each one explains and what is left over.
-    """
+    """Split the heights into the five shapes. Returns the coefficients (mm over
+    the whole side of the mesh), the sum of squares each explains, and what is
+    left over."""
     rows, cols = len(grid), len(grid[0])
     flat = [v for row in grid for v in row]
     mean = sum(flat) / len(flat)
@@ -195,7 +178,7 @@ def _share(parts, keys, total):
 
 
 def analyse(mesh):
-    """The figures and the shape in words for one mesh, or None when it has no heights."""
+    """The figures and the shape of one mesh, or None when it has no heights."""
     grid = _grid(mesh)
     if grid is None:
         return None
@@ -351,9 +334,7 @@ def _part_words(key, part, a):
     return [line] + _coords(spot)
 
 
-# ---------------------------------------------------------------------------
 # Comparing two meshes
-# ---------------------------------------------------------------------------
 
 def same_shape(older, newer):
     a, b = _grid(older), _grid(newer)
@@ -404,7 +385,8 @@ def _compare_words(c):
     if c["abs_max"] < SAME:
         return ["No point moved: these two meshes are the same."]
     spot = c["biggest"]
-    # The unit stays outside the slot: a slot that holds a space ("0.073 mm") is split at that space when a translation is matched.
+    # Keep the unit outside the slot: one that holds a space ("0.073 mm") is
+    # split there when a translation is matched.
     where = ("The biggest change is {0} mm {1}, where the bed now reads higher." if spot["z"] >= 0
              else "The biggest change is {0} mm {1}, where the bed now reads lower.").format(
                  f"{abs(spot['z']):.3f}", spot["where"])
@@ -426,9 +408,7 @@ def _compare_words(c):
     return words
 
 
-# ---------------------------------------------------------------------------
 # The one thing to do
-# ---------------------------------------------------------------------------
 
 def layer_value(value):
     try:
@@ -488,9 +468,7 @@ def advice(analysis, change=None, layer=DEFAULT_LAYER, kept=0):
     }
 
 
-# ---------------------------------------------------------------------------
 # Keeping meshes
-# ---------------------------------------------------------------------------
 
 def _path(printer_id):
     safe = "".join(c for c in str(printer_id) if c.isalnum() or c in "-_") or "default"
@@ -509,10 +487,8 @@ def _same_heights(a, b):
 
 
 def keep(printer_id, mesh, source="kept", demo=False, bed_c=None, settle_min=None, now=None):
-    """
-    Keep a mesh with the date. A mesh already kept (same heights) is not kept twice: its `seen_at` moves up and
-    nothing else changes. Returns {"entry": the record, "new": whether it was added}.
-    """
+    """Keep a mesh with its date. The same heights again only move its `seen_at`.
+    Returns {"entry": the record, "new": whether it was added}."""
     grid = _grid(mesh)
     if grid is None:
         raise ValueError("There is no bed mesh to keep: the printer has none loaded")
@@ -551,7 +527,7 @@ def forget_printer(printer_id):
 
 
 def forget(printer_id, entry_id, demo=False):
-    """Remove one kept record. Only the record: the printer's own meshes are never touched."""
+    """Remove one kept record. The printer's own meshes stay."""
     printer_id = printer_id or mock_moonraker.selected_printer_id()
     with _lock:
         rows = _load(printer_id)
@@ -574,10 +550,9 @@ def _view(entry):
 
 
 def listing(printer_id=None, demo=False, layer=DEFAULT_LAYER, current=None):
-    """
-    The kept meshes, newest first, each with its figures and its change from the one before. `current` is the
-    mesh the printer holds now (or None): the answer says whether it is already kept and what to do next.
-    """
+    """The kept meshes, newest first, each with its figures and its change from
+    the one before. `current` is the mesh the printer holds now, or None; the
+    answer says whether it is already kept and what to do next."""
     printer_id = printer_id or mock_moonraker.selected_printer_id()
     layer = layer_value(layer)
     rows = sorted((e for e in _load(printer_id) if bool(e.get("demo")) == bool(demo)),

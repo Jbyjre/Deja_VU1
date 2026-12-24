@@ -213,7 +213,7 @@ window.ColourSplit = (() => {
     await Workshop.loadFiles();
   }
 
-  /* Called by renderColours (workshop-part4.js) with the colour plan it already has; stillOpen() says whether that file is still the one shown. */
+  /* Called by renderColours (workshop-files.js) with the colour plan it already has; stillOpen() says whether that file is still the one shown. */
   function show(entry, data, stillOpen) {
     const box = host();
     if (!box) return;

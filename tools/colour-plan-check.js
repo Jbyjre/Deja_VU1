@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* The "Colours on the U1's heads" panel in Files (workshop-part4.js renderColours), in a real browser.
+/* The "Colours on the U1's heads" panel in Files (workshop-files.js renderColours), in a real browser.
  *
  *   node tools/colour-plan-check.js [--shots <folder>]
  *   node tools/colour-plan-check.js --probe     only says whether Playwright and a Chromium are available

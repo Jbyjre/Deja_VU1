@@ -14,16 +14,16 @@ from urllib.request import Request, urlopen
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), "backend"))
 
-import app as dv_app       # noqa: E402
-import automations         # noqa: E402
-import file_library        # noqa: E402
-import fleet               # noqa: E402
-import live_feed           # noqa: E402
-import maintenance         # noqa: E402
-import mock_moonraker      # noqa: E402
-import modules             # noqa: E402
-import print_queue         # noqa: E402
-import sample_files        # noqa: E402
+import app as dv_app
+import automations
+import file_library
+import fleet
+import live_feed
+import maintenance
+import mock_moonraker
+import modules
+import print_queue
+import sample_files
 
 NO_PRINTER = {"connected": False, "demo": False}
 

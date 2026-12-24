@@ -1,25 +1,16 @@
-"""
-ai_signin.py
-============
+"""Signs in to a ChatGPT or Claude plan from inside the app.
 
-Signing in to a plan from inside Deja Vu1, so nobody needs a terminal.
+ChatGPT: OpenAI's "Sign in with ChatGPT" for open-source apps
+(developers.openai.com/siwc). The app registers itself the first time
+(client_id=dynamic_agent_client, no secret). Tokens are kept by ai_vault.py,
+refreshed before they run out and revoked on sign-out.
 
-Two plans, two ways in:
+Claude: runs `claude auth login` and passes on the code if the page shows one;
+Claude Code keeps its own sign-in.
 
-  * A ChatGPT plan, through OpenAI's own "Sign in with ChatGPT" for open-source apps
-    (developers.openai.com/siwc, read on 12 November 2026). Deja Vu1 registers itself with the owner's
-    ChatGPT account the first time (client_id=dynamic_agent_client, no secret and no partner key), the
-    owner approves it in their browser, and the requests then count against their plan through OpenAI's
-    Responses API. No Codex and no other program is involved. The tokens are kept by the computer's
-    keyring (ai_vault.py), refreshed before they run out and revoked at OpenAI on sign-out.
-
-  * A Claude plan, through Claude Code's own sign-in (`claude auth login`). Deja Vu1 starts it, shows
-    the page it opens, and passes on the code if the page shows one. Claude Code keeps its own sign-in;
-    Deja Vu1 never sees it.
-
-The browser has to come back to 127.0.0.1 after the ChatGPT approval, which only works on the computer
-that runs Deja Vu1. From a phone or another computer the owner pastes the address the browser ended on
-instead (finish_chatgpt), which carries the same one-time code.
+The browser returns to 127.0.0.1, which only works on the computer that runs
+Deja Vu1. From another device, finish_chatgpt() takes the address the browser
+ended on.
 """
 
 import base64
@@ -64,7 +55,7 @@ REFRESH_EARLY_S = 300             # refresh an access token this long before it 
 
 
 class SignInError(Exception):
-    """Something the owner can act on, in words."""
+    """Something the user can act on."""
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -84,7 +75,7 @@ def _unb64url(text):
     return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
 
 
-# ---- the saved account ---------------------------------------------------------
+# the saved account
 
 def _load():
     data = storage.load_json(_PATH, {})
@@ -136,7 +127,7 @@ def _keep_tokens(tokens, identity=None):
         _save(data)
 
 
-# ---- the ID token: RS256 checked against OpenAI's published keys -----------------
+# the ID token: RS256 checked against OpenAI's published keys
 
 _jwks = {"at": 0, "keys": []}
 # DER prefix of a SHA-256 DigestInfo (RFC 8017, section 9.2)
@@ -196,7 +187,8 @@ def _rs256_ok(signed, signature, key):
 
 
 def check_id_token(token, client_id, nonce, now=None, keys=None):
-    """The claims of an ID token once its signature, issuer, audience, time and nonce all check out."""
+    """The claims of an ID token, once its signature, issuer, audience, time and
+    nonce check out."""
     try:
         head64, body64, sig64 = str(token).split(".")
         head = json.loads(_unb64url(head64))
@@ -228,7 +220,7 @@ def check_id_token(token, client_id, nonce, now=None, keys=None):
     return claims
 
 
-# ---- ChatGPT: start, come back, refresh, sign out --------------------------------
+# ChatGPT: start, come back, refresh, sign out
 
 # the one sign-in in progress: state, nonce, verifier, redirect, server
 _pending = {}
@@ -266,9 +258,10 @@ class _Callback(BaseHTTPRequestHandler):
         threading.Thread(target=_stop_listener, daemon=True).start()
 
 
-# What the sign-in page or the token address can answer when it says no (OAuth 2.0, RFC 6749 sections 4.1.2.1 and
-# 5.2; login_required and consent_required from OpenID Connect Core 3.1.2.6), in words. OpenAI's own refusal for a
-# plan that can't be shared comes later, from the Responses API.
+# What the sign-in page or token address can answer when it refuses: OAuth 2.0,
+# RFC 6749 sections 4.1.2.1 and 5.2; login_required and consent_required are
+# from OpenID Connect Core 3.1.2.6. OpenAI's refusal for a plan that can't be
+# shared comes later, from the Responses API.
 _AUTHORIZE_SAID = {
     "invalid_scope": "ChatGPT didn't offer the permissions Deja Vu1 asks for, so nothing changed. "
     "Press Continue with ChatGPT to try again.",
@@ -364,7 +357,8 @@ def start_chatgpt(listen=True):
 
 
 def _timer(fn):
-    """A sign-in left open is dropped after SIGNIN_WAIT_S. The timer never keeps Deja Vu1 from closing."""
+    """Drops a sign-in left open for SIGNIN_WAIT_S. A daemon timer, so it can't
+    hold up closing."""
     t = threading.Timer(SIGNIN_WAIT_S, fn)
     t.daemon = True
     t.start()
@@ -525,7 +519,7 @@ def reset():
     storage.save_json(_PATH, {})
 
 
-# ---- Claude Code: run its own sign-in ------------------------------------------
+# Claude Code: run its own sign-in
 
 _claude = {"proc": None, "url": "", "out": "", "started": 0, "code_sent": False}
 _URL = re.compile(r"https://[^\s\"'<>]+")
@@ -567,7 +561,7 @@ def start_claude(program):
 
 
 def code_claude(code):
-    """The code the sign-in page shows when it can't hand back to Claude Code by itself."""
+    """The code the sign-in page shows when it can't hand back to Claude Code."""
     proc = _claude["proc"]
     code = str(code or "").strip()
     if not proc or proc.poll() is not None:

@@ -9,7 +9,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 os.environ.setdefault("DEJAVU_DATA_DIR", tempfile.mkdtemp(prefix="dejavu-radio-"))
 
-import radio  # noqa: E402
+import radio
 
 GOOD = {
     "name": "  Jazz\n FM ", "url": "http://a.example/x", "url_resolved": "https://a.example/jazz",

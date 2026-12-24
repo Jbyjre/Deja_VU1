@@ -44,5 +44,3 @@ class PrintCareScreens(unittest.TestCase):
                           "a station name is shown as plain text",
                           "other AI apps are off until switched on"):
                 self.assertIn(f"PASS  {label}: {words}", self.out)
-
-

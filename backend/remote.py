@@ -1,26 +1,24 @@
-"""
-Away from home: open this dashboard on a phone that is not on the home Wi-Fi.
+"""Opens the dashboard on a phone away from home, through Tailscale.
 
-The way that keeps the dashboard private is Tailscale (a VPN you install on
-this computer and your phone, signed in to your own account). Its "Serve"
-feature gives this computer an https://<name>.<tailnet>.ts.net address that
-only your own Tailscale devices can open, and forwards it to the dashboard.
-Nothing is opened to the internet; Funnel, Tailscale's public sharing, is
-never used here.
+Tailscale is a VPN between your own devices. Its "Serve" feature gives this
+computer an https://<name>.<tailnet>.ts.net address that only they can open,
+and forwards it to the dashboard. Funnel, Tailscale's public sharing, isn't
+used.
 
-Everything below runs Tailscale's own command-line program, with the formats
-read from its source (github.com/tailscale/tailscale, eba00ab):
-- `tailscale status --json`: BackendState ("Running" when connected), Self.DNSName
-  (ends with a dot), Self.TailscaleIPs (ipn/ipnstate/ipnstate.go).
+This runs Tailscale's command-line program. Formats from its source
+(github.com/tailscale/tailscale, eba00ab):
+
+- `tailscale status --json`: BackendState ("Running" when connected),
+  Self.DNSName (ends with a dot), Self.TailscaleIPs (ipn/ipnstate/ipnstate.go).
 - `tailscale serve status --json`: Web maps "<host>:<port>" to Handlers, each
   mount point to a Proxy target (ipn/serve.go).
 - `tailscale serve --bg --yes http://127.0.0.1:<port>` shares the dashboard. If
-  the tailnet has not switched HTTPS on yet, it prints a link to do that and
-  waits until it is done (serve_legacy.go enableFeatureInteractive).
+  the tailnet has HTTPS switched off, it prints a link to turn it on and waits
+  (serve_legacy.go, enableFeatureInteractive).
 - Serve keeps the phone's Host header and adds X-Forwarded-For
-  (ipn/ipnlocal/serve.go), so a phone through it is never "this computer".
+  (ipn/ipnlocal/serve.go), so a phone isn't taken for this computer.
 
-Switching sharing on or off is only allowed from this computer itself (app.py).
+Sharing is switched on and off from this computer only (app.py).
 """
 
 import json
@@ -126,13 +124,11 @@ def status(port):
 
 
 def tailnet_places():
-    """
-    Where printers can be on your Tailscale network, from `tailscale status --json`
-    (ipn/ipnstate/ipnstate.go, tailscale 57ca6e1): each online device's own addresses
-    (TailscaleIPs: a printer host running Tailscale itself) and the home networks a device
-    shares with the rest of your tailnet (PrimaryRoutes: a "subnet router" at home, which is
-    how a computer away from home reaches a printer that can't run Tailscale).
-    Returns {"running", "peers": [{"name", "ips"}], "routes": ["192.168.1.0/24", ...]}.
+    """Where printers can be on your Tailscale network, from `tailscale status
+    --json` (ipn/ipnstate/ipnstate.go, tailscale 57ca6e1): each online device's
+    addresses (TailscaleIPs), and the home networks a "subnet router" shares
+    (PrimaryRoutes), for a printer that can't run Tailscale itself. Returns
+    {"running", "peers": [{"name", "ips"}], "routes": ["192.168.1.0/24", ...]}.
     """
     out = {"running": False, "peers": [], "routes": []}
     st = _json(["status", "--json"]) if cli() else None
@@ -156,7 +152,8 @@ def tailnet_places():
 
 
 def _reap(proc):
-    """Collect the command's words; stop it if HTTPS is never switched on."""
+    """Collect the command's output, and stop it if HTTPS isn't switched on in
+    time."""
     for line in proc.stdout:
         with _lock:
             _pending["lines"].append(line.rstrip())
@@ -171,11 +168,9 @@ def _reap(proc):
 
 
 def share(port, wait=15):
-    """
-    Turn on private sharing. Returns {"shared_url"} when done, {"waiting",
-    "approval_url"} when Tailscale asks you to switch HTTPS on first, and
-    raises ValueError with Tailscale's own words otherwise.
-    """
+    """Turn on private sharing. Returns {"shared_url"}, or {"waiting",
+    "approval_url"} when HTTPS has to be switched on first. Raises ValueError
+    with Tailscale's own words otherwise."""
     program = cli()
     if not program:
         raise ValueError(

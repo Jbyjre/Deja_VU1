@@ -1,8 +1,9 @@
-"""What the bench test says: scores the way AI benchmarks give them, patterns, and the exports.
+"""The bench test's results: scores, patterns and the exports.
 
-Accuracy is only scored against colours someone published (a maker's code or an independent meter), never against an
-estimate and never for see-through spools, whose colour is whatever is behind them. Every number here comes from the
-raw counts in the bench file, so recording a new reference recomputes all of it.
+Accuracy is scored only against published colours (a maker's code or an
+independent meter). Estimates and see-through spools are left out, since those
+show whatever is behind them. Everything is worked out from the raw counts, so
+a new reference changes all of it.
 """
 
 import base64
@@ -20,7 +21,8 @@ import bench_test
 FEATURES = ("f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "clear", "nir")
 BANDS = (("f1", 415), ("f2", 445), ("f3", 480), ("f4", 515), ("f5", 555), ("f6", 590), ("f7", 630),
          ("f8", 680))
-# spools with a trusted colour before a learned correction is worth testing: it has eleven
+# scored spools needed before trying a learned correction, which has eleven
+# parameters
 MIN_FOR_CORRECTION = 20
 #                          numbers to learn, and on the nine spools of the first bench test it read worse than nothing
 RIDGE = 0.01
@@ -60,11 +62,10 @@ def _vector(ratio):
 
 
 def collect(data):
-    """
-    Every usable measurement with its spool, colour and band ratios; and every spool. `run` is 0 for the main set of
-    measurements, the ones the scores rest on, and 1 or more for those taken with other settings (bench_score.runs).
-    A measurement that caught the strand before it is left out (bench_test.strays).
-    """
+    """Every usable measurement with its spool, colour and band ratios, and every
+    spool. `run` 0 is the main set the scores rest on, 1 and up were taken with
+    other settings (bench_score.runs). A reading that caught the strand before
+    it is left out (bench_test.strays)."""
     spools = bench_test.spools(data)
     run_of = {
         entry["id"]: n for n, run in enumerate(bench_score.runs(data)) for entry in run["entries"]
@@ -128,7 +129,7 @@ def _recognition(rows):
     return {"tried": tried, "right": right}
 
 
-# -- the learned correction ------------------------------------------------------------------------------------------
+# the learned correction
 
 def _solve(matrix, values):
     """Gaussian elimination with partial pivoting (small, positive definite systems only)."""
@@ -173,10 +174,8 @@ def fit(rows):
 
 
 def learned(rows):
-    """
-    Each spool's colour predicted by a correction fitted on every OTHER scored spool, so no spool is ever judged by a
-    correction that saw it. None with too few spools.
-    """
+    """Each spool's colour from a correction fitted on every other scored spool.
+    None with too few spools."""
     scored = [r for r in rows if _scored(r["spool"])]
     held = sorted({r["spool"]["id"] for r in scored})
     if len(held) < MIN_FOR_CORRECTION:
@@ -190,8 +189,8 @@ def learned(rows):
         for row in scored:
             if row["spool"]["id"] == spool_id:
                 out[row["entry"]["id"]] = model(row["vector"])
-    # The spools that are not scored (a best-match name) take no part in the fitting, so one fit on all the others is
-    # still a fit that never saw them.
+    # Unscored spools (best-match names) aren't used in the fit, so one fit on
+    # all the scored ones hasn't seen them either.
     model = fit(scored)
     for row in rows:
         if _published(row["spool"]) and not _scored(row["spool"]):
@@ -199,7 +198,7 @@ def learned(rows):
     return out
 
 
-# -- the summary -----------------------------------------------------------------------------------------------------
+# the summary
 
 def _without_black(data, rows):
     """The same readings coloured with the white reference only, to show what the black one adds."""
@@ -215,10 +214,8 @@ def _without_black(data, rows):
 
 
 def _method(name, about, rows, spools, labs):
-    """
-    One line of the comparison. The colour difference is per spool over the scored spools; the two guesses are over
-    the same readings as the headline figures (every spool with a published colour).
-    """
+    """One line of the comparison. The colour difference is per scored spool; the
+    two guesses use the same readings as the headline figures."""
     per_spool = {}
     for row in rows:
         if _scored(row["spool"]) and row["entry"]["id"] in labs:
@@ -554,7 +551,7 @@ def markdown(result):
     return "\n".join(lines) + "\n"
 
 
-# -- exports ---------------------------------------------------------------------------------------------------------
+# exports
 
 _STRIPS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend",
                        "bench", "spools")

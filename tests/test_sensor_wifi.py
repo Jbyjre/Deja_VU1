@@ -71,7 +71,7 @@ class Announce(unittest.TestCase):
         self.clock(self.now + 1)
         return sensor.ingest(message(self.now, **extra))
 
-    # -- a sensor that is not assigned yet ------------------------------------------------------------------
+    # a sensor that is not assigned yet
     def test_a_sensor_that_is_not_assigned_is_refused_and_listed_so_the_app_can_offer_it(self):
         with self.assertRaises(ValueError) as caught:
             self.send(info={"firmware": "1.0.0", "transport": "wifi", "rssi": -61},
@@ -118,7 +118,7 @@ class Announce(unittest.TestCase):
         self.send(info={"firmware": "1.0.0", "wifi": True, "rssi": -70})
         self.assertEqual(sensor.read("T0")["reading"]["info"]["rssi"], -70)
 
-    # -- commands to the sensor ----------------------------------------------------------------------------
+    # commands to the sensor
     def test_a_command_rides_in_the_reply_to_the_sensors_next_reading_once_and_its_result_comes_back(
             self):
         self.assign("T0")

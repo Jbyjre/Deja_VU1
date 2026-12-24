@@ -10,7 +10,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 
-import calibrate_read as cr  # noqa: E402
+import calibrate_read as cr
 
 PID_REPLY = [
     "// PID parameters: pid_Kp=22.865 pid_Ki=1.292 pid_Kd=101.178\n"

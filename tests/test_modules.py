@@ -15,9 +15,9 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), "backend"))
 
-import color_check          # noqa: E402
-import led_status           # noqa: E402
-import mock_moonraker       # noqa: E402
+import color_check
+import led_status
+import mock_moonraker
 
 
 class TestLedStatus(unittest.TestCase):

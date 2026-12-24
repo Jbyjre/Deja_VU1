@@ -1,23 +1,18 @@
-"""
-tester.py
-=========
+"""Tester mode: records how Deja Vu1 behaves, on this computer only.
 
-Tester mode: a record of how Deja Vu1 behaves, kept on this computer only.
+It is off until switched on (modules.TESTER_ALWAYS_ON is False). Testers use
+the app as usual, answer the 22 questions (tester_study.py) and save one zip
+file, which they attach to a GitHub bug report themselves. This is the
+recording half: it takes events from the browser and the server, masks private
+things and appends them to JSON Lines files under <data>/tester/.
+tester_report.py builds the report from them.
 
-It records only after the person switches Tester mode on (modules.TESTER_ALWAYS_ON is False). They use the app as usual,
-answer the 22 questions when they like (tester_study.py) and save one zip file, which they attach to a GitHub bug report
-themselves. This module is the recording half: it takes events from the browser and from the
-server, hides anything private, and appends them to JSON Lines files under <data>/tester/. tester_report.py
-reads them back and builds the report.
-
-Rules this file keeps:
-  - With the "tester" module off (a developer's DEJAVU_TESTER=0, or a build that makes it optional), nothing
-    is written and every tester route answers 403.
-  - Nothing is sent anywhere. There is no network call in this file.
-  - Recording never raises into the app: every hook swallows its own failures.
-  - Private things never reach the disk: addresses, keys, home-folder names, file names, printer names,
-    Wi-Fi names, serial numbers. mask() is applied to every string, in the browser's events and in the
-    server's own, and again when the report is built.
+- With the module off, nothing is written and every tester route answers 403.
+- There is no network call in this file.
+- Recording doesn't raise into the app; every hook swallows its own errors.
+- mask() runs on every string before it is written, and again for the report.
+  It hides addresses, keys, home folders, file and printer names, Wi-Fi names
+  and serial numbers.
 """
 
 import json
@@ -38,13 +33,13 @@ _DATA_DIR = storage.DATA_DIR
 SCHEMA_VERSION = 3
 MAX_TEXT = 300                    # longest string kept in one field
 MAX_NOTE = 1200                   # the tester's own notes may be longer
-# a failed slice keeps the engine's whole output, up to this many characters (the start and the end
-# beyond it)
+# a failed slice keeps this much of the engine's output, taken from the start
+# and the end
 MAX_OUTPUT = 400000
 MAX_LIST = 12
 EXPORT_LIMIT = 20 * 1024 * 1024   # events.jsonl inside the saved zip stays under this
 COMPACT_AT = 40 * 1024 * 1024     # raw events on disk before the oldest routine ones are summed up
-# past this nothing more is written (a stuck recorder never fills a disk)
+# stop writing here, so a stuck recorder can't fill the disk
 STOP_AT = 120 * 1024 * 1024
 SLOW_CLICK_MS = 1000              # a click that took longer than this to show a change
 SLOW_REQUEST_MS = 2000
@@ -57,9 +52,7 @@ _compacting = threading.Event()
 _stats = {"written": 0, "refused": 0, "failed": 0}
 
 
-# ---------------------------------------------------------------------------
 # The switch
-# ---------------------------------------------------------------------------
 
 def enabled():
     """Is Tester mode on? Cached for a second so the hooks cost almost nothing while it is off."""
@@ -67,7 +60,7 @@ def enabled():
     if now - _switch["at"] > 1.0:
         try:
             _switch["on"] = bool(modules.is_enabled("tester"))
-        except Exception:                 # noqa: BLE001 - a broken switch reads as off
+        except Exception:  # a broken switch reads as off
             _switch["on"] = False
         _switch["at"] = now
     return _switch["on"]
@@ -82,9 +75,7 @@ def folder():
     return os.path.join(_DATA_DIR, "tester")
 
 
-# ---------------------------------------------------------------------------
 # Hiding what is private
-# ---------------------------------------------------------------------------
 
 _OCTET = r"(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)"
 _IPV4 = re.compile(r"(?<![\w.])" + _OCTET + r"(?:\." + _OCTET + r"){3}(?![\w])(?::\d{2,5})?")
@@ -146,7 +137,7 @@ _PATH_FILE = re.compile(r"(?:(?:" + _NAME_WORD + r")\s+){0,4}"
                         + _EXT_I + r")\b")
 
 _known_cache = {"at": 0.0, "files": [], "printers": [], "spools": []}
-# file names the hooks have handled this run (never written to disk)
+# file names the hooks have seen in this run, kept in memory
 _seen_names = set()
 _PLAIN_PRINTER = ("snapmaker u1", "u1", "printer", "demo printer")
 
@@ -182,13 +173,14 @@ def _label(kind, name):
 
 
 def _inline(name, ext=None):
-    """How a file appears inside a sentence: 'file 3 (3mf)'. It has no dot, so it is never taken for a name again."""
+    """How a file appears inside a sentence: 'file 3 (3mf)'. Without a dot, so
+    mask() doesn't take it for a name again."""
     ext = (ext if ext is not None else os.path.splitext(str(name))[1]).lower().lstrip(".")[:8]
     return "file %s (%s)" % (_label("file", name) or "?", ext or "?")
 
 
 def file_label(name, size=None):
-    """'file 3, .3mf, 2.4 MB' for a file name and byte size. The name itself is never kept."""
+    """'file 3, .3mf, 2.4 MB' for a file name and byte size."""
     name = str(name or "")
     if not name:
         return "file ?"
@@ -212,7 +204,7 @@ def printer_label(printer_id):
 
 
 def _known_private():
-    """Names the person typed that must never appear: file names in the library, printer names, addresses."""
+    """Names you typed that must not appear: library files, printers, addresses."""
     now = time.monotonic()
     if now - _known_cache["at"] < 5.0:
         return _known_cache
@@ -220,7 +212,7 @@ def _known_private():
     try:
         import file_library
         files.update(str(n) for n in file_library._load_index())
-    except Exception:                      # noqa: BLE001 - a missing library only means fewer known names
+    except Exception:  # a missing library only means fewer known names
         pass
     try:
         import fleet
@@ -231,7 +223,7 @@ def _known_private():
                     if (len(value) >= 3 and value.lower() not in _PLAIN_PRINTER
                             and not value.lower().startswith("demo printer")):
                         printers.add(value)
-    except Exception:                      # noqa: BLE001
+    except Exception:
         pass
     try:
         import filament_inventory
@@ -240,7 +232,7 @@ def _known_private():
             # a plain "Black" is not a private name
             if name != "Unnamed" and (len(name) >= 8 or " " in name):
                 spools.add(name)
-    except Exception:                      # noqa: BLE001
+    except Exception:
         pass
     _known_cache.update(at=now,
                         files=sorted((f for f in files if len(f) >= 3), key=len, reverse=True),
@@ -254,10 +246,9 @@ def forget_known():
 
 
 def mask(text, limit=MAX_TEXT):
-    """
-    The text with everything private replaced by a plain marker, and cut to `limit` characters.
-    Applied to every string before it is written and again when a report is built.
-    """
+    """The text with private things replaced by a marker, cut to `limit`
+    characters. Used on every string before it is written and again when a
+    report is built."""
     if text is None:
         return ""
     text = str(text)[:20000]
@@ -302,10 +293,9 @@ def mask(text, limit=MAX_TEXT):
 
 
 def mask_output(text, limit=MAX_OUTPUT):
-    """
-    Long program output (what a slicing engine printed), masked like every other string but kept whole: mask() looks at 20,000
-    characters at a time, so this masks it in pieces cut at line ends. Past `limit` the start and the end are kept.
-    """
+    """Long program output, masked and kept whole: mask() looks at 20,000
+    characters at a time, so this works in pieces cut at line ends. Past
+    `limit` the start and the end are kept."""
     text = "" if text is None else str(text)
     if len(text) > limit:
         head = limit // 4
@@ -328,7 +318,8 @@ _VERSION_OK = re.compile(r"[A-Za-z0-9._+~() /-]{1,80}")
 
 
 def version_text(value):
-    """A version string as it is (1.0.0.123 is a firmware, not an address), unless it holds anything odd."""
+    """A version string as it is (1.0.0.123 is a firmware, not an address), unless
+    there is something odd in it."""
     text = str(value if value is not None else "").strip()
     return text if _VERSION_OK.fullmatch(text) and not _LONG_HEX.search(text) else mask(text, 80)
 
@@ -362,9 +353,7 @@ def route_of(path):
     return mask("/".join(parts), 120)
 
 
-# ---------------------------------------------------------------------------
 # Writing events
-# ---------------------------------------------------------------------------
 
 def _day(t_ms):
     return time.strftime("%Y-%m-%d", time.localtime(t_ms / 1000.0))
@@ -444,17 +433,17 @@ def _append_lines(by_day):
 def _compact_in_background():
     try:
         compact()
-    except Exception:                   # noqa: BLE001
+    except Exception:
         traceback.print_exc()
 
 
 def compact(target=None):
-    """
-    Sum up the routine events of every finished day into one archive file, oldest first, so the raw
-    record stays under COMPACT_AT. Errors, slow actions, notes and the printer's story are kept whole.
+    """Sum up the routine events of every finished day into one archive file,
+    oldest first, so the raw record stays under COMPACT_AT. Errors, slow
+    actions, notes and the printer's story are kept whole.
 
-    The slow part runs without the recorder's lock: while the flag is set, new events go to today's file only,
-    so the finished days it reads cannot change, and recording carries on.
+    The slow part runs without the recorder's lock. While the flag is set, new
+    events go only to today's file, so the days being read don't change.
     """
     import tester_report
     target = target or int(COMPACT_AT * 0.6)
@@ -490,10 +479,8 @@ def _line(event):
 
 
 def record(_kind, **fields):
-    """
-    One event from the server's own code (a refused command, a slice that failed). Does nothing while
-    Tester mode is off and never raises.
-    """
+    """One event from the server's own code (a refused command, a slice that
+    failed). Nothing happens while Tester mode is off."""
     if not enabled():
         return False
     try:
@@ -510,13 +497,14 @@ def record(_kind, **fields):
             else:
                 event[key] = clean(value, MAX_NOTE if key in ("report", "text") else MAX_TEXT)
         return bool(_append_lines({_day(event["t"]): [_line(event)]}))
-    except Exception:                   # noqa: BLE001 - the recorder never breaks the app
+    except Exception:  # the app goes on without the record
         _stats["failed"] += 1
         return False
 
 
-# What the browser may send. A value of the wrong shape is dropped, so no field can carry typed text.
-#   w: one short word-like token   n: a number   b: yes/no   t: text (masked)   l: a short list of text
+# What the browser may send; a value of the wrong shape is dropped, so typed
+# text can't get in. w: one short word-like token, n: a number, b: yes/no, t:
+# text (masked), l: a short list of text
 _BROWSER = {
     "session": {
         "ev": "w",
@@ -726,9 +714,7 @@ def ingest(body):
     return {"accepted": accepted, "dropped": dropped, "enabled": True}
 
 
-# ---------------------------------------------------------------------------
-# What the server notes by itself
-# ---------------------------------------------------------------------------
+# what the server notes about itself
 
 def _where(exc, depth=5):
     try:
@@ -736,7 +722,7 @@ def _where(exc, depth=5):
         for frame in traceback.extract_tb(exc.__traceback__)[-depth:]:
             out.append("%s:%s in %s" % (os.path.basename(frame.filename), frame.lineno, frame.name))
         return out
-    except Exception:                   # noqa: BLE001
+    except Exception:
         return []
 
 
@@ -753,7 +739,7 @@ def note_error(kind, exc, route=None, status=None):
                route=route_of(route) if route else None,
                status=status,
                src="server")
-    except Exception:                   # noqa: BLE001
+    except Exception:
         pass
 
 
@@ -778,14 +764,15 @@ def note_feature(name):
 
 
 def _record_versions(printer_id):
-    """What the printer says its versions are (server.info, machine.system_info). Never a name or a serial."""
+    """The printer's versions (server.info, machine.system_info), without its name
+    or serial number."""
     try:
         import mock_moonraker
         printer = mock_moonraker.real_printer(printer_id)
         facts = printer.version_facts() if printer is not None else None
         if facts:
             record("printer", ev="firmware", printer=printer_label(printer_id), facts=facts)
-    except Exception:                   # noqa: BLE001 - a printer that won't say is not recorded
+    except Exception:  # a printer that won't say is not recorded
         pass
 
 
@@ -810,7 +797,7 @@ def note_link(printer_id, state, simulated):
             record("printer", ev="drop", printer=printer_label(printer_id))
         elif before == "down" and not lost:
             record("printer", ev="reconnect", printer=printer_label(printer_id))
-    except Exception:                   # noqa: BLE001
+    except Exception:
         pass
 
 
@@ -851,7 +838,7 @@ def note_problem(printer_id, problem, demo=False):
                level=problem.get("level"),
                words=said,
                what=problem.get("level_name"))
-    except Exception:                   # noqa: BLE001
+    except Exception:
         pass
 
 
@@ -876,7 +863,7 @@ def note_gate(filename, gate, size=None):
                printer_state=gate.get("printer_state"),
                health=(gate.get("health") or {}).get("score") if isinstance(
                    gate.get("health"), dict) else None)
-    except Exception:                   # noqa: BLE001
+    except Exception:
         pass
 
 
@@ -901,10 +888,9 @@ def _slice_summary(receipt):
 
 
 def note_slice(job, receipt=None, output=None):
-    """
-    One slice: engine, version, worked or not, how long, and for a failure the cause, the exit code and everything the engine
-    printed (`output`: {"stdout": ..., "stderr": ...}), so the reason is never lost to a cut.
-    """
+    """One slice: engine, version, result, time, and for a failure the cause, the
+    exit code and everything the engine printed (`output`: {"stdout": ...,
+    "stderr": ...})."""
     if not enabled():
         return
     try:
@@ -938,7 +924,7 @@ def note_slice(job, receipt=None, output=None):
             stderr=output.get("stderr") if failed and output.get("stderr") else None,
             stdout=output.get("stdout") if failed and output.get("stdout") else None,
             report=_slice_summary(receipt) if (failed and receipt) else None)
-    except Exception:                   # noqa: BLE001
+    except Exception:
         pass
 
 
@@ -960,7 +946,7 @@ def note_convert(name, report=None, error=None):
                warnings=report.get("warnings") or report.get("notes") or [],
                error=error,
                file=file_label(name))
-    except Exception:                   # noqa: BLE001
+    except Exception:
         pass
 
 
@@ -980,7 +966,7 @@ def note_update_result(result):
                 "from": result.get("previous"), "to": result.get("version"),
                 "ok": bool(result.get("ok")), "words": result.get("message") or ""
             })
-    except Exception:                   # noqa: BLE001
+    except Exception:
         pass
 
 
@@ -997,7 +983,7 @@ def note_handler(method, path, ms):
         route = route_of(path)
         if not route.startswith(_NOT_TIMED):
             record("slowroute", method=str(method or "GET"), route=route, ms=int(ms))
-    except Exception:                   # noqa: BLE001
+    except Exception:
         pass
 
 
@@ -1018,7 +1004,7 @@ def _rss_mb():
         import sys
         peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
         return round(peak / 1048576.0 if sys.platform == "darwin" else peak / 1024.0, 1)
-    except Exception:                   # noqa: BLE001
+    except Exception:
         return None
 
 
@@ -1043,14 +1029,14 @@ def _sampler_loop():
         try:
             if enabled():
                 record("server", **server_sample())
-        except Exception:               # noqa: BLE001
+        except Exception:
             pass
         gone.wait(SAMPLE_EVERY)
 
 
 def install_hooks():
-    """Uncaught exceptions on server threads are recorded too (the usual handler still runs), and the server notes
-    its own memory and processor use every five minutes."""
+    """Record uncaught exceptions on server threads too (the usual handler still
+    runs), and the server's memory and processor use every five minutes."""
     if not _installed["hooks"]:
         _installed["hooks"] = True
         previous = threading.excepthook
@@ -1058,7 +1044,7 @@ def install_hooks():
         def hook(args):
             try:
                 note_error("thread", args.exc_value)
-            except Exception:           # noqa: BLE001
+            except Exception:
                 pass
             previous(args)
 
@@ -1068,9 +1054,7 @@ def install_hooks():
         threading.Thread(target=_sampler_loop, name="tester-sampler", daemon=True).start()
 
 
-# ---------------------------------------------------------------------------
 # Status and deleting
-# ---------------------------------------------------------------------------
 
 def status():
     import tester_report
@@ -1107,6 +1091,6 @@ def delete_all():
     try:
         import tester_report
         tester_report.forget()
-    except Exception:                   # noqa: BLE001
+    except Exception:
         pass
     return {"deleted": removed}

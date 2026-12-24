@@ -1,7 +1,7 @@
-/* twin3d-part1.js: the 3D twin's shapes, materials, shaders and maths, and how fast filament moves through the printer.
- * Loads before the other twin files, which take its functions from Twin3DPart1. */
+/* twin3d-shapes.js: the 3D twin's shapes, materials, shaders and maths, and how fast filament moves through the printer.
+ * Loads before the other twin files, which take its functions from Twin3DShapes. */
 'use strict';
-const Twin3DPart1 = (() => {
+const Twin3DShapes = (() => {
   /* ---- the machine, in millimetres ---------------------------------- */
   // The body: x0..x1 by y0..y1 below the shelf, out to yb above it (shelf
   // from zs up, with a curved underside of radius rs). About 456 x 499 x 458.

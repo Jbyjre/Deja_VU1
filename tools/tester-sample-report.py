@@ -20,8 +20,8 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 os.environ["DEJAVU_DATA_DIR"] = tempfile.mkdtemp()      # nothing here touches a real data folder
 
-import tester_report  # noqa: E402
-import tester_study  # noqa: E402
+import tester_report
+import tester_study
 
 DAYS = ["2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28"]
 SCREENS = ["overview", "printer", "files", "slice", "queue", "maintenance", "settings", "printers"]

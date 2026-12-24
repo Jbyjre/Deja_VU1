@@ -14,15 +14,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 sys.path.insert(0, HERE)
 
-import app_part1  # noqa: E402
-import mesh_history  # noqa: E402
-import mesh_measure  # noqa: E402
-import mock_moonraker  # noqa: E402
-import modules  # noqa: E402
-import printer_control  # noqa: E402
-import watch_only  # noqa: E402
-from test_api import APITestCase  # noqa: E402
-from test_real_printer import RealPrinterAPI, wait_for  # noqa: E402
+import app_shared
+import mesh_history
+import mesh_measure
+import mock_moonraker
+import modules
+import printer_control
+import watch_only
+from test_api import APITestCase
+from test_real_printer import RealPrinterAPI, wait_for
 
 PID = "u1-garage"             # the demo printer that is idle
 
@@ -210,10 +210,10 @@ class Simulated(unittest.TestCase):
         for path, body in (("/api/printer/control/bed-mesh", {}),
                            ("/api/printer/control/mesh-profile", {"action": "clear"})):
             with self.assertRaisesRegex(ValueError, "being measured"):
-                app_part1._CONTROL_ACTIONS[path](body)
+                app_shared._CONTROL_ACTIONS[path](body)
         mesh_measure.stop()
         self.finish()
-        app_part1._CONTROL_ACTIONS["/api/printer/control/mesh-profile"]({"action": "clear"})
+        app_shared._CONTROL_ACTIONS["/api/printer/control/mesh-profile"]({"action": "clear"})
 
     def test_a_printer_with_no_mesh_in_its_configuration_is_told_so(self):
         mock_moonraker.get_printer_state()

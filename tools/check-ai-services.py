@@ -23,7 +23,7 @@ import urllib.request
 sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
-import ai_providers  # noqa: E402
+import ai_providers
 
 ALIVE = {200, 400, 401, 402, 403, 405, 422, 429}
 

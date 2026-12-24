@@ -1,15 +1,16 @@
-"""
-The printer's own jobs on the Controls page: filament for each head, the calibration runs and setting a heater's
-temperature. Every command is one the U1's own software takes, the same ones Deja Vu1's computer app sends
-(backend/printer_control.py): AUTO_FEEDING EXTRUDER=n feeds a head, T0 to T3 picks a head, BED_MESH_CALIBRATE
-maps the bed, SHAPER_CALIBRATE tunes the vibration compensation, PID_CALIBRATE tunes a heater and
-SET_HEATER_TEMPERATURE sets a target. The printer can refuse any of them; a refusal shows in its own words.
+"""The printer's own jobs on the Controls page: filament for each head,
+calibration runs and heater temperatures.
 
-A running calibration gets a card with real steps, never a made-up percentage: a step is ticked only when the printer
-shows it happened (its axes report homed, its heater reached the target, its command came back finished).
+The commands are the ones the computer app sends (backend/printer_control.py):
+AUTO_FEEDING EXTRUDER=n feeds a head, T0 to T3 pick one, BED_MESH_CALIBRATE
+maps the bed, SHAPER_CALIBRATE tunes the vibration compensation, PID_CALIBRATE
+a heater, and SET_HEATER_TEMPERATURE sets a target. A refusal shows in the
+printer's words.
 
-Jobs that only Snapmaker's screen guides (unloading, reading a spool's tag, flow and the head offsets, which need
-hands on the nozzles) open that screen instead of pretending.
+A running calibration shows its steps, each ticked when the printer shows it
+happened (axes homed, target reached, command finished). Unloading, reading a
+spool's tag, flow and the head offsets need hands on the nozzles, so they open
+Snapmaker's screen.
 """
 
 import time
@@ -66,11 +67,12 @@ def heater_name(index):
 
 
 class Tools(Style):
-    # the calibration running now: {"key", "started", "done": None/True/False, "said", "peak"}
+    # the running calibration: {"key", "started", "done": None/True/False,
+    # "said", "peak"}
     job = None
     pending_targets = None  # heater -> target just sent, shown until the printer reports it
 
-    # -- what the Controls page offers ---------------------------------------------------------------------------
+    # what the Controls page offers
     def tool_tiles(self, busy):
         if busy:
             return [("Temperatures", "heat", "temps_open", None, "normal", self.temps_summary())]
@@ -96,7 +98,7 @@ class Tools(Style):
             bits.append("%d°" % round(bed["temp"]))
         return " · ".join(bits) or None
 
-    # -- filament -------------------------------------------------------------------------------------------------
+    # filament
     def inset_fill(self):
         """A card inside a sheet: a step lighter (or darker on white) than the sheet itself."""
         sheet = mix(self.c("wall_top"), self.c("panel"),
@@ -186,8 +188,9 @@ class Tools(Style):
         self.button(cv, self.w - 24 - 120, self.h - 62, 120, 40, "Close", "close")
 
     def checker_line(self, cv, cx, cw, y, hd, seen, fontname):
-        """What the colour checker sees on this head: a dot in that colour and its name, amber when it differs from
-        what the printer reports. A note only: nothing here stops a print."""
+        """What the colour checker sees on this head: a dot in that colour and its
+        name, amber when it differs from what the printer reports. It doesn't
+        stop a print."""
         if not seen:
             return
         from .ui import colour_name
@@ -205,7 +208,7 @@ class Tools(Style):
         cv.disc(left + 23, mid, 5, rgb(seen))
         cv.text(left + 34, y, words, ink, fontname, maxw=cw - 44)
 
-    # -- temperatures ---------------------------------------------------------------------------------------------
+    # temperatures
     def heater_rows(self):
         rows = []
         for hd in self.state.get("heads") or []:
@@ -315,7 +318,7 @@ class Tools(Style):
                    (name, target),
                    on_fail=lambda: (self.pending_targets or {}).pop(heater, None))
 
-    # -- the dashboard layout: dials like a car's ----------------------------------------------------------------
+    # the dashboard layout: dials like a car's
     def dial(self, cv, cx, cy, r, thick, frac, colour, ticks=10, target=None, shine=None):
         """One dial: the arc, tick marks inside it, a mark for the set temperature and a bright tip where it ends."""
         # a plain arc: no glowing tip
@@ -427,7 +430,6 @@ class Tools(Style):
                         ("off" if s.get("light") else "on"), "light")
         self.heads_strip(cv, 10, y + h - strip, w - 20, strip - 4, show_target=False)
 
-    # -- calibration ----------------------------------------------------------------------------------------------
     def overlay_calibrate(self, cv):
         f = self.fonts()
         x, y, w = self.sheet(cv)
@@ -604,7 +606,7 @@ class Tools(Style):
             if ok:
                 cv.rrect(sx, top, seg_w, 8, 4, self.c("ok") if job["done"] else self.c("accent"))
             elif i == done and job["done"] is None and self.motion() != "off":
-                # the step under way: a soft light runs along its part, so it reads as working, not stuck
+                # a soft light runs along the current step, so it looks busy
                 p = self.phase(1.8)
                 lx = sx + (seg_w - 30) * p
                 cv.rrect(lx, top, 30, 8, 4, mix(self.c("track"), self.c("accent"), 0.55))
@@ -637,7 +639,7 @@ class Tools(Style):
         self.button(cv, x + w - 140, by, 140, 44, "Close" if job["done"] is not None else "Hide",
                     "job_close")
 
-    # -- taps -----------------------------------------------------------------------------------------------------
+    # taps
     def act_tools(self, action, arg):
         """Returns True when the action was one of these."""
         if action == "filament_open":

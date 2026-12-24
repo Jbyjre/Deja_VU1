@@ -1,9 +1,9 @@
-"""
-More of the printer screen: your own changes on top of any look, sound setup with a light flash, a short print
-queue, a note for the next person at the printer, and a welcome on the first start.
+"""Your own changes on top of any look, sound setup with a light flash, a short
+print queue, a note for the next person at the printer, and a welcome on the
+first start.
 
-Nothing here starts a print by itself. The queue only offers the next file when the last one is done, and you
-press Start after you have cleared the plate.
+The queue offers the next file when the last one is done; printing starts when
+you press Start, after clearing the plate.
 """
 
 from .canvas import font, luminance, mix, rgb
@@ -69,7 +69,7 @@ def clean_tweaks(data):
 
 
 class Plus(Tools):
-    # -- your own changes on top of a look -----------------------------------------------------------------------
+    # your own changes on top of a look
     def tweaks(self):
         return clean_tweaks(self.settings.get("tweaks"))
 
@@ -165,7 +165,7 @@ class Plus(Tools):
         self.button(cv, x, by, (w - 8) / 2, 40, "Back", "customise")
         self.button(cv, x + (w - 8) / 2 + 8, by, (w - 8) / 2, 40, "Done", "close", None, "accent")
 
-    # -- sound and the light ---------------------------------------------------------------------------------------
+    # sound and the light
     def notify(self, event):
         """A printer event: its tune when a speaker and the settings allow it, and a light flash when switched on."""
         muted = self.settings.get("muted_events") or []
@@ -224,7 +224,6 @@ class Plus(Tools):
         self.button(cv, x + bw + 8, by, bw, 40, "Test sound", "sound_test", None)
         self.button(cv, x + 2 * (bw + 8), by, bw, 40, "Done", "close", None, "accent")
 
-    # -- a short queue: it offers the next file, it never starts one ---------------------------------------------
     def queue(self):
         q = self.settings.get("queue")
         return [str(p) for p in q if p][:QUEUE_MAX] if isinstance(q, list) else []
@@ -322,7 +321,7 @@ class Plus(Tools):
                     "small")
         self.button(cv, x, self.h - 62, w, 40, "Done", "close", None, "accent")
 
-    # -- a note for the next person at the printer --------------------------------------------------------------
+    # a note for the next person at the printer
     def note(self):
         n = self.settings.get("note")
         if (isinstance(n, dict) and n.get("text") in NOTES
@@ -363,7 +362,7 @@ class Plus(Tools):
         self.hits.append((x, y, w, h, "note", None))
         return h + 6
 
-    # -- the Controls page gets two more tiles ----------------------------------------------------------------
+    # the Controls page gets two more tiles
     def extra_controls(self, busy):
         q = self.queue()
         items = [("Leave a note", "note", "note", None, "normal", None),
@@ -371,7 +370,7 @@ class Plus(Tools):
                   ("%d waiting" % len(q)) if q else "Empty")]
         return items
 
-    # -- first start -----------------------------------------------------------------------------------------
+    # first start
     def overlay_welcome(self, cv):
         f = self.fonts()
         step = getattr(self, "welcome_step", 0)
@@ -430,7 +429,6 @@ class Plus(Tools):
         self.button(cv, x + (w - 8) / 2 + 8, by, (w - 8) / 2, 40, nxt,
                     "welcome_next" if step < 2 else "welcome_done", None, "accent")
 
-    # -- actions ------------------------------------------------------------------------------------------------
     def act_plus(self, action, arg):
         """Returns True when the action was one of these."""
         if action == "customise":
@@ -499,4 +497,3 @@ class Plus(Tools):
             return False
         self.dirty = True
         return True
-

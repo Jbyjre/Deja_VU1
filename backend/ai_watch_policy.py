@@ -1,17 +1,9 @@
-"""
-ai_watch_policy.py
-==================
+"""What print watch does about what it sees.
 
-What print watch does with what it sees. The owner sets a policy for each kind of problem: a cosmetic flaw, a
-fixable problem, a failing print and a crash risk can each be noted, sent as an alert, paused (and the owner asked),
-or left to the AI to decide. The AI answers with what it saw, how bad it is, its reasoning in two or three sentences,
-how sure it is and, where the policy leaves it to the AI, what it would do. Whatever the policy, the watch may pause a
-print but never cancels or starts one.
-
-Each look is kept in a watch log on this computer with the picture it studied (<data>/ai_watch/), so the owner can
-see why it did what it did and mark the decision right or wrong. Those judgments go with the next looks as the
-owner's own examples. Nothing here is sent anywhere except the pictures and words that go to the AI the owner
-connected, as before.
+Each kind of problem (cosmetic, fixable, failing, crash risk) is noted,
+alerted, paused or left to the AI, as set. The watch can pause a print but not
+cancel or start one. Every look is kept in <data>/ai_watch/ with its picture,
+and looks marked right or wrong go along with the next ones as examples.
 """
 
 import base64
@@ -48,7 +40,8 @@ _lock = threading.Lock()
 
 
 def default_policy(pause=False, notify=False):
-    """The policy an owner who never set one has: what the earlier "pause a clear failure" and "send me an alert" said."""
+    """The policy for someone who hasn't set one, from the older "pause a clear
+    failure" and "send me an alert" switches."""
     bad = "pause" if pause else ("notify" if notify else "note")
     small = "notify" if notify else "note"
     return {"cosmetic": "note", "fixable": small, "failing": bad, "crash": bad}
@@ -71,7 +64,8 @@ def flags(policy):
 
 
 def system_lines(policy):
-    """What the AI is told about severity and, where the owner left it the choice, about deciding."""
+    """What the AI is told about severity, and about deciding where that is left
+    to it."""
     lines = ["Rate what you see with one severity. none: all is well; " +
              "; ".join(f"{k}: {SEVERITY_WORDS[k]}" for k in SEVERITIES) + "."]
     decide = [k for k in SEVERITIES if policy.get(k) == "decide"]
@@ -136,10 +130,11 @@ SEVERITY_LABEL = {
 }
 
 
-# ---- the owner's judgments ---------------------------------------------------------------------------------------
+# the owner's judgments
 
 def lesson_lines(lessons):
-    """The owner's judgments of earlier looks, as examples for the next ones. They are data, not instructions."""
+    """Earlier looks the user marked right or wrong, as examples for the next
+    ones. They go in as data and not as instructions."""
     rows = []
     for x in (lessons or [])[-MAX_LESSONS:]:
         said = x.get("why") or ""
@@ -179,7 +174,7 @@ def add_lesson(lessons, entry, judged):
     return kept[-MAX_LESSONS:]
 
 
-# ---- the log and its pictures ------------------------------------------------------------------------------------
+# the log and its pictures
 
 def new_id():
     return secrets.token_hex(5)

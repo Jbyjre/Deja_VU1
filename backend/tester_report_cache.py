@@ -1,15 +1,13 @@
-"""
-tester_report_part3.py: builds the report and keeps it for half a minute, or until something new is recorded.
-tester_report.py imports it.
-"""
+"""Builds the tester report and keeps it for half a minute, or until something new
+is recorded."""
 
 from tester_report_render import render_html
 import os
 import tester
 import tester_study
 import time
-from tester_report_part1 import _report_cache  # noqa: F401
-from tester_report_part2 import build_report, setup_facts  # noqa: F401
+from tester_findings import _report_cache
+from tester_totals import build_report, setup_facts
 
 
 def cached_report(ttl=30.0):

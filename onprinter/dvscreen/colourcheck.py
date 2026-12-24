@@ -1,10 +1,9 @@
-"""
-The colour checker's readings, without a computer.
+"""The colour checker's readings on the printer's screen.
 
-The checker (a Pico W with a colour sensor at each feeder) sends its readings to Deja Vu1. Deja Vu1 usually runs on
-a computer, but the printer can run it too: the phone page started by the install. Point the checker at the printer's
-own address (http://<printer>:8000) and this screen reads the same answers from 127.0.0.1, with no computer switched
-on. Readings are notes only: a mismatch never stops a print.
+The checker (a Pico W with a colour sensor at each feeder) sends its readings
+to Deja Vu1, on a computer or on the printer itself. With the checker pointed
+at the printer (http://<printer>:8000), this screen reads them from 127.0.0.1
+and no computer is needed. A mismatch doesn't stop a print.
 """
 
 import http.client
@@ -12,8 +11,9 @@ import json
 import math
 import urllib.request
 
-# The same limits as Deja Vu1's colour check gives a colour the sensor read (CIEDE2000 with lightness counting half:
-# a strand reads brighter or darker with where it sits). Kept equal to backend/bench_colour.py by a test.
+# The limits Deja Vu1's colour check uses for a sensor reading (CIEDE2000 with
+# lightness counting half, because a strand reads brighter or darker with where
+# it sits). A test keeps them equal to backend/bench_colour.py.
 MATCH = 9
 WARN = 14
 
@@ -95,12 +95,12 @@ def read(port=8000, timeout=1.5):
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             got = json.loads(resp.read().decode("utf-8") or "{}")
-    # a half answer is "nothing", never an error on the screen
+    # no usable answer, so no readings
     except (OSError, ValueError, http.client.HTTPException):
         return None
     prefs = got.get("prefs") if isinstance(got, dict) and isinstance(got.get("prefs"), dict) else {}
     if prefs.get("on_screen") is False:
-        return {}           # the owner chose not to show the checker's colours on this screen
+        return {}  # switched off for this screen
     _follow(prefs)
     out = {}
     rows = got.get("sensors") if isinstance(got, dict) else None

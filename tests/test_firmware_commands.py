@@ -10,12 +10,12 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import file_library  # noqa: E402
-import firmware_commands as fc  # noqa: E402
-import gcode_tools  # noqa: E402
-import mock_moonraker  # noqa: E402
-import print_gate  # noqa: E402
-from test_real_printer import RealPrinterAPI  # noqa: E402
+import file_library
+import firmware_commands as fc
+import gcode_tools
+import mock_moonraker
+import print_gate
+from test_real_printer import RealPrinterAPI
 
 HEADER = "; filament_type = PLA\n; layer_height = 0.2\n"
 

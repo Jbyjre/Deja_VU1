@@ -1,10 +1,7 @@
-"""
-What the screen says when the printer's software does not answer, and why.
-
-moon.py sorts every silence into a kind (unreachable, klipper, key, http, reply, reading). One plain sentence for each
-means "waiting" never hides a key that is missing or a firmware that is not running, and the page can say how long it
-has been and what to do. Nothing here mentions a computer: this screen runs on the printer and needs nothing else.
-"""
+"""What the screen says when the printer's software doesn't answer: one sentence
+and what to do for each kind moon.py tells apart (unreachable, klipper, key,
+http, reply, reading), and how long it has been. A computer isn't mentioned,
+since this screen doesn't need one."""
 
 # after this the words stop saying "that's normal" and say how long it has been
 LONG_S = 90.0

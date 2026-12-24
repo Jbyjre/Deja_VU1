@@ -1,8 +1,5 @@
-"""
-ai_assistant_part3.py: the TOOLS table, the instructions the model gets, the loop that runs a chat, and print watch.
-
-_needs_yes() decides which steps wait for a yes. ai_assistant.py imports everything here, so callers only need that one.
-"""
+"""Runs a chat: the TOOLS table, the instructions the model gets, the loop, and
+print watch. _needs_yes() decides which steps wait for a yes."""
 
 import ai_providers
 import ai_signin
@@ -29,8 +26,8 @@ import threading
 import time
 import update_hold
 import watch_only
-from ai_assistant_part1 import CHARS_PER_TOKEN, DEFAULT_MODE, HIGH_STAKES, JUMPS, LIMITS, MAX_ACTIONS, MAX_ROUNDS, MAX_TEXT, MODES, Refused, STATE_CHARS, TALK, HINTS, JOBS, JOBS_FOR_CHAT, WATCH_CONFIRM_S, WATCH_LOOKS, WATCH_MINUTES, WATCH_SENSITIVITY, _FILE_TOOLS, _OFFLINE, _SETTINGS_PATH, _automation_add, _automation_toggle, _automations, _brief_state, _build_model, _connections, _cool_down, _cut_holes, _edit_model, _explain_error, _extrude, _file_delete, _file_info, _files, _gcode, _lock, _logbook_add, _logbook_read, _look, _make_shape, _model_info, _model_name, _money, _move, _move_by, _now, _nozzle, _open_page, _print_settings, _printers, _set_look, _slice, _slice_status, _slicer_profiles, _snapshot, _start_print, _suggest_settings, _threads, _timelapse_keep, _timelapses, _tokens, _tool, _tour, _watch, _watch_due, _watch_log, _watch_settings, _watch_system, _watch_verdict  # noqa: F401
-from ai_assistant_part2 import _GATES, _add, _card, _ctx, _neg, _picture, _results_text, _save_chat, _thread, _touch, parse, view  # noqa: F401
+from assistant_tools import CHARS_PER_TOKEN, DEFAULT_MODE, HIGH_STAKES, JUMPS, LIMITS, MAX_ACTIONS, MAX_ROUNDS, MAX_TEXT, MODES, Refused, STATE_CHARS, TALK, HINTS, JOBS, JOBS_FOR_CHAT, WATCH_CONFIRM_S, WATCH_LOOKS, WATCH_MINUTES, WATCH_SENSITIVITY, _FILE_TOOLS, _OFFLINE, _SETTINGS_PATH, _automation_add, _automation_toggle, _automations, _brief_state, _build_model, _connections, _cool_down, _cut_holes, _edit_model, _explain_error, _extrude, _file_delete, _file_info, _files, _gcode, _lock, _logbook_add, _logbook_read, _look, _make_shape, _model_info, _model_name, _money, _move, _move_by, _now, _nozzle, _open_page, _print_settings, _printers, _set_look, _slice, _slice_status, _slicer_profiles, _snapshot, _start_print, _suggest_settings, _threads, _timelapse_keep, _timelapses, _tokens, _tool, _tour, _watch, _watch_due, _watch_log, _watch_settings, _watch_system, _watch_verdict
+from assistant_chats import _GATES, _add, _card, _ctx, _neg, _picture, _results_text, _save_chat, _thread, _touch, parse, view
 
 
 def _settings():
@@ -42,7 +39,7 @@ def _settings():
     data["watch"] = _watch_settings(data)
     if not isinstance(data.get("cap_usd"), (int, float)) or data["cap_usd"] <= 0:
         data["cap_usd"] = None
-    # A saved value that is not one of the words (a damaged file) reads as the default; a list or a number must not stop the screen.
+    # An unknown saved value (a damaged file) reads as the default.
     data["mode"] = (data["mode"] if isinstance(data.get("mode"), str) and data["mode"] in MODES else
                     DEFAULT_MODE)
     data["talk"] = (data["talk"]
@@ -61,7 +58,7 @@ def _settings():
     if isinstance(tested, str):                       # an earlier version kept one connection
         tested = {tested: 0}
     data["tested"] = tested if isinstance(tested, dict) else {}
-    # a service taken off the list is dropped quietly
+    # drop a service that is no longer on the list
     known = {p["id"] for p in ai_providers.PROVIDERS}
     data["tested"] = {k: v for k, v in data["tested"].items() if k in known}
     if data["provider"] not in known:
@@ -106,7 +103,8 @@ def status():
 
 
 def _jobs_view(s, connections, active):
-    """Which AI and model does each job, and which one will really do it (a job whose AI was removed falls back to the one in use)."""
+    """Which AI and model does each job. A job whose AI was removed falls back to
+    the one in use."""
     def row(what, pick):
         conn = next((c for c in connections if c["id"] == pick.get("ai")), None)
         using = conn or active
@@ -122,7 +120,7 @@ def _jobs_view(s, connections, active):
 
 
 def _job_pick(s, pick):
-    """One job's own AI and model, checked: an AI that is connected, or "" for the one in use. The model is a name, never a list."""
+    """One job's AI and model: a connected AI, or "" for the one in use."""
     pick = pick if isinstance(pick, dict) else {}
     ai = str(pick.get("ai") or "")[:60]
     if ai and ai not in s["tested"]:
@@ -132,7 +130,8 @@ def _job_pick(s, pick):
 
 
 def _chat_ai(settings, job, connections):
-    """The AI and model that answer one request: the one in use, or the one chosen for this kind of job while it is still connected."""
+    """The AI and model for one request: the one chosen for this kind of job if it
+    is still connected, else the one in use."""
     pick = settings["jobs"].get(job) if job in JOBS_FOR_CHAT else None
     conn = next((c for c in connections if pick and c["id"] == pick["ai"]), None)
     if conn:
@@ -141,7 +140,8 @@ def _chat_ai(settings, job, connections):
 
 
 def select(provider=None, model=None, mode=None, never_ask=None, talk=None, hints=None, jobs=None):
-    """Choose the AI in use, a connection's model, how much it may do, how much it says, where hints show, which AI does a job, or which steps never ask."""
+    """Choose the AI in use, a connection's model, how much it may do and say,
+    where hints show, which AI does a job, or which steps go without asking."""
     with _lock:
         s = _settings()
         target = s["provider"]
@@ -185,7 +185,8 @@ def select(provider=None, model=None, mode=None, never_ask=None, talk=None, hint
 
 
 def _price_row(pid, model):
-    """What one answer costs per token for the AI in use, and where that figure came from. Never guessed."""
+    """What one answer costs per token for the AI in use, and where that figure
+    came from."""
     if not pid:
         return None
     kind = ai_providers.provider(pid)["kind"]
@@ -205,10 +206,8 @@ def _price_row(pid, model):
 def budget(
     provider=None, model=None, price_in=None, price_out=None, cap_usd=None, clear_price=False
 ):
-    """
-    The owner's own price for a model (dollars per million tokens, from the service's pricing page) and an
-    optional spending limit for one request. A limit of 0 or empty means none.
-    """
+    """Your own price for a model (dollars per million tokens) and an optional
+    spending limit for one request. A limit of 0 or empty means none."""
     number = printer_control._number
     with _lock:
         s = _settings()
@@ -234,11 +233,9 @@ def budget(
 
 
 def estimate(tid, text="", printer_id=None, demo=False, context=None, job=None):
-    """
-    Before sending: about how many tokens the next answer reads, and what it costs at the known price.
-    When the service has answered in this conversation, its own count is the starting point; before that,
-    the text is counted at about four characters a token, and the result says it is an estimate.
-    """
+    """About how many tokens the next answer reads and what that costs at the
+    known price. Uses the service's own count once it has answered in this
+    conversation; before that, four characters count as a token."""
     s = status()
     if not s["ready"]:
         return {"ready": False}
@@ -294,11 +291,10 @@ def test(provider):
 
 
 def signin(provider, action, value=None):
-    """
-    Sign in to a plan from inside Deja Vu1. ChatGPT: start | finish (the pasted address) | cancel.
-    Claude Code: start | code (from the sign-in page) | cancel | probe (check with one tiny request).
-    Every answer carries the provider's state and, while one is open, where the sign-in page is.
-    """
+    """Sign in to a plan. ChatGPT: start, finish (the pasted address), cancel.
+    Claude Code: start, code (from the sign-in page), cancel, probe (one tiny
+    request). Every answer carries the provider's state and, while one is open,
+    the sign-in page's address."""
     p = ai_providers.provider(provider)
     out = {}
     try:
@@ -341,8 +337,9 @@ def forget(provider):
 
 
 def watch_settings(on=None, minutes=None, pause=None, **more):
-    """Print watch's settings. Each one left out stays as it is. `pause` and `notify` are the older switches: they
-    change the policy for failing prints and crash risks (pause) and for every problem worth an alert (notify)."""
+    """Print watch's settings; each one left out stays as it is. `pause` and
+    `notify` are the older switches: pause changes the policy for failing
+    prints and crash risks, notify for every problem worth an alert."""
     with _lock:
         s = _settings()
         w = s["watch"]
@@ -399,7 +396,8 @@ def watch_settings(on=None, minutes=None, pause=None, **more):
 
 
 def watch_judge(look_id, judged):
-    """The owner marks a look right or wrong, or says to ignore things like it. The next looks get it as an example."""
+    """Mark a look right or wrong, or ignore things like it. The next looks get it
+    as an example."""
     entry = next((e for e in _watch_entries() if e.get("id") == look_id), None)
     if not entry or entry.get("verdict") == "skipped":
         raise ValueError("That look isn't in the watch log any more")
@@ -428,10 +426,8 @@ def watch_look_picture(look_id):
 
 
 def watch_rehearse(data_url, label="", printer_name=""):
-    """
-    Try the watch on a frame of a recorded time-lapse (the browser takes the frames from a video): the AI looks and
-    reasons as it would live, and the log says what the policy would have done. Nothing is paused or sent.
-    """
+    """Try the watch on a frame of a recorded time-lapse. The log says what the
+    policy would have done; nothing is paused or sent."""
     st = status()
     if not st["ready"]:
         raise ValueError("Connect an AI first")
@@ -464,7 +460,8 @@ def watch_rehearse(data_url, label="", printer_name=""):
 
 
 def _watch_ai(st, w):
-    """The AI that looks: the owner's own pick for print watch while it is still set up, else the one in use."""
+    """The AI picked for print watch while it is still set up, else the one in
+    use."""
     pick = next((c for c in st["connections"] if c["id"] == w.get("ai")), None)
     return {**st, "provider": pick["id"], "model": w.get("model") or pick["model"]} if pick else st
 
@@ -486,10 +483,9 @@ def _watch_ask(st, w, text, pictures, more=None):
 
 
 def _watch_one(printer, w, st, reason, wait=None):
-    """
-    One check of one printer: a picture, the AI's verdict, severity and reasoning, and what the owner's policy says to
-    do about it. A pause happens only while printing and, when "look twice" is on, once a second picture agrees.
-    """
+    """Check one printer: a picture, the AI's verdict and reasoning, and what the
+    policy says to do. Pauses only while printing and, with "look twice" on,
+    once a second picture agrees."""
     with mock_moonraker.use_printer(printer):
         state = mock_moonraker.get_printer_state() or {}
         name = state.get("printer_name") or printer
@@ -556,8 +552,9 @@ def _watch_one(printer, w, st, reason, wait=None):
                         [again] if again else [], second)[0] if again else "skipped")
                 except Exception:
                     second_verdict = "skipped"
-                # The second look must see trouble at least as clear: a failure for a failing print or a crash risk,
-                # any trouble for a smaller problem the owner chose to pause for.
+                # The second look must be at least as clear: a failure for a
+                # failing print or crash risk, any trouble for a smaller
+                # problem set to pause.
                 agreed = (second_verdict == "failed" if severity in ("failing", "crash") else
                           second_verdict in ("worry", "failed"))
                 entry["confirmed"] = agreed
@@ -698,8 +695,9 @@ def _print_watch(**changes):
     return {"print_watch": _settings()["watch"]}
 
 
-# level: read (looks only) | safe (reversible, low energy) | ask (heats, extrudes, or hard to undo)
-#        | handoff (opens a screen for the owner; the assistant can't finish it)
+# level: read (looks only) | safe (reversible, low energy) | ask (heats,
+# extrudes, or hard to undo) | handoff (opens a screen; the assistant can't
+# finish it)
 TOOLS = {
     "status": _tool(
         "read",
@@ -1125,9 +1123,9 @@ _WRITES_PRINTER = _NEEDS_PRINTER - {"status", "console", "look", "health", "fila
 
 
 def _label(name, args):
-    """What a step does, in the owner's words, for the chat and the approval card."""
+    """What a step does, for the chat and the approval card."""
     a = args
-    g = lambda k, d="": a.get(k, d)  # noqa: E731
+    g = lambda k, d="": a.get(k, d)
     words = {
         "home": lambda: (
             "Home " + (", ".join(str(x).upper() for x in g("axes")) if g("axes") else "all axes")
@@ -1248,7 +1246,8 @@ def _label(name, args):
 
 
 def _needs_yes(name, args, mode, never_ask=()):
-    """Does this step wait for the owner? Reading, cooling and stopping never do; they only make things safer."""
+    """Does this step wait for a yes? Reading, cooling and stopping don't; they
+    only make things safer."""
     level = TOOLS[name]["level"]
     if level not in ("safe", "ask") or name == "emergency_stop":
         return False
@@ -1301,7 +1300,8 @@ def _check_allowed(name, ctx):
 
 
 def _carry_out(name, args, ctx):
-    """Run one tool. Returns (ok, result). Never raises: a refusal is a result the model reads."""
+    """Run one tool and return (ok, result). A refusal is a result the model
+    reads."""
     tool = TOOLS[name]
     try:
         _check_allowed(name, ctx)
@@ -1309,7 +1309,7 @@ def _carry_out(name, args, ctx):
         result = tool["run"](**args)
         if name in _WRITES_PRINTER:
             try:
-                # the twin shows the change now, not at the next tick
+                # show the change on the twin now, before the next tick
                 live_feed.refresh(ctx["printer"])
             except Exception:
                 pass
@@ -1408,10 +1408,8 @@ def _system(ctx, mode):
 
 
 def _advance(thread, ctx):
-    """
-    Carry on with the steps of the current answer until they are done or one waits for the owner.
-    Returns True when the results are ready to go back to the model.
-    """
+    """Carry on with the current answer's steps until they are done or one waits
+    for a yes. Returns True when the results are ready for the model."""
     work = thread["work"]
     settings = _settings()
     mode, never_ask = settings["mode"], settings["never_ask"]
@@ -1487,7 +1485,7 @@ def _advance(thread, ctx):
 
 
 def _waits_for_a_yes(actions, settings):
-    """True when one of the steps an answer asks for will wait for the owner's yes in the mode in use."""
+    """Will any step of this answer wait for a yes in the mode in use?"""
     return any(not a.get("error") and a.get("tool") in TOOLS
                and _needs_yes(a["tool"], a.get("args"), settings["mode"], settings["never_ask"])
                for a in actions)
@@ -1543,8 +1541,10 @@ def _run(thread, ctx):
                 if say:
                     _add(thread, "assistant", text=say[:MAX_TEXT])
                     if actions and _waits_for_a_yes(actions, settings):
-                        # The model wrote this before the owner answered, and once wrote "The bed is now set" over a step still waiting
-                        # (22 November 2026, Ask mode). Whatever it says, the screen says what is true.
+                        # The model wrote this before the yes. It once wrote
+                        # "The bed is now set" over a step still waiting (22
+                        # November 2026, Ask mode), so the screen shows the
+                        # real state.
                         _add(
                             thread,
                             "note",
@@ -1571,10 +1571,8 @@ def _run(thread, ctx):
 
 
 def _count_usage(thread, answer):
-    """
-    Add up what the service reported for this answer. Tokens are never estimated here; a cost is the
-    service's own figure, or its reported tokens at the known price (kept apart, as priced_usd).
-    """
+    """Add up what the service reported for this answer. A cost is the service's
+    own figure, or its tokens at the known price (kept apart, as priced_usd)."""
     total, used = thread["usage"], getattr(answer, "usage", None) or {}
     total["answers"] += 1
     if isinstance(used.get("in"), int) or isinstance(used.get("out"), int):
@@ -1619,7 +1617,7 @@ def retry(tid, provider, printer_id, demo=False):
     name = next((c["name"] for c in s["connections"] if c["id"] == provider), provider)
     _add(thread, "note", text=f"Asking again with {name}.")
     thread["rounds"], thread["work"] = 0, None
-    # the AI just chosen for this retry answers, not the one chosen for the job
+    # use the AI just chosen for this retry
     thread["job"] = None
     _save_chat(thread)
     _start(thread, _ctx(printer_id, demo))
@@ -1627,7 +1625,8 @@ def retry(tid, provider, printer_id, demo=False):
 
 
 def chat(tid, text, printer_id, demo=False, context=None, picture=None, job=None):
-    """The owner says something, perhaps with a photo. The answer arrives through view(). `job` names where it started ("parts")."""
+    """A new message, perhaps with a photo. The answer arrives through view().
+    `job` names where it started ("parts")."""
     photo = _picture(picture)
     text = str(text or "").strip() or ("What do you see in this photo?" if photo else "")
     if not text:
@@ -1656,8 +1655,9 @@ def chat(tid, text, printer_id, demo=False, context=None, picture=None, job=None
     if context:
         sent = "[What they are looking at]\n" + str(context)[:4000] + "\n\n" + sent
     if ctx["live"]:
-        # The readings travel with the message, not in the instructions, so the long instructions stay
-        # word-for-word the same between requests and a service can reuse them instead of re-reading them.
+        # The readings travel with the message, so the long instructions stay
+        # the same between requests and the service can reuse them from its
+        # cache.
         try:
             with mock_moonraker.selection_only(printer_id):
                 sent = "[The printer right now]\n" + json.dumps(_brief_state(),
@@ -1674,7 +1674,8 @@ def chat(tid, text, printer_id, demo=False, context=None, picture=None, job=None
 
 
 def decide(tid, n, approve, printer_id, demo=False, always=False):
-    """The owner's yes or no to the step that is waiting. `always` also stops this kind of step asking again."""
+    """Yes or no to the waiting step. `always` also stops this kind of step asking
+    again."""
     thread = _thread(tid)
     pending = thread["pending"]
     if not pending or pending["n"] != n or thread["busy"] or not thread["work"]:

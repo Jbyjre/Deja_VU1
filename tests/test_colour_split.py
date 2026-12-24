@@ -13,14 +13,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 sys.path.insert(0, HERE)
 
-import colour_runs  # noqa: E402
-import colour_split  # noqa: E402
-import file_library  # noqa: E402
-import print_preview  # noqa: E402
-import sample_files  # noqa: E402
-import slicer_bridge  # noqa: E402
-from test_api_features import FeatureAPI  # noqa: E402
-from test_slicer_bridge import SlicerBridgeTest  # noqa: E402
+import colour_runs
+import colour_split
+import file_library
+import print_preview
+import sample_files
+import slicer_bridge
+from test_api_features import FeatureAPI
+from test_slicer_bridge import SlicerBridgeTest
 
 COLOURS = ["#F2F2F2", "#E02020", "#1030C0", "#0A1A60", "#20A040", "#FFD000", "#7A3FB0", "#101010"]
 NS = "http://schemas.microsoft.com/3dmanufacturing/core/2015/02"

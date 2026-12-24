@@ -1,7 +1,5 @@
-"""
-moonraker_client_part1.py: the ground floor of the printer connection: the timeouts, HTTP and WebSocket transport, the errors a
-printer can raise, and the small functions that read Moonraker's values. moonraker_client.py imports everything here.
-"""
+"""The HTTP and WebSocket transport to Moonraker, its timeouts and errors, and
+small functions that read Moonraker's values."""
 
 from datetime import datetime
 from urllib.parse import urlencode, urlparse
@@ -72,17 +70,17 @@ STATUS_CHECK = 2.0             # how often the link looks at whether readings st
 SLEEP_JUMP = 8.0
 
 
-# While a print runs, Klipper's position and file position change all the time, so a status stream
-# silent this long has stalled (the socket can stay open): the client then reads the printer directly.
+# Positions change all the time during a print, so a status stream silent this
+# long has stalled, even with the socket open. The client then reads the
+# printer directly.
 QUIET_PRINTING = 5.0
 
 
 KLIPPY_RETRY = 2.0             # Moonraker's docs: ask again in 2 s while Klipper starts
 
 
-# The longest wait between connection attempts. A try on a home network costs
-# one refused or unanswered connection, so a printer that has just been
-# switched on is found within about 10 s rather than half a minute.
+# The longest wait between connection attempts. A failed try is cheap on a home
+# network, so a printer that was just switched on is found within about 10 s.
 RECONNECT_MAX = 10.0
 
 
@@ -95,9 +93,9 @@ CLIENT_VERSION = "1.0"
 VERBOSE = os.environ.get("DEJAVU_MOONRAKER_LOG", "") not in ("", "0")
 
 
-# Klipper's print_stats.state -> the dashboard's state words. A cancelled
-# print leaves the printer idle ("ready"), which is how the live feed has
-# always recognised a cancel (printing -> ready).
+# Klipper's print_stats.state -> the dashboard's words. A cancelled print
+# leaves the printer "ready"; the live feed recognises a cancel by printing ->
+# ready.
 _PRINT_STATES = {"standby": "ready", "printing": "printing", "paused": "paused",
                  "complete": "complete", "cancelled": "ready", "error": "error"}
 
@@ -114,18 +112,13 @@ _HEX6 = re.compile(r"^#?([0-9A-Fa-f]{6})([0-9A-Fa-f]{2})?$")
 
 
 class PrinterCommandError(Exception):
-    """
-    The printer (or Moonraker) refused or failed a command.
-
-    Separate from ValueError, which means "the dashboard asked for something
-    invalid". This one means the request was fine but the printer side
-    failed - the case the dashboard must never paper over with a fake
-    success. mock_moonraker.PrinterCommandError is this same class.
-    """
+    """The printer or Moonraker refused or failed a command. The request itself
+    was fine; ValueError is for one that wasn't.
+    mock_moonraker.PrinterCommandError is this class."""
 
 
 class PrinterUnreachable(PrinterCommandError):
-    """The printer couldn't be reached, or its answer never arrived whole."""
+    """The printer couldn't be reached, or its answer didn't arrive whole."""
 
 
 class PrinterRefused(PrinterCommandError):
@@ -133,11 +126,9 @@ class PrinterRefused(PrinterCommandError):
 
 
 class ComputerWoke(PrinterUnreachable):
-    """
-    This computer slept (or its clock jumped) while the connection was open. Whatever the connection
-    was before, it can no longer be trusted: after sleep it is often half-open (the printer closed it, this
-    computer never heard), and waiting for the dead-connection timeout would leave the readings stale for a minute.
-    """
+    """This computer slept, or its clock jumped, while the connection was open.
+    The printer has often closed it by then without this side hearing, and
+    waiting for the timeout would leave the readings stale for a minute."""
 
 
 def toolhead_for(extruder):
@@ -170,14 +161,6 @@ def _obj(status, name):
 
 def _str(value):
     return value if isinstance(value, str) else None
-
-
-# moonraker_client.py defines _count again further down (part 2 since the split); that later one is the one every
-# caller uses, exactly as when both lived in one file.
-def _count(value):
-    """A positive whole number from metadata, or None."""
-    v = _num(value)
-    return int(v) if v is not None and 0 < v < 1e9 else None
 
 
 def _at(seq, i):
@@ -214,7 +197,9 @@ def _iso(unix):
 
 
 def mm_to_grams(mm, material, diameter=None):
-    """Filament length to weight, with gcode_tools' densities (an estimate)."""
+    """What a file needs loaded, from Moonraker's metadata. Reads the fields of
+    upstream Moonraker (filament_colors, filament_weights, referenced_tools)
+    and of the U1's fork (filament_colour, filament_weight)."""
     d = _num(diameter)
     d = d if d and 0.5 < d < 5 else gcode_tools.FILAMENT_DIAMETER_MM
     density = gcode_tools.DENSITY.get(
@@ -237,11 +222,9 @@ def _spoken(match):
 
 
 def clean_error(message):
-    """
-    Moonraker/Klipper error text, readable. The U1's Klipper sometimes sends
-    a JSON object ('{"coded": "0001-0523-0000-0006", "msg": "extruder1 not
-    configured"}'); that becomes 'extruder1 not configured (code ...)'.
-    """
+    """Moonraker/Klipper error text, readable. The U1's Klipper sometimes sends
+    JSON ('{"coded": "0001-0523-0000-0006", "msg": "extruder1 not
+    configured"}'), which becomes 'extruder1 not configured (code ...)'."""
     text = str(message or "").strip()
     if text.startswith("!! "):
         text = text[3:].strip()
@@ -254,7 +237,8 @@ def clean_error(message):
             code = data.get("coded") or data.get("code")
             text = str(data.get("msg")
                        or data.get("message")).strip() + (f" (code {code})" if code else "")
-    # The same JSON inside longer text: after a Halt the U1's shutdown message carried it behind other words and the screen showed it raw.
+    # The same JSON inside longer text, as in the U1's shutdown message after a
+    # Halt.
     text = _EMBEDDED_ERROR.sub(_spoken, text)
     if re.search(r"\bM112\b", text) and "emergency stop" not in text.lower():
         code = re.search(r"\(code ([0-9-]+)\)", text)
@@ -297,11 +281,10 @@ def filament_from_metadata(meta):
 
 
 def heads_named(meta):
-    """
-    True when a file says which heads it uses: a non-empty list of the tools it calls up (Moonraker's own field) or a weight
-    for each filament slot with something above zero (the U1's way, a zero for a slot it leaves alone). One filament type or
-    one colour alone names no head, so the T0 that filament_from_metadata falls back to there is a guess and is never wear.
-    """
+    """Does a file say which heads it uses? True with a list of the tools it
+    calls, or a weight above zero for some filament slot (the U1's way). One
+    type or colour names no head; the T0 filament_from_metadata then falls back
+    to must not count as wear."""
     meta = meta if isinstance(meta, dict) else {}
     tools = meta.get("referenced_tools")
     if isinstance(tools, list):
@@ -314,11 +297,8 @@ def heads_named(meta):
 
 
 def _grams_used(mm, meta_or_job, material, completed):
-    """
-    Grams a job used, and whether that is an estimate. The slicer's own
-    weight scaled by how much of its length was used is the best figure;
-    otherwise the length is weighed with a typical density.
-    """
+    """Grams a job used, and whether that is an estimate: the slicer's weight
+    scaled by the length used, else the length at a typical density."""
     total_g = _num(meta_or_job.get("filament_weight_total", meta_or_job.get("filament_grams")))
     total_mm = _num(meta_or_job.get("filament_total", meta_or_job.get("filament_mm")))
     mm = _num(mm, 0.0)
@@ -336,16 +316,13 @@ def _grams_used(mm, meta_or_job, material, completed):
     else:
         grams, estimated = 0.0, False
     if not 0 <= grams < 1e6:
-        return 0.0, False                    # a figure that can't be real is left out, not reported
+        return 0.0, False  # leave out an impossible figure
     return grams, estimated
 
 
 def translate_history_job(job):
-    """
-    One entry of Moonraker's /server/history/list, in the shape every module
-    reads from get_print_history(). Returns None for the job still running
-    (Moonraker lists it as "in_progress") and for an entry with no start.
-    """
+    """One entry of /server/history/list in the shape get_print_history() returns.
+    None for the running job ("in_progress") and for an entry without a start."""
     if not isinstance(job, dict):
         return None
     status = job.get("status")
@@ -365,8 +342,8 @@ def translate_history_job(job):
     out = {
         "job_id": str(job.get("job_id")
                       or ""), "filename": str(job.get("filename") or "(unknown file)"),
-        # Anything that didn't finish or get cancelled (error, klippy_shutdown,
-        # klippy_disconnect, interrupted, ...) counts as a failed print.
+        # Anything else that didn't finish (error, klippy_shutdown,
+        # klippy_disconnect, interrupted, ...) counts as failed.
         "status": status if status in ("completed", "cancelled") else "error",
         "start_time": _iso(start), "end_time": _iso(end), "print_duration_hours": round(
             _num(job.get("print_duration"), 0.0) / 3600.0, 4), "filament_used_grams": round(
@@ -388,7 +365,7 @@ def packages_from_update_status(result):
     packages = []
     for name, entry in sorted((info or {}).items()):
         if not isinstance(entry, dict) or "version" not in entry:
-            continue                      # "system" lists OS packages, not a version
+            continue  # "system" lists OS packages
         current, remote = entry.get("version"), entry.get("remote_version")
         packages.append({"name": name, "current_version": current, "remote_version": remote,
                          "update_available": bool(remote and current and remote != current
@@ -467,15 +444,14 @@ def device_name_from(info):
 
 
 def live_or_commanded(th, mr):
-    """
-    Where the nozzle is, in the toolhead's coordinates: motion_report's
-    live_position when the printer reports one, else toolhead "position".
-    toolhead "position" is the end of the last move queued, so during a slow
-    move (homing, a hand-typed G1, a park) it is already at the destination;
+    """Where the nozzle is, as ([x, y, z], "live" | "commanded"), in the
+    toolhead's coordinates.
+
+    toolhead "position" is the end of the last queued move, so in a slow one
+    (homing, a park) it is already at the destination. motion_report's
     live_position is where the motion is now. The U1's Klipper always loads
-    motion_report (u1-klipper klippy/stepper.py) and keeps the latest move
-    in its history (chelper/trapq.c), so an idle printer reads its rest
-    position. Returns ([x, y, z], "live" | "commanded").
+    motion_report (u1-klipper klippy/stepper.py) and keeps the latest move in
+    its history (chelper/trapq.c), so an idle printer reads its rest position.
     """
     live = mr.get("live_position")
     if isinstance(live, (list, tuple)) and len(live) >= 3:
@@ -488,13 +464,10 @@ def live_or_commanded(th, mr):
 
 
 def print_sync(vsd, gm, mr):
-    """
-    Where the running print is, for the 3D twin to follow its own G-code:
-    the byte Klipper has read up to in the file (virtual_sdcard
-    file_position) and the nozzle's position now (motion_report
-    live_position), in the file's coordinates (less the G-code offset, so
-    the per-head offsets of a tool changer don't move it off the path).
-    """
+    """Where the running print is, for the 3D twin to follow its G-code: the byte
+    Klipper has read up to (virtual_sdcard file_position) and the nozzle's live
+    position in the file's coordinates, less the G-code offset, which holds
+    each head's own offset."""
     out = {
         "file_position": None, "file_size": None, "live": None, "speed_factor": None,
         "extruding": None
@@ -521,12 +494,9 @@ def print_sync(vsd, gm, mr):
 
 
 def plate_objects(eo):
-    """
-    Klipper's exclude_object status -> {"list", "excluded", "current"}, or
-    None when the running file defined no objects. Fields as
-    extras/exclude_object.py reports them (Snapmaker's U1 fork included):
-    objects [{name, center?, polygon?}], excluded_objects, current_object.
-    """
+    """Klipper's exclude_object status -> {"list", "excluded", "current"}, or None
+    when the file defined no objects. Fields as in extras/exclude_object.py:
+    objects [{name, center?, polygon?}], excluded_objects, current_object."""
     eo = eo if isinstance(eo, dict) else {}
     raw = eo.get("objects")
     if not isinstance(raw, list) or not raw:
@@ -556,11 +526,8 @@ def plate_objects(eo):
 
 
 def exclude_refusal(state, name):
-    """
-    Why skipping `name` must not be sent right now, in words - or None.
-    Klipper's EXCLUDE_OBJECT accepts any name without complaint (it just
-    adds it to the excluded list), so the check that it's real is here.
-    """
+    """Why skipping `name` can't be sent now, or None. Klipper's EXCLUDE_OBJECT
+    accepts any name, so check here that it is a real one."""
     if state.get("state") not in ("printing", "paused"):
         return "Nothing is printing right now"
     plate = state.get("objects")
@@ -587,7 +554,8 @@ def refused_words(status, message):
 
 
 def placeholder_state(printer_id, name, reason):
-    """What a printer that has never answered reports: nothing but the reason."""
+    """What a printer that hasn't answered yet reports: the reason and nothing
+    else."""
     return {"state": "error", "state_message": reason, "current_file": None, "progress": 0.0,
             "print_duration_hours": 0.0, "active_toolhead": None, "toolheads": {},
             "bed_temperature": None, "bed_target": 0.0, "chamber_temperature": None,
@@ -621,11 +589,8 @@ class Endpoint:
         self.label = f"{self.host}:{self.port}"
 
     def other_door(self):
-        """
-        The U1's Moonraker answers on two doors: its own port, 7125, and the
-        printer's web server on port 80, which forwards to it (the printer's own
-        web page reaches it that way). The other one, or None.
-        """
+        """The U1's Moonraker answers on port 7125 and through the printer's web
+        server on port 80. Returns the other one, or None."""
         if self.tls or self.port not in (80, 7125):
             return None
         host = f"[{self.host}]" if ":" in self.host else self.host
@@ -668,12 +633,10 @@ class HttpTransport:
 
     def request(self, method, path, query=None, body=None, raw_body=None, content_type=None,
                 timeout=READ_TIMEOUT, wrapped=True, max_bytes=MAX_RESPONSE, expected=(), raw=False):
-        """
-        One request. Returns the reply's "result" (the whole reply when
-        wrapped=False). Raises PrinterUnreachable when there was no whole
-        answer, PrinterRefused when Moonraker or Klipper said no.
-        """
-        # Here, not at the top: both modules import this one.
+        """One request. Returns the reply's "result", or the whole reply with
+        wrapped=False. Raises PrinterUnreachable without a whole answer and
+        PrinterRefused when Moonraker or Klipper said no."""
+        # here because both modules import this one
         import watch_only
         import update_hold
         watch_only.check_request(method, path)
@@ -730,8 +693,8 @@ class HttpTransport:
                             f"The reply from {self.endpoint.label} was too large "
                             f"(over {max_bytes // (1024 * 1024)} MB)")
                     chunks.append(chunk)
-                # http.client hands back a short body without complaint when
-                # the connection drops early; the declared length says so.
+                # http.client returns a short body without complaint when the
+                # connection drops; the declared length shows it.
                 if resp.length:
                     raise http.client.IncompleteRead(b"".join(chunks), resp.length)
                 data = b"".join(chunks)
@@ -749,7 +712,7 @@ class HttpTransport:
 
         entry.update(status=status, ms=round((time.monotonic() - started) * 1000))
         if raw and status and status < 400:
-            # A file download: the body is the file itself, not JSON.
+            # a file download, not JSON
             entry["received"] = f"<{len(data)} bytes>"
             self._log(entry)
             return data
@@ -778,8 +741,8 @@ class HttpTransport:
                 words = f"{message} - Klipper isn't running or isn't connected to Moonraker"
             else:
                 words = message
-            # An answer the caller expects (the U1 has no update manager) is
-            # noted, not logged as a failure.
+            # An answer the caller expects (the U1 has no update manager) isn't
+            # logged as a failure.
             entry["note" if status in expected else "error"] = words
             self._log(entry)
             err_obj = PrinterRefused(words)
@@ -798,11 +761,11 @@ class HttpTransport:
 
 
 def _stream_method(self, path, byte_range=None, idle_timeout=30.0):
-    """
-    A file download that is passed on as it arrives, so nothing waits for the whole file and none of it is held in memory.
-    Yields (status, headers, chunks): `chunks` gives the body 64 KB at a time, `headers` are the printer's, names in lower case.
-    A byte_range such as "bytes=0-1023" is sent as a Range request (Moonraker's file server answers 206 to it). The wait is for
-    each piece, not for the whole file. An answer of 400 or more raises in words, like request() does.
+    """A file download passed on as it arrives. Yields (status, headers, chunks),
+    64 KB at a time, with header names in lower case. A byte_range such as
+    "bytes=0-1023" goes out as a Range request, which Moonraker answers with
+    206. The timeout is per piece. A status of 400 or more raises, as in
+    request().
     """
     import watch_only
     watch_only.check_request("GET", path)
@@ -981,7 +944,7 @@ class WebSocketClient:
                 if sent is not None and payload == b"dv" and self.on_rtt:
                     try:
                         self.on_rtt((time.monotonic() - sent) * 1000.0)
-                    except Exception:      # a reading of the link must never end it
+                    except Exception:  # a failed reading of the link must not end it
                         pass
                 continue
             if opcode == ws.OP_CLOSE:
@@ -1023,33 +986,34 @@ class WebSocketClient:
                 pass
 
 
-# What to subscribe to, when the printer has it. Field lists keep the
-# stream small; None means every field.
+# What to subscribe to when the printer has it. Naming fields keeps the stream
+# small; None means all of them.
 _BASE_OBJECTS = {
     "webhooks": ["state", "state_message"],
-    # "exception" is the U1's own report of why a print paused or stopped (id, index, code, level, message); a printer
-    # without it leaves the field out. exception_manager lists the problems that stay until they are cleared.
+    # "exception" is the U1's report of why a print paused or stopped (id,
+    # index, code, level, message). exception_manager lists the problems that
+    # stay until cleared.
     "print_stats": [
         "state", "filename", "print_duration", "total_duration", "filament_used", "message", "info",
         "exception"
     ], "exception_manager": ["exceptions"],
-    # pl_env_valid is the U1 fork's own flag that a halted or interrupted print is saved and the printer can restart it (a printer without it
-    # leaves the field out).
+    # pl_env_valid is the U1's flag that a halted print is saved and can be
+    # restarted.
     "virtual_sdcard": ["progress", "is_active", "file_position", "file_size", "pl_env_valid"],
-    # The progress the slicer wrote into the file itself (M73), which counts time rather than bytes (Klipper's
-    # docs/Status_Reference.md: display_status.progress, the bytes' progress when no M73 has come). Only where the printer has it.
+    # The progress the slicer wrote into the file (M73), which counts time.
+    # Without M73, display_status.progress is the share of bytes (Klipper's
+    # docs/Status_Reference.md).
     "display_status": ["progress"],
     # axis_minimum / axis_maximum: the build volume (Klipper kinematics get_status)
     "toolhead": [
         "extruder", "position", "homed_axes", "axis_minimum", "axis_maximum", "max_velocity",
         "max_accel"
     ], "gcode_move": ["gcode_position", "homing_origin", "speed_factor", "extrude_factor"],
-    # The part-cooling fan, the idle timer's word for the printer and the loaded bed mesh
-    # (Klipper docs/Status_Reference.md: fan, idle_timeout, bed_mesh).
+    # Part fan, the idle timer's state and the loaded bed mesh
+    # (Status_Reference.md: fan, idle_timeout, bed_mesh).
     "fan": ["speed", "rpm"], "idle_timeout": ["state"], "bed_mesh": ["profile_name"],
-    # Where the nozzle is now (toolhead "position" is the last command,
-    # which runs up to a second or two ahead of the motion; Klipper
-    # docs/Status_Reference.md). Feeds the 3D twin's G-code sync.
+    # Where the nozzle is now. toolhead "position" is the last command, up to a
+    # second or two ahead (Status_Reference.md).
     "motion_report": ["live_position", "live_velocity", "live_extruder_velocity"],
     "heater_bed": ["temperature", "target"], "print_task_config": [
         "filament_exist", "filament_type", "filament_color_rgba", "filament_vendor",
@@ -1062,23 +1026,24 @@ _BASE_OBJECTS = {
 }
 
 
-# state, nozzle_diameter and the swap counters exist only on Snapmaker's
-# U1 Klipper (klippy/kinematics/extruder.py get_status, u1-klipper 10f2f69);
-# Klipper leaves out fields an object doesn't have, so asking costs nothing.
+# state, nozzle_diameter and the swap counters exist only on the U1's Klipper
+# (klippy/kinematics/extruder.py get_status). Klipper leaves out fields an
+# object doesn't have, so asking is harmless.
 _EXTRUDER_FIELDS = [
     "temperature", "target", "state", "nozzle_diameter", "switch_count", "retry_count",
     "error_count", "pressure_advance", "smooth_time", "can_extrude"
 ]
 
 
-# Other fans and temperature sensors a printer lists, shown beside the heaters the way the
-# printer's own web page does. Capped so a printer with dozens can't flood the live stream.
+# Other fans and temperature sensors, shown beside the heaters. Capped, so a
+# printer with dozens can't flood the live stream.
 _EXTRA_FAN_TYPES = ("heater_fan", "controller_fan", "fan_generic", "temperature_fan")
 
 
-# Lights (Klipper's led, neopixel, dotstar and the PCA chips all report color_data and take SET_LED),
-# output pins (shown, never switched from here: on the U1 they include each head's heater switch,
-# eN_heat_sw in Snapmaker's published config) and filament runout sensors.
+# Lights (led, neopixel, dotstar and the PCA chips report color_data and take
+# SET_LED), output pins and filament runout sensors. Pins are shown but not
+# switched from here: on the U1 they include each head's heater switch
+# (eN_heat_sw).
 _LED_TYPES = ("led", "neopixel", "dotstar", "pca9533", "pca9632")
 
 
@@ -1118,11 +1083,9 @@ def _short(obj_name):
 
 
 def _slept_between(before, wall=time.time, mono=time.monotonic):
-    """
-    ((wall, mono) now, seconds slept or 0). The wall clock runs while the computer sleeps; on Linux and macOS
-    the monotonic clock stops, so the gap between the two is the sleep. (Where the monotonic clock counts sleep,
-    as on Windows, the dead-connection timeout notices the wake instead.)
-    """
+    """((wall, mono) now, seconds slept or 0). The monotonic clock stops during
+    sleep on Linux and macOS and the wall clock doesn't, so the gap is the
+    sleep. On Windows the dead-connection timeout notices the wake."""
     now = (wall(), mono())
     gap = (now[0] - before[0]) - (now[1] - before[1])
     return now, (gap if gap > SLEEP_JUMP else 0)

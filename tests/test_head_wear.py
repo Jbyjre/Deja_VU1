@@ -16,15 +16,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 sys.path.insert(0, HERE)
 
-import head_wear  # noqa: E402
-import logbook  # noqa: E402
-import machines  # noqa: E402
-import mock_moonraker  # noqa: E402
-import modules  # noqa: E402
-import moonraker_client as mc  # noqa: E402
-from fake_moonraker import history_job  # noqa: E402
-from test_api import APITestCase  # noqa: E402
-from test_real_printer import RealPrinterAPI  # noqa: E402
+import head_wear
+import logbook
+import machines
+import mock_moonraker
+import modules
+import moonraker_client as mc
+from fake_moonraker import history_job
+from test_api import APITestCase
+from test_real_printer import RealPrinterAPI
 
 TODAY = datetime.date(2026, 12, 10)
 

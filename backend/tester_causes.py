@@ -1,14 +1,12 @@
-"""
-tester_report_part4.py: the working behind the report's "fix first" list.
+"""Works out what is behind many errors at once, for the report's "fix first"
+list.
 
-What the ranked findings are made of when many things go wrong at the same moment, and where to look in the code:
+    find_stalls()    requests that waited together, by what the server was running at the time
+    lost_link()      requests that failed because the page lost the server
+    code_for()       the files to open for a finding
 
-  find_stalls()    requests that waited together, grouped by what the server was running at the time
-  lost_link()      requests that failed because the page lost the server, grouped into the times it was lost
-  code_for()       the files to open for a finding (a script error's own file and line, a request's module, a screen's scripts)
-
-Plain functions over plain lists: nothing here reads a file or the clock. tester_report_part1.py (the findings) and
-tester_report_part2.py (the Aggregator, which collects the lists) import it.
+Works on lists only. tester_findings.py and tester_totals.py (the Aggregator,
+which collects the lists) use it.
 """
 
 import re
@@ -30,7 +28,7 @@ FAST_MS = 1500
 # no sample from the server for this long: the computer slept or Deja Vu1 was not running
 QUIET_GAP_S = 15 * 60
 
-# What a long request is doing, in words a tester would recognise. The first match wins.
+# what a long request is doing; the first match wins
 JOB_WORDS = (("/api/timelapse/keep", "keeping a time-lapse video"),
              ("/api/timelapse/printer-video", "loading a video from the printer"),
              ("/api/timelapse/video", "playing a time-lapse video"),
@@ -44,7 +42,8 @@ JOB_WORDS = (("/api/timelapse/keep", "keeping a time-lapse video"),
              ("/api/files/upload", "uploading a file"),
              ("/api/camera", "the camera"))
 
-# Where a request's work is done: the module that answers it (checked by tests/test_tester_insights.py: every path exists).
+# The module that answers each route (tests/test_tester_insights.py checks that
+# the paths exist).
 ROUTE_CODE = (
     ("/api/printer/control/", ["backend/printer_control.py"]),
     ("/api/print/", ["backend/print_gate.py"]),
@@ -79,41 +78,42 @@ ROUTE_CODE = (
 # Where a screen's code lives, for a slow press or a freeze that has no script error to point at.
 AREA_CODE = {
     "Overview": ["frontend/telemetry.js", "frontend/app-shell.js"],
-    "Printers": ["frontend/desk.js", "frontend/workshop-part5.js"],
+    "Printers": ["frontend/desk.js", "frontend/workshop-live.js"],
     "Printer page": [
-        "frontend/workshop-part2.js",
-        "frontend/workshop-part3.js",
-        "frontend/workshop-part5.js",
+        "frontend/workshop-twin.js",
+        "frontend/workshop-camera.js",
+        "frontend/workshop-live.js",
         "frontend/prints.js",
     ],
-    "Files": ["frontend/workshop-part5.js", "frontend/gcode-view.js"],
+    "Files": ["frontend/workshop-live.js", "frontend/gcode-view.js"],
     "Slicing": [
         "frontend/slicer-prepare.js",
         "frontend/slicer-settings.js",
         "frontend/slicer-preview.js",
     ],
-    "Queue": ["frontend/workshop-part4.js", "frontend/farm-part1.js"],
+    "Queue": ["frontend/workshop-files.js", "frontend/farm-fleet.js"],
     "Filament": ["frontend/app-print.js"],
     "Maintenance": ["frontend/app-modules.js", "frontend/logbook.js"],
     "Settings": ["frontend/app-modules.js"],
     "Insights": ["frontend/insights.js"],
     "Care log": ["frontend/logbook.js"],
-    "Camera": ["frontend/workshop-part3.js"],
-    "Time-lapses": ["frontend/workshop-part3.js", "frontend/workshop-part5.js"],
-    "AI assistant": ["frontend/assistant.js", "frontend/assistant-part1.js"],
+    "Camera": ["frontend/workshop-camera.js"],
+    "Time-lapses": ["frontend/workshop-camera.js", "frontend/workshop-live.js"],
+    "AI assistant": ["frontend/assistant.js", "frontend/assistant-view.js"],
     "Photo Studio": ["frontend/studio.js"],
     "The 3D twin": [
         "frontend/twin3d.js",
-        "frontend/twin3d-part1.js",
-        "frontend/twin3d-part2.js",
-        "frontend/twin3d-part3.js",
+        "frontend/twin3d-shapes.js",
+        "frontend/twin3d-motion.js",
+        "frontend/twin3d-labels.js",
     ],
     "The G-code preview": ["frontend/gcode-view.js"],
 }
 
 
 def route_words(route):
-    """What a request is doing, in words, or the route itself when it is not a known long job."""
+    """What a request is doing, or the route itself when it isn't a known long
+    job."""
     route = str(route or "")
     for prefix, words in JOB_WORDS:
         if route.startswith(prefix):
@@ -122,7 +122,8 @@ def route_words(route):
 
 
 def code_for(route=None, area=None, where=None):
-    """The files to open, most exact first: a script error's own file and line, then the module that answers the request, then the screen's scripts."""
+    """The files to open, most exact first: a script error's own file and line,
+    the module that answers the request, then the screen's scripts."""
     out = []
     if where:
         for part in (where if isinstance(where, (list, tuple)) else [where]):
@@ -156,10 +157,9 @@ def _iso(ms):
 
 
 def _stall_rows(rows):
-    """
-    The moments when MIN_WAITING or more requests, on MIN_ROUTES or more routes, were all waiting at once. Each is a list of
-    rows. A row is (start_ms, end_ms, method, route, status, failed). Rows used by one stall are not used by the next.
-    """
+    """The moments when MIN_WAITING or more requests, on MIN_ROUTES or more
+    routes, were waiting at once, each a list of rows (start_ms, end_ms,
+    method, route, status, failed). A row is used by one stall only."""
     stalls, rows = [], list(rows)
     while len(rows) >= MIN_WAITING:
         events = sorted(
@@ -182,17 +182,21 @@ def _stall_rows(rows):
 
 
 def find_stalls(waits, busy, quiet, typical=None):
-    """
-    Group the slow requests the browser timed by the moment they waited together.
+    """Group the slow requests by the moment they waited together.
 
-    waits    (start_ms, end_ms, method, route, status, failed) for each request the browser found slow
-    busy     (start_ms, end_ms, method, route) for each request the server itself took long to answer
-    quiet    (start_ms, end_ms, why) periods when the computer slept, was offline, or Deja Vu1 was not running
-    typical  {(method, route): median ms} over the whole run: a route that normally answers in well under a second and took
-             far longer is one that waited; a route that normally takes seconds (keeping a video, an AI reply) is what it waited for
+    - waits: (start_ms, end_ms, method, route, status, failed) for each request
+      the browser found slow.
+    - busy: (start_ms, end_ms, method, route) for each request the server took
+      long to answer.
+    - quiet: (start_ms, end_ms, why) when the computer slept, was offline, or
+      Deja Vu1 wasn't running.
+    - typical: {(method, route): median ms}. A route that normally answers in
+      well under a second was waiting; one that normally takes seconds (keeping
+      a video, an AI reply) is what it waited for.
 
-    Returns one dict per stall, worst first: when, how long they waited, how many waited, what was running at the time, whether the
-    server itself was slow or the wait came before the request reached it, and a condition when the computer was away.
+    Returns one dict per stall, worst first: when, how long, how many requests,
+    what was running, whether the server or the way to it was slow, and a
+    condition when the computer was away.
     """
     out = []
     for rows in _stall_rows(waits):
@@ -203,13 +207,12 @@ def find_stalls(waits, busy, quiet, typical=None):
             if b[0] < end and b[1] > start and (b[1] - b[0]) >= max(3000, 0.5 * span):
                 usual = (typical or {}).get((b[2], b[3]))
                 if usual is not None and usual < FAST_MS:
-                    # it normally answers at once: it waited inside the server, it is not what held
-                    # things up
+                    # normally answers at once, so it was waiting too
                     continue
                 running[(b[2], b[3])] = max(running.get((b[2], b[3]), 0), b[1] - b[0])
         waiting_keys = Counter((r[2], r[3]) for r in rows)
         for key in list(running):
-            # many of the same: a route that was slow, not a job the rest waited for
+            # many of the same route: that route was slow
             if waiting_keys.get(key, 0) >= 2:
                 del running[key]
         # no server-side record: the longest request of the stall, if it clearly outlasted the rest
@@ -257,11 +260,13 @@ def find_stalls(waits, busy, quiet, typical=None):
 
 
 def lost_link(failed, error_groups, restarts, quiet, offline):
-    """
-    The requests that failed because the page lost the server, as one thing. `failed` holds the browser's failed requests
-    as (ms, method, route, words); the error groups that are only "Failed to fetch" are counted with them, not on their own.
-    restarts: when Deja Vu1 started again (ms). quiet and offline: (start_ms, end_ms, why) periods.
-    Returns None when the page never lost the server.
+    """The requests that failed because the page lost the server, as one thing, or
+    None.
+
+    `failed` holds the browser's failed requests as (ms, method, route, words).
+    Error groups that only say "Failed to fetch" are counted with them.
+    restarts: when Deja Vu1 started again (ms). quiet and offline: (start_ms,
+    end_ms, why) periods.
     """
     rows = sorted((f for f in failed if NETWORK_WORDS.search(str(f[3] or ""))), key=lambda f: f[0])
     shown = [g for g in error_groups if g.get("category") == "network"]
@@ -299,7 +304,8 @@ def lost_link(failed, error_groups, restarts, quiet, offline):
 
 
 def quiet_gaps(samples, gap_s=QUIET_GAP_S):
-    """Periods with no sample from the server for gap_s or more: the computer slept or Deja Vu1 was not running. samples: ms times."""
+    """Periods of gap_s or more without a sample from the server: the computer
+    slept or Deja Vu1 wasn't running. samples: ms times."""
     times = sorted(samples)
     return [(a, b, "the computer was asleep or Deja Vu1 was not running")
             for a, b in zip(times, times[1:])

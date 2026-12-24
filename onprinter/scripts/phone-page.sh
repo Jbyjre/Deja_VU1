@@ -1,6 +1,6 @@
 #!/bin/sh
-# Deja Vu1's dashboard served by the printer itself, for a phone or tablet on the same Wi-Fi: no computer needed.
-# It runs at low priority so the print always comes first.
+# Serves Deja Vu1's dashboard from the printer, for a phone or tablet on the
+# same Wi-Fi. Runs at low priority, so the print comes first.
 DIR=${DEJAVU_DIR:-/userdata/dejavu1}
 PIDFILE=/tmp/dejavu1-phone.pid
 case "$1" in

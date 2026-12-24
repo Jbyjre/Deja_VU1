@@ -1,7 +1,5 @@
-"""
-tester_report_part2.py: the Aggregator, which reads the recorded events once and adds them up, and build_report().
-tester_report.py imports everything here.
-"""
+"""Adds up the recorded events in one pass (the Aggregator) and builds the report
+from them (build_report)."""
 
 from collections import Counter, deque
 import modules
@@ -10,9 +8,9 @@ import re
 import tester
 import tester_questions
 import tester_study
-import tester_report_part4 as causes
+import tester_causes as causes
 import time
-from tester_report_part1 import CATEGORIES, FEATURES, NEVER, SCREEN_NAMES, SLOWEST, SLOW_CLICK_MS, SLOW_REQUEST_MS, _CLICK_BUCKETS, _Stat, _bucket, _day, _feature_of, _file_key, _findings, _iso, _median, _norm_message, _percentile, _rng, _round, categorize, iter_events  # noqa: F401
+from tester_findings import CATEGORIES, FEATURES, NEVER, SCREEN_NAMES, SLOWEST, SLOW_CLICK_MS, SLOW_REQUEST_MS, _CLICK_BUCKETS, _Stat, _bucket, _day, _feature_of, _file_key, _findings, _iso, _median, _norm_message, _percentile, _rng, _round, categorize, iter_events
 
 
 class Aggregator:
@@ -104,7 +102,7 @@ class Aggregator:
         self.net = []
         self.net_down_ms = 0
 
-    # -- helpers -----------------------------------------------------------------
+    # helpers
     def _day(self, t):
         return self.days.setdefault(
             _day(t),
@@ -144,7 +142,7 @@ class Aggregator:
             out.append(label)
         return out[::-1]
 
-    # -- events ------------------------------------------------------------------
+    # events
     def add(self, ev):
         kind, t = ev["k"], ev["t"]
         self.events += 1
@@ -624,7 +622,6 @@ class Aggregator:
                 "ms": ev.get("ms"), "screen": SCREEN_NAMES.get(ev.get("screen"), ev.get("screen"))
             })
 
-    # -- features ------------------------------------------------------------------
     def _feature_used(self, rules):
         for rule in rules:
             what = rule[0]
@@ -646,7 +643,6 @@ class Aggregator:
                     return True
         return False
 
-    # -- the result -----------------------------------------------------------------
     def result(self, server_setup=None, now=None, export=None, study=None):
         now = now or time.time()
         for info in self.sessions.values():
@@ -1194,7 +1190,7 @@ def _os_name():
             except OSError:
                 pass
             return "Linux %s" % platform.release()
-    except Exception:                   # noqa: BLE001
+    except Exception:
         pass
     return system or "unknown"
 
@@ -1205,23 +1201,23 @@ def setup_facts():
     try:
         import app_updates
         facts["app_version"] = app_updates.version()
-    except Exception:                   # noqa: BLE001
+    except Exception:
         facts["app_version"] = None
     try:
         import fleet
         facts["printers_added"] = len(fleet.registered())
-    except Exception:                   # noqa: BLE001
+    except Exception:
         facts["printers_added"] = None
     try:
         rows = modules.get_all()
         facts["modules_on"] = sorted(m["id"] for m in rows if m["enabled"])
         facts["modules_off"] = sorted(m["id"] for m in rows if not m["enabled"])
-    except Exception:                   # noqa: BLE001
+    except Exception:
         pass
     try:
         import watch_only
         facts["watch_only"] = bool(watch_only.is_on())
-    except Exception:                   # noqa: BLE001
+    except Exception:
         facts["watch_only"] = None
     try:
         import slicer_bridge
@@ -1229,6 +1225,6 @@ def setup_facts():
         facts["engine"] = ({
             "app": check.get("app"), "version": check.get("version"), "ok": check.get("ok")
         } if check else None)
-    except Exception:                   # noqa: BLE001
+    except Exception:
         facts["engine"] = None
     return {k: (tester.version_text(v) if isinstance(v, str) else v) for k, v in facts.items()}

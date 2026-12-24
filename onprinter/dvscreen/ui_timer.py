@@ -1,16 +1,14 @@
-"""
-The Timer look: an oven-clock Home. The time (or, while printing, the time left) sits in drum windows whose digits roll
-up when they change, next to the day; a print adds a ring with its percentage. Every other page is the stock layout's.
-
-The windows are flat: a plain card with a thin split line across the middle, the way an old oven's clock shows its digits.
-"""
+"""The Timer look: an oven-clock Home. The time, or the time left while printing,
+sits in drum windows whose digits roll up, next to the day, and a print adds a
+ring with its percentage. The windows are flat cards with a thin line across
+the middle. Other pages come from the stock layout."""
 
 import math
 import time
 
 from . import vec
 from .canvas import font, mix
-from .ui_stock_pages import GAP, MARGIN, StockPages, TOP
+from .ui_stock_pages import GAP, MARGIN, StockPages
 from .ui_style import nice_name
 
 WIN_W, WIN_H = 50, 84

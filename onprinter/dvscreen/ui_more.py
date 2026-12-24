@@ -1,14 +1,7 @@
-"""
-The newer parts of the printer screen, kept apart from ui.py so neither file grows past easy reading:
-  - the focus layout (one big progress ring) and the smart hint line on every home page
-  - Settings in three tabs (Look, Screen, This printer), choosing which looks show, and a night look
-  - files from any slicer: preview pictures, the slicer's name, plate files (.gcode.3mf) and a card for new files
-  - error help that remembers: what fixed it last time, a swap test that tells whether a fault followed a part,
-    the pattern across past problems, what the printer was doing when it happened, and a live filament sensor test
-  - the colour checker's readings with no computer on, and which firmware and screen program the printer runs
-
-Everything here is a note or a one-tap offer. Nothing blocks a print the printer would accept.
-"""
+"""More of the printer's screen: the focus layout and hint line on Home, Settings
+in three tabs, the night look, files from any slicer with previews and plate
+files (.gcode.3mf), error help that remembers what fixed a problem last time,
+the filament sensor test, and the colour checker's readings."""
 
 import os
 import re
@@ -97,7 +90,7 @@ class More(SettingsPages):
         self.clip = None
         self.clip_at = 0.0
 
-    # -- icons and motion -------------------------------------------------------------------------------------------
+    # icons and motion
     def icon_mode(self):
         mode = self.look.get("icons")
         return mode if mode in ("full", "nav", "off") else "nav"
@@ -141,8 +134,9 @@ class More(SettingsPages):
         return self.layout in looks.STOCK_LAYOUTS
 
     def booting(self):
-        """True while the start-up screen shows: until every start-up step is done and its bar has filled, or until
-        boot_until, when a printer that never answered gets its own page."""
+        """True while the start-up screen shows: until every step is done and the
+        bar has filled, or until boot_until, when a printer that didn't answer
+        gets its own page."""
         if not self.boot_until:
             return False
         now = self.anim_clock()
@@ -201,7 +195,7 @@ class More(SettingsPages):
         """How long the main loop waits for a touch before it looks again: short while frames come quickly."""
         return min(0.2, self.frame_gap()) if self.animating() else 0.2
 
-    # -- look picking ---------------------------------------------------------------------------------------------
+    # look picking
     def at_night(self, hour=None):
         start, end = (
             int(self.settings.get("night_from") or 22),
@@ -229,8 +223,9 @@ class More(SettingsPages):
         return keep or every
 
     def wall(self, cv):
-        """The wall. A dot wall is a field that reacts to touch (dotfield.py): while it moves the dots are drawn live on
-        the plain wall, and once they are back in place the wall with its dots at rest is copied instead."""
+        """The wall. A dot wall reacts to touch (dotfield.py): while it moves, the
+        dots are drawn on the plain wall, and at rest the wall with its dots is
+        copied."""
         lk = self.look
         if lk.get("wall") == "dots" and self.field is not None and self.motion() != "off":
             if self.field.step(self.anim_clock()):
@@ -253,7 +248,7 @@ class More(SettingsPages):
         return bool(self.field is not None and self.field.active()
                     and self.look.get("wall") == "dots" and self.motion() != "off")
 
-    # -- background work, one tick per loop of the screen ---------------------------------------------------------
+    # background work, one tick per loop of the screen
     def tick(self, now):
         s = self.state
         self.flash_tick(self.anim_clock())
@@ -333,7 +328,7 @@ class More(SettingsPages):
                 self.dirty = True
         self._async(work)
 
-    # -- files ----------------------------------------------------------------------------------------------------
+    # files
     def read_own(self, path):
         """What the file says about itself (head and tail only), cached by path and modification time."""
         full = os.path.join(self.gcode_dir, path or "")
@@ -432,7 +427,7 @@ class More(SettingsPages):
                      seconds=3 if ok else 6)
         self._async(work)
 
-    # -- the hint line ------------------------------------------------------------------------------------------
+    # the hint line
     def hint(self):
         """The one most useful line for the home page: (text, colour key, action, arg) or None."""
         s = self.state
@@ -477,8 +472,9 @@ class More(SettingsPages):
         return None
 
     def draw_glance(self, cv):
-        """The face shown instead of a dark screen while a print runs: one ring, time left, readable from the door.
-        The light is turned down, so it costs about as little as the screen being off."""
+        """Shown instead of a dark screen while a print runs: one ring and the
+        time left, readable from the door. The backlight is turned down, so it
+        costs about as little as the screen being off."""
         s = self.state
         self.wall(cv)
         r = 112
@@ -523,7 +519,7 @@ class More(SettingsPages):
             self.hits.append((x - 4, y - 2, w + 8, low - (y - 2), action, arg))
         return end
 
-    # -- the focus layout -----------------------------------------------------------------------------------------
+    # the focus layout
     def home_focus(self, cv, x, y, w, h, busy):
         f = self.fonts()
         s = self.state
@@ -823,8 +819,9 @@ class More(SettingsPages):
             self.button(cv, 346, by, 124, 36, "Play clip", "clip_play", None, fontname="small")
 
     def overlay_clip(self, cv):
-        """A video made on a computer, shown over the whole screen. A touch stops it; it stops by itself at the end, or
-        starts again when Screen settings say Loop (settings key clip_loop)."""
+        """A video made on a computer, over the whole screen. A touch stops it. At
+        the end it stops, or starts again with Loop on (settings key
+        clip_loop)."""
         c = self.clip
         i = clip.index_at(c, self.anim_clock() - self.clip_at) if c else None
         if i is None and c and self.settings.get("clip_loop"):
@@ -923,7 +920,7 @@ class More(SettingsPages):
         self.button(cv, self.w - 24 - 170, by, 170, 40, "Save and use", "mix_save", None, "accent")
 
     def mix_preview(self, picks):
-        """The home page drawn whole with the mixed look, shrunk to a third: the real thing, not a sketch."""
+        """The home page drawn with the mixed look and shrunk to a third."""
         key = tuple(sorted(picks.items()))
         cached = getattr(self, "_mix_img", None)
         if cached and cached[0] == key:
@@ -995,7 +992,7 @@ class More(SettingsPages):
                         None)
         self.button(cv, self.w - 24 - 120, by, 120, 40, "Done", "close")
 
-    # -- error help ---------------------------------------------------------------------------------------------
+    # error help
     def problem_context(self, state):
         """What the printer was doing just before a problem: kept with the problem in the history."""
         s = state or {}
@@ -1189,7 +1186,7 @@ class More(SettingsPages):
         for i, (label, action, arg) in enumerate(items):
             self.button(cv, x + i * (bw + 8), by, bw, 34, label, action, arg, fontname="small")
 
-    # -- what each new tap does ---------------------------------------------------------------------------------
+    # what each new tap does
     def act_more(self, action, arg):
         """Returns True when the action was one of these."""
         if action == "clip_play":

@@ -1,23 +1,17 @@
-"""
-tester_report.py
-================
+"""Builds the tester report from the events tester.py recorded and the answers in
+tester_study.py: totals for the Settings card, and one zip to attach to a bug
+report with
 
-The reading half of Tester mode: it takes the events tester.py recorded, and the answers tester_study.py
-kept, and turns them into
+- report.json (the data, with a schema_version)
+- report.html (one page that opens offline)
+- findings.md (what to fix first, to paste into an issue)
+- events.jsonl (the raw events, masked and thinned)
+- README.txt
 
-  - totals for the Settings card,
-  - report.json (the data, with a schema_version),
-  - report.html (one page that opens offline, with no scripts and nothing loaded from outside),
-  - findings.md (what to fix first, in plain text to paste into an issue),
-  - events.jsonl (the raw events after masking and thinning),
-  - README.txt,
-
-all packed into one zip the tester attaches to a forum message. Nothing here touches the network.
-
-Thinning: when the raw events would pass EXPORT_LIMIT, the oldest routine ones (clicks that were not
-slow, background requests that worked, screen visits, smoothness samples) are replaced by one summary
-line per day and control. Errors, slow actions, notes and the printer's story are never thinned, and
-the report's totals are counted before anything is dropped.
+When the raw events would pass EXPORT_LIMIT, the oldest routine ones (quick
+clicks, background requests that worked, screen visits, smoothness samples)
+become one summary line per day and control. Errors, slow actions, notes and
+the printer's story stay, and totals are counted before the thinning.
 """
 
 import io
@@ -30,44 +24,31 @@ import statistics
 import sys
 import time
 import zipfile
-from collections import Counter
 
 import modules
 import storage
 import tester
-import tester_questions
 import tester_study
 from tester_report_render import README, render_findings, render_html  # the report's pages
-from tester_report_part1 import (  # noqa: F401  (callers use these names from here)
-    AREA_NAMES, CATEGORIES, FEATURES, NEVER, ROUTE_AREAS, ROUTINE_ORDER, SCREEN_NAMES,
-    SEVERITY_RANK, SLOWEST, SLOW_CLICK_MS, SLOW_REQUEST_MS, _CLICK_BUCKETS, _DATA_DIR,
-    _NETWORK_WORDS, _Stat, _Sums, _bucket, _count_into, _day, _feature_of, _file_key, _findings,
-    _fresh_counts, _iso, _median, _norm_message, _percentile, _remask, _report_cache, _rng, _round,
-    _routine, _short, _times, _totals_cache, _wmedian, categorize, forget, iter_events, totals,
-)
-from tester_report_part2 import (  # noqa: F401  (callers use these names from here)
-    Aggregator, _os_name, build_report, setup_facts,
-)
-from tester_report_part3 import (  # noqa: F401  (callers use these names from here)
+# also reached through this module by other files
+from tester_findings import (
+    FEATURES, NEVER, ROUTINE_ORDER, _Sums, _remask, _routine, forget, iter_events, totals)
+from tester_totals import Aggregator, build_report, setup_facts
+from tester_report_cache import (
     build_html, cached_report,
 )
 
 
-# ---------------------------------------------------------------------------
-# Reading events
-# ---------------------------------------------------------------------------
-
-
-# ---------------------------------------------------------------------------
 # Thinning
-# ---------------------------------------------------------------------------
 
 def thin_files(paths, out_path, limit):
-    """
-    Copy the events in `paths` to `out_path`, keeping the result near or under `limit` bytes. Past the
-    limit the oldest routine events go first, each kind in turn, replaced by one "thinned" line per day
-    and control (count, median, slowest). Returns {"dropped": events replaced, "by_kind": {...},
-    "bytes_before", "bytes_after"}. Every line that is kept is masked again on the way out.
+    """Copy the events in `paths` to `out_path`, near or under `limit` bytes. Past
+    it, the oldest routine events go first, each kind in turn, replaced by one
+    "thinned" line per day and control (count, median, slowest). Every kept
+    line is masked again.
+
+    Returns {"dropped": events replaced, "by_kind": {...}, "bytes_before",
+    "bytes_after"}.
     """
     total, sizes = 0, {k: [] for k in ROUTINE_ORDER}
     for path in paths:
@@ -122,19 +103,7 @@ def thin_files(paths, out_path, limit):
             "bytes_after": written, "limit": limit}
 
 
-# ---------------------------------------------------------------------------
-# The totals the Settings card shows
-# ---------------------------------------------------------------------------
-
-
-# ---------------------------------------------------------------------------
-# The report
-# ---------------------------------------------------------------------------
-
-
-# ---------------------------------------------------------------------------
 # What is on this computer (the report's Setup)
-# ---------------------------------------------------------------------------
 
 
 def build_zip(now=None, theme=None):
@@ -171,5 +140,3 @@ def build_zip(now=None, theme=None):
     data = buffer.getvalue()
     tester_study.note_export(len(data))
     return name, data
-
-

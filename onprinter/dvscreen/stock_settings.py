@@ -1,14 +1,16 @@
-"""
-The printer's own settings, as Snapmaker's screen shows them, for Deja Vu1's Settings pages.
+"""The printer's own settings, as Snapmaker's screen shows them, for Deja Vu1's
+Settings pages.
 
-Every command and every field name here was read from Snapmaker's published firmware source (klippy/extras of the U1's
-Klipper, 19 December 2026): print_task_config.py (SET_PRINT_PREFERENCES and the fields it keeps), defect_detection.py
-(DEFECT_DETECTION_CONFIG and its config) and kinematics/extruder.py (nozzle_diameter, nozzle_volume_type, switch_count,
-retry_count, error_count). Nothing is guessed: a value the printer does not report shows as not reported, never as off.
+Commands and field names are from Snapmaker's published firmware (klippy/extras
+of the U1's Klipper, 19 December 2026): print_task_config.py
+(SET_PRINT_PREFERENCES), defect_detection.py (DEFECT_DETECTION_CONFIG) and
+kinematics/extruder.py (nozzle_diameter, nozzle_volume_type, switch_count,
+retry_count, error_count). A value the printer doesn't report shows as not
+reported.
 
-Root Access: Snapmaker's screen keeps its switch as "open_root" under "system" in gui_config.json, and only Snapmaker's
-screen turns it on or off; this file only reads it and whether SSH answers on the printer itself.
-Standard library only.
+Snapmaker's screen keeps Root Access as "open_root" under "system" in
+gui_config.json and is the only one that switches it. This reads it, and checks
+whether SSH answers on the printer.
 """
 import json
 import os

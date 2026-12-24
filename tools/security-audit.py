@@ -29,7 +29,7 @@ os.environ["DEJAVU_NO_BROWSER"] = "1"
 os.environ["DEJAVU_TESTER"] = "0"          # the tester's own record is not what is being audited
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 
-import app as dv  # noqa: E402
+import app as dv
 
 # Direct routes in app_get.py that are not in the two tables.
 DIRECT = [

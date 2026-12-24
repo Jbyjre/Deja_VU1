@@ -17,15 +17,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 sys.path.insert(0, HERE)
 
-import app as dv_app     # noqa: E402
-import backup            # noqa: E402
-import console           # noqa: E402
-import pairing           # noqa: E402
-import storage           # noqa: E402
-import modules           # noqa: E402
-import tester            # noqa: E402
-from test_security import OTHER, Served  # noqa: E402
-from test_security_printer import PlantedKeys  # noqa: E402
+import app as dv_app
+import backup
+import console
+import pairing
+import storage
+import modules
+import tester
+from test_security import OTHER, Served
+from test_security_printer import PlantedKeys
 
 # The files that are meant to hold a key, and their hidden earlier copies. Anything else holding one is a leak.
 # A pairing key is never on disk at all: only its hash is (pairing._hash).

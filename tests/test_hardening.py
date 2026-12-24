@@ -28,15 +28,15 @@ from unittest import mock
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), "backend"))
 
-import app as dv_app              # noqa: E402
-import backup                     # noqa: E402
-import filament_inventory         # noqa: E402
-import home_assistant_bridge      # noqa: E402
-import modules                    # noqa: E402
-import notifications              # noqa: E402
-import pairing                    # noqa: E402
-import storage                    # noqa: E402
-import wled_bridge                # noqa: E402
+import app as dv_app
+import backup
+import filament_inventory
+import home_assistant_bridge
+import modules
+import notifications
+import pairing
+import storage
+import wled_bridge
 
 DISCORD = "https://discord.com/api/webhooks/123456789012345678/abcDEF_ghi-JKL"
 TELEGRAM = "123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw"

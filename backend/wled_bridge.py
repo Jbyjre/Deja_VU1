@@ -1,19 +1,8 @@
-"""
-wled_bridge.py
-==============
+"""Shows the dock status rings on a WLED strip instead of a custom WS2812 board
+(see led_status.py).
 
-An alternative way to drive the dock status rings: instead of building a
-custom WS2812 controller board (see led_status.py), push the same ring
-states to a WLED-flashed strip the user already owns, over WLED's own JSON
-HTTP API. WLED is a very common firmware for addressable LED strips, and its
-JSON API is a single POST of `{"on": ..., "seg": [...]}` to
-`http://<device>/json/state` - no SDK, no extra dependency, just
-`urllib.request` like every other bridge in this project.
-
-This is a real network client, not a simulation: given a real WLED device's
-address it will actually change its lights. Point it at nothing (no host
-configured) and every call fails cleanly with a clear error instead of
-pretending to succeed.
+WLED takes a POST of `{"on": ..., "seg": [...]}` at
+`http://<device>/json/state`. Without a host set, every call returns an error.
 """
 
 import os
@@ -56,8 +45,9 @@ def save_settings(updates):
     settings = _load_settings()
     if "host" in updates:
         host = str(updates["host"] or "").strip()
-        # Just a name or address (and port): it is put into http://<host>/json/...
-        # so anything else could point those requests somewhere unexpected.
+        # A name or address, maybe with a port. It goes into
+        # http://<host>/json/..., so anything else could send those requests
+        # somewhere unexpected.
         if host and not _HOST.match(host):
             raise ValueError("Enter the WLED device's address, like 192.168.1.42 or wled.local")
         settings["host"] = host
@@ -73,8 +63,8 @@ def save_settings(updates):
     return settings
 
 
-# WLED's effect numbers (wled00/FX.h): 0 Solid, 1 Blink, 2 Breathe - the
-# three the ring states use.
+# WLED's effect numbers (wled00/FX.h) for the ring states: 0 Solid, 1 Blink, 2
+# Breathe.
 _WLED_FX = {"solid": 0, "blink": 1, "pulse": 2}
 RINGS = 4
 
@@ -130,17 +120,12 @@ def test_connection(settings=None):
 
 
 def push_ring_states(ring_states=None, settings=None):
-    """
-    Send the current dock ring states to a WLED device as one segment per
-    toolhead ring. Returns {"ok": False, "error": ...} rather than raising,
-    the same pattern notifications.py uses for its webhook posts - a
-    misconfigured or offline WLED strip should never take the dashboard
-    down with it.
+    """Send the dock ring states to a WLED device, one segment per toolhead.
+    Returns {"ok": False, "error": ...} when that fails.
 
-    Each segment names where it starts and stops: WLED ignores a segment id
-    it doesn't have yet unless it is given a stop (wled00/json.cpp,
-    deserializeSegment: "ignore empty/inactive segments"), so without them a
-    fresh strip - one segment - would only ever show T0's ring.
+    Each segment has its start and stop, because WLED ignores a segment id it
+    doesn't have yet unless it gets a stop (wled00/json.cpp,
+    deserializeSegment). Without them a fresh strip would only show T0's ring.
     """
     settings = settings or get_settings()
     host = settings.get("host")
@@ -168,14 +153,10 @@ def push_ring_states(ring_states=None, settings=None):
 
 
 def push_color(color_hex, settings=None):
-    """
-    Set the whole strip to one colour - what an automation's "light" action
-    sends (for example amber when a print pauses). Same fail-cleanly
-    contract as push_ring_states. Every ring segment is named: in WLED a
-    list entry without an id means segment 0 only, which after the ring
-    push is just T0's ring. (A segment that doesn't exist is skipped by
-    WLED, so on an unsplit strip this still colours all of it.)
-    """
+    """Set the whole strip to one colour, for an automation's "light" action.
+    Every ring segment is named, because an entry without an id means segment
+    0, which is just T0's ring after the rings were pushed. WLED skips segments
+    that don't exist, so an unsplit strip is coloured whole."""
     settings = settings or get_settings()
     host = settings.get("host")
     if not host:

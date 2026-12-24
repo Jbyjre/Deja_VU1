@@ -20,7 +20,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-import i18n_scan as scan  # noqa: E402
+import i18n_scan as scan
 
 _spec = importlib.util.spec_from_file_location("i18n_tool", os.path.join(ROOT, "tools", "i18n.py"))
 tool = importlib.util.module_from_spec(_spec)
@@ -286,7 +286,6 @@ class TestSpanishIsInstalled(unittest.TestCase):
             spanish = TestGermanIsInstalled.CHOICE.sub(r"{\1}", self.es[key])
             self.assertEqual(sorted(re.findall(r"\{\d+\}", text)),
                              sorted(re.findall(r"\{\d+\}", spanish)), text)
-
 
 
 class TestGermanIsInstalled(unittest.TestCase):

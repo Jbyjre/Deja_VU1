@@ -1,20 +1,16 @@
-"""
-error_guides.py
-===============
+"""Fetches Snapmaker's troubleshooting guides from their public wiki when one is
+opened, and keeps them.
 
-Snapmaker's troubleshooting guides, read from their public wiki when an owner asks for one, and kept on this computer.
+error_codes.py says which guide belongs to a code. The page becomes plain
+blocks (wiki_page.py) saved in <data>/error_guides/, so it opens again without
+the internet. The dashboard names the page and the day it was read, and links
+to it.
 
-The error table (error_codes.py) says which guide belongs to a code. This module fetches that guide's page, turns it
-into plain blocks (wiki_page.py) and saves the result under <data>/error_guides/, so the guide opens again without the
-internet. What it shows is the wiki's own text, steps, pictures and videos; the dashboard always names the page and the
-day it was read, and links to the original.
-
-What it will and will not do:
-  - It only asks for a guide the table lists (`error_codes.valid_slug`). A request can name a guide, never an address.
-  - Only https to the wiki's own host. A redirect anywhere else is refused.
-  - A reply over 3 MB, or one that is not a guide, is refused. Nothing in a page runs or reaches the browser as markup.
-  - A guide is read again after 14 days, or when the owner presses Refresh; after a failed try it waits 30 seconds
-    before trying again, so an offline computer is not asked over and over.
+A request names a guide from the table (`error_codes.valid_slug`), so it can't
+send this to another address. Only https to the wiki's own host; redirects
+elsewhere, replies over 3 MB and pages that aren't guides are refused. A guide
+is read again after 14 days or on Refresh. After a failed try it waits 30
+seconds.
 """
 
 import os
@@ -87,7 +83,8 @@ def _words_for(status, url):
 
 
 def _download(slug):
-    """One request to the wiki. Returns {"ok": True, "guide": {...}} or {"ok": False, "status": ..., "error": words}."""
+    """One request to the wiki. Returns {"ok": True, "guide": {...}} or {"ok":
+    False, "status": ..., "error": words}."""
     url = error_codes.guide_url(slug)
     request = urllib.request.Request(url, headers={"User-Agent": "DejaVu1", "Accept": "text/html"})
     try:
@@ -129,11 +126,10 @@ def _download(slug):
 
 
 def get(slug, refresh=False):
-    """
-    The guide for a slug from the table: {"ok": True, "guide": {...}, "from": "saved" | "wiki", "stale": bool} or
-    {"ok": False, "status": n, "error": words, "url": the wiki's address}. A saved copy is used while it is under 14
-    days old; an old one is still shown, marked stale, when the wiki cannot be reached.
-    """
+    """The guide for a slug: {"ok": True, "guide": {...}, "from": "saved" |
+    "wiki", "stale": bool} or {"ok": False, "status": n, "error": words, "url":
+    the wiki's address}. A saved copy is used for 14 days, and after that,
+    marked stale, when the wiki can't be reached."""
     if not error_codes.valid_slug(slug):
         return {
             "ok": False, "status": 404, "error": "Deja Vu1 does not have that guide in its list.",
@@ -179,7 +175,7 @@ def explain(code):
 
 
 def saved(slug):
-    """The kept copy of a guide, or None. Never asks the wiki."""
+    """The saved copy of a guide, or None."""
     return _read(slug) if error_codes.valid_slug(slug) else None
 
 

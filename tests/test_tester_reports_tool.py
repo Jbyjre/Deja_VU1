@@ -18,9 +18,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 
-import modules                    # noqa: E402
-import tester                     # noqa: E402
-import tester_report              # noqa: E402
+import modules
+import tester
+import tester_report
 
 TOOL = os.path.join(ROOT, "tools", "tester-reports.py")
 _spec = importlib.util.spec_from_file_location("tester_reports_tool", TOOL)

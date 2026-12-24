@@ -1,9 +1,8 @@
-"""
-A look sent from a computer or made by a person's own AI shows up on the printer's screen by itself.
+"""Offers a look that was sent from a computer or written by your own AI.
 
-The screen looks in its looks folder every few seconds. A look file that was not there when the screen started, or that
-changed since, is checked the way every look is (looks.clean), and the screen offers it: its tile, its name, a line about
-it, and Use it or Not now. Nothing changes until a finger says so. What was in the folder at start-up is not news.
+Every few seconds the screen checks its looks folder. A file that is new or
+changed since start-up is checked like every look (looks.clean) and offered
+with its tile, name and a line about it: Use it, or Not now.
 """
 
 import os
@@ -18,7 +17,8 @@ INBOX_MAX = 6            # looks waiting for an answer; the newest ones win
 
 class Inbox(TimerHome):
     def look_stamp(self):
-        """{file name: (modified time, size)} for the looks folder: what a change is noticed by."""
+        """{file name: (modified time, size)} for the looks folder, to notice a
+        change."""
         folder = self.custom_looks
         found = {}
         try:

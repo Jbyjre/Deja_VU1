@@ -27,8 +27,8 @@ from unittest.mock import patch
 sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
-import ai_providers        # noqa: E402
-import ai_signin           # noqa: E402
+import ai_providers
+import ai_signin
 
 # A 1024-bit key made with `openssl genrsa` for these tests only. It signs nothing anywhere else.
 N = 0xb4a2795b7ddf5ab0cb58d4ba119fd9f6f04cdde68760dbe4e5868ea897748e2e7f5a21de4b38a193f9b399e4178f3e12c34115d5149fb20836b06d8fd722985da2cb0766b88f4ec7606069579dea641dbe22ad43e96eaff843cd8a4a4335ab22cbf17b7ccc50b382a697e70949206548e69be1b4014556ca28af441a72af695d

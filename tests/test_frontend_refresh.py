@@ -13,7 +13,7 @@ import unittest
 from collections import deque
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from frontend_parts import parts_of, read_frontend  # noqa: E402
+from frontend_parts import parts_of, read_frontend
 
 FRONTEND = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "frontend")
 
@@ -283,6 +283,6 @@ class TestFromTheDecemberTesterReport(unittest.TestCase):
                         start.index("console.error('Dashboard failed to load:'"))
 
     def test_a_project_that_is_already_a_snapmaker_one_is_not_shown_as_a_failure(self):
-        page = read("workshop-part4.js")
+        page = read("workshop-files.js")
         self.assertIn("code === 'CV-201'", page)
         self.assertIn("Already set up for the U1", page)

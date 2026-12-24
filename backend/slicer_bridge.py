@@ -1,47 +1,31 @@
-"""
-slicer_bridge.py
-================
+r"""Slices an STL or 3MF with an OrcaSlicer or Snapmaker Orca on this computer,
+puts the G-code in the file library and, if asked, on a printer's queue, where
+it goes through Confirm Print. Off by default.
 
-The Auto-Print Pipeline: slice a raw model (STL or 3MF) with an OrcaSlicer
-the user installed themselves, put the G-code in the file library, and
-optionally on a printer's queue - where it still has to pass the Confirm
-Print gate before anything prints.
+The engine is a separate program, run with subprocess as you would in a
+terminal:
 
-Like go2rtc and cloudflared, OrcaSlicer is a separate program: this file
-never bundles, downloads or installs it, and it's off by default. Nothing
-here imports it either - it runs it, with Python's own subprocess module,
-exactly the way a person would from a terminal:
-
-    orca-slicer --slice 0 \\
-        --load-settings "machine.json;process.json" \\
-        --load-filaments "filament.json" \\
+    orca-slicer --slice 0 \
+        --load-settings "machine.json;process.json" \
+        --load-filaments "filament.json" \
         --outputdir <temp folder> model.stl
 
-How that command line works was read from OrcaSlicer's source
-(github.com/OrcaSlicer/OrcaSlicer, tag v2.4.2), not assumed:
-  - options are defined in src/libslic3r/PrintConfig.cpp (CLIActionsConfigDef,
-    CLIMiscConfigDef): --slice <plate, 0 = all>, --load-settings,
-    --load-filaments (lists separated by ";"), --outputdir
-  - src/OrcaSlicer.cpp writes each plate as <outputdir>/plate_<n>.gcode and,
-    on Linux only, <outputdir>/result.json with "return_code" and
-    "error_string"; a bare STL is arranged on the plate by default
-  - a preset file must say where it came from ("from": "system" or "User")
-    and what it is ("type": machine / process / filament)
-  - error codes are listed in src/libslic3r/Utils.hpp (CLI_* defines)
+From OrcaSlicer's source (github.com/OrcaSlicer/OrcaSlicer, tag v2.4.2):
 
-What's genuinely fragile, said plainly: this drives another program's
-automation surface from outside. Orca can rename an option, change a
-preset rule or move its output between versions, and nothing on this side
-would know until a slice fails. So every run
-  - has a hard time limit and is killed (with anything it started) past it,
-  - is judged by what actually came out - a G-code file that exists, reads
-    as G-code and has layers - not by the exit code alone,
-  - reports failure in words, with the end of Orca's own output attached,
-  - records the Orca version it ran with, so "it worked last month" can be
-    traced to an update.
-OrcaSlicer 2.4.2 has produced a real U1 bracket slice through this bridge on
-Linux. The portable unit tests still use a stand-in executable; physical
-printing and other operating systems remain unverified.
+- Options are in src/libslic3r/PrintConfig.cpp (CLIActionsConfigDef,
+  CLIMiscConfigDef). --slice 0 means all plates; lists are separated by ";".
+- src/OrcaSlicer.cpp writes each plate as <outputdir>/plate_<n>.gcode and, on
+  Linux only, <outputdir>/result.json with "return_code" and "error_string". A
+  bare STL is arranged on the plate.
+- A preset file must say where it came from ("from": "system" or "User") and
+  what it is ("type": machine / process / filament).
+- Error codes are the CLI_* defines in src/libslic3r/Utils.hpp.
+
+Orca can rename an option or change a preset rule between versions, so a run
+has a time limit and is judged by its output: a G-code file with layers. A
+failure carries the end of Orca's output, and the engine's version is recorded.
+OrcaSlicer 2.4.2 has sliced a real U1 bracket through this on Linux; the unit
+tests use a stand-in program.
 """
 
 import json
@@ -73,27 +57,24 @@ import project_plates
 import tool_setup
 import mock_moonraker
 import model_maker
-from slicer_bridge_part1 import (  # noqa: F401  (callers use these names from here)
+# also reached through this module by other files
+from slicer_engine import (
     CHECK_TIMEOUT, DEFAULT_TIMEOUT, ENV_PATH, EngineStartFailed, MAX_FOUND, MAX_JOBS_KEPT,
-    MAX_PRESET_BYTES, MAX_PROFILES, ORCA_ERRORS, STOCK_COLOURS, SliceCancelled, SliceFailed,
-    _DATA_DIR, _MAX_LISTED, _PATH, _RECEIPTS, _TAIL, _app_facts, _app_from_name, _cancellations,
-    _capabilities, _check_program, _could_be_program, _defaults, _explain, _free_name, _job_update,
-    _jobs, _listing, _load_receipts, _lock, _looks_like_orca, _mark_interrupted, _mode_facts, _now,
+    MAX_PRESET_BYTES, MAX_PROFILES, ORCA_ERRORS, SliceCancelled, SliceFailed, _DATA_DIR, _PATH,
+    _RECEIPTS, _app_facts, _app_from_name, _cancellations, _capabilities, _check_program,
+    _free_name, _job_update, _jobs, _load_receipts, _lock, _looks_like_orca, _mode_facts, _now,
     _operation, _order, _orca_number, _persist_locked, _previous_output, _profile, _profile_facts,
-    _program_files, _program_identity, _run_lock, _save, _search_places, _plain,
-    _settings_file_is_orca, _shown_command, _stock_heads, _tail, _traces, any_active, cancel_all,
-    cancel_job, command_for, diagnose, engine_capabilities, engine_changed, find_slicers,
-    found_elsewhere, get_job, get_settings, installed_catalog, jobs, own_engine, public_settings,
-    read_preset, remove_profile, reset, slicer_path, wait,
-)
+    _program_identity, _run_lock, _save, _plain, _settings_file_is_orca, _shown_command,
+    _stock_heads, _tail, _traces, any_active, cancel_all, cancel_job, command_for, diagnose,
+    engine_capabilities, engine_changed, find_slicers, found_elsewhere, get_job, get_settings,
+    installed_catalog, jobs, own_engine, public_settings, read_preset, remove_profile, reset,
+    slicer_path, wait)
 
 
 MIN_TIMEOUT, MAX_TIMEOUT = 30, 3600
 
 
-# ---------------------------------------------------------------------------
 # Settings
-# ---------------------------------------------------------------------------
 
 
 def changes_path(body):
@@ -144,9 +125,7 @@ def save_settings(body):
     return public_settings()
 
 
-# ---------------------------------------------------------------------------
 # Profiles: which machine / process / filament presets to slice with
-# ---------------------------------------------------------------------------
 
 
 def add_profile(name, machine, process, filaments):
@@ -206,12 +185,10 @@ def add_installed_profile(body):
 
 
 def use_stock_profile():
-    """
-    One press: a profile made of Snapmaker's own stock U1 presets that fit the fitted heads (the printer preset,
-    its Standard process and each head's stock material), saved as the default. When the four heads were never
-    set up, they are filled from what the printer reports (or plain PLA on 0.4 mm nozzles) and saved first,
-    and the answer says so.
-    """
+    """A profile made of Snapmaker's stock U1 presets that fit the fitted heads
+    (printer, Standard process, each head's stock material), saved as the
+    default. If the heads were never set up, they are filled from what the
+    printer reports, or as plain PLA on 0.4 mm nozzles, and the answer says so."""
     path, _ = slicer_path()
     if not path:
         raise ValueError(
@@ -244,13 +221,12 @@ def use_stock_profile():
     return out
 
 
-# ---------------------------------------------------------------------------
 # Running the program
-# ---------------------------------------------------------------------------
 
 
-# The engine uses every processor core while it slices. At normal priority it takes the processor from Deja Vu1's own server, and the
-# dashboard stopped answering for seconds while a slice ran (22 November 2026, a Windows laptop beside the live U1). It runs below normal.
+# Below normal priority. The engine uses every core, and at normal priority the
+# dashboard stopped answering for seconds during a slice (22 November 2026, a
+# Windows laptop).
 _BELOW_NORMAL_PRIORITY = 0x00004000
 _NICE = 10
 
@@ -262,17 +238,14 @@ def _lower_priority(proc):
     try:
         os.setpriority(os.PRIO_PROCESS, proc.pid, max(_NICE, os.getpriority(os.PRIO_PROCESS, 0)))
     except OSError:
-        # a priority that cannot be changed never stops a slice
+        # slice at normal priority then
         pass
 
 
 def _run(cmd, timeout, cwd=None):
-    """
-    Run a program with a hard time limit. Returns (code, stdout, stderr),
-    or code None when it had to be stopped. Started in its own process
-    group so an AppImage (which starts the real program as a child) is
-    stopped along with everything it started.
-    """
+    """Run a program with a time limit. Returns (code, stdout, stderr), with code
+    None when it had to be stopped. It gets its own process group, because an
+    AppImage starts the real program as a child and both have to stop."""
     kwargs = {
         "stdin": subprocess.DEVNULL, "stdout": subprocess.PIPE, "stderr": subprocess.PIPE,
         "cwd": cwd
@@ -324,8 +297,8 @@ def _run(cmd, timeout, cwd=None):
         except OSError:
             pass
         try:
-            # Bounded too: a helper Orca started in a session of its own could
-            # keep the output pipes open after the group is gone.
+            # With a limit too: a helper in a session of its own could keep the
+            # output pipes open after the group is gone.
             out, err = proc.communicate(timeout=10)
         except subprocess.TimeoutExpired:
             proc.kill()
@@ -341,10 +314,9 @@ def _run(cmd, timeout, cwd=None):
 
 
 def _export_schema(path, work):
-    """
-    Ask the engine to write its settings to a file (`--export-settings`) and read them back. This works on
-    every system: the file is written to disk, whatever happens to the program's printed output.
-    """
+    """Ask the engine to write its settings to a file (`--export-settings`) and
+    read them back. Works on every system, whatever happens to the program's
+    printed output."""
     target = os.path.join(work, 'defaults.json')
     _run([path, '--export-settings', target], CHECK_TIMEOUT, cwd=work)
     if os.path.isfile(target) and os.path.getsize(target) <= MAX_PRESET_BYTES:
@@ -355,11 +327,11 @@ def _export_schema(path, work):
 
 
 def _check_by_settings_file(path, started):
-    """
-    The way on when `--help` prints nothing we can read. Snapmaker Orca and OrcaSlicer on Windows send the help
-    text to a console window of their own, so a program that reads their output (this one) gets only log lines
-    (Snapmaker_Orca.cpp, `attach_console_on_demand`, called from `print_help`). The settings file still arrives,
-    and it carries the version (`save_to_json(... Snapmaker_VERSION)`). Returns an ok result, or None.
+    """For when `--help` prints nothing readable. On Windows, Snapmaker Orca and
+    OrcaSlicer send the help text to a console window of their own, so only log
+    lines arrive here (Snapmaker_Orca.cpp, `attach_console_on_demand`, called
+    from `print_help`). The settings file still arrives, with the version in it
+    (`save_to_json(... Snapmaker_VERSION)`). Returns an ok result, or None.
     """
     try:
         with tempfile.TemporaryDirectory(prefix='dejavu-engine-check-') as work:
@@ -385,13 +357,14 @@ def _check_by_settings_file(path, started):
 
 
 def check(path=None, save=True):
-    """
-    Is the slicer there and does it answer like OrcaSlicer's command line?
+    """Is the slicer there, and does it answer like OrcaSlicer's command line?
     Runs `<slicer> --help`, whose first line is "<AppKey>-<version>:"
-    (CLI::print_help in src/OrcaSlicer.cpp). A build that exits cleanly but prints no such line
-    (the Windows ones: see _check_by_settings_file) is asked for its settings file instead.
-    `path` checks a program that is not the chosen one yet (an engine being installed), and `save=False` keeps the answer out of
-    the saved settings, so a half-installed engine is never taken for the working one.
+    (CLI::print_help in src/OrcaSlicer.cpp), or asks for the settings file when
+    that line is missing.
+
+    `path` checks a program that isn't the chosen one yet, and `save=False`
+    keeps the answer out of the saved settings, for an engine that is still
+    being installed.
     """
     s = get_settings()
     if path:
@@ -451,8 +424,8 @@ def check(path=None, save=True):
             )
             result['program_identity'] = _program_identity(path)
         else:
-            # A program that can't load what it needs prints nothing on stdout, so the old "no output" headline
-            # hid the one line that says what to fix. Read both streams and the way it ended first.
+            # A program that can't load a library prints nothing on stdout, so
+            # read stderr and the way it ended first.
             both = (out or b"").decode("utf-8", "replace") + "\n" + (err or b"").decode(
                 "utf-8", "replace")
             cause = slice_diagnosis.from_text(both) or slice_diagnosis.from_exit(code)
@@ -489,7 +462,8 @@ def check(path=None, save=True):
 
 
 def _is_plate_project(data, kind):
-    """A plate saved by Deja Vu1's Slicer: its objects are where the person put them, so the engine must not arrange them again."""
+    """A plate saved by Deja Vu1's Slicer. Its objects are already placed, so the
+    engine must not arrange them again."""
     if kind != "3mf":
         return False
     try:
@@ -502,13 +476,10 @@ def _is_plate_project(data, kind):
 
 
 def slice_model(name, profile_id=None, on_step=None, trace=None, calibration_spec=None):
-    """
-    Slice one library model and add the G-code to the library. Returns a
-    report; raises ValueError (in words) for anything that went wrong.
-    `trace`, when given, is filled in as the slice goes (stage reached,
-    input, engine, profile, run, output) so a failure at any stage can be
-    reported in full by `_receipt`.
-    """
+    """Slice one library model and add the G-code to the library. Returns a
+    report; raises ValueError for anything that went wrong. `trace`, if given,
+    is filled in along the way (stage, input, engine, profile, run, output) for
+    `_receipt`."""
     step = on_step or (lambda text: None)
     trace = trace if trace is not None else {}
     trace["stage"] = "input"
@@ -661,10 +632,13 @@ def slice_model(name, profile_id=None, on_step=None, trace=None, calibration_spe
         result_json = storage.load_json(rpath, None) if os.path.isfile(rpath) else None
         if (kind == "3mf" and "--allow-newer-file" not in cmd
                 and _orca_number(code, result_json) == -24):
-            # A project the engine's own window saved is refused by that same engine's command line: the file names the app's release
-            # (2.4.x) and the engine its build (01.10.x), and it takes the difference for a newer file (read from its source and
-            # reproduced on a real slice, 22 November 2026). --allow-newer-file is the engine's own switch for this. It is tried once, and
-            # only after this refusal, because an engine that does not know the option would stop on it.
+            # Snapmaker Orca's command line refuses projects its own window
+            # saved: the file names the app's release (2.4.x) and the engine
+            # its build (01.10.x), so the file looks newer (from its source,
+            # and seen on a real slice, 22 November 2026). --allow-newer-file
+            # is the engine's switch for that. Tried once and only after this
+            # refusal, because an engine that doesn't know the option would
+            # stop on it.
             again = cmd[:3] + ["--allow-newer-file"] + cmd[3:]
             if os.path.isfile(rpath):
                 os.remove(rpath)
@@ -831,9 +805,7 @@ def slice_model(name, profile_id=None, on_step=None, trace=None, calibration_spe
         shutil.rmtree(work, ignore_errors=True)
 
 
-# ---------------------------------------------------------------------------
 # Reports: one export that says what ran, where it stopped and why
-# ---------------------------------------------------------------------------
 
 
 def _engine_facts(settings, path, source):
@@ -896,12 +868,9 @@ def _receipt(job, trace):
 
 
 def export(job_id=None):
-    """
-    The slicing report. With a job id, that slice in full (also while it is
-    still running: the stage it has reached so far). Without one, the engine's
-    state and the last few slices in one line each. Home folders are hidden;
-    the file names and engine output are the user's to read before sharing.
-    """
+    """The slicing report. With a job id, that slice in full, also while it runs.
+    Without one, the engine's state and the last few slices in one line each.
+    Home folders are hidden; file names and engine output are not."""
     if job_id:
         with _lock:
             job = _jobs.get(job_id)
@@ -954,17 +923,12 @@ def help_lines():
     return lines
 
 
-# ---------------------------------------------------------------------------
 # Jobs: slicing runs in the background, the browser watches its progress
-# ---------------------------------------------------------------------------
 
 
 def start_job(name, profile_id=None, queue_to=None, on_done=None, calibration_body=None):
-    """
-    Start slicing in the background. `queue_to` (a printer id) adds the
-    result to that printer's queue - not a print start, so no gate yet;
-    the queue runs the gate when it starts the file.
-    """
+    """Start slicing in the background. `queue_to` (a printer id) adds the result
+    to that printer's queue, which runs Confirm Print when it starts the file."""
     kind = file_library.kind_of(name or "")
     if kind not in ("stl", "3mf"):
         raise ValueError("Only STL and 3MF models can be sliced - G-code is already sliced")
@@ -1019,8 +983,8 @@ def _work_selected(printer_id, *args):
 
 
 def _ended(trace):
-    """The fields a job gets the moment it ends, written with its final status in one update: a job that reads
-    finished always says where it stopped, never a moment later."""
+    """The fields a job gets when it ends. They are written together with its
+    final status, so a finished job always says where it stopped."""
     stage = trace.get("stage")
     return {"finished_at": datetime.now().isoformat(timespec="seconds"), "stage": stage,
             "stage_label": slice_diagnosis.stage_label(stage)}
@@ -1059,9 +1023,8 @@ def _work(job_id, name, profile_id, queue_to, on_done, calibration_spec=None):
             if not queue_to:
                 _job_update(job_id, status="done", step="Sliced", report=report, **_ended(trace))
             else:
-                # Still "running" until the queue step is over: a job reads as
-                # finished only once, with its final outcome - never "done"
-                # for a moment before it is "queued".
+                # Still "running" until the queue step is over, so a job isn't
+                # briefly "done" before it is "queued".
                 _job_update(job_id, step="Sliced - adding it to the queue", report=report)
                 import print_queue          # imported here: the queue imports the printer side
                 try:
@@ -1098,7 +1061,7 @@ def _work(job_id, name, profile_id, queue_to, on_done, calibration_spec=None):
             _job_update(
                 job_id, status="failed", step="Failed", error=str(exc), cause=cause, **_ended(trace)
             )
-        except Exception as exc:          # noqa: BLE001 - a job must always end in a worded state
+        except Exception as exc:  # a job must always end in a worded state
             message = f"Unexpected error: {exc}"
             _job_update(job_id,
                         status="failed",
@@ -1121,7 +1084,7 @@ def _work(job_id, name, profile_id, queue_to, on_done, calibration_spec=None):
                 try:
                     done = get_job(job_id) or {}
                     tester.note_slice(done, _receipt(done, trace), output)
-                except Exception:         # noqa: BLE001 - Tester mode never changes how a slice ends
+                except Exception:  # the slice counts, with or without Tester mode
                     pass
             _operation.cancel = None
             with _lock:
@@ -1129,7 +1092,7 @@ def _work(job_id, name, profile_id, queue_to, on_done, calibration_spec=None):
     if on_done:
         try:
             on_done(get_job(job_id))
-        except Exception:                 # noqa: BLE001
+        except Exception:
             pass
 
 

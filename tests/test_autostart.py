@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
-import autostart  # noqa: E402
+import autostart
 
 HERE = "/opt/Deja Vu1"
 PY = "/usr/bin/python3"

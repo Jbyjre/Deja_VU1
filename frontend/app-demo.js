@@ -1168,7 +1168,7 @@ function tourWatchRules() {
       if (!now || was !== false || (rule.condition === 'while_printing' && st.state !== 'printing'))
         continue;
       tourRuleLog(rule, pid, words, false);
-      window.dispatchEvent(new Event('dv-rules')); // the Automations place reads its lists again (workshop-part5.js)
+      window.dispatchEvent(new Event('dv-rules')); // the Automations place reads its lists again (workshop-live.js)
     }
   }
 }

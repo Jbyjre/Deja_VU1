@@ -1,8 +1,6 @@
-"""Short lines for the home page, so a printer that is waiting or working has a bit of character.
-
-Every line here was written for Deja Vu1. They rotate slowly, never cover a warning (a hint always wins) and can be
-switched off in Settings, Screen ("Fun lines").
-"""
+"""Short lines for the home page, for a bit of character while the printer waits
+or works. They rotate slowly, a hint always wins over them, and Settings,
+Screen ("Fun lines") switches them off."""
 
 IDLE = (
     "Four heads. Zero arguments.",

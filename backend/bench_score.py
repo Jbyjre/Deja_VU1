@@ -1,12 +1,12 @@
-"""The bench test's benchmark: which spool is this, and would Confirm Print have warned? Pure sums over a bench file.
+"""The bench test's benchmark: which spool is this, and would Confirm Print have
+warned? Works on a bench file alone.
 
-The checker's job is telling loaded spools apart, so that is what gets scored, with the app's own rules and before and
-after the changes the first bench test led to (docs/colour-checker-benchmark.md):
-
-  before  the black reference as recorded, colours compared by straight-line RGB distance (release 0.23.4)
-  after   the black reference lowered by the darkest OTHER strands, colours compared by bench_colour.strand_difference
-
-No spool ever corrects or tunes its own reading, and nothing here is fitted to the readings it scores.
+Scored with the app's own rules, before and after the changes from the first
+bench test (docs/colour-checker-benchmark.md). "before" uses the black
+reference as recorded and straight-line RGB distance (release 0.23.4). "after"
+lowers the black reference by the darkest other strands and uses
+bench_colour.strand_difference. A spool's own reading has no part in correcting
+it.
 """
 
 import itertools
@@ -48,10 +48,8 @@ def _belongs(spool, group):
 
 
 def runs(data):
-    """
-    The measurements in sets taken with the same sensor settings, biggest set first. A bench test that stopped to
-    change the holder or the light is two runs, and one figure over both would describe neither.
-    """
+    """The measurements in sets with the same sensor settings, biggest first. A
+    bench test that stopped to change the holder or the light is two runs."""
     out = []
     left_out = bench_test.strays(data)
     for entry in data["measurements"]:
@@ -81,10 +79,9 @@ def readings_of(data, run, rule):
 
 
 def told_apart(rows, size, distance):
-    """
-    Load `size` spools, read each one, and name it as the closest of the colours loaded. Over every possible load of
-    the spools measured: how often one spool is named right, and how often the whole load is.
-    """
+    """Load `size` spools, read each one and name it as the closest loaded colour,
+    over every possible load. Returns how often one spool is right and how
+    often the whole load is."""
     by_spool = {}
     for row in rows:
         by_spool.setdefault(row["spool"]["id"], []).append(row)
@@ -141,10 +138,9 @@ def warnings(rows, rule):
 
 
 def held_out(rows):
-    """
-    The warning limit put to spools it never saw. For each spool in turn the limit is set from the others alone (the
-    smallest whole number that lets every other right reading through), and the one left out is judged by it.
-    """
+    """The warning limit tried on spools it hasn't seen: for each spool the limit
+    comes from the others (the smallest whole number that lets every other
+    right reading through)."""
     distance = RULES["after"][1]
     spools = {row["spool"]["id"]: row["spool"] for row in rows}
     own = [(row["spool"]["id"], distance(row["hex"], row["spool"]["hex"])) for row in rows]
@@ -173,10 +169,9 @@ def lightness_weights(rows, weights=(1.0, 1.5, 2.0, 2.5, 3.0)):
 
 
 def score(data):
-    """
-    The whole benchmark of a bench file: for each run, each group of spools and both rules, the told-apart scores, the
-    warnings and the colour difference. {"runs": [...], "strays": [...]}, the main run first.
-    """
+    """The whole benchmark of a bench file: the told-apart scores, the warnings
+    and the colour difference for each run, group of spools and rule. {"runs":
+    [...], "strays": [...]}, main run first."""
     out = []
     for run in runs(data):
         groups = {}

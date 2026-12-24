@@ -746,7 +746,7 @@
       roving(e.target.closest('.rail-item, #rail-switch, .rail-fold, .rail-collapse'));
     });
 
-    // The phone's bottom bar and More sheet name places too; workshop-part5.js opens the screen, this picks the part.
+    // The phone's bottom bar and More sheet name places too; workshop-live.js opens the screen, this picks the part.
     document.addEventListener('click', e => {
       const b = e.target.closest('#thumb-dock [data-dest]');
       if (b && byId[b.dataset.dest]) go(byId[b.dataset.dest]);

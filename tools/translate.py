@@ -193,7 +193,7 @@ class Translator:
         return out
 
 
-# ---- catalogues ----------------------------------------------------------------
+# catalogues
 
 def flatten(data, prefix=""):
     out = {}
@@ -234,7 +234,7 @@ def translate_catalogue(english, existing, lang, ask, glossary, redo=False):
     return unflatten(done, english), tr
 
 
-# ---- documents -----------------------------------------------------------------
+# documents
 
 _FENCE = re.compile(r"^(```|~~~)")
 
@@ -280,7 +280,7 @@ def translate_markdown(text, lang, ask, glossary):
     return "\n".join(done.get(str(i), body) for i, (kind, body) in enumerate(blocks)), tr
 
 
-# ---- the connected AI ------------------------------------------------------------
+# the connected AI
 
 def connected_ask():
     """The AI in use on Deja Vu1's AI screen, with its model. Reads the same data folder as the app."""

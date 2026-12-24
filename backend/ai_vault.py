@@ -1,29 +1,10 @@
-"""
-ai_vault.py
-===========
+"""Stores API keys in the computer's protected store: DPAPI on Windows, the login
+Keychain on macOS, the Secret Service on Linux (through secret-tool).
 
-Where an API key rests between uses. A key is a password that spends money, so Deja Vu1 hands it to
-the computer's own protected store whenever there is one, and says plainly which store is in use:
-
-  * Windows: Data Protection (DPAPI). Windows encrypts the key with a secret tied to the signed-in
-    Windows account; the encrypted text sits in <data>/ai_keys.json and only that account on that
-    computer can turn it back.
-  * macOS: the login Keychain, through the system's own `security` program. The key is not in any
-    Deja Vu1 file.
-  * Linux: the desktop's keyring (Secret Service: GNOME Keyring, KWallet), through `secret-tool`,
-    when it is installed and unlocked. The key is not in any Deja Vu1 file.
-  * Anywhere none of those answers: <data>/ai_keys.json, readable only by the owner's account
-    (file mode 600) and not encrypted. Deja Vu1 says so on screen instead of implying more.
-
-Every save is read back before it counts. If the protected store can't return the same key, the key
-goes to the owner-only file and the reason is kept for the screen, so a keyring that is locked or
-missing never loses a key or blocks a connection.
-
-Python's standard library has no cipher, and a home-made one with its password beside the file would
-only look safe. That is why the work is given to the operating system.
-
-This module never logs a key, never puts one in a command line (other processes can read those), and
-knows nothing about providers: it stores one secret under one name.
+Where none of those answers, the key goes into <data>/ai_keys.json with mode
+600, unencrypted, and the screen says so. Every save is read back before it
+counts. Keys stay out of logs and command lines, which other processes can
+read.
 """
 
 import base64
@@ -39,8 +20,8 @@ LABEL = "Deja Vu1 AI key"
 SECURITY = "/usr/bin/security"         # macOS's own keychain program
 TIMEOUT = 15
 _ENTROPY = b"dejavu1.ai.key.v1"         # ties a DPAPI blob to this use; not a secret
-# The macOS `security` program is fed its command on standard input. Keys made only of these
-# characters need no quoting there; anything else goes to the owner-only file instead.
+# Keys made only of these characters need no quoting on `security`'s standard
+# input. Any other key goes to the owner-only file.
 _PLAIN = re.compile(r"^[A-Za-z0-9_.:=+/~@-]+$")
 
 _problem = ""                            # why the protected store was passed over, for the screen
@@ -67,7 +48,7 @@ STORES = {
 
 
 def _choice():
-    """The store this computer offers. DEJAVU_KEY_STORE=file keeps keys in the owner-only file."""
+    """The store this computer offers. DEJAVU_KEY_STORE=file forces the file."""
     forced = os.environ.get("DEJAVU_KEY_STORE", "").strip().lower()
     if forced in STORES:
         return forced
@@ -85,7 +66,7 @@ def describe():
     return {"store": store, "name": name, "encrypted": encrypted, "how": how, "problem": _problem}
 
 
-# ---- Windows ----------------------------------------------------------------
+# Windows
 
 class _Blob(ctypes.Structure):
     _fields_ = [("cbData", ctypes.c_uint32), ("pbData", ctypes.POINTER(ctypes.c_char))]
@@ -109,7 +90,7 @@ def _dpapi(data, protect):
     source, _keep_a = wrap(data)
     entropy, _keep_b = wrap(_ENTROPY)
     out = _Blob()
-    # 0x1 = CRYPTPROTECT_UI_FORBIDDEN: never open a window; fail instead.
+    # 0x1 = CRYPTPROTECT_UI_FORBIDDEN: fail instead of opening a window.
     if not call(ctypes.byref(source), None, ctypes.byref(entropy), None, None, 0x1,
                 ctypes.byref(out)):
         raise OSError("Windows Data Protection refused")
@@ -119,7 +100,7 @@ def _dpapi(data, protect):
         kernel32.LocalFree(ctypes.cast(out.pbData, ctypes.c_void_p))
 
 
-# ---- macOS and Linux: the system's own programs ------------------------------
+# macOS and Linux: the system's own programs
 
 def _run(args, text=None):
     done = subprocess.run(
@@ -131,7 +112,8 @@ def _run(args, text=None):
 def _keychain_put(name, secret):
     if not _PLAIN.match(secret) or not _PLAIN.match(name):
         raise OSError("the key has characters the Keychain command can't carry safely")
-    # `security -i` reads its command from standard input, so the key never appears in a command line.
+    # `security -i` reads its command from standard input, which keeps the key
+    # off the command line.
     code, _ = _run([SECURITY, "-i"],
                    f"add-generic-password -U -a {name} -s {SERVICE} -w {secret}\n")
     if code != 0:
@@ -163,13 +145,11 @@ def _keyring_drop(name):
     _run(["secret-tool", "clear", "service", "dejavu1", "account", name])
 
 
-# ---- one interface ----------------------------------------------------------
+# one interface
 
 def seal(name, secret):
-    """
-    Put `secret` away under `name`. Returns the record for ai_keys.json: where the key is, never more
-    of the key than its last four characters (for "Saved …abcd" on screen).
-    """
+    """Store `secret` under `name`. Returns the record for ai_keys.json: where the
+    key is and its last four characters, for "Saved …abcd" on screen."""
     global _problem
     record = {"hint": ("…" + secret[-4:]) if len(secret) >= 12 else ""}
     store = _choice()

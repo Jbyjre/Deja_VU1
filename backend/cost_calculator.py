@@ -1,22 +1,9 @@
-"""
-cost_calculator.py
-===================
+"""Estimates what a print costs: filament priced per material plus electricity.
 
-Turns a print job into a dollar figure: filament used, priced per material,
-plus the electricity the printer drew while it ran. Nothing here talks to a
-payment system or a store - it's an estimate built entirely from numbers the
-dashboard already has (print history, live progress, and prices the user
-types in once).
-
-Two things it answers:
-  - "What did my last N prints cost?"   -> cost_history()
-  - "What is this print costing so far?" -> estimate_current_job()
-    (current_job() for the API: the same, or {"printing": false} when idle)
-
-Both are honest about being estimates: filament grams for a job in progress
-are extrapolated from how far it's gotten, not measured by a scale, and the
-printer's power draw is a flat wattage the user sets, not a live meter
-reading. That's stated in the API, not hidden behind a precise-looking number.
+cost_history() covers finished prints, estimate_current_job() the one running,
+and current_job() is the same for the API ({"printing": false} when idle). The
+grams of a running job come from its progress and the power draw is a flat
+wattage the user sets, so these are estimates and the API says so.
 """
 
 import json
@@ -43,9 +30,8 @@ _DEFAULT_SETTINGS = {
 
 _FALLBACK_PRICE_PER_KG = 20.0
 
-# The average grams-per-hour rate used to extrapolate filament for a job
-# still in progress. Matches the rate mock_moonraker uses to generate its
-# fake history, so demo figures are internally consistent.
+# Average grams per hour for a job still in progress. mock_moonraker makes its
+# history with the same rate.
 _ESTIMATED_GRAMS_PER_HOUR = 12.0
 
 
@@ -70,7 +56,8 @@ def get_settings():
 
 
 def _amount(value, what):
-    """A price or rate as a number of zero or more, or a refusal in words."""
+    """A price or rate as a number of zero or more. Raises with the reason
+    otherwise."""
     try:
         number = float(value)
     except (TypeError, ValueError):
@@ -89,11 +76,8 @@ def _price_key(prices, material):
 
 
 def save_settings(updates):
-    """
-    Only known keys are applied. `filament_price_per_kg` merges by material
-    instead of replacing the whole table, so setting one price doesn't wipe
-    out the others.
-    """
+    """Apply the known keys. `filament_price_per_kg` merges by material, so
+    setting one price keeps the others."""
     settings = _load_settings()
     if "electricity_rate_per_kwh" in updates:
         settings["electricity_rate_per_kwh"] = _amount(
@@ -106,7 +90,7 @@ def save_settings(updates):
             material = str(material).strip()
             if not material:
                 continue
-            # "pla" updates PLA rather than adding a second, never-used entry.
+            # "pla" updates PLA and doesn't add a second entry
             key = _price_key(settings["filament_price_per_kg"], material) or material.upper()
             settings["filament_price_per_kg"][key] = _amount(price, f"The price of {key}")
     _save_settings(settings)
@@ -153,13 +137,8 @@ def cost_history(filename=None, limit=10):
 
 
 def estimate_current_job():
-    """
-    Estimated cost so far for whatever is printing right now.
-
-    Extrapolates filament used from elapsed progress rather than reading a
-    scale, and is explicit that it's an estimate. Raises ValueError if
-    nothing is currently printing - there is nothing honest to estimate.
-    """
+    """Estimated cost so far of the running print, with filament worked out from
+    progress. Raises ValueError when nothing is printing."""
     state = mock_moonraker.get_printer_state()
     if state["state"] not in ("printing", "paused"):
         raise ValueError("Nothing is printing right now")
@@ -169,8 +148,7 @@ def estimate_current_job():
     job = mock_moonraker.get_current_job() or {}
     planned = job.get("filament_grams")
     if planned and planned > 0:
-        # The file's own figure (the slicer's, or the dashboard's reading of
-        # the file) is far better than a flat grams-per-hour guess.
+        # The file's own figure beats a flat grams-per-hour rate.
         total_estimated_grams = float(planned)
         elapsed_grams = total_estimated_grams * progress
         grams_source = "file"
@@ -196,11 +174,7 @@ def estimate_current_job():
 
 
 def current_job():
-    """
-    What GET /api/cost/current answers. An idle printer is an ordinary
-    state, not a bad request, so it says so plainly - with no figures -
-    rather than failing.
-    """
+    """GET /api/cost/current. An idle printer is a normal answer without figures."""
     if mock_moonraker.get_printer_state()["state"] not in ("printing", "paused"):
         return {
             "printing": False,

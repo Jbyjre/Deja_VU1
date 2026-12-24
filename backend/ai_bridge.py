@@ -1,12 +1,10 @@
-"""
-Your own AI app, looking at your printer through Deja Vu1.
+"""Lets an AI app on this computer (Claude Desktop and others that speak MCP) look
+at the printer through Deja Vu1.
 
-An AI app on this computer that speaks the Model Context Protocol (Claude Desktop and many others) starts
-`start.py --mcp` (mcp_server.py), which asks here. Off until the owner switches it on, and then in two steps: "look"
-reads and never changes anything; "help" also does the small things the built-in assistant may do by itself (a light, a
-fan, a pause, a file in the queue). Whatever the assistant has to ask about first, such as heating, cancelling or starting
-a print, is refused here and stays in Deja Vu1, where a person presses the button. Every call passes the assistant's own
-checks: module switches, watch-only, the limits.
+The app starts `start.py --mcp` (mcp_server.py), which asks here. Off until
+switched on: "look" only reads, "help" adds the small things the built-in
+assistant may do by itself. Anything the assistant would ask about first, such
+as heating or starting a print, is refused.
 """
 
 import inspect
@@ -18,8 +16,8 @@ import time
 from collections import deque
 
 import ai_assistant
-import ai_assistant_part2 as _part2
-import ai_assistant_part3 as _part3
+import assistant_chats
+import assistant_loop
 import black_box
 import finish_job
 import mock_moonraker
@@ -28,7 +26,8 @@ import print_gate
 import storage
 
 LEVELS = ("off", "look", "help")
-# Rules that go on acting by themselves later are the owner's to write, so no other app touches them.
+# Rules that keep acting later are left to the person, so no other app may
+# write them.
 _NEVER = {"automation_add", "automation_toggle", "automation_remove", "print_watch"}
 _PATH = os.path.join(storage.DATA_DIR, "ai_bridge.json")
 _lock = threading.Lock()
@@ -97,7 +96,7 @@ _OWN = {
 
 def _offered(now):
     names = {"look": ("read",), "help": ("read", "safe")}.get(now, ())
-    return {n: t for n, t in _part3.TOOLS.items() if t["level"] in names and n not in _NEVER}
+    return {n: t for n, t in assistant_loop.TOOLS.items() if t["level"] in names and n not in _NEVER}
 
 
 def tools():
@@ -145,7 +144,7 @@ def tools():
 
 
 def call(name, args, demo=False):
-    """Run one tool. Returns {"ok", "answer"}; a refusal is an answer in words, never an error."""
+    """Run one tool. Returns {"ok", "answer"}; a refusal is an answer too."""
     now, args = level(), dict(args) if isinstance(args, dict) else {}
     printer = args.pop("printer", None) or mock_moonraker.selected_printer_id()
     if now == "off":
@@ -161,7 +160,7 @@ def call(name, args, demo=False):
         }
     allowed = {t["name"] for t in tools()}
     if name not in allowed:
-        known = name in _part3.TOOLS or name in _OWN
+        known = name in assistant_loop.TOOLS or name in _OWN
         words = ((f"{name} is not open to other AI apps" +
                   (" while they may only look" if now == "look" else "")
                   + ". The owner does this in Deja Vu1")
@@ -169,8 +168,8 @@ def call(name, args, demo=False):
         ok, answer = False, {"refused": words}
     else:
         with mock_moonraker.use_printer(printer):
-            ctx = _part2._ctx(printer, demo)
-            if name in _part3.TOOLS and _part3._needs_yes(name, args, "balanced"):
+            ctx = assistant_chats._ctx(printer, demo)
+            if name in assistant_loop.TOOLS and assistant_loop._needs_yes(name, args, "balanced"):
                 ok, answer = False, {
                     "refused": f"{name} with these values needs the owner's yes, so it is done in "
                                "Deja Vu1"
@@ -178,7 +177,7 @@ def call(name, args, demo=False):
             elif name in _OWN:
                 ok, answer = _own(name, args, printer, ctx)
             else:
-                ok, answer = _part3._carry_out(name, args, ctx)
+                ok, answer = assistant_loop._carry_out(name, args, ctx)
     _calls.appendleft({"at": round(time.time()), "tool": str(name)[:60], "ok": bool(ok)})
     image = answer.pop("_image", None) if isinstance(answer, dict) else None
     text = json.dumps(answer, ensure_ascii=False, default=str)
@@ -201,13 +200,14 @@ def _own(name, args, printer, ctx):
         return True, _OWN[name][3](printer, **args)
     except TypeError:
         return False, {"refused": f"{name} takes: {', '.join(_OWN[name][2]) or 'nothing'}"}
-    except Exception as error:                  # noqa: BLE001 - the reason is the answer
+    except Exception as error:  # the reason is the answer
         return False, {"refused": str(error) or error.__class__.__name__}
 
 
 def status(here=True):
-    """The card in Settings: the switch, what an app needs to be told, and what apps did lately. `here` False (a phone) leaves
-    out where Deja Vu1 is installed."""
+    """The card in Settings: the switch, what an app needs to be told and what
+    apps did lately. `here` is False on a phone, which leaves out the install
+    folder."""
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     entry = {
         "command": (sys.executable or "python3").replace("pythonw.exe", "python.exe"),

@@ -1,26 +1,27 @@
-"""
-The stock layout's shell: the status bar, the Home page and the animation rules.
+"""The stock layout: the status bar, Home and the animation rules.
 
-Home follows the Snapmaker U1's own screen. Across the top: the toolhead badge with the nozzle's size and
-temperature, the bed, the chamber, then the camera, the network and Wi-Fi. Below it a column of three square buttons
-on the left, a card with the four filament circles, and a big card with a line of words and the Start button.
+Home follows the U1's own screen. The bar has the toolhead badge (nozzle size
+and temperature), the bed, the chamber, the camera, the network and Wi-Fi.
+Below it are three square buttons, a card with the four filament circles, and a
+big card with a line of text and Start.
 
-Everything moves only when a reading says something is happening: the heat shimmers while a heater climbs, a dot
-circles the head that prints, the bar's light runs while a print runs. A still printer draws nothing new, so an idle
-screen costs the printer nothing.
+Something moves only while a reading says it happens: heat shimmers as a heater
+climbs, a dot circles the printing head, the bar's light runs during a print.
+An idle screen draws nothing new.
 """
 
 import math
 import time
 
-from . import device, icons, phrases, vec
+from . import device, icons, phrases
 from .canvas import font, mix, rgb
-from .ui_stock_pages import (GAP, MARGIN, TOP, back, deg, pretty_mm)
+from .ui_stock_pages import GAP, MARGIN, TOP, deg, pretty_mm
 from .ui_live import LiveTwin
 from .ui_style import nice_name
 
-# The three square buttons on the left of Home: (icon, page it opens, name). Snapmaker's own screen has no labels on
-# them; these follow the pages the stock screen has (its controls, its settings, its files).
+# The three square buttons on the left of Home: (icon, page it opens, name).
+# Snapmaker's screen has no labels there; these follow its pages (controls,
+# settings, files).
 HOME_TILES = (
     ("sliders", "controls", "Control"),
     ("hex", "settings", "Settings"),
@@ -54,14 +55,14 @@ class Stock(LiveTwin):
         self._was_booting = now
         return now
 
-    # -- readings that are not in the poller's state --------------------------------------------------------------------
+    # readings that are not in the poller's state
     def route(self):
         at, val = self._route_at
         now = self.anim_clock()
         if abs(now - at) >= 15:
             try:
                 val = self.read_route()
-            except Exception:       # a reader that fails shows nothing, never a wrong answer
+            except Exception:  # shows nothing then
                 val = None
             self._route_at = (now, val)
         return val
@@ -91,7 +92,7 @@ class Stock(LiveTwin):
         log = self._chamber_log or []
         return len(log) >= 2 and log[-1][0] - log[0][0] >= 20 and log[-1][1] - log[0][1] >= 0.4
 
-    # -- what moves -----------------------------------------------------------------------------------------------------
+    # what moves
     def heating_any(self):
         s = self.state
         bed = s.get("bed") or {}
@@ -132,7 +133,7 @@ class Stock(LiveTwin):
                     or (self.stocky() and (self.tab_moving() or self.fading() or self.tapping()
                                            or self.rising() or self.gliding() or self.rolling())))
 
-    # -- slides between pages: deeper slides in from the right, back slides in from the left ---------------------------
+    # slides between pages: deeper slides in from the right, back slides in from the left
     def begin_slide(self, old, new):
         """A new page does not slide: its cards rise into place one after another (see rise)."""
         if not self.stocky():
@@ -140,7 +141,7 @@ class Stock(LiveTwin):
         if old != new:
             self._rise_at = self.anim_clock()
 
-    # -- the bar across the top: the status of Home, or the header of every other page ------------------------------------
+    # the bar across the top: the status of Home, or the header of every other page
     def stock_bar(self, cv):
         if self.page == "home" or not self.state.get("connected"):
             self.stock_status(cv)
@@ -175,7 +176,6 @@ class Stock(LiveTwin):
         icons.draw(cv, "chev_down", end + 12, cy, 16, nz_col if hd else dim)
         if live:
             self.hits.append((0, 0, end + 26, TOP, "open_heads", None))
-        # the bed
         bed = s.get("bed") or {}
         bt, btar = bed.get("temp"), bed.get("target") or 0
         bed_heat = bool(btar) and bt is not None and bt < btar - 2
@@ -187,7 +187,6 @@ class Stock(LiveTwin):
         bend = bx + 28 + self.roll(cv, "st_bed", bx + 28, cy - fh // 2, deg(bt), bed_col, f)
         if live:
             self.hits.append((bx - 6, 0, bend - bx + 12, TOP, "adjust_open", "bed"))
-        # the chamber
         ch = s.get("chamber")
         right = 0
         if ch and ch.get("temp") is not None:
@@ -224,7 +223,6 @@ class Stock(LiveTwin):
         if live:
             self.hits.append((camx - 20, 0, self.w - camx + 20, TOP, "links_open", None))
 
-    # -- Home ---------------------------------------------------------------------------------------------------------
     def home_stock(self, cv, x, y, w, h, busy):
         top, bot = y + 4, y + h - 6
         lw = 104
@@ -264,7 +262,8 @@ class Stock(LiveTwin):
                            maxw=cw - 8)
             cy, r = y + 54, 16
             if hd and hd.get("target") and (hd.get("temp") or 0) < hd["target"] - 3:
-                # heating: a ring fills clockwise as the head nears its temperature (the reading, not a pulse)
+                # heating: a ring fills clockwise with the reading as the head
+                # nears its temperature
                 frac = max(0.03, min(1.0,
                                      ((hd.get("temp") or 0) - 25) / max(1.0, hd["target"] - 25)))
                 self.soft_ring(cv, mid, cy, r + 4, 2,

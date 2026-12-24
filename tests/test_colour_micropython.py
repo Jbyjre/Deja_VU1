@@ -19,10 +19,10 @@ from unittest import mock
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 
-import companion_sensor as sensor  # noqa: E402
-import modules  # noqa: E402
-import sensor_calibration as cal  # noqa: E402
-from tests.test_real_printer import RealPrinterAPI  # noqa: E402
+import companion_sensor as sensor
+import modules
+import sensor_calibration as cal
+from tests.test_real_printer import RealPrinterAPI
 
 MICROPYTHON = shutil.which("micropython")
 DRIVER = os.path.join(ROOT, "tools", "colour_micropython_run.py")

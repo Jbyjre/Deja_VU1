@@ -1,23 +1,14 @@
-"""
-error_codes.py
-==============
+"""What the printer's error codes mean, from Snapmaker's wiki.
 
-What the printer's error codes mean, taken from Snapmaker's own wiki.
+The U1 shows a problem as four groups of four digits, such as
+0002-0523-0000-0000: level (0001 notice, 0002 warning that pauses the print,
+0003 error that stops it), main module (0523 toolhead, 0525 filament feeder,
+...), sub-module (often which toolhead, from 0000) and issue.
 
-The Snapmaker U1 shows a problem as four groups of four digits, for example 0002-0523-0000-0000:
-
-    level (0001 notice, 0002 warning that pauses the print, 0003 error that stops it)
-    - main module (0523 toolhead, 0525 filament feeder, ...)
-    - sub-module (often which toolhead, counted from 0000)
-    - issue
-
-`backend/reference/u1_error_codes.json` holds the wiki's reference table word for word (made by
-`tools/update-error-codes.py`, with the page it came from and the day it was read). This module reads it, finds
-codes in the printer's messages, and builds the answer the dashboard shows. It never writes an explanation of its
-own: a code the table does not list is reported as not listed, with what its four groups still say, and the page
-that lists the codes is named so an owner can check.
-
-Pure reading, standard library only. Nothing here talks to a printer or the network.
+`backend/reference/u1_error_codes.json` holds the wiki's table word for word
+(tools/update-error-codes.py), with the page and the day it was read. A code
+that isn't in it is reported as not listed, with what its four groups say and
+the page to check.
 """
 
 import json
@@ -32,8 +23,9 @@ CODE_RE = wiki_page.CODE_RE
 # the fallback where Snapmaker has no video for a code
 SEARCH = "https://www.youtube.com/results?search_query="
 _FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reference", "u1_error_codes.json")
-# What the table leaves out, each entry with the page it came from: codes only Snapmaker's slicer pages list, known
-# causes Snapmaker published, and the firmware's messages that carry no code. See the file's own "about".
+# What the table leaves out, each entry with its page: codes only Snapmaker's
+# slicer pages list, known causes, and the firmware's messages without a code.
+# See the file's own "about".
 _EXTRA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reference",
                            "u1_messages.json")
 _lock = threading.Lock()
@@ -41,7 +33,8 @@ _cache = {}
 
 
 def _table():
-    """The reference table, read once. A missing or damaged file gives an empty table, never an error."""
+    """The reference table, read once. A missing or damaged file gives an empty
+    table."""
     with _lock:
         if "t" not in _cache:
             try:
@@ -59,7 +52,7 @@ def _table():
 
 
 def _extra():
-    """The extra file, read once. A missing or damaged file gives empty lists, never an error."""
+    """The extra file, read once. A missing or damaged file gives empty lists."""
     with _lock:
         if "x" not in _cache:
             data = {"codes": {}, "known_causes": {}, "messages": []}
@@ -77,10 +70,9 @@ def _extra():
 
 
 def message_help(text):
-    """
-    Plain words for a printer message that carries no code ("Timer too close", "Move out of range"), or None.
-    Returns the entry's id, level, headline, what happened, steps, the page it came from and a related code.
-    """
+    """Help for a printer message without a code ("Timer too close", "Move out of
+    range"), or None. Returns the entry's id, level, headline, what happened,
+    steps, page and a related code."""
     low = str(text or "").lower()
     if not low:
         return None
@@ -186,11 +178,10 @@ def _covered_by_guides(code):
 
 
 def describe(code, message=None):
-    """
-    Everything the table says about one code. Always has "code", "known", "level", "level_name", "effect",
-    "module", "module_name" and "source". "known" is True when Snapmaker's table lists the code; then "title" and
-    "details" are the wiki's own words. A guide, and a video where the table points to one, come with it.
-    """
+    """Everything the table says about one code. Always has "code", "known",
+    "level", "level_name", "effect", "module", "module_name" and "source". When
+    "known", "title" and "details" are the wiki's words, with a guide and a
+    video where there is one."""
     parsed = parse(code)
     if not parsed:
         return None
@@ -233,7 +224,7 @@ def describe(code, message=None):
         out["message"] = str(message)[:500]
     out["search"] = None
     if not out["video"] and not (out["guide"] and out["guide"].get("videos")):
-        # Snapmaker has no video for this code: a search for it, labelled as a search, never a guessed link.
+        # no video for this code: a search link, labelled as one
         words = " ".join(w for w in ("Snapmaker U1", parsed["code"], out.get("title") or "") if w)
         out["search"] = {"words": words, "url": SEARCH + quote_plus(words)}
     return out
@@ -256,10 +247,9 @@ def _row(code, entry, table):
 
 
 def search(query, limit=40):
-    """
-    Codes that match what was typed: a whole code, part of one (0523-0001), or words from the title, the details or
-    the module name. Returns {"results": [...], "total": n}; at most `limit` rows come back, best matches first.
-    """
+    """Codes that match what was typed: a whole code, part of one (0523-0001), or
+    words from the title, the details or the module name. Returns {"results":
+    [...], "total": n}; at most `limit` rows come back, best matches first."""
     table = _table()
     text = str(query or "").strip().lower()[:80]
     if not text:

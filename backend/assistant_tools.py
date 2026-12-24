@@ -1,9 +1,5 @@
-"""
-ai_assistant_part1.py: the limits the assistant works inside and the tools it can ask for.
-
-LIMITS, MODES and HIGH_STAKES say how far it may go. Below them is one small function per tool: read the printer's
-state, make or edit a part, slice, open a screen. ai_assistant.py imports everything here, so callers only need that one.
-"""
+"""The assistant's limits (LIMITS, MODES, HIGH_STAKES) and one small function per
+tool."""
 
 import ai_providers
 import ai_watch_policy
@@ -92,8 +88,9 @@ TALK = {"short": "in one or two short lines unless asked for more",
         "normal": "in about five short lines unless asked for more",
         "detailed": "with the reasons and the readings behind them, in short paragraphs"}
 
-# Where the AI's hints show in the app: the Ask buttons on cards, help with a warning, the rule writer in Automations
-# and the suggestions in the chat. Only the words here; the page decides which pieces each choice keeps.
+# Where the AI's hints show: Ask buttons on cards, help with a warning, the
+# rule writer in Automations and suggestions in the chat. The page decides what
+# each choice keeps.
 HINTS = {
     "all": "Every hint: an Ask button on cards, help with warnings and Confirm Print checks, the "
            "rule writer in Automations and suggestions in the chat",
@@ -102,8 +99,9 @@ HINTS = {
     "none": "No hints anywhere: only the Ask button and the AI screen"
 }
 
-# The jobs another connected AI can be given. Chat is always the AI in use. A look through the camera is Print watch's own
-# setting; "parts" is a request that starts from the Parts card, where a stronger (or cheaper) AI may suit making and changing models.
+# Jobs another connected AI can be given; chat always uses the AI in use.
+# "parts" is a request from the Parts card. A look through the camera is Print
+# watch's own setting.
 JOBS = {"watch": "Print watch: each look through the camera",
         "parts": "Making parts: changes asked for from the Parts card"}
 JOBS_FOR_CHAT = ("parts",)
@@ -124,7 +122,8 @@ OLD_PLACES = {
 }
 
 
-# Everywhere the assistant can take the owner: the screen, the card on it to show (if any), and what is there.
+# Everywhere the assistant can open: the screen, the card on it if any, and
+# what is there.
 JUMPS = {
     "overview": ("overview", "", "what needs you now, the printers at a glance"),
     "printers": ("printers", "", "every printer, adding a printer"),
@@ -195,7 +194,7 @@ JUMPS = {
 LIMITS = {
     "nozzle_max_c": printer_control.MAX_TEMP,
     "bed_max_c": printer_control.MAX_BED_TEMP,
-    # the assistant never drives the nozzle closer to the bed than this
+    # as close to the bed as the assistant may bring the nozzle
     "z_floor_mm": 2.0,
     "speed_percent": (50, 150),     # outside this it asks first (the hard limits are 10 to 300)
     "extrude_mm": 50,
@@ -203,8 +202,8 @@ LIMITS = {
 }
 
 
-# Read-only G-code the assistant may send as typed text. Everything that moves, heats or changes a
-# setting has a named tool with its own checks, so raw commands are for reading only.
+# G-code the assistant may send as text. It only reads: everything that moves,
+# heats or changes a setting has a named tool with its own checks.
 _SAFE_GCODE = re.compile(
     r"^(M105|M114|M115|M119|M117( .{0,60})?|M118( .{0,60})?|STATUS|HELP|GET_POSITION|"
     r"QUERY_ENDSTOPS|QUERY_PROBE|QUERY_ADC( .{0,40})?|BED_MESH_OUTPUT( .{0,20})?)$",
@@ -213,11 +212,11 @@ _SAFE_GCODE = re.compile(
 
 
 class Refused(Exception):
-    """The assistant's own limits said no. Shown in the chat as a refusal, in words."""
+    """The assistant's own limits said no."""
 
 
 def _connections(s, rows):
-    """Every AI that has answered a check and is still set up, so the owner can switch between them."""
+    """Every AI that has answered a check and is still set up."""
     out = []
     for row in rows:
         if row["id"] in s["tested"] and row.get("ready"):
@@ -310,8 +309,9 @@ def _files():
 
 
 def _lib_name(name):
-    """A library file's exact name from what the model wrote: the name itself, or the same name without its
-    extension or in other capitals (the newest such file)."""
+    """A library file's exact name from what the model wrote: the name itself, or
+    the same name without its extension or in other capitals (the newest such
+    file)."""
     text = str(name or "").strip()
     try:
         exact = file_library.clean_name(text)
@@ -465,11 +465,10 @@ def _model_info(name):
 
 
 def _save_model(triangles, stem, what, parent=None, part=None, name=None, how=""):
-    """
-    Save a made model in the library and keep it as the next version of a part: the one called `part`, the one
-    `parent` (the library file it was made from) belongs to, or the one called `name`, else a new part. The file
-    never replaces one that is there (a taken name gets -2, -3), because an earlier version is one of those files.
-    """
+    """Save a made model in the library as the next version of a part: the one
+    called `part`, the one `parent` (the library file it came from) belongs to,
+    or the one called `name`, else a new part. A taken file name gets -2, -3,
+    since the earlier file is a version too."""
     if part:
         # an unknown part is refused before anything is saved
         part_versions.require(part)
@@ -551,7 +550,7 @@ def _edit_model(name,
         i = "XYZ".find(str(mirror).upper())
         if i < 0:
             raise ValueError("Mirror across X, Y or Z")
-        flip = lambda p: tuple(-v if k == i else v for k, v in enumerate(p))  # noqa: E731
+        flip = lambda p: tuple(-v if k == i else v for k, v in enumerate(p))
         # reversed: the faces stay outward
         triangles = [tuple(flip(p) for p in reversed(t)) for t in triangles]
         done.append("mirrored")
@@ -772,16 +771,15 @@ def _op(part):
 
 
 def _build_model(parts, name=None, detail=None, part=None):
-    """
-    Several solids placed together and saved as one model. Parts are added, cut away (holes, slots,
-    pockets) or kept (only where they overlap), in order, and may include models from the library.
-    The first library model among the parts is the version this one comes from.
-    """
+    """Several solids saved as one model. Parts are added, cut away or kept only
+    where they overlap, in order, and may come from the library; the first
+    library model is the version this one comes from."""
     return _build(parts, name, detail, part, None, bool(name))
 
 
 def _build(parts, name, detail, part, how, explicit):
-    """_build_model's work. `explicit` says the name was given by the owner or the model, not made up here."""
+    """_build_model's work. `explicit` means the name was given and not made up
+    here."""
     if not isinstance(parts, list) or not parts:
         raise ValueError("List the parts: each one a shape with its sizes, and where it goes")
     if len(parts) > 60:
@@ -904,11 +902,9 @@ def _guide_text(blocks, limit=3600):
 
 
 def _explain_error(code=None):
-    """
-    Snapmaker's own words for an error code: the title and details from their wiki's reference table, the guide's text
-    where one is listed and its videos. With no code, the printer's current problem. A code the table does not list
-    says so; nothing is explained from memory.
-    """
+    """Snapmaker's words for an error code: the title and details from their wiki,
+    the guide's text where there is one, and its videos. Without a code, the
+    printer's current problem."""
     code = str(code or "").strip()
     if not code:
         problems = _state().get("problems") or []
@@ -998,7 +994,8 @@ def _print_settings(find=""):
 
 
 def _suggest_settings(changes, why=""):
-    """Print settings as a list the owner can apply. Checked against the same table the editor uses."""
+    """Print settings as a list to apply, checked against the table the editor
+    uses."""
     if not isinstance(changes, dict) or not changes:
         raise ValueError("changes must be an object of setting names and values")
     rows = []
@@ -1104,7 +1101,8 @@ def _watch_settings(s):
         if isinstance(w.get("looks"), list)
         else list(WATCH_DEFAULT_LOOKS)
     )
-    # What to do for each kind of problem. An owner who never set one keeps what the two older switches said.
+    # What to do for each kind of problem, from the two older switches when no
+    # policy was set.
     fallback = ai_watch_policy.default_policy(bool(w.get("pause")), bool(w.get("notify")))
     policy = (ai_watch_policy.clean_policy(w.get("policy"), fallback) if isinstance(
         w.get("policy"), dict) else fallback)
@@ -1214,7 +1212,8 @@ def _watch_log(entry):
 
 
 def _remember_on_the_print(entry):
-    """A worry or a failure is kept on the print's entry in the record, so the file's history says what the watch saw (RECALL)."""
+    """Keep a worry or a failure on the print's entry, so the file's history shows
+    it."""
     try:
         import print_record
         with mock_moonraker.use_printer(entry["printer"]):
@@ -1255,7 +1254,7 @@ def _watch_due(printer, state, w, now):
 
 
 def watch_picture(printer_id):
-    """The last picture print watch studied for a printer, as (bytes, mime), so the owner sees what it saw."""
+    """The last picture print watch studied for a printer, as (bytes, mime)."""
     seen = _watch["pictures"].get(str(printer_id or ""))
     if not seen:
         return None

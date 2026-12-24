@@ -1,13 +1,11 @@
-"""
-How the screen's surfaces are drawn: glass or solid panels that know what sits behind them, the navigation bar,
-the tiles on the Controls page and the short slide between pages. Kept apart from ui.py, which holds the pages.
+"""How surfaces are drawn: glass or solid panels, the navigation bar, the tiles on
+Controls and the slide between pages.
 
-Design notes, in one place:
-- Spacing comes from one scale (4, 8, 12, 16 pixels). Pages keep a 12 pixel margin and 8 pixels between parts.
-- Shapes inside a panel share its curve: inner radius = outer radius minus the gap between them.
-- The bar at the bottom shows a pill behind the icon of the page you are on, with the word under it, so the word
-  is never covered. The pill glides to the new tab when you change page, and the page slides in from that side.
-- Glass is for the parts you touch and the cards that float (bars, tiles, cards); words and lists sit on them.
+- Spacing is 4, 8, 12 or 16 pixels: a 12 pixel margin and 8 between parts.
+- Inner radius = outer radius minus the gap, so nested shapes share a curve.
+- A pill sits behind the icon of the open page and glides to the next one; the
+  page slides in from that side.
+- Glass is for bars, tiles and floating cards. Text and lists sit on them.
 """
 
 import os
@@ -52,10 +50,9 @@ _MASKS = {}
 
 
 def blend_frames(a, b, share):
-    """
-    Two frames of the same size mixed, `share` (0 to 1) of the way from a to b, in steps of a quarter. The bytes are
-    worked as one big number, halving each byte at once, so a whole screen mixes in a few milliseconds of Python.
-    """
+    """Two frames of the same size mixed, `share` (0 to 1) of the way from a to b,
+    in steps of a quarter. The bytes are treated as one big number and halved
+    together, so a whole screen takes a few milliseconds."""
     q = int(round(max(0.0, min(1.0, share)) * 4))
     if q <= 0:
         return bytes(a)
@@ -75,7 +72,6 @@ def blend_frames(a, b, share):
 
 
 class Style:
-    # -- material ----------------------------------------------------------------------------------------------------
     def material(self):
         return "flat"          # every panel is a plain card: no shading, glow or frosted glass
         if self.settings.get("clear_panels"):
@@ -114,8 +110,8 @@ class Style:
         return glass.frost(key, buf, cv.w, cv.h, cv.order, tint, strength)
 
     def surface(self, cv, x, y, w, h, r=None, tint=None, strength=None, rim=True):
-        """Draw a raised surface. Returns True when it was drawn as glass or a card with a shadow, False when it
-        fell back to a plain fill (it sits on another panel, or the look is flat)."""
+        """Draw a raised surface. Returns True for glass or a card with a shadow,
+        False for a plain fill (it sits on another panel, or the look is flat)."""
         lk = self.look
         r = lk["radius"] if r is None else r
         mat = self.material()
@@ -142,7 +138,7 @@ class Style:
         else:
             cv.disc(x, y, r, col)
 
-    # -- page slide --------------------------------------------------------------------------------------------------
+    # page slide
     def begin_slide(self, old, new):
         if not getattr(self, "transitions", True) or self.motion() != "on" or old == new:
             return
@@ -162,18 +158,16 @@ class Style:
         return ease_out(t), sl[1], sl[2]
 
     def apply_slide(self, cv, y0, y1):
-        """
-        Move the freshly drawn page sideways by what is left of the slide, showing the wall in the gap, and fade it in
-        over the page it replaces, so a tab change reads as one smooth movement.
-        """
+        """Move the freshly drawn page sideways by what is left of the slide, with
+        the wall in the gap, and fade it in over the page it replaces."""
         s = self.sliding()
         if not s:
             return
         e, direction, _old = s
         off = int(round(SLIDE_PIXELS * (1.0 - e))) * direction
         self._shift_rows(cv, y0, y1, off)
-        # Fade through the wall: the old page fades out over the first third, then the new one fades in as it
-        # slides, so two pages of words never show on top of each other.
+        # Fade through the wall: the old page goes in the first third, then the
+        # new one comes in, so two pages of words don't overlap.
         old = getattr(self, "slide_from", None)
         W = cv.w * 4
         a, b = max(0, int(y0)) * W, min(cv.h, int(y1)) * W
@@ -197,7 +191,7 @@ class Style:
             else:
                 cv.buf[o:o + W] = wall[o:o + k] + row[:W - k]
 
-    # -- sheet opening ---------------------------------------------------------------------------------------------
+    # sheet opening
     def note_overlay(self, key):
         """Called before an overlay draws: a new one starts its entrance."""
         if key != getattr(self, "overlay_key", None):
@@ -242,7 +236,7 @@ class Style:
         """True while a page slides or a sheet opens, when the screen draws frames quickly."""
         return bool(self.sliding() or self.opening())
 
-    # -- bottom bar --------------------------------------------------------------------------------------------------
+    # bottom bar
     def nav_bar(self, cv, h):
         from .ui import TABS
         y = self.h - h
@@ -308,10 +302,10 @@ class Style:
                 cv.disc(x + tw / 2 + max(isz, 16) / 2 + 4, top + 3, 4.5, self.c("bad"))
             self.hits.append((int(x), y, int(tw), h, "nav", key))
 
-    # -- tiles: an icon over a word, for the Controls page -------------------------------------------------------------
+    # tiles: an icon over a word, for the Controls page
     def danger_colours(self, final=False):
-        """A button that stops or cancels. The first step is the surface tinted soft red with red words, so a red
-        block never shouts from the page; the final "yes, cancel" is the solid soft red."""
+        """A button that stops or cancels: first a soft red tint with red words,
+        and solid red for the final "yes, cancel"."""
         red = self.c("danger") or self.c("bad")
         if not final:
             return self.tinted(red)
@@ -521,4 +515,3 @@ class Style:
         cv.rrect(bx, y, wd, font("small").line + 2, (font("small").line + 2) // 2,
                  mix(self.c("wall_bottom"), self.c("text"), 0.12))
         cv.text(bx + 9, y + 1, words, self.c("muted"), "small")
-

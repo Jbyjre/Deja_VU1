@@ -19,13 +19,13 @@ from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
-import app as dv_app          # noqa: E402
-import discovery              # noqa: E402
-import file_library           # noqa: E402
-import modules                # noqa: E402
-import pairing                # noqa: E402
-import share_links            # noqa: E402
-import timelapse              # noqa: E402
+import app as dv_app
+import discovery
+import file_library
+import modules
+import pairing
+import share_links
+import timelapse
 
 OTHER = "192.168.1.20"
 PHONE = (

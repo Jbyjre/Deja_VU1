@@ -11,7 +11,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 FRONTEND = os.path.join(HERE, "..", "frontend")
 sys.path.insert(0, HERE)
-from frontend_parts import read_frontend  # noqa: E402  (a split file comes back whole)
+from frontend_parts import read_frontend  # a split file comes back whole
 
 
 def read(name):
@@ -28,7 +28,7 @@ class TestThePage(unittest.TestCase):
         self.assertIn('data-module-body="maintenance"', wrapper)
         order = [
             page.index(f'<script src="{name}"></script>')
-            for name in ("workshop-part2.js", "mesh-care.js", "head-care.js", "cockpit.js",
+            for name in ("workshop-twin.js", "mesh-care.js", "head-care.js", "cockpit.js",
                          "rail.js")
         ]
         self.assertEqual(order, sorted(order))
@@ -48,7 +48,7 @@ class TestThePage(unittest.TestCase):
 
 class TestTheTwin(unittest.TestCase):
     def test_the_workshop_hands_the_twin_model_to_the_card(self):
-        text = read("workshop-part2.js")
+        text = read("workshop-twin.js")
         self.assertIn("HeadCare.twin(twin.model)", text)
         self.assertIn("HeadCare.twin(null)", text)
 

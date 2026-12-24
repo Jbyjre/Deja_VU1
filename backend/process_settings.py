@@ -1,19 +1,10 @@
-"""
-process_settings.py
-===================
+"""The print-process settings Deja Vu1 can write into its own copy of a
+Snapmaker/Orca process preset, laid out like OrcaSlicer's process tabs.
 
-The print-process settings Deja Vu1 can write into a private working copy of
-an installed Snapmaker/Orca process preset, laid out the way OrcaSlicer's
-own process tabs are (Quality, Strength, Speed, Support, Multi-material, Others).
-
-Every key and every choice was checked against OrcaSlicer's option table
+Keys and choices are from OrcaSlicer's option table
 (src/libslic3r/PrintConfig.cpp, the `this->add("...")` definitions and their
-enum lists). Only names and allowed values were taken; no engine code.
-Ranges here are deliberately conservative: the engine still applies its own
-limits and the printer's machine limits when it slices.
-
-A blank field means "inherit the preset's value", so nothing here is ever
-written unless the user typed it.
+enums); no engine code was taken. The ranges are conservative, and the engine
+applies its own when it slices. A blank field inherits the preset's value.
 """
 
 import math
@@ -30,9 +21,8 @@ _SURFACE = [
 ]
 
 # (key, label, type, tab, section, extra). Types: float, int, percent,
-# speed_or_percent, enum, bool. extra: min, max, unit, choices, tip, simple.
+# speed_or_percent, enum, bool.
 _RAW = [
-    # ---- Quality ---------------------------------------------------------
     ("layer_height", "Layer height", "float", "Quality", "Layer height",
      dict(min=.04, max=.56, unit="mm", simple=True)),
     ("initial_layer_print_height", "First layer height", "float", "Quality", "Layer height",
@@ -94,7 +84,6 @@ _RAW = [
     ("bridge_flow", "Bridge flow ratio", "float", "Quality", "Bridging",
      dict(min=.5, max=2, tip="Above 1 squeezes more plastic into bridges.")),
     ("thick_bridges", "Thick bridges", "bool", "Quality", "Bridging", {}),
-    # ---- Strength --------------------------------------------------------
     ("wall_loops", "Wall loops", "int", "Strength", "Walls", dict(min=1, max=20, simple=True)),
     ("top_shell_layers", "Top shell layers", "int", "Strength", "Top and bottom shells",
      dict(min=0, max=30, simple=True)),
@@ -122,7 +111,6 @@ _RAW = [
      dict(min=0, max=500, unit="mm²", tip="Smaller pockets are filled solid instead.")),
     ("infill_combination", "Combine infill", "bool", "Strength", "Infill",
      dict(tip="Prints sparse infill every few layers, thicker, to save time.")),
-    # ---- Speed -----------------------------------------------------------
     ("initial_layer_speed", "First layer", "float", "Speed", "First layer",
      dict(min=5, max=150, unit="mm/s", simple=True)),
     ("initial_layer_infill_speed", "First layer infill", "float", "Speed", "First layer",
@@ -182,7 +170,6 @@ _RAW = [
           unit="mm/s",
           tip="On Klipper printers the engine writes this as square corner velocity.")),
     ("infill_jerk", "Infill jerk", "float", "Speed", "Jerk", dict(min=0, max=50, unit="mm/s")),
-    # ---- Support ---------------------------------------------------------
     ("enable_support", "Enable support", "bool", "Support", "Support", dict(simple=True)),
     ("support_type", "Type", "enum", "Support", "Support",
      dict(choices=["normal(auto)", "tree(auto)", "normal(manual)", "tree(manual)"], simple=True)),
@@ -212,7 +199,7 @@ _RAW = [
      dict(choices=["auto", "rectilinear", "concentric", "rectilinear_interlaced", "grid"])),
     ("independent_support_layer_height", "Independent support layer height", "bool", "Support",
      "Advanced", {}), ("raft_layers", "Raft layers", "int", "Support", "Raft", dict(min=0, max=10)),
-    # ---- Multi-material: the prime tower, and what keeps a tall one standing (Snapmaker Orca 2.4.1's option table) -----------
+    # Multi-material: the prime tower, and what keeps a tall one standing (Snapmaker Orca 2.4.1's option table)
     ("enable_prime_tower", "Prime tower", "bool", "Multi-material", "Prime tower",
      dict(tip="Needed for clean colour changes on a tool changer; switch off only for single-head "
           "prints.",
@@ -272,7 +259,6 @@ _RAW = [
              "pairs that bond weakly.")),
     ("ooze_prevention", "Ooze prevention", "bool", "Multi-material", "Purging",
      dict(tip="Drops idle heads' temperature while another head prints.")),
-    # ---- Others ----------------------------------------------------------
     ("skirt_loops", "Skirt loops", "int", "Others", "Skirt", dict(min=0, max=20)),
     ("skirt_distance", "Skirt distance", "float", "Others", "Skirt", dict(min=0, max=30,
                                                                           unit="mm")),

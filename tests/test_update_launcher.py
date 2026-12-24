@@ -290,4 +290,3 @@ class LauncherNeverLeavesTheDashboardDown(unittest.TestCase):
             self.assertIn("isn't running", text)
             # the Start and check block for this computer
             self.assertIn('python3 start.py', text)
-

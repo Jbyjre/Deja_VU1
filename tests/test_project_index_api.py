@@ -13,12 +13,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 sys.path.insert(0, HERE)
 
-import app as dv_app         # noqa: E402
-import file_library          # noqa: E402
-import modules               # noqa: E402
-import project_index         # noqa: E402
-import sample_files          # noqa: E402
-from test_api import APITestCase   # noqa: E402
+import app as dv_app
+import file_library
+import modules
+import project_index
+import sample_files
+from test_api import APITestCase
 
 
 class TestProjectRoutes(APITestCase):

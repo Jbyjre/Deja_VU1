@@ -17,10 +17,10 @@ from unittest import mock
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 sys.path.insert(0, HERE)
-import mock_moonraker                      # noqa: E402
-import printer_control                     # noqa: E402
-from test_moonraker_client import WireTest   # noqa: E402
-from test_security import Served           # noqa: E402
+import mock_moonraker
+import printer_control
+from test_moonraker_client import WireTest
+from test_security import Served
 
 
 class MotionWhilePrinting(unittest.TestCase):

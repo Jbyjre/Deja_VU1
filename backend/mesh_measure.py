@@ -1,24 +1,16 @@
-"""
-mesh_measure.py
-===============
+"""The guided bed measure: heat the bed, let it settle, probe it, keep the result
+(mesh_history.py). It runs on the server, so a phone that falls asleep can't
+stall it. One at a time per printer.
 
-The guided bed measure: the bed is clear, heat it, let it settle, probe it, keep
-the result. It runs here on the server, not in the page, so a phone that falls asleep
-halfway cannot stall it.
+Commands go through the Printer page's checked functions
+(`printer_control.set_bed_temperature`, `printer_control.bed_mesh`), so
+watch-only mode and the idle check apply.
 
-Every printer command goes through the same checked functions as the Printer page's buttons
-(`printer_control.set_bed_temperature`, `printer_control.bed_mesh`), so watch-only mode, the
-update hold, the idle check and a refusal in words all behave the same. One measure per
-printer at a time. A measure never starts a print and never writes a file but its own record
-(`mesh_history`).
-
-What Stop can and cannot do: until the probe begins, Stop ends the measure and turns the bed
-heater off again if the measure had turned it on. Once the printer is probing, it runs that to
-the end (Klipper's BED_MESH_CALIBRATE cannot be cancelled from here); only Halt stops it, and
-the printer then needs a firmware restart. The page says so before the probe starts.
-
-If Deja Vu1 itself stops while the bed is heating, the bed stays at its target until it is
-turned off on the Printer screen: the heater is the printer's own, and the job lives in memory.
+Stop works until the probe begins, and turns the heater off if the measure had
+turned it on. Klipper can't cancel BED_MESH_CALIBRATE, so after that only Halt
+stops it and the printer needs a firmware restart; the page says so first. If
+Deja Vu1 stops during heating, the bed stays at its target until it is turned
+off on the Printer screen.
 """
 
 import threading
@@ -48,7 +40,7 @@ _jobs = {}                       # printer id -> the latest job (kept in memory 
 
 
 class Stopped(Exception):
-    """The person pressed Stop before the probe began."""
+    """Stop was pressed before the probe began."""
 
 
 def _printer_id():
@@ -71,7 +63,8 @@ def running(printer_id=None):
 
 
 def refuse_if_running(printer_id=None, what="starting a print"):
-    """Used by the print start, and by the older Probe and Load buttons: nothing else may touch the bed or the mesh while the bed is being measured."""
+    """For the print start and the older Probe and Load buttons: nothing else may
+    touch the bed or the mesh during a measure."""
     if running(printer_id):
         raise ValueError(
             f"The bed is being measured. Stop the measure or wait for it to finish before {what}")
@@ -260,13 +253,14 @@ def _keep(job):
 
 
 def _heater_off(job):
-    """Turn the bed heater off if this measure turned it on and the person wanted that. Returns a note or None."""
+    """Turn the bed heater off if this measure turned it on and that was asked
+    for. Returns a note or None."""
     if not job["_heated"]:
         return None
     try:
         printer_control.set_bed_temperature(0)
         return None
-    except Exception as exc:                # noqa: BLE001 - the reason is shown, whatever it is
+    except Exception as exc:  # the reason is shown, whatever it is
         return f"The bed heater could not be turned off ({exc}). Turn it off on the Printer screen."
 
 
@@ -281,7 +275,7 @@ def _run(job):
                 _keep(job)
             except Stopped:
                 state, message = "stopped", "Stopped before probing. Nothing was measured."
-            except Exception as exc:        # noqa: BLE001 - a refusal or a failure is shown in the printer's own words
+            except Exception as exc:  # a refusal or a failure is shown in the printer's own words
                 state, message = "failed", str(exc) or exc.__class__.__name__
                 _fail_step(job)
             finally:
@@ -289,7 +283,7 @@ def _run(job):
                     note = _heater_off(job)
                     if note:
                         message = f"{message} {note}" if message else note
-    except Exception as exc:                # noqa: BLE001 - the printer vanished from the fleet mid-measure
+    except Exception as exc:  # the printer vanished from the fleet mid-measure
         state, message = "failed", str(exc) or exc.__class__.__name__
     with _lock:
         for s in job["steps"]:

@@ -1,10 +1,13 @@
 #!/bin/sh
-# Runs Deja Vu1's screen on the printer and keeps exactly one copy of it going. start.sh starts this on its own,
-# apart from the printer's supervisor, so nothing else can start a second copy. One keeper runs at a time.
-#   - A screen that stops answering (its heartbeat goes quiet) is stopped, and counts as a crash.
-#   - After 3 crashes in 10 minutes, or when the screen asks for it, Snapmaker's screen comes back until the next
-#     restart: this writes the flag file and the stand-in (gui-launcher.sh) starts Snapmaker's screen.
-#   - Whenever this keeper ends, the flag is written too, so the printer never sits on a frozen picture.
+# Runs Deja Vu1's screen on the printer and keeps one copy of it going.
+# start.sh starts it apart from the printer's supervisor.
+#
+# - A screen whose heartbeat goes quiet is stopped and counts as a crash.
+# - After 3 crashes in 10 minutes, or when the screen asks, Snapmaker's screen
+#   comes back until the next restart: this writes the flag file and
+#   gui-launcher.sh starts Snapmaker's.
+# - The flag is also written whenever this keeper ends, so the printer doesn't
+#   sit on a frozen picture.
 DIR=${DEJAVU_DIR:-/userdata/dejavu1}
 FLAG=${DEJAVU_FLAG:-/tmp/dejavu1-use-stock}
 CRASHES=${DEJAVU_CRASHES:-/tmp/dejavu1-crashes}
@@ -40,9 +43,9 @@ finish() {
     [ -n "$dog" ] && kill "$dog" 2>/dev/null
     [ "$(cat "$PIDFILE" 2>/dev/null)" = "$$" ] && rm -f "$PIDFILE"
 }
-# The main log lives in memory (/tmp) and is gone after a restart, which is when a person asks why the screen went back.
-# What matters (a stop, a crash, a hand-back) is also kept in Moonraker's logs folder, short, where it survives. The folder
-# is never made: where Moonraker has none (a test, a computer) nothing is written.
+# The main log is in memory (/tmp) and gone after a restart, just when somebody
+# asks why the screen went back. So stops, crashes and hand-backs are also kept
+# in Moonraker's logs folder, if there is one.
 log_line() {
     echo "$(date) $1" >>"$LOG"
     [ -d "$(dirname "$KEEPER_LOG")" ] || return 0
@@ -51,8 +54,8 @@ log_line() {
         tail -n 200 "$KEEPER_LOG" > "$KEEPER_LOG.tmp" 2>/dev/null && mv "$KEEPER_LOG.tmp" "$KEEPER_LOG"
     fi
 }
-# The newest line the screen wrote down about its own trouble, short, so the reason Snapmaker's screen came back says
-# what went wrong and not only that something did.
+# The last line the screen logged about its own trouble, to say why Snapmaker's
+# screen came back.
 last_trouble() {
     line=$(tail -n 1 "$TROUBLE" 2>/dev/null | tr -d '\r' | cut -c1-120)
     [ -n "$line" ] && printf '%s' "$line"
@@ -67,8 +70,9 @@ give_back() {
     finish
     exit 0
 }
-# Snapmaker's screen asked for on Deja Vu1's screen is a visit: a watcher (dvscreen/visit.py) runs on its own while it
-# lasts and brings Deja Vu1's screen back when the app asks or a finger is held in the bottom left corner.
+# Snapmaker's screen asked for from Deja Vu1's is a visit: dvscreen/visit.py
+# watches meanwhile and brings Deja Vu1's screen back when the app asks or a
+# finger is held in the bottom left corner.
 visit() {
     echo "Visiting Snapmaker's screen (asked for on Deja Vu1's screen)" > "$FLAG"
     if command -v python3 >/dev/null 2>&1 && [ -f "$DIR/onprinter/dvscreen/visit.py" ]; then
@@ -84,10 +88,11 @@ visit() {
     finish
     exit 0
 }
-# The printer keeps Moonraker, its web server, the camera service and Wi-Fi in one memory group with a shared limit.
-# Started over SSH, this keeper and the screen would land in that group too and squeeze Moonraker when memory runs short,
-# which the computer sees as a lost printer. So the screen gets a group of its own with a ceiling (the screen uses about
-# 70 MB): if it ever grows past it, the screen stops and comes back, and Moonraker is never the one that gives way.
+# Moonraker, its web server, the camera service and Wi-Fi share one memory
+# group with a limit. Started over SSH, this keeper and the screen would land
+# in it too and squeeze Moonraker, which looks like a lost printer from the
+# computer. So the screen gets its own group with a ceiling (it uses about 70
+# MB). Past that it stops and comes back.
 CGROUPS=${DEJAVU_CGROUP_ROOT:-/sys/fs/cgroup}
 SCREEN_MEMORY=${DEJAVU_SCREEN_MEMORY:-192M}
 own_group() {

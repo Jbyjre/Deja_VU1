@@ -17,17 +17,17 @@ from unittest import mock
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import access_log        # noqa: E402
-import ai_providers      # noqa: E402
-import fleet             # noqa: E402
-import gcode_tools       # noqa: E402
-import home_assistant_bridge  # noqa: E402
-import modules           # noqa: E402
-import notifications     # noqa: E402
-import pairing           # noqa: E402
-import rate_limit        # noqa: E402
-import storage           # noqa: E402
-from test_security import OTHER, Served  # noqa: E402
+import access_log
+import ai_providers
+import fleet
+import gcode_tools
+import home_assistant_bridge
+import modules
+import notifications
+import pairing
+import rate_limit
+import storage
+from test_security import OTHER, Served
 
 START = "PRINT_START\nG1 X10 Y10 Z0.2 E1\n"
 

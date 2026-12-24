@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* The AI settings card (frontend/assistant-part1.js `settingsCard`, assistant-part2.js, backend/ai_assistant_part3.py), run in a real browser.
+/* The AI settings card (frontend/assistant-view.js `settingsCard`, assistant-chat.js, backend/assistant_loop.py), run in a real browser.
  *
  *   node tools/ai-settings-check.js                   every check
  *   node tools/ai-settings-check.js --shots <folder>  also writes pictures at 1366 and 390 px, light and dark
@@ -309,13 +309,13 @@ async function main() {
     const wanted = level =>
       page.evaluate(
         lv =>
-          AssistantPart1.SPOTS.map((s, i) => [i, !!document.querySelector(s[0]), !!s[3]])
+          AssistantView.SPOTS.map((s, i) => [i, !!document.querySelector(s[0]), !!s[3]])
             .filter(([, there, problem]) => there && (lv === 'all' || (lv === 'few' && problem)))
             .map(([i]) => i),
         level
       );
 
-    await page.evaluate(() => AssistantPart2.decorate());
+    await page.evaluate(() => AssistantChat.decorate());
     check((await hasRule()) === 1, 'the rule writer is on the Automations screen with every hint');
     await chooseHints(page, 'few');
     st = await kept(server.base);
@@ -342,11 +342,11 @@ async function main() {
       '"None" leaves no shortcut and no rule writer'
     );
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => window.Assistant && AssistantPart1.aiState.st, null, {
+    await page.waitForFunction(() => window.Assistant && AssistantView.aiState.st, null, {
       timeout: 30000
     });
     check(
-      (await page.evaluate(() => AssistantPart1.aiState.st.hints)) === 'none',
+      (await page.evaluate(() => AssistantView.aiState.st.hints)) === 'none',
       'the choice survives a reload'
     );
     await chooseHints(page, 'all');

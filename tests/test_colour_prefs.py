@@ -12,12 +12,12 @@ sys.path.insert(
 sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "onprinter"))
 
-import color_check   # noqa: E402
-import colour_prefs   # noqa: E402
-import companion_sensor as sensor   # noqa: E402
-import mock_moonraker   # noqa: E402
-from dvscreen import colourcheck   # noqa: E402
-from tests.test_companion_sensor import configuration, message   # noqa: E402
+import color_check
+import colour_prefs
+import companion_sensor as sensor
+import mock_moonraker
+from dvscreen import colourcheck
+from tests.test_companion_sensor import configuration, message
 
 ORANGE, ORANGE_2, ORANGE_3, BLUE, BLUE_2 = "#f26a1b", "#f06c1d", "#f4681a", "#1f6feb", "#2270e8"
 
@@ -240,8 +240,8 @@ class Routes(unittest.TestCase):
     def test_the_routes_are_in_the_tables_and_the_module_gate(self):
         sys.path.insert(
             0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
-        import app_part1
-        self.assertEqual(app_part1._APP_ROUTES["/api/colorcheck/prefs"][0], "color_check")
+        import app_shared
+        self.assertEqual(app_shared._APP_ROUTES["/api/colorcheck/prefs"][0], "color_check")
         with open(
                 os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend",
                              "app_post.py")) as fh:

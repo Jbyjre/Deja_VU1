@@ -11,9 +11,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 os.environ.setdefault("DEJAVU_DATA_DIR", tempfile.mkdtemp(prefix="dejavu-box-"))
 
-import black_box  # noqa: E402
-import mock_moonraker  # noqa: E402
-import modules  # noqa: E402
+import black_box
+import mock_moonraker
+import modules
 
 PID = "u1-workshop"
 JPEG = b"\xff\xd8 a picture \xff\xd9"

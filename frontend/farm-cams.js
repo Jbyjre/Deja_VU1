@@ -1,5 +1,5 @@
 /* farm-cams.js: the printers' own pictures on Printer > All printers. Each printer card carries one picture
- * (`.fc-cam`, drawn by workshop-part5.js `renderFleet`); this file asks for them, one printer at a time, and lays the
+ * (`.fc-cam`, drawn by workshop-live.js `renderFleet`); this file asks for them, one printer at a time, and lays the
  * printers out as cards or as a wall. The first half is pure (when to ask whom, and the words under a picture) and runs
  * in Node in tests/test_farm_cams.py; the second half is the page.
  *

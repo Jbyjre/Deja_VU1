@@ -158,7 +158,7 @@ def info(timeout=1.0):
     return None
 
 
-# ---- one launcher at a time ---------------------------------------------------
+# one launcher at a time
 # Between two servers (an update restart takes a few seconds) nothing answers on the port. The
 # 5-minute check, the wake check or a double-click arriving just then used to start a second launcher,
 # which found the staged update and applied it too. A launcher now writes a note every few seconds;
@@ -237,7 +237,7 @@ def already_running(timeout=3.0):
     return (found.get("version") or "unknown") if isinstance(found, dict) else None
 
 
-# ---- "ready and fully working" ----------------------------------------------
+# "ready and fully working"
 
 def port_holder():
     """Whether something other than Deja Vu1 holds the port (it accepts connections but isn't Deja Vu1)."""
@@ -343,7 +343,7 @@ def check_only():
     return 0 if show_ready()["ready"] else 1
 
 
-# ---- the supervisor ------------------------------------------------------
+# the supervisor
 
 def supervise(ensure=False):
     """
@@ -613,7 +613,7 @@ def supervise(ensure=False):
             stop(child)
 
 
-# ---- running apart from this window -----------------------------------------
+# running apart from this window
 
 def start_in_background():
     """
@@ -718,7 +718,7 @@ def idle_minutes():
     try:
         import idle_stop
         return f"{idle_stop.minutes():g}"
-    except Exception:              # noqa: BLE001 - an older backend/ without idle_stop.py
+    except Exception:  # an older backend/ without idle_stop.py
         return "5"
 
 

@@ -1,7 +1,5 @@
-"""
-slicer_bridge_part1.py: finds the slicing engine, asks it what it can do, keeps the profiles and the list of jobs, and
-explains a failed slice. slicer_bridge.py runs the slices and imports everything here.
-"""
+"""The slicing engine: finding it, asking what it can do, saved profiles, the job
+list, and explaining a failed slice. slicer_bridge.py runs the slices."""
 
 from datetime import datetime
 import engine_installer
@@ -51,8 +49,8 @@ MAX_JOBS_KEPT = 20
 _TAIL = 2000
 
 
-# src/libslic3r/Utils.hpp, in words a person can act on. Anything else falls
-# back to Orca's own error_string from result.json.
+# src/libslic3r/Utils.hpp, reworded. Other codes show Orca's own error_string
+# from result.json.
 ORCA_ERRORS = {
     -1: "Orca couldn't start its environment (a missing library or display?)",
     -2: "Orca refused the command line - an option may have changed in this Orca version",
@@ -141,11 +139,9 @@ def engine_capabilities(settings=None):
 
 
 def engine_changed(settings, path):
-    """
-    Words when the program is no longer the one that was last checked (updated,
-    replaced, or another engine chosen), otherwise None. A slice then waits for
-    a new check, so an engine is never swapped for another without being read.
-    """
+    """A sentence when the program isn't the one that was last checked (updated,
+    replaced, or another engine chosen), else None. Slicing then waits for a
+    new check."""
     checked = settings.get('last_check') or {}
     if not (checked.get('ok') and checked.get('program_identity')):
         return None
@@ -188,19 +184,21 @@ def slicer_path(settings=None):
     configured = (settings or get_settings()).get("slicer_path", "")
     if configured:
         return configured, "settings"
-    # The engine Deja Vu1 installed for the person (engine_installer.py) comes before anything found on the computer.
+    # The engine Deja Vu1 installed (engine_installer.py) comes before others
+    # found on the computer.
     managed = engine_installer.managed_program()
     if managed:
         return managed, "managed"
-    # Snapmaker's build names its program "snapmaker-orca" (its CMakeLists.txt,
-    # OUTPUT_NAME); the stock build "orca-slicer". The install folders below are
-    # the usual ones; each is only used if the program is really there.
+    # Snapmaker's build names its program "snapmaker-orca" (CMakeLists.txt,
+    # OUTPUT_NAME), the stock build "orca-slicer". These are the usual install
+    # folders.
     candidates = [
         shutil.which("snapmaker-orca"),
         shutil.which("orca-slicer"),
         shutil.which("OrcaSlicer"),
-        # Snapmaker's macOS build: Snapmaker_Orca.app (its README) holding the program Snapmaker_Orca (its target
-        # name: src/CMakeLists.txt renames the program only on Linux). The spaced name is kept for older copies.
+        # Snapmaker's macOS build is Snapmaker_Orca.app with the program
+        # Snapmaker_Orca in it (src/CMakeLists.txt renames it only on Linux).
+        # The name with a space is for older copies.
         "/Applications/Snapmaker_Orca.app/Contents/MacOS/Snapmaker_Orca",
         "/Applications/Snapmaker Orca.app/Contents/MacOS/Snapmaker Orca",
         "/Applications/OrcaSlicer.app/Contents/MacOS/OrcaSlicer"
@@ -213,15 +211,16 @@ def slicer_path(settings=None):
     for candidate in candidates:
         if candidate and os.path.isfile(candidate) and os.access(candidate, os.X_OK):
             return candidate, "detected"
-    # Installed somewhere else, such as Windows' per-person programs folder or a Downloads folder: a copy the person
-    # already has is used before Deja Vu1 offers to download another one.
+    # Installed somewhere else, such as Windows' per-user programs or
+    # Downloads. A copy already here is used before another download is
+    # offered.
     elsewhere = found_elsewhere()
     if elsewhere:
         return elsewhere, "detected"
     return "", "settings"
 
 
-FOUND_SECONDS = 300.0   # how long a look through the usual folders is trusted before the next one
+FOUND_SECONDS = 300.0  # seconds before the usual folders are looked through again
 _found = {"at": None, "path": ""}
 _found_lock = threading.Lock()
 
@@ -233,14 +232,15 @@ def _pick(paths):
 
 
 def found_elsewhere(fresh=False):
-    """A Snapmaker Orca or OrcaSlicer in the folders find_slicers looks through, or "". Nothing is run; the look reads
-    folder listings only, at most once every FOUND_SECONDS, so asking often costs nothing."""
+    """A Snapmaker Orca or OrcaSlicer in the folders find_slicers looks through,
+    or "". Reads folder listings at most every FOUND_SECONDS."""
     now = time.monotonic()
     with _found_lock:
         if not fresh and _found["at"] is not None:
             if now - _found["at"] >= FOUND_SECONDS and not _found.get("looking"):
-                # A stale answer is still given at once; the next look runs beside it, because reading a big
-                # Downloads folder on Windows held the page's engine check for about two seconds.
+                # Give a stale answer at once and look again beside it. Reading
+                # a big Downloads folder on Windows held up the page's engine
+                # check for about two seconds.
                 _found["looking"] = True
                 threading.Thread(target=_look_again, name="slicer-look", daemon=True).start()
             return _found["path"]
@@ -263,7 +263,8 @@ def _look_again():
 
 
 def own_engine():
-    """The slicer program in use when it is the person's own copy (found or chosen), not one Deja Vu1 installed."""
+    """The slicer in use when it is your own copy (found or chosen), not one Deja
+    Vu1 installed."""
     path, source = slicer_path()
     if not path or source == "managed" or not os.path.isfile(path):
         return None
@@ -297,8 +298,8 @@ def _search_places():
                     (os.path.join(base, "Programs") if var == "LOCALAPPDATA" else base, label))
         return places + [(os.path.join(home, "Downloads"), "Downloads"),
                          (os.path.join(home, "Desktop"), "Desktop")]
-    # Linux: AppImages are usually left in Downloads or Applications; Flatpak
-    # installs leave a launcher in its exports folder.
+    # Linux: AppImages are usually in Downloads or Applications, and Flatpak
+    # leaves a launcher in its exports folder.
     return [(os.path.join(home, "Applications"), "Applications"),
             (os.path.join(home, "Downloads"), "Downloads"),
             (os.path.join(home, "Desktop"), "Desktop"), (home, "your home folder"),
@@ -317,7 +318,8 @@ def _listing(folder):
 
 
 def _could_be_program(path):
-    """A file named like the slicer that is a program, not an installer or a project."""
+    """A file named like the slicer that is a program, and not an installer or a
+    project."""
     name = os.path.basename(path).lower()
     if ("orca" not in name or name.startswith(".")
             or any(w in name for w in ("install", "setup", "uninst"))):
@@ -350,11 +352,9 @@ def _program_files(entry):
 
 
 def find_slicers(places=None):
-    """
-    Look for installed Snapmaker Orca and OrcaSlicer programs in the usual
-    places. Nothing is run or changed; the person picks one and it is saved
-    as the slicer path the normal way (save_settings, then check).
-    """
+    """Look for installed Snapmaker Orca and OrcaSlicer programs in the usual
+    places. The one picked is saved as the slicer path like any other
+    (save_settings, then check)."""
     current, _ = slicer_path()
     seen, found = set(), []
     for folder, label in (places if places is not None else _search_places()):
@@ -392,14 +392,14 @@ def find_slicers(places=None):
 
 
 def _looks_like_orca(path):
-    # This dashboard has no login, so the path is limited to something that
-    # is at least named like Orca - the setting can't point at any program.
-    # DEJAVU_SLICER_PATH (set by whoever runs the server) skips this.
+    # The dashboard has no login, so this setting only accepts a program named
+    # like Orca. DEJAVU_SLICER_PATH, set by whoever runs the server, skips this
+    # check.
     return "orca" in os.path.basename(path).lower()
 
 
 def _check_program(path, source):
-    """Why this path can't be run, in words - or None when it can."""
+    """Why this path can't be run, or None when it can."""
     if not path:
         return (
             "No slicer set up. Install Snapmaker Orca or OrcaSlicer yourself (Deja Vu1 finds them "
@@ -437,10 +437,8 @@ def public_settings():
 
 
 def read_preset(path, expected_type):
-    """
-    Read one Orca preset file and check it's what Orca's command line will
-    accept in that slot, before Orca is ever started. Returns its name.
-    """
+    """Read one Orca preset file and check that Orca's command line will accept it
+    in that slot. Returns its name."""
     path = str(path or "").strip().strip('"')
     what = {"machine": "machine (printer)", "process": "process (print settings)",
             "filament": "filament"}[expected_type]
@@ -505,7 +503,7 @@ def _stock_heads():
     state = {}
     try:
         state = mock_moonraker.get_printer_state() or {}
-    except Exception:  # noqa: BLE001 - no printer just means the defaults
+    except Exception:  # no printer just means the defaults
         state = {}
     heads = []
     for i, name in enumerate(("T0", "T1", "T2", "T3")):
@@ -566,11 +564,13 @@ def _profile(profile_id, settings):
 def command_for(
     slicer, profile, model_path, outdir, keep_placement=False, datadir=None, custom_gcodes=None
 ):
-    """
-    The exact command line - kept in one place so it's shown and tested as run. `keep_placement` is for a plate the person
-    arranged in Deja Vu1: without --arrange 0 the engine moves the objects again (Snapmaker Orca's CLI arranges unless told
-    not to). `datadir` gives the managed engine its own settings folder so the person's own Orca is never read or changed.
-    The extra flags sit right after --slice so the command still ends with --outputdir <folder> <model>.
+    """The exact command line, in one place so it is shown and tested as it runs.
+
+    `keep_placement` is for a plate arranged in Deja Vu1: Snapmaker Orca's
+    command line arranges the objects again without --arrange 0. `datadir`
+    gives the managed engine its own settings folder, so your own Orca's isn't
+    touched. The extra flags go right after --slice, so the command still ends
+    with --outputdir <folder> <model>.
     """
     cmd = [slicer, "--slice", "0"]
     if keep_placement:
@@ -618,13 +618,11 @@ def _explain(code, result_json, err_tail, out_tail):
 
 
 def diagnose(code, result_json, out, err):
-    """
-    (headline, cause) for an engine run that failed. A message the system
-    printed (a missing library, no screen) is more exact than Orca's own
-    "couldn't start" code, so it wins there; otherwise Orca's own code and
-    words do (from result.json, or from the exit code: result.json is only
-    written on Linux), then the way the process ended, then the lines that
-    say why. Orca's own "found error" line is never taken for the reason.
+    """(headline, cause) for a failed engine run. A message from the system (a
+    missing library, no screen) comes first, because it is more exact than
+    Orca's "couldn't start" code. Then Orca's code and words, from result.json
+    (Linux only) or the exit code, then the way the process ended, then the
+    lines that say why.
     """
     def as_text(data):
         return data.decode("utf-8", "replace") if isinstance(data, bytes) else (data or "")
@@ -667,7 +665,7 @@ def _app_facts():
     try:
         import app_updates
         return {"name": "Deja Vu1", "version": app_updates.version()}
-    except Exception:                   # noqa: BLE001 - a report must still be made without a version
+    except Exception:  # a report must still be made without a version
         return {"name": "Deja Vu1", "version": None}
 
 
@@ -681,7 +679,8 @@ def _mode_facts(printer_id=None):
 
 
 def _shown_command(command):
-    """The command as a report shows it: preset files by name, not by the folders they sit in."""
+    """The command as a report shows it, with preset files by name and without
+    their folders."""
     shown = []
     for arg in command:
         shown.append(";".join(
@@ -699,10 +698,8 @@ def _profile_facts(profile):
 
 
 def _persist_locked():
-    """
-    Keep the last slices' receipts on disk so a restart (an update, Restart, a crash) does not lose the report
-    that explains a failure. The caller holds _lock. A receipt that cannot be written never stops a slice.
-    """
+    """Keep the last slices' receipts on disk, so a restart doesn't lose the
+    report that explains a failure. The caller holds _lock."""
     try:
         rows = [{"job": _jobs[j], "trace": _traces.get(j) or {}} for j in _order if j in _jobs]
         # Round-trip through JSON text so anything odd in a trace becomes text instead of an error.
@@ -738,7 +735,8 @@ def _mark_interrupted(job, trace):
 
 
 def _load_receipts():
-    """Bring back the receipts saved by an earlier run; jobs that never finished are marked interrupted."""
+    """Load the receipts of an earlier run. Jobs that hadn't finished are marked
+    interrupted."""
     data = storage.load_json(_RECEIPTS, {})
     rows = data.get("jobs") if isinstance(data, dict) else None
     if not isinstance(rows, list):
@@ -770,7 +768,7 @@ def _job_update(job_id, **fields):
         job = _jobs.get(job_id)
         if job:
             job.update(fields)
-            # Saved when a job changes state, not at every step line, so a long slice writes a handful of times.
+            # Saved when a job changes state, not for every step.
             if "status" in fields or "finished_at" in fields:
                 _persist_locked()
 
@@ -812,10 +810,8 @@ def any_active():
 
 
 def cancel_all(why='Stopped'):
-    """
-    Ask every waiting or running slice to stop, for every printer: the engine is ended and nothing
-    half-written is queued. Used when the program is about to restart. Returns how many were asked.
-    """
+    """Ask every waiting or running slice to stop. The engine is ended and nothing
+    half-written is queued. Used before a restart. Returns how many were asked."""
     asked = 0
     with _lock:
         for job_id, job in _jobs.items():

@@ -158,7 +158,7 @@ class Settings(unittest.TestCase):
         # whole seconds, so a CircuitPython float is not needed
         self.assertEqual(sensor.status()["server_time"], 1234)
 
-    # -- what the setup window tells a person after a reference is kept -------------------------------------------
+    # what the setup window tells a person after a reference is kept
 
     @staticmethod
     def share(percent):

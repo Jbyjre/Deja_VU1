@@ -10,7 +10,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "backend"))
 
-import engine_support as support  # noqa: E402
+import engine_support as support
 
 
 class TestAssess(unittest.TestCase):

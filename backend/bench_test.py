@@ -1,13 +1,15 @@
-"""The colour checker's bench test: known spools (reference/bench_spools.json), one white and one black reference that
-apply to every reading, and every raw reading kept.
+"""The colour checker's bench test: known spools (reference/bench_spools.json),
+one white and one black reference for every reading, and every raw reading
+kept.
 
-A reading arrives the same two ways as always: over Wi-Fi (the Pico posts it to /api/colorcheck/readings and
-app_post.py hands a copy here) or over USB (the bench page reads the Pico and posts it to /api/benchtest/reading).
-Pressing Measure collects the next readings as they arrive, so nothing depends on the page's timing. Nothing is
-refused for being bright, dim or moving: the sensor's flags are kept and shown, and the reading counts.
+A reading comes over Wi-Fi (the Pico posts to /api/colorcheck/readings and
+app_post.py passes a copy on) or over USB (the bench page posts to
+/api/benchtest/reading). Pressing Measure collects the next ones to arrive.
+Bright, dim and moving readings count too; their flags are kept and shown.
 
-Everything is kept in <data>/bench_test.json, written after every reading. Raw counts are stored, so colours are
-worked out again from them whenever a reference is recorded. Removing a measurement only hides it.
+Saved in <data>/bench_test.json after every reading, as raw counts, so colours
+are worked out again when a reference changes. Removing a measurement only
+hides it.
 """
 
 import json
@@ -56,7 +58,7 @@ def reset():
         _page_seen[0] = 0.0
 
 
-# -- the file ------------------------------------------------------------------------------------------------------
+# the file
 
 def catalogue():
     with open(_SPOOLS, encoding="utf-8") as fh:
@@ -91,7 +93,7 @@ def _new_id(data, prefix):
 
 
 def spools(data):
-    """The spools as they stand: the list that shipped, the person's own additions, and their corrections."""
+    """The shipped list of spools with the user's additions and corrections."""
     rows = []
     for row in catalogue()["spools"] + data["custom"]:
         if row.get("removed"):
@@ -107,13 +109,12 @@ def spools(data):
     return rows
 
 
-# -- a reading comes in ----------------------------------------------------------------------------------------------
+# a reading comes in
 
 def observe(body, source, printer_id=None):
-    """
-    Keep a copy of one reading and give it to whatever is collecting. A Wi-Fi reading that is not well formed is left
-    for the sensor route to refuse; a USB one is refused here, because this is the only place that sees it.
-    """
+    """Keep a copy of one reading and give it to whatever is collecting. A
+    malformed Wi-Fi reading is left for the sensor route to refuse; a USB one
+    is refused here, since nothing else sees it."""
     try:
         identity, reading, result = companion_sensor.parse(body)
     except ValueError:
@@ -146,7 +147,8 @@ def _head_of(printer_id, identity):
 
 
 def _give_a_head(printer_id, identity):
-    """While the bench page is open, a new Wi-Fi sensor takes a free head by itself, so its brightness can be set."""
+    """While the bench page is open, a new Wi-Fi sensor gets a free head, so its
+    brightness can be set."""
     if (not printer_id or time.monotonic() - _page_seen[0] > PAGE_OPEN_S
             or not mock_moonraker.is_real(printer_id)):
         return
@@ -299,7 +301,7 @@ def _share_with_heads(entry):
             pass  # the card keeps what it had; the bench has its own copy
 
 
-# -- the colour of a reading -------------------------------------------------------------------------------------------
+# the colour of a reading
 
 def reference_for(data, kind, settings, identity):
     """The newest reference of this kind taken at these settings (this sensor's first, else any)."""
@@ -322,10 +324,11 @@ def _exposure(settings):
 
 
 def strays(data):
-    """
-    Measurements that caught the strand before them: {id: the spool they really show}. Pressing Measure before the new
-    strand is in gives one, and it looks like a wild miss. Only claimed when the counts repeat the spool measured just
-    before and the same spool's next measurement is nothing like them, so a true pair of twins is left alone.
+    """Measurements that caught the strand before them: {id: the spool they really
+    show}. Happens when Measure is pressed before the new strand is in. Only
+    reported when the counts repeat the spool measured just before and the same
+    spool's next measurement is nothing like them, so real twins are left
+    alone.
     """
     rows = sorted((m for m in data["measurements"] if m.get("readings") and not m.get("deleted")),
                   key=lambda m: m["at"])
@@ -346,11 +349,10 @@ def _alike(first, second, within):
 
 
 def black_for(data, settings, identity, but_not=None):
-    """
-    The black reference in force for these settings: the recorded one, lowered band by band by the darkest strands
-    measured the same way (sensor_calibration.darkest says why). `but_not` leaves one spool's own strands out, so no
-    spool ever corrects its own reading.
-    """
+    """The black reference for these settings: the recorded one, lowered band by
+    band by the darkest strands measured the same way (see
+    sensor_calibration.darkest). `but_not` leaves out one spool's own strands,
+    so a spool can't correct its own reading."""
     dark = reference_for(data, "dark", settings, identity)
     if not dark:
         return None
@@ -362,7 +364,8 @@ def black_for(data, settings, identity, but_not=None):
         and m["spool"] != but_not and m["identity"] == identity
         and sensor_calibration.same_settings(m["readings"][-1]["settings"], settings)
     ]
-    # The same guard as the live colour check: far below the reference is a light that failed, not a strand.
+    # As in the live colour check: far below the reference means the light
+    # failed.
     seen = [
         raw for raw in seen if all(
             raw.get(name, 0) >= sensor_calibration.LIGHT_OUT * value
@@ -372,11 +375,10 @@ def black_for(data, settings, identity, but_not=None):
 
 
 def compute(data, raw, settings, identity, black=None):
-    """
-    The colour of one set of counts against the references: {"hex", "ratio", "approx", ...}, {"error": words}, or
-    None before a white reference exists. `approx` means the brightness differed from the white reference's and the
-    counts were scaled to match it. `black` is a black reference to use in place of the recorded one.
-    """
+    """The colour of one set of counts against the references: {"hex", "ratio",
+    "approx", ...}, {"error": words}, or None without a white reference.
+    `approx`: the brightness differed from the white reference's and the counts
+    were scaled to match. `black` replaces the recorded black reference."""
     white = reference_for(data, "white", settings, identity)
     approx = False
     if white is None:
@@ -408,10 +410,9 @@ def compute(data, raw, settings, identity, black=None):
 
 
 def measurement_view(data, entry, spool, corrected=True):
-    """
-    One measurement as it is shown: the mean reading's colour, how it compares, and how steady it was. `corrected`
-    False leaves the black reference as it was recorded, for the before and after in the report.
-    """
+    """One measurement as shown: the mean reading's colour, how it compares, and
+    how steady it was. With `corrected` False the black reference stays as
+    recorded, for the report's before and after."""
     readings = entry["readings"]
     raw = mean_raw(readings)
     settings = readings[-1]["settings"]
@@ -445,7 +446,7 @@ def noise(data, readings, identity, mean_hex, black=None):
     return round(sum(found) / len(found), 2) if found else None
 
 
-# -- what the page asks ------------------------------------------------------------------------------------------------
+# what the page asks
 
 def _reference_view(data, kind):
     rows = [r for r in data["references"] if r["kind"] == kind and not r.get("deleted")]
@@ -531,7 +532,7 @@ def state():
         }
 
 
-# -- what the page does ------------------------------------------------------------------------------------------------
+# what the page does
 
 def _object(body):
     if not isinstance(body, dict):
@@ -547,7 +548,8 @@ def _text(value, limit, what):
 
 
 def start(body):
-    """Begin collecting: {"kind": "spool"|"white"|"dark", "spool": id, "count": n}. One already running is kept first."""
+    """Begin collecting: {"kind": "spool"|"white"|"dark", "spool": id, "count":
+    n}. A collection already running is saved first."""
     global _session
     body = _object(body)
     kind = body.get("kind", "spool")
@@ -622,8 +624,9 @@ def _spool_fields(body):
 
 
 def spool(body):
-    """Correct a spool ({"spool": id, brand, material, name, hex} or {"spool": id, "reset": true}), add one
-    ({"add": true, ...}) or take an added one away ({"remove": id})."""
+    """Correct a spool ({"spool": id, brand, material, name, hex} or {"spool": id,
+    "reset": true}), add one ({"add": true, ...}) or take an added one away
+    ({"remove": id})."""
     body = _object(body)
     with _lock:
         data = load()
@@ -663,7 +666,8 @@ def spool(body):
 
 
 def delete(body):
-    """Hide a measurement or a reference ({"measurement": id} or {"reference": id}); "restore": true brings it back."""
+    """Hide a measurement or a reference ({"measurement": id} or {"reference":
+    id}); "restore": true brings it back."""
     body = _object(body)
     restore = bool(body.get("restore"))
     with _lock:

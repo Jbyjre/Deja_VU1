@@ -230,7 +230,6 @@ class TestTheLidAndTheCradle(unittest.TestCase):
             self.assertIn(fact, source)
 
 
-
 class TestPublishedFiles(unittest.TestCase):
     def test_the_stl_files_offered_in_the_setup_window_are_what_the_generator_makes(self):
         with tempfile.TemporaryDirectory() as folder:

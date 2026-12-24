@@ -7,7 +7,7 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), "backend"))
 
-import mock_moonraker  # noqa: E402
+import mock_moonraker
 
 
 class TestFleetSimulation(unittest.TestCase):

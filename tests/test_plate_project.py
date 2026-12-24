@@ -122,10 +122,10 @@ class PlateProjects(unittest.TestCase):
             plate.build({'objects': [{'name': 'inches.3mf'}]})
 
 
-# --- what a source 3MF holds, and what the slicing engine is given -------------------------------------------------------
+# what a source 3MF holds, and what the slicing engine is given
 # Each of these was a real refusal on the real engine (Snapmaker Orca v2.4.1, 22 November 2026): "no object is fully inside the plate"
 # for a model that sits well inside it.
-import project_plates  # noqa: E402
+import project_plates
 
 PROD = mesh_tools.PROD_NS
 CUBE = [(0, 0, 0), (10, 0, 0), (10, 10, 0), (0, 10, 0), (0, 0, 10), (10, 0, 10), (10, 10, 10),
@@ -333,7 +333,7 @@ class WhatTheEngineIsGiven(unittest.TestCase):
         # the same surface
         self.assertEqual(bounds(sent), bounds(built))
         vertices = lambda data: zipfile.ZipFile(io.BytesIO(data)).read(
-            '3D/sources/0/3D/3dmodel.model').decode().count('<vertex ')  # noqa: E731
+            '3D/sources/0/3D/3dmodel.model').decode().count('<vertex ')
         # the saved plate keeps the library's copy
         self.assertEqual((vertices(built), vertices(sent)), (9, 8))
 

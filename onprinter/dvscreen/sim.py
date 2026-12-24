@@ -1,8 +1,5 @@
-"""
-Draws the printer screen without a printer: every page and overlay in every look, into PNG files. Used by the tests
-and for the pictures in the docs. The printer below is made up and is labelled as such on nothing it could reach:
-it never talks to a real printer.
-"""
+"""Draws the printer's screen without a printer, every page and overlay in every
+look, as PNG files for the tests and the docs. The printer in it is made up."""
 
 import atexit
 import os
@@ -185,9 +182,12 @@ def _picture(colours):
 
 
 def fake_gcode(path, layers=60, height=0.2, size=40.0, centre=(135.0, 135.0), objects=2):
-    """Write a small sliced file the way Snapmaker's slicer writes one: layer changes, `;TYPE:` comments, absolute extrusion
-    and a tool change halfway. Two square parts side by side, each a ring of outer walls with infill inside. Returns the
-    list of (byte offset, x, y, z) of every outer-wall line, so a test can ask where the head is at a given byte."""
+    """Write a small sliced file like Snapmaker's slicer does: layer changes,
+    `;TYPE:` comments, absolute extrusion and a tool change halfway. Two square
+    parts side by side, each a ring of outer walls with infill. Returns (byte
+    offset, x, y, z) of every outer-wall line, so a test can ask where the head
+    is at a given byte.
+    """
     marks, out, offset = [], [], 0
 
     def put(line):
@@ -238,8 +238,9 @@ _LIVE = {}
 
 
 def live_state(app, fraction):
-    """Put a sliced file in a temporary folder (once per run), point the screen at it and give it a reading with the head
-    `fraction` of the way through the file; the toolpath is read before this returns."""
+    """Put a sliced file in a temporary folder (once per run), point the screen at
+    it and place the head `fraction` of the way through. The toolpath is read
+    before this returns."""
     if not _LIVE:
         folder = tempfile.mkdtemp(prefix="dvlive")
         atexit.register(shutil.rmtree, folder, True)
@@ -404,7 +405,8 @@ SIM_OFFER = {
 
 
 class SimStream:
-    """A stream that never reads: the player page with a picture, captions and a place, for pictures and tests."""
+    """A stream that doesn't read anything: the player page with a picture,
+    captions and a place, for pictures and tests."""
 
     def __init__(self, failed=False):
         self.fps, self.done, self.stopped = 12, 400, False

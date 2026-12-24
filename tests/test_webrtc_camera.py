@@ -18,9 +18,9 @@ from urllib.request import Request, urlopen
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), "backend"))
 
-import app as dv_app       # noqa: E402
-import modules             # noqa: E402
-import webrtc_camera       # noqa: E402
+import app as dv_app
+import modules
+import webrtc_camera
 
 OFFER = {"type": "offer", "sdp": "v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\ns=-\r\n"}
 ANSWER_SDP = "v=0\r\no=go2rtc 3 4 IN IP4 127.0.0.1\r\ns=-\r\n"
@@ -107,7 +107,7 @@ class WebRTCCamera(unittest.TestCase):
     def turn_on(self):
         modules.set_enabled("webrtc_camera", True)
 
-    # -- off by default, and a separate program --------------------------
+    # off by default, and a separate program
 
     def test_off_by_default_and_every_route_says_so(self):
         entry = next(m for m in modules.get_all() if m["id"] == "webrtc_camera")
@@ -135,7 +135,7 @@ class WebRTCCamera(unittest.TestCase):
             imports,
         )
 
-    # -- settings --------------------------------------------------------
+    # settings
 
     def test_settings_start_empty_and_save(self):
         self.turn_on()
@@ -158,7 +158,7 @@ class WebRTCCamera(unittest.TestCase):
             self.assertEqual(status, 400, body)
             self.assertTrue(data["error"])
 
-    # -- the signalling exchange -----------------------------------------
+    # the signalling exchange
 
     def test_offer_goes_to_go2rtc_exactly_as_its_api_expects(self):
         self.turn_on()

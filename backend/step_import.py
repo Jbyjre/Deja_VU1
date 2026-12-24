@@ -1,13 +1,11 @@
-"""
-STEP models into the Slicer (14 December 2026).
+"""STEP models for the Slicer.
 
-A STEP file (.step or .stp) is the exact shape a design program keeps, made of curved faces rather than triangles, so the
-browser cannot draw it. The slicing engine reads STEP itself (its model loader turns a .step or .stp file into a mesh) and its
-command line writes each object of a loaded model as an STL file (`--export-stls <folder>`; read from the engine's v2.4 source,
-CLI `export_models`). So the shape is turned into triangles by the same program that slices it, and the STL lands in the library
-like any other model. Nothing here reads STEP itself, and the person's file name never reaches the command line.
-
-Several objects in one STEP file are joined into one STL: the Slicer's Split separates them again.
+A STEP file (.step or .stp) holds curved faces, which the browser can't draw.
+The slicing engine reads STEP and can write each object as an STL
+(`--export-stls <folder>`; v2.4 source, CLI `export_models`), so the engine
+makes the triangles and the STL goes into the library. Several objects are
+joined into one STL, and Split in the Slicer separates them again. The uploaded
+file's name isn't used on the command line.
 """
 
 import os
@@ -23,7 +21,7 @@ MAX_OBJECTS = 200
 
 
 class StepError(ValueError):
-    """A STEP file that could not become a model, said in words."""
+    """A STEP file that couldn't become a model, with the reason."""
 
 
 def is_step(name):
@@ -31,7 +29,8 @@ def is_step(name):
 
 
 def stl_name(name):
-    """The library name the converted model gets: the STEP file's own name with .stl, never replacing a file."""
+    """The library name for the converted model: the STEP file's name with .stl,
+    without replacing a file."""
     base = os.path.basename(str(name or "").replace("\\", "/"))
     stem = (base[:-5] if base.lower().endswith(".step") else
             base[:-4] if base.lower().endswith(".stp") else base)
@@ -75,10 +74,9 @@ def _joined(folder):
 
 
 def convert(name, data):
-    """
-    Turn a STEP file's bytes into an STL in the library. Returns {file, name, objects, words}.
-    Raises StepError (in words) when there is no engine, the engine cannot read the file, or it takes too long.
-    """
+    """Turn a STEP file's bytes into an STL in the library. Returns {file, name,
+    objects, words}. Raises StepError when there is no engine, the engine can't
+    read the file, or it takes too long."""
     if not is_step(name):
         raise StepError("Choose a .step or .stp file")
     if not data:

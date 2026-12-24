@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 FRONTEND = ROOT / "frontend"
 sys.path.insert(0, str(ROOT / "tests"))
-from frontend_parts import read_frontend  # noqa: E402  (a split file comes back whole)
+from frontend_parts import read_frontend  # a split file comes back whole
 
 RUNNER = r"""
 const fs = require('fs'), vm = require('vm');
@@ -153,7 +153,7 @@ class TheSliderIsWiredIn(unittest.TestCase):
         scripts = re.findall(r'<script src="([^"]+)"', html)
         self.assertIn("twin-layers.js", scripts)
         self.assertLess(scripts.index("twin-touch.js"), scripts.index("twin-layers.js"))
-        self.assertLess(scripts.index("twin-layers.js"), scripts.index("workshop-part1.js"))
+        self.assertLess(scripts.index("twin-layers.js"), scripts.index("workshop-status.js"))
         styles = re.findall(r'<link rel="stylesheet" href="([^"]+)"', html)
         self.assertLess(styles.index("twin-touch.css"), styles.index("twin-layers.css"))
         self.assertLess(styles.index("twin-layers.css"), styles.index("glass.css"))
@@ -183,7 +183,7 @@ class TheSliderIsWiredIn(unittest.TestCase):
             self.assertIn("model." + name, _read("twin-layers.js"))
 
     def test_the_page_hands_the_twin_to_the_slider_and_clears_it(self):
-        source = _read("workshop-part2.js")
+        source = _read("workshop-twin.js")
         self.assertIn("TwinLayers.update(twin.model)", source)
         self.assertIn("TwinLayers.update(null)", source)
 

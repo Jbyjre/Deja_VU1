@@ -5,7 +5,7 @@
  * or a change asked for in your own words. The facts come from the server (backend/part_versions.py: GET /api/parts, POST /api/parts/*); this
  * file only shows them and never works a figure out beyond volume times density for the material you pick.
  *
- * The card is one node that outlives the AI screen's redraws (assistant-part1.js draws the page again whenever something changes), so the 3D view
+ * The card is one node that outlives the AI screen's redraws (assistant-view.js draws the page again whenever something changes), so the 3D view
  * is not rebuilt each time and the WebGL canvas keeps its context. Parts.node() is what the page puts in its slot. */
 'use strict';
 (() => {

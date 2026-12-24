@@ -89,7 +89,7 @@ class DesktopWindow(unittest.TestCase):
         backend = Path(__file__).resolve().parent.parent / 'backend'
         # the server's files
         app = ''.join((backend / name).read_text()
-                      for name in ('app.py', 'app_part1.py', 'app_get.py', 'app_post.py'))
+                      for name in ('app.py', 'app_shared.py', 'app_get.py', 'app_post.py'))
         self.assertIn('if route == "/api/app/desktop":', app)
         self.assertIn('"desktop": desktop.settings()', app)
 

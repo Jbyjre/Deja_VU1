@@ -1,14 +1,15 @@
 #!/bin/sh
-# Keeps the printer's text console from drawing on the screen, until the printer restarts.
+# Keeps the printer's text console from drawing on the screen, until the
+# printer restarts.
 #
-# The printer's own system writes short messages to a text console: a driver notice, the address a router just handed
-# out. That console draws straight into the screen's memory, on the bottom row at the left. Snapmaker's screen only
-# repaints what changes, so a line that lands on it stays until something changes that corner. Switching the console's
-# drawing off (and its blinking cursor with it) stops that. Nothing on the printer's disk changes, and a restart brings
-# the console back, so Snapmaker's screen after a restart is exactly the printer's own.
-#   console-quiet.sh          switch the drawing off (safe to run again and again; says nothing)
-#   console-quiet.sh check    one line: is the console drawing, and does it hold a line with an address
-# Best effort: a printer without such a console is left alone.
+#     console-quiet.sh          switch the drawing off (safe to repeat)
+#     console-quiet.sh check    is the console drawing, and does it hold a line with an address?
+#
+# The console writes driver notices and new addresses straight into the
+# screen's memory, at the bottom left. Snapmaker's screen only repaints what
+# changes, so such a line stays there. This switches the drawing and the
+# blinking cursor off. Nothing on the disk changes, and a printer without a
+# console is left alone.
 VTCON=${DEJAVU_VTCON_DIR:-/sys/class/vtconsole}
 FBCON=${DEJAVU_FBCON_DIR:-/sys/class/graphics/fbcon}
 VCS=${DEJAVU_VCS:-/dev/vcs}

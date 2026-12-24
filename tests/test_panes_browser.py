@@ -44,7 +44,7 @@ class TestDockedPanesAsSource(unittest.TestCase):
         self.assertIn("'#projects-card > .pj-body'", self.panes)
 
     def test_the_ai_screen_draws_two_panes_and_keeps_their_scroll(self):
-        ai = _read("frontend", "assistant-part1.js")
+        ai = _read("frontend", "assistant-view.js")
         self.assertIn('class="pane dock-main" id="ai-main"', ai)
         self.assertIn('class="pane dock-side" id="ai-side"', ai)
         self.assertIn("Panes.side(host, { name: 'dock-ai'", ai)

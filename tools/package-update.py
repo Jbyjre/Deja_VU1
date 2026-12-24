@@ -12,7 +12,7 @@ import sys
 import zipfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'backend'))
-import app_updates  # noqa: E402
+import app_updates
 args = [a for a in sys.argv[1:] if a != '--legacy']
 legacy = '--legacy' in sys.argv[1:]
 version = app_updates.version()

@@ -1,18 +1,17 @@
-"""
-Deja Vu1 on a computer asks the printer's screen for two things, and this file answers them:
+"""Answers two requests from Deja Vu1 on a computer:
 
-- **Use a look:** the computer leaves an ask with a new "id" and a "look" in Moonraker's database (namespace "dejavu1",
-  key "remote"; a stock U1 refuses uploads to its config root, so the database is the way in). Older copies of Deja Vu1
-  uploaded `remote.json` to the screen's settings folder, which is still read where the folder is writable. The screen switches to that look and says so. A file that was
-  already there when the screen started is not a new ask, so a restart never switches the look by itself.
-- **Show me the screen:** the same file carries "live_for", in seconds (at most LIVE_MAX_S). For that long after the file
-  was written, counted on the printer's own clock from the file's modified time (so a computer whose clock is off still
-  works), the screen copies what it shows into Moonraker's logs folder: `dejavu1-screen.png`, the picture, and
-  `dejavu1-screen.json`, a small note with a beat that goes up every few seconds while the screen is running. The computer
-  reads both through Moonraker. The logs folder is read-only to Moonraker's clients, so nothing on the network can write
-  there through it; nothing is written at all unless someone asked in the last few minutes.
+- Use a look. The computer writes a new "id" and a "look" into Moonraker's
+  database (namespace "dejavu1", key "remote"), because a stock U1 refuses
+  uploads to its config root. Older versions uploaded `remote.json` to the
+  screen's settings folder, which is still read. A request that was already
+  there at start-up is ignored, so a restart doesn't switch the look.
+- Show the screen. The same record has "live_for" in seconds (at most
+  LIVE_MAX_S), counted on the printer's clock from the file's modified time.
+  Meanwhile the screen writes `dejavu1-screen.png` and `dejavu1-screen.json` (a
+  note with a beat that goes up every few seconds) to Moonraker's logs folder,
+  which clients can only read.
 
-Standard library only. Nothing here changes the printer: no G-code, no settings beyond the look the person picked.
+Nothing here sends G-code or changes a setting other than the look.
 """
 import json
 import os
@@ -46,7 +45,7 @@ def logs_folder(config_dir, roots=None):
 
 
 def _write(path, data):
-    """Write a whole file at once: a reader sees the old one or the new one, never half of one."""
+    """Write a whole file in one step, so a reader doesn't find half of it."""
     tmp = path + ".tmp"
     with open(tmp, "wb") as fh:
         fh.write(data)
@@ -73,7 +72,7 @@ class Remote:
         # where a surprise is written down (safety.Trouble), set by the program
         self.trouble = None
 
-    # -- the database: read on a thread of its own, so a slow Moonraker never holds up drawing --------------------------
+    # the database, read on its own thread because Moonraker can be slow
     def attach(self, client, looks_dir=None, start=True):
         """Read the computer's asks (and the looks it keeps for this screen) from Moonraker's database."""
         self.client = client
@@ -89,7 +88,7 @@ class Remote:
         while not self.db_stop.is_set():
             try:
                 self.db_step(self.clock())
-            # a bad answer must never end the thread that reads the computer's asks
+            # keep the thread going after a bad answer
             except Exception as exc:
                 if self.trouble is not None:
                     self.trouble.note("reading the computer's asks", exc)
@@ -287,7 +286,8 @@ class Remote:
 
 
 def choices(app):
-    """The looks a person can pick from the computer, in the screen's own order, then their own ones."""
+    """The looks to pick from on the computer, in the screen's own order, then
+    home-made ones."""
     from dvscreen import looks as looks_mod
     have = getattr(app, "looks", {}) or {}
     keys = [k for k in looks_mod.ORDER if k in have] + sorted(

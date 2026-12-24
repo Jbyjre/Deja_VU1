@@ -1,8 +1,6 @@
-"""
-What the screen does when a page or a button meets a surprise (safety.py writes it down in plain words): back to Home
-with a short note, and a plain page of its own when even Home can't be drawn. The colours here are fixed, so this page
-still draws when a look is what went wrong.
-"""
+"""What the screen does when a page or a button fails (safety.py keeps the log):
+back to Home with a short note, or a plain page of its own when Home can't be
+drawn either. The colours here are fixed, in case the look is what failed."""
 
 from .canvas import font, mix
 
@@ -17,7 +15,7 @@ BACKDROP, CARD, INK, DIM, BLUE = (
 
 class Recovery:
     def recover(self, said=None):
-        """Back to Home, so one broken page never leaves a broken screen. True when a page or sheet was closed."""
+        """Back to Home. True when a page or sheet was closed."""
         moved = self.page != "home" or self.overlay is not None
         self.page = "home"
         self.overlay = None
@@ -35,8 +33,9 @@ class Recovery:
         return False
 
     def render_trouble(self, cv, words=""):
-        """The page for a screen that can't draw its own pages: what happened, that the print is not affected, and two
-        buttons. Nothing here reads the printer's state or the look, so it draws whatever went wrong."""
+        """The page for a screen that can't draw its own pages: what happened,
+        that the print isn't affected, and two buttons. Reads neither the
+        printer's state nor the look."""
         with self.lock:
             self.hits = []
             cv.set_clip()

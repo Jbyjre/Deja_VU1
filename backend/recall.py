@@ -1,22 +1,17 @@
-"""
-recall.py
-=========
+"""Recognises files you have printed before and connects them to the print record.
 
-Deja Vu1 remembers (RECALL). The print record (print_record.py) keeps every print; this module connects it to the files
-you open, so a file that comes back is recognised with its history.
+Each file in Files gets a fingerprint: SHA-256 of a model's bytes, or of a
+G-code file without its comment lines, because the slicer writes a new date
+there every time. Fingerprints are kept in memory while the file's size and
+date stay the same. A print's entry gets the fingerprint of its file and of the
+model it was sliced from, worked out in the background.
 
-- A fingerprint for each file in Files: SHA-256 of a model's bytes, and of a G-code file's moves and settings with its
-  comment lines left out, so the same model sliced again with the same settings has the same fingerprint even though the
-  slicer writes a new date into its first lines. Fingerprints are worked out on this computer and never sent anywhere;
-  they are kept in memory for as long as the file's size and modification time stay the same.
-- When a print starts, its entry gets the file's fingerprint and the model it was sliced from (with that model's
-  fingerprint), worked out in the background so the live readings never wait for a large file.
-- about(name): the prints of this file (the same fingerprint, the same name, or a print sliced from this model), counted
-  by how they ended, the last one, the last that finished and the last that did not. The page writes the sentences.
-- like_last_time(name): the print to repeat ("print it like the time it worked") and what differs on the printer now:
-  another material, colour or roll on a head the file uses.
-- facts(): plain facts from your own ended prints, each with the prints behind it, only where at least three prints
-  back it up. Nothing is estimated or made up: a fact needs real times, real grams or real endings.
+- about(name): the prints of this file (same fingerprint, same name, or sliced
+  from this model), how they ended and the last ones.
+- like_last_time(name): the print to repeat, and what is on the heads now that
+  wasn't then.
+- facts(): figures from your own ended prints, each from at least three of
+  them.
 """
 
 import hashlib
@@ -33,7 +28,7 @@ READ_CHUNK = 1 << 20
 MIN_PRINTS_FOR_A_FACT = 3
 
 
-# ---- fingerprints -----------------------------------------------------------------------------------------------------
+# fingerprints
 
 def _digest(path, gcode):
     h = hashlib.sha256()
@@ -93,7 +88,7 @@ def start_in_background(entry_id, filename):
     ).start()
 
 
-# ---- what the record knows about a file ----------------------------------------------------------------------------
+# what the record knows about a file
 
 def _matches(name, entries):
     """The record's prints of this file: same fingerprint, same name, or sliced from this model (or one with its fingerprint)."""
@@ -131,11 +126,13 @@ def _rows(demo, history=None, printer_id=None, printer_name=None):
 
 
 def about(name, demo=False, history=None, printer_id=None, printer_name=None):
-    """What the record knows about this file. "count" is 0 when it has never been printed."""
+    """What the record knows about this file. "count" is 0 when it hasn't been
+    printed."""
     if not file_library.kind_of(name):
         raise ValueError("Name a model or G-code file")
     found = _matches(name, _rows(demo, history, printer_id, printer_name))
-    # Two that ended in the same second: the later start is the later print. The same start too: the record's own order.
+    # If two ended in the same second, the later start is the later print, then
+    # the record's own order.
     stamp, order = print_record._stamp, {id(e): i for i, e in enumerate(found)}
     found.sort(key=lambda e: (stamp(e.get("ended_at") or e.get("started_at")) or 0,
                               stamp(e.get("started_at")) or 0, order[id(e)]),
@@ -168,7 +165,7 @@ def differences(then_heads, now_heads):
         changed = []
         for key, label in (("material", "material"), ("colour_name", "colour"), ("spool", "roll")):
             a, b = (old.get(key) or "").strip().lower(), (cur.get(key) or "").strip().lower()
-            # only what both sides report: an unknown is never a difference
+            # only where both sides report something
             if a and b and a != b:
                 changed.append(label)
         if (not changed and old.get("colour") and cur.get("colour")
@@ -182,10 +179,9 @@ def differences(then_heads, now_heads):
 
 
 def like_last_time(name, demo=False, history=None, printer_id=None, printer_name=None):
-    """
-    The print to repeat and what differs now. The file to print is the one that finished: the same G-code (same settings) when
-    it is still in Files. A model's last good print is its G-code; Confirm Print checks it again as for any print.
-    """
+    """The print to repeat and what differs now. If the same G-code is still in
+    Files, that is the file to print; for a model it is the G-code of its last
+    good print. Confirm Print checks it like any other."""
     known = about(name, demo, history, printer_id, printer_name)
     worked = known.get("worked")
     if not worked:
@@ -206,13 +202,12 @@ def like_last_time(name, demo=False, history=None, printer_id=None, printer_name
             "printer": pid, "differences": differences(worked.get("heads"), now)}
 
 
-# ---- what the history says ------------------------------------------------------------------------------
+# what the history says
 
 def facts(demo=False, history=None, printer_id=None, printer_name=None):
-    """
-    Plain facts from your own ended prints, as figures (the page writes the sentence). Each one lists the prints behind it.
-    A fact needs at least MIN_PRINTS_FOR_A_FACT prints with the figures it uses; nothing is estimated to fill a gap.
-    """
+    """Figures from your own ended prints, with the prints behind each one. A fact
+    needs MIN_PRINTS_FOR_A_FACT prints that have the figures it uses. The page
+    writes the sentence."""
     entries = [
         e for e in _rows(demo, history, printer_id, printer_name)
         if e.get("status") in print_record.ENDED
@@ -293,11 +288,9 @@ def _pauses(track):
 
 
 def replay(entry_id, demo=False, history=None, printer_id=None, printer_name=None):
-    """
-    What a replay of one ended print plays back: the print, the trace kept while it ran (temperatures, layers,
-    time-lapse frames; None when none was kept), what happened along the way (the AI watch's notes, pauses, how it ended)
-    and where its layers and frames come from. Everything is from the record; nothing is filled in.
-    """
+    """What a replay of one ended print plays: the print, its trace (None when
+    none was kept), what happened on the way (AI watch notes, pauses, the end)
+    and where its layers and frames come from."""
     e = print_record.get(entry_id, demo, history, printer_id, printer_name)
     if e.get("status") == "running":
         raise ValueError("This print is still running: watch it live on the Printer screen")

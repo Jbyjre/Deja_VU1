@@ -1,7 +1,7 @@
-/* farm-part2.js: slicing from the file list and automatic printing: models, jobs, profiles and the switches for them.
- * Loads after farm-part1.js and before farm.js, which takes its functions from FarmPart2. */
+/* farm-autoprint.js: slicing from the file list and automatic printing: models, jobs, profiles and the switches for them.
+ * Loads after farm-fleet.js and before farm.js, which takes its functions from FarmAutoprint. */
 'use strict';
-const FarmPart2 = (() => {
+const FarmAutoprint = (() => {
   const {
     ap,
     bindCause,
@@ -26,7 +26,7 @@ const FarmPart2 = (() => {
     startPolling,
     stopPolling,
     visible
-  } = FarmPart1;
+  } = FarmFleet;
 
   async function loadAutoPrint() {
     const body = $('ap-body'),

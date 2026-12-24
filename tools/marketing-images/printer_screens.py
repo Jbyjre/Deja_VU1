@@ -14,9 +14,9 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "onprinter"))
 
-from PIL import Image  # noqa: E402
+from PIL import Image
 
-from dvscreen import canvas, sim  # noqa: E402
+from dvscreen import canvas, sim
 
 OUT = (os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(
     os.path.dirname(__file__), "out", "screens"))

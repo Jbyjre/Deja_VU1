@@ -1,29 +1,17 @@
-"""
-head_map.py
-===========
+"""Which head prints which of the file's colours, for one print.
 
-Which head prints which of the file's colours, for one print.
+A sliced file names its colours as tools (T0, T1, ...), and the U1 sends each
+tool to a head through a table with one slot per tool. Changing it, here or on
+the printer's screen, lets a spool in the wrong head print its colour without
+slicing again.
 
-A sliced file names its colours as tools: T0 is the first colour, T1 the
-second. On a U1 each tool is sent to a head through the printer's head map, a
-table with one slot per file tool. The slicer's own order is the identity (T0
-to head 0, T1 to head 1), and a person can change it on the printer's screen
-when they start a print from there. Deja Vu1 does the same from Confirm Print:
-a spool that sits in the wrong head can print a colour without slicing the
-file again.
+From the published firmware: the printer takes the table one slot at a time and
+only while no print is running or paused, and it resets the table when a print
+ends, fails or is cancelled.
 
-What the printer does with the table (from its published firmware):
-
-  * It takes the table one slot at a time, while it is idle. While a print
-    is running or paused it refuses a change, in its own words.
-  * It clears the table to the identity itself when a print ends, fails or
-    is cancelled, so a swap holds for one print.
-
-This module is the pure part: it checks a request, works out which slots to
-change and words the answer. It never talks to a printer. The table Deja Vu1
-writes is always a permutation (each head used once), so two colours never end
-up on one head; the printer would take a table that does not, and the print
-would then draw two colours from one spool.
+This checks a request, works out the slots to change and words the answer; it
+doesn't talk to a printer. The table is always a permutation, since the printer
+would accept two colours on one head and print both from one spool.
 """
 
 HEADS = ("T0", "T1", "T2", "T3")
@@ -34,11 +22,8 @@ def identity(count=len(HEADS)):
 
 
 def table_from(raw, count=len(HEADS)):
-    """The first `count` slots of the printer's table as ints, or None when the printer gave nothing usable.
-
-    A table whose slots point outside the heads is not trusted: the app then says it cannot see the map
-    rather than building a change on top of it.
-    """
+    """The first `count` slots of the printer's table as ints, or None when it
+    isn't usable. A table with slots outside the heads isn't trusted."""
     if not isinstance(raw, list) or len(raw) < count:
         return None
     first = raw[:count]
@@ -52,10 +37,12 @@ def is_identity(table):
 
 
 def state_fields(table):
-    """What a printer's state carries for this table: the whole table, and the entries that differ.
+    """What a printer's state carries for this table: the whole table, and the
+    entries that differ.
 
-    `extruder_map` keeps its old shape (file tool to head, changed entries only, absent when nothing changed)
-    because the print gate, rules and filament inventory already read it.
+    `extruder_map` keeps its old shape (file tool to head, changed entries
+    only, absent when nothing changed) because the print gate, rules and
+    filament inventory read it.
     """
     out = {}
     if table is None:
@@ -79,7 +66,7 @@ def current(state):
 
 
 def refusal(state):
-    """Why the map cannot be changed right now, in words, or None when it can."""
+    """Why the map can't be changed right now, or None when it can."""
     if not state or state.get("link_lost"):
         return "The printer is not answering, so its head map cannot be changed"
     if state.get("state") in ("printing", "paused"):
@@ -102,16 +89,16 @@ def _head(value, name):
 def target(body, now):
     """The table a request asks for, built on the printer's current table `now`.
 
-    `{"reset": true}` gives every colour back its own head, `{"table": [2, 1, 0, 3]}` sets a whole table that uses
-    each head once (how a screen puts back what it found). `{"colour": "T0", "head": "T2"}` sends that
-    colour to that head and moves whichever colour had the head to the head the first one left (a swap),
-    so each head stays used once.
+    `{"reset": true}` gives every colour its own head back. `{"table": [2, 1,
+    0, 3]}` sets a whole table that uses each head once. `{"colour": "T0",
+    "head": "T2"}` swaps: that colour goes to that head, and the colour that
+    had it takes the head left free.
     """
     if not isinstance(body, dict):
         raise ValueError("Say which colour goes to which head")
     if body.get("reset"):
         return identity(len(now))
-    if "table" in body:                    # put back exactly what a person's screen held before
+    if "table" in body:  # put back exactly what the printer's screen held before
         asked = body["table"]
         if (not isinstance(asked, list) or len(asked) != len(now)
                 or table_from(asked, len(now)) is None or not is_valid(asked)):
@@ -145,7 +132,7 @@ def words(table):
 
 
 def result(table, was, printer_said=None):
-    """The answer to a change: the map now, what it was and a line in words."""
+    """The answer to a change: the map now, what it was, and a sentence about it."""
     out = {
         "head_map_table": list(table),
         "was": list(was),

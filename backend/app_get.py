@@ -1,7 +1,5 @@
-"""
-app_get.py: the web server's answers to GET requests (/api/...), the live WebSocket and the timed dispatch.
-DejaVuHandler in app.py takes these methods on through the mixin class GetRoutes.
-"""
+"""Answers to GET /api/..., the live WebSocket and the timed dispatch.
+DejaVuHandler in app.py takes these methods from GetRoutes."""
 
 import json
 import os
@@ -46,7 +44,7 @@ import on_printer
 import screen_setup
 import screen_looks
 import your_changes
-from app_part1 import (  # noqa: F401
+from app_shared import (
     _APP_ROUTES, _DATA_ROUTES, _FARM_ROUTES, _Gone, LISTENING, MAX_CONNECTIONS, MAX_UPLOAD, PORT,
     _demo, _fleet_rows, _q, module_routes,
 )
@@ -56,7 +54,8 @@ class GetRoutes:
     """Methods of DejaVuHandler (app.py), kept here by area."""
 
     def _words_page(self, status, heading, text):
-        """A small page in words, for a phone that opened a link that no longer works (same policy as the refusal page)."""
+        """A small page for a phone that opened a link that has ended. Same policy
+        as the refusal page."""
         body = (
             "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
             "<title>Deja Vu1</title><body style='font:16px system-ui;margin:12vh "
@@ -73,11 +72,10 @@ class GetRoutes:
             self.wfile.write(body)
 
     def _send_share(self):
-        """
-        GET /s/<key>: one file a person chose to share from this computer, for a few minutes (share_links.py). The key is the only
-        credential; an unknown, ended or stopped key all get the same answer, so nothing says which keys ever existed. The file is
-        sent as a download and is never rendered by the phone's browser.
-        """
+        """GET /s/<key>: one file shared from this computer for a few minutes
+        (share_links.py). Unknown, ended and stopped keys all get the same
+        answer, so nobody learns which keys existed. The file is sent as a
+        download, so the phone's browser doesn't render it."""
         key = urlparse(self.path).path[len("/s/"):]
         found = share_links.open_for_download(key)
         gone = (
@@ -130,10 +128,9 @@ class GetRoutes:
             printer_id = self._printer_id()
         except LookupError as exc:
             return self._send_json({"error": str(exc)}, status=404)
-        # A printer added by address with no live link right now (never
-        # connected, the Wi-Fi dropped, or the connection module is off)
-        # answers like any unconnected printer: no figures - and demo data
-        # never unlocks it, because demo data only ever means the simulation.
+        # A printer added by address with no live link right now answers like
+        # an unconnected one. ?demo=1 doesn't change that: demo data is for the
+        # simulated printers.
         offline_real = not mock_moonraker.has_printer(printer_id) or (
             mock_moonraker.is_real(printer_id) and not mock_moonraker.is_connected(printer_id))
         try:
@@ -149,11 +146,11 @@ class GetRoutes:
             return self._send_json({"error": str(exc), "blocked": True, "gate": exc.gate},
                                    status=409)
         except watch_only.WatchOnly as exc:
-            # Refused here on purpose, not by the printer: said as such.
+            # refused here, not by the printer
             self._note_refusal(409, str(exc))
             return self._send_json({"error": str(exc), "watch_only": True}, status=409)
         except control_safety.ControlBusy as exc:
-            # A second motion while the first is still running on this printer. Said in words; nothing was sent.
+            # A second move while the first is still running. Nothing was sent.
             self._note_refusal(409, str(exc))
             return self._send_json({"error": str(exc), "busy": True}, status=409)
         except update_hold.UpdateHold as exc:
@@ -161,10 +158,10 @@ class GetRoutes:
             self._note_refusal(409, str(exc))
             return self._send_json({"error": str(exc), "updating": True}, status=409)
         except mock_moonraker.PrinterCommandError as exc:
-            # The printer side failed. Say so plainly - never a success.
-            # A command the printer answered and refused ("Must home X and Y axes first") was understood and cannot be done in the state the
-            # printer is in: a 409, not the 502 of a printer that could not be reached (the live run on a real U1, 22 November 2026). A read
-            # the printer does not support (a stand-in, an older firmware) stays a 502: nothing was asked of the printer's state.
+            # The printer side failed. A command the printer refused ("Must
+            # home X and Y axes first") is a 409; a printer that couldn't be
+            # reached, or a read it doesn't support (a stand-in, older
+            # firmware), is a 502. Seen on a real U1, 22 November 2026.
             refused = isinstance(exc, mock_moonraker.PrinterRefused) and self.command != "GET"
             self._note_refusal(409 if refused else 502, f"The printer reported a failure: {exc}")
             body = {"error": f"The printer reported a failure: {exc}", "printer_failed": True}
@@ -181,9 +178,9 @@ class GetRoutes:
             return self._send_json({"error": str(exc)}, status=400)
         except (ConnectionError, BrokenPipeError):
             return None                               # the browser left
-        except Exception:                             # noqa: BLE001
-            # Never let a crash take the whole server down mid-demo. The
-            # details go to the terminal, not to whoever sent the request.
+        except Exception:
+            # One bad request must not stop the server. The details go to the
+            # terminal and not to the caller.
             traceback.print_exc()
             tester.note_error("server", sys.exc_info()[1], route=self.path, status=500)
             return self._send_json({"error": "Something went wrong on the dashboard server. "
@@ -434,7 +431,8 @@ class GetRoutes:
                                     "printers": mock_moonraker.simulated_printer_ids()})
 
         if route in ("/api/printer/files/thumb", "/api/printer/files/download"):
-            # A file the real printer holds: its picture, or the file itself passed on as it arrives (never held in memory).
+            # A file on the real printer: its picture, or the file itself,
+            # passed on as it arrives.
             if self._module_blocked("printer_control"):
                 return None
             if force_disconnected or not connected:
@@ -473,8 +471,9 @@ class GetRoutes:
             name = os.path.basename(path)
             ctype = timelapse.VIDEO_TYPES.get(
                 name.rsplit(".", 1)[-1].lower(), "application/octet-stream")
-            # Passed on as the printer sends it (and a scrub is a Range request the printer answers), so a large video starts
-            # playing at once instead of after the whole file has crossed the printer's Wi-Fi, and none of it is held in memory.
+            # Passed on as the printer sends it, and a scrub is a Range request
+            # the printer answers. A large video starts at once and isn't held
+            # in memory.
             with mock_moonraker.printer_video_stream(
                 _q(query, "root"), path, self.headers.get("Range")
             ) as (status, headers, chunks):
@@ -518,9 +517,8 @@ class GetRoutes:
             module_id, producer = _DATA_ROUTES[route]
             if self._module_blocked(module_id):
                 return None
-            # Every route here returns figures derived from the printer.
-            # Without a printer, and without an explicit demo request,
-            # it returns none.
+            # Every route here reads the printer, so without one it returns no
+            # figures unless demo data was asked for.
             if force_disconnected and route not in _FARM_ROUTES:
                 return self._send_json({"connected": False, "demo": False})
             if route in _FARM_ROUTES:
@@ -532,16 +530,13 @@ class GetRoutes:
         return self._send_json({"error": "Unknown endpoint"}, status=404)
 
     def _handle_websocket(self):
-        """
-        Upgrade to a WebSocket and push live state until the browser leaves.
+        """Upgrade to a WebSocket and push live state until the browser leaves.
 
-        Messages sent: {"type": "state"} for the subscribed printer whenever
-        it changes (up to every 250 ms), {"type": "fleet"} about once a
-        second if asked for (and the fleet module is on), and {"type":
-        "event"} for print events and
-        automation firings. The browser may send {"type": "subscribe",
-        "printer": id, "fleet": bool} to switch printers without
-        reconnecting.
+        Sends {"type": "state"} for the subscribed printer when it changes (at
+        most every 250 ms), {"type": "fleet"} about once a second if asked for
+        and the fleet module is on, and {"type": "event"} for print events and
+        automations. The browser may send {"type": "subscribe", "printer": id,
+        "fleet": bool} to switch printers.
         """
         self.close_connection = True
         if not self._same_origin():
@@ -559,8 +554,8 @@ class GetRoutes:
         demo = self._wants_demo()
         self.wfile.write(response)
         self.wfile.flush()
-        # Browsers answer the ping sent every 20 s, so a live connection is
-        # never quiet for this long; one that is has gone away.
+        # Browsers answer the ping sent every 20 s, so a connection quiet for
+        # this long is gone.
         self.connection.settimeout(75)
         conn = websocket.WebSocketConnection(self.rfile, self.wfile, threading.Lock())
 
@@ -579,8 +574,7 @@ class GetRoutes:
             return mock_moonraker.has_printer(pid) and (mock_moonraker.is_real(pid) or demo)
 
         def tag_for(pid):
-            # Worked out per message, for the printer the message is about: a
-            # connection that switched printers never carries the first one's label.
+            # Worked out per message, since a connection can switch printers.
             is_live = mock_moonraker.is_connected(pid)
             return {"connected": is_live, "demo": not mock_moonraker.is_real(pid)}
 
@@ -649,17 +643,16 @@ class GetRoutes:
                     last_event = event_id
                 if sub["fleet"]:
                     snap = _fleet_rows(demo)
-                    # Checked only when there is something new to send: the
-                    # fleet module switched off means no fleet rows, here
-                    # as on GET /api/fleet.
+                    # Fleet module off: no fleet rows, as on GET /api/fleet.
                     if snap["seq"] != fleet_seq and modules.is_enabled("fleet"):
                         fleet_seq = snap["seq"]
                         conn.send_text(json.dumps({"type": "fleet", "printers": snap["printers"],
                                                    "t": snap["t"], **tag_for(current)}))
                 if time.time() - last_ping > 20:
                     conn.ping()
-                    # A ping is answered by the browser itself and never reaches the page's code. This line does,
-                    # so a page that has heard nothing for a minute knows its link is dead and opens a new one.
+                    # The browser answers a ping without telling the page's
+                    # code. The page does see this line, so a minute without
+                    # one tells it the link is dead.
                     conn.send_text('{"type":"alive"}')
                     last_ping = time.time()
         except (websocket.ConnectionClosed, OSError):

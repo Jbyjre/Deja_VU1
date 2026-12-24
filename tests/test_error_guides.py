@@ -17,14 +17,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 sys.path.insert(0, HERE)
 
-import error_guides   # noqa: E402
-import live_feed   # noqa: E402
-import logbook   # noqa: E402
-import mock_moonraker   # noqa: E402
-import modules   # noqa: E402
-import tester   # noqa: E402
-import tester_report   # noqa: E402
-from test_real_printer import RealPrinterAPI, wait_for   # noqa: E402
+import error_guides
+import live_feed
+import logbook
+import mock_moonraker
+import modules
+import tester
+import tester_report
+from test_real_printer import RealPrinterAPI, wait_for
 
 SLUG = "troubleshooting/printing_anomaly"
 PAGE = (

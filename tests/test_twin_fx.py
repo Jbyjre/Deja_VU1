@@ -43,7 +43,7 @@ class TwinFilamentAndLights(unittest.TestCase):
     def setUpClass(cls):
         result = subprocess.run([
             "node", "-e", RUNNER,
-            str(ROOT / "frontend/twin3d-part1.js"),
+            str(ROOT / "frontend/twin3d-shapes.js"),
             str(ROOT / "frontend/twin3d.js")
         ],
                                 capture_output=True,

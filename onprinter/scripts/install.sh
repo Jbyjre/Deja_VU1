@@ -1,14 +1,17 @@
 #!/bin/sh
-# Runs on the printer, as root, from the folder the files were copied to (/userdata/dejavu1).
-#   install.sh check    checks this printer can run Deja Vu1's screen and says which screen is on; changes nothing
-#   install.sh try      Deja Vu1's screen until the next restart (the default, and the safe first step)
-#   install.sh keep     also after every restart (adds a start-up file; a firmware update removes it again)
-#   install.sh off      Snapmaker's screen now and after restarts; Deja Vu1's files stay for next time
-#   install.sh remove   Snapmaker's screen back and every Deja Vu1 file on the printer removed
-#   install.sh stay     Deja Vu1 starts after every restart; the screen on show now is left alone
-#   install.sh leave    Deja Vu1 no longer starts after a restart; the screen on show now is left alone
-# Whenever Deja Vu1 is on the printer, the printer's text console stays off the screen (scripts/console-quiet.sh).
-# Add "nophone" to leave out the phone page.
+# Runs on the printer, as root, from the folder the files were copied to
+# (/userdata/dejavu1).
+#
+#     install.sh check    can this printer run Deja Vu1's screen, and which screen is on; changes nothing
+#     install.sh try      Deja Vu1's screen until the next restart (the default)
+#     install.sh keep     also after every restart (adds a start-up file; a firmware update removes it)
+#     install.sh off      Snapmaker's screen now and after restarts; Deja Vu1's files stay
+#     install.sh remove   Snapmaker's screen back, and Deja Vu1's files removed
+#     install.sh stay     start Deja Vu1 after every restart; the screen on show stays
+#     install.sh leave    stop starting Deja Vu1 after a restart; the screen on show stays
+#
+# "nophone" leaves out the phone page. While Deja Vu1 is on the printer, the
+# text console stays off the screen (console-quiet.sh).
 DIR=${DEJAVU_DIR:-/userdata/dejavu1}
 HEART=${DEJAVU_HEARTBEAT:-/tmp/dejavu1-heartbeat}
 LOG=${DEJAVU_SCREEN_LOG:-/tmp/dejavu1-screen.log}
@@ -106,7 +109,8 @@ EOS
     fi
 }
 
-# After a switch, wait for the screen's heartbeat. If it never comes, give the screen back and say why.
+# After a switch, wait for the screen's heartbeat. If it doesn't come, give the
+# screen back and say why.
 verify() {
     started=$(date +%s)
     while [ $(($(date +%s) - started)) -lt "$WAIT" ]; do

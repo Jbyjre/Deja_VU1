@@ -13,8 +13,8 @@ import zipfile
 sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
-import colour_map  # noqa: E402
-import converter_3mf  # noqa: E402
+import colour_map
+import converter_3mf
 
 TRI = '<vertex x="0" y="0" z="0"/><vertex x="10" y="0" z="0"/><vertex x="0" y="10" z="0"/>'
 
@@ -349,14 +349,14 @@ class TestMeasuredColourWins(unittest.TestCase):
     """The colour checker's fresh reading replaces what the printer reports; anything else is ignored."""
 
     def setUp(self):
-        import app_part1
+        import app_shared
         from unittest import mock
-        self.app, self.mock = app_part1, mock
+        self.app, self.mock = app_shared, mock
         state = {"toolheads": {"T0": {"filament_color_hex": "#FF0000", "filament_material": "PLA"},
                                "T1": {"filament_color_hex": "#00FF00", "filament_material": "PLA"}}}
         self.patches = [
-            mock.patch.object(app_part1.mock_moonraker, "is_connected", return_value=True),
-            mock.patch.object(app_part1.mock_moonraker, "get_printer_state", return_value=state)
+            mock.patch.object(app_shared.mock_moonraker, "is_connected", return_value=True),
+            mock.patch.object(app_shared.mock_moonraker, "get_printer_state", return_value=state)
         ]
         for p in self.patches:
             p.start()

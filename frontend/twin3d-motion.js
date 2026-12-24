@@ -1,12 +1,12 @@
-/* twin3d-part2.js: the print on the plate and everything that moves in the 3D twin.
+/* twin3d-motion.js: the print on the plate and everything that moves in the 3D twin.
  *
- * create() in twin3d.js calls Twin3DPart2.install(shared) once per twin. `shared` hands over what create() set up, with the
+ * create() in twin3d.js calls Twin3DMotion.install(shared) once per twin. `shared` hands over what create() set up, with the
  * values that change (state, print, labels) as accessors, so both files read and write the same variable.
  * setPrint builds the print's layers, follow keeps the G-code playhead, liveScene draws each frame, and screenUpdate paints the
- * touchscreen. Loads after twin3d-part1.js and before twin3d.js. */
+ * touchscreen. Loads after twin3d-shapes.js and before twin3d.js. */
 'use strict';
 
-const Twin3DPart2 = (() => {
+const Twin3DMotion = (() => {
   const {
     activeSpeed,
     BED,
@@ -38,7 +38,7 @@ const Twin3DPart2 = (() => {
     TIP,
     tri,
     tube
-  } = Twin3DPart1;
+  } = Twin3DShapes;
 
   function install(shared) {
     const { dyn, free, fx, queue, reducedMotion, screenCanvas, tex, texture, upload } = shared;

@@ -15,8 +15,8 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(ROOT, "onprinter"))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 
-import error_codes   # noqa: E402
-from dvscreen import canvas, errors, looks, qr, sim   # noqa: E402
+import error_codes
+from dvscreen import canvas, errors, looks, qr, sim
 
 TABLE = os.path.join(ROOT, "backend", "reference", "u1_error_codes.json")
 WATCH = re.compile(r"^https://www\.youtube\.com/watch\?v=([A-Za-z0-9_-]{11})$")

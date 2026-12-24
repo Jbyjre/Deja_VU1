@@ -28,7 +28,7 @@ W, H = 480, 320
 
 
 sys.path.insert(0, os.path.join(HERE, "..", "onprinter"))
-from dvscreen import canvas, looks   # noqa: E402
+from dvscreen import canvas, looks
 
 # the screen's own wall colour: flat, no gradient
 FLAT = canvas.rgb(looks.BUILTIN["enhanced"]["wall_top"])

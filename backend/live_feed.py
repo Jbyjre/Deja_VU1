@@ -1,29 +1,16 @@
-"""
-live_feed.py
-============
+"""The dashboard's live data. One background thread keeps every printer's state in
+memory and wakes connected browsers when something changes.
 
-The dashboard's real-time engine. One background thread keeps a live,
-constantly refreshed copy of every printer's state in memory, and wakes
-every connected browser the moment something changes.
+It ticks every 250 ms because Klipper sends subscribed objects to Moonraker on
+a fixed 0.25 s timer (SUBSCRIPTION_REFRESH_TIME in klippy/webhooks.py).
+moonraker_client holds the real printers' WebSockets and merges their updates;
+a simulated printer moves on through mock_moonraker.advance().
 
-The rhythm is 250 ms because that is the real ceiling: Klipper sends
-subscribed-object updates to Moonraker on a fixed 0.25 s timer
-(SUBSCRIPTION_REFRESH_TIME in klippy/webhooks.py), so no dashboard can see
-printer data fresher than that. A real printer's WebSocket is held open by
-moonraker_client, which merges each notify_status_update into its copy of
-the state; this thread reads that copy every tick. A simulated printer
-moves forward by one 250 ms step through mock_moonraker.advance().
-
-Besides caching state, each tick it notices *changes* - a print started,
-paused, finished, failed or was cancelled - and turns them into events:
-  - automation rules are checked (automations.py)
-  - time-lapse frames are recorded at layer changes (timelapse.py)
-  - a finished print gets a celebration summary and advances the queue
-Events are numbered, so a browser that reconnects can tell what it missed.
-
-Honesty rule: side effects for *simulated* printers (automations,
-time-lapse, queue) only run while someone is actually using demo data, and
-simulated prints never touch the real filament inventory.
+Each tick also looks for changes: a print that started, paused, finished,
+failed or was cancelled runs the automation rules, records time-lapse frames,
+and advances the queue. Events are numbered, so a browser that reconnects can
+tell what it missed. Simulated printers trigger these only while someone uses
+demo data, and don't touch the real filament inventory.
 """
 
 import os
@@ -50,7 +37,7 @@ import recall
 import timelapse
 
 TICK_SECONDS = 0.25
-# with no Deja Vu1 page open anywhere: one look every two seconds, not four a second
+# with no page open: one look every two seconds
 QUIET_TICK_SECONDS = 2.0
 DEMO_ACTIVE_SECONDS = 120
 CHAMBER_SAMPLE_SECONDS = 5
@@ -88,9 +75,7 @@ def demo_active():
     return time.time() - _demo_seen_at <= DEMO_ACTIVE_SECONDS
 
 
-# ---------------------------------------------------------------------------
 # Reading the cache (what the WebSocket and the polling fallback serve)
-# ---------------------------------------------------------------------------
 
 def snapshot(printer_id):
     with _cond:
@@ -136,9 +121,7 @@ def wait_for_change(last_seq, last_event, timeout):
         return _seq, _event_seq
 
 
-# ---------------------------------------------------------------------------
 # Writing the cache
-# ---------------------------------------------------------------------------
 
 def _publish(printer_id, state):
     global _seq
@@ -166,7 +149,7 @@ def refresh(printer_id):
     _publish(printer_id, state)
     try:
         _detect(printer_id, state)
-    except Exception as exc:          # noqa: BLE001 - the reading is already out
+    except Exception as exc:  # the reading is already out
         _side_failure(printer_id, "noticing print events", exc)
     return state
 
@@ -174,8 +157,8 @@ def refresh(printer_id):
 def _refresh_fleet():
     try:
         printers = fleet.overview()["printers"]
-    except Exception as exc:          # noqa: BLE001 - never let the overview kill the feed
-        # Said, not swallowed: a list that silently stops updating looks like a missing printer.
+    except Exception as exc:  # keep the feed going without the overview
+        # Print it: a list that stopped updating looks like a missing printer.
         import sys
         sys.stderr.write(f"  live feed: the printer list couldn't be refreshed: {exc!r}\n")
         return
@@ -184,9 +167,7 @@ def _refresh_fleet():
         _cond.notify_all()
 
 
-# ---------------------------------------------------------------------------
 # Noticing what changed
-# ---------------------------------------------------------------------------
 
 _TRANSITIONS = {
     ("printing", "paused"): "paused",
@@ -231,16 +212,14 @@ def _remember(printer_id, state):
     try:
         storage.save_json(_STATE_PATH, _remembered)
     except OSError:
-        pass                           # a note that can't be written never stops the live readings
+        pass  # go on without the note
 
 
 def _state_before_this_start(printer_id):
-    """
-    What this printer was doing when Deja Vu1 last saw it, if it was printing or paused a little while
-    ago. An update or restart takes a few seconds to a minute; a print that finished or was cancelled in
-    that time is then still noticed (its notification, time-lapse and queue step), and the time-lapse of
-    a print that carried on is picked up again. Nothing is sent to the printer for any of this.
-    """
+    """What this printer was doing when Deja Vu1 last saw it, if it was printing
+    or paused a little while ago. A print that ended during a restart or update
+    then still gets its notification, time-lapse and queue step, and one that
+    carried on keeps its time-lapse."""
     if not _remembered:
         _load_remembered()
     old = _remembered.get(printer_id) or {}
@@ -253,9 +232,8 @@ def _detect_locked(printer_id, state, finish_event):
     simulated = not mock_moonraker.is_connected(printer_id)
     resumed = False
     # Until a real printer has answered, its state is a placeholder ("error",
-    # never_connected) with nothing behind it. Its first real report becomes
-    # the baseline, so a print already running when the dashboard connects
-    # (or restarts) isn't announced as "started".
+    # never_connected). Its first report is the baseline, so a print already
+    # running isn't announced as "started".
     if (before is None and not state.get("never_connected") and not simulated
             and printer_id not in _checked_restart):
         _checked_restart.add(printer_id)
@@ -330,9 +308,8 @@ def _detect_locked(printer_id, state, finish_event):
     if side_effects:
         _note_problems(printer_id, state, simulated)
     if events and side_effects and modules.is_enabled("automations"):
-        # Print events are checked against the rules here, where they are
-        # detected - whether that is the 250 ms loop or straight after a
-        # button press - so an event can never slip past the rules.
+        # Check print events against the rules here, where they are found,
+        # whether that is the loop or right after a button press.
         automations.evaluate(
             printer_id, state, set(events), demo_printer=simulated, slow_checks=False
         )
@@ -340,11 +317,9 @@ def _detect_locked(printer_id, state, finish_event):
 
 
 def _record_print(printer_id, name, state, finish_event, payload, simulated):
-    """
-    The print record (print_record.py): an entry opens when a print starts and is filled in when it ends, with the time-lapse
-    it got and, in the background, a camera picture of how it ended. Returns the entry's id, or None. A record that cannot be
-    written never stops the live readings.
-    """
+    """Open a print record entry when a print starts and fill it in when it ends,
+    with its time-lapse and, in the background, a camera picture of how it
+    ended (print_record.py). Returns the entry's id, or None."""
     try:
         if name == "started":
             with mock_moonraker.use_printer(printer_id):
@@ -385,11 +360,10 @@ def _record_picture(printer_id, entry_id):
 
 
 def _note_problems(printer_id, state, simulated):
-    """
-    A problem the printer reports (a code with the wiki's words) is announced to the browser, recorded in the logbook and
-    noted for Tester mode once, when it appears, and marked cleared when the printer stops reporting it. It is judged on
-    the code appearing, not on the state changing, because the code can arrive a moment after the pause.
-    """
+    """A problem the printer reports is announced, recorded in the logbook and
+    noted for Tester mode once, and marked cleared when the printer stops
+    reporting it. Judged by the code and not by the state change, because the
+    code can arrive a moment after the pause."""
     logbook.remember_readings(printer_id, state)
     if state.get("never_connected") or state.get("link_lost"):
         return
@@ -450,16 +424,12 @@ def _on_automation(entry):
     publish_event({"type": "automation", **entry})
 
 
-# ---------------------------------------------------------------------------
 # The loop
-# ---------------------------------------------------------------------------
 
 def tick(seconds=TICK_SECONDS, count=0, scaled=True):
-    """
-    One step for every printer. Separate from the loop so tests can drive it.
-    scaled=False means `seconds` is already simulated time (the sandbox's
-    "step forward"), so each printer's demo speed isn't applied again.
-    """
+    """One step for every printer; tests call it directly. scaled=False means
+    `seconds` is already simulated time (the sandbox's "step forward"), so a
+    printer's demo speed isn't applied again."""
     now = time.time()
     if not modules.is_enabled("camera"):
         import stock_camera
@@ -469,19 +439,19 @@ def tick(seconds=TICK_SECONDS, count=0, scaled=True):
             continue                  # removed by the sandbox mid-tick
         try:
             _tick_one(printer_id, seconds, count, scaled, now)
-        except Exception as exc:      # noqa: BLE001 - one printer must never stop the others' updates
+        except Exception as exc:  # one printer must not stop the others' updates
             import sys
             sys.stderr.write(f"  live feed: {printer_id} failed this tick: {exc!r}\n")
     if count % 4 == 0:
         _refresh_fleet()
     if count % 240 == 120:
-        # About once a minute: notifications held back by quiet hours go out
-        # once they end (on a worker - a slow network never stalls the feed).
+        # About once a minute, send notifications held back by quiet hours. On
+        # a worker thread, so a slow network doesn't stall the feed.
         threading.Thread(target=_flush_notifications, daemon=True).start()
     for listener in list(_tick_listeners):
         try:
             listener(seconds, scaled)
-        except Exception as exc:          # noqa: BLE001 - a listener must not stop the feed
+        except Exception as exc:  # a listener must not stop the feed
             import sys
             sys.stderr.write(f"  tick listener failed: {exc}\n")
 
@@ -490,7 +460,7 @@ _side_failed = {}
 
 
 def _side_failure(printer_id, what, exc):
-    """Said once a minute per printer: a failing rule or recording never freezes the live picture."""
+    """Print a failing rule or recording at most once a minute per printer."""
     now = time.time()
     if now - _side_failed.get((printer_id, what), 0) >= 60:
         _side_failed[(printer_id, what)] = now
@@ -503,23 +473,22 @@ def _tick_one(printer_id, seconds, count, scaled, now):
     finish = mock_moonraker.advance(seconds, printer_id, scaled=scaled)
     with mock_moonraker.use_printer(printer_id):
         state = mock_moonraker.get_printer_state()
-    # The reading goes out first. Before, an error in the checks below (an automation rule, the
-    # time-lapse, a printer's unusual report) stopped every update for that printer, so its page
-    # and its twin froze while the printer kept printing.
+    # Send the reading before the checks below. An error in one of them used to
+    # stop that printer's updates, so its page froze while it kept printing.
     _publish(printer_id, state)
     try:
         _note_notices(printer_id)
-    except Exception as exc:          # noqa: BLE001 - an announcement is never worth a frozen page
+    except Exception as exc:  # go on without the announcement
         _side_failure(printer_id, "the printer's announcements", exc)
     try:
         events, side_effects, simulated = _detect(printer_id, state, finish)
-    except Exception as exc:          # noqa: BLE001 - the readings above are already out
+    except Exception as exc:  # the readings above are already out
         _side_failure(printer_id, "noticing print events", exc)
         return
 
     try:
         _side_effects(printer_id, state, count, simulated, side_effects, now)
-    except Exception as exc:          # noqa: BLE001 - see above
+    except Exception as exc:  # see above
         _side_failure(printer_id, "rules, time-lapse or chamber history", exc)
 
 
@@ -566,7 +535,7 @@ def _flush_notifications():
     try:
         if modules.is_enabled("notifications"):
             notifications.flush_if_due()
-    except Exception as exc:             # noqa: BLE001 - never let it reach the feed
+    except Exception as exc:  # keep it out of the feed
         import sys
         sys.stderr.write(f"  sending held notifications failed: {exc}\n")
     finally:
@@ -578,7 +547,7 @@ def add_tick_listener(fn):
 
 
 def forget(printer_id):
-    """Drop everything cached about a printer that no longer exists."""
+    """Drop everything cached about a printer that was removed."""
     with _cond:
         _cache.pop(printer_id, None)
         _climate.pop(printer_id, None)
@@ -588,13 +557,12 @@ def forget(printer_id):
 
 
 def _pace():
-    """Four looks a second while someone watches; one every two seconds while nobody does (idle_stop.pages_open).
-    A print being recorded with no page open then costs almost nothing, and the readings are fresh again within two
-    seconds of a page opening."""
+    """Four looks a second while a page is open (idle_stop.pages_open), one every
+    two seconds otherwise."""
     try:
         import idle_stop
         return TICK_SECONDS if idle_stop.pages_open() else QUIET_TICK_SECONDS
-    except Exception:                 # noqa: BLE001 - an unknown answer keeps the usual pace
+    except Exception:  # an unknown answer keeps the usual pace
         return TICK_SECONDS
 
 
@@ -603,24 +571,24 @@ def _loop():
     last = time.monotonic()
     while _running:
         now = time.monotonic()
-        # Advance by the time that really passed, so a slow tick never
-        # makes the simulated printer run slow.
+        # Use the time that really passed, so a slow tick doesn't slow the
+        # simulated printer.
         try:
             tick(min(2.0, now - last), count)
-        except Exception as exc:      # noqa: BLE001 - keep the feed alive
+        except Exception as exc:  # keep the feed alive
             import sys
             sys.stderr.write(f"  live feed tick failed: {exc}\n")
         last = now
         pace = _pace()
-        # The count stays in quarter seconds, so "every fourth tick" and "about once a minute" keep their meaning.
-        # A quiet step lands on a multiple of itself, so those checks are still reached.
+        # The count stays in quarter seconds so the checks below keep their
+        # timing; a quiet step lands on a multiple of itself.
         step = max(1, round(pace / TICK_SECONDS))
         count = (count // step + 1) * step
         time.sleep(max(0.0, pace - (time.monotonic() - now)))
 
 
-# Automation firings become live events as soon as this module is loaded,
-# whether or not the background loop has been started.
+# Connected on import, so automations become live events even before the
+# background loop starts.
 automations.add_listener(_on_automation)
 
 

@@ -1,21 +1,19 @@
-"""
-Your changes: a folder on this computer where the person, or an AI they run there (Claude Code, Codex, Cursor and the
-like), changes how Deja Vu1 looks and works, without forking the project or touching its files.
+"""Your changes: a folder in the data folder where you, or an AI you run on this
+computer, can change how Deja Vu1 looks and works without a fork.
 
     <data>/your-changes/
-        style.css      added after every stylesheet of the app
-        script.js      run after every script of the app has loaded
-        files/         pictures and fonts the two can use (/api/your-changes/files/<name>)
-        AGENTS.md      the guide an AI reads first (written by Deja Vu1, rewritten at each start)
+        style.css      loaded after the app's stylesheets
+        script.js      run after the app's scripts
+        files/         pictures and fonts for the two (/api/your-changes/files/<name>)
+        AGENTS.md      the guide an AI reads first, rewritten at each start
         CLAUDE.md      points Claude Code at AGENTS.md
-        NOTES.md       the person's own notes; never touched
+        NOTES.md       your own notes, left alone
 
-The data folder is outside what an update replaces (a git copy ignores it, a release update never writes there), so
-the changes stay through every update and never block one. Nothing here is sent anywhere.
-
-Who may change what: the files are written only by someone at this computer (by hand or by an AI they started); no
-route writes them. Switching them on or off and making the folder are for this computer only (app_post.py). A backup
-restore can bring the files back, so it holds them off until they are switched on again here (`hold`).
+Updates don't touch the data folder, so the changes stay. No route writes these
+files; they change only on this computer, by hand or by an AI you started.
+Making the folder and switching the changes on or off are limited to this
+computer too (app_post.py). A restored backup can bring the files back, so they
+stay off until switched on again here (`hold`).
 """
 
 import hashlib
@@ -32,7 +30,7 @@ FOLDER = "your-changes"
 STYLE = "style.css"
 SCRIPT = "script.js"
 FILES = "files"
-# per file: a stylesheet or script past this is a mistake, not a change
+# per file; anything bigger is a mistake
 MAX_BYTES = 2_000_000
 _FILE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}\.(png|jpe?g|webp|gif|woff2?|ttf|otf)$",
                         re.I)
@@ -110,17 +108,17 @@ def present():
 
 
 def active():
-    """True when the page should load the files: switched on, not held after a restore, and at least one exists."""
+    """True when the page should load the files: switched on, not held after a
+    restore, and at least one exists."""
     state = _state()
     have = present()
     return state["on"] and not state["held"] and (have["style"] or have["script"])
 
 
 def stamp():
-    """
-    A short text that changes when style.css or script.js changes, so an open page notices a saved change. Asked with
-    every /api/app/alive (every 4 s from each open page), so it is worked out at most once a second.
-    """
+    """A short text that changes with style.css or script.js, so an open page
+    notices a saved change. Every open page asks through /api/app/alive every 4
+    s, so it is worked out at most once a second."""
     now = time.monotonic()
     with _lock:
         if now - _stamp_cache["at"] < 1.0:
@@ -216,7 +214,8 @@ def refresh_guide():
 
 
 def setup():
-    """Make the folder with the guide and two starter files. Never overwrites a file that is already there."""
+    """Make the folder with the guide and two starter files. Files already there
+    stay."""
     base = folder()
     os.makedirs(os.path.join(base, FILES), exist_ok=True)
     for name, text in ((STYLE, STARTER_STYLE), (SCRIPT, STARTER_SCRIPT), (
@@ -231,7 +230,8 @@ def setup():
 
 
 def read(name):
-    """(bytes, content type) for style.css, script.js or files/<picture or font>, or None. Never follows a path."""
+    """(bytes, content type) for style.css, script.js or files/<picture or font>,
+    or None. Doesn't follow paths."""
     base = folder()
     if name in (STYLE, SCRIPT):
         path = os.path.join(base, name)

@@ -1,9 +1,9 @@
-"""
-Icons drawn from lines and shapes, so they stay sharp at any size and take a look's colours. Several move:
-the heater's waves rise, the fan turns, the nozzle lays down layers, the light glows. `phase` runs from 0 to 1
-and loops; pass the same phase every frame and an icon holds still.
+"""Icons drawn from lines and shapes, so they are sharp at any size and take a
+look's colours. Some move: `phase` loops from 0 to 1, and the same phase every
+frame keeps an icon still.
 
-Also the start-up picture: a wireframe U1 that turns on the spot while a small print grows on its bed.
+Also draws the start-up picture, a turning wireframe U1 with a small print
+growing on its bed.
 """
 
 import math
@@ -107,8 +107,8 @@ def mask(name, size, phase=0.0):
 
 
 def draw(cv, name, cx, cy, size, c, phase=0.0, bg=None):
-    """Draw icon `name` centred on (cx, cy), about `size` pixels across, with soft edges. bg is no longer needed (the
-    edges blend with whatever is already drawn) and stays only so older callers keep working."""
+    """Draw icon `name` centred on (cx, cy), about `size` pixels across, with soft
+    edges. bg is unused now and stays for older callers."""
     m = mask(name, size, phase)
     cv.blend_mask(m, int(round(cx - m.w / 2.0)), int(round(cy - m.h / 2.0)), c)
 
@@ -117,7 +117,7 @@ def _ease(t):
     return 0.5 - 0.5 * math.cos(t * TAU)
 
 
-# -- the icons, each on a 24 by 24 grid with the stroke two units wide ---------------------------------------------
+# the icons, each on a 24 by 24 grid with the stroke two units wide
 def _home(d, p):
     d.lines([(3.5, 11.5), (12, 4), (20.5, 11.5)])
     d.lines([(6, 10), (6, 20), (18, 20), (18, 10)])
@@ -364,7 +364,7 @@ def _bed(d, p):
         d.lines(pts, w=1.7)
 
 
-# -- the stock screen's icons: lines on the same 24 grid, drawn the way Snapmaker's own are (thin, round, plain) -------
+# the stock screen's icons: lines on the same 24 grid, drawn the way Snapmaker's own are (thin, round, plain)
 def _frame(d, x, y, w, h, r, t):
     """A rounded outline: the box, then the same box a stroke smaller cut out of it."""
     d.box(x, y, w, h, r)
@@ -563,11 +563,10 @@ def _width(i):
 
 
 def build(cv, cx, plate_y, scale, t, colours, nozzle=True):
-    """
-    A part printing layer by layer on a build plate, `t` seconds in: the nozzle sweeps each layer with an ease in and
-    out, the layer grows behind it, the newest layer shows in the highlight colour and settles to grey as the next one
-    starts. `colours` is (background, text, highlight). Returns how far the part is, 0 to 1.
-    """
+    """A part printing layer by layer on a build plate, `t` seconds in. The nozzle
+    sweeps each layer with an ease in and out, and the newest one shows in the
+    highlight colour until the next starts. `colours` is (background, text,
+    highlight). Returns how far the part is, 0 to 1."""
     bg, text, accent = colours
     s = scale
     plate_w = 200 * s

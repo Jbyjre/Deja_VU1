@@ -1,7 +1,5 @@
-"""
-app_part1.py: what the GET and POST routes share: the server class, the tables that say which module a route belongs to,
-and helpers such as _printer_mesh and _confirm_print. app.py imports everything here.
-"""
+"""What the GET and POST routes share: the server class, the tables that map
+routes to modules, and helpers such as _printer_mesh and _confirm_print."""
 
 from http.server import ThreadingHTTPServer
 import ai_assistant
@@ -135,9 +133,8 @@ def _fleet_rows(include_demo):
     }
 
 
-# Routes about the whole farm rather than one printer: they have figures to
-# show whenever any real printer is connected (or demo data is on), even if
-# the printer a request defaults to is the one that's down.
+# Routes about the whole farm. They have something to show when any real
+# printer is connected, even if the default one is down.
 _FARM_ROUTES = {"/api/fleet", "/api/fleet/history", "/api/fleet/queues", "/api/fleet/heads"}
 
 
@@ -148,9 +145,8 @@ def _live_snapshot():
             "time_scale": mock_moonraker.get_time_scale()}
 
 
-# Routes that return printer figures, gated by connection/demo, each mapped
-# to the module that owns them (checked before connection) and the function
-# that produces the data. Each gets the parsed query string.
+# Routes that return printer figures: the module that owns each one, and the
+# function that makes the data from the parsed query string.
 def _cost_read(read):
     """The cost calculator runs as a built-in plugin: reading the printer for it needs that permission."""
     if not plugins.granted("cost-calculator", "printer.read"):
@@ -161,10 +157,10 @@ def _cost_read(read):
 
 
 def _printer_mesh():
-    """What the printer holds now: (the mesh or None, why there is none or None). Never raises."""
+    """(the mesh or None, why there is none or None)"""
     try:
         reading = mock_moonraker.printer_reading("mesh")
-    except Exception as exc:              # noqa: BLE001 - a printer that does not answer is said in words, not a 500
+    except Exception as exc:
         return None, str(exc) or "The printer did not answer"
     if isinstance(reading, dict) and reading.get("probed"):
         return reading, None
@@ -327,8 +323,8 @@ _DATA_ROUTES = {
 }
 
 
-# Routes that answer from this dashboard's own settings, not printer figures.
-# Not gated by connected/demo; some are still gated by their module toggle.
+# Routes that answer from this dashboard's own settings. They work without a
+# printer; some still need their module on.
 _APP_ROUTES = {
     "/api/colorcheck/prefs": ("color_check", lambda q: colour_prefs.get()),
     "/api/benchtest": ("color_check", lambda q: bench_test.state()),
@@ -403,9 +399,8 @@ _APP_ROUTES = {
     "/api/models/inbox": ("file_library", lambda q: model_inbox.status()),
     "/api/import/orca": ("file_library", lambda q: orca_import.public()),
     "/api/projects": ("file_library", lambda q: project_index.listing()),
-    # The camera's frozen-stream watchdog is about the camera relay, not
-    # printer figures: it stays readable while a printer's link is down,
-    # like the stream itself, which is when a frozen picture matters most.
+    # The frozen-stream watchdog is about the relay, so it stays readable while
+    # the printer's link is down.
     "/api/camera": ("camera", lambda q: camera.get_status()),
     "/api/filament": (
         "filament_inventory",
@@ -548,7 +543,8 @@ def _tester_study(q):
 
 
 def _confirm_print(name):
-    """The Confirm Print summary, noted for Tester mode (the file as 'file 3, .3mf, 2.4 MB', never its name)."""
+    """The Confirm Print summary, noted for Tester mode as 'file 3, .3mf, 2.4 MB'
+    without the file's name."""
     gate = print_gate.summary(name)
     if tester.enabled():
         try:
@@ -582,7 +578,7 @@ def _loaded_heads(demo=False):
 
 
 def _measured_colour(toolhead):
-    """The colour checker's fresh, calibrated reading for a head, or None (never a stale or uncertain one)."""
+    """The colour checker's fresh, calibrated reading for a head, or None."""
     view = companion_sensor.read(toolhead) or {}
     return (colour_map.clean_hex(view.get("detected_hex"))
             if view.get("status") == "reading" else None)
@@ -619,14 +615,9 @@ def _colour_split(name):
 
 
 def module_routes():
-    """
-    Which module owns each GET route, for the dashboard.
-
-    Knowing this, the browser doesn't ask a switched-off module for data it
-    would only refuse (a 403 that every browser logs as a console error);
-    it shows the module's "off" state straight away instead. Built from the
-    same tables the gate itself reads, so the two can't disagree.
-    """
+    """Which module owns each GET route, so the page doesn't ask a switched-off
+    module and fill the console with 403s. Built from the tables the gate
+    reads."""
     routes = {path: owner for path, (owner, _) in {**_DATA_ROUTES, **_APP_ROUTES}.items() if owner}
     routes["/api/sandbox"] = "sandbox"
     routes["/api/timelapse/frame"] = "timelapse"
@@ -651,8 +642,7 @@ def module_routes():
     return routes
 
 
-# POST actions on printer-figure-gated routes. Each changes the printer, so
-# each is followed straight away by a fresh read of the printer's state.
+# POST actions on the printer. Each is followed by a fresh read of its state.
 _CONTROL_ACTIONS = {
     "/api/printer/control/filament": lambda b: mock_moonraker.set_filament(b),
     "/api/printer/control/head-map": lambda b: mock_moonraker.set_head_map(b),
@@ -765,17 +755,18 @@ class _Gone(Exception):
 
 # What the open port really is, for Settings > Security: set by app._listen each time the server starts.
 LISTENING = {"loopback_only": False}
-# Most requests being answered at once. A household uses a few dozen (a page's live link and camera each hold one);
-# past this a new connection is closed at once, so a device that opens thousands cannot use up a small computer's memory.
+# Requests answered at once. A household uses a few dozen (each page's live
+# link and camera hold one); past this a new connection is closed, so a runaway
+# device can't use up a small computer's memory.
 MAX_CONNECTIONS = 256
 
 
 class DejaVuServer(ThreadingHTTPServer):
     daemon_threads = True
-    # Connections waiting to be taken in. Python's default is 5: a page that opens a dozen requests at once while the
-    # server is busy for a moment overflows it, the system drops the extra connection attempts and the browser tries
-    # again only after 1, 3, 7, 15 or 31 seconds. A tester's record showed exactly those waits ("7 s typically",
-    # 33 s), before the requests reached the server's code. Most systems cap this number themselves.
+    # Python's default backlog is 5. A page that opens a dozen requests while
+    # the server is busy overflows it, and the browser retries only after 1, 3,
+    # 7, 15 or 31 seconds. A tester's record showed those waits ("7 s
+    # typically", 33 s). Most systems cap this number themselves.
     request_queue_size = 128
 
     def __init__(self, *args, **kwargs):
@@ -805,10 +796,9 @@ class DejaVuServer(ThreadingHTTPServer):
         with self._active_lock:
             self._active = max(0, self._active - 1)
 
-    # On Windows the usual "reuse address" option lets a second program take the same
-    # port while Deja Vu1 still holds it, and Windows then hands each browser connection
-    # to either one. There the port is held exclusively instead, so a second copy is
-    # refused and says so (exit code PORT_IN_USE).
+    # On Windows "reuse address" lets a second program take the same port, and
+    # Windows then hands each connection to either one. Hold it exclusively
+    # there, so a second copy is refused (exit code PORT_IN_USE).
     allow_reuse_address = os.name != "nt"
 
     def server_bind(self):
@@ -816,27 +806,24 @@ class DejaVuServer(ThreadingHTTPServer):
         if os.name == "nt" and exclusive is not None:
             self.socket.setsockopt(socket.SOL_SOCKET, exclusive, 1)
         socketserver.TCPServer.server_bind(self)
-        # HTTPServer would look up the computer's full network name here, which can take
-        # seconds on Windows networks where that lookup times out. Nothing uses it.
+        # HTTPServer looks up the computer's full network name here, which can
+        # take seconds on Windows. Nothing uses it.
         host, port = self.server_address[:2]
         self.server_name = host
         self.server_port = port
 
     def handle_error(self, request, client_address):
-        # A browser that closes a tab or drops a connection before its answer is sent is normal, not a fault:
-        # leave it out of the console, where a traceback would only bury real errors.
+        # A tab closed before its answer arrived is normal; a traceback for it
+        # would bury real errors.
         if isinstance(sys.exc_info()[1], (ConnectionError, TimeoutError)):
             return
         super().handle_error(request, client_address)
 
 
 class DualStackServer(DejaVuServer):
-    """
-    The same server listening on IPv6 and IPv4 at once. A browser asked for "localhost" may try IPv6 (::1) first;
-    with the server on IPv4 alone that try has to fail before the IPv4 one is made, and Windows is slow to report
-    that failure. Listening on both answers either at once. Where the system has
-    no IPv6, or refuses one socket for both, app.py falls back to IPv4 alone, as before.
-    """
+    """The same server on IPv6 and IPv4 at once. A browser may try "localhost" on
+    ::1 first, and Windows is slow to report that failure. app.py falls back to
+    IPv4 where this isn't possible."""
     address_family = socket.AF_INET6
 
     def server_bind(self):
@@ -848,12 +835,10 @@ WRITE_GRACE = 20               # seconds a command already on its way to a print
 
 
 def _restart_soon(server, wait=0.5, reason="restart"):
-    """
-    Stop serving; the launcher sees exit code 75 and starts the server again.
-    From here Deja Vu1 sends no printer anything new (update_hold), and the stop waits for a
-    command already on its way to finish, so an upload or a G-code line is never cut in half.
-    A print that is running carries on: the printer holds the file and runs it by itself.
-    """
+    """Stop serving; the launcher sees exit code 75 and starts the server again.
+    Nothing new goes to a printer from here (update_hold), and a command
+    already on its way finishes first. A running print carries on, since the
+    printer holds the file."""
     server.update_restart = True
     update_hold.begin(reason)
 

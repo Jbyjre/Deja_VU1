@@ -1,9 +1,8 @@
-"""
-Internet radio for the workshop: finding stations and keeping your own list.
+"""Internet radio for the workshop: station search and your own list.
 
-The search asks Radio Browser, a public directory of stations run by volunteers (radio-browser.info), and only when you
-press Search. The browser that plays a station connects to that station itself; Deja Vu1 passes no sound along. Your
-list is kept on this computer, so every device that opens Deja Vu1 shows the same stations.
+The search asks Radio Browser (radio-browser.info), a public directory run by
+volunteers, when you press Search. The browser that plays a station connects to
+it directly. The list is kept here, so every device shows the same stations.
 """
 
 import os

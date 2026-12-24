@@ -18,8 +18,8 @@ sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import moonraker_client as mc      # noqa: E402
-from fake_moonraker import FakeMoonraker, history_job   # noqa: E402
+import moonraker_client as mc
+from fake_moonraker import FakeMoonraker, history_job
 
 # history.md, "Get job list" example response (auxiliary data trimmed).
 DOC_HISTORY_JOB = {
@@ -82,9 +82,7 @@ def wait_for(check, seconds=5.0):
     return False
 
 
-# ---------------------------------------------------------------------------
 # Translation, from documented replies
-# ---------------------------------------------------------------------------
 
 class TestHistoryTranslation(unittest.TestCase):
     def test_the_documented_example(self):
@@ -346,9 +344,7 @@ class TestSmallPieces(unittest.TestCase):
                 mc.Endpoint(bad)
 
 
-# ---------------------------------------------------------------------------
 # Over the wire
-# ---------------------------------------------------------------------------
 
 class WireTest(unittest.TestCase):
     fake_kwargs = {}

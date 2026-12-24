@@ -10,7 +10,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "backend"))
 
-import layer_planner as lp   # noqa: E402
+import layer_planner as lp
 
 
 class TestSharedGrid(unittest.TestCase):

@@ -1,23 +1,19 @@
-"""
-engine_installer.py
-===================
+"""Installs and updates the slicing engine: the official Snapmaker Orca release
+for this computer.
 
-Installs and updates the slicing engine for the person: the official Snapmaker Orca release for this computer.
+Snapmaker Orca is a separate program under the AGPL-3.0, and none of its code
+or files are in Deja Vu1. This downloads the published release, checks it,
+unpacks it under <data>/engine/ and gives it its own settings folder
+(``--datadir``), so an installed Snapmaker Orca or OrcaSlicer isn't touched.
 
-Snapmaker Orca is a separate program under the AGPL-3.0. Deja Vu1 does not include its code or its files: it downloads the release
-Snapmaker publishes, checks it is the file Snapmaker published, unpacks it into its own folder and runs it the way a person
-would from a terminal (slicer_bridge.py). Nothing here touches the Snapmaker Orca or OrcaSlicer the person may already have: the
-engine is unpacked under <data>/engine/, and slicing with it uses its own settings folder (``--datadir``).
+A file is accepted when its SHA-256 is in PINNED (from the official v2.4.1
+files, 21 November 2026) or matches the ``digest`` GitHub shows for it. With
+neither, it is refused unless the person installs it anyway, and it is recorded
+as unverified. Only https to github.com and *.githubusercontent.com.
 
-How a file is trusted, in order:
-  1. its SHA-256 is in PINNED, computed on 21 November 2026 from the official v2.4.1 files;
-  2. its SHA-256 matches the ``digest`` GitHub shows for that release file (a newer release);
-  3. neither exists: the file is refused unless the person says to install it anyway, and it is recorded as unverified.
-Only https, only GitHub's hosts (github.com and the *.githubusercontent.com hosts its downloads redirect to).
-
-A half-finished install is never used: everything is unpacked into a staging folder, the engine is asked for its version, and only
-then is the folder renamed into place and made the current engine. The previous engine stays until the next one passes its check.
-The network is used only when the person presses something (check for an update, install); nothing runs in the background.
+A release is unpacked into a staging folder and asked for its version before it
+becomes the current engine; the old one stays until then. Nothing is downloaded
+until a button is pressed.
 """
 
 import hashlib
@@ -42,7 +38,7 @@ import storage
 _DATA_DIR = storage.DATA_DIR
 # tests only: a local address standing in for api.github.com
 ENV_FEED = "DEJAVU_ENGINE_FEED"
-ENV_PLATFORM = "DEJAVU_ENGINE_PLATFORM"    # tests only: pretend to be another system
+ENV_PLATFORM = "DEJAVU_ENGINE_PLATFORM"  # for tests: pretend to be another system
 
 SOURCE_URL = "https://github.com/Snapmaker/OrcaSlicer"
 RELEASES_URL = "https://api.github.com/repos/Snapmaker/OrcaSlicer/releases?per_page=12"
@@ -131,13 +127,12 @@ def unsupported_reason(key=None):
     return "Snapmaker publishes no slicing engine for this system. Install Snapmaker Orca yourself and choose it in Slicer settings"
 
 
-# ---------------------------------------------------------------------------
 # What is installed
-# ---------------------------------------------------------------------------
 
 
 def installed():
-    """The current managed engine, or None. Checked on disk each time: a folder the person deleted is not an install."""
+    """The current managed engine, or None. Checked on disk each time, since the
+    folder may have been deleted."""
     rec = storage.load_json(_current_file(), None)
     if not isinstance(rec, dict) or not rec.get("program"):
         return None
@@ -163,7 +158,7 @@ def is_managed(path):
 
 
 def data_dir_for_engine():
-    """The folder the managed engine keeps its own settings in (never the person's Snapmaker Orca folder)."""
+    """The managed engine's own settings folder."""
     path = os.path.join(folder(), "engine-data")
     os.makedirs(path, exist_ok=True)
     return path
@@ -178,9 +173,7 @@ def _word_size(n):
     return f"{n / 1e6:.0f} MB" if n >= 1e6 else f"{max(1, n // 1000)} KB"
 
 
-# ---------------------------------------------------------------------------
 # Finding the newest release (only when asked)
-# ---------------------------------------------------------------------------
 
 
 def _check_url(url):
@@ -225,7 +218,7 @@ def _asset_for(release, key, tag):
         a for a in release.get("assets") or []
         if isinstance(a, dict) and pattern.match(str(a.get("name") or ""))
     ]
-    # Ubuntu 24.04's build is the one Snapmaker publishes; a file marked Beta is never chosen.
+    # Snapmaker publishes a build for Ubuntu 24.04. Beta files are skipped.
     rows = [a for a in rows if "beta" not in a["name"].lower()]
     if not rows:
         return None
@@ -265,7 +258,8 @@ def newest(key=None):
 
 
 def check_for_update(key=None):
-    """Ask GitHub for the newest stable release (the person pressed Check). Saves the answer and returns the status."""
+    """Ask GitHub for the newest stable release, save the answer and return the
+    status."""
     key = key or platform_key()
     why = unsupported_reason(key)
     if why:
@@ -313,9 +307,7 @@ def check_for_update(key=None):
     return status()
 
 
-# ---------------------------------------------------------------------------
 # Unpacking
-# ---------------------------------------------------------------------------
 
 
 def _safe_member(root, name):
@@ -348,7 +340,7 @@ def unpack_zip(path, root):
                     "not unpacked")
             mode = (info.external_attr >> 16) & 0o170000
             if mode == stat.S_IFLNK:
-                # a release has no use for links; one is skipped, never followed
+                # a release has no use for links
                 continue
             target = _safe_member(root, info.filename)
             if info.is_dir():
@@ -421,7 +413,8 @@ def unpack_dmg(path, root):
 
 
 def find_program(root, key):
-    """The engine's command-line program inside an unpacked release, found by name, never by trusting a path in the download."""
+    """The engine's command-line program inside an unpacked release. Found by
+    name, so a path in the download isn't followed."""
     names = (("snapmaker-orca.exe", ) if key.startswith("windows") else
              ("snapmaker-orca", "Snapmaker Orca", "snapmaker_orca"))
     best = None
@@ -448,9 +441,7 @@ def find_program(root, key):
     return best[1] if best else None
 
 
-# ---------------------------------------------------------------------------
 # The install job
-# ---------------------------------------------------------------------------
 
 
 def _progress(**fields):
@@ -627,7 +618,7 @@ def _tidy(keep):
 
 
 def _use_it(program):
-    """Make the managed engine the one slicing uses, unless the person chose a program of their own."""
+    """Slice with the managed engine, unless another program was chosen."""
     import slicer_bridge
     s = slicer_bridge.get_settings()
     chosen = s.get("slicer_path") or ""
@@ -691,9 +682,7 @@ def reset():
         _job.clear()
 
 
-# ---------------------------------------------------------------------------
 # What the screen shows
-# ---------------------------------------------------------------------------
 
 
 def status():

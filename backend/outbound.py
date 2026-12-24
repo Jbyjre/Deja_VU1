@@ -1,18 +1,12 @@
-"""
-outbound.py
-===========
-
-One way for the dashboard to call someone else's device or service - a
-WLED strip, Home Assistant, ntfy, Discord, Telegram - and always come back
-with an answer in words instead of an exception or a hang:
+"""Calls other devices and services (WLED, Home Assistant, ntfy, Discord,
+Telegram) and returns the outcome as a dict:
 
     {"ok": True,  "status": 200, "body": <parsed JSON, text, or None>}
     {"ok": False, "status": 401 or None, "error": "Home Assistant refused ..."}
 
-Every failure a real network produces is covered: a name that doesn't
-resolve, nothing listening, no answer in time, an answer cut short, an
-error status (with the service's own reason when it sends one), and a
-reply that isn't what the service should send.
+That covers a name that doesn't resolve, nothing listening, a timeout, a
+cut-off answer, an error status (with the service's own reason if it sends one)
+and a reply of the wrong kind.
 """
 
 import http.client
@@ -73,12 +67,11 @@ def explain(exc, what, url, timeout):
 def send(
     url, what, payload=None, raw=None, method=None, headers=None, timeout=5.0, expect_json=True
 ):
-    """
-    One request. `payload` is sent as JSON, `raw` as bytes. Never raises for
-    anything the network or the other side does; the result says what happened.
-    """
+    """One request. `payload` is sent as JSON, `raw` as bytes. Network and server
+    errors come back in the result."""
     if urlparse(str(url or "")).scheme not in ("http", "https"):
-        # urlopen also reads file: and ftp: addresses; every address saved for a service is checked when it is saved, and this is the second check.
+        # urlopen also opens file: and ftp: addresses. They are refused when
+        # saved, and here once more.
         return {
             "ok": False, "status": None,
             "error": f"The address for {what} must start with http:// or https://"

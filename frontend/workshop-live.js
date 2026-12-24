@@ -1,7 +1,7 @@
-/* workshop-part5.js: the Printers screen, time-lapses, the phone layout, the live connection to the server, and the start-up.
- * Loads after workshop-part4.js and before workshop.js, which takes its functions from WorkshopPart5. */
+/* workshop-live.js: the Printers screen, time-lapses, the phone layout, the live connection to the server, and the start-up.
+ * Loads after workshop-files.js and before workshop.js, which takes its functions from WorkshopLive. */
 'use strict';
-const WorkshopPart5 = (() => {
+const WorkshopLive = (() => {
   const {
     REDUCED,
     STATE_COLOR,
@@ -26,8 +26,8 @@ const WorkshopPart5 = (() => {
     since,
     tintRoom,
     wsState
-  } = WorkshopPart1;
-  const { LOCAL_MAX_BYTES, ar, files, kindOf, loadChamber, loadHealth, renderTwin } = WorkshopPart2;
+  } = WorkshopStatus;
+  const { LOCAL_MAX_BYTES, ar, files, kindOf, loadChamber, loadHealth, renderTwin } = WorkshopTwin;
   const {
     ACTIONS,
     PRESETS,
@@ -62,7 +62,7 @@ const WorkshopPart5 = (() => {
     tlForget,
     tlKeep,
     tlReset
-  } = WorkshopPart3;
+  } = WorkshopCamera;
   const {
     applyState,
     convertFile,
@@ -74,7 +74,7 @@ const WorkshopPart5 = (() => {
     refreshPrinter,
     renderLocalFiles,
     startNext
-  } = WorkshopPart4;
+  } = WorkshopFiles;
 
   function reconnect() {
     live.closing = true;

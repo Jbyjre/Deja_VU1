@@ -17,11 +17,11 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 sys.path.insert(0, HERE)
 
-import app as dv_app         # noqa: E402
-import backup                # noqa: E402
-import your_changes          # noqa: E402
-from frontend_parts import read_frontend   # noqa: E402
-from test_api import APITestCase           # noqa: E402
+import app as dv_app
+import backup
+import your_changes
+from frontend_parts import read_frontend
+from test_api import APITestCase
 
 
 def clear():

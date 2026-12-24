@@ -1,24 +1,14 @@
-"""
-sample_files.py
-===============
+"""Sample files for trying the library, the viewers, the pre-flight check and the
+3MF converter without a printer or slicer. Added when "Add sample files" is
+pressed.
 
-Builds a handful of real, openable files for trying the file library, the
-G-code viewer, the 3D viewer, the pre-flight check and the 3MF converter
-without owning a printer or a slicer.
-
-Nothing here pretends to be something it isn't:
-  - the 3DBenchy is the real model (public domain, CC0, since February
-    2025), reduced to 60,000 triangles; the gear and the vase are built
-    here from their formulas;
-  - the G-code files are cut from those models by sample_slicer.py, layer
-    by layer, with honest header comments saying so (real layers, but not
-    tuned slicer output);
-  - the "Bambu-style" and "Elegoo-style" projects are built by this file in
-    the same project layout those slicers write, and say so in their own
-    Application metadata - they are not downloads from MakerWorld or
-    NexPrint.
-
-The files are only added when the user presses "Add sample files".
+The 3DBenchy is the real model (public domain, CC0, since February 2025),
+reduced to 60,000 triangles. The gear and the vase are built here from their
+formulas. The G-code is cut from those models by sample_slicer.py: real layers,
+but not tuned slicer output, as their header comments say. The Bambu and Elegoo
+style projects are made here in the layout those slicers write and say so in
+their Application metadata; they weren't downloaded from MakerWorld or
+NexPrint.
 """
 
 import base64
@@ -157,12 +147,9 @@ def calibration_cube():
 
 
 def three_cubes():
-    """
-    Three 20 mm cubes side by side, each labelled the way Orca labels
-    objects for Klipper (EXCLUDE_OBJECT_DEFINE up front, START/END around
-    each object on every layer), so one can be skipped mid-print from the
-    Control tab while the other two carry on.
-    """
+    """Three 20 mm cubes side by side, labelled the way Orca labels objects for
+    Klipper (EXCLUDE_OBJECT_DEFINE up front, START/END around each object on
+    every layer), so one can be skipped mid-print from the Control tab."""
     xs = [CENTER - 35, CENTER, CENTER + 35]
     names = [f"cube.stl_id_{i}_copy_0" for i in range(3)]
 
@@ -245,10 +232,8 @@ def dock_bracket_stl():
     return mesh_tools.to_binary_stl(dock_bracket_triangles(), "Deja Vu1 sample dock bracket")
 
 
-# ---------------------------------------------------------------------------
-# Better test models: the real 3DBenchy, an involute spur gear and a twisted
-# vase, plus G-code made from them by sample_slicer (simple, labelled as such).
-# ---------------------------------------------------------------------------
+# Test models: the 3DBenchy, an involute spur gear and a twisted vase, plus
+# G-code cut from them by sample_slicer.
 
 _ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sample_assets")
 BENCHY_NOTE = ("3DBenchy by Creative Tools (3dbenchy.com), released into the public domain (CC0) "
@@ -273,10 +258,8 @@ def _quad(tris, a, b, c, d):
 
 
 def _ring_solid(outer, inner, z0, z1):
-    """
-    A closed solid between two outlines sampled at the same angles (inner may
-    be a single centre point), from z0 to z1: top, bottom and both walls.
-    """
+    """A closed solid between two outlines sampled at the same angles (inner may
+    be a single centre point), from z0 to z1: top, bottom and both walls."""
     tris, n = [], len(outer)
     for i in range(n):
         j = (i + 1) % n
@@ -297,11 +280,9 @@ def _ring_solid(outer, inner, z0, z1):
 
 
 def gear_outline(teeth=24, module=2.0, pressure_deg=20.0, steps=6):
-    """
-    An involute spur gear outline, counter-clockwise, as (x, y) points. Flank
-    angles come from the involute function inv(a) = tan(a) - a, so the tooth
-    is half a pitch thick on the pitch circle.
-    """
+    """An involute spur gear outline, counter-clockwise, as (x, y) points. Flank
+    angles come from inv(a) = tan(a) - a, so the tooth is half a pitch thick on
+    the pitch circle."""
     r = module * teeth / 2
     ra, rf = r + module, r - 1.25 * module
     rb = r * math.cos(math.radians(pressure_deg))
@@ -435,11 +416,9 @@ _CUTS = {}
 
 
 def _cut(tris):
-    """
-    Layers of a placed mesh. A mesh moved sideways has the same outlines,
-    moved, so each shape is cut once (keyed by its outline relative to its
-    own corner) and shifted for every later placement.
-    """
+    """Layers of a placed mesh. A mesh moved sideways has the same outlines, so
+    each shape is cut once (keyed by its outline relative to its own corner)
+    and shifted for later placements."""
     xs = [p[0] for t in tris for p in t]
     ys = [p[1] for t in tris for p in t]
     x0, y0 = min(xs), min(ys)
@@ -455,11 +434,9 @@ def _cut(tris):
 
 
 def _layer_loop(w, objects, labelled=False):
-    """
-    Print several objects layer by layer. objects: [(name, triangles), ...].
-    With labelled=True every object is wrapped in EXCLUDE_OBJECT markers the
-    way Orca writes them for Klipper, so one can be skipped mid-print.
-    """
+    """Print several objects layer by layer. objects: [(name, triangles), ...].
+    labelled=True wraps each in EXCLUDE_OBJECT markers as Orca writes them, so
+    one can be skipped mid-print."""
     sliced = []
     for name, tris in objects:
         zs, layers = _cut(tris)
@@ -519,12 +496,11 @@ TWO_COLOUR_PAIR = (("3DBenchy.stl_id_0_copy_0", 112.0, (0, 1)),     # orange hul
 
 @functools.lru_cache(maxsize=None)
 def two_colour_benchy_pair_gcode():
-    """
-    Two Benchies in two colours, the way a U1 prints a two-colour plate: one
-    with an orange hull (T0) and a black cabin (T1), its twin the other way
-    round. The colour changes at the deck (15 mm, measured from the model's
-    own cross-sections), and every layer above the first prints both boats,
-    swapping heads between them. Each boat is labelled for Skip one object.
+    """Two Benchies in two colours: one with an orange hull (T0) and a black cabin
+    (T1), the other the other way round. The colour changes at the deck (15 mm,
+    from the model's cross-sections), and every layer above the first prints
+    both boats with a head swap between them. Each is labelled for Skip one
+    object.
     """
     objects = []
     for name, y, tools in TWO_COLOUR_PAIR:
@@ -552,7 +528,8 @@ def two_colour_benchy_pair_gcode():
             w.travel(w.x, w.y, z)
             todo = [(name, layers, tools[0] if z <= TWO_COLOUR_DECK_MM else tools[1])
                     for name, _, zs, layers, tools in objects if li < len(zs)]
-            # The boat whose colour is already in the nozzle goes first: one swap a layer, not two.
+            # The boat whose colour is already in the nozzle goes first, which
+            # saves a swap per layer.
             todo.sort(key=lambda o: o[2] != w.tool)
             for name, layers, tool in todo:
                 w.cmd(f"EXCLUDE_OBJECT_START NAME={name}")
@@ -568,13 +545,10 @@ def two_colour_benchy_pair_gcode():
 
 @functools.lru_cache(maxsize=None)
 def three_colour_coaster_gcode():
-    """
-    A 90 mm hexagonal coaster in three colours: an orange base (T0), then a
-    black outer ring (T1), a green middle ring (T2) and an orange centre (T0)
-    on top, changing tool three times on every top layer the way a real
-    multi-colour U1 print does. The colours are what the simulated third printer (Walter)
-    printer has loaded, so the demo can really print it.
-    """
+    """A 90 mm hexagonal coaster: an orange base (T0), then a black outer ring
+    (T1), a green middle ring (T2) and an orange centre (T0), so three tool
+    changes on every top layer. These are the colours loaded in the simulated
+    printer Walter, so the demo can print it."""
     base = [_hexagon(45)]
     rings = [(1, [_hexagon(45), _hexagon(33, ccw=False)]),
              (2, [_hexagon(33), _hexagon(21, ccw=False)]),
@@ -709,13 +683,11 @@ def bambu_style_project():
 
 
 def painted_benchy_project():
-    """
-    A MakerWorld-style 3DBenchy painted in five colours, with a sixth AMS
-    slot it doesn't use: white hull, then red, blue, navy and green bands
-    up to the funnel. Painted the way Bambu Studio and Orca store it, one
-    paint_color code per triangle ("8" = filament 2, "0C" = 3, "1C" = 4,
-    "2C" = 5; colour_map.py). Five colours for the U1's four heads, so the
-    colour panel has something to fit.
+    """A 3DBenchy painted in five colours, with a sixth AMS slot it doesn't use:
+    white hull, then red, blue, navy and green bands up to the funnel. Stored
+    as Bambu Studio and Orca do, one paint_color code per triangle ("8" =
+    filament 2, "0C" = 3, "1C" = 4, "2C" = 5; colour_map.py). Five colours for
+    four heads gives the colour panel something to fit.
     """
     tris = benchy_triangles()
     top = max(max(p[2] for p in t) for t in tris) or 1.0
@@ -783,13 +755,10 @@ def elegoo_style_project():
 
 
 def bambu_multiplate_project():
-    """
-    A three-plate MakerWorld-style project: a 3DBenchy and a spur gear on
-    plate 1, a twisted vase on plate 2 and another Benchy on plate 3, laid out on a 256 mm Bambu bed the way
-    Bambu Studio and Orca lay plates out (columns = ceil(sqrt(plates)),
-    each plate 256 x 1.2 mm from the last; PartPlate.cpp). Converting it
-    shows the plates being moved onto the U1's 270 mm grid.
-    """
+    """A three-plate project: a 3DBenchy and a gear on plate 1, a vase on plate 2,
+    another Benchy on plate 3, laid out on a 256 mm Bambu bed (columns =
+    ceil(sqrt(plates)), each plate 256 x 1.2 mm from the last; PartPlate.cpp).
+    Converting it moves the plates onto the U1's 270 mm grid."""
     stride = 256 * 1.2
     shapes = {"3DBenchy": benchy_triangles(), "Spur gear": tuple(gear_triangles()),
               "Twisted vase": tuple(vase_triangles(0.8))}
@@ -856,8 +825,8 @@ SAMPLES = {
     "sample_makerworld_five_colours.3mf": painted_benchy_project,
 }
 
-# The earlier, simpler shapes. No longer offered by "Add sample files", but
-# kept buildable by name for scripts and older saved queues that ask for them.
+# Older, simpler shapes. "Add sample files" doesn't offer them, but scripts and
+# saved queues can still ask for them by name.
 LEGACY = {
     "calibration_cube_20mm.gcode": calibration_cube,
     "three_cubes_skip_one.gcode": three_cubes,

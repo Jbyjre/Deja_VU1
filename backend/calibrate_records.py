@@ -1,12 +1,9 @@
-"""
-calibrate_records.py
-====================
+"""Calibration records per printer, in `<data>/calibrate.<printer>.json`: heater
+tunings, vibration compensation, and copies of the head offsets, each with its
+date.
 
-What the calibration helpers keep, per printer, in `<data>/calibrate.<printer>.json`: the heater tunings that were run, the
-vibration compensation read or calibrated, and copies of the head offsets the printer reported, each with its date. Real and demo records
-are kept apart (a `demo` flag, as in `mesh_history`), the newest are kept up to a limit and the oldest go first.
-
-These are records of what the printer said. They are never written to the printer, and forgetting one only removes the record.
+Real and demo records are kept apart, and the oldest go once the limit is
+reached. Nothing here is written to the printer.
 """
 import os
 import threading
@@ -57,7 +54,8 @@ def _entry(demo, now, **fields):
 
 
 def add_pid(printer_id, demo, heater, label, target_c, values, kept, seconds=None, now=None):
-    """Record a heater tuning. `values` is {"kp", "ki", "kd"} or None when the printer did not say; `kept` says whether the printer keeps it itself."""
+    """Record a heater tuning. `values` is {"kp", "ki", "kd"} or None when the
+    printer didn't say; `kept` is whether the printer keeps it."""
     printer_id = printer_id or mock_moonraker.selected_printer_id()
     now = int(now if now is not None else time.time())
     values = ({k: _number(values.get(k), 4)
@@ -108,10 +106,9 @@ def _same_axes(a, b):
 
 
 def add_shaper(printer_id, demo, source, axes, seconds=None, now=None):
-    """
-    Record the vibration compensation: `source` is "calibrated" (a run just ended) or "read" (the printer was asked what it uses). A "read"
-    that equals the newest record only moves that record's `seen_at`. Returns {"entry", "new"}.
-    """
+    """Record the vibration compensation: `source` is "calibrated" (a run just
+    ended) or "read" (the printer was asked). A "read" that equals the newest
+    record only moves its `seen_at`. Returns {"entry", "new"}."""
     if source not in ("calibrated", "read"):
         raise ValueError("Unknown source for a vibration compensation record")
     axes = _axes(axes)
@@ -138,7 +135,8 @@ def add_shaper(printer_id, demo, source, axes, seconds=None, now=None):
 
 
 def keep_offsets(printer_id, demo, offsets, now=None):
-    """Keep a copy of the head offsets the printer reports ({"T0": [x, y, z], ...}). The same figures as the newest copy only move its `seen_at`."""
+    """Keep a copy of the head offsets the printer reports ({"T0": [x, y, z],
+    ...}). Unchanged figures only move the newest copy's `seen_at`."""
     clean = {}
     for label in calibrate_read.HEADS:
         v = (offsets or {}).get(label)
@@ -182,7 +180,8 @@ def forget(printer_id, kind, entry_id, demo=False):
 
 
 def listing(printer_id=None, demo=False):
-    """Every record of this printer (real or demo), newest first; each copy of the head offsets carries its change from the copy before it."""
+    """This printer's records (real or demo), newest first. Each copy of the head
+    offsets carries its change from the one before."""
     printer_id = printer_id or mock_moonraker.selected_printer_id()
     with _lock:
         data = _load(printer_id)

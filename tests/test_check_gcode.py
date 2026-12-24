@@ -15,7 +15,7 @@ from unittest import mock
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 
-import sample_files  # noqa: E402
+import sample_files
 
 _spec = importlib.util.spec_from_file_location(
     "check_gcode", os.path.join(ROOT, "tools", "check-gcode.py")

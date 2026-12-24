@@ -1,19 +1,17 @@
-"""
-The printer's problem codes in plain words, for the printer screen.
+"""Explains the printer's problem codes on its screen.
 
-The facts come from Snapmaker's own error table (backend/reference/u1_error_codes.json, copied next to this file
-by the installer): its title, its details and the guide or video it points to. This module adds only two things,
-both in Deja Vu1's own words and both drawn from the table itself:
+Title, details and links come from Snapmaker's error table
+(backend/reference/u1_error_codes.json, copied beside this file by the
+installer). This adds a simpler headline for each of the table's 32 titles
+("Toolhead Picking Failure" -> "A toolhead wasn't picked up") and splits the
+details into what happened and numbered steps. What a level means for the print
+comes from the table's severity rows. For a code the table doesn't list, it
+says what the four groups still tell.
 
-  * a plain headline for each of the table's 32 titles ("Toolhead Picking Failure" -> "A toolhead wasn't picked up")
-  * the details split into "what happened" (the first sentence) and numbered steps (the rest)
-
-What the level means for the print (paused, stopped, carries on) and whether you need to act come from the table's
-own severity rows. A code the table does not list says so, with what its four groups still tell.
-
-backend/reference/u1_messages.json adds what the table leaves out, each entry with the page it came from: codes
-only Snapmaker's slicer pages list, known causes Snapmaker published, and the firmware's messages that carry no
-code ("Timer too close", "Move out of range"). Such a message is shown under the key "msg:<id>".
+backend/reference/u1_messages.json has what the table leaves out, each with its
+page: codes only Snapmaker's slicer pages list, known causes, and firmware
+messages without a code ("Timer too close", "Move out of range"), shown under
+the key "msg:<id>".
 """
 
 import json
@@ -183,7 +181,7 @@ def _effect(level):
 
 
 def explain(code, message=None):
-    """Everything the screen shows for one code. Never None for a well-formed code."""
+    """What the screen shows for one code. None only for a malformed code."""
     if str(code or "").startswith(MSG_PREFIX):
         return _explain_message(str(code), message)
     m = CODE_RE.search(str(code or ""))
@@ -236,7 +234,8 @@ def explain(code, message=None):
     if message and not out["steps"]:
         out["printer_said"] = str(message)[:240]
     if not out["video"]:
-        # No video from Snapmaker for this code: a search, labelled as one, never a guessed link.
+        # No video from Snapmaker for this code, so link to a search, labelled
+        # as one.
         out["search"] = SEARCH + quote_plus(" ".join(
             w for w in ("Snapmaker U1", code, out["title"]) if w))
     return out

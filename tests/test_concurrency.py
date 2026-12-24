@@ -14,14 +14,14 @@ import unittest
 sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
-import file_library     # noqa: E402
-import fleet            # noqa: E402
-import live_feed        # noqa: E402
-import maintenance      # noqa: E402
-import mock_moonraker   # noqa: E402
-import modules          # noqa: E402
-import print_queue      # noqa: E402
-import printer_control  # noqa: E402
+import file_library
+import fleet
+import live_feed
+import maintenance
+import mock_moonraker
+import modules
+import print_queue
+import printer_control
 
 CUBE = "3dbenchy_pla.gcode"
 
@@ -58,7 +58,7 @@ class SlowPrinter(unittest.TestCase):
         def run(i, fn):
             try:
                 results[i] = fn()
-            except Exception as exc:             # noqa: BLE001 - the test inspects it
+            except Exception as exc:  # the test inspects it
                 results[i] = exc
         threads = [threading.Thread(target=run, args=(i, fn)) for i, fn in enumerate(fns)]
         for t in threads:
@@ -152,7 +152,7 @@ class TestSettingsAndFeed(unittest.TestCase):
             while not stop.is_set():
                 try:
                     live_feed.tick(0.25, n)
-                except Exception as exc:          # noqa: BLE001
+                except Exception as exc:
                     errors.append(exc)
                 n += 1
 

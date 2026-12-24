@@ -1,18 +1,18 @@
-"""
-moonraker_calibrate.py: what a real printer says about its calibration, seen from Deja Vu1.
+"""What a real printer says about its calibration. A mixin for `MoonrakerPrinter`
+(moonraker_client.py), from Moonraker's documentation (read 11 December 2026).
 
-A mixin for `MoonrakerPrinter` (moonraker_client.py), like `moonraker_files.py`. Written from Moonraker's documentation (read 11 December 2026):
+- `GET /printer/objects/query?<object>=<field>,<field>` returns the chosen
+  fields; one an object doesn't have is left out.
+- `GET /printer/gcode/help` lists the printer's G-code commands with their help
+  text.
+- `GET /server/gcode_store?count=N` returns recent G-code traffic, oldest
+  first, as `{message, time, type}` with type `command` or `response` (1000
+  lines by default).
+- Lines Klipper prints also arrive on the WebSocket as `notify_gcode_response`,
+  which `listen_responses` hears.
 
-- `GET /printer/objects/query?<object>=<field>,<field>` asks for chosen fields of the printer objects Klipper lists. A field an object does
-  not have is left out of the answer.
-- `GET /printer/gcode/help` lists every G-code command the printer knows, with its help text.
-- `GET /server/gcode_store?count=N` returns the printer's cached G-code traffic, oldest first, each `{message, time, type}` with type
-  `command` or `response` (the store holds 1000 lines by default).
-- Every line Klipper prints in answer to a command also arrives on the WebSocket as `notify_gcode_response`; `listen_responses` hears those.
-
-The configuration is read once per connection (`configfile` `settings`, which can be large) and only the few facts `calibrate_read` needs are
-kept; the readings of the heads, the bed and the printer's own calibration state are asked for each time.
-`tests/fake_moonraker.py` is built from the same documents.
+The configuration (`configfile` `settings`) can be large, so it is read once
+per connection and only the facts `calibrate_read` needs are kept.
 """
 import threading
 import time
@@ -20,7 +20,7 @@ import time
 import calibrate_read
 import firmware_commands
 import printer_extras
-from moonraker_client_part1 import _obj
+from moonraker_transport import _obj
 
 # the whole parsed configuration, asked for once per connection
 SETTINGS_MAX_BYTES = 8 * 1024 * 1024
@@ -82,27 +82,26 @@ class PrinterCalibrate:
                 taps.remove(listener)
 
     def _feed_taps(self, line):
-        """Called by the notification handler for each `notify_gcode_response` line. Never raises."""
+        """Called for each `notify_gcode_response` line."""
         with self.lock:
             taps = list(self._tap_list())
         for tap in taps:
             try:
                 tap.feed(line)
-            except Exception:                  # noqa: BLE001 - a listener must never break the live link
+            except Exception:  # a listener must not break the live link
                 pass
 
     def responses_after(self, command):
-        """
-        The replies the printer's own store holds after the last time it was sent `command` (its first words are enough): the way to read a
-        result when the live link missed the lines. [] when the store has none or cannot be read. The store's times are the printer's clock,
-        so the place is found by the command's echo, never by a time.
-        """
+        """The replies in the printer's own store after the last time `command`
+        was sent (its first words are enough), for when the live link missed
+        them. [] when there are none. Found by the command's echo, since the
+        store's times are the printer's clock."""
         want = str(command or "").strip().upper()
         if not want:
             return []
         try:
             got = self.http.request("GET", "/server/gcode_store", query={"count": str(STORE_COUNT)})
-        except Exception:                      # noqa: BLE001 - an older Moonraker, or a refusal: there is just no fallback
+        except Exception:  # an older Moonraker, or a refusal: there is just no fallback
             return []
         rows = got.get("gcode_store") if isinstance(got, dict) else None
         rows = [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
@@ -137,17 +136,18 @@ class PrinterCalibrate:
         return facts
 
     def heater_limits(self):
-        """{heater: max_temp} from the printer's own configuration (read once per connection), {} when it cannot be read. Never raises."""
+        """{heater: max_temp} from the printer's configuration, read once per
+        connection. {} when it can't be read."""
         try:
             facts = self._calibration_facts()
-        except Exception:                      # noqa: BLE001 - a limit that cannot be read means the app's own ceiling applies
+        except Exception:  # a limit that cannot be read means the app's own ceiling applies
             return {}
         return {name: row["max_temp"] for name, row in ((facts or {}).get("heaters") or {}).items()
                 if isinstance(row, dict) and isinstance(row.get("max_temp"), (int, float))}
 
     def command_names(self):
-        """The commands the printer's own `gcode` object lists (upper case), or None when it cannot say: no link, no answer, no list.
-        Never raises: a check that needs the list says "cannot tell" instead. Read at most every COMMANDS_KEEP_S seconds."""
+        """The commands the printer's `gcode` object lists (upper case), or None
+        when it can't say. Read at most every COMMANDS_KEEP_S seconds."""
         now = time.monotonic()
         with self.lock:
             stamp, kept = getattr(self, "_command_names", (0.0, None))
@@ -160,7 +160,7 @@ class PrinterCalibrate:
                                       query={"gcode": "commands"},
                                       max_bytes=COMMANDS_MAX_BYTES)
             names = firmware_commands.listed_names(_obj(_obj(reply, "status"), "gcode"))
-        except Exception:                      # noqa: BLE001 - no list means "cannot tell", never a guess
+        except Exception:  # no list
             return None
         with self.lock:
             self._command_names = (now, frozenset(names) if names else None)
@@ -196,6 +196,6 @@ class PrinterCalibrate:
                 n.upper()
                 for n in printer_extras.help_names(self.http.request("GET", "/printer/gcode/help"))
             }
-        except Exception:                      # noqa: BLE001 - the list is a convenience: without it nothing is claimed about commands
+        except Exception:  # go on without the list
             commands = None
         return calibrate_read.build_reading(extruders, status, facts, commands, is_u1)

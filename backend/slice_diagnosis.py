@@ -1,30 +1,22 @@
-"""
-slice_diagnosis.py
-==================
+"""Why a slice or an engine check failed, and what to do about it. Works on text
+only, so every rule can be tested with what a failing engine printed.
 
-Why a slice or an engine check failed, in words a person can act on, and the
-facts a helper needs to look into it. Pure functions: nothing here runs a
-program, reads a setting or touches a file, so every rule can be tested with
-the text a failing engine really prints.
+It recognises messages that are documented or were seen from a real failing
+program:
 
-What it recognises is limited to messages whose wording is documented or was
-seen from a real failing program:
+- Linux's loader: "error while loading shared libraries: X: cannot open shared
+  object file" and "version `GLIBC_2.38' not found"
+- macOS's loader: "Library not loaded: X"
+- an AppImage that wants FUSE 2: "dlopen(): error loading libfuse.so.2"
+- GTK's "cannot open display"
+- C++'s uncaught std::bad_alloc
+- POSIX signals (a negative exit code in Python) and three Windows exit codes
+  for "couldn't load a file" and "crashed"
+- Snapmaker Orca's result.json codes (src/libslic3r/Utils.hpp)
 
-  - Linux's loader: "error while loading shared libraries: X: cannot open
-    shared object file" and "version `GLIBC_2.38' not found"
-  - macOS's loader: "Library not loaded: X"
-  - an AppImage whose runtime wants FUSE 2 ("dlopen(): error loading
-    libfuse.so.2")
-  - GTK's "cannot open display"
-  - C++'s uncaught std::bad_alloc
-  - POSIX signals (a negative exit code in Python) and the three Windows
-    exit codes that mean "couldn't load a file" or "crashed"
-  - Snapmaker Orca's own result.json codes (src/libslic3r/Utils.hpp)
-
-Anything else stays what it was: "Orca exited with code N" and its last line.
-The package names given as fixes are only the ones checked against Debian's and
-Ubuntu's package lists; for any other library the fix says to install whatever
-package provides it, never a guessed name.
+Anything else stays "Orca exited with code N" and its last line. Package names
+are given only where they were checked against Debian's and Ubuntu's package
+lists.
 """
 
 import hashlib
@@ -57,9 +49,7 @@ def stage_label(stage):
     return _STAGE_WORDS.get(stage, "Not started")
 
 
-# ---------------------------------------------------------------------------
 # Wording for Orca's own error codes (the codes are in slicer_bridge.ORCA_ERRORS)
-# ---------------------------------------------------------------------------
 
 ORCA_FIXES = {
     -1: [
@@ -193,8 +183,9 @@ _DISPLAY = re.compile(r"cannot open display|could not connect to display|failed 
                       r"unable to init server", re.I)
 _MEMORY = re.compile(r"std::bad_alloc", re.I)
 
-# Only names checked against both Debian's and Ubuntu's package lists belong here. libmspack.so.0 is left out on
-# purpose: Debian calls its package libmspack0 and Ubuntu 24.04 calls it libmspack0t64.
+# Names checked against both Debian's and Ubuntu's package lists.
+# libmspack.so.0 is missing because Debian calls its package libmspack0 and
+# Ubuntu 24.04 libmspack0t64.
 DEBIAN_PACKAGES = {"libwebkit2gtk-4.1.so.0": "libwebkit2gtk-4.1-0",
                    "libjavascriptcoregtk-4.1.so.0": "libjavascriptcoregtk-4.1-0"}
 
@@ -299,25 +290,25 @@ def from_text(text):
     return None
 
 
-# Orca ends with `found error` on its own line to announce the exit (flush_and_exit in its command-line code). It says nothing
-# about the reason: the reason is printed before it.
+# Orca prints `found error` on its own line as it exits (flush_and_exit). The
+# reason is in the lines before it.
 _FOUND_ERROR = re.compile(r"\bfound error\b", re.I)
 _PROBLEM = re.compile(
     r"error|fail|cannot|can't|unable|invalid|conflict|overlap|empty|exceed|warning", re.I)
-# Lines the engine prints on every run, slices that work included. The U1's preset lists one excluded area with a single point
-# (bed_exclude_area = 0x0), which the engine cannot triangulate, so each run says so twice. Checked on a real Linux slice that finished.
+# The engine prints these on every run, also when the slice works. The U1's
+# preset has an excluded area with a single point (bed_exclude_area = 0x0) that
+# it can't triangulate. Seen on a real Linux slice that finished.
 _HARMLESS = re.compile(r"calc_exclude_triangles:\s*Unable to create exclude triangles", re.I)
 
 
 def orca_code(code):
-    """
-    Orca's own (negative) error number from the number the program ended with, or None. Orca's code is -100 for a slicing error;
-    Windows reports that as 4294967196 (an unsigned 32-bit number) and macOS and Linux as 156 (the low byte). Only a number
-    Orca documents counts, so an ordinary exit code is never taken for one.
-    """
+    """Orca's own (negative) error number from the exit number, or None. A slicing
+    error is -100, which Windows reports as 4294967196 (unsigned 32 bit) and
+    macOS and Linux as 156 (the low byte). Only numbers Orca documents count."""
     if not isinstance(code, int) or isinstance(code, bool):
         return None
-    # A negative number is never converted: on Linux and macOS it means "ended by a signal" (-6 is an abort, not Orca's -6).
+    # On Linux and macOS a negative number is a signal: -6 is an abort, not
+    # Orca's -6.
     for candidate in (code - 0x100000000 if code >= 0x80000000 else None,
                       code - 256 if 128 <= code <= 255 else None):
         if isinstance(candidate, int) and candidate < 0 and candidate in ORCA_FIXES:
@@ -326,10 +317,9 @@ def orca_code(code):
 
 
 def reason_lines(*texts, limit=3):
-    """
-    The last few lines of the engine's output that say why it failed: lines that name a problem, else the last lines, never
-    Orca's own "found error" line. Each is cut at 240 characters.
-    """
+    """The lines of the engine's output that say why it failed: those that name a
+    problem, else the last few, without Orca's "found error". Each is cut at
+    240 characters."""
     lines = [line.strip() for text in texts for line in str(text or "").splitlines()
              if line.strip() and not _FOUND_ERROR.search(line) and not _HARMLESS.search(line)]
     return [line[:240] for line in ([x for x in lines if _PROBLEM.search(x)] or lines)[-limit:]]
@@ -401,9 +391,7 @@ def for_stage(stage, message):
     return _cause(f"{stage or 'setup'}_problem", message, "", fixes)
 
 
-# ---------------------------------------------------------------------------
 # What a report holds
-# ---------------------------------------------------------------------------
 
 def redact(text):
     """Hide the home folder, so a pasted report doesn't carry the user name in every path."""

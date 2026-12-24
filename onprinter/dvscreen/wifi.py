@@ -1,13 +1,14 @@
-"""
-Wi-Fi on the printer's screen: what the printer is joined to, the networks around it, joining one and forgetting one.
+"""Wi-Fi on the printer's screen: what it is joined to, the networks around it,
+joining and forgetting one.
 
-Snapmaker's screen keeps its saved networks in /home/lava/printer_data/gui/wpa_supplicant.conf and runs the system's
-wpa_supplicant with that file, so everything here goes through wpa_cli (the same supplicant, the same file): a network
-joined on Deja Vu1's screen is there when Snapmaker's screen comes back, and the other way round.
+Snapmaker's screen keeps its networks in
+/home/lava/printer_data/gui/wpa_supplicant.conf and runs the system's
+wpa_supplicant with it. This uses wpa_cli on the same file, so both screens
+know the same networks.
 
-A new network is saved only after the printer has joined it AND been given an address; until then the old network is
-put back, so a wrong password or a router that hands out no address never leaves the printer off the network.
-Network names and passwords are never written to a log. Standard library only.
+A new network is saved once the printer has joined it and got an address. If
+that fails, the old one is put back, so a wrong password doesn't leave the
+printer offline. Network names and passwords aren't logged.
 """
 import os
 import re
@@ -195,8 +196,9 @@ class Wifi:
             if st.get("connected") and st.get("ssid") == ssid:
                 joined = True
                 if st.get("ip"):
-                    # select_network switched every other saved network off; switch them back on before saving, so
-                    # the printer can still fall back to one of them if this network goes away
+                    # select_network switched every other saved network off.
+                    # Switch them on again before saving, so the printer can
+                    # still fall back to one.
                     self.run(["enable_network", "all"])
                     self.run(["save_config"])
                     return True, "Joined %s." % ssid
