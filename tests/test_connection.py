@@ -120,7 +120,9 @@ class TestCompressedFiles(ServerCase):
             self.assertEqual(static_files._compressed(path, fake), b"new")
             compress.assert_called_once()
         static_files._cache.pop(path, None)
-        self.assertEqual(static_files._compressed(path, stat), first)
+        # gzip writes the current second into its header, so compare contents.
+        again = static_files._compressed(path, stat)
+        self.assertEqual(gzip.decompress(again), gzip.decompress(first))
 
 
 class TestThisComputerGetsFilesPlain(ServerCase):
