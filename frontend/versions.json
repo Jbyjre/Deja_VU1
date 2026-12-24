@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.23.16",
+      "date": "2026-12-24",
+      "name": "Install it free takes you straight to the line to paste",
+      "published": true,
+      "summary": "Install it free takes you straight to the line to paste.",
+      "changes": [
+        "Install it free takes you straight to the line to paste"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.23.15",
       "date": "2026-12-24",
       "name": "One line installs Deja Vu1 on Windows, Mac or Linux, with a shorter setup",
