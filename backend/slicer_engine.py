@@ -53,9 +53,9 @@ _TAIL = 2000
 # from result.json.
 ORCA_ERRORS = {
     -1: "Orca couldn't start its environment (a missing library or display?)",
-    -2: "Orca refused the command line - an option may have changed in this Orca version",
+    -2: "Orca refused the command line. An option may have changed in this Orca version",
     -3: "Orca couldn't find one of the files it was given",
-    -5: "Orca couldn't load one of the preset files - check they are machine / process / filament "
+    -5: "Orca couldn't load one of the preset files. Check that they are machine, process and filament "
     "presets",
     -6: "Orca couldn't read the model file",
     -14: "Orca ran out of memory",
@@ -414,10 +414,10 @@ def _check_program(path, source):
                 f"login). To use another name, start the server with {ENV_PATH} set to it instead")
     if os.path.isdir(path):
         if path.lower().endswith(".app"):
-            return "That's the app bundle - point at the program inside it: <App>.app/Contents/MacOS/OrcaSlicer"
+            return "That's the app bundle. Point at the program inside it: <App>.app/Contents/MacOS/OrcaSlicer"
         return "That's a folder, not the slicer program"
     if not os.path.exists(path):
-        return f"Nothing exists at {path} - is OrcaSlicer installed there?"
+        return f"Nothing exists at {path}. Is OrcaSlicer installed there?"
     if not os.access(path, os.X_OK):
         return f"{path} exists but isn't allowed to run (on Linux: chmod +x it)"
     return None
@@ -618,7 +618,7 @@ def _explain(code, result_json, err_tail, out_tail):
     if orca_says:
         return f"Orca said: {orca_says}"
     if code is not None and code < 0 and os.name == "posix":
-        return f"Orca stopped unexpectedly (signal {-code}) - it may have crashed"
+        return f"Orca stopped unexpectedly (signal {-code}), so it may have crashed"
     return f"Orca exited with code {code}" + (f": {reasons}" if reasons else "")
 
 

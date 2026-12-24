@@ -1,5 +1,6 @@
-// /usr/bin/env node Tester mode in a real browser.
-// tests/test_tester_browser.py runs the walk and then reads the zip.
+#!/usr/bin/env node
+// Tester mode in a real browser. tests/test_tester_browser.py runs the walk
+// and then reads the zip.
 //
 //     node tools/tester-walk.js --zip FILE [--shots DIR]   the walk, which saves the report to FILE
 //     node tools/tester-walk.js --overhead [--pages N --pairs N --secs N --reps N] [--same-server]
@@ -284,7 +285,7 @@ async function openTesterCard(page, width) {
 const tick = text => console.log('     ' + text);
 
 async function walkOff(browser, offServer, width) {
-  // 1. A run a developer keeps out of the record: the pages are used and
+  // A run a developer keeps out of the record: the pages are used and
   //    nothing is sent.
   const off = await openPage(browser, offServer.base, { width });
   for (const id of ['overview', 'printers', 'printer', 'files', 'settings'])
@@ -328,7 +329,7 @@ async function walk(browser, server, standIn, width) {
   const { base } = server;
   const { context, page, seen } = await openPage(browser, base, { width, keepSetup: true });
 
-  // 2. The first run opens the setup by itself, with the Language step first
+  // The first run opens the setup by itself, with the Language step first
   //    (one besides English is installed and none was chosen). It is clicked
   //    through that step and the next two, and skipped on the third.
   await page.waitForSelector('#setup-dialog[open]', { timeout: 10000 });
@@ -578,7 +579,7 @@ async function walk(browser, server, standIn, width) {
     'The setup and the tour were recorded step by step'
   );
 
-  // 3. Settings > Tester mode: its one switch, the plan, the numbers.
+  // Settings > Tester mode: its one switch, the plan, the numbers.
   await openTesterCard(page, width);
   await sleep(1500);
   check(

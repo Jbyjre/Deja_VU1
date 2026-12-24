@@ -78,7 +78,7 @@ def import_spools(url=None):
     spools = reply.get("body")
     if not isinstance(spools, list):
         raise ValueError(
-            "Spoolman answered, but not with a list of spools - is that address really Spoolman?")
+            "Spoolman answered, but not with a list of spools. Is that address really Spoolman?")
     rows, skipped = [], []
     for spool in spools:
         row, why = _spool_row(spool)

@@ -159,7 +159,7 @@ async function main() {
         .waitFor({ state: 'visible', timeout: 20000 });
       const text = sel => page.$eval(sel, n => n.textContent.replace(/\s+/g, ' ').trim());
 
-      // 1. What the printer reports: five heaters, each with its own reading.
+      // What the printer reports: five heaters, each with its own reading.
       check(
         (await page.locator('#ccal-heat .ccal-row').count()) === 5,
         `${label}: four heads and the bed are listed`
@@ -193,7 +193,7 @@ async function main() {
         `${label}: demo figures are labelled`
       );
 
-      // 2. Buttons: named by their words, big enough.
+      // Buttons: named by their words, big enough.
       const small = await page.$$eval(
         '#pp-calibrate-body button, #pp-calibrate-body input, #pp-calibrate-body select, #pp-calibrate-body summary, #pp-calibrate-body a',
         els =>
@@ -247,7 +247,7 @@ async function main() {
       }
 
       if (mode === 'full') {
-        // 3. Nothing tuned yet, so no date.
+        // Nothing tuned yet, so no date.
         check(
           (await text('#ccal-heat')).split('Not tuned from here yet').length === 6,
           `${label}: every heater says it was not tuned from here yet`
@@ -261,7 +261,7 @@ async function main() {
           `${label}: the heater block says only Halt stops a run`
         );
 
-        // 4. A heater tuning, start to a kept record.
+        // A heater tuning, start to a kept record.
         await page.selectOption('#ccal-heater', 'extruder');
         await page.fill('#ccal-target', '200');
         await page.locator('[data-ccal="pid-start"]').click();
@@ -317,7 +317,7 @@ async function main() {
           `${label}: the press went to the heater tuning route (${posts.join(', ')})`
         );
 
-        // 5. Vibration compensation stays off until the plate is ticked clear.
+        // Vibration compensation stays off until the plate is ticked clear.
         check(
           await page.locator('[data-ccal="shaper-start"]').isDisabled(),
           `${label}: the vibration run is off until "The plate is clear" is ticked`
@@ -354,7 +354,7 @@ async function main() {
           `${label}: the plate box is cleared again after a run`
         );
 
-        // 6. Reading the shaper in use.
+        // Reading the shaper in use.
         await page.locator('[data-ccal="shaper-read"]').click();
         check(
           await waitFor(
@@ -367,7 +367,7 @@ async function main() {
           `${label}: reading the shaper says what it did`
         );
 
-        // 7. Head offsets: a copy, the same figures twice, forgetting asks twice.
+        // Head offsets: a copy, the same figures twice, forgetting asks twice.
         await page.locator('[data-ccal="keep-offsets"]').click();
         check(
           await waitFor(async () => /1 kept/.test(await text('#ccal-offsets')), 8000),
@@ -406,7 +406,7 @@ async function main() {
           `${label}: a copy is kept again for the next looks`
         );
 
-        // 8. The record is on the server too.
+        // The record is on the server too.
         const rec = await page.evaluate(
           async p => (await fetch(`/api/printer/calibrate?demo=1&printer=${p}`)).json(),
           printer
@@ -441,7 +441,7 @@ async function main() {
         );
       }
 
-      // 9. The guide, its source, and the way into the Slicer.
+      // The guide, its source, and the way into the Slicer.
       const links = await page.$$eval('#pp-calibrate-body a', as =>
         as.map(a => [a.getAttribute('href'), a.getAttribute('rel'), a.getAttribute('target')])
       );
@@ -471,7 +471,7 @@ async function main() {
         `${label}: it names the printer's own flow calibration`
       );
 
-      // 10. Nothing wider than the screen, and a picture.
+      // Nothing wider than the screen, and a picture.
       const over = await page.evaluate(() => {
         const sheet = document.querySelector('#pp-calibrate');
         return sheet ? sheet.scrollWidth - sheet.clientWidth : -1;

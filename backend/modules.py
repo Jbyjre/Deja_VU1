@@ -315,8 +315,8 @@ REGISTRY = [
     {
         "id": "tester",
         "name": "Tester mode",
-        "description": "Off unless you switch it on. While it's on, Deja Vu1 quietly notes errors, "
-        "slow buttons and what you pressed, on this computer only. Nothing is ever "
+        "description": "Off unless you switch it on. While it's on, Deja Vu1 notes errors, "
+        "slow buttons and what you pressed, on this computer only. Nothing is "
         "sent. If you want a bug fixed, you save the report and attach it to a "
         "GitHub bug report yourself.",
         "status": "optional",

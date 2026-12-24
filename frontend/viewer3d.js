@@ -34,7 +34,7 @@ const DV3D = (() => {
 
       if (expected <= buffer.byteLength && buffer.byteLength <= expected + 1024) {
         if (count > MAX_TRIANGLES)
-          throw new Error(`The model has ${count.toLocaleString()} triangles - too many to show`);
+          throw new Error(`The model has ${count.toLocaleString()} triangles, too many to show`);
         const pos = new Float32Array(count * 9);
         for (let i = 0; i < count; i++) {
           const base = 84 + i * 50 + 12;
@@ -202,7 +202,7 @@ const DV3D = (() => {
       // (a "zip bomb").
       if (f.usize > limit)
         throw new Error(
-          `The 3MF's ${f.name} would unpack to ${Math.round(f.usize / 1048576)} MB - refused`
+          `The 3MF's ${f.name} would unpack to ${Math.round(f.usize / 1048576)} MB, so it was refused`
         );
       const nl = view.getUint16(f.local + 26, true);
       const el = view.getUint16(f.local + 28, true);
@@ -238,11 +238,11 @@ const DV3D = (() => {
           offset += c.length;
         }
       } catch (e) {
-        throw new Error(`The 3MF is damaged - ${f.name} can't be unpacked`);
+        throw new Error(`The 3MF is damaged: ${f.name} can't be unpacked`);
       }
 
       if (out.length > f.usize)
-        throw new Error(`The 3MF's ${f.name} is larger than it says - refused`);
+        throw new Error(`The 3MF's ${f.name} is larger than it says, so it was refused`);
 
       return out;
     };
@@ -838,7 +838,7 @@ const DV3D = (() => {
     } catch (e) {
       // a header pointing past the end of the file means it is damaged
       if (e instanceof RangeError)
-        throw new Error("The file is damaged or cut short - it can't be read");
+        throw new Error("The file is damaged or cut short, so it can't be read");
       throw e;
     }
 

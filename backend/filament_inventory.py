@@ -114,7 +114,7 @@ def add_spool(
     with _lock:
         inventory = _load()
         if len(inventory) >= MAX_SPOOLS:
-            raise ValueError(f"At most {MAX_SPOOLS} spools - remove an empty one first")
+            raise ValueError(f"At most {MAX_SPOOLS} spools. Remove an empty one first")
         next_id = f"spool-{len(inventory) + 1}"
         while any(s["id"] == next_id for s in inventory):
             next_id = f"{next_id}x"

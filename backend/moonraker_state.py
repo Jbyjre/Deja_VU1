@@ -4,7 +4,10 @@ the dashboard uses."""
 import machines
 import printer_problems
 import spool_tags
-from moonraker_transport import _PRINT_STATES, _at, _hex, _num, _obj, _split, _str, clean_error, filament_from_metadata, heads_named, live_or_commanded, plate_objects, print_sync, toolhead_for, tuning_from
+from moonraker_transport import (
+    _PRINT_STATES, _at, _hex, _num, _obj, _split, _str, clean_error, filament_from_metadata,
+    heads_named, live_or_commanded, plate_objects, print_sync, toolhead_for, tuning_from
+)
 
 
 def job_from_metadata(filename, meta):
@@ -177,7 +180,7 @@ def translate_state(status, ctx):
         elif state == "error":
             message = clean_error(_str(ps.get("message")) or "The print stopped with an error")
         else:
-            message = "Idle" if raw != "cancelled" else "Idle - the last print was cancelled"
+            message = "Idle" if raw != "cancelled" else "Idle. The last print was cancelled"
 
     # The U1 says why a print paused or stopped as a code
     # (print_stats.exception). Read it whatever the state, so the printer's own

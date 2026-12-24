@@ -136,7 +136,7 @@ class TheCardsAndTheirFiles(unittest.TestCase):
 
     def test_what_the_card_prints_about_a_spool_is_escaped(self):
         part = self.text("frontend", "workshop-live.js")
-        at = part.index("Each head with the spool it holds")
+        at = part.index("Object.entries(p.docks || {})")
         block = part[at:at + 900]
         for field in ("d.name", "d.material", "d.status", "d.color"):
             for found in re.finditer(r"\$\{([^}]*" + re.escape(field) + r"[^}]*)\}", block):

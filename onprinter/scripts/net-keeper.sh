@@ -64,7 +64,8 @@ pids_named() {
         [ "$(cat "$p/comm" 2>/dev/null)" = "$1" ] && echo "${p#/proc/}"
     done
 }
-# Remembered between rounds in a small file, so a test's --once rounds and a long run behave the same.
+# Kept in a small file between rounds, so a test's --once rounds and a long run
+# behave the same.
 get() { sed -n "s/^$1=//p" "$STATE" 2>/dev/null | tail -n 1; }
 put() {
     { grep -v "^$1=" "$STATE" 2>/dev/null; echo "$1=$2"; } > "$STATE.tmp" 2>/dev/null && mv "$STATE.tmp" "$STATE"
@@ -194,7 +195,8 @@ keep_wifi() {
         return 0
     fi
     last=$(num "$(get restarted)" 0)
-    # Backs off: at most once every two minutes, then every ten once it has tried a few times.
+    # At most once every two minutes, then every ten once it has tried a few
+    # times.
     tries=$(num "$(get tries)" 0)
     wait_s=120
     [ "$tries" -ge 3 ] && wait_s=600

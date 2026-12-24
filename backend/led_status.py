@@ -98,7 +98,7 @@ def get_all_ring_states():
         "simulated": True,      # the dashboard uses this to show its "sim" badge
         "hardware_connected": False,
         # The ring states come from the printer's own state; only the LEDs are missing.
-        "note": "No LED rings fitted - this is what they would show." if printer_state.get("real")
+        "note": "No LED rings fitted. This is what they would show." if printer_state.get("real")
         else "Simulated output. No LED hardware connected.",
         "printer_state": printer_state["state"],
         "rings": rings,
@@ -139,7 +139,7 @@ def simulate():
     data = get_all_ring_states()
 
     print("=" * 62)
-    print("Deja Vu1 - LED Dock Rings (SIMULATION - no hardware connected)")
+    print("Deja Vu1 dock rings (simulated, no hardware connected)")
     print("=" * 62)
     print(f"Printer state: {data['printer_state']}")
     print()

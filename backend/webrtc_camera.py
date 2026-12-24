@@ -148,7 +148,7 @@ def exchange(offer, timeout=8):
             raise ValueError(f"go2rtc has no stream called \"{settings['stream']}\"")
         if exc.code == 401:
             raise ValueError(
-                "go2rtc asks for a username and password - put them in its address, like "
+                "go2rtc asks for a username and password. Put them in its address, like "
                 "http://user:password@192.168.1.50:1984")
         if exc.code == 500:
             # internal/webrtc/server.go: ExchangeSDP failed - the camera, or a

@@ -9,9 +9,13 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from frontend_parts import flat
+
 ROOT = os.path.join(HERE, "..")
 FRONT = os.path.join(ROOT, "frontend")
 TOOL = os.path.join(ROOT, "tools", "screen-polish-check.js")
@@ -41,7 +45,7 @@ class TestTheStylesAreReadable(unittest.TestCase):
         self.assertNotIn("oklch(24%", rule)
 
     def test_the_plate_drawing_stays_white_paper_in_dark(self):
-        dark = _read("frontend", "dark.css")
+        dark = flat(_read("frontend", "dark.css"))
         self.assertRegex(dark, r"\.plate-obj, \.plate-balloon[^{]*\{\s*fill: #f4f6f8")
         self.assertIn(".plate-sheet { fill: #f4f6f8; }", dark)
 
@@ -90,7 +94,7 @@ class TestTheOfferAndTheBuilder(unittest.TestCase):
         # Connection settings button landed on nothing of the kind.
         page = _read("frontend", "index.html")
         self.assertIn('id="fleet-add-card"', page)
-        shell = _read("frontend", "app-shell.js")
+        shell = flat(_read("frontend", "app-shell.js"))
         self.assertRegex(shell, r"\['printers', 'All printers', \[[^\]]*'#fleet-add-card'")
         self.assertRegex(shell,
                          r"\['connection', 'Printers & connection', \[[^\]]*'#fleet-add-card'")

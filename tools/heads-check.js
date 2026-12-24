@@ -164,7 +164,7 @@ async function main() {
           )
           .textContent();
 
-      // 1. The heads and the printer's own counts.
+      // The heads and the printer's own counts.
       check((await page.locator('.hcare-head').count()) === 4, `${label}: four heads are drawn`);
       const figures = await page.$$eval('.hcare-head', heads =>
         heads.map(h =>
@@ -183,7 +183,7 @@ async function main() {
         `${label}: the tool change count says who counted it`
       );
 
-      // 2. Nothing recorded yet, so no date.
+      // Nothing recorded yet, so no date.
       check(
         /8 care jobs have no record yet\./.test(await text('.hcare-sum')),
         `${label}: eight jobs have no record yet`
@@ -197,7 +197,7 @@ async function main() {
         `${label}: a job with no record does not repeat a sentence about a date it does not have`
       );
 
-      // 3. Buttons are named by what they show and are big enough.
+      // Buttons are named by what they show and are big enough.
       const names = await page.$$eval('[data-hcare="done"]', bs =>
         bs.map(b => [b.textContent.trim(), b.getAttribute('aria-label')])
       );
@@ -219,7 +219,7 @@ async function main() {
 
       check(small.length === 0, `${label}: every control is at least 24 px (${small.join(' | ')})`);
 
-      // 4. Done today.
+      // Done today.
       await page.locator('.hcare-head[data-head="T2"] [data-hcare="done"]').first().click();
       check(
         await waitFor(async () => (await chip('T2', 'pogo')) === 'Up to date', 8000),
@@ -240,7 +240,7 @@ async function main() {
         `${label}: it says how many tool changes have passed since`
       );
 
-      // 5. Done on another day: no day past today, then a job that is due soon.
+      // Done on another day: no day past today, then a job that is due soon.
       await page.locator('.hcare-head[data-head="T0"] [data-hcare="day"]').first().click();
       const dayField = page.locator('#hcare-day');
 
@@ -264,7 +264,7 @@ async function main() {
         `${label}: the words say where the interval comes from`
       );
 
-      // 6. An overdue job, and the twin saying so.
+      // An overdue job, and the twin saying so.
       await page.locator('.hcare-head[data-head="T1"] [data-hcare="day"]').nth(1).click();
       await page.locator('#hcare-day').fill(daysAgo(95));
       await page.locator('[data-hcare="save-day"]').click();
@@ -295,7 +295,7 @@ async function main() {
           path: path.join(shotsAt, `heads-${label.replace(/ /g, '-')}.png`)
         });
 
-      // 7. Your own limit.
+      // Your own limit.
       check(
         /No limit is set/.test(await text('#pp-heads-body .hcare-limit + .field-hint')),
         `${label}: with no limit it says none is built in`
@@ -315,7 +315,7 @@ async function main() {
         `${label}: the limit can be removed`
       );
 
-      // 8. The record is kept: a fresh read of the page still has it.
+      // The record is kept: a fresh read of the page still has it.
       const again = await page.evaluate(
         async p => (await fetch(`/api/printer/heads?demo=1&printer=${p}`)).json(),
         printer
@@ -327,7 +327,7 @@ async function main() {
         `${label}: the server kept T0's pogo job as done on the day typed`
       );
 
-      // 9. Links open safely and the sources are named.
+      // Links open safely and the sources are named.
       const links = await page.$$eval('#pp-heads-body a', as =>
         as.map(a => [a.getAttribute('href'), a.getAttribute('rel'), a.getAttribute('target')])
       );
@@ -348,7 +348,7 @@ async function main() {
         `${label}: the guide is Snapmaker's wiki`
       );
 
-      // 10. Nothing wider than the screen.
+      // Nothing wider than the screen.
       const wide = await page.evaluate(() => {
         const sheet = document.querySelector('#pp-heads');
         return sheet ? sheet.scrollWidth - sheet.clientWidth : -1;
@@ -356,7 +356,7 @@ async function main() {
 
       check(wide <= 1, `${label}: the card is not wider than its sheet (${wide} px over)`);
 
-      // 11. The Farm desk ranks the heads of every printer by tool changes.
+      // The Farm desk ranks the heads of every printer by tool changes.
       await page.keyboard.press('Escape');
       await page.goto(base + '/?nointro#/fleet', { waitUntil: 'load' });
       const card = page.locator('#dk-heads');

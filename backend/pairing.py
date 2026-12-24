@@ -69,7 +69,7 @@ def redeem_code(code, device_name, replaces=None, address=None, agent=None):
     with _lock:
         if _current_code is None or _code_expires_at is None:
             raise ValueError(
-                "There's no pairing code waiting - it was already used, or none was made. "
+                "There's no pairing code waiting. It was already used, or none was made. "
                 "Show a new one on the device that's already set up")
         if datetime.now() > _code_expires_at:
             raise ValueError("Pairing code has expired")
@@ -77,7 +77,7 @@ def redeem_code(code, device_name, replaces=None, address=None, agent=None):
             _failed_attempts += 1
             if _failed_attempts >= MAX_ATTEMPTS:
                 _current_code = _code_expires_at = None
-                raise ValueError("Too many wrong codes - show a new pairing code and try again")
+                raise ValueError("Too many wrong codes. Show a new pairing code and try again")
             raise ValueError("Incorrect pairing code")
         devices = _load_devices()
         if replaces:
@@ -85,7 +85,7 @@ def redeem_code(code, device_name, replaces=None, address=None, agent=None):
         if len(devices) >= MAX_DEVICES:
             # Checked before the code is used up, so the same code still works
             # after unpairing a device.
-            raise ValueError(f"At most {MAX_DEVICES} paired devices - unpair one first")
+            raise ValueError(f"At most {MAX_DEVICES} paired devices. Unpair one first")
         # Each code pairs one device, then it is used up.
         _current_code = _code_expires_at = None
 

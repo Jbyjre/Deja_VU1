@@ -318,7 +318,7 @@ window.Versions = (() => {
         eyebrow: `What’s new · ${day(e.date)}`,
         title: e.name,
         html: `<p>${esc(e.summary)}</p><ol class="guide-stops">${e.highlights.map(h => `<li>${esc(h.title)}</li>`).join('')}</ol>
-        <p class="guide-aside">${e.published ? 'Published on GitHub as a release.' : 'Built and tested in this round; never published as a download.'} ${e.highlights.length} stops, about a minute.</p>`
+        <p class="guide-aside">${e.published ? 'Published on GitHub as a release.' : 'Built and tested, but not published as a download.'} ${e.highlights.length} stops, about a minute.</p>`
       }
     ];
 

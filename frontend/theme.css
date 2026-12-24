@@ -101,7 +101,7 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* 1. The room */
+/* The room */
 
 .bg::before {
   content: "";
@@ -135,7 +135,7 @@ body {
   display: none;
 } /* the lines are the motif now */
 
-/* 2. Material: glass for controls, paper for content */
+/* Material: glass for controls, paper for content */
 
 .liquid-glass:is(.card, .stats, .fleet-card, .divider-row, .notice):not(.is-morph-target) {
   background: var(--paper);
@@ -220,7 +220,7 @@ body {
     0 14px 34px oklch(25% 0.02 265 / 0.26);
 }
 
-/* 3. Type */
+/* Type */
 
 .brand h1 {
   font: 700 20px/1.1 var(--font-display);
@@ -338,7 +338,7 @@ pre {
   font-family: var(--font-mono);
 }
 
-/* 4. Controls */
+/* Controls */
 
 /* The accent fill is one flat colour with a lit top edge; the glass around it
    does the shading. */
@@ -386,7 +386,7 @@ pre {
   }
 }
 
-/* 5. Needs you (Overview) */
+/* Needs you (Overview) */
 
 .attention {
   padding-bottom: 14px;
@@ -507,7 +507,7 @@ pre {
   }
 }
 
-/* 6. The settings people rely on */
+/* The settings people rely on */
 
 /* theme.css loads after the older stylesheets, so each rule above that their
    accessibility blocks would have overridden is repeated here, with selectors

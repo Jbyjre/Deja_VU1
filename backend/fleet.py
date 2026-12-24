@@ -131,7 +131,7 @@ def check_url(url):
     port = int(m.group(1)) if m else None
     if port is not None and not 1 <= port <= 65535:
         raise ValueError(
-            f"{port} isn't a port number - ports run from 1 to 65535 (Moonraker usually uses 7125)")
+            f"{port} isn't a port number. Ports run from 1 to 65535 (Moonraker usually uses 7125)")
     # Numbers and dots are meant as an IP address. The system would read a
     # short one such as 192.168.1 as 192.168.0.1, so refuse it here with the
     # fix.
@@ -263,8 +263,8 @@ def web_page(printer_id):
 def registry():
     return {"printers": [_public(p) for p in registered()],
             "note": ("Printers you add here are connected through their Moonraker address. "
-                     "Their live figures show only once the connection is open - until then they "
-                     "show as not connected, never with made-up numbers.")}
+                     "Their live figures show once the connection is open. Until then they "
+                     "show as not connected.")}
 
 
 def diagnostics(printer_id):
@@ -273,7 +273,7 @@ def diagnostics(printer_id):
     if diag is None:
         if any(p["id"] == printer_id for p in registered()):
             return {"id": printer_id, "connected": False,
-                    "last_error": "Not connected - the printer connection module is off"
+                    "last_error": "Not connected: the printer connection module is off"
                     if not _link_module_on() else "Connecting...", "log": []}
         raise ValueError("Unknown printer")
     return diag
@@ -299,7 +299,7 @@ def _alerts(state, maint):
         since = (state.get("link_lost_at") or "")[11:19]
         alerts.append({
             "level": "error",
-            "text": f"No answer since {since or 'a moment ago'} - showing its last report"
+            "text": f"No answer since {since or 'a moment ago'}, showing its last report"
         })
     overdue = maint["summary"]["overdue"]
     if overdue:
@@ -434,7 +434,7 @@ def _targets(printer_ids, include_demo=True):
         if pid not in known and pid not in registered_ids:
             raise ValueError(f"Unknown printer: {pid}")
         if not include_demo and pid in known and not mock_moonraker.is_real(pid):
-            raise ValueError(f"{pid} is a simulated printer - switch demo data on to use it")
+            raise ValueError(f"{pid} is a simulated printer. Switch demo data on to use it")
         if pid not in out:
             out.append(pid)
     return out
@@ -473,7 +473,7 @@ def _run_one(printer_id, action, params):
     if not mock_moonraker.has_printer(printer_id):
         name = next((p["name"] for p in registered() if p["id"] == printer_id), printer_id)
         return {**row, "name": name, "ok": False, "kind": "not_connected",
-                "error": "Not connected - there is no live link to this printer yet"}
+                "error": "Not connected: there is no live link to this printer yet"}
     row["name"] = mock_moonraker.printer_name(printer_id)
     if mock_moonraker.is_real(printer_id) and not mock_moonraker.is_connected(printer_id):
         reason = (mock_moonraker.diagnostics(printer_id) or {}).get("last_error") or "connecting..."
@@ -486,8 +486,8 @@ def _run_one(printer_id, action, params):
                     # Farm-wide preheat is for idle printers. Mid-print it
                     # would replace the running print's temperatures.
                     raise ValueError(
-                        f"It's {busy['state']} - preheat is for idle printers; change a running "
-                        "print's temperatures from its own Control page")
+                        f"It's {busy['state']}. Preheat is for idle printers. Change a running "
+                        "print's temperatures on the Printer screen")
                 for th in params["toolheads"]:
                     if params["nozzle"] is not None:
                         printer_control.set_temperature(th, params["nozzle"])
@@ -580,7 +580,7 @@ def route_file(filename, target, from_printer=None, item_id=None, include_demo=T
     for pid in (target, from_printer if item_id else None):
         if (pid and not include_demo and mock_moonraker.has_printer(pid)
                 and not mock_moonraker.is_real(pid)):
-            raise ValueError(f"{pid} is a simulated printer - switch demo data on to use it")
+            raise ValueError(f"{pid} is a simulated printer. Switch demo data on to use it")
     if item_id:
         if not mock_moonraker.has_printer(str(from_printer or "")):
             raise ValueError("Say which printer's queue the item comes from")

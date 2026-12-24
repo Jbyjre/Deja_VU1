@@ -20,7 +20,7 @@ const WorkshopStatus = (() => {
   const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)');
   const PHONE = window.matchMedia('(max-width: 720px)');
 
-  // 1. helpers
+  // Helpers
 
   const qs = (sel, root = document) => root.querySelector(sel);
   const qsa = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -183,7 +183,7 @@ const WorkshopStatus = (() => {
         );
   }
 
-  // 2. the live connection
+  // The live connection
 
   const live = {
     ws: null,
@@ -242,7 +242,7 @@ const WorkshopStatus = (() => {
     else root.removeProperty('--fil-b');
   }
 
-  // 3. printers: selection, fleet overview, chip
+  // Printers: selection, fleet overview, chip
 
   function printerName(id) {
     const hit = live.fleet.find(p => p.id === id);
@@ -632,7 +632,7 @@ const WorkshopStatus = (() => {
     btn.textContent = 'Looking…';
     $('fleet-find-note').textContent = wider
       ? "Looking on this computer's networks, the address ranges home routers often use and your Tailscale network: about 20 seconds."
-      : 'Asking the network, then trying port 7125 on each address - a few seconds.';
+      : 'Asking the network, then trying port 7125 on each address. This takes a few seconds.';
     const r = await postJSON('/api/printers/discover', { wider: !!wider });
 
     qsa('#fleet-find, #fleet-find-wider').forEach(b => {
@@ -691,7 +691,7 @@ const WorkshopStatus = (() => {
     if (r.url) $('fleet-add-url').value = r.url;
   }
 
-  // 4. overview: digital twin, health gauge, chamber
+  // Overview: digital twin, health gauge, chamber
 
   // The flat twin: a live engineering drawing with ISO line weights, hidden
   // edges dashed, real dimensions and a title block, projected from the
@@ -1359,7 +1359,7 @@ const WorkshopStatus = (() => {
       );
     };
 
-    const nb = ' ';
+    const nb = '\u00a0';
     if (v !== 'top') dim([B + 6, 0, bedZ], [B + 6, 0, T], [26, 0, 0], `Z${nb}${z.toFixed(2)}`);
     if (v === 'front') dim([0, 0, 0], [x, 0, 0], [0, 0, -22], `X${nb}${x.toFixed(1)}`);
     if (v === 'top') dim([0, -6, T], [x, -6, T], [0, -30, 0], `X${nb}${x.toFixed(1)}`);

@@ -31,7 +31,7 @@ const Backdrop = (() => {
     constellation: { label: 'Constellation', hint: 'Dots near your cursor join up like a star map' },
     flow:          { label: 'Flow',          hint: 'Soft colour that swirls out of your cursor’s way' },
     lines:         { label: 'Layer lines',   hint: 'Fine print lines that part around your cursor' },
-    still:         { label: 'Still',         hint: 'A calm gradient that never moves' },
+    still:         { label: 'Still',         hint: 'A gradient that stays still' },
   };
 
   // Light colours: text sits straight on this background in places, so every

@@ -1,8 +1,9 @@
-// /usr/bin/env node The printers' pictures and the wall on Printer > All
-// printers in a real browser (frontend/farm-cams.js), on demo data. Pictures
-// are asked for one at a time and only on screen, the layout is remembered, a
-// press opens the printer, and a picture that stops coming is dimmed and says
-// why. Skipped (exit 0) without Playwright or Chromium.
+#!/usr/bin/env node
+// The printers' pictures and the wall on Printer > All printers in a real
+// browser (frontend/farm-cams.js), on demo data. Pictures are asked for one at
+// a time and only on screen, the layout is remembered, a press opens the
+// printer, and a picture that stops coming is dimmed and says why. Skipped
+// (exit 0) without Playwright or Chromium.
 //
 //     node tools/farm-cams-check.js [--only desktop|"dark desktop"|phone] [--shots <folder>]
 'use strict';

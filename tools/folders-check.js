@@ -1,8 +1,9 @@
-// /usr/bin/env node Library folders in a real browser
-// (frontend/file-folders.js, backend/file_library.py), with three library
-// files: make, fill, rename and delete a folder, refuse a taken name, and
-// check that every file kept its name and place. 1366 and 390 px, light and
-// dark. tests/test_file_folders_browser.py runs it.
+#!/usr/bin/env node
+// Library folders in a real browser (frontend/file-folders.js,
+// backend/file_library.py), with three library files: make, fill, rename and
+// delete a folder, refuse a taken name, and check that every file kept its
+// name and place. 1366 and 390 px, light and dark.
+// tests/test_file_folders_browser.py runs it.
 //
 //     node tools/folders-check.js [--shots <folder>]
 //     node tools/folders-check.js --probe     only says whether Playwright and a Chromium are available
@@ -221,7 +222,7 @@ async function main() {
 
       const names = async () =>
         (await page.locator('#file-grid .fcd-name').allInnerTexts())
-          .map(t => t.replace(/​/g, ''))
+          .map(t => t.replace(/\u200b/g, ''))
           .sort();
 
       if (first) {

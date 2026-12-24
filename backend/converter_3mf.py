@@ -86,7 +86,7 @@ _MACHINE_GCODE_KEYS = ("machine_start_gcode", "machine_end_gcode", "change_filam
 # to do about it.
 ERRORS = {
     "not_3mf": ("CV-101", "Opening the file",
-                "Download the project again - the file may be incomplete, or it isn't a 3MF"),
+                "Download the project again. The file may be incomplete, or it isn't a 3MF"),
     "no_model": ("CV-102", "Reading the model",
                  "Re-save the project from its slicer, then try again"),
     "bad_model": (
@@ -96,7 +96,7 @@ ERRORS = {
         "CV-104", "Reading the print settings",
         "Open the project in its own slicer and save it again; the settings part is damaged"),
     "damaged": ("CV-105", "Reading the file",
-                "Download the project again - part of the archive can't be read safely"),
+                "Download the project again. Part of the archive can't be read safely"),
     "snapmaker": ("CV-201", "Recognising the project",
                   "Nothing to do: open it in the Slicer or in Snapmaker Orca as it is"),
     "unsupported": ("CV-202", "Recognising the project",
@@ -107,7 +107,7 @@ ERRORS = {
 
 
 class ConversionError(ValueError):
-    """The file can't be converted; the message says why in plain words."""
+    """The file can't be converted. The message says why."""
 
     def __init__(self, message, kind="damaged"):
         super().__init__(message)
@@ -356,8 +356,8 @@ def convert(data, plan=None, loaded=None):
            f"Converted by Deja Vu1 from {report['source_label']} ({original_printer})")
     for key in _MACHINE_GCODE_KEYS:
         if key in new:
-            change(key, f"; {key} for {original_printer} removed by Deja Vu1 - "
-                        "select the Snapmaker U1 printer profile to use Snapmaker's own")
+            change(key, f"; {key} for {original_printer} removed by Deja Vu1. Select "
+                        "the Snapmaker U1 printer profile to use Snapmaker's own")
 
     # print (process) profile
     try:
@@ -385,7 +385,7 @@ def convert(data, plan=None, loaded=None):
         change("filament_colour", colours)
         report["warnings"].append(
             f"Filament{'s' if len(missing) > 1 else ''} {', '.join(map(str, missing))} had no "
-            "colour in the project; set to white - pick the real colour in Snapmaker Orca")
+            "colour in the project; set to white. Pick the real colour in Snapmaker Orca")
     if colour_report:
         report["warnings"].extend(colour_report["warnings"])
     if count > U1_TOOLHEADS:
@@ -464,8 +464,8 @@ def convert(data, plan=None, loaded=None):
                     raise ConversionError(str(exc), "damaged")
     if dropped:
         report["warnings"].append(
-            "Removed G-code that was already sliced for the original printer - "
-            "slice again in Snapmaker Orca")
+            "Removed G-code that was already sliced for the original printer. Slice "
+            "again in Snapmaker Orca")
     report["removed_parts"] = dropped
     return out.getvalue(), report
 
@@ -587,7 +587,7 @@ def reposition_plates(archive, source_area):
                                                 what="3MF project"))
     except (safe_zip.DamagedArchive, expat.ExpatError):
         result["warnings"].append("The project's plate list couldn't be read, so objects were left "
-                                  "where they were - check each plate in Snapmaker Orca")
+                                  "where they were. Check each plate in Snapmaker Orca")
         return result
     plates = [p for p in plates if p["instances"]]
     result["count"] = len(plates)
@@ -597,7 +597,7 @@ def reposition_plates(archive, source_area):
     if src is None:
         result["warnings"].append(
             "The project doesn't say how big its original bed was, so objects were "
-            "left where they were - check each plate in Snapmaker Orca")
+            "left where they were. Check each plate in Snapmaker Orca")
         return result
     if (src["width"], src["depth"], src["cx"], src["cy"]) == (dst["width"], dst["depth"], dst["cx"],
                                                               dst["cy"]):
@@ -606,7 +606,7 @@ def reposition_plates(archive, source_area):
     if info.file_size > _MAX_BUILD_PART:
         result["warnings"].append(
             "The model is too large to re-place safely, so objects were left where they "
-            "were - check each plate in Snapmaker Orca")
+            "were. Check each plate in Snapmaker Orca")
         return result
     try:
         model = safe_zip.read(archive, MODEL_PART, limit=_MAX_BUILD_PART, what="3MF project")
@@ -657,13 +657,13 @@ def reposition_plates(archive, source_area):
         result["shift_mm"][plate["id"]] = [round(dx, 3), round(dy, 3)]
         if overhang:
             result["warnings"].append(
-                f"Plate {plate['id']}: an object's centre is outside the U1's 270 x 270 mm bed - "
+                f"Plate {plate['id']}: an object's centre is outside the U1's 270 x 270 mm bed, because "
                 "the original bed was bigger. Rearrange that plate in Snapmaker Orca")
 
     if result["skipped"]:
         result["warnings"].append(
             f"Plate{'s' if len(result['skipped']) > 1 else ''} {', '.join(result['skipped'])} "
-            "couldn't be matched up object by object, so left exactly as it was - check its "
+            "couldn't be matched up object by object, so left exactly as it was. Check its "
             "position in Snapmaker Orca"
         )
     if not edits:

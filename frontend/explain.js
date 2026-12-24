@@ -21,7 +21,7 @@ window.Explain = (() => {
     ],
     'quick control': [
       'Pause or cancel the print on the printer you picked at the top.',
-      'Cancel asks you first. If the printer refuses, you see its reason in words.'
+      'Cancel asks you first. If the printer refuses, you see its reason.'
     ],
     'right now': [
       'What the printer you picked is doing: printing, paused, finished or ready for a print.',
@@ -112,7 +112,7 @@ window.Explain = (() => {
     'add a printer': [
       'Connect a real U1 so the dashboard can show and control it.',
       'Press Find printers to look on your home network, or Look further to also try the ranges a second router or mesh system often uses and your Tailscale network. Or type the address from the printer’s screen, like http://192.168.1.50:7125. Test it, then add it. If the printer later gets a new address, Deja Vu1 finds it again by its serial number.',
-      'Adding a printer never starts a print. You install nothing on the printer: Deja Vu1 talks to [[Moonraker]].'
+      "Adding a printer doesn't start a print. You install nothing on the printer: Deja Vu1 talks to [[Moonraker]]."
     ],
     'farm sandbox': [
       'A practice farm: add up to 24 pretend printers and make things go wrong on purpose.',
@@ -184,7 +184,7 @@ window.Explain = (() => {
     ],
     slicer: [
       'Where Deja Vu1 finds the OrcaSlicer you installed.',
-      'Deja Vu1 runs it for you. It never downloads or installs a slicer itself. When a check or a slice fails, the message names the cause and what to try, and Copy report for help makes one report to share.'
+      "Deja Vu1 runs it for you. It doesn't download or install a slicer itself. When a check or a slice fails, the message names the cause and what to try, and Copy report for help makes one report to share."
     ],
     profiles: [
       'Which OrcaSlicer settings to slice with: printer, print quality and [[filament]].',
@@ -248,7 +248,7 @@ window.Explain = (() => {
     ],
     'right colour loaded': [
       'What an optional colour checker sees on each head, beside the colour the printer reports for it.',
-      'Each head with a reading shows its colour in words and says whether the printer reports the same. Use this colour for a new spool fills the spool form below and sends nothing to the printer. Old, uncalibrated or low-quality readings show why no current colour is available. Record a white reference here to calibrate a sensor. Confirm Print shows the same reading beside the file’s colour; it can ask for a look at the spool and never approves or blocks a print. Demo readings are labelled.'
+      'Each head with a reading shows its colour by name and says whether the printer reports the same. Use this colour for a new spool fills the spool form below and sends nothing to the printer. Old, uncalibrated or low-quality readings show why no current colour is available. Record a white reference here to calibrate a sensor. Confirm Print shows the same reading beside the file’s colour; it can ask for a look at the spool and never approves or blocks a print. Demo readings are labelled.'
     ],
     'filament inventory': [
       'The spools you have on hand, and how much is left on each.',
@@ -269,7 +269,7 @@ window.Explain = (() => {
     ],
     'version updates': [
       'Your version, its updates, and buttons to restart, repair, stop or check this copy.',
-      'Check it all works says in plain words whether everything runs. If the dashboard won’t open, paste the Start and check command into a new window.'
+      'Check it all works says whether everything runs. If the dashboard won’t open, paste the Start and check command into a new window.'
     ],
     'desktop app': [
       'Use Deja Vu1 in its own window, with its own icon, instead of a browser tab.',
@@ -384,7 +384,7 @@ window.Explain = (() => {
     firmware: ['Firmware', 'The software inside the printer itself. It comes from Snapmaker.'],
     'demo data': [
       'Demo data',
-      'Pretend printers and numbers for trying the app. They are labelled everywhere and never reach a real printer.'
+      "Pretend printers and numbers for trying the app. They are labelled everywhere and don't reach a real printer."
     ]
   };
 

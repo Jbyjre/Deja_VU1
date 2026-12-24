@@ -19,13 +19,9 @@ import json
 import os
 import platform
 import random
-import re
-import statistics
-import sys
 import time
 import zipfile
 
-import modules
 import storage
 import tester
 import tester_study

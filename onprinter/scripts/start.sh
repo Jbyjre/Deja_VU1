@@ -15,7 +15,7 @@ LAUNCHER="$SCRIPTS/gui-launcher.sh"
 KEEPER_PID=/tmp/dejavu1-keeper.pid
 
 mounted() { grep -q " $1 " /proc/mounts 2>/dev/null; }
-# Found by reading /proc, so nothing depends on pkill, pgrep or killall being on the printer.
+# Reads /proc, so the printer doesn't need pkill, pgrep or killall.
 pids_of() {    # programs whose command line holds $1
     for p in /proc/[0-9]*; do
         c=$(tr '\0' ' ' < "$p/cmdline" 2>/dev/null) || continue
@@ -27,7 +27,7 @@ named() {      # programs named $1
         [ "$(cat "$p/comm" 2>/dev/null)" = "$1" ] && echo "${p#/proc/}"
     done
 }
-# Every copy of Deja Vu1's screen and its keeper stops, older versions' copies included.
+# Stops every copy of Deja Vu1's screen and its keeper, older versions' too.
 stop_screens() {
     pid=$(cat "$KEEPER_PID" 2>/dev/null)
     case "$pid" in ''|*[!0-9]*) ;; *) kill "$pid" 2>/dev/null ;; esac
@@ -56,7 +56,8 @@ stop_screens
 # The way back to Snapmaker's screen, kept before anything is switched.
 if ! mounted "$STOCK"; then
     if mounted "$GUI"; then
-        # Something already stands in for Snapmaker's program but no way back was kept: take it off first.
+        # Something already stands in for Snapmaker's program but no way back
+        # was kept: take it off first.
         umount "$GUI" 2>/dev/null || umount -l "$GUI" 2>/dev/null
     fi
     mkdir -p /tmp/dejavu1-stock
@@ -83,7 +84,8 @@ if ! mounted "$GUI"; then
 fi
 
 rm -f /tmp/dejavu1-use-stock /tmp/dejavu1-crashes
-# The printer's text console must not draw over either screen, Deja Vu1's now or Snapmaker's when it comes back.
+# Keep the printer's text console from drawing over either screen, Deja Vu1's
+# now or Snapmaker's later.
 [ -f "$SCRIPTS/console-quiet.sh" ] && sh "$SCRIPTS/console-quiet.sh" >/dev/null 2>&1
 if [ -f "$DIR/phone-page.on" ]; then
     sh "$SCRIPTS/phone-page.sh" start
@@ -102,6 +104,7 @@ detach() {
 }
 [ -f "$SCRIPTS/net-keeper.sh" ] && detach "$SCRIPTS/net-keeper.sh"
 detach "$SCRIPTS/screen-keeper.sh"
-# The supervisor notices its screen program has stopped and starts it again: now the stand-in, which draws nothing.
+# The supervisor notices that its screen program has stopped and starts it
+# again: now the stand-in, which draws nothing.
 for p in $(named gui); do kill "$p" 2>/dev/null; done
 echo "Deja Vu1's screen is on until the printer restarts."

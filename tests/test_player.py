@@ -7,7 +7,7 @@ import re
 import sys
 import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from frontend_parts import read_frontend
+from frontend_parts import flat, read_frontend
 
 INDEX = read_frontend("index.html")
 PLAYER = read_frontend("player.js")
@@ -29,7 +29,7 @@ class TestPlayer(unittest.TestCase):
     def test_loop_is_off_and_the_end_stops(self):
         self.assertIn("loopBox.checked = false", PLAYER)
         self.assertIn("video.loop = false", PLAYER)
-        self.assertRegex(PLAYER, r"if \(!loopBox\.checked\) \{ stopFrames\(\); return; \}")
+        self.assertIn("if (!loopBox.checked) { stopFrames(); return; }", flat(PLAYER))
         self.assertNotIn('id="pl-loop" checked', INDEX)
 
     def test_the_old_endless_flipbook_is_gone(self):
@@ -47,7 +47,7 @@ class TestPlayer(unittest.TestCase):
         self.assertIn("Player.video(b.dataset.playVideo", WORKSHOP)
 
     def test_save_as_video_is_reachable(self):
-        self.assertRegex(WORKSHOP, r"return \{[^}]*flipbookVideo \};")
+        self.assertRegex(WORKSHOP, r"return \{[^}]*\bflipbookVideo\s*\};")
         self.assertIn("Workshop.flipbookVideo(st.session", PLAYER)
 
 

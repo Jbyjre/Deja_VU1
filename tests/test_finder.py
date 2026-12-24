@@ -3,8 +3,12 @@ exists, and titles are matched without the ⓘ help button explain.js adds to
 them. Its "i" once made almost every jump miss."""
 
 import re
+import sys
 import unittest
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from frontend_parts import flat
 
 FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
 SOURCE = (FRONTEND / "finder.js").read_text(encoding="utf-8")
@@ -18,7 +22,7 @@ class SearchPlaces(unittest.TestCase):
     def setUp(self):
         block = SOURCE[SOURCE.index("const PLACES = ["):]
         block = block[:block.index("\n  ];")]
-        self.places = re.findall(r"\['([^']+)', '([^']+)', '[^']*', '([^']+)'\]", block)
+        self.places = re.findall(r"\['([^']+)', '([^']+)', '[^']*', '([^']+)'\]", flat(block))
         pages = (FRONTEND / "index.html").read_text(encoding="utf-8") + "".join(
             p.read_text(encoding="utf-8") for p in FRONTEND.glob("*.js"))
         self.pages = pages
@@ -72,7 +76,7 @@ class TheListStaysWhileYouType(unittest.TestCase):
         """Clicking away and straight back must not close the results under what
         is being typed. The console's command list had the same bug (12
         December 2026)."""
-        blur = [line for line in SOURCE.splitlines() if "addEventListener('blur'" in line]
+        blur = re.findall(r"addEventListener\('blur', (.*?)\);", flat(SOURCE))
         self.assertEqual(len(blur), 1)
         self.assertIn("document.activeElement !== input", blur[0])
         self.assertNotIn("setTimeout(close, 120)", SOURCE)

@@ -507,7 +507,7 @@ window.Guide = (() => {
       {
         target: '#overview-control',
         title: 'Quick controls',
-        text: 'Pause, resume and cancel while a print runs; print a file or warm up while the printer waits. A refusal from the printer is shown in words.'
+        text: 'Pause, resume and cancel while a print runs; print a file or warm up while the printer waits. If the printer refuses, you see why.'
       }
     ],
     fleet: [
@@ -529,7 +529,7 @@ window.Guide = (() => {
       {
         target: '#fleet-registry',
         title: 'Add your printer',
-        text: 'Find printers looks for U1s on your home network, or type its address. Test first; adding never starts a print. Below: a sandbox of extra pretend printers to practise on.'
+        text: "Find printers looks for U1s on your home network, or type its address. Test first. Adding one doesn't start a print. Below: a sandbox of extra pretend printers to practise on."
       }
     ],
     control: [
@@ -659,7 +659,7 @@ window.Guide = (() => {
       {
         target: '#ps-steps',
         title: 'Four steps, each with a tick',
-        text: 'Each step turns green by itself when Deja Vu1 sees it is done. Only the password is typed here, and it is never saved.'
+        text: "Each step turns green when Deja Vu1 sees it is done. Only the password is typed here, and it isn't saved."
       },
       {
         target: '#ps-try',

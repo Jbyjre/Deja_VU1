@@ -82,7 +82,7 @@ _FILAMENT_KEYS = {
 
 
 class ColourMapError(ValueError):
-    """The project can't be mapped; the message says why in plain words."""
+    """The project can't be mapped. The message says why."""
 
 
 # Colour

@@ -7,9 +7,13 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from frontend_parts import flat
+
 ROOT = os.path.join(HERE, "..")
 TOOL = os.path.join(ROOT, "tools", "plate-twin-check.js")
 
@@ -54,11 +58,11 @@ class TheSource(unittest.TestCase):
         self.assertIn("if (twin.slicerPlate) twin.model.setSlicerPlate(twin.slicerPlate)", part2)
 
     def test_the_twin_draws_it_only_while_nothing_prints(self):
-        part2 = _read("twin3d-motion.js")
+        part2 = flat(_read("twin3d-motion.js"))
         self.assertIn("const planned = !printing && shared.slicerMeshes.length > 0;", part2)
         self.assertIn("const real = !planned &&", part2)
         self.assertIn("} else if (planned) {", part2)
-        twin = _read("twin3d.js")
+        twin = flat(_read("twin3d.js"))
         self.assertIn("setSlicerPlate(list) { return setSlicerPlate(list); }", twin)
         self.assertIn("slicerMeshes.forEach(m => free(m.mesh))", twin)
 
@@ -68,7 +72,7 @@ class TheSource(unittest.TestCase):
         self.assertIn("1 object where it will print.", words)
         self.assertIn("objects where they will print.", words)
         self.assertIn("shows again when this print is over.", words)
-        self.assertNotRegex(words, r"n === 1 \? 'object' : 'objects'")
+        self.assertNotRegex(words, r"n === 1\s*\? 'object'\s*: 'objects'")
 
     def test_a_temperature_for_one_object_is_offered_as_a_head_of_its_own(self):
         prep = _read("slicer-prepare.js")

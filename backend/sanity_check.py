@@ -31,7 +31,7 @@ def check():
     if colors["overall"] == "mismatch":
         blocking.append("Filament colour mismatch detected before this print starts")
     elif colors["overall"] == "close":
-        warnings.append("Filament colour is a close call - worth a glance")
+        warnings.append("Filament colour is a close call, worth a look")
 
     reasons = blocking + warnings
     return {

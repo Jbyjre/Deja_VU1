@@ -180,7 +180,7 @@ def transfer(item_id, from_printer, to_printer):
         if item is None:
             raise ValueError("That item isn't in the queue any more")
         if item["status"] not in ("queued", "held"):
-            raise ValueError("Only waiting items can be moved - that one has started or finished")
+            raise ValueError("Only waiting items can be moved. That one has started or finished")
         filename = item["filename"]
         if file_library.kind_of(filename) != "gcode" or not file_library.exists(filename):
             raise ValueError(f"No G-code file called {filename} in the library")
@@ -295,7 +295,7 @@ def start_next(
                     return {"busy": True, "note": "A start is already under way on this printer",
                             **get(printer_id)}
                 i.update(status="held",
-                         note="The dashboard stopped while starting this - check the printer "
+                         note="The dashboard stopped while starting this. Check the printer "
                          "before starting it again")
         if item_id:
             item = next(

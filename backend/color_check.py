@@ -414,7 +414,7 @@ def check_current_job():
             ),
             "note": "Sensor readings are kept apart from the printer's reported colours. Confirm "
                     "Print shows both beside the file's colour as advice: a sensor that disagrees "
-                    "asks for a look at the spool and never blocks a start or identifies a "
+                    "asks for a look at the spool and doesn't block a start or identify a "
                     "material.",
             "filename": job["filename"],
             "overall": "sensor_readings" if sensors else "no_sensor",
@@ -469,7 +469,7 @@ def simulate():
     icons = {"match": "[ok]", "close": "[~]", "mismatch": "[!]"}
 
     print("=" * 62)
-    print("Deja Vu1 - Filament Color Check (SIMULATION - no sensor connected)")
+    print("Deja Vu1 filament colour check (simulated, no sensor connected)")
     print("=" * 62)
     print(f"Print file: {data['filename']}")
     print()

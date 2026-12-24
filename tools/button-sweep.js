@@ -1,6 +1,7 @@
-// /usr/bin/env node Presses every button on every screen with demo data, and
-// lists the ones that do nothing. Needs Playwright for Node and a Chromium
-// (DEJAVU_BROWSER names the file). Exit code 1 when any dead button is found.
+#!/usr/bin/env node
+// Presses every button on every screen with demo data, and lists the ones that
+// do nothing. Needs Playwright for Node and a Chromium (DEJAVU_BROWSER names
+// the file). Exit code 1 when any dead button is found.
 //
 //     node tools/button-sweep.js               starts its own server on a scratch data folder, 1366 px
 //     node tools/button-sweep.js --width 390   a phone-width window

@@ -8,7 +8,7 @@ import re
 import sys
 import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from frontend_parts import read_frontend
+from frontend_parts import flat, read_frontend
 
 INDEX = read_frontend("index.html")
 ACTIVITY = read_frontend("activity.js")
@@ -22,7 +22,7 @@ class TestActivityTray(unittest.TestCase):
         # It loads late, after the screens that report to it; they call it only
         # when a job starts, and each checks first.
         for name in ("workshop.js", "slicer-preview.js", "slicer-settings.js", "farm-autoprint.js"):
-            text = read_frontend(name)
+            text = flat(read_frontend(name))
             calls = len(re.findall(r"Activity\.(?:add|refresh)\(", text))
             guarded = len(
                 re.findall(r"window\.Activity(?:\)| &&) Activity\.(?:add|refresh)\(", text))
@@ -39,7 +39,7 @@ class TestActivityTray(unittest.TestCase):
         self.assertNotRegex(ACTIVITY, r"\$\{i\.text\}")
 
     def test_the_long_jobs_report_to_it(self):
-        self.assertIn("Activity.add({ text: `Starting ${name}", WORKSHOP)
+        self.assertIn("Activity.add({ text: `Starting ${name}", flat(WORKSHOP))
         self.assertIn("Activity.add(", WORKSHOP.split("async function uploadFiles")[1][:3000])
         for name in ("slicer-preview.js", "slicer-settings.js", "farm-autoprint.js"):
             self.assertIn("Activity.refresh()", read_frontend(name), name)

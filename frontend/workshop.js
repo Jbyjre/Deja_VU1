@@ -66,7 +66,7 @@ const Workshop = (() => {
     showTab(tab);
   });
 
-  // 5. the live print pill
+  // The live print pill
 
   // The ribbon at the top already has the print's progress, so the floating
   // pill appears once that has been scrolled out of view. Before that both say

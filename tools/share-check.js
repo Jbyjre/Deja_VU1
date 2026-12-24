@@ -1,9 +1,10 @@
-// /usr/bin/env node Send to phone in a real browser (frontend/share.js,
-// backend/share_links.py), with one library file and 192.168.1.20 as this
-// computer's address. The link has to download when asked as a phone on that
-// address would (a Host header, no cookie), the sheet says when the phone has
-// opened it, Stop sharing ends it, and a computer without a network address
-// gets a sentence and no link. tests/test_share_browser.py runs it.
+#!/usr/bin/env node
+// Send to phone in a real browser (frontend/share.js, backend/share_links.py),
+// with one library file and 192.168.1.20 as this computer's address. The link
+// has to download when asked as a phone on that address would (a Host header,
+// no cookie), the sheet says when the phone has opened it, Stop sharing ends
+// it, and a computer without a network address gets a sentence and no link.
+// tests/test_share_browser.py runs it.
 //
 //     node tools/share-check.js [--shots <folder>]
 //     node tools/share-check.js --probe     only says whether Playwright and a Chromium are available

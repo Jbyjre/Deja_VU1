@@ -692,7 +692,7 @@ def home_axes(axes):
         printer.check_link("home")
         if printer.live["state"] in ("printing", "paused"):
             raise ValueError(
-                "Homing is refused while a print is running or paused - it would drive the "
+                "Homing is refused while a print is running or paused: it would drive the "
                 "toolhead through the print")
         printer.check_failure("home")
         printer.log("home", "".join(axes))
@@ -733,7 +733,7 @@ def run_gcode(command):
                 "Emergency stop: Klipper is shut down. Restart the firmware to go on"
             )
             return {
-                "command": command, "response": "Emergency stop sent - Klipper is now shut down"
+                "command": command, "response": "Emergency stop sent. Klipper is now shut down"
             }
     return {"command": command, "response": "ok"}
 
@@ -1069,7 +1069,7 @@ def printer_reading(kind):
     with printer.lock:
         if printer.link_lost_at:
             raise PrinterCommandError(
-                "No answer from Moonraker - the network link to this printer is down "
+                "No answer from Moonraker: the network link to this printer is down "
                 "(simulated drop)")
         live = printer.live
         tuning = live.get("tuning") or _demo_tuning()
@@ -1148,7 +1148,7 @@ def get_current_job():
 def _sim():
     printer = _current()
     if printer.real:
-        raise ValueError(f"{printer.name} is a real printer - simulation controls never touch it")
+        raise ValueError(f"{printer.name} is a real printer, and simulation controls don't touch it")
     return printer
 
 

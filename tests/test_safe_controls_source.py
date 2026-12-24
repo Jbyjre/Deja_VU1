@@ -10,8 +10,10 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 FRONTEND = os.path.join(HERE, "..", "frontend")
 sys.path.insert(0, os.path.join(HERE, "..", "backend"))
+sys.path.insert(0, HERE)
 
 import app
+from frontend_parts import flat
 
 
 def read(name):
@@ -47,7 +49,7 @@ class TestThePage(unittest.TestCase):
 
 class TestTheScript(unittest.TestCase):
     def test_every_route_it_calls_is_one_the_server_has(self):
-        script = read("safe-controls.js")
+        script = flat(read("safe-controls.js"))
         gets = set(re.findall(r"api\('(/api/[a-z/-]+)'\)", script))
         posts = set(re.findall(r"(?:postJSON\(api\(|runCommand\(b, )'(/api/[a-z/-]+)'", script))
         self.assertIn("/api/printer/safety", gets)

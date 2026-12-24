@@ -974,7 +974,7 @@ function showServerMissing() {
   $('printer-chip').hidden = true;
   $('foot-state').textContent =
     "Browser-only preview: the Deja Vu1 server isn't running at this address.";
-  $('rb-text').textContent = 'Browser-only preview - no printer or demo farm without the server.';
+  $('rb-text').textContent = 'Browser-only preview: no printer or demo farm without the server.';
 
   document.querySelectorAll('.tab-panel section.card').forEach(card => {
     if (card.matches(BROWSER_ONLY) || card.querySelector(':scope > .needs-server-note')) return;
@@ -1470,7 +1470,7 @@ function renderStatusRibbon(data) {
     const away = unreachablePrinter();
 
     text.textContent = serverMissing()
-      ? 'Browser-only preview - no printer or demo farm without the server.'
+      ? 'Browser-only preview: no printer or demo farm without the server.'
       : away
         ? `${unreachableWords(away)[0]}. Retrying by itself.`
         : 'No printer connected.';

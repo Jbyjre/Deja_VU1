@@ -10,7 +10,9 @@ import os
 import re
 import storage
 import time
-from assistant_tools import MAX_RESULT, MAX_SAVED_CHATS, MAX_THREADS, _CHATS_DIR, _SETTINGS_PATH, _lock, _threads, _watch
+from assistant_tools import (
+    MAX_RESULT, MAX_SAVED_CHATS, MAX_THREADS, _CHATS_DIR, _SETTINGS_PATH, _lock, _threads, _watch
+)
 
 
 def reset():

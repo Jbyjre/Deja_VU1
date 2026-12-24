@@ -83,7 +83,7 @@ def _confirmed(result):
             and not (isinstance(body, dict) and (body.get("success") is True or "on" in body))):
         return {
             "ok": False, "status": result.get("status"),
-            "error": "The device answered, but not the way WLED confirms a change - is that address "
+            "error": "The device answered, but not the way WLED confirms a change. Is that address "
                      "a WLED device?"
         }
     return result

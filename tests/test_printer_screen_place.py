@@ -6,10 +6,14 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tests"))
+from frontend_parts import flat
+
 FRONTEND = ROOT / "frontend"
 PAGE = (FRONTEND / "index.html").read_text(encoding="utf-8")
 SCRIPT = (FRONTEND / "screen-setup.js").read_text(encoding="utf-8")
@@ -28,7 +32,7 @@ class PlaceCase(unittest.TestCase):
         self.assertIn("['screen', 'Printer screen', 'screen', 'screen', null]", rail)
         self.assertRegex(PAGE, r'data-tab="screen" data-dest="screen"')
         self.assertIn("'tab:screen'", (FRONTEND / "finder.js").read_text(encoding="utf-8"))
-        assistant = (ROOT / "backend" / "assistant_tools.py").read_text(encoding="utf-8")
+        assistant = flat((ROOT / "backend" / "assistant_tools.py").read_text(encoding="utf-8"))
         self.assertIn('"printer_screen": ("screen"', assistant)
         self.assertRegex(assistant, r'PLACES = \([^)]*"screen"\)')
 

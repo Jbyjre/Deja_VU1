@@ -1,6 +1,6 @@
-// /usr/bin/env node The frame around the screens in a real browser: the
-// sidebar, the toolbar, the dock and the docked panes, on an empty data folder
-// with demo data on.
+#!/usr/bin/env node
+// The frame around the screens in a real browser: the sidebar, the toolbar,
+// the dock and the docked panes, on an empty data folder with demo data on.
 //
 //     node tools/pagebar-walk.js            runs the walk and prints one line per check
 //     node tools/pagebar-walk.js --probe    only says whether Playwright and a Chromium are available

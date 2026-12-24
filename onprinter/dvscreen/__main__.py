@@ -21,7 +21,9 @@ if __package__ in (None, ""):
     sys.path.insert(0, os.path.dirname(HERE))
     __package__ = "dvscreen"
 
-from dvscreen import canvas, device, loop as loop_mod, moon, remote, safety, settings as settings_mod, ui, watch
+from dvscreen import (
+    canvas, device, loop as loop_mod, moon, remote, safety, settings as settings_mod, ui, watch
+)
 
 VERSION_FILE = os.path.join(HERE, "VERSION")
 

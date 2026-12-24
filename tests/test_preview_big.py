@@ -485,7 +485,7 @@ class TestThePageKeepsAsking(unittest.TestCase):
         from frontend_parts import read_frontend
         src = read_frontend("workshop.js")
         self.assertRegex(src, r"if \(data\.reading\) twin\.printTries = 0;")
-        self.assertRegex(src, r"data\.retry_s\) \{\s*if \(data\.reading\)")
+        self.assertRegex(src, r"data\.retry_s\) \{\s*(//.*\s*)*if \(data\.reading\)")
 
 
 if __name__ == "__main__":

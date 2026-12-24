@@ -1,7 +1,7 @@
-// /usr/bin/env node The Slicer's print order card in a real browser
-// (frontend/slicer-order.js, slicer-sequence.js), with a stand-in engine
-// (tools/stand-in-engine.py) and demo data. tests/test_order_browser.py runs
-// it.
+#!/usr/bin/env node
+// The Slicer's print order card in a real browser (frontend/slicer-order.js,
+// slicer-sequence.js), with a stand-in engine (tools/stand-in-engine.py) and
+// demo data. tests/test_order_browser.py runs it.
 //
 //     node tools/order-check.js                   every check
 //     node tools/order-check.js --shots <folder>  also writes pictures at 1366 and 390 px, light and dark

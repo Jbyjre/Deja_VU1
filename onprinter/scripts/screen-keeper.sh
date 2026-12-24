@@ -112,7 +112,8 @@ own_group() {
 }
 own_group
 
-# Whoever stops the keeper decides which screen comes next (stop.sh writes the flag, start.sh starts a new keeper).
+# Whoever stops the keeper decides which screen comes next: stop.sh writes the
+# flag, start.sh starts a new keeper.
 trap 'finish; exit 0' TERM INT HUP
 
 sleep "$FIRST"

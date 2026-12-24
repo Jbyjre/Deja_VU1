@@ -463,6 +463,6 @@ def render(result):
         "differ.",
         "- Spools of one brand and material are not every filament: silk, translucent and glitter "
         "filaments are the hard ones.",
-        "- A colour never identifies a material."
+        "- A colour doesn't tell you the material."
     ]
     return "\n".join(out) + "\n"

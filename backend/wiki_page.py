@@ -43,7 +43,7 @@ _SKIP = {
     "script", "style", "noscript", "svg", "iframe", "head", "nav", "button", "form", "select",
     "textarea"
 }
-_INVISIBLE = dict.fromkeys(map(ord, "⁠​‌‍﻿­"), None)
+_INVISIBLE = dict.fromkeys(map(ord, "\u2060\u200b\u200c\u200d\ufeff\u00ad"), None)
 
 
 def youtube_in(url):
@@ -400,7 +400,7 @@ def _video_title(text):
     Troubleshooting 10:15-11:11")."""
     text = re.sub(r"\s*\b\d{1,2}:\d{2}\s*[-–—]+\s*\d{1,2}:\d{2}\s*$", "", str(text or "").strip())
     text = re.sub(r"\s*\b\d{1,2}:\d{2}\s*$", "", text)
-    return text.strip(" :⁠")[:160]
+    return text.strip(" :\u2060")[:160]
 
 
 def parse(html, max_table_rows=60):

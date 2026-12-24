@@ -32,7 +32,7 @@ import time
 import uuid
 
 if sys.version_info < (3, 8):
-    sys.exit("Deja Vu1 needs Python 3.8 or newer - get it from https://www.python.org/downloads/")
+    sys.exit("Deja Vu1 needs Python 3.8 or newer. Get it from https://www.python.org/downloads/")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = int(os.environ.get("PORT", 8000))

@@ -4,6 +4,7 @@ app-extras.js for the arcade) and share one scope, so a test finds a piece of
 code whichever file it is in."""
 
 import os
+import re
 
 FRONTEND = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend")
 
@@ -55,3 +56,10 @@ def read_frontend(name):
         with open(os.path.join(FRONTEND, part), encoding="utf-8") as f:
             texts.append(f.read())
     return "\n".join(texts)
+
+
+def flat(code):
+    """The code with each run of spaces and line breaks as one space and none just
+    inside round or square brackets. A test that looks for a piece of code in
+    it finds the piece however the lines are wrapped."""
+    return re.sub(r"(?<=[(\[]) | (?=[)\]])", "", re.sub(r"\s+", " ", code))

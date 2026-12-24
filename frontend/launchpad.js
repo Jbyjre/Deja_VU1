@@ -98,7 +98,7 @@
   const languageLabel = l =>
     l.code === 'en' || l.native === l.name ? l.name : `${l.native} (${l.name})`;
   const privacy =
-    'Only saved in this browser on this device. Never sent to the server, logs, backups or update checks. Optional; delete it any time.';
+    "Saved only in this browser on this device. It isn't sent to the server, logs, backups or update checks. Optional; delete it any time.";
 
   function greeting() {
     const name = read(key);
@@ -350,7 +350,7 @@
 
       if (typeof Backdrop !== 'undefined') Backdrop.picker($('setup-backdrop'));
     } else if (names[step] === 'Your printer') {
-      content.innerHTML = `<h2 id="setup-title">Your printer, or a demo first?</h2><p class="setup-lead">The demo fills every screen with pretend printers, labelled as pretend. Connecting your own printer never starts a print.</p>
+      content.innerHTML = `<h2 id="setup-title">Your printer, or a demo first?</h2><p class="setup-lead">The demo fills every screen with pretend printers, labelled as pretend. Connecting your own printer doesn't start a print.</p>
         <div class="setup-choices"><button class="btn ${mode === 'demo' ? 'primary' : ''}" id="setup-demo" aria-pressed="${mode === 'demo'}">Try the demo</button><button class="btn ${mode === 'real' ? 'primary' : ''}" id="setup-real" aria-pressed="${mode === 'real'}" ${tourOn() ? 'disabled' : ''}>Connect my printer</button></div>
         ${tourOn() ? '<p class="setup-note">Not in the online demo. To connect a printer, run the download on your own computer.</p>' : ''}
         ${added && mode === 'real' && !tourOn() ? `<p class="setup-note">Added: My U1 at ${esc(added)}. More printers can be added later under Printers.</p>` : ''}
@@ -358,7 +358,7 @@
           <button class="btn" id="setup-find">Find printers on my Wi-Fi</button><div id="setup-found"></div>
           <label for="setup-url">Printer address</label><input id="setup-url" type="text" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="192.168.1.50" value="${esc(typedUrl)}">
           <div id="setup-login" hidden>
-            <p class="field-hint">This printer asks for a sign-in. Use the username and password from its web page. Only the printer’s key is kept, never the password.</p>
+            <p class="field-hint">This printer asks for a sign-in. Use the username and password from its web page. Only the printer’s key is kept, not the password.</p>
             <label for="setup-user">Printer username</label><input id="setup-user" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="admin">
             <label for="setup-pass">Printer password</label><input id="setup-pass" type="password" autocomplete="current-password">
           </div>
@@ -461,7 +461,7 @@
         <p class="setup-lead">${Guide.count()} stops, about a minute. A glass callout hops around the real dashboard and points at each part, and you can click things as you go.</p>
         <ul class="setup-points"><li><strong>What needs you</strong>, the live 3D printer, every printer at once, files, controls and care.</li><li><strong>Search and your phone:</strong> find anything with Ctrl+K, and open the dashboard on your phone by scanning a code.</li><li><strong>More on each screen:</strong> press Ctrl+K and choose Show me this screen for a few tips about whichever screen is open.</li></ul>
         <div class="setup-choices"><button class="btn primary" id="setup-guide">Start the tour</button></div>
-        <p class="field-hint">The tour never moves or starts a printer. End it any time with × or Esc; it comes back here. Replay it later from Settings › Help.</p>`;
+        <p class="field-hint">The tour doesn't move or start a printer. End it any time with × or Esc; it comes back here. Replay it later from Settings › Help.</p>`;
 
       $('setup-guide').onclick = () => {
         const at = step;
@@ -491,7 +491,7 @@
           <div class="setup-way"><strong>Install it as an app</strong><span>An icon in the Start menu or Dock and its own window, from Chrome or Edge.</span><button class="btn primary" id="setup-install">Install Deja Vu1</button></div>
           <div class="setup-way"><strong>Open as a window at start</strong><span>The launcher opens a window with no tabs or address bar.</span><button class="btn" id="setup-window">Use an app window</button></div>
           <div class="setup-way"><strong>Keep the browser tab</strong><span>Nothing changes. It opens in your usual browser.</span></div>
-          <div class="setup-way"><strong>Only while you use it</strong><span>Deja Vu1 never starts with this computer. It stops by itself a few minutes after its last page closes, so nothing of it runs while you are not using it.</span></div>
+          <div class="setup-way"><strong>Only while you use it</strong><span>Deja Vu1 doesn't start with this computer. It stops a few minutes after its last page closes, so nothing of it runs while you are not using it.</span></div>
         </div>
         <p class="field-hint" id="setup-desktop-note">${esc(installHelp())}</p>`;
       $('setup-install').onclick = () => install($('setup-desktop-note'));
@@ -854,7 +854,7 @@
 
   // When this copy stops, or why it is still running.
   function stopWords(s) {
-    if (!s) return 'Deja Vu1 stops by itself when nobody has used it for a while.';
+    if (!s) return "Deja Vu1 stops when it hasn't been used for a while.";
     if (!s.started_by_launcher)
       return 'This copy was started by hand (python3 backend/app.py), so it runs until its window closes.';
     const n = s.minutes;

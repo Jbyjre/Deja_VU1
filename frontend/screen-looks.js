@@ -348,7 +348,7 @@ const ScreenLooks = (() => {
             <h3 class="slk-h">Have your own AI make one</h3>
             <ol class="slk-steps">
               <li>Press Copy instructions for my AI and paste them into your AI (ChatGPT, Claude, Gemini or any other). Then tell it the look you want.</li>
-              <li>Paste what it writes back here and press Show it. If something in it needed fixing, the fixes are listed in words.</li>
+              <li>Paste what it writes back here and press Show it. If something in it needed fixing, the fixes are listed.</li>
             </ol>
             <div class="slk-actions">
               <button type="button" class="btn" data-slk-do="copy-guide">Copy instructions for my AI</button>

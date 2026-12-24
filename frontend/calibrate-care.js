@@ -123,7 +123,7 @@ window.CalibrateCare = (() => {
   function keptWords(h) {
     if (h.pid_kept === true) return 'The printer keeps the result itself.';
     if (h.pid_kept === false)
-      return "This heater's own saved file is switched off: the result waits for a save that Deja Vu1 never sends.";
+      return "This heater's own saved file is switched off: the result waits for a save that Deja Vu1 doesn't send.";
     return 'The printer does not say whether it keeps the result.';
   }
 
@@ -297,7 +297,7 @@ window.CalibrateCare = (() => {
         <p>${esc(guide.how_long)} ${esc(guide.where)}</p></details>`
           : ''
       }
-      <p class="field-hint">These are the printer's own figures, read back, never changed here. A copy lets you see what moved after a hot end change, a crash or a move.</p>`;
+      <p class="field-hint">These are the printer's own figures, and nothing here changes them. A copy lets you see what moved after a hot end change, a crash or a move.</p>`;
   }
 
   // flow and pressure advance

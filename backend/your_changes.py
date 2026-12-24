@@ -222,7 +222,7 @@ def setup():
     os.makedirs(os.path.join(base, FILES), exist_ok=True)
     for name, text in ((STYLE, STARTER_STYLE), (SCRIPT, STARTER_SCRIPT), (
             "NOTES.md",
-            "# My notes\n\nWhat I changed and why. Deja Vu1 never writes to this file.\n")):
+            "# My notes\n\nWhat I changed and why. Deja Vu1 doesn't write to this file.\n")):
         path = os.path.join(base, name)
         if not os.path.exists(path):
             storage._write_atomic(path, text)

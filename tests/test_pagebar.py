@@ -7,7 +7,7 @@ import re
 import shutil
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from frontend_parts import read_frontend
+from frontend_parts import flat, read_frontend
 import subprocess
 import unittest
 
@@ -149,14 +149,14 @@ class ToolbarEdgeSource(unittest.TestCase):
                        "prefers-reduced-transparency", "prefers-contrast: more",
                        "prefers-reduced-motion"):
             self.assertIn(needle, SHELL)
-        looks = read("frontend", "looks.css")
+        looks = flat(read("frontend", "looks.css"))
         # Workbench and Control room make them solid panels
         self.assertIn(".strip, .rail-card).liquid-glass", looks)
 
     def test_the_search_opens_as_a_command_bar_while_it_has_focus(self):
         for needle in (".feature-finder:focus-within", "top: 12vh", "min(620px",
                        "#feature-results { position: static"):
-            self.assertIn(needle, SHELL)
+            self.assertIn(needle, flat(SHELL))
 
     def test_the_open_search_is_a_column_that_dims_the_page_and_the_phone_sheet_stays_still(self):
         import re
@@ -170,8 +170,9 @@ class ToolbarEdgeSource(unittest.TestCase):
         self.assertIn(".topbar:has(.feature-finder:focus-within)", SHELL)
         # On a phone the box sits in the More sheet: its results open below it,
         # above the sheet's buttons.
-        self.assertIn("#more-sheet .ms-search:focus-within { z-index: 3; }", SHELL)
-        self.assertIn("top: calc(100% + 6px); bottom: auto", SHELL)
+        shell = flat(SHELL)
+        self.assertIn("#more-sheet .ms-search:focus-within { z-index: 3; }", shell)
+        self.assertIn("top: calc(100% + 6px); bottom: auto", shell)
         dock = read("frontend", "workshop-camera.js")
         # the bar's height leaves the sheet out, or the two chase each other
         self.assertIn("c.id !== 'more-sheet'", dock)

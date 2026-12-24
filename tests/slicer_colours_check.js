@@ -51,7 +51,7 @@ function load(state) {
 
 const heads4 = hexes => hexes.map((hex, i) => ({ i, hex, material: 'PLA', saved: true }));
 
-// 1. the closest head, with the bands the server's colour plan uses
+// The closest head, with the bands the server's colour plan uses
 {
   const C = load({
     heads: heads4(['#d7263d', '#2f6fe4', '#f2f2f2', '#7b4bd8']),
@@ -70,7 +70,7 @@ const heads4 = hexes => hexes.map((hex, i) => ({ i, hex, material: 'PLA', saved:
   ok('closest head and bands');
 }
 
-// 2. where a head's colour comes from: the printer's report wins over the
+// Where a head's colour comes from: the printer's report wins over the
 //    Slicer's setting; the grey placeholder is no colour
 {
   const state = {
@@ -101,7 +101,7 @@ const heads4 = hexes => hexes.map((hex, i) => ({ i, hex, material: 'PLA', saved:
   ok('sources and the no-colour grey');
 }
 
-// 3. the sentences, one whole sentence per level
+// The sentences, one whole sentence per level
 {
   const C = load({
     heads: heads4(['#d7263d', '#2f6fe4', '#f2f2f2', '#7b4bd8']),
@@ -123,7 +123,7 @@ const heads4 = hexes => hexes.map((hex, i) => ({ i, hex, material: 'PLA', saved:
   ok('sentences');
 }
 
-// 4. a painted model: the colour covering the most of it
+// A painted model: the colour covering the most of it
 {
   const C = load({
     heads: heads4(['#d7263d', '#2f6fe4', '#f2f2f2', '#7b4bd8']),
@@ -152,7 +152,7 @@ const heads4 = hexes => hexes.map((hex, i) => ({ i, hex, material: 'PLA', saved:
   ok('painted colours');
 }
 
-// 5. Match colours on a real plate model: one Undo takes every move back, far
+// Match colours on a real plate model: one Undo takes every move back, far
 //    matches are named
 {
   const C = load({

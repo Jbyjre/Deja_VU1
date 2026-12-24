@@ -82,7 +82,7 @@ const WorkshopFiles = (() => {
     const label = qs('.file-upload');
     if (label && label.firstChild.nodeType === 3) label.firstChild.textContent = 'Open a file ';
     grid.innerHTML =
-      `<p class="log-empty file-local-note">Files open here, in your browser only - nothing is uploaded. Keeping a library,
+      `<p class="log-empty file-local-note">Files open here, in your browser only. Nothing is uploaded. Keeping a library,
         the pre-flight check, edits, converting and printing need the Deja Vu1 server.</p>` +
       (files.local.length
         ? files.local
@@ -405,7 +405,7 @@ const WorkshopFiles = (() => {
         <div><span class="stat-key">Toolheads</span><b>${a.tools_used.join(' ') || '—'}</b><small>that extrude</small></div>
         <div><span class="stat-key">Footprint</span><b>${a.footprint_mm ? a.footprint_mm.join(' × ') : '—'}</b><small>${a.footprint_mm ? 'mm' : 'no extrusion found'}</small></div>
       </div>
-      <p class="log-empty">Read in this browser - the file isn't uploaded. The pre-flight check, time and filament estimates,
+      <p class="log-empty">Read in this browser. The file isn't uploaded. The pre-flight check, time and filament estimates,
         edits and printing need the Deja Vu1 server.</p>
       <div class="fd-actions"><button class="btn" id="fd-forget" type="button">Close and forget</button></div>`;
     $('fd-forget').addEventListener('click', () => forgetLocal(entry.name));
@@ -621,7 +621,7 @@ const WorkshopFiles = (() => {
         <p class="log-empty">Open it in the Slicer to arrange it on the plate, slice it and print it.</p>
         ${
           entry.local
-            ? `<p class="log-empty">Read in this browser - the file isn't uploaded. Converting for the U1 and
+            ? `<p class="log-empty">Read in this browser. The file isn't uploaded. Converting for the U1 and
           slicing need the Deja Vu1 server.</p>
         <div class="fd-actions"><span id="fd-ar-slot" class="fd-ar-slot"></span>
           <button class="btn" id="fd-forget" type="button">Close and forget</button></div>
@@ -629,7 +629,7 @@ const WorkshopFiles = (() => {
             : `
         <div class="fd-actions">
           ${is3mf && !alreadyU1 && !modGate.off.has('converter') ? '<button class="btn primary" id="fd-convert" type="button">Convert for Snapmaker U1</button>' : ''}
-          ${is3mf && alreadyU1 ? '<span class="fd-u1-ready">Set up for the Snapmaker U1 - open it in Snapmaker Orca</span>' : ''}
+          ${is3mf && alreadyU1 ? '<span class="fd-u1-ready">Set up for the Snapmaker U1. Open it in Snapmaker Orca</span>' : ''}
           <span id="fd-slice-slot" class="fd-slice-slot"></span>
           <span id="fd-ar-slot" class="fd-ar-slot"></span>
           <a class="btn" href="/api/files/raw?name=${enc(entry.name)}&download=1">Download</a>
@@ -899,7 +899,7 @@ const WorkshopFiles = (() => {
           <p class="convert-fail-head">${b.code ? `<b class="convert-code">${esc(b.code)}</b>` : ''}${b.stage ? `<span>${esc(b.stage)}</span>` : ''}</p>
           <p>${esc(b.error || 'Conversion failed')}</p>
           ${b.action ? `<p class="convert-action"><b>Try:</b> ${esc(b.action)}</p>` : ''}
-          <div class="convert-actions">${copyBtn}<span class="log-empty">Paste it into a bug report - it has everything needed to look into it.</span></div>
+          <div class="convert-actions">${copyBtn}<span class="log-empty">Paste it into a bug report. It has everything needed to look into it.</span></div>
         </div>`;
       toast('Conversion not possible', 'warn');
     } else {
@@ -926,7 +926,9 @@ const WorkshopFiles = (() => {
       b.addEventListener('click', async () => {
         const ok = await copyText(text);
         toast(
-          ok ? 'Report copied' : "This browser wouldn't copy it - select the text and copy by hand",
+          ok
+            ? 'Report copied'
+            : "This browser wouldn't copy it. Select the text and copy it by hand",
           ok ? 'ok' : 'warn'
         );
         if (!ok)
@@ -1034,7 +1036,7 @@ const WorkshopFiles = (() => {
     box.hidden = false;
     if (files.open && files.open.local) {
       box.innerHTML = `<div class="gc-edit-title">Line ${n}: <code>${esc(text.trim() || '(blank)')}</code></div>
-        <p class="log-empty">Editing a line (checked first, original kept) needs the Deja Vu1 server - this file is only being viewed here.</p>`;
+        <p class="log-empty">Editing a line (checked first, original kept) needs the Deja Vu1 server. This file is only being viewed here.</p>`;
       return;
     }
 
@@ -1147,7 +1149,7 @@ const WorkshopFiles = (() => {
       }`;
   }
 
-  // 7. Confirm Print gate + queue
+  // Confirm Print gate + queue
 
   async function openConfirm(filename, fromEl, preloaded, opts = {}) {
     if (!liveData()) {

@@ -1,5 +1,6 @@
-// /usr/bin/env node How long Deja Vu1 takes to start and to open, and how much
-// the page downloads.
+#!/usr/bin/env node
+// How long Deja Vu1 takes to start and to open, and how much the page
+// downloads.
 //
 //     node tools/load-time.js            the server's start, then the dashboard on this computer and on a phone-like link
 //     node tools/load-time.js --json     the numbers as data

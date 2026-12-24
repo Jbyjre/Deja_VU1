@@ -85,7 +85,7 @@ def _text(value, limit, what, required=True):
 
 
 def validate(manifest, builtin=False):
-    """A cleaned copy of a plugin.json, or ValueError saying what is wrong in plain words."""
+    """A cleaned copy of a plugin.json, or ValueError saying what is wrong."""
     if not isinstance(manifest, dict):
         raise ValueError("plugin.json must hold one object")
     pid = str(manifest.get("id") or "")

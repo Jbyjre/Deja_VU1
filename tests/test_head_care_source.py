@@ -86,9 +86,7 @@ class TestTheScript(unittest.TestCase):
 
     def test_the_desk_card_escapes_what_it_draws(self):
         desk = read("desk.js")
-        body = desk[
-            desk.index("function renderHeads()") : desk.index("/* ---- Worth printing ---- */")
-        ]
+        body = desk[desk.index("function renderHeads()"):desk.index("function piecesFrom(")]
         for field in ("r.name", "r.head", "r.care"):
             self.assertRegex(body, r"esc\(" + re.escape(field))
 

@@ -1,7 +1,8 @@
-// /usr/bin/env node The AI settings card in a real browser (assistant-view.js
-// `settingsCard`, assistant-chat.js, backend/assistant_loop.py). Starts Deja
-// Vu1 in a temporary data folder with two stand-in AIs, presses the settings
-// and reads back what the server kept, at 1366 and 390 px.
+#!/usr/bin/env node
+// The AI settings card in a real browser (assistant-view.js `settingsCard`,
+// assistant-chat.js, backend/assistant_loop.py). Starts Deja Vu1 in a
+// temporary data folder with two stand-in AIs, presses the settings and reads
+// back what the server kept, at 1366 and 390 px.
 // tests/test_ai_settings_browser.py runs it.
 //
 //     node tools/ai-settings-check.js                   every check

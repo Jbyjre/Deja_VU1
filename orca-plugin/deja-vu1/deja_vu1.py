@@ -1,9 +1,13 @@
-# /// script requires-python = ">=3.8" dependencies = []
+# /// script
+# requires-python = ">=3.8"
+# dependencies = []
 #
-# [tool.orcaslicer.plugin] name = "Deja Vu1" description = "Your Snapmaker U1
-# from Deja Vu1 beside the plate: live state, heads and spools, and Confirm
-# Print's verdict on each export." author = "Deja Vu1 contributors" version =
-# "1.0.0" ///
+# [tool.orcaslicer.plugin]
+# name = "Deja Vu1"
+# description = "Your Snapmaker U1 from Deja Vu1 beside the plate: live state, heads and spools, and Confirm Print's verdict on each export."
+# author = "Deja Vu1 contributors"
+# version = "1.0.0"
+# ///
 #
 # Deja Vu1 for OrcaSlicer. Copyright (C) 2026 Deja Vu1 contributors. This
 # program is free software: you can redistribute it and/or modify it under the

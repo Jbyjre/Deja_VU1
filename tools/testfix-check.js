@@ -1,7 +1,7 @@
-// /usr/bin/env node Page bugs from a tester's report on a real U1, one
-// scenario each, in a real browser. The requests that would need the printer
-// are answered here; `limit` uses tests/fake_moonraker.py.
-// tests/test_testfix_browser.py runs it.
+#!/usr/bin/env node
+// Page bugs from a tester's report on a real U1, one scenario each, in a real
+// browser. The requests that would need the printer are answered here; `limit`
+// uses tests/fake_moonraker.py. tests/test_testfix_browser.py runs it.
 //
 //     node tools/testfix-check.js                 every scenario
 //     node tools/testfix-check.js --only gauge,lost   some of them (gauge, timelapse, keep, aiwidth, camera, lost, limit, freeze, report)

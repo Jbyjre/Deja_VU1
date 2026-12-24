@@ -1,10 +1,11 @@
-// /usr/bin/env node The colour checker's setup window in a real browser, end
-// to end on this computer. The real server, a stand-in printer
-// (tools/stand-in-printer.py) and the real firmware file on a stand-in Pico
-// (tools/colour_pico_sim.py), which posts over a real socket. A second Pico
-// without Wi-Fi is reached through a fake USB port (navigator.serial). What
-// the sensor sees is a model, so this tests the chain and not a real sensor's
-// accuracy. Exit code 1 on any failed check.
+#!/usr/bin/env node
+// The colour checker's setup window in a real browser, end to end on this
+// computer. The real server, a stand-in printer (tools/stand-in-printer.py)
+// and the real firmware file on a stand-in Pico (tools/colour_pico_sim.py),
+// which posts over a real socket. A second Pico without Wi-Fi is reached
+// through a fake USB port (navigator.serial). What the sensor sees is a model,
+// so this tests the chain and not a real sensor's accuracy. Exit code 1 on any
+// failed check.
 //
 //     node tools/colour-setup-check.js [--shots <folder>] [--only wifi|usb|toml|first-run|entry]
 //

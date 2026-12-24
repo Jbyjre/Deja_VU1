@@ -283,7 +283,7 @@ class TestReadLikeKlipper(unittest.TestCase):
         cases = ["", "\n" * 5000, ";" * 100000, "\x00\x01\x02" * 1000, "G1 " + "X" * 50000,
                  "G1 X" + "9" * 400 + " E1", "G1 X1e999 E1", "G1 Xnan Ynan E1", "G1 X-inf E1",
                  "G2 X0 Y0 I0.000001 J0 E1", "G3 X1 Y1 I1e308 J1e308 E1", "T" + "9" * 50,
-                 "M104 S" + "1" * 400, "G92 E" + "9" * 400, "﻿G28\nG1 X1 E1", "N N N G1",
+                 "M104 S" + "1" * 400, "G92 E" + "9" * 400, "\ufeffG28\nG1 X1 E1", "N N N G1",
                  "*/*/*", "G" * 10000]
         for body in cases:
             with self.subTest(body=body[:30]):

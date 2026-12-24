@@ -64,7 +64,7 @@
     const here = `http://localhost:${st.port}`;
 
     $('sec-note').textContent = st.this_computer
-      ? 'You are on the computer Deja Vu1 runs on, so you can change this and are never locked out.'
+      ? "You are on the computer Deja Vu1 runs on, so you can change this and can't be locked out."
       : st.paired
         ? `This device is paired. It can switch to paired devices only. Letting every device in again, or making it only this computer, is done on the computer itself, at ${here}.`
         : `Changing this is done on the computer Deja Vu1 runs on, at ${here}, or from a paired device.`;
@@ -169,7 +169,7 @@
       'A command from another device goes through the same checks as one from this computer: watch-only, Confirm Print and the printer’s own refusals.',
       `At most ${lim.connections || 256} connections at once. Uploads over ${lim.upload_megabytes || 64} MB, and other requests over 1 MB, are refused before they are read.`,
       cmd.printer
-        ? `One address can send at most ${cmd.printer} printer commands and ${cmd.other} other commands every ${cmd.window_seconds} seconds. Halt, Pause and Cancel are never held back.`
+        ? `One address can send at most ${cmd.printer} printer commands and ${cmd.other} other commands every ${cmd.window_seconds} seconds. Halt, Pause and Cancel aren't held back.`
         : '',
       'Commands that rewrite the printer’s own settings (motor current, saved offsets, its configuration file) are taken only from this computer, and Confirm Print lists any print file that holds one.',
       `A pairing code lasts ${pair.minutes || 10} minutes and stops working after ${pair.tries || 5} wrong tries.`

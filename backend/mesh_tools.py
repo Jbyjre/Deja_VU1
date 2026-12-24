@@ -42,7 +42,7 @@ def iter_stl(data):
         if not looks_ascii and expected <= len(data) <= expected + 1024:
             if count > MAX_TRIANGLES:
                 raise MeshError(
-                    f"The model has {count:,} triangles - more than the {MAX_TRIANGLES:,} this "
+                    f"The model has {count:,} triangles, more than the {MAX_TRIANGLES:,} this "
                     "dashboard reads")
 
             def binary():

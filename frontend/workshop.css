@@ -24,7 +24,7 @@
   border: 0;
 }
 
-/* 4. colour-aware tint */
+/* Colour-aware tint */
 
 @property --glass-tint {
   syntax: "<color>";
@@ -45,7 +45,7 @@
     box-shadow 0.22s ease;
 }
 
-/* 2. Ambient motion. The highlight drifts at rest on the live print pill and
+/* Ambient motion. The highlight drifts at rest on the live print pill and
       the digital twin; every other panel's follows the pointer
       (trackHighlights). The drift is animated on the ::before layer with
       properties that don't inherit. Animating an inheriting property on the
@@ -100,7 +100,7 @@
     url(#lg-distort-live);
 }
 
-/* 3. depth: glass over glass */
+/* Depth: glass over glass */
 
 .liquid-glass.deep {
   --lg-blur: 30px;

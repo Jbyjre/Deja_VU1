@@ -58,7 +58,7 @@ def _filament_match(required, state):
         elif dock.get("filament_loaded") is None:
             row["status"] = "unknown"
             warnings.append(
-                f"The printer doesn't report what's loaded on {where} - check it by eye")
+                f"The printer doesn't report what's loaded on {where}. Check it by eye")
         else:
             row["loaded_hex"] = dock.get("filament_color_hex")
             row["loaded_name"] = dock.get("filament_color_name")
@@ -72,12 +72,12 @@ def _filament_match(required, state):
                         f"but the file was sliced for {req['expected_color_hex']}")
                 elif verdict["verdict"] == "close":
                     warnings.append(
-                        f"{where}'s colour is a close call against the file - worth a glance")
+                        f"{where}'s colour is a close call against the file, worth a look")
             elif req.get("expected_color_hex"):
                 row["status"] = "unknown_colour"
                 warnings.append(
                     f"{where} has filament loaded, but the printer doesn't know its colour "
-                    "(no RFID tag, and none set on its screen) - check it by eye")
+                    "(no RFID tag, and none set on its screen). Check it by eye")
             else:
                 row["status"] = "no_colour_in_file"
             actual_material = dock.get("filament_material")
@@ -258,7 +258,7 @@ def _fixes(filename, state, pre, fil_block, noz_block, bed_check, swaps=()):
 def summary(filename, printer_state=None):
     """The whole Confirm Print screen for one file on the selected printer."""
     if file_library.kind_of(filename) != "gcode":
-        raise ValueError("Only G-code files can be printed - slice models first")
+        raise ValueError("Only G-code files can be printed. Slice models first")
     if not file_library.exists(filename):
         # a deleted or unknown file used to be a server error
         raise ValueError(

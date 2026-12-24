@@ -1,8 +1,9 @@
-// /usr/bin/env node A Slicer plan from the assistant in a real browser
-// (frontend/slicer-plan.js, backend/assistant_create.py), with a stand-in
-// engine (tools/stand-in-engine.py; slices take 3 s so Stop can be pressed)
-// and demo data. The real `slicer_plan` tool makes the plans, and the chat
-// route answers with them. tests/test_plan_browser.py runs it.
+#!/usr/bin/env node
+// A Slicer plan from the assistant in a real browser (frontend/slicer-plan.js,
+// backend/assistant_create.py), with a stand-in engine
+// (tools/stand-in-engine.py; slices take 3 s so Stop can be pressed) and demo
+// data. The real `slicer_plan` tool makes the plans, and the chat route
+// answers with them. tests/test_plan_browser.py runs it.
 //
 //     node tools/plan-check.js                   every check
 //     node tools/plan-check.js --shots <folder>  also writes pictures at 1366 and 390 px, light and dark

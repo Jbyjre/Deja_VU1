@@ -1,6 +1,7 @@
-// /usr/bin/env node Does the real app run under its own
-// Content-Security-Policy? Opens every place and every part of every screen in
-// Chromium, at 1366 and 390 px, with the server's policy on.
+#!/usr/bin/env node
+// Does the real app run under its own Content-Security-Policy? Opens every
+// place and every part of every screen in Chromium, at 1366 and 390 px, with
+// the server's policy on.
 //
 //     node tools/csp-check.js                starts its own server (demo data on) and checks
 //     node tools/csp-check.js --base URL     checks a server that is already running

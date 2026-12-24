@@ -1,6 +1,7 @@
-// /usr/bin/env node The faults found on a real U1 on 22 November 2026, one
-// scenario each, in a real browser with tests/fake_moonraker_serve.py as the
-// printer. tests/test_livefix_browser.py runs it.
+#!/usr/bin/env node
+// The faults found on a real U1 on 22 November 2026, one scenario each, in a
+// real browser with tests/fake_moonraker_serve.py as the printer.
+// tests/test_livefix_browser.py runs it.
 //
 //     node tools/livefix-check.js                 every scenario
 //     node tools/livefix-check.js --only resume   some of them (resume, bed, dirty)

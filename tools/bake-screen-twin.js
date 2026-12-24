@@ -1,6 +1,7 @@
-// /usr/bin/env node Photographs the app's 3D twin turning from side to side,
-// for the start-up of the printer's screen, which has no WebGL. Starts the app
-// on demo data, turns the twin with the arrow key and saves one PNG per step;
+#!/usr/bin/env node
+// Photographs the app's 3D twin turning from side to side, for the start-up of
+// the printer's screen, which has no WebGL. Starts the app on demo data, turns
+// the twin with the arrow key and saves one PNG per step;
 // tools/make-screen-twin.py packs them. Needs Playwright and Chromium
 // (DEJAVU_BROWSER names the Chromium file), and exits with 1 without them.
 //

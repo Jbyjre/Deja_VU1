@@ -148,7 +148,7 @@ def save(name, data, note=None):
     if not count:
         raise ValueError("The model has no triangles")
     if count > MAX_TRIANGLES:
-        raise ValueError(f"{count:,} triangles is too many - lower the resolution")
+        raise ValueError(f"{count:,} triangles is too many. Lower the resolution")
     size = model["bounds"]["size"]
     if any(v > BED_MM + 1e-6 for v in size):
         raise ValueError(

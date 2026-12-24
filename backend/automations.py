@@ -586,7 +586,7 @@ def run_action(rule, printer_id, detail, manual=False):
         import plugins
         try:
             if demo and mock_moonraker.is_real(printer_id):
-                raise ValueError("a demo rule never acts on a real printer")
+                raise ValueError("a demo rule doesn't act on a real printer")
             done = plugins.run_action(action["plugin"], action["action"], printer_id)
             result = {
                 "ok": True,

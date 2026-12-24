@@ -1,8 +1,8 @@
-// /usr/bin/env node On the printer, in Files, in a real browser
-// (frontend/printer-files.js, backend/moonraker_files.py). The printer is
-// tests/fake_moonraker_serve.py with five G-code files, four of them with the
-// pictures a slicer leaves inside. tests/test_printer_files_browser.py runs
-// it.
+#!/usr/bin/env node
+// On the printer, in Files, in a real browser (frontend/printer-files.js,
+// backend/moonraker_files.py). The printer is tests/fake_moonraker_serve.py
+// with five G-code files, four of them with the pictures a slicer leaves
+// inside. tests/test_printer_files_browser.py runs it.
 //
 //     node tools/printer-files-check.js [--shots <folder>]
 //     node tools/printer-files-check.js --probe     only says whether Playwright and a Chromium are available

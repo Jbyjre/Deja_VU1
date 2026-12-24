@@ -44,7 +44,7 @@ _KV = re.compile(r"^;\s*([A-Za-z0-9_ \[\]\(\)\-]+?)\s*[=:]\s*(.*)$")
 _COMMAND_OK = re.compile(r"^[GMT]\d{1,4}(\.\d)?(\s+[A-Z][-+]?(\d+\.?\d*|\.\d+)?)*$")
 _MACRO_OK = re.compile(r"^[A-Z_][A-Z0-9_]{1,60}(\s+[A-Z_][A-Z0-9_]*=[^\s;]{1,40})*$")
 _FORBIDDEN = {
-    "M112": "M112 is an emergency stop - it doesn't belong in a print file",
+    "M112": "M112 is an emergency stop. It doesn't belong in a print file",
     "FIRMWARE_RESTART": "A firmware restart would abort the print",
     "RESTART": "A restart would abort the print",
     "SAVE_CONFIG": "SAVE_CONFIG rewrites the printer's configuration file and restarts its "
@@ -521,15 +521,15 @@ def analyze(text, want_toolpath=True, machine=None):
             # The U1's own gcode_arcs.py refuses these - the print would stop.
             if not absolute:
                 flag("error", "arc_relative", line_no,
-                     f"An arc (G2/G3) in relative mode - the {who} refuses it")
+                     f"An arc (G2/G3) in relative mode, which the {who} refuses")
                 continue
             if "R" in words:
                 flag("error", "arc_radius", line_no,
-                     f"An arc given by R - the {who} only takes I and J")
+                     f"An arc given by R. The {who} only takes I and J")
                 continue
             if not (words.get("I") or words.get("J")):
                 flag("error", "arc_no_centre", line_no,
-                     f"An arc (G2/G3) without I or J - the {who} refuses it")
+                     f"An arc (G2/G3) without I or J, which the {who} refuses")
                 continue
         for axis in ("X", "Y", "Z"):
             if axis in words:
@@ -610,7 +610,7 @@ def analyze(text, want_toolpath=True, machine=None):
                                     lo_y - TRAVEL_SLACK <= py <= hi_y + TRAVEL_SLACK and
                                     pz <= hi_z + TRAVEL_SLACK):
                     flag("warning", "travel_out_of_bounds", line_no,
-                         f"Travels to X{px:.1f} Y{py:.1f} Z{pz:.1f}, past the build volume - "
+                         f"Travels to X{px:.1f} Y{py:.1f} Z{pz:.1f}, past the build volume. "
                          "Klipper stops the print on a move beyond its axis limits")
                     break
             if (dx or dy) and top_printed_z > 0.6 and z < top_printed_z - 0.45:
@@ -629,7 +629,7 @@ def analyze(text, want_toolpath=True, machine=None):
 
     has_extrusion = ext_min[0] != math.inf
     if not has_extrusion:
-        flag("error", "no_extrusion", 0, "The file never extrudes plastic - nothing would print")
+        flag("error", "no_extrusion", 0, "The file doesn't extrude any plastic, so nothing would print")
     # other printers name their start macro their own way
     if not seen_print_start and m.get("reference"):
         flag("warning", "no_print_start", 0,
@@ -864,5 +864,5 @@ def apply_edit(text, edit):
         trail = code[len(code.rstrip()):]
         lines[i] = lead + head_text + " " + new_rest + trail + (sep + comment if sep else "")
     else:
-        raise ValueError("Unknown edit - use set_value, comment_out or insert")
+        raise ValueError("Unknown edit. Use set_value, comment_out or insert")
     return "\n".join(lines)

@@ -1,7 +1,8 @@
-// /usr/bin/env node Library folders on the online demo in a real browser
-// (frontend/app-demo.js `tourFolders`). Serves frontend/ from disk without a
-// server behind it, so the page plays the recording, then makes, fills,
-// renames and deletes a folder.
+#!/usr/bin/env node
+// Library folders on the online demo in a real browser (frontend/app-demo.js
+// `tourFolders`). Serves frontend/ from disk without a server behind it, so
+// the page plays the recording, then makes, fills, renames and deletes a
+// folder.
 //
 //     node tools/folders-demo-check.js
 //     node tools/folders-demo-check.js --probe     only says whether Playwright and a Chromium are available

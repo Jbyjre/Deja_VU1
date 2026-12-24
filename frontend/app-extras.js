@@ -164,7 +164,7 @@ function watchForPairing() {
     if (Date.now() > until) {
       clearInterval(pairingWatch);
       $('pairing-code-display').style.display = 'none';
-      toast('The pairing code expired - make a new one when you are ready', 'info', 5000);
+      toast("The pairing code expired. Make a new one when you're ready", 'info', 5000);
       return;
     }
 
@@ -206,7 +206,7 @@ function initPairing() {
       clearInterval(pairingWatch);
       codeInput.value = '';
       $('pairing-code-display').style.display = 'none';
-      toast('Paired - this device is now on the list', 'ok');
+      toast('Paired. This device is now on the list', 'ok');
       loadDevices();
     } else {
       codeInput.setCustomValidity(body.error || 'Could not pair');

@@ -389,10 +389,10 @@ class Plus(Tools):
             cv.text(x, y, "Hello from Deja Vu1", self.c("text"), f["t"], maxw=w - 50)
             yy = y + font(f["t"]).line + 8
             for line in (
-                    "This is a new screen for your U1. It runs on the printer itself, so you don't "
-                    "need a computer or your phone open.",
-                    "Prints, files, heaters, the light and the printer's own error codes in plain "
-                    "words are all here, " +
+                    "Deja Vu1 runs on the printer itself, so you don't need a computer or your phone "
+                    "open.",
+                    "Prints, files, heaters, the light and what the printer's error codes mean "
+                    "are all here, " +
                 ("laid out like Snapmaker's own screen, with more on the Control page's More "
                  "tab." if self.stocky() else "with five tabs along the bottom.")):
                 yy = cv.paragraph(x, yy, line, self.c("text"), w, f["s"]) + 6

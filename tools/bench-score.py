@@ -185,8 +185,8 @@ def main():
     if args.page:
         with open(args.page, "w", encoding="utf-8") as fh:
             fh.write(
-                "/* Written by tools/bench-score.py from the bench file beside it: do not edit by "
-                "hand. */\nwindow.BENCHMARK = "
+                "// Written by tools/bench-score.py from the bench file beside it.\n"
+                "window.BENCHMARK = "
                 + json.dumps(data, separators=(",", ":"), sort_keys=True) + ";\n")
         return
     show(data)

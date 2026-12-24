@@ -327,7 +327,7 @@
             `${esc(a.app)} (${a.projects.length} project${a.projects.length === 1 ? '' : 's'}${count(a) ? `, ${count(a)} presets` : ''})`
         )
         .join(' · ')}.
-        <span class="oi-safe">Deja Vu1 only reads these slicers' own folders and copies the projects you tick. It never changes them.</span></p>`;
+        <span class="oi-safe">Deja Vu1 only reads these slicers' own folders and copies the projects you tick. It doesn't change them.</span></p>`;
 
       paint(
         out,

@@ -345,7 +345,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
                     break
                 if time.monotonic() - conn.last_rx > DEAD_AFTER:
                     raise PrinterUnreachable(f"Nothing heard from {self.endpoint.label} for "
-                                             f"{DEAD_AFTER:g} s - the connection is dead")
+                                             f"{DEAD_AFTER:g} s, so the connection is dead")
                 self._catch_up_if_quiet()
                 if time.monotonic() - last_ping >= PING_INTERVAL:
                     last_ping = time.monotonic()
@@ -1499,7 +1499,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         state = self._fresh_state()
         if state["state"] in ("printing", "paused"):
             raise ValueError(
-                "Homing is refused while a print is running or paused - it would drive the "
+                "Homing is refused while a print is running or paused: it would drive the "
                 "toolhead through the print")
         self._gcode("G28 " + " ".join(axes), timeout=HOME_TIMEOUT)
         return {"homed": list(axes)}
@@ -1524,7 +1524,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
             self._log_command("gcode", "M112 -> emergency stop")
             self._call("printer.emergency_stop", timeout=READ_TIMEOUT)
             return {
-                "command": command, "response": "Emergency stop sent - Klipper is now shut down"
+                "command": command, "response": "Emergency stop sent. Klipper is now shut down"
             }
         result = self._gcode(command)
         return {"command": command, "response": result if isinstance(result, str) else "ok"}
@@ -1535,7 +1535,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         if (action in ("jog", "move", "motors_off", "bed_mesh", "tool", "mesh_profile", "feed", "shaper_calibrate") \
                 and state["state"] in ("printing", "paused")):
             raise ValueError(
-                "Not while a print is running or paused - it would move the head through the print")
+                "Not while a print is running or paused: it would move the head through the print")
         self._gcode(script, timeout=timeout or GCODE_TIMEOUT)
         return self._fresh_state()
 

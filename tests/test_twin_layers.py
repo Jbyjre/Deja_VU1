@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 FRONTEND = ROOT / "frontend"
 sys.path.insert(0, str(ROOT / "tests"))
-from frontend_parts import read_frontend  # a split file comes back whole
+from frontend_parts import flat, read_frontend  # a split file comes back whole
 
 RUNNER = r"""
 const fs = require('fs'), vm = require('vm');
@@ -84,7 +84,7 @@ class WhatTheSliderSays(unittest.TestCase):
     def test_the_twin_hands_the_files_colour_bands_to_the_slider(self):
         twin = read_frontend("twin3d.js")
         self.assertIn("bands: data.colour || null", twin)
-        self.assertIn("layerColours() { return print ? print.bands : null; }", twin)
+        self.assertIn("layerColours() { return print ? print.bands : null; }", flat(twin))
         slider = _read("twin-layers.js")
         self.assertIn("model.layerColours()", slider)
         self.assertIn("pointer-events: none", _read("twin-layers.css"))

@@ -46,9 +46,9 @@ def explain(exc, what, url, timeout):
     host = _host(url)
     reason = getattr(exc, "reason", exc)
     if isinstance(reason, socket.gaierror):
-        return f"Can't find '{urlparse(url).hostname}' on the network - check {what}'s address"
+        return f"Can't find '{urlparse(url).hostname}' on the network. Check {what}'s address"
     if isinstance(reason, ConnectionRefusedError):
-        return f"{what} at {host} refused the connection - is it on, and is that the right address and port?"
+        return f"{what} at {host} refused the connection. Is it on, and is that the right address and port?"
     if isinstance(reason, (socket.timeout, TimeoutError)):
         return f"No answer from {what} at {host} within {timeout:g} s"
     if isinstance(reason, ssl.SSLError):
@@ -58,7 +58,7 @@ def explain(exc, what, url, timeout):
     if isinstance(exc, (http.client.RemoteDisconnected, ConnectionResetError)):
         return f"{what} at {host} dropped the connection without answering"
     if isinstance(exc, http.client.HTTPException):
-        return f"{what} at {host} answered with something that isn't HTTP - is that the right port?"
+        return f"{what} at {host} answered with something that isn't HTTP. Is that the right port?"
     if isinstance(reason, OSError) and getattr(reason, "strerror", None):
         return f"Can't reach {what} at {host}: {reason.strerror}"
     return f"Can't reach {what} at {host}: {reason}"

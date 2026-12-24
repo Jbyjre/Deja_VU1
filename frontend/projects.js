@@ -288,7 +288,7 @@
   // Without a yes it doesn't open a slicer's folder.
   const askHtml =
     () => `<div class="pj-ask" role="group" aria-labelledby="pj-ask-t"><b id="pj-ask-t">Show the projects from your slicers here?</b>
-    <p>Deja Vu1 reads the list of recent projects that Snapmaker Orca, OrcaSlicer, Bambu Studio, Creality Print, Elegoo Slicer, QIDI Studio, Flashforge Orca and PrusaSlicer keep on this computer. It only reads. It never changes a slicer's files, and nothing leaves this computer.</p>
+    <p>Deja Vu1 reads the list of recent projects that Snapmaker Orca, OrcaSlicer, Bambu Studio, Creality Print, Elegoo Slicer, QIDI Studio, Flashforge Orca and PrusaSlicer keep on this computer. It only reads. It doesn't change a slicer's files, and nothing leaves this computer.</p>
     <div class="pj-ask-go"><button type="button" class="btn primary" data-allow="yes">Show them</button><button type="button" class="btn" data-allow="no">Not now</button></div></div>`;
 
   const quietHtml = () => {

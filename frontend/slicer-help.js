@@ -131,7 +131,7 @@ window.SLHELP = (() => {
     support_threshold_angle:
       'Overhangs steeper than this angle get support. A smaller angle adds more support.',
     support_on_build_plate_only:
-      'Supports grow only from the plate, never from the model’s own surfaces. Less to clean up, but some overhangs go unsupported.',
+      'Supports grow only from the plate, not from the model’s own surfaces. Less to clean up, but some overhangs go unsupported.',
     support_top_z_distance:
       'The gap between the top of a support and the model, in millimetres. A bigger gap breaks away more easily and leaves a rougher underside.',
     support_bottom_z_distance: 'The gap under supports that stand on the model, in millimetres.',

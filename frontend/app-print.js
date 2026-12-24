@@ -71,7 +71,7 @@ function renderPlate(state) {
   if (sig === plateUI.sig) return;
   plateUI.sig = sig;
   $('plate-sub').textContent =
-    `${live.length} of ${plate.list.length} still printing. If one fails, skip just that one - the rest keep going.`;
+    `${live.length} of ${plate.list.length} still printing. If one fails, skip just that one. The rest keep going.`;
 
   const short = n => n.replace(/_ID_\d+_COPY_\d+$/i, '').replace(/\.(STL|3MF|STEP|OBJ)$/i, '');
 
@@ -151,7 +151,7 @@ function renderPlate(state) {
   const action = $('plate-action');
 
   if (!plateUI.selected) {
-    action.innerHTML = `<p class="log-empty">${live.length > 1 ? 'Choose an object to skip it.' : 'Only one object is left - Cancel stops the whole print.'}</p>`;
+    action.innerHTML = `<p class="log-empty">${live.length > 1 ? 'Choose an object to skip it.' : 'Only one object is left. Cancel stops the whole print.'}</p>`;
   } else {
     const n = plateUI.selected;
     action.innerHTML = `<p class="plate-confirm-text">${
@@ -625,7 +625,7 @@ let spoolLowLine = 100;
 
 function spoolWeight(s) {
   if (!s || s.grams_remaining == null)
-    return '<span class="spool-grams is-unknown" title="Nobody has weighed this spool yet, so nothing treats it as empty or full">Weight unknown</span>';
+    return '<span class="spool-grams is-unknown" title="This spool hasn\'t been weighed yet, so it doesn\'t count as empty or full">Weight unknown</span>';
   const g = Math.round(s.grams_remaining);
   const from = s.weight_from === 'spoolman' ? "Spoolman's count" : 'an estimate';
   const low = spoolLowLine && g < spoolLowLine ? 'is-low' : '';
@@ -1073,7 +1073,7 @@ function initSpoolForm() {
       (b.repaired_unknown
         ? ` ${b.repaired_unknown} saved as 0 g by an older import ${b.repaired_unknown === 1 ? 'is' : 'are'} back to Weight unknown.`
         : '') +
-      (b.not_added_full ? ` ${b.not_added_full} didn't fit - the inventory is full.` : '') +
+      (b.not_added_full ? ` ${b.not_added_full} didn't fit because the inventory is full.` : '') +
       (b.skipped.length ? ` Skipped: ${b.skipped.join('; ')}.` : '');
     toast(`Spoolman: ${b.added} added, ${b.updated} updated`, 'ok');
     loadFilament();

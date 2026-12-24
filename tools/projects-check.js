@@ -1,8 +1,8 @@
-// /usr/bin/env node Projects, in Files, in a real browser
-// (frontend/projects.js, backend/project_index.py). A temporary folder stands
-// in for the slicer's (DEJAVU_ORCA_DIR); its recent list names a three-plate
-// MakerWorld project, an Elegoo one and a five-colour one.
-// tests/test_projects_browser.py runs it.
+#!/usr/bin/env node
+// Projects, in Files, in a real browser (frontend/projects.js,
+// backend/project_index.py). A temporary folder stands in for the slicer's
+// (DEJAVU_ORCA_DIR); its recent list names a three-plate MakerWorld project,
+// an Elegoo one and a five-colour one. tests/test_projects_browser.py runs it.
 //
 //     node tools/projects-check.js [--shots <folder>]
 //     node tools/projects-check.js --probe     only says whether Playwright and a Chromium are available

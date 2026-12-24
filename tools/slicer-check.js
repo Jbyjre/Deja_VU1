@@ -1,6 +1,7 @@
-// /usr/bin/env node The Slicer in a real browser (frontend/slicer*.js), with
-// the stand-in engine (tools/stand-in-engine.py) and demo data.
-// tests/test_slicer_browser.py runs it.
+#!/usr/bin/env node
+// The Slicer in a real browser (frontend/slicer*.js), with the stand-in engine
+// (tools/stand-in-engine.py) and demo data. tests/test_slicer_browser.py runs
+// it.
 //
 //     node tools/slicer-check.js                       every check
 //     node tools/slicer-check.js --shots <folder>      also writes pictures at 1366 and 390 px, light and dark

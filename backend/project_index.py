@@ -52,7 +52,7 @@ _cache = {}
 
 
 class ProjectError(ValueError):
-    """A request the Projects list can't carry out; the message says why in plain words."""
+    """A request the Projects list can't carry out. The message says why."""
 
 
 # What a project file says about itself
@@ -410,8 +410,7 @@ def _keep_earlier(name, earlier, replacement):
 
 
 def says(report, info, name):
-    """The short list, in plain words, of what happened to a converted project (no
-    setting names)."""
+    """The short list of what happened to a converted project, without setting names."""
     words = [f"Made in {info['source_label']}. It is set up for the Snapmaker U1 now."]
     original = report.get("original_printer")
     if original and report.get("source") != "prusa":

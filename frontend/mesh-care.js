@@ -129,7 +129,7 @@ window.MeshCare = (() => {
       <div class="mcare-advice" data-kind="${esc(adv.kind || '')}"><p><b>One thing to do:</b> ${esc(adv.do || '')}</p>
         <p class="field-hint">${esc(adv.why || '')}${src}</p>
         <label class="mcare-layer">Layer height for this advice <select id="mcare-layer" aria-describedby="mcare-layer-note">${LAYERS.map(l => `<option value="${l}" ${l === hist.layer ? 'selected' : ''}>${l} mm</option>`).join('')}</select></label>
-        <span class="field-hint" id="mcare-layer-note">Used for the advice only. The mesh itself is never changed.</span></div>
+        <span class="field-hint" id="mcare-layer-note">Used for the advice only. The mesh itself isn't changed.</span></div>
       ${hist.demo ? '<p class="demo-note">Demo meshes, made up</p>' : ''}`;
   }
 

@@ -674,7 +674,7 @@ const WorkshopTwin = (() => {
   function drawTags(P, { x, y, z, heads, active, s }) {
     const st = twin.state,
       T = WF.TOP,
-      nb = ' ',
+      nb = '\u00a0',
       pick = twin.pick || '';
     const tags = [];
 
@@ -1014,7 +1014,7 @@ const WorkshopTwin = (() => {
 
     // Non-breaking spaces inside each reading, so a narrow card wraps between
     // readings and not inside "Z 33.20 mm".
-    const nb = ' ';
+    const nb = '\u00a0';
 
     // The printer's own numbers only once it has homed: before that Klipper
     // reports a position it made up.

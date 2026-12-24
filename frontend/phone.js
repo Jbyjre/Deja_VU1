@@ -427,7 +427,7 @@ window.Phone = (() => {
     if (r.waiting)
       return `<p><b>One more step, once:</b> Tailscale needs secure addresses (HTTPS) switched on for your account.</p>
       ${r.approval_url ? `<p><a class="btn primary" href="${esc(r.approval_url)}" target="_blank" rel="noopener">Switch on HTTPS in Tailscale</a></p>` : ''}
-      <p class="field-hint">Sign in, press Enable, and come back. This card notices by itself.</p>`;
+      <p class="field-hint">Sign in, press Enable, and come back. This card notices.</p>`;
 
     return `<p>Tailscale is connected on this computer as <b>${esc(r.name || 'this computer')}</b>. Turn on a private address for Deja Vu1:</p>
       ${

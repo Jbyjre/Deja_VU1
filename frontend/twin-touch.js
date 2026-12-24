@@ -11,7 +11,7 @@
 // Parts: head:T0..T3, spool:T0..T3, bed, chamber (the chamber light and the
 // fans) and obj:NAME (an object on the plate).
 const TwinTouch = (() => {
-  const NB = ' ';
+  const NB = '\u00a0';
   const num = v => (typeof v === 'number' && isFinite(v) ? v : null);
   const unitOf = ctx => (ctx && ctx.unit === 'F' ? 'F' : 'C');
   const toUnit = (c, u) => (u === 'F' ? (c * 9) / 5 + 32 : c);

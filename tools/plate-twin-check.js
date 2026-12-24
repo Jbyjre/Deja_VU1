@@ -1,8 +1,9 @@
-// /usr/bin/env node "Show on the printer" in a real browser: the Slicer's
-// plate on the 3D printer's bed. Puts a model on the plate, presses the
-// button, and compares the 3D view's pixels with the plate shown and taken
-// off. Also the panel's "A temperature for this object alone" offer.
-// tests/test_plate_twin_browser.py runs it.
+#!/usr/bin/env node
+// "Show on the printer" in a real browser: the Slicer's plate on the 3D
+// printer's bed. Puts a model on the plate, presses the button, and compares
+// the 3D view's pixels with the plate shown and taken off. Also the panel's "A
+// temperature for this object alone" offer. tests/test_plate_twin_browser.py
+// runs it.
 //
 //     node tools/plate-twin-check.js                   every check
 //     node tools/plate-twin-check.js --shots <folder>  also writes pictures at 1366 and 390 px

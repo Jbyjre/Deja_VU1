@@ -1,4 +1,5 @@
-// /usr/bin/env node Settings, Look, The printer's screen in a real browser
+#!/usr/bin/env node
+// Settings, Look, The printer's screen in a real browser
 // (frontend/screen-looks.js, backend/screen_looks.py): the eight layouts, and
 // the box for what your own AI wrote. tests/test_screen_looks_browser.py runs
 // it.

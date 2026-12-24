@@ -1,8 +1,9 @@
-// /usr/bin/env node The Parts card on the AI screen in a real browser
-// (frontend/parts.js, backend/part_versions.py). One part is made with the
-// assistant's own shape, edit and hole functions, another has a gap in its
-// shell, and a stand-in local AI counts as connected; this check answers the
-// chat route. tests/test_parts_browser.py runs it.
+#!/usr/bin/env node
+// The Parts card on the AI screen in a real browser (frontend/parts.js,
+// backend/part_versions.py). One part is made with the assistant's own shape,
+// edit and hole functions, another has a gap in its shell, and a stand-in
+// local AI counts as connected; this check answers the chat route.
+// tests/test_parts_browser.py runs it.
 //
 //     node tools/parts-check.js                   every check
 //     node tools/parts-check.js --shots <folder>  also writes pictures at 1366 and 390 px, light and dark

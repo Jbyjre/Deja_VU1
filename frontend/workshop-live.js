@@ -731,7 +731,7 @@ const WorkshopLive = (() => {
         continue;
       }
       if (file.size > LOCAL_MAX_BYTES) {
-        toast(`${file.name} is over 64 MB - too big to open here`, 'warn');
+        toast(`${file.name} is over 64 MB, too big to open here`, 'warn');
         continue;
       }
       files.local = files.local.filter(f => f.name !== file.name);
@@ -740,7 +740,7 @@ const WorkshopLive = (() => {
         kind,
         local: file,
         origin: 'local',
-        note: 'On this device - not uploaded'
+        note: 'On this device, not uploaded'
       });
 
       last = file.name;

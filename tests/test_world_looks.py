@@ -130,7 +130,7 @@ class TestSpoolAccent(unittest.TestCase):
     def run_node(self, colours):
         src = read("app-shell.js")
         start = src.index("function srgbToLinear")
-        end = src.index("/* Called with every live state")
+        end = src.index("function followSpool")
         script = src[
             start:end] + "\nconsole.log(JSON.stringify(%s.map(accentFromSpool)));" % json.dumps(
                 colours)

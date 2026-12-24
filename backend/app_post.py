@@ -900,7 +900,7 @@ class PostRoutes:
                     if force_disconnected or (not connected and not self._wants_demo()):
                         return self._send_json(
                             {
-                                "error": "No printer connected to queue it on - slice without "
+                                "error": "No printer connected to queue it on. Slice without "
                                 "queueing, or turn on demo data",
                                 "connected": False,
                                 "demo": False,
@@ -1036,8 +1036,8 @@ class PostRoutes:
                     if rule and rule.get("demo") and not self._wants_demo():
                         return self._send_json(
                             {
-                                "error": "This rule was made with demo data - "
-                                "switch demo data on to test it"
+                                "error": "This rule was made with demo data. Switch "
+                                "demo data on to test it"
                             },
                             status=409)
                     target = (printer_id if mock_moonraker.has_printer(printer_id) else

@@ -26,7 +26,7 @@
 'use strict';
 
 const StudioCore = (() => {
-  // 1. colour
+  // Colour
 
   const hexRGB = hex => {
     const v = parseInt(String(hex).replace('#', ''), 16);
@@ -54,7 +54,7 @@ const StudioCore = (() => {
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
 
-  // 2. the stack
+  // The stack
 
   /* Which colour prints layer j (0-based, counting the base layers). */
   function colourAt(j, plan) {
@@ -93,7 +93,7 @@ const StudioCore = (() => {
     return rows;
   }
 
-  // 3. solve
+  // Solve
 
   /* target: Float32Array of OKLab triples. Returns layer counts per pixel. */
   function solve(target, rows) {
@@ -179,7 +179,7 @@ const StudioCore = (() => {
     return { target: out, from, to: [lo, hi] };
   }
 
-  // 4. bands
+  // Bands
 
   function evenStarts(k, maxLayers) {
     return Array.from({ length: k }, (_, i) => Math.round((i * maxLayers) / k));
@@ -223,7 +223,7 @@ const StudioCore = (() => {
     return starts;
   }
 
-  // 5. mesh
+  // Mesh
 
   // A closed solid: one column per pixel, `grid.w` × `grid.h` pixels of
   // `grid.pitch` mm, column tops at zTop(height). Tops and bottoms are one
@@ -562,7 +562,7 @@ const StudioCore = (() => {
 
 if (typeof module !== 'undefined') module.exports = StudioCore;
 
-// 6. the page
+// The page
 
 const Studio = (() => {
   if (typeof document === 'undefined') return null;
@@ -646,7 +646,7 @@ const Studio = (() => {
 
   function addColour(c) {
     if (s.stack.length >= MAX_COLOURS) {
-      toast(`At most ${MAX_COLOURS} colours - one per U1 toolhead`, 'warn');
+      toast(`At most ${MAX_COLOURS} colours, one per U1 toolhead`, 'warn');
       return;
     }
     if (s.stack.some(x => x.hex.toLowerCase() === c.hex.toLowerCase())) {
@@ -673,7 +673,7 @@ const Studio = (() => {
             (c, i) => `
       <li class="st-layer">
         <span class="st-swatch big" style="background:${esc(c.hex)}"></span>
-        <span class="st-layer-name"><b>T${i}</b> ${esc(c.name)}<small>${i === 0 ? 'base - bottom of the stack' : i === s.stack.length - 1 ? 'top' : ''}</small></span>
+        <span class="st-layer-name"><b>T${i}</b> ${esc(c.name)}<small>${i === 0 ? 'base, the bottom of the stack' : i === s.stack.length - 1 ? 'top' : ''}</small></span>
         <label class="st-td">TD <input type="number" min="0.1" max="20" step="0.1" value="${c.td}" data-td-index="${i}"
           aria-label="Transmission distance of ${esc(c.name)} in mm"> mm</label>
         <button class="btn small" type="button" data-remove="${i}" aria-label="Remove ${esc(c.name)}">✕</button>
@@ -707,7 +707,7 @@ const Studio = (() => {
     const hint = !s.image
       ? 'Choose a photo first.'
       : s.stack.length < 2
-        ? 'Add at least two colours to build - pick them under "Add colours".'
+        ? 'Add at least two colours to build. Pick them under "Add colours".'
         : '';
     $('st-build-hint').textContent = hint;
     // The same words beside the preview, which is where you're looking.
@@ -750,7 +750,7 @@ const Studio = (() => {
     // iPhone photos are often HEIC, which most browsers away from Apple can't open.
     const heic = file && (/\.(heic|heif)$/i.test(file.name) || /hei[cf]/i.test(file.type));
     const heicHelp =
-      "This is an HEIC photo, which this browser can't open - save or export it as a JPEG and choose that";
+      "This is an HEIC photo, which this browser can't open. Save or export it as a JPEG and choose that";
 
     if (!file || (!heic && !/^image\//.test(file.type))) {
       toast('Choose an image file (JPEG, PNG, WebP…)', 'warn');
@@ -856,7 +856,7 @@ const Studio = (() => {
     if (s.stack.length < 2) return 'Add at least two colours';
     if (!(set.widthMM >= 20 && set.widthMM <= 250)) return 'Width must be between 20 and 250 mm';
     if (grid.h * grid.pitch > 250)
-      return `At this width the print would be ${(grid.h * grid.pitch).toFixed(0)} mm deep - make it narrower`;
+      return `At this width the print would be ${(grid.h * grid.pitch).toFixed(0)} mm deep. Make it narrower`;
     if (!(set.maxLayers >= s.stack.length + 2 && set.maxLayers <= 80))
       return `Colour layers must be between ${s.stack.length + 2} and 80`;
     if (!(set.baseLayers >= 1 && set.baseLayers <= 20))
@@ -877,7 +877,7 @@ const Studio = (() => {
     const problem = validate(set, grid);
 
     if (problem) {
-      markStale(`${problem} - the model updates once it is.`);
+      markStale(`${problem}. The model updates once it is.`);
       if (!quiet) toast(problem, 'warn');
       return;
     }
@@ -1068,7 +1068,7 @@ const Studio = (() => {
               b.i === 0
                 ? `layers 1–${b.to} (the base and the darkest tones)`
                 : plan.starts[b.i] >= r.tallest
-                  ? 'not reached by this photo - no tool change'
+                  ? 'not reached by this photo, so no tool change'
                   : `from layer ${b.from + 1} · ${C.zTop(b.from + 1, plan).toFixed(2)} mm`
             }</small></span>
           ${
@@ -1146,7 +1146,7 @@ const Studio = (() => {
   async function save(kind, btn) {
     const r = s.result;
     if (!r || r.stale || s.busy) {
-      toast('The model is still updating - save it in a moment', 'info');
+      toast('The model is still updating. Save it in a moment', 'info');
       return;
     }
     const base =

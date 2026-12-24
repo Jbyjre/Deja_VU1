@@ -108,7 +108,7 @@ const FarmFleet = (() => {
     );
   }
 
-  // 1. fleet command center
+  // Fleet command center
 
   const cmd = {
     selected: new Set(),
@@ -455,7 +455,7 @@ const FarmFleet = (() => {
     );
   }
 
-  // 2. fleet history
+  // Fleet history
 
   // The range and measure you last chose are remembered on this device.
   const hist = {
@@ -666,7 +666,7 @@ const FarmFleet = (() => {
     }).observe($('fh-host'));
   }
 
-  // 3. farm sandbox
+  // Farm sandbox
 
   const sb = { data: null, timer: null, seenLog: '', draft: [] };
 
@@ -706,7 +706,7 @@ const FarmFleet = (() => {
         ? needsServerEmpty('the farm sandbox')
         : EMPTY(
             'The sandbox runs on simulated printers',
-            'Turn on demo data (top right) to build a farm and run scenarios. It never touches a real printer.'
+            "Turn on demo data (top right) to build a farm and run scenarios. It doesn't touch a real printer."
           );
       stopPolling();
       return;
@@ -1024,7 +1024,7 @@ const FarmFleet = (() => {
     });
   }
 
-  // 4. auto-print pipeline
+  // Auto-print pipeline
 
   const ap = { settings: null, jobs: [], models: [], timer: null, enabled: false, seen: new Map() };
 

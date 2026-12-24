@@ -1,5 +1,6 @@
-// /usr/bin/env node Takes the raw screenshots the marketing pictures start
-// from, into out/shots/.
+#!/usr/bin/env node
+// Takes the raw screenshots the marketing pictures start from, into
+// out/shots/.
 //
 //     node tools/marketing-images/shots.js                 every shot, dark and light
 //     node tools/marketing-images/shots.js --only slicer   one shot (comma list)

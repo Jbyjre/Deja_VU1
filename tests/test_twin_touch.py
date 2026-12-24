@@ -301,7 +301,7 @@ class TwinTouchCards(unittest.TestCase):
         facts = dict(map(tuple, self.out["bed"]["facts"]))
         self.assertEqual(facts["Temperature"], "60°C → 65°C")
         self.assertEqual(facts["Chamber"], "31°C")
-        self.assertEqual(facts["Below the nozzle"], "12.30 mm")
+        self.assertEqual(facts["Below the nozzle"], "12.30\u00a0mm")
 
     def test_the_gap_under_the_nozzle_is_shown_only_once_z_is_homed(self):
         self.assertNotIn("Below the nozzle", dict(map(tuple, self.out["bedUnhomed"]["facts"])))
@@ -342,7 +342,7 @@ class TwinTouchCards(unittest.TestCase):
         self.assertEqual(self.out["objectSkipped"]["sub"], "Skipped")
         self.assertEqual(self.out["objectPrinting"]["sub"], "Printing now")
         self.assertEqual(
-            dict(map(tuple, self.out["objectPrinting"]["facts"]))["Footprint"], "20.0 × 30.0 mm")
+            dict(map(tuple, self.out["objectPrinting"]["facts"]))["Footprint"], "20.0 × 30.0\u00a0mm")
 
     def test_object_names_are_written_the_way_a_person_would(self):
         self.assertEqual(self.out["names"],

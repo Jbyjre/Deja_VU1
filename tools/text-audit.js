@@ -1,5 +1,6 @@
-// /usr/bin/env node Opens every screen at several widths, with very long
-// names, and looks for text that is cut, hidden, colliding or unreadable.
+#!/usr/bin/env node
+// Opens every screen at several widths, with very long names, and looks for
+// text that is cut, hidden, colliding or unreadable.
 //
 //     node tools/text-audit.js                 starts its own server, runs the audit and prints what it found (exit 1 when anything is found)
 //     node tools/text-audit.js --base URL      audits a server that is already running (demo data is switched on in the page)

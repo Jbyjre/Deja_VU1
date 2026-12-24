@@ -1194,7 +1194,7 @@ const AssistantView = (() => {
               ? w.confirm
                 ? 'Looks twice, then pauses'
                 : 'Pauses a failure'
-              : !acts.includes('decide') && 'Tells you, never pauses',
+              : !acts.includes('decide') && "Tells you, doesn't pause",
             acts.includes('decide') && 'The AI decides some',
             acts.some(a => a === 'notify' || a === 'decide') && 'Sends alerts',
             w.sensitivity !== 'normal' &&
@@ -1230,7 +1230,7 @@ const AssistantView = (() => {
           <div>${toggle('ai-watch-first', w.first_layer, 'Check the first layers', 'An extra look early on, where most prints fail')}
             ${toggle('ai-watch-compare', w.compare, 'Compare with the last picture', 'Spots a print that stopped growing: a clog or an empty spool')}
             ${toggle('ai-watch-last', w.last_layers, 'Check the last layers', 'One look near the end, where a tall print can topple')}
-            ${toggle('ai-watch-confirm', w.confirm, 'Look twice before pausing', 'A second picture must agree, so one odd frame never stops a print')}</div>
+            ${toggle('ai-watch-confirm', w.confirm, 'Look twice before pausing', "A second picture must agree, so one odd frame doesn't stop a print")}</div>
         </div>
         ${watchAI(w)}
         <h3>What it does about each kind of problem</h3>
@@ -1241,7 +1241,7 @@ const AssistantView = (() => {
           )
           .join('')}</div>
         ${toggle('ai-watch-picture', w.picture !== false, 'Add the picture to alerts', 'ntfy.sh keeps it for 3 hours, and anyone who knows your topic name can open it')}
-        <p class="ai-hint">Alerts go through the channels in Settings, Alerts. A pause happens only while printing, and watch-only mode and the safety checks still apply. Print watch can pause a print but never cancels or starts one. When the AI decides, it says why in each look.</p>
+        <p class="ai-hint">Alerts go through the channels in Settings, Alerts. A pause happens only while printing, and watch-only mode and the safety checks still apply. Print watch can pause a print but can't cancel or start one. When the AI decides, it says why in each look.</p>
         <label class="ai-field"><span>Notes for it <i>about your setup, up to 300 characters</i></span><textarea id="ai-watch-notes" rows="2" maxlength="300" placeholder="The mark on the left of the sheet is old; ignore it.">${esc(w.notes || '')}</textarea></label>
       </details>
       ${

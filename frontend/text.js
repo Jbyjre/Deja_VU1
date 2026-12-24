@@ -15,7 +15,7 @@
   const KEEP = 18; // the most of the name's end that is kept whole, extension included
   const SKIP = '#twin-model, .tester-ui, [data-no-mid], textarea, input, script, style';
 
-  // 1. the full text on hover and focus
+  // The full text on hover and focus
   const cutOf = el => {
     for (let e = el, i = 0; e && e !== document.body && i < 5; e = e.parentElement, i++) {
       const cs = getComputedStyle(e);
@@ -52,7 +52,7 @@
   );
   document.addEventListener('focusin', e => fullText(e.target), true);
 
-  // 2. file names are cut in the middle
+  // File names are cut in the middle
   function split(text) {
     const ext = (FILE.exec(text) || [''])[0];
     const stem = text.slice(0, text.length - ext.length);
@@ -100,7 +100,7 @@
     el.append(sa, sb);
   }
 
-  // 3. a long name inside a sentence breaks at its joints
+  // A long name inside a sentence breaks at its joints
   const LONG = /[^\s]{20,}/;
   const NO_BREAK_TAGS = new Set([
     'CODE',

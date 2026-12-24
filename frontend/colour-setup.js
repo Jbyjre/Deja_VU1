@@ -399,7 +399,7 @@ const ColourSetup = (() => {
       rows.push(
         `<p class="cs-line"><span class="cs-dot" data-state="wait"></span>Waiting for the Pico. Power it from a USB wall charger (or plug it into this computer) and give it up to a minute.</p>` +
           (waited > 25000
-            ? `<ul class="cs-list"><li>Is the Pico's own light on? Look at the table below.</li><li>Is Deja Vu1 running on this computer and is this window still open?</li><li>Open this computer's address from a phone on the same Wi-Fi. If the page does not load, this computer's firewall is blocking it: the guide's section Let the Pico reach this computer has the steps.</li><li>The Pico W cannot join a 5 GHz-only network.</li><li>Try the USB cable route (step 1): it shows what the Pico says in words.</li></ul>`
+            ? `<ul class="cs-list"><li>Is the Pico's own light on? Look at the table below.</li><li>Is Deja Vu1 running on this computer and is this window still open?</li><li>Open this computer's address from a phone on the same Wi-Fi. If the page does not load, this computer's firewall is blocking it: the guide's section Let the Pico reach this computer has the steps.</li><li>The Pico W cannot join a 5 GHz-only network.</li><li>Try the USB cable route (step 1): it shows what the Pico has to say.</li></ul>`
             : '')
       );
     }
@@ -1076,7 +1076,7 @@ const ColourSetup = (() => {
     <div id="cs-module-live" class="cs-live" role="status"></div>
     <div id="cs-hero" class="cs-live"></div>
     <div class="cs-intro">
-      <p class="cs-lead">The checker reads the colour of the filament in a spool's tube. Confirm Print then shows it next to the colour your file needs and the printer's own report, and asks you to look at the spool when they disagree. It advises only: it never blocks a print.</p>
+      <p class="cs-lead">The checker reads the colour of the filament in a spool's tube. Confirm Print then shows it next to the colour your file needs and the printer's own report, and asks you to look at the spool when they disagree. It only advises and doesn't block a print.</p>
       <ul class="cs-need" aria-label="What you need">
         <li>A Waveshare AS7341 colour sensor</li>
         <li>A Raspberry Pi Pico W with its pins soldered on</li>
@@ -1108,7 +1108,7 @@ const ColourSetup = (() => {
           <div class="field-row"><label class="field"><span>Wi-Fi name</span><input id="cs-ssid" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="64"></label>
             <label class="field"><span>Wi-Fi password</span><input id="cs-pass" type="password" autocomplete="off" spellcheck="false" maxlength="80"></label></div>
           <label class="cs-check"><input id="cs-showpass" type="checkbox"> <span>Show the password in the preview</span></label>
-          <p class="field-hint">The Pico W joins 2.4 GHz networks only. The password stays in this window: it goes into a file you copy, or down the USB cable, and is never sent to Deja Vu1's server.</p>
+          <p class="field-hint">The Pico W joins 2.4 GHz networks only. The password stays in this window: it goes into a file you copy, or down the USB cable, and isn't sent to Deja Vu1's server.</p>
           <fieldset class="cs-fieldset"><legend>This computer's address, which the Pico will call</legend><div id="cs-addresses"><p class="field-hint">Looking…</p></div>
             <label class="field"><span>Another address (optional)</span><input id="cs-address-typed" type="text" autocomplete="off" spellcheck="false" placeholder="192.168.1.23:8000"></label>
             <p class="field-hint">A home router can hand this computer a new address after a restart. If readings stop one day, make the file again, or ask your router to always give this computer the same address.</p></fieldset>
@@ -1124,7 +1124,7 @@ const ColourSetup = (() => {
           <p class="field-hint">The Pico reads settings.toml when it starts. If a change does not seem to apply, unplug the Pico and plug it in again.</p>
         </details>
         <details class="cs-way"><summary>USB cable: the Pico is plugged into this computer</summary>
-          <p class="field-hint">Works in Chrome or Edge, on this computer, with the page opened at localhost. Readings go through this page, so it must stay open. A good second way when the Wi-Fi will not behave, because the Pico then tells you what is wrong in words.</p>
+          <p class="field-hint">Works in Chrome or Edge, on this computer, with the page opened at localhost. Readings go through this page, so it must stay open. A good second way when the Wi-Fi will not behave, because the Pico then tells you what is wrong.</p>
           <div id="cs-usb-live" class="cs-usb"></div>
           <div class="field-row"><button type="button" class="btn small primary" id="cs-usb-connect">Connect with USB</button><button type="button" class="btn small" id="cs-usb-disconnect" hidden>Disconnect</button>
             <button type="button" class="btn small" id="cs-usb-forget" hidden>Forget the Wi-Fi saved on the Pico</button></div>
@@ -1159,7 +1159,7 @@ const ColourSetup = (() => {
         <div id="cs-cal-buttons" class="cs-live"></div>
       </li>
       <li class="cs-step"><h3><span class="cs-mark" id="cs-mark-done" data-state="todo"></span>Check a colour</h3>
-        <p class="field-hint">Put a strand of filament in the holder. The colour appears here and on the Right colour loaded? card. It is advice: Confirm Print never blocks a start because of it.</p>
+        <p class="field-hint">Put a strand of filament in the holder. The colour appears here and on the Right colour loaded? card. It's advice, and Confirm Print doesn't block a start because of it.</p>
         <div id="cs-done-live" class="cs-live"></div>
         <details class="cs-way" id="cs-bench"><summary>Bench test: measure spools whose colour you know (optional)</summary>
           <p>Testing many spools? The <a href="bench.html">bench test page</a> has one button per spool, uses one white and one black for all of them, keeps your notes and writes the results for you.</p>

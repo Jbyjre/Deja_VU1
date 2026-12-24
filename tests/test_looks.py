@@ -3,7 +3,11 @@ before the first paint, and readable."""
 
 import os
 import re
+import sys
 import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from frontend_parts import flat
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -77,17 +81,17 @@ class TestLooks(unittest.TestCase):
                                             f"{name}: --{fg} {colour} on --{surface} {bg}")
 
     def test_emergency_stop_always_stands_out(self):
-        self.assertIn(".btn.estop:not(#ui):not(:disabled) { background: #c8102e;", LOOKS)
+        self.assertIn(".btn.estop:not(#ui):not(:disabled) { background: #c8102e;", flat(LOOKS))
         self.assertGreaterEqual(contrast("#ffffff", "#c8102e"), 4.5)
 
     def test_the_moving_background_belongs_to_glass_only(self):
         backdrop = read("backdrop.js")
         self.assertIn("!glassLook() ? 'still'", backdrop)
         self.assertIn("window.addEventListener('dv-ui'", backdrop)
-        self.assertIn(".bg { display: none; }", LOOKS)
+        self.assertIn(".bg { display: none; }", flat(LOOKS))
 
     def test_no_sparkle_glass_or_pills_in_the_new_looks(self):
-        self.assertIn('.tips-btn > span[aria-hidden="true"] { display: none; }', LOOKS)
+        self.assertIn('.tips-btn > span[aria-hidden="true"] { display: none; }', flat(LOOKS))
         self.assertIn("backdrop-filter: none;", LOOKS)
         self.assertIn("--wb-r: 8px;", LOOKS)
 

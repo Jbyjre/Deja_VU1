@@ -1,5 +1,6 @@
-// /usr/bin/env node Records the four card animations at the top of the product
-// page (frontend/welcome-reel.js) as looping pictures for the README:
+#!/usr/bin/env node
+// Records the four card animations at the top of the product page
+// (frontend/welcome-reel.js) as looping pictures for the README:
 // docs/img/readme/<card>.avif, and a still of the finished phone stand
 // (part.jpg). The page's clock is stepped frame by frame, so a slow computer
 // makes the same pictures. Needs Node with Playwright, a Chromium and ffmpeg.

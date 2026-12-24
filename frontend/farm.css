@@ -3,7 +3,7 @@
    while you scroll, adds a blur layer; lists and tiles share their card's
    glass with plain dividers. */
 
-/* 1. Fleet command center */
+/* Fleet command center */
 
 /* The command bar sticks to the top of the fleet while you scroll, so it gets
    the deeper (tier 3) shadow of a floating control. */
@@ -260,7 +260,7 @@ li.bad .fc-res-text {
   font-weight: 600;
 }
 
-/* 2. Fleet history */
+/* Fleet history */
 
 .fh-controls {
   display: flex;
@@ -385,7 +385,7 @@ li.bad .fc-res-text {
   font-weight: 400;
 }
 
-/* 3. Photo-to-Print Studio */
+/* Photo-to-Print Studio */
 
 .studio-layout {
   display: grid;
@@ -759,7 +759,7 @@ li.bad .fc-res-text {
   min-width: 160px;
 }
 
-/* 4. Auto-print pipeline */
+/* Auto-print pipeline */
 
 .ap-form {
   display: flex;
@@ -934,7 +934,7 @@ li.bad .fc-res-text {
   color: var(--text-faint);
 }
 
-/* 5. Farm sandbox */
+/* Farm sandbox */
 
 .sb-console {
   display: grid;

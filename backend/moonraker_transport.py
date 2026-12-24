@@ -535,7 +535,7 @@ def exclude_refusal(state, name):
         return "Nothing is printing right now"
     plate = state.get("objects")
     if not plate:
-        return "This print doesn't label its objects, so one can't be skipped - turn on " \
+        return "This print doesn't label its objects, so one can't be skipped. Turn on " \
                "\"Label objects\" in the slicer for the next one"
     names = [o["name"] for o in plate["list"]]
     if name not in names:
@@ -543,7 +543,7 @@ def exclude_refusal(state, name):
     if name in plate["excluded"]:
         return f"{name} is already being skipped"
     if len([n for n in names if n not in plate["excluded"]]) <= 1:
-        return "That's the last object still printing - use Cancel to stop the whole print"
+        return "That's the last object still printing. Use Cancel to stop the whole print"
     return None
 
 
@@ -616,18 +616,18 @@ class HttpTransport:
     def _explain(self, exc, timeout):
         ep = self.endpoint.label
         if isinstance(exc, socket.gaierror):
-            return f"Can't find '{self.endpoint.host}' on the network - check the printer's address"
+            return f"Can't find '{self.endpoint.host}' on the network. Check the printer's address"
         if isinstance(exc, ConnectionRefusedError):
-            return (f"{ep} refused the connection - is Moonraker running there, and is "
+            return (f"{ep} refused the connection. Is Moonraker running there, and is "
                     f"{self.endpoint.port} its port? (Moonraker usually uses 7125)")
         if isinstance(exc, (socket.timeout, TimeoutError)):
-            return f"No answer from {ep} within {timeout:g} s - is the printer on and on this network?"
+            return f"No answer from {ep} within {timeout:g} s. Is the printer on and on this network?"
         if isinstance(exc, http.client.IncompleteRead):
             return f"The reply from {ep} was cut off part-way (the connection dropped)"
         if isinstance(exc, http.client.RemoteDisconnected):
             return f"{ep} closed the connection without answering"
         if isinstance(exc, http.client.HTTPException):
-            return f"{ep} answered with something that isn't HTTP - is that the right port?"
+            return f"{ep} answered with something that isn't HTTP. Is that the right port?"
         if isinstance(exc, ssl.SSLError):
             return f"The secure connection to {ep} failed: {exc.reason or exc}"
         if isinstance(exc, OSError) and exc.strerror:
@@ -759,8 +759,8 @@ class HttpTransport:
             return decoded
         if not isinstance(decoded, dict) or "result" not in decoded:
             raise PrinterUnreachable(
-                f"{self.endpoint.label}'s reply to {path} had no \"result\" in it - "
-                "is that address Moonraker itself?")
+                f"{self.endpoint.label}'s reply to {path} had no \"result\" in it. Is "
+                "that address Moonraker itself?")
         return decoded["result"]
 
 
@@ -902,10 +902,10 @@ class WebSocketClient:
                     "or this computer added to trusted_clients")
             if code == 404:
                 raise PrinterRefused(
-                    f"{endpoint.label} has no /websocket - is that address Moonraker?")
+                    f"{endpoint.label} has no /websocket. Is that address Moonraker?")
             raise PrinterUnreachable(
                 f"{endpoint.label} answered \"{status_line[:80] or 'nothing'}\" instead of "
-                "opening a live connection - is that address Moonraker?")
+                "opening a live connection. Is that address Moonraker?")
         if got.get("sec-websocket-accept") != ws.accept_key(key):
             sock.close()
             raise PrinterUnreachable(

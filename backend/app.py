@@ -49,70 +49,43 @@ sys.path.insert(0, _BACKEND_DIR)
 
 import app_updates
 import autostart
-import automations
-import backup
-import logbook
 import camera
-import color_check
-import comparison
 import colour_map
 import console
 import storage
-import cost_calculator
 import discovery
 import refind
-import file_library
-import filament_inventory
-import spoolman_bridge
 import fleet
-import handoff
 import idle_stop
 import static_files
 import attention
 import on_printer
 import your_changes
-import webrtc_camera
-import home_assistant_bridge
-import led_status
 import live_feed
-import maintenance
 import mock_moonraker
 import modules
-import notifications
 import pairing
 import access_log
 import rate_limit
 import screen_video
 import security_headers
-import photo_studio
-import insights
 import memory
-import orca_import
 import readiness
-import selfcheck
 import print_queue
 import qr
-import printer_control
-import sandbox
-import sanity_check
 import slicer_bridge
-import timelapse
-import tool_setup
 import updates
 import update_hold
 import remote
 import ai_assistant
 import ai_providers
 import tester
-import tester_report
-import watch_only
 import websocket
-import wled_bridge
 from app_shared import (
-    DejaVuServer, DualStackServer, LIVE_FPS, LIVE_SECONDS, LISTENING, MAX_CONNECTIONS, MAX_UPLOAD,
-    PORT, PORT_IN_USE, _APP_ROUTES, _CONTROL_ACTIONS, _DATA_ROUTES, _FARM_ROUTES, _Gone,
-    _LOCAL_SUFFIXES, _QUEUE_ACTIONS, _close_down, _host_name, _print_phone_qr, _q, _restart_soon,
-    module_routes)
+    DejaVuServer, DualStackServer, LIVE_FPS, LIVE_SECONDS, LISTENING, MAX_UPLOAD, PORT, PORT_IN_USE,
+    _APP_ROUTES, _CONTROL_ACTIONS, _DATA_ROUTES, _Gone, _LOCAL_SUFFIXES, _close_down, _host_name,
+    _print_phone_qr, _q, _restart_soon, module_routes
+)
 import app_post
 from app_get import GetRoutes  # GET routes, the WebSocket and the timed dispatch
 from app_post import PostRoutes
@@ -807,8 +780,8 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
 
     def _demo_allowed(self, connected):
         if connected or not self._wants_demo():
-            self._send_json({"error": "Only available with demo data switched on, and "
-                                      "never while a real printer is connected"}, status=403)
+            self._send_json({"error": "Only available with demo data switched on and no "
+                                      "real printer connected"}, status=403)
             return False
         return True
 
@@ -1102,7 +1075,7 @@ def main():
     real = fleet.registered()
     if real and modules.is_enabled("printer_link"):
         print(f"  Connecting to {len(real)} printer(s) added by address;")
-        print("  connection problems are printed here in words.")
+        print("  connection problems are printed here.")
     else:
         print("  No printer added yet: demo data is available, and a real")
         print("  printer can be added by address under Fleet > Add printer.")

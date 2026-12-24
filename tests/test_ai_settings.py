@@ -2,6 +2,7 @@
 hints show. Uses the scripted stand-in from test_ai_assistant."""
 
 import os
+import re
 import sys
 import unittest
 from unittest.mock import patch
@@ -13,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ai_assistant
 import assistant_loop
 import ai_providers
-from frontend_parts import read_frontend
+from frontend_parts import flat, read_frontend
 from test_ai_assistant import Base, PRINTER
 
 
@@ -192,18 +193,15 @@ class TestThePageSource(unittest.TestCase):
         self.assertRegex(self.page, r"post\(\{\s*jobs\s*\}\)")
 
     def test_a_part_change_asks_with_the_parts_job(self):
-        self.assertRegex(self.parts, r"Assistant\.ask\([^;]*'parts'\)")
+        self.assertRegex(self.parts, r"Assistant\.ask\([^;]*'parts'\s*\)")
         self.assertRegex(self.page, r"async function send\(text, context, picture, job\)")
         self.assertRegex(self.page, r"job:\s*job \|\| undefined")
 
     def test_few_keeps_only_the_shortcuts_that_explain_a_problem(self):
-        marked = [
-            row for row in self.page.split("const SPOTS = [")[1].split("];")[0].splitlines()
-            if row.rstrip().endswith("true],")
-        ]
-        self.assertEqual(len(marked), 3)
-        for label in ("Explain these checks", "What first?", "Explain the replies"):
-            self.assertTrue(any(label in row for row in marked), label)
+        spots = flat(self.page.split("const SPOTS = [")[1].split("\n  ];")[0])
+        marked = re.findall(r"'([^']+)', \(\) => \[(?:(?!\(\) =>).)*?\], true\]", spots)
+        self.assertEqual(sorted(marked),
+                         ["Explain the replies", "Explain these checks", "What first?"])
         self.assertIn("level === 'all' || (level === 'few' && !!SPOTS[i][3])", self.page)
 
     def test_none_and_few_take_away_the_glow_the_rule_writer_and_the_ideas(self):
@@ -221,7 +219,7 @@ class TestThePageSource(unittest.TestCase):
     def test_the_card_has_its_styles_and_a_narrow_layout(self):
         for needle in (".ai-settings", ".ai-job", ".ai-jobs",
                        "@media (max-width: 620px) { .ai-job"):
-            self.assertIn(needle, self.css)
+            self.assertIn(needle, flat(self.css))
 
 
 if __name__ == "__main__":

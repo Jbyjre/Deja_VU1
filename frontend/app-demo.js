@@ -464,7 +464,7 @@ async function tourControl(action, pid, body) {
     if (moves.includes(action) && ['printing', 'paused'].includes(live.state))
       return tourReply(
         {
-          error: 'Not while a print is running or paused - it would move the head through the print'
+          error: 'Not while a print is running or paused: it would move the head through the print'
         },
         400
       );
@@ -479,8 +479,7 @@ async function tourControl(action, pid, body) {
     if (['printing', 'paused'].includes(live.state))
       return tourReply(
         {
-          error:
-            'Not while a print is running or paused - it would drive the head through the print'
+          error: 'Not while a print is running or paused: it would drive the head through the print'
         },
         400
       );

@@ -10,7 +10,11 @@ import tester_questions
 import tester_study
 import tester_causes as causes
 import time
-from tester_findings import CATEGORIES, FEATURES, NEVER, SCREEN_NAMES, SLOWEST, SLOW_CLICK_MS, SLOW_REQUEST_MS, _CLICK_BUCKETS, _Stat, _bucket, _day, _feature_of, _file_key, _findings, _iso, _median, _norm_message, _percentile, _rng, _round, categorize, iter_events
+from tester_findings import (
+    CATEGORIES, FEATURES, NEVER, SCREEN_NAMES, SLOWEST, SLOW_CLICK_MS, SLOW_REQUEST_MS,
+    _CLICK_BUCKETS, _Stat, _bucket, _day, _feature_of, _file_key, _findings, _iso, _median,
+    _norm_message, _percentile, _rng, _round, categorize, iter_events
+)
 
 
 class Aggregator:

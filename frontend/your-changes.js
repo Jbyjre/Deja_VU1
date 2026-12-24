@@ -306,7 +306,7 @@ const YourChanges = (() => {
       // example change in this page only.
       const demo = tourOn()
         ? `<ol class="yrs-steps">
-          <li>${esc('Set up your folder. It sits with your Deja Vu1 data on this computer, outside the app, so updates never touch it.')}</li>
+          <li>${esc('Set up your folder. It sits with your Deja Vu1 data on this computer, outside the app, so updates leave it alone.')}</li>
           <li>${esc('Start your AI in that folder (Claude Code, Codex, Cursor or another) and say what you want changed.')}</li>
           <li>${esc('Your changes show here as your AI saves them. Nothing leaves this computer.')}</li>
         </ol>
@@ -344,7 +344,7 @@ const YourChanges = (() => {
     }
     if (!info.exists) {
       body.innerHTML = `<ol class="yrs-steps">
-          <li>${esc('Set up your folder. It sits with your Deja Vu1 data on this computer, outside the app, so updates never touch it.')}</li>
+          <li>${esc('Set up your folder. It sits with your Deja Vu1 data on this computer, outside the app, so updates leave it alone.')}</li>
           <li>${esc('Start your AI in that folder (Claude Code, Codex, Cursor or another) and say what you want changed.')}</li>
           <li>${esc('Your changes show here as your AI saves them. Nothing leaves this computer.')}</li>
         </ol>

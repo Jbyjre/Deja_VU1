@@ -1,7 +1,8 @@
-// /usr/bin/env node Settings, Help, "What leaves this computer" in a real
-// browser (frontend/privacy.js, frontend/privacy.json). The card has to draw
-// every connection in privacy.json with where, when, what is sent and how to
-// stop it, readable at 1366 and 390 px, light and dark.
+#!/usr/bin/env node
+// Settings, Help, "What leaves this computer" in a real browser
+// (frontend/privacy.js, frontend/privacy.json). The card has to draw every
+// connection in privacy.json with where, when, what is sent and how to stop
+// it, readable at 1366 and 390 px, light and dark.
 // tests/test_privacy_browser.py runs it.
 //
 //     node tools/privacy-check.js [--shots <folder>]

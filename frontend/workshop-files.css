@@ -2148,7 +2148,7 @@
   }
 }
 
-/* 5. touch: glass that answers a press */
+/* Touch: glass that answers a press */
 /* Anything you can press squishes under your finger, springs back with a
    slight overshoot, and a bloom of light spreads from the point you touched
    (workshop-camera.js sets --px/--py on pointerdown). The bloom sits behind

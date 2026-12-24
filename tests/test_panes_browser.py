@@ -12,9 +12,13 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from frontend_parts import flat
+
 ROOT = os.path.join(HERE, "..")
 TOOL = os.path.join(ROOT, "tools", "panes-check.js")
 
@@ -51,7 +55,7 @@ class TestDockedPanesAsSource(unittest.TestCase):
 
     def test_each_divider_is_made_once_per_name_so_reset_layout_covers_it(self):
         self.assertIn("sides[opts.name]", self.panes)
-        self.assertIn("splitter({ host, prop: '--dock-side'", self.panes)
+        self.assertIn("splitter({ host, prop: '--dock-side'", flat(self.panes))
 
     def test_a_hidden_host_does_not_clamp_a_divider_to_its_minimum(self):
         self.assertIn("if (!size) return max;", self.panes)

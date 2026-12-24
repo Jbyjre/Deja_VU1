@@ -2,8 +2,7 @@
 files), findings.md and the zip's README.txt. The numbers come from
 tester_report.py."""
 
-from tester_report_top import (
-    SEV_PILL as _SEV_PILL, TOP_CSS, _h, _hm, _plural, headline_text, top_html, top_md)
+from tester_report_top import TOP_CSS, _h, _hm, _plural, headline_text, top_html, top_md
 
 # report.html: one page, no scripts, nothing loaded from outside
 
@@ -787,7 +786,7 @@ def render_html(report, theme=None, sample=False):
         ] for u in report["updates"]]) or _empty("No self-update happened during the test."))
     add("</section>")
 
-    add("<section aria-labelledby=\"nv\"><h2 id=\"nv\">What this report never holds</h2><ul>%s</ul>"
+    add("<section aria-labelledby=\"nv\"><h2 id=\"nv\">What this report leaves out</h2><ul>%s</ul>"
         "<p class=\"small\">Anything that looks like an IP address, a key, a Wi-Fi name or a "
         "home-folder path is replaced before it is written. events.jsonl in the same zip is the raw "
         "record: open it in any text editor to check.</p></section>"
@@ -864,6 +863,6 @@ delete everything in Settings, Tester mode, Delete tester data.
 
 Thinning: if the record grows past %d MB, the oldest routine events (clicks that were not slow, background
 requests that worked, screen visits) are summed up into one line per day and control. Errors, slow
-actions, notes and the printer's story are never thinned. The report says if this happened and how many
+actions, notes and the printer's story are always kept whole. The report says if this happened and how many
 events it dropped.
 """

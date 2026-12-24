@@ -1,5 +1,6 @@
-// /usr/bin/env node The setup screens a new user sees, in a real browser, on
-// an empty data folder with a stand-in printer (tools/stand-in-printer.py).
+#!/usr/bin/env node
+// The setup screens a new user sees, in a real browser, on an empty data
+// folder with a stand-in printer (tools/stand-in-printer.py).
 //
 //     node tools/setup-walk.js            runs the walk and prints one line per check
 //     node tools/setup-walk.js --probe    only says whether Playwright and a Chromium are available

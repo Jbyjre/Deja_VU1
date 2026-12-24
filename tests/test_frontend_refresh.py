@@ -11,7 +11,7 @@ import unittest
 from collections import deque
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from frontend_parts import parts_of, read_frontend
+from frontend_parts import flat, parts_of, read_frontend
 
 FRONTEND = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "frontend")
 
@@ -81,7 +81,8 @@ class TestTwinModel(unittest.TestCase):
     def test_plate_and_print_height_follow_snapmakers_profile(self):
         # Snapmaker's Orca profile: a 276 x 293 mm plate, 270 mm print height.
         src = read("twin3d.js")
-        self.assertIn("const BED = 270, PLATE = { w: 276, d: 293 };", src)
+        self.assertRegex(src, r"\bBED = 270\b")
+        self.assertIn("PLATE = { w: 276, d: 293 }", flat(src))
 
     def test_the_body_fits_inside_the_published_envelope(self):
         src = read("twin3d.js")
@@ -132,7 +133,7 @@ class TestPageWiring(unittest.TestCase):
         # No print-progress band in filament colours;
         # one dot colour, set in Settings -> Appearance.
         src = read("backdrop.js")
-        self.assertNotIn("progress", re.search(r"return \{ STYLES.*?\};", src).group(0))
+        self.assertNotIn("progress", re.search(r"return \{ STYLES.*?\};", flat(src)).group(0))
         self.assertNotIn("fill.c", src)
         self.assertIn("c.dot = hexToRgb(prefs.dot) || c.glow;", src)
         self.assertIn("return colours.dot;", src)
@@ -146,7 +147,7 @@ class TestPageWiring(unittest.TestCase):
         for tab in ("maintenance", "automations", "studio", "games", "modules"):
             self.assertRegex(page, rf'<div class="ms-grid"[^>]*>[\s\S]*?data-tab="{tab}"')
         self.assertIn('id="phone-install-card"', page)
-        self.assertIn(".desk-only { display: none !important; }", read("theme.css"))
+        self.assertIn(".desk-only { display: none !important; }", flat(read("theme.css")))
         # A phone shows most of the page at once, and :has() on html or body
         # makes the browser check all of it whenever a reading changes, which
         # took most of a phone's time. app-shell.js puts what is showing in
@@ -283,7 +284,7 @@ class TestFromTheDecemberTesterReport(unittest.TestCase):
     def test_a_lost_server_is_not_recorded_as_a_script_error(self):
         # "Deja Vu1 did not answer" came from pressing Install update: the
         # server restarts, and that is not a crash.
-        tester = read("tester.js")
+        tester = flat(read("tester.js"))
         handler = tester[tester.index("addEventListener('unhandledrejection'"):]
         self.assertLess(handler.index("r.quiet === true) return"),
                         handler.index("pushError('promise'"))

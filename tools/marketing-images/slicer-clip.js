@@ -1,7 +1,8 @@
-// /usr/bin/env node Records the product page's short slicer clip
-// (frontend/media/slicer.webm and .mp4): the online demo's Slicer turning a
-// Benchy, painting it, slicing it and drawing it layer by layer. Frames are
-// taken one after another, so a slow computer makes the same clip.
+#!/usr/bin/env node
+// Records the product page's short slicer clip (frontend/media/slicer.webm and
+// .mp4): the online demo's Slicer turning a Benchy, painting it, slicing it
+// and drawing it layer by layer. Frames are taken one after another, so a slow
+// computer makes the same clip.
 //
 //     node tools/marketing-images/slicer-clip.js            the clip (about two minutes)
 //     node tools/marketing-images/slicer-clip.js --test     six frames, to look at first

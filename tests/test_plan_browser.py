@@ -7,9 +7,13 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from frontend_parts import flat
+
 ROOT = os.path.join(HERE, "..")
 TOOL = os.path.join(ROOT, "tools", "plan-check.js")
 
@@ -58,8 +62,8 @@ class TestEveryQueueButtonSendsTheKeyTheServerReads(unittest.TestCase):
         found = 0
         for path in glob.glob(os.path.join(ROOT, "frontend", "*.js")):
             with open(path, encoding="utf-8") as handle:
-                text = handle.read()
-            for call in re.finditer(r"/api/queue/add'[^;\n]*", text):
+                text = flat(handle.read())
+            for call in re.finditer(r"/api/queue/add'[^;]*", text):
                 found += 1
                 self.assertIn("filename", call.group(0),
                               f"{os.path.basename(path)}: {call.group(0)[:120]}")

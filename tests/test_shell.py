@@ -10,25 +10,25 @@ import re
 import sys
 import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from frontend_parts import read_frontend
+from frontend_parts import flat, read_frontend
 
 INDEX = read_frontend("index.html")
-STRIP = read_frontend("strip.js")
-PANES = read_frontend("panes.js")
-COCKPIT = read_frontend("cockpit.js")
-OVERVIEW = read_frontend("overview.js")
-DECK = read_frontend("deck.js")
-INTRO = read_frontend("intro.js")
-COCKPIT_CSS = read_frontend("cockpit.css")
-SETTINGS = read_frontend("settings.js")
-FINDER = read_frontend("finder.js")
-SHELL = read_frontend("shell.css")
-PANES_CSS = read_frontend("shell-panes.css")
-APP = read_frontend("app.js")
-RAIL = read_frontend("rail.js")
-BOOT = read_frontend("theme-boot.js")
-LOOKS = read_frontend("looks.css")
-DARK = read_frontend("dark.css")
+STRIP = flat(read_frontend("strip.js"))
+PANES = flat(read_frontend("panes.js"))
+COCKPIT = flat(read_frontend("cockpit.js"))
+OVERVIEW = flat(read_frontend("overview.js"))
+DECK = flat(read_frontend("deck.js"))
+INTRO = flat(read_frontend("intro.js"))
+COCKPIT_CSS = flat(read_frontend("cockpit.css"))
+SETTINGS = flat(read_frontend("settings.js"))
+FINDER = flat(read_frontend("finder.js"))
+SHELL = flat(read_frontend("shell.css"))
+PANES_CSS = flat(read_frontend("shell-panes.css"))
+APP = flat(read_frontend("app.js"))
+RAIL = flat(read_frontend("rail.js"))
+BOOT = flat(read_frontend("theme-boot.js"))
+LOOKS = flat(read_frontend("looks.css"))
+DARK = flat(read_frontend("dark.css"))
 
 
 class TestStrip(unittest.TestCase):
@@ -229,7 +229,8 @@ class TestPanes(unittest.TestCase):
 
 class TestTilesAndSheets(unittest.TestCase):
     def test_every_sheet_names_cards_that_exist(self):
-        block = COCKPIT[COCKPIT.index("const SHEETS = {"):COCKPIT.index("const DOCK")]
+        script = read_frontend("cockpit.js")
+        block = script[script.index("const SHEETS = {"):script.index("const DOCK")]
         ids = set(re.findall(r"'([a-z-]+)'", block)) & set(
             re.findall(r"'((?:pp|ctrl|cp|twin)-[a-z-]+)'", block))
         self.assertGreaterEqual(len(ids), 10)
@@ -250,7 +251,8 @@ class TestTilesAndSheets(unittest.TestCase):
                        "release()", "homeOf(", "xBtn.focus(", "back.focus(",
                        "prefers-reduced-motion"):
             self.assertIn(needle, DECK)
-        self.assertIn("grows out of what opened it", DECK)
+        # it grows out of the box of what opened it
+        self.assertIn("from.getBoundingClientRect()", DECK)
 
     def test_nothing_on_the_printer_screen_scrolls_but_a_sheet_may(self):
         # the 3D scene is a fixed layer behind everything, with the cards and
@@ -275,7 +277,7 @@ class TestTilesAndSheets(unittest.TestCase):
         for needle in ("attention", "ov-now", "ov-camera", "ov-printers", "data-open"):
             self.assertIn(needle, OVERVIEW)
         # the first three of Needs you; the rest in a sheet
-        self.assertIn("nth-child(n+4)", COCKPIT_CSS)
+        self.assertIn("nth-child(n + 4)", COCKPIT_CSS)
 
     def test_the_halted_note_and_restart_sit_with_halt(self):
         self.assertLess(COCKPIT.index('id="strip-halted"'), COCKPIT.index('id="strip-halt"'))
@@ -307,8 +309,9 @@ class TestOpeningScene(unittest.TestCase):
 
 class TestSettings(unittest.TestCase):
     def test_settings_has_the_groups_of_the_plan(self):
-        block = APP[APP.index("  modules: ["):APP.index("const SECTION_KEY")]
-        groups = re.findall(r"^\s{4}\['([a-z]+)', '([^']+)'", block, re.M)
+        script = read_frontend("app.js")
+        block = script[script.index("  modules: ["):script.index("const SECTION_KEY")]
+        groups = re.findall(r"^ {4}\[\s*'([a-z]+)',\s*'([^']+)'", block, re.M)
         self.assertEqual([g[1] for g in groups], [
             "Printers & connection", "Look", "Preferences", "Phone & away", "Security",
             "Alerts & smart home", "Tester mode", "Updates", "Plugins", "Your changes", "Advanced",
@@ -366,7 +369,7 @@ class TestCommandBar(unittest.TestCase):
         for needle in ("Rail.destinations", "Rail.keyFor(", "Alt ${at + 1}", "SECTIONS.modules",
                        "Settings › ", "e.hint"):
             self.assertIn(needle, FINDER)
-        for title in ("Halt the selected printer", "Restart the printer\\'s firmware",
+        for title in ("Halt the selected printer", "Restart the printer's firmware",
                       "Narrow or widen the sidebar", "Reset layout",
                       "Switch between light and dark", "Show me this screen",
                       "Hints: I know my way around", "Hints: New to 3D printing",

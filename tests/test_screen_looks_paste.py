@@ -18,6 +18,7 @@ sys.path.insert(0, HERE)
 
 import screen_looks
 from dvscreen import looks as dv_looks
+from frontend_parts import flat
 from test_api import APITestCase
 
 GOOD = {
@@ -278,7 +279,7 @@ class ThePage(unittest.TestCase):
 
     def test_every_note_the_server_can_make_has_its_words_on_the_page(self):
         with open(os.path.join(ROOT, "backend", "screen_looks.py"), encoding="utf-8") as fh:
-            server = fh.read()
+            server = flat(fh.read())
         made = set(re.findall(r'_note\(notes, "(\w+)"', server))
         known = set(re.findall(r"n\.id === '(\w+)'", self.js))
         self.assertEqual(made, known)

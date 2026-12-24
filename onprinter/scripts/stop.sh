@@ -10,7 +10,7 @@ KEEPER_PID=/tmp/dejavu1-keeper.pid
 SCRIPTS=${DEJAVU_DIR:-/userdata/dejavu1}/onprinter/scripts
 
 mounted() { grep -q " $1 " /proc/mounts 2>/dev/null; }
-# Found by reading /proc, so nothing depends on pkill, pgrep or killall being on the printer.
+# Reads /proc, so the printer doesn't need pkill, pgrep or killall.
 pids_of() {    # programs whose command line holds $1
     for p in /proc/[0-9]*; do
         c=$(tr '\0' ' ' < "$p/cmdline" 2>/dev/null) || continue
@@ -22,7 +22,7 @@ named() {      # programs named $1
         [ "$(cat "$p/comm" 2>/dev/null)" = "$1" ] && echo "${p#/proc/}"
     done
 }
-# Every copy of Deja Vu1's screen and its keeper stops, older versions' copies included.
+# Stops every copy of Deja Vu1's screen and its keeper, older versions' too.
 stop_screens() {
     pid=$(cat "$KEEPER_PID" 2>/dev/null)
     case "$pid" in ''|*[!0-9]*) ;; *) kill "$pid" 2>/dev/null ;; esac
@@ -60,7 +60,8 @@ while [ -n "$(standins)" ] && [ "$n" -lt 6 ]; do sleep 1; n=$((n + 1)); done
 if mounted "$GUI"; then
     umount "$GUI" 2>/dev/null || umount -l "$GUI" 2>/dev/null
 fi
-# A stand-in from an older version doesn't watch the flag: stopping it lets the supervisor start Snapmaker's program.
+# A stand-in from an older version doesn't watch the flag. Stopping it lets the
+# supervisor start Snapmaker's program.
 left=$(standins)
 [ -n "$left" ] && kill $left 2>/dev/null
 if ! mounted "$GUI"; then

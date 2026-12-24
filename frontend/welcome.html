@@ -8,7 +8,7 @@
 <meta property="og:title" content="Deja Vu1: a feature-packed app for the Snapmaker U1">
 <meta property="og:description" content="It checks which colour is loaded, lets your own AI watch the print, puts a custom UI on the touchscreen and comes with a slicer that runs Snapmaker Orca’s own engine. Free, and it runs on your own computer.">
 <meta property="og:type" content="website">
-<!-- Link previews: crawlers need an absolute address, so this points at the published copy. 1200 x 630 is Meta's recommended size. -->
+<!-- Link previews need an absolute address, so this one is the published copy's. Meta recommends 1200 x 630. -->
 <meta property="og:image" content="https://deja-vu1.pages.dev/img/social-card.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
@@ -26,8 +26,8 @@
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
-    <!-- Edge lensing for the glass: one slow octave of noise, so the layer lines behind it
-         stay lines and visibly shift where the glass bends. -->
+    <!-- Edge lensing for the glass: one octave of slow noise, so the lines behind it stay lines
+         and shift where the glass bends. -->
     <filter id="lens" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
       <feTurbulence type="fractalNoise" baseFrequency="0.0035 0.009" numOctaves="1" seed="4" result="noise"/>
       <feDisplacementMap in="SourceGraphic" in2="noise" scale="14" xChannelSelector="R" yChannelSelector="G"/>

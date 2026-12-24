@@ -67,7 +67,7 @@ def start_print(filename, confirmed=False, bed_clear=False, override=False):
     lock = _start_lock(mock_moonraker.selected_printer_id())
     if not lock.acquire(blocking=False):
         raise ValueError(
-            "A print is being started on this printer right now - wait for it to finish starting")
+            "A print is being started on this printer right now. Wait for it to finish starting")
     try:
         return _start_locked(filename, confirmed, bed_clear, override)
     finally:

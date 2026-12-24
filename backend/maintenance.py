@@ -299,11 +299,11 @@ def _evaluate_event_task(task, entry, usage):
         status, percent = "overdue", 100.0
         if swap["kind"] == "hotend":
             reason = (
-                f"Hotend swapped on {swap['toolhead']} {swap['at'][:10]} - not recalibrated since"
+                f"Hotend swapped on {swap['toolhead']} {swap['at'][:10]}, not recalibrated since"
             )
         else:
             reason = (
-                f"Nozzle swapped on {swap['toolhead']} {swap['at'][:10]} - not recalibrated since"
+                f"Nozzle swapped on {swap['toolhead']} {swap['at'][:10]}, not recalibrated since"
             )
     else:
         status, percent = "ok", 0.0
@@ -501,7 +501,7 @@ if __name__ == "__main__":
     t = status["totals"]
 
     print("=" * 62)
-    print("Deja Vu1 - Maintenance Report (simulated printer data)")
+    print("Deja Vu1 maintenance report (simulated printer data)")
     print("=" * 62)
     print(f"Total print hours : {t['total_print_hours']}")
     print(f"Total prints      : {t['total_prints']} "

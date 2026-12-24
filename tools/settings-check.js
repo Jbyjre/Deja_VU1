@@ -1,7 +1,8 @@
-// /usr/bin/env node Two checks of every screen with demo data: settings that
-// stick after a reload, and typed text that survives the screen refreshing.
-// Needs Playwright for Node and a Chromium (DEJAVU_BROWSER names the file).
-// Exit code 1 when anything is listed; read the findings as leads.
+#!/usr/bin/env node
+// Two checks of every screen with demo data: settings that stick after a
+// reload, and typed text that survives the screen refreshing. Needs Playwright
+// for Node and a Chromium (DEJAVU_BROWSER names the file). Exit code 1 when
+// anything is listed; read the findings as leads.
 //
 //     node tools/settings-check.js                 starts its own server on a scratch data folder, 1366 px, both checks
 //     node tools/settings-check.js --width 390     a phone-width window

@@ -5,7 +5,7 @@ import re
 import unittest
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from frontend_parts import read_frontend
+from frontend_parts import flat, read_frontend
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -21,21 +21,19 @@ PLACES = re.findall(r"\{ id: '([a-z]+)', label: '([^']+)', group: '(main|foot|mo
 DEST = re.findall(
     r"\['([a-z]+)', '([^']+)', '([a-z]+)', '([a-z]+)', (null|'[a-z]+')(?:, (?:true|false))*\]",
     RAIL)
-ICONS = set(re.findall(r"^\s+([a-z]+): 'M", RAIL, re.M))
+ICONS = set(re.findall(r"^\s+([a-z]+):\s*'M", RAIL, re.M))
 
 
 def sections():
     """{screen: [part ids]} from app.js SECTIONS."""
     block = APP[APP.index("const SECTIONS = {"):APP.index("const SECTION_KEY")]
     out, screen = {}, None
-    for line in block.splitlines():
-        m = re.match(r"\s{2}([a-z]+): \[$", line)
-        if m:
-            screen = m.group(1)
+    for name, part in re.findall(r"^  ([a-z]+): \[$|^    \[\s*'([a-z]+)',\s*'", block, re.M):
+        if name:
+            screen = name
             out[screen] = []
-        m = re.match(r"\s{4}\['([a-z]+)', '", line)
-        if m and screen:
-            out[screen].append(m.group(1))
+        elif screen:
+            out[screen].append(part)
     return out
 
 
@@ -118,7 +116,7 @@ class TestPlaces(unittest.TestCase):
         self.assertEqual(scripts[-4], "pagebar.js")
         self.assertIn("(max-width: 720px)", RAIL)
         css = read("shell.css")
-        self.assertIn("html.has-shell .rail, html.has-shell .rail-menu { display: none; }", css)
+        self.assertIn("html.has-shell .rail, html.has-shell .rail-menu { display: none; }", flat(css))
 
     def test_the_phone_dock_and_more_sheet_name_the_places(self):
         dock = re.findall(r'<button data-tab="[a-z]+" data-dest="([a-z]+)">',
@@ -171,9 +169,9 @@ class TestRailLiveParts(unittest.TestCase):
         css = read("shell.css")
         # labels go over the page and don't move it
         self.assertIn("html.has-shell.rail-collapsed.rail-open .rail-card", css)
-        self.assertIn("transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1)", css)
+        self.assertIn("transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1)", flat(css))
         # opening is the script's, so it can linger
-        self.assertNotIn(".rail:is(:hover, :focus-within)", css)
+        self.assertNotIn(".rail:is(:hover, :focus-within)", flat(css))
 
     def test_practice_printers_stay_out_of_sight_until_settings_turns_them_on(self):
         for needle in ("PRACTICE_KEY = 'dejavu1.pref.practice'", "shownDest", "setPractice",

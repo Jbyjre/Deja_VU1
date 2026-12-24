@@ -1,8 +1,9 @@
-// /usr/bin/env node The "Colours on the U1's heads" panel in Files in a real
-// browser (workshop-files.js renderColours). It uploads the five-colour
-// project from tests/test_colour_map.py and checks what the panel says when
-// colours share a head: how many colours the model uses, and how different
-// each looks from what will print, also after picking other heads.
+#!/usr/bin/env node
+// The "Colours on the U1's heads" panel in Files in a real browser
+// (workshop-files.js renderColours). It uploads the five-colour project from
+// tests/test_colour_map.py and checks what the panel says when colours share a
+// head: how many colours the model uses, and how different each looks from
+// what will print, also after picking other heads.
 // tests/test_colour_plan_browser.py runs it.
 //
 //     node tools/colour-plan-check.js [--shots <folder>]

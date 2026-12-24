@@ -17,7 +17,7 @@ import assistant_create
 import modules
 import plugins
 from assistant_tools import Refused
-from frontend_parts import read_frontend
+from frontend_parts import flat, read_frontend
 
 DRAFT = {
     "id": "petg-smooth", "name": "PETG plate check", "version": "1.0",
@@ -88,7 +88,7 @@ class ThePage(unittest.TestCase):
         self.assertIn("data-plugin-add=", part1)
         self.assertIn("Nothing is installed until you press this", part1)
         self.assertIn("postJSON('/api/plugins', { action: 'install', files: { 'plugin.json':",
-                      part2)
+                      flat(part2))
         self.assertIn("[data-plugin-add]", main)
         self.assertIn("addPlugin(+t.dataset.pluginAdd)", main)
 

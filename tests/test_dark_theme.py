@@ -6,7 +6,7 @@ import re
 import unittest
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from frontend_parts import read_frontend
+from frontend_parts import flat, read_frontend
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -103,7 +103,7 @@ class TestDarkTheme(unittest.TestCase):
         self.assertEqual(missing, [], "give these a rule in dark.css")
 
     def test_every_accent_has_a_readable_dark_shade(self):
-        accents = re.findall(r"\{ id: '([a-z]+)'.*?darkText: '(#[0-9a-f]{6})' \}", APP)
+        accents = re.findall(r"\{ id: '([a-z]+)'[^{}]*darkText: '(#[0-9a-f]{6})' \}", flat(APP))
         self.assertEqual(len(accents), 4)
         for ident, colour in accents:
             for panel, bg in PANELS.items():

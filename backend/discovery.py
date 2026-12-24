@@ -379,7 +379,7 @@ def probe(url, api_key=None, timeout=3.0):
             if str(product.get("machine_type") or "").strip().lower() == "snapmaker u1":
                 out["u1"] = True
     if out["klippy_state"] != "ready":
-        out["error"] = f"Moonraker is running, but Klipper is {out['klippy_state']} - the printer may still be starting"
+        out["error"] = f"Moonraker is running, but Klipper is {out['klippy_state']}. The printer may still be starting"
     return out
 
 
@@ -429,7 +429,7 @@ def discover(
     """Everything that answers as Moonraker, checked. `hosts` (["127.0.0.1:7125",
     ...]) replaces the search, for tests."""
     if not _lock.acquire(blocking=False):
-        raise ValueError("Already looking - give it a few seconds")
+        raise ValueError("Already looking. Give it a few seconds")
     try:
         started = time.monotonic()
         candidates = {}

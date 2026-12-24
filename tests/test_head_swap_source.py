@@ -7,6 +7,8 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+from frontend_parts import flat
+
 FRONTEND = os.path.join(os.path.dirname(HERE), "frontend")
 
 
@@ -48,7 +50,7 @@ class TestTheHeadSwapPage(unittest.TestCase):
     def test_the_close_handler_ignores_a_late_event_and_the_demo_refuses_in_words(self):
         script = read("head-swap.js")
         self.assertRegex(
-            script,
+            flat(script),
             r"addEventListener\('close', \(\) => \{ if \(!\$\('confirm-dialog'\)\.open\) putBack\(\)"
         )
         demo = read("app-demo.js")

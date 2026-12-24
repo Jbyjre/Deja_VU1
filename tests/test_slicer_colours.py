@@ -7,9 +7,13 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+from frontend_parts import flat
+
 
 
 def read(name):
@@ -35,7 +39,8 @@ class TestColourMatchingSource(unittest.TestCase):
             server = fh.read()
         close = re.search(r"^CLOSE = ([0-9.]+)", server, re.M).group(1)
         far = re.search(r"^FAR = ([0-9.]+)", server, re.M).group(1)
-        self.assertIn("const CLOSE = %s, FAR = %s;" % (close, far), read("slicer-filament.js"))
+        self.assertIn("const CLOSE = %s, FAR = %s;" % (close, far),
+                      flat(read("slicer-filament.js")))
 
     def test_the_panel_and_the_list_use_it(self):
         prep = read("slicer-prepare.js")
@@ -48,7 +53,7 @@ class TestColourMatchingSource(unittest.TestCase):
 
     def test_nothing_is_sent_to_the_printer(self):
         part = read("slicer-filament.js")
-        start = part.index("a head per object, by colour")
+        start = part.index("const CLOSE = ")
         self.assertNotIn("postJSON", part[start:])
         self.assertIn("api('/api/colorcheck')", part[start:])
 

@@ -139,7 +139,7 @@ def add_profile(name, machine, process, filaments):
     if not filaments:
         raise ValueError("Choose at least one filament preset")
     if len(filaments) > 4:
-        raise ValueError("The U1 has four toolheads - at most four filament presets")
+        raise ValueError("The U1 has four toolheads, so at most four filament presets")
     entry = {"id": f"prof-{uuid.uuid4().hex[:6]}", "name": name,
              "machine": str(machine).strip().strip('"'), "process": str(process).strip().strip('"'),
              "filaments": [str(f).strip().strip('"') for f in filaments],
@@ -151,8 +151,8 @@ def add_profile(name, machine, process, filaments):
     entry["warnings"] = []
     if "u1" not in names["machine"].lower():
         entry["warnings"].append(
-            f"The machine preset is \"{names['machine']}\", which doesn't mention the U1 "
-            "- the G-code will be for whatever printer it describes")
+            f"The machine preset is \"{names['machine']}\", which doesn't mention the U1. The "
+            "G-code will be for the printer it describes")
     s = get_settings()
     if len(s["profiles"]) >= MAX_PROFILES:
         raise ValueError(f"At most {MAX_PROFILES} profiles")
@@ -408,7 +408,7 @@ def check(path=None, save=True):
             }
             cause = slice_diagnosis.make(
                 "no_answer", result["error"],
-                "The engine was stopped because it never finished printing its help.",
+                "The engine was stopped because it didn't finish printing its help.",
                 ["Use the engine's command-line program, not a launcher that opens a window."])
         elif match:
             result = {
@@ -488,7 +488,7 @@ def slice_model(name, profile_id=None, on_step=None, trace=None, calibration_spe
     trace["stage"] = "input"
     kind = file_library.kind_of(name or "")
     if kind not in ("stl", "3mf"):
-        raise ValueError("Only STL and 3MF models can be sliced - G-code is already sliced")
+        raise ValueError("Only STL and 3MF models can be sliced. G-code is already sliced")
     data = file_library.read_bytes(name)
     plate_count = project_plates.describe_data(data)['count'] if kind == '3mf' else None
     trace["input"] = slice_diagnosis.file_facts(name, kind, data, plate_count)
@@ -738,8 +738,8 @@ def slice_model(name, profile_id=None, on_step=None, trace=None, calibration_spe
                                            want_toolpath=False)
             if not analysis["layers"] or not analysis["filament_mm"]:
                 trace["output"]["status"] = "no_layers"
-                message = (f"Orca wrote {plate_file}, but it has no printable layers in it - "
-                           "refusing to add a file that would print nothing")
+                message = (f"Orca wrote {plate_file}, but it has no printable layers in it. It "
+                           "would print nothing, so it wasn't added")
                 raise SliceFailed(
                     message, report,
                     slice_diagnosis.make("no_layers", message, "", [
@@ -943,7 +943,7 @@ def start_job(name, profile_id=None, queue_to=None, on_done=None, calibration_bo
     to that printer's queue, which runs Confirm Print when it starts the file."""
     kind = file_library.kind_of(name or "")
     if kind not in ("stl", "3mf"):
-        raise ValueError("Only STL and 3MF models can be sliced - G-code is already sliced")
+        raise ValueError("Only STL and 3MF models can be sliced. G-code is already sliced")
     if not file_library.exists(name):
         raise ValueError(f"No file called {name} in the library")
     s = get_settings()
@@ -1037,7 +1037,7 @@ def _work(job_id, name, profile_id, queue_to, on_done, calibration_spec=None):
             else:
                 # Still "running" until the queue step is over, so a job isn't
                 # briefly "done" before it is "queued".
-                _job_update(job_id, step="Sliced - adding it to the queue", report=report)
+                _job_update(job_id, step="Sliced. Adding it to the queue", report=report)
                 import print_queue          # imported here: the queue imports the printer side
                 try:
                     with _lock:
@@ -1048,7 +1048,7 @@ def _work(job_id, name, profile_id, queue_to, on_done, calibration_spec=None):
                             job_id,
                             status="queued",
                             queued={"printer": queue_to, "file": report["files"][0]["name"]},
-                            step="Sliced and queued - it will be checked by Confirm Print before it "
+                            step="Sliced and queued. Confirm Print checks it before it "
                                  "starts",
                             **_ended(trace),
                         )

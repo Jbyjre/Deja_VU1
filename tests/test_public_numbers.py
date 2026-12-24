@@ -52,7 +52,7 @@ class PublicNumbers(unittest.TestCase):
                     text("tools", "readme-images", "boards.html"), "board")), counted, how)
         self.assertEqual(
             int(
-                one(r"\*\*The test suite:\*\* (\d+) tests on", text("docs", "testing.md"),
+                one(r"The test suite: (\d+) tests on", text("docs", "testing.md"),
                     "testing.md")), counted, how)
         self.assertIn(f"**{counted}-test**", text("tools", "readme-images", "README.md"), how)
 

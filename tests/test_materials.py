@@ -25,6 +25,7 @@ import mock_moonraker as mock
 import moonraker_client as mc
 import tool_setup
 from fake_moonraker import FakeMoonraker
+from frontend_parts import flat
 
 # The main types in the firmware's filament table (its generic_<TYPE>_generic
 # rows), as read on 14 December 2026.
@@ -154,7 +155,7 @@ class TheSlicerButton(unittest.TestCase):
             self.src = fh.read()
 
     def test_it_uses_the_printer_screens_route_through_runcommand(self):
-        self.assertIn("runCommand(button, '/api/printer/control/filament'", self.src)
+        self.assertIn("runCommand(button, '/api/printer/control/filament'", flat(self.src))
         self.assertIn("toolhead: 'T' + i", self.src)
 
     def test_it_is_offered_only_when_it_would_change_something(self):

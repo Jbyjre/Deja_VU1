@@ -8,7 +8,10 @@ import re
 import shutil
 import time
 
-from . import clip, colourcheck, dotfield, errors, filemeta, firmware, live, looks, sound, startup, twin, twin_pic, walls
+from . import (
+    clip, colourcheck, dotfield, errors, filemeta, firmware, live, looks, sound, startup, twin,
+    twin_pic, walls
+)
 from .canvas import Canvas, font, luminance, mix, rgb
 from .ui_settings import SettingsPages
 from .ui_live_choices import CHOICES

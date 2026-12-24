@@ -1,5 +1,6 @@
-// /usr/bin/env node "Every colour, more than four heads" in Files in a real
-// browser (frontend/colour-split.js), light, dark and at 390 px.
+#!/usr/bin/env node
+// "Every colour, more than four heads" in Files in a real browser
+// (frontend/colour-split.js), light, dark and at 390 px.
 // tests/test_colour_split_browser.py runs it.
 //
 //     node tools/colour-split-check.js [--shots <folder>]

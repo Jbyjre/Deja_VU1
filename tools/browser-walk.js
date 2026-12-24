@@ -1,6 +1,7 @@
-// /usr/bin/env node Walks Deja Vu1 in a real browser and fails on what a
-// person would notice. Needs Playwright for Node and a Chromium
-// (DEJAVU_BROWSER names the file). Exit code 0 only when every check passed.
+#!/usr/bin/env node
+// Walks Deja Vu1 in a real browser and fails on what a person would notice.
+// Needs Playwright for Node and a Chromium (DEJAVU_BROWSER names the file).
+// Exit code 0 only when every check passed.
 //
 //     node tools/browser-walk.js                 starts its own server, walks, runs the workflows, prints a table
 //     node tools/browser-walk.js --url http://localhost:8000   uses a server that is already running

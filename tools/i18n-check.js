@@ -1,6 +1,7 @@
-// /usr/bin/env node Opens every screen in Chromium in English and in the
-// pseudo language (every catalogued text accented and about a third longer,
-// frontend/i18n.js), and compares them.
+#!/usr/bin/env node
+// Opens every screen in Chromium in English and in the pseudo language (every
+// catalogued text accented and about a third longer, frontend/i18n.js), and
+// compares them.
 //
 //     node tools/i18n-check.js                 starts its own server (demo data on), checks and prints a summary
 //     node tools/i18n-check.js --base URL      checks a server that is already running
@@ -323,7 +324,7 @@ async function runtime(browser, base) {
     if (!keyOf(text))
       check('catalogue', false, `"${text}" is not in en.json: the scenarios below use it`);
 
-  // 1. English costs nothing.
+  // English costs nothing.
   {
     const { page, context } = await open('/');
     const asked = page.requests.filter(u => /\/strings\/(en|[a-z]{2}(-[A-Za-z]+)?)\.json/.test(u));
@@ -349,7 +350,7 @@ async function runtime(browser, base) {
     await context.close();
   }
 
-  // 2. The pseudo language reaches texts that arrive later, patterns,
+  // The pseudo language reaches texts that arrive later, patterns,
   //    attributes and dialogs, and leaves code alone.
   {
     const { page, context } = await open('/?lang=pseudo');
@@ -448,7 +449,7 @@ async function runtime(browser, base) {
     await context.close();
   }
 
-  // 3. A real language file: translations, reordered pieces, a text with no
+  // A real language file: translations, reordered pieces, a text with no
   //    translation, the picker and the saved choice.
   {
     const lang = {};
@@ -519,7 +520,7 @@ async function runtime(browser, base) {
     await context.close();
   }
 
-  // 4. A plural with a glued "s" ("1 setting", "3 settings"): the empty piece
+  // A plural with a glued "s" ("1 setting", "3 settings"): the empty piece
   //    matches too, the ending is read before a slot that follows it ("{0}
   //    gate{1}{2}"), and a translation chooses its text by the English piece
   //    ({1|=Einstellung|s=Einstellungen}, {2|it=es|them=sie}).
@@ -610,7 +611,7 @@ async function runtime(browser, base) {
     await context.close();
   }
 
-  // 5. A missing or broken language file leaves the page in English.
+  // A missing or broken language file leaves the page in English.
   {
     const { page, context } = await open('/?lang=fr', async p => {
       await p.route('**/strings/fr.json', r => r.fulfill({ status: 404, body: 'no' }));

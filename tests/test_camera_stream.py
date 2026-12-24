@@ -69,8 +69,8 @@ class TestMJPEG(unittest.TestCase):
         with self.assertRaises(ValueError) as caught:
             camera.open_stream(f"http://127.0.0.1:{port}/stream", timeout=2)
         self.assertEqual(str(caught.exception),
-                         f"The camera at 127.0.0.1:{port} refused the connection - "
-                         "is it on, and is that the right address and port?")
+                         f"The camera at 127.0.0.1:{port} refused the connection. Is "
+                         " it on, and is that the right address and port?")
 
     def test_watchdog_is_readable_without_a_printer(self):
         # The page reads this to flag a frozen picture, also when the printer's

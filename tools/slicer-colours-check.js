@@ -1,6 +1,7 @@
-// /usr/bin/env node The Slicer's Colours by height and blends card in a real
-// browser (frontend/slicer-colours.js), with demo data and a stand-in engine
-// that writes a pause and a head change where the engine's JSON asks
+#!/usr/bin/env node
+// The Slicer's Colours by height and blends card in a real browser
+// (frontend/slicer-colours.js), with demo data and a stand-in engine that
+// writes a pause and a head change where the engine's JSON asks
 // (tools/stand-in-engine.py). tests/test_slicer_colours_browser.py runs it.
 //
 //     node tools/slicer-colours-check.js                   every check

@@ -221,7 +221,7 @@ const FarmAutoprint = (() => {
     $('ap-path').disabled = s.path_source === 'environment';
     $('ap-path-note').textContent =
       s.path_source === 'environment'
-        ? 'Set by DEJAVU_SLICER_PATH when the server was started - change it there.'
+        ? 'Set by DEJAVU_SLICER_PATH when the server was started. Change it there.'
         : '';
     if (document.activeElement !== $('ap-timeout')) $('ap-timeout').value = s.timeout_s;
     paint(
@@ -304,7 +304,7 @@ const FarmAutoprint = (() => {
       : 'Slice and queue';
     $('ap-queue-note').textContent = liveData()
       ? ''
-      : 'Queueing needs a printer - with none connected, turn on demo data to queue on a simulated one.';
+      : 'Queueing needs a printer. With none connected, turn on demo data to queue on a simulated one.';
   }
 
   async function startSlice(queue, btn, model) {

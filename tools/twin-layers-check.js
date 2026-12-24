@@ -1,9 +1,9 @@
-// /usr/bin/env node The layer slider on the 3D twin in a real browser
-// (frontend/twin-layers.js), on demo data with a sample file whose layers the
-// server reads from its G-code. The slider appears with the layer count, says
-// where the printer is, shows an earlier layer, goes back to the live view
-// with one press and works from the keyboard. Skipped (exit 0) without
-// Playwright or Chromium.
+#!/usr/bin/env node
+// The layer slider on the 3D twin in a real browser (frontend/twin-layers.js),
+// on demo data with a sample file whose layers the server reads from its
+// G-code. The slider appears with the layer count, says where the printer is,
+// shows an earlier layer, goes back to the live view with one press and works
+// from the keyboard. Skipped (exit 0) without Playwright or Chromium.
 //
 //     node tools/twin-layers-check.js [--only desktop|"dark desktop"|phone] [--shots <folder>]
 'use strict';

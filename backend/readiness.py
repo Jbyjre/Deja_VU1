@@ -264,7 +264,7 @@ def _keeps_running():
         out.append(
             _check(
                 'autostart', 'Runs only when used', 'ok',
-                f'Never starts with this computer, and stops by itself {idle_stop.minutes():g} '
+                f"Doesn't start with this computer, and stops {idle_stop.minutes():g} "
                 'minutes after its last page closes, once nothing is under way. Open the dashboard '
                 'to start it again'))
     return out

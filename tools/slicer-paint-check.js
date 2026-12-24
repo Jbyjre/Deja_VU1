@@ -1,6 +1,7 @@
-// /usr/bin/env node The Slicer's painting, and projects with several plates,
-// in a real browser with the stand-in engine (tools/stand-in-engine.py) and
-// demo data. tests/test_slicer_paint_browser.py runs it.
+#!/usr/bin/env node
+// The Slicer's painting, and projects with several plates, in a real browser
+// with the stand-in engine (tools/stand-in-engine.py) and demo data.
+// tests/test_slicer_paint_browser.py runs it.
 //
 //     node tools/slicer-paint-check.js                     every check
 //     node tools/slicer-paint-check.js --shots <folder>    also writes pictures at 1366 and 390 px, light and dark

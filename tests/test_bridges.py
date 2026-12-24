@@ -125,8 +125,8 @@ class TestHomeAssistantPush(unittest.TestCase):
         with mock.patch.object(home_assistant_bridge, "_put_state", side_effect=put):
             result = home_assistant_bridge.push_sensors()
         self.assertFalse(result["ok"])
-        self.assertEqual(result["error"], f"1 of {result['entities']} sensors were refused - "
-                                          "the first said: HA said 400: bad entity")
+        self.assertEqual(result["error"], f"1 of {result['entities']} sensors were refused. The "
+                                          "first said: HA said 400: bad entity")
 
 
 if __name__ == "__main__":

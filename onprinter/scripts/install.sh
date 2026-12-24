@@ -23,7 +23,8 @@ mode=${1:-try}
 phone=on
 [ "$2" = "nophone" ] && phone=off
 
-# Each check prints one line. needs() stops a try or keep; notes are for information only.
+# Each check prints one line. needs() stops a try or keep; a note is only
+# information.
 problems=0
 ok() { echo "  ok    $1"; }
 bad() { echo "  NO    $1"; problems=$((problems + 1)); }
@@ -86,10 +87,11 @@ where_now() {
     if stays; then echo "After a restart: Deja Vu1's screen."; else echo "After a restart: Snapmaker's screen."; fi
 }
 
-# A restart starts Deja Vu1 when the start-up file is in place and the printer keeps its own changes (/oem/.debug).
+# A restart starts Deja Vu1 when the start-up file is in place and the printer
+# keeps its own changes (/oem/.debug).
 stays() { [ -x "$BOOT" ] && [ -e "$OEM" ]; }
 
-# Puts the start-up file in place and says plainly if the printer would not keep it.
+# Puts the start-up file in place, and says so if the printer wouldn't keep it.
 write_boot() {
     touch "$OEM" 2>/dev/null || note "couldn't create $OEM, so the printer may not keep the start-up file through a restart"
     cat > "$BOOT" <<EOS

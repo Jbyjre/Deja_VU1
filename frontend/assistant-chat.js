@@ -420,7 +420,7 @@ const AssistantChat = (() => {
           ${q.kind === 'cli' && !waiting ? '<button class="btn" id="ai-probe" type="button">I’m already signed in</button>' : ''}</div>
         ${
           waiting
-            ? `<p class="ai-hint">${q.kind === 'account' ? 'Approve Deja Vu1 in the ChatGPT page that opened. This screen updates by itself.' : 'Approve it in the page that opened. If the page shows a code, paste it here.'}</p>
+            ? `<p class="ai-hint">${q.kind === 'account' ? "Approve Deja Vu1 in the ChatGPT page that opened. This screen updates when it's done." : 'Approve it in the page that opened. If the page shows a code, paste it here.'}</p>
           ${q.kind === 'account' && signing.port_busy ? `<p class="ai-hint">Port 1455 is in use by another program on this computer, often another app’s ChatGPT sign-in, so this sign-in comes back on port ${+signing.port}.</p>` : ''}
           <label class="ai-field"><span>${q.kind === 'account' ? 'On another device? Paste the address the browser ended on' : 'Code from the sign-in page'}</span>
             <span class="ai-paste"><input id="ai-paste" type="text" autocomplete="off" spellcheck="false" placeholder="${q.kind === 'account' ? `http://127.0.0.1:${+(signing.port || 1455)}/auth/callback?code=…` : 'Paste the code'}"><button class="btn" id="ai-paste-go" type="button">Finish</button></span></label>`

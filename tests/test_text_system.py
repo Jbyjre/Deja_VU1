@@ -15,18 +15,18 @@ import subprocess
 import sys
 import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from frontend_parts import read_frontend
+from frontend_parts import flat, read_frontend
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
 AUDIT = os.path.join(ROOT, "tools", "text-audit.js")
-GLASS = read_frontend("glass.css")
-TEXT_CSS = read_frontend("text.css")
-TEXT_JS = read_frontend("text.js")
-COCKPIT_CSS = read_frontend("cockpit.css")
-COCKPIT_JS = read_frontend("cockpit.js")
-TWIN = read_frontend("twin3d.js")
-PRINTER_PAGE = read_frontend("printer-page.js")
+GLASS = flat(read_frontend("glass.css"))
+TEXT_CSS = flat(read_frontend("text.css"))
+TEXT_JS = flat(read_frontend("text.js"))
+COCKPIT_CSS = flat(read_frontend("cockpit.css"))
+COCKPIT_JS = flat(read_frontend("cockpit.js"))
+TWIN = flat(read_frontend("twin3d.js"))
+PRINTER_PAGE = flat(read_frontend("printer-page.js"))
 
 
 class TestGlassSystem(unittest.TestCase):
@@ -101,8 +101,8 @@ class TestRegressionsFoundByTheScans(unittest.TestCase):
         # and loses, which once took away the printer cards' padding and left
         # stacked cards touching.
         rule = [
-            line for line in GLASS.splitlines()
-            if ".fleet-card:not(.cp *)" in line and "padding: 18px 20px" in line
+            one for one in GLASS.split("}")
+            if ".fleet-card" in one and ":not(.cp *)" in one and "padding: 18px 20px" in one
         ]
         self.assertEqual(len(rule), 1)
         self.assertIn(":not(.ovd *)", rule[0])
@@ -120,7 +120,7 @@ class TestRegressionsFoundByTheScans(unittest.TestCase):
         # an empty container added 34 px above every part of Printer, and the
         # last time label on Farm broke to one character a line
         self.assertIn("#tab-control > .pp-stage:not(:has(*)) { display: none; }", COCKPIT_CSS)
-        farm = read_frontend("farm.css")
+        farm = flat(read_frontend("farm.css"))
         self.assertIn(".dk-ruler span { white-space: nowrap; }", farm)
         # a full-width button beside another gives way to it
         self.assertIn(".btn.block { flex-shrink: 1; min-width: 0; }", TEXT_CSS)
@@ -187,7 +187,7 @@ class TestTextSystem(unittest.TestCase):
 
     def test_the_audit_checks_every_kind_of_text_trouble(self):
         with open(AUDIT, encoding="utf-8") as f:
-            audit = f.read()
+            audit = flat(f.read())
         for kind in ("clipped", "outside", "hidden", "collide", "stacked", "flush", "overlap",
                      "tight", "uneven", "mute", "tiny", "wrap", "sideways", "target", "unnamed",
                      "focus"):

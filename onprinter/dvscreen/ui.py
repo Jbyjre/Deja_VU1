@@ -17,7 +17,9 @@ except ImportError:  # a very small Python without urllib
     def unquote_plus(text):
         return text.replace("+", " ")
 
-from . import device, errors, filemeta, icons, looks, offline, phrases, safety, sound, spool, startup
+from . import (
+    device, errors, filemeta, icons, looks, offline, phrases, safety, sound, spool, startup
+)
 from .canvas import font, luminance, mix, rgb
 from .ui_offline import Offline
 from .ui_private import IP_URL, Private
@@ -1076,7 +1078,7 @@ class App(Recovery, Private, Offline, Stock):
         if not rows:
             end = cv.paragraph(
                 14, yy + 6,
-                "When the printer reports a problem, it opens here in plain words with the "
+                "When the printer reports a problem, it opens here with the "
                 "steps to fix it, taken from Snapmaker's own error table.", self.c("muted"), w - 28,
                 f["b"])
             yy = end + 8

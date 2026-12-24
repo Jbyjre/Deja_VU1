@@ -459,7 +459,7 @@ class TestChineseIsInstalled(_InstalledLanguage, unittest.TestCase):
     def test_the_page_names_a_chinese_font_the_computer_already_has_and_downloads_none(self):
         with open(os.path.join(ROOT, "frontend", "style.css"), encoding="utf-8") as f:
             css = f.read()
-        block = re.search(r"html:lang\(zh-CN\), html:lang\(zh\) \{(.*?)\n\}", css, re.S)
+        block = re.search(r"html:lang\(zh-CN\),\s*html:lang\(zh\) \{(.*?)\n\}", css, re.S)
         self.assertIsNotNone(block)
         for font in ('"PingFang SC"', '"Microsoft YaHei"', '"Noto Sans CJK SC"'):
             self.assertIn(font, block.group(1))

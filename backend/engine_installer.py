@@ -709,5 +709,5 @@ def status():
         } if offer else None), "update": update, "job": job, "licence": LICENCE,
         "data_dir": folder(),
         "separate": "Deja Vu1 keeps this engine and its settings in its own folder. Your own "
-                    "Snapmaker Orca or OrcaSlicer, if you have one, is never read or changed.",
+                    "Snapmaker Orca or OrcaSlicer, if you have one, isn't read or changed.",
     }

@@ -2,6 +2,7 @@
 the entries the page draws from the printer's log. Uses the simulated farm and
 tests/fake_moonraker.py."""
 import os
+import re
 import sys
 import unittest
 from unittest import mock
@@ -11,6 +12,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 sys.path.insert(0, HERE)
 import mock_moonraker
 import printer_control
+from frontend_parts import flat
 from test_moonraker_client import WireTest
 from test_security import Served
 
@@ -134,7 +136,7 @@ class TheSuggestionListStaysWhileYouType(unittest.TestCase):
         with open(os.path.join(os.path.dirname(HERE), "frontend", "console-view.js"),
                   encoding="utf-8") as f:
             source = f.read()
-        blur = [line for line in source.splitlines() if "addEventListener('blur'" in line]
+        blur = re.findall(r"addEventListener\('blur', (.*?)\);", flat(source))
         self.assertEqual(len(blur), 1)
         self.assertIn("document.activeElement !== input", blur[0])
         self.assertNotIn("setTimeout(close, 150)", source)

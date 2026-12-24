@@ -52,7 +52,7 @@ _PROD_PATH = mesh_tools.PROD_NS + "}path"
 
 
 class SplitError(ValueError):
-    """The project can't be split; the message says why in plain words."""
+    """The project can't be split. The message says why."""
 
 
 # Reading where each colour is

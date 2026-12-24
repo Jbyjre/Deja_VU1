@@ -1,4 +1,5 @@
-// /usr/bin/env node The Slicer's calibration prints in a real browser
+#!/usr/bin/env node
+// The Slicer's calibration prints in a real browser
 // (frontend/slicer-calibrate.js, backend/calibration.py), with a stand-in
 // engine (tools/stand-in-engine.py) and demo data.
 // tests/test_calibration_browser.py runs it.

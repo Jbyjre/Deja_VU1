@@ -26,8 +26,22 @@ import threading
 import time
 import update_hold
 import watch_only
-from assistant_tools import CHARS_PER_TOKEN, DEFAULT_MODE, HIGH_STAKES, JUMPS, LIMITS, MAX_ACTIONS, MAX_ROUNDS, MAX_TEXT, MODES, Refused, STATE_CHARS, TALK, HINTS, JOBS, JOBS_FOR_CHAT, WATCH_CONFIRM_S, WATCH_LOOKS, WATCH_MINUTES, WATCH_SENSITIVITY, _FILE_TOOLS, _OFFLINE, _SETTINGS_PATH, _automation_add, _automation_toggle, _automations, _brief_state, _build_model, _connections, _cool_down, _cut_holes, _edit_model, _explain_error, _extrude, _file_delete, _file_info, _files, _gcode, _lock, _logbook_add, _logbook_read, _look, _make_shape, _model_info, _model_name, _money, _move, _move_by, _now, _nozzle, _open_page, _print_settings, _printers, _set_look, _slice, _slice_status, _slicer_profiles, _snapshot, _start_print, _suggest_settings, _threads, _timelapse_keep, _timelapses, _tokens, _tool, _tour, _watch, _watch_due, _watch_log, _watch_settings, _watch_system, _watch_verdict
-from assistant_chats import _GATES, _add, _card, _ctx, _neg, _picture, _results_text, _save_chat, _thread, _touch, parse, view
+from assistant_tools import (
+    CHARS_PER_TOKEN, DEFAULT_MODE, HIGH_STAKES, JUMPS, LIMITS, MAX_ACTIONS, MAX_ROUNDS, MAX_TEXT,
+    MODES, Refused, STATE_CHARS, TALK, HINTS, JOBS, JOBS_FOR_CHAT, WATCH_CONFIRM_S, WATCH_LOOKS,
+    WATCH_MINUTES, WATCH_SENSITIVITY, _FILE_TOOLS, _OFFLINE, _SETTINGS_PATH, _automation_add,
+    _automation_toggle, _automations, _brief_state, _build_model, _connections, _cool_down,
+    _cut_holes, _edit_model, _explain_error, _extrude, _file_delete, _file_info, _files, _gcode,
+    _lock, _logbook_add, _logbook_read, _look, _make_shape, _model_info, _model_name, _money, _move,
+    _move_by, _now, _nozzle, _open_page, _print_settings, _printers, _set_look, _slice,
+    _slice_status, _slicer_profiles, _snapshot, _start_print, _suggest_settings, _threads,
+    _timelapse_keep, _timelapses, _tokens, _tool, _tour, _watch, _watch_due, _watch_log,
+    _watch_settings, _watch_system, _watch_verdict
+)
+from assistant_chats import (
+    _GATES, _add, _card, _ctx, _neg, _picture, _results_text, _save_chat, _thread, _touch, parse,
+    view
+)
 
 
 def _settings():

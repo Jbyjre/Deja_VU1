@@ -22,8 +22,8 @@ def _block(name):
     return SOURCE[start:SOURCE.index("\n  };", start)]
 
 
-HELP_KEYS = re.findall(r"^    '([a-z0-9 ]+)': \[", _block("HELP"), re.M)
-GLOSS_KEYS = re.findall(r"^    '([a-z0-9 ]+)': \[", _block("GLOSS"), re.M)
+HELP_KEYS = re.findall(r"^    '?([a-z0-9 ]+)'?: \[", _block("HELP"), re.M)
+GLOSS_KEYS = re.findall(r"^    '?([a-z0-9 ]+)'?: \[", _block("GLOSS"), re.M)
 
 
 class PlainLanguageHelp(unittest.TestCase):

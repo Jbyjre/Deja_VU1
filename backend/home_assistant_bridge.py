@@ -222,7 +222,7 @@ def push_sensors(settings=None, extras=None, only=None):
         # One reason for the whole push, for the dashboard to show.
         failed = [r for r in results.values() if not r["ok"]]
         out["error"] = unreachable or (
-            f"{len(failed)} of {len(results)} sensors were refused - the first said: "
+            f"{len(failed)} of {len(results)} sensors were refused. The first said: "
             f"{failed[0]['error']}"
         )
     return out

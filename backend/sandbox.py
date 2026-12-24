@@ -68,7 +68,7 @@ PRESETS = [
         "id": "network",
         "name": "Network drop",
         "about": "One printer stops answering for 15 minutes. Its card keeps its last report, "
-        "labelled stale; commands to it fail in words; then it comes back.",
+        "labelled stale; commands to it fail with a message, and then it comes back.",
         "steps": [
             {"at_s": 120, "printer": "random", "event": "network_drop"},
             {"at_s": 1020, "printer": "previous", "event": "network_restore"},
@@ -85,14 +85,14 @@ PRESETS = [
         "id": "wear",
         "name": "Maintenance goes overdue",
         "about": "A printer racks up 60 print hours. Maintenance counts them itself and the nozzle "
-        "check goes overdue - the fleet alert and any maintenance rule follow.",
+        "check goes overdue. The fleet alert and any maintenance rule follow.",
         "steps": [{"at_s": 30, "printer": "random", "event": "wear", "params": {"hours": 60}}],
     },
     {
         "id": "night",
         "name": "A rough night",
         "about": "A runout, a jam, a network drop and a heater fault across the farm over an "
-        "hour - the farm-scale version, to see everything react at once.",
+        "hour, to see everything react together.",
         "steps": [
             {
                 "at_s": 300,
@@ -166,7 +166,7 @@ def build_farm(count, busy_fraction=0.5, seed=None):
             mock_moonraker.set_time_scale(_state["speed"])
         live_feed.refresh(pid)
         added.append(pid)
-    _log(None, "farm", True, f"Added {count} printer(s) - {busy_count} mid-print")
+    _log(None, "farm", True, f"Added {count} printer(s), {busy_count} mid-print")
     return status()
 
 
@@ -213,7 +213,7 @@ def _clean_step(step):
     if printer not in TARGETS and printer not in mock_moonraker.simulated_printer_ids():
         if mock_moonraker.is_real(printer):
             raise ValueError(
-                f"{printer} is a real printer - the sandbox only ever drives simulated ones")
+                f"{printer} is a real printer, and the sandbox only drives simulated ones")
         raise ValueError(f"Unknown printer: {printer}")
     params = step.get("params") or {}
     if not isinstance(params, dict):
@@ -277,7 +277,7 @@ def _resolve(target):
     if target not in ids:
         if mock_moonraker.is_real(target):
             raise ValueError(
-                f"{target} is a real printer - the sandbox only ever drives simulated ones")
+                f"{target} is a real printer, and the sandbox only drives simulated ones")
         raise ValueError(f"{target} isn't in the simulated farm")
     return [target]
 
@@ -316,7 +316,7 @@ def _start(printer_id, params):
     if gate["verdict"] == "blocked":
         raise ValueError("Confirm Print blocked it: " + "; ".join(gate["blocking"])[:300])
     if gate["verdict"] == "confirm" and not params.get("accept_warnings"):
-        raise ValueError("Held - Confirm Print has warnings a person has to accept: "
+        raise ValueError("Held: Confirm Print has warnings that you have to accept: "
                          + "; ".join(gate["warnings"])[:300])
     printer_control.start_print(name, confirmed=True)
     return f"Started {name} (Confirm Print: {gate['verdict']})"
@@ -364,8 +364,8 @@ def _perform(printer_id, event, params):
             r = mock_moonraker.add_wear(hours)
             overdue = maintenance.get_status()["summary"]["overdue"]
             if overdue == 1:
-                return f"+{r['added_hours']:g} print hours - {overdue} maintenance task now overdue"
-            return f"+{r['added_hours']:g} print hours - {overdue} maintenance tasks now overdue"
+                return f"+{r['added_hours']:g} print hours, {overdue} maintenance task now overdue"
+            return f"+{r['added_hours']:g} print hours, {overdue} maintenance tasks now overdue"
         if event == "pause":
             return f"Now {printer_control.pause_print()['state']}"
         if event == "resume":

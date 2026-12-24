@@ -1,9 +1,9 @@
-// /usr/bin/env node Draws the marketing pictures from photos.js. A picture is
-// HTML on a canvas of a known size, drawn by Chromium and written to
-// out/img/<name>.png, with a copy at a second scale when it asks for one. The
-// text is checked first: no curly quotes, long dashes or stock marketing
-// words, and nothing that says demo, simulated or practice. A picture that
-// fails isn't written.
+#!/usr/bin/env node
+// Draws the marketing pictures from photos.js. A picture is HTML on a canvas
+// of a known size, drawn by Chromium and written to out/img/<name>.png, with a
+// copy at a second scale when it asks for one. The text is checked first: no
+// curly quotes, long dashes or stock marketing words, and nothing that says
+// demo, simulated or practice. A picture that fails isn't written.
 //
 //     node tools/marketing-images/compose/render.js                  every picture
 //     node tools/marketing-images/compose/render.js --only hero,twin one or more (by name)

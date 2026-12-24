@@ -14,7 +14,7 @@ VTCON=${DEJAVU_VTCON_DIR:-/sys/class/vtconsole}
 FBCON=${DEJAVU_FBCON_DIR:-/sys/class/graphics/fbcon}
 VCS=${DEJAVU_VCS:-/dev/vcs}
 
-# The consoles that draw on the screen (the frame buffer one), one folder per line.
+# The frame buffer consoles, which draw on the screen: one folder per line.
 screen_consoles() {
     for d in "$VTCON"/vtcon*; do
         [ -f "$d/name" ] || continue
@@ -38,7 +38,8 @@ quiet() {
     return 0
 }
 
-# 0 when the text the console holds has a network address in it, 1 when not, 2 when it can't be read.
+# 0 when the text the console holds has a network address in it, 1 when it
+# hasn't, 2 when it can't be read.
 holds_address() {
     [ -r "$VCS" ] || return 2
     tr -c '[:print:]' ' ' < "$VCS" 2>/dev/null | grep -Eq '([0-9]{1,3}\.){3}[0-9]{1,3}'

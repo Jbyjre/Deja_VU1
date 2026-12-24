@@ -1,8 +1,9 @@
-// /usr/bin/env node The error code window in a real browser
-// (frontend/errorhelp.js), on demo data: Big Bertha, the second practice
-// printer, is paused on 0002-0523-0000-0038. This script answers for the wiki,
-// with one block that tries to run a script and has to show as text, and
-// counts requests to YouTube, which may only come after the button.
+#!/usr/bin/env node
+// The error code window in a real browser (frontend/errorhelp.js), on demo
+// data: Big Bertha, the second practice printer, is paused on
+// 0002-0523-0000-0038. This script answers for the wiki, with one block that
+// tries to run a script and has to show as text, and counts requests to
+// YouTube, which may only come after the button.
 // tests/test_error_help_browser.py runs it.
 //
 //     node tools/errorhelp-check.js            every check

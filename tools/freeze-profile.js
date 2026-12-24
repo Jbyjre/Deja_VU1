@@ -1,6 +1,6 @@
-// /usr/bin/env node Where the page freezes, by screen: the stretches the main
-// thread was busy for over 200 ms, and the code that ran, from Chrome's CPU
-// profile.
+#!/usr/bin/env node
+// Where the page freezes, by screen: the stretches the main thread was busy
+// for over 200 ms, and the code that ran, from Chrome's CPU profile.
 //
 //     node tools/freeze-profile.js                        every main screen, 8 seconds each, with demo data
 //     node tools/freeze-profile.js --screens control,library --secs 12

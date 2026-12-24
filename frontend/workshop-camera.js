@@ -20,7 +20,7 @@ const WorkshopCamera = (() => {
   function conversionReport(name, r) {
     const b = r.body || {};
     const lines = [
-      'Deja Vu1 - conversion report',
+      'Deja Vu1 conversion report',
       `When: ${new Date().toISOString()}`,
       `File: ${name}`,
       `Browser: ${navigator.userAgent}`
@@ -276,7 +276,7 @@ const WorkshopCamera = (() => {
     }
   }
 
-  // 8. automations
+  // Automations
 
   const TRIGGERS = {
     temperature: 'A temperature crosses a line',
@@ -485,7 +485,7 @@ const WorkshopCamera = (() => {
       : '<p class="log-empty">Nothing has fired yet.</p>';
   }
 
-  // 9. smaller panels
+  // Smaller panels
 
   function initSwap() {
     $('swap-form').addEventListener('submit', async e => {
@@ -1198,7 +1198,7 @@ const WorkshopCamera = (() => {
     }).catch(() => {});
   }
 
-  // 10. phone layout
+  // Phone layout
 
   function renderQuickActions(state) {
     const bar = $('quick-actions');
@@ -1324,7 +1324,7 @@ const WorkshopCamera = (() => {
     moveTabBlob(name);
   }
 
-  // 11. Liquid Glass 2.0
+  // Liquid Glass 2.0
 
   // A spring sampled into keyframes: a small overshoot, then it settles.
   function springCurve(stiffness = 190, damping = 19, samples = 48) {

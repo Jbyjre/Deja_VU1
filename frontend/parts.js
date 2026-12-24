@@ -95,7 +95,7 @@
           <button type="button" class="btn small primary" data-start disabled>Start a part</button></div>
         <div class="pt-start-row"><button type="button" class="btn small" data-upload>Add a model from this computer</button>
           <input type="file" id="pt-upload" accept=".stl,.3mf,.obj" hidden aria-label="A model file from this computer (STL, 3MF or OBJ)"></div>
-        <p class="pt-hint">The model becomes version 1 of a new part. Nothing in your library changes, and a file you add is never allowed to replace one you have.</p></details>`;
+        <p class="pt-hint">The model becomes version 1 of a new part. Nothing in your library changes, and a file you add can't replace one you have.</p></details>`;
     root.addEventListener('click', onClick);
     root.querySelector('#pt-more').addEventListener('toggle', e => {
       if (e.target.open) fillPicker();
