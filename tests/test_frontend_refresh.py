@@ -1,8 +1,6 @@
-"""Checks on the October 2026 interface refreshes that can be made without a
-browser: the Pac-Man maze is playable, the 3D twin keeps Snapmaker's
-published outer size, and the new scripts load where the page expects them.
-Behaviour in a browser (frame times, screenshots) is recorded in CHANGELOG.md.
-"""
+"""Checks on the page's scripts and styles that need no browser: the Pac-Man maze
+can be finished, the 3D twin has Snapmaker's published outer size, and scripts
+load where the page expects them."""
 
 import json
 import os
@@ -148,8 +146,10 @@ class TestPageWiring(unittest.TestCase):
             self.assertRegex(page, rf'<div class="ms-grid"[^>]*>[\s\S]*?data-tab="{tab}"')
         self.assertIn('id="phone-install-card"', page)
         self.assertIn(".desk-only { display: none !important; }", read("theme.css"))
-        # A phone shows most of the page at once. :has() on html or body makes the browser check all of it whenever a reading changes, which took
-        # most of a phone's time: app-shell.js names what is showing in body[data-shown] instead.
+        # A phone shows most of the page at once, and :has() on html or body
+        # makes the browser check all of it whenever a reading changes, which
+        # took most of a phone's time. app-shell.js puts what is showing in
+        # body[data-shown] instead.
         for name in sorted(os.listdir(FRONTEND)):
             if name.endswith(".css"):
                 with open(os.path.join(FRONTEND, name), encoding="utf-8") as sheet:
@@ -176,8 +176,9 @@ class TestPageWiring(unittest.TestCase):
         self.assertNotIn("function newPacmanArcade", app_src)
         # the last part starts the arcade
         self.assertTrue(read("games.js").rstrip().endswith("initGames();"))
-        # The start-up timers settle which game functions are active, so they sit in the last part: started
-        # earlier, a slow computer could run them before the later parts arrive.
+        # The start-up timers settle which game functions are active, so they
+        # are in the last part. Started earlier, a slow computer could run them
+        # before the later parts arrive.
         last = parts_of("games.js")[-1]
         for timer in ("setTimeout(installArcadePlus, 50);",
                       "stopCurrentGame = () => {\n    gameStop();"):
@@ -187,8 +188,8 @@ class TestPageWiring(unittest.TestCase):
 
     def test_game_timers_go_through_the_frame_clock(self):
         src = read("games.js")
-        # The three timer helpers the games use; a plain setInterval there
-        # brings back the stutter and refresh-rate speed differences.
+        # The three timer helpers the games use. A plain setInterval brings
+        # back the stutter and speeds that depend on the refresh rate.
         for helper in ("function plusTools", "function gameTools", "function gamesToolsV2"):
             start = src.index(helper)
             body = src[start:src.index("\n}\n", start)]
@@ -197,8 +198,10 @@ class TestPageWiring(unittest.TestCase):
 
 
 class TestOneScreenSignal(unittest.TestCase):
-    """`dv-tab` went out twice per switch until 15 December 2026, once as a name and once as `{tab}`. A listener for one shape ran its
-    else branch on the other: the farm sandbox started its timer and stopped it at once, and so did the Away from home status."""
+    """`dv-tab` used to go out twice per switch, once as a name and once as
+    `{tab}` (until 15 December 2026). A listener for one shape ran its else
+    branch on the other, so the farm sandbox started its timer and stopped it
+    at once, and so did the Away from home status."""
 
     def scripts(self):
         for name in sorted(os.listdir(FRONTEND)):
@@ -221,9 +224,10 @@ class TestOneScreenSignal(unittest.TestCase):
 
 
 class TestDialogCloseHandlers(unittest.TestCase):
-    """A dialog's close event is delivered as a queued task, so it can arrive after the dialog was opened again.
-    A handler that stops a timer, a video or a plugin must ignore a late event, or it stops the new window's work
-    (the colour checker's setup window stopped refreshing and Turn it on stayed on "Turning on...", 29 November 2026)."""
+    """A dialog's close event is a queued task and can arrive after the dialog was
+    opened again. A handler that stops a timer, a video or a plugin must ignore
+    a late one. The colour checker's setup window once stopped refreshing
+    because of it (29 November 2026)."""
 
     # they only write down that a dialog closed; they stop nothing
     RECORDERS = {"tester.js", "tester-study.js"}
@@ -254,8 +258,10 @@ class TestFromTheDecemberTesterReport(unittest.TestCase):
     """Three faults a tester's report of 15 December 2026 led to, each checked as source."""
 
     def test_a_removed_printer_is_forgotten_by_the_first_read_that_names_it(self):
-        # The browser kept asking for printer-f0f37e after it was gone: every read answered 404, the printer list
-        # included, so the fallback in renderFleet never ran. getJSON now forgets the choice and asks again.
+        # The browser kept asking for printer-f0f37e after it was gone. Every
+        # read answered 404, the printer list included, so the fallback in
+        # renderFleet didn't run. getJSON now forgets the choice and asks
+        # again.
         demo = read("app-demo.js")
         self.assertIn("forgetGonePrinter(body, url)) return getJSON(withoutPrinter(url))",
                       demo.replace("\n", " "))

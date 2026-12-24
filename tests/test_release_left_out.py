@@ -1,9 +1,7 @@
-"""One odd file in a release never blocks the update.
-
-A name that could land outside the app folder still stops everything. Any other file this computer can't take
-(a link, a name Windows can't use, saved data, a second copy of one name that differs only in capitals) is left out,
-named, and everything else installs. A folder a later version adds installs too.
-"""
+"""One odd file in a release doesn't block the update. A link, a name Windows
+can't use, saved data, or a second copy that differs only in capitals is left
+out and named. A name that could land outside the app folder still stops
+everything."""
 import hashlib
 import io
 import json

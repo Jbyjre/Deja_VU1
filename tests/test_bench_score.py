@@ -1,9 +1,7 @@
-"""The colour checker's benchmark (backend/bench_score.py) on the real bench test of 22 December 2026, and the two rules
-that came out of it: the darkest strand corrects a black reference with light in it, and a reading is compared with
-lightness counting half.
-
-The bench file is real (22 spools, one U1's sensor and holder); the small cases beside it are invented.
-"""
+"""The colour checker's benchmark (backend/bench_score.py) on the real bench file
+of 22 December 2026: 22 spools, one U1's sensor and holder. Also the two rules
+that came from it: the darkest strand corrects a black reference with light in
+it, and lightness counts half. The small cases are made up."""
 
 import copy
 import json

@@ -1,11 +1,7 @@
-"""
-An update never leaves the dashboard out of reach (31 October 2026):
-Install runs in the background with its progress readable after a reload,
-applying an update survives files Windows keeps locked, and the ready check says
-in words whether everything works. A print running on a printer, or a printer
-that isn't answering, never holds an update back (the printer runs its file by
-itself), and from the restart on nothing new is sent to a printer.
-"""
+"""An update must not leave the dashboard out of reach (31 October 2026). Install
+runs in the background with its progress readable after a reload, files Windows
+keeps locked don't break it, and the ready check says whether everything works.
+A running print or a silent printer doesn't hold it back."""
 import hashlib
 import io
 import json
@@ -90,7 +86,7 @@ class ApplyingSurvivesWindows(Staged):
 
         def locked(path, ignore_errors=False, **kw):
             if ignore_errors:
-                return None              # pretend an antivirus scan holds the folder
+                return None  # as if an antivirus scan holds the folder
             return real(path, **kw)
         with patch.object(shutil, 'rmtree', side_effect=locked):
             self.assertTrue(updates.apply_pending(self.root, lambda v: True))
@@ -121,7 +117,8 @@ class ApplyingSurvivesWindows(Staged):
 
 
 class LeftOverStagingFolders(Staged):
-    """A half-done download from an update that never restarted must not block the next one."""
+    """A half-done download from an update that didn't restart must not block the
+    next one."""
 
     def test_a_staging_folder_left_behind_does_not_block_the_next_update(self):
         base = self.root / '.dejavu-update'
@@ -200,7 +197,8 @@ class InstallJob(unittest.TestCase):
         self.assertEqual(updates.job()['state'], 'idle')
 
     def test_a_print_or_a_silent_printer_never_holds_an_update_back(self):
-        """The printer runs its file by itself, so neither a running print nor a printer that is off decides this."""
+        """The printer runs its file itself, so neither a print nor a printer that
+        is off matters here."""
         mm = self.app.mock_moonraker
         cases = [(False, {'state': 'standby'}), (True, {'state': 'printing'}),
                  (True, {'state': 'paused'})]

@@ -1,9 +1,5 @@
-"""
-Tests for printer_control.py and the stateful parts of mock_moonraker.py -
-pause/resume/cancel, temperature, homing, and the G-code console.
-
-    python3 -m unittest discover tests
-"""
+"""printer_control.py and the parts of mock_moonraker.py that keep state: pause,
+resume, cancel, temperature, homing and the G-code console."""
 
 import os
 import sys
@@ -57,7 +53,7 @@ class TestPauseResumeCancel(unittest.TestCase):
             printer_control.cancel_print()
 
     def test_get_printer_state_returns_a_copy(self):
-        # Mutating the returned dict must never leak back into live state.
+        # changing the returned dict must not change the live state
         state = mock_moonraker.get_printer_state()
         state["state"] = "corrupted"
         self.assertEqual(mock_moonraker.get_printer_state()["state"], "printing")

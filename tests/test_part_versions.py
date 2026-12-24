@@ -1,4 +1,5 @@
-"""Parts kept as versions (backend/part_versions.py), what the assistant's model tools add to them, and the Slicer plan."""
+"""Parts kept as versions (backend/part_versions.py), what the assistant's model
+tools add to them, and the Slicer plan."""
 
 import json
 import os
@@ -395,7 +396,8 @@ class TestTheSlicerPlan(Clean):
 
 
 class TestThePlanThroughTheChat(Base):
-    """A scripted model sends the plan through the real chat loop: what the owner's screen gets and what the model is told."""
+    """A scripted model sends the plan through the real chat loop: what the screen
+    gets and what the model is told."""
 
     def setUp(self):
         super().setUp()

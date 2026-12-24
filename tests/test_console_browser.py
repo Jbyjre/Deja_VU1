@@ -1,10 +1,5 @@
-"""
-The G-code console and the printer's own buttons in a real browser (tools/console-check.js), on demo data: every kind of line in its own colour
-and tag, the four filters (remembered), Copy, Clear, a command turned down in words, saved commands, suggestions as you type with the printer's own
-descriptions and the keys that use them, the log refreshing by itself, and on the buttons sheet the groups, the descriptions and the macros that
-ask first. Light, dark and a phone (where the console stays out, as before). It needs Node, Playwright for Node and a Chromium, so it is skipped
-where they are missing.
-"""
+"""The G-code console and the printer's own buttons in a real browser, on demo
+data (tools/console-check.js). Skipped without Node, Playwright and Chromium."""
 
 import os
 import shutil

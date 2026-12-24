@@ -1,4 +1,4 @@
-"""The sidebar of nine places (frontend/rail.js): every destination opens a screen and part that exist."""
+"""The sidebar (frontend/rail.js): every entry opens a screen and part that exist."""
 
 import os
 import re
@@ -168,7 +168,7 @@ class TestRailLiveParts(unittest.TestCase):
         self.assertNotIn("narrow: true", RAIL)
         self.assertIn("mode ? mode === 'narrow' : true", RAIL)
         css = read("shell.css")
-        # labels over the page, not moving it
+        # labels go over the page and don't move it
         self.assertIn("html.has-shell.rail-collapsed.rail-open .rail-card", css)
         self.assertIn("transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1)", css)
         # opening is the script's, so it can linger

@@ -1,31 +1,38 @@
 #!/usr/bin/env python3
-"""
-Makes the 3D-printable parts for the colour checker: a black holder for the sensor board that keeps the strand of
-filament 1 to 2 mm below the sensor, and a cradle for the Pico W that sits beside it.
+"""Makes the 3D-printable parts for the colour checker: a black holder for the
+sensor board that keeps the strand of filament 1 to 2 mm below the sensor, and
+a cradle for the Pico W beside it.
 
     python3 tools/colour-holder.py --out holder            # block, lid, cradle and a short test piece (STL, millimetres)
     python3 tools/colour-holder.py --out holder --chip-x 3.4 --tube-od 4.1
 
-Standard library only. Each part is a union and difference of boxes on a grid, so every face is flat and the mesh is
-watertight by construction (tests/test_colour_holder.py checks it). Print the parts in black PLA or PETG: a light colour
-lets room light in and changes every reading. docs/colour-checker.md says how to print them and how to measure your board.
+Print in black PLA or PETG: a light colour lets room light in and changes every
+reading. docs/colour-checker.md says how to print the parts and measure your
+board. Each part is made of boxes on a grid, so the faces are flat and the mesh
+is watertight.
 
-What is known and what is not
-  Known, from the makers' own documents: the sensor board is 30.5 x 23 mm with 2.0 mm mounting holes (Waveshare wiki); the
-  Pico W is 51 x 21 x 1 mm with four 2.1 mm holes and its antenna end needs a free 14 x 9 mm area (Raspberry Pi's Pico W
-  datasheet); the sensor sees a 40 degree half cone (ams datasheet), which is why the strand sits 1 to 2 mm below it.
-  Likely, not confirmed: the Pico's two pin rows are 17.78 mm (0.7 inch, seven 0.1 inch pitches) apart. The number is on
-  Raspberry Pi's mechanical drawing, but the datasheet's text does not label it. Check it against your Pico with a ruler
-  before you print the cradle, and change `rows` in cradle() if it differs.
-  Read from Waveshare's dimension drawing (about 0.3 mm either way): the sensor's window is 3.2 mm in from the edge with the
-  two mounting holes, halfway down the 23 mm side; the chip body's middle is 0.4 mm further in; the two white LEDs sit on the
-  same line 3.5 mm either side of it, with about 1.8 mm of bare board between chip and LED. The chimney's walls fit in that
-  gap. Estimated, NOT measured: the board's thickness, how tall its parts and socket are. Measure your board with a ruler or
-  calipers and pass the numbers in, or print the test piece first (--part coupon) and check the fit before printing the
-  whole block.
-  Not known: the U1's tube size. --tube-od is a guess of 4.0 mm: measure the PTFE tube you use.
-Nothing about the U1 itself is assumed: the block stands on a table or is fixed beside the filament path with tape, ties or
-screws you add. Power the Pico from a USB wall charger, never from the printer.
+Where the sizes come from:
+
+- Makers' documents: the sensor board is 30.5 x 23 mm with 2.0 mm mounting
+  holes (Waveshare wiki); the Pico W is 51 x 21 x 1 mm with four 2.1 mm holes,
+  and its antenna end needs a free 14 x 9 mm (Raspberry Pi's Pico W datasheet);
+  the sensor sees a 40 degree half cone (ams datasheet), which is why the
+  strand sits 1 to 2 mm below it.
+- Waveshare's drawing, about 0.3 mm either way: the sensor's window is 3.2 mm
+  in from the edge with the two mounting holes, halfway down the 23 mm side;
+  the middle of the chip is 0.4 mm further in; the two white LEDs sit on the
+  same line 3.5 mm either side, with about 1.8 mm of bare board between chip
+  and LED, where the chimney's walls go.
+- Likely: the Pico's pin rows are 17.78 mm (0.7 inch) apart. The number is on
+  Raspberry Pi's drawing without a label. Check it with a ruler and change
+  `rows` in cradle() if yours differs.
+- Estimates: the thickness of the board and the height of its parts and socket.
+  Measure yours and pass the numbers in, or print the test piece first (--part
+  coupon).
+- A guess: --tube-od, 4.0 mm. Measure your PTFE tube.
+
+The block stands on a table, or beside the filament path with tape, ties or
+screws you add. Power the Pico from a USB wall charger, not from the printer.
 """
 
 import argparse
@@ -160,7 +167,7 @@ def layout(p):
     top = p["board_t"] + p["lid_t"] + 0.1
     depth = p["socket_h"] + p["end"]
     lay = {"pocket_x": pocket_x, "pocket_y": pocket_y, "top": top, "bottom": -depth}
-    lay["x0"], lay["x1"] = p["wall"], p["wall"] + pocket_x                      # the pocket
+    lay["x0"], lay["x1"] = p["wall"], p["wall"] + pocket_x
     lay["y0"] = p["tube_depth"] + p["end"]
     lay["y1"] = lay["y0"] + pocket_y
     lay["LX"] = lay["x1"] + p["wall"]
@@ -179,7 +186,7 @@ def block(p, coupon=False):
     s = Solid()
     y0_total = 0.0
     LY = L["LY"]
-    # just the part around the chip: a short test piece that checks the board's fit and where the
+    # only the part around the chip, to check the board's fit and where the
     # chip sits
     if coupon:
         y0_total = L["y0"] - p["end"]
@@ -205,9 +212,11 @@ def block(p, coupon=False):
             s.cut(cx - tube, y0, L["axis_z"] - tube, cx + tube, y1, L["axis_z"] + tube)
     else:
         s.cut(cx - half, y0_total - 0.1, L["strand_bottom"], cx + half, LY + 0.1, L["strand_top"])
-    # the light well and the strand groove are open under the board, so the board's own LEDs light the strand.
-    # Re-add the chimney around the chip: it shuts the chip off from the LEDs and, with the mask under it, limits what it sees.
-    # It is centred on the chip body, which sits a little further in than the window the slit is centred on.
+    # The light well and the strand groove are open under the board, so its own
+    # LEDs light the strand. The chimney goes back in around the chip: it shuts
+    # the chip off from the LEDs and, with the mask under it, limits what it
+    # sees. It is centred on the chip, which sits a little further in than the
+    # window the slit is centred on.
     chim_x, chim_y, wall = p["chim_x"], p["chim_y"], p["chim_wall"]
     bx = cx + p["chip_body_dx"]
     s.add(bx - chim_x / 2 - wall, L["chip_cy"] - chim_y / 2 - wall, L["strand_top"],
@@ -236,9 +245,10 @@ def lid(p):
 
 
 def cradle(p):
-    """A base for the Pico W: its two pin rows drop into grooves, the board lies on the platform between them, and a cable
-    tie through two slots holds it down. Both ends are open: the micro-USB plug leaves at one end, and the antenna end
-    hangs free, because Raspberry Pi asks for nothing near the antenna's 14 x 9 mm."""
+    """A base for the Pico W. Its two pin rows drop into grooves, the board lies
+    between them, and a cable tie through two slots holds it down. Both ends
+    are open: the micro-USB plug leaves at one, and the antenna hangs free at
+    the other, because Raspberry Pi asks for nothing near its 14 x 9 mm."""
     pico_w, pico_l = 21.0, 51.0
     keep_out = 14.0           # Raspberry Pi: nothing near the antenna end
     rows = 17.78              # the distance between the two pin rows (the 0.1 inch grid)
@@ -251,7 +261,7 @@ def cradle(p):
     for sign in (-1, 1):      # the header strips and the pins, which point down, go into these
         s.cut(cx + sign * rows / 2 - 1.6, -0.1, 2.0, cx + sign * rows / 2 + 1.6, seat + 0.1,
               height + 0.1)
-    # the board lies on the platform; low walls keep it from sliding sideways
+    # low walls keep the board from sliding sideways
     s.cut(cx - pico_w / 2 - 0.3, -0.1, height - 1.6, cx + pico_w / 2 + 0.3, seat + 0.1,
           height + 0.1)
     # a cable tie goes up one slot, over the board and down the other

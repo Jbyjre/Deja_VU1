@@ -1,7 +1,5 @@
-"""
-The print on the plate for the 3D twin (backend/print_preview.py): the
-outside walls of every layer, per toolhead, from the file's own G-code.
-"""
+"""The print on the plate for the 3D twin (backend/print_preview.py): the outside
+walls of every layer, per toolhead, from the file's G-code."""
 
 import os
 import sys

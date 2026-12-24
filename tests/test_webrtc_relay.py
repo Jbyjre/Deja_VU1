@@ -1,9 +1,5 @@
-"""
-The WebRTC camera relay (webrtc_relay.py): only the printer's own WebRTC camera, only the three
-signalling messages, passed through unchanged.
-
-    python3 -m unittest tests.test_webrtc_relay
-"""
+"""The WebRTC camera relay (webrtc_relay.py): the printer's own camera only, and
+three signalling messages passed on unchanged."""
 
 import os
 import sys
@@ -26,8 +22,8 @@ class TestRelay(unittest.TestCase):
         self.addCleanup(webrtc_relay.forget)
         self.fake = FakeMoonraker()
         self.addCleanup(self.fake.close)
-        # Shaped like the Extended Firmware's moonraker/02_internal_camera.cfg (a full address here,
-        # because the stand-in serves the camera on its own port, not port 80).
+        # Like the Extended Firmware's moonraker/02_internal_camera.cfg, with a
+        # full address because the stand-in serves the camera on its own port.
         self.fake.webcams = [{
             "name": "case", "enabled": True, "service": "webrtc-camerastreamer",
             "stream_url": f"{self.fake.url}/webcam/webrtc", "snapshot_url": "/webcam/snapshot.jpg"

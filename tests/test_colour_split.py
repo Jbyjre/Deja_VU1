@@ -1,4 +1,5 @@
-"""Tests for backend/colour_split.py: more colours than heads, as fewest jobs or one print with hand swaps."""
+"""backend/colour_split.py: more colours than heads, as the fewest jobs or one
+print with hand swaps."""
 
 import io
 import json
@@ -64,10 +65,10 @@ def mesh_xml(verts, tris):
 def project(
     objects, n_colours, types=None, plates=1, config_extra=None, ranges=None, components=False
 ):
-    """
-    An Orca-family project. objects: [{"id", "name", "extruder", "slabs", "x", "z_lift", "printable", "parts"}].
-    With components=True each object is a component file with its parts (a part: {"id", "extruder", "slabs", "subtype"}).
-    """
+    """An Orca-family project. objects: [{"id", "name", "extruder", "slabs", "x",
+    "z_lift", "printable", "parts"}]. With components=True each object is a
+    component file with its parts (a part: {"id", "extruder", "slabs",
+    "subtype"})."""
     config = {
         "printer_model": "Bambu Lab X1 Carbon",
         "printer_settings_id": "Bambu Lab X1 Carbon 0.4 nozzle",

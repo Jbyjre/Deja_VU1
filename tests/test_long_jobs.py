@@ -1,17 +1,17 @@
-"""
-Long jobs never hold up the rest of the app (the tester fix release, from a tester report).
+"""Long jobs must not hold up the rest of the app.
 
-A tester's report showed 14 different requests each waiting about 27 s at the same moments, while keeping a time-lapse took 28 s
-to 187 s and playing a printer video took up to 219 s. The server answers other requests while a copy runs (checked below), so
-the wait came from the page: a browser keeps at most six connections to one address, and each long request held one for its whole
-length. These tests keep that from coming back:
+In a tester's report 14 different requests waited about 27 s at the same
+moments, while keeping a time-lapse took 28 s to 187 s and playing a printer
+video up to 219 s. A browser keeps at most six connections to one address, and
+each long request held one. So:
 
-  - pressing Keep a copy returns a job at once; the copy streams to disk and its progress can be read while it runs;
-  - pressing it again on a video that is still copying is the same job, not a second copy that holds another connection;
-  - a printer video starts playing before the printer has finished sending it, and a scrub is answered with a Range reply;
-  - a copy that fails ends in words, and leaves no half-written file.
+- Keep a copy returns a job at once, and pressing it again returns the same
+  job;
+- a printer video starts playing while the printer is still sending it, and a
+  scrub gets a Range reply;
+- a copy that fails leaves no half-written file.
 
-The printer is the Moonraker stand-in (tests/fake_moonraker.py); the features run on a real U1 (docs/testing.md).
+The printer is tests/fake_moonraker.py.
 """
 
 import os

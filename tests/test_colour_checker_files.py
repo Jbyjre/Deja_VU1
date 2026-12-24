@@ -1,4 +1,4 @@
-"""The files that make up the colour checker's hardware side stay in step."""
+"""The files of the colour checker's hardware side agree with each other."""
 
 import os
 import re

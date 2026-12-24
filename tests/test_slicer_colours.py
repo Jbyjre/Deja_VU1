@@ -1,10 +1,7 @@
-"""A head per object by colour in the Slicer.
-
-Runs tests/slicer_colours_check.js in Node: the closest head by OKLab distance with the server's bands, where each head's colour comes
-from (the colour checker, the printer's report, the Slicer's own setting; the Heads block's grey is no colour), the sentences, an
-object's painted colour, and Match colours on a real plate model with one Undo. Also reads the page's pieces as source. The Node part
-is skipped without Node.
-"""
+"""The Slicer's heads by colour: the closest head by OKLab distance, where each
+head's colour comes from, an object's painted colour, and Match colours with
+one Undo. Runs tests/slicer_colours_check.js in Node, and reads the page's
+pieces as source."""
 
 import os
 import re

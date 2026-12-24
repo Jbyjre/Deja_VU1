@@ -1,4 +1,4 @@
-"""Synthetic companion messages test the contract, not physical colour accuracy."""
+"""The sensor message format, with made-up messages."""
 
 import json
 import os

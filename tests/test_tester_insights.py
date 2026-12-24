@@ -1,13 +1,13 @@
-"""
-Tester mode, what it learns (backend/tester.py, backend/tester_report.py): the wider record and the report built from it.
+"""What Tester mode learns from a record (backend/tester.py, tester_report.py).
 
-What these prove:
-  - the browser's new events (how a control was pressed, what was changed, keys, the setup and the tour, how fast the app opened,
-    the connection, the test round) are kept in the shapes the server lists, and nothing typed gets through;
-  - the report counts them: how people pressed, the paths between screens, the first run, the first times, the speed;
-  - errors are grouped, named by kind, tied to a part of the app and to the control pressed just before;
-  - the findings list ranks what went wrong, points at where to look, and leaves expected refusals out;
-  - nothing private in the new fields reaches any file in the saved zip.
+- The browser's events are kept in the shapes the server lists, without typed
+  text.
+- The report counts how people pressed, the ways between screens, the first run
+  and the speed.
+- Errors are grouped, named by kind and tied to the screen and the control
+  pressed before.
+- Findings are ranked and point at code; expected refusals are left out.
+- Nothing private gets into the zip.
 """
 
 import io
@@ -771,7 +771,7 @@ class TestErrorsAndFindings(InsightBase):
         request = next(f for f in findings if f["kind"] == "request")
         self.assertEqual((request["title"], request["where"]),
                          ("Request failed: POST /api/queue/add", ["Request: POST /api/queue/add"]))
-        # refusals on purpose are not failures
+        # an expected refusal isn't a failure
         self.assertFalse([
             f for f in findings
             if "/api/printer/control/home" in f["title"] or "/api/x" in f["title"]
@@ -1013,9 +1013,12 @@ class TestFixFirst(InsightBase):
 
     def test_a_replay_of_the_first_testers_run_puts_its_faults_in_fix_first_and_its_conditions_beside_them(
             self):
-        """The run that found these: a 27 s wait while a time-lapse copy ran, a gauge script error, an Orca -100 slice on Windows,
-        six moments without the server and 24 page freezes. Fix first names the three faults with where to look; the lost server
-        stays a condition; the freezes are counted in the headline."""
+        """What that run had: a 27 s wait while a time-lapse copy ran, a gauge
+        script error, an Orca -100 slice on Windows, six moments without the
+        server and 24 page freezes. Fix first has to name the three faults with
+        where to look, the lost server stays a condition, and the freezes are
+        counted in the headline.
+        """
         self.stall(27)
         events = [{
             "k": "err", "s": "sessa1", "kind": "js",

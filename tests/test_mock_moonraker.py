@@ -1,4 +1,4 @@
-"""Tests for backend/mock_moonraker.py's fleet and live simulation."""
+"""backend/mock_moonraker.py: the fleet and the live simulation."""
 
 import os
 import sys
@@ -37,7 +37,7 @@ class TestFleetSimulation(unittest.TestCase):
                 pass
 
     def test_heaters_settle_toward_their_target(self):
-        # T2: a head the running two-colour print never swaps in.
+        # T2 is a head the running two-colour print doesn't use
         mock_moonraker.set_target_temperature("T2", 200)
         before = mock_moonraker.get_printer_state()["toolheads"]["T2"]["temperature"]
         self.assertEqual(before, 32.5)                     # nothing happens until time passes
@@ -45,8 +45,9 @@ class TestFleetSimulation(unittest.TestCase):
         mid = mock_moonraker.get_printer_state()["toolheads"]["T2"]["temperature"]
         mock_moonraker.advance(200)
         end = mock_moonraker.get_printer_state()["toolheads"]["T2"]["temperature"]
-        # A held heater shows a PID-like ripple of up to about 0.3 °C either side of its
-        # target (mock_moonraker.advance), so the settled reading may sit just above it.
+        # A held heater ripples up to about 0.3 °C around its target
+        # (mock_moonraker.advance), so the settled reading may be just above
+        # it.
         self.assertTrue(before < mid < end <= 200.5)
         self.assertAlmostEqual(end, 200, delta=1)
 

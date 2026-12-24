@@ -1,10 +1,11 @@
-"""The colour checker's real firmware file under MicroPython, against the real server over a real socket.
+"""The colour checker's firmware file under MicroPython, against the real server.
+CircuitPython on the Pico is built on MicroPython, and ordinary Python accepts
+things it doesn't.
 
-CircuitPython, the Pico's interpreter, is built on MicroPython, and ordinary Python accepts things it does not. These
-tests run hardware/colour-checker/code.py with tools/colour_micropython_run.py (the sensor, the radio and the memory are
-stand-ins in tools/mp_shim/) and read what it prints. They skip where the `micropython` program is not installed
-(Ubuntu: `sudo apt install micropython`, version 1.22 was used). It is close to the Pico's interpreter, not the same:
-these tests use no real Pico W.
+Runs hardware/colour-checker/code.py through tools/colour_micropython_run.py,
+with the sensor, radio and memory from tools/mp_shim/. Skipped without the
+`micropython` program (Ubuntu: `sudo apt install micropython`; version 1.22 was
+used).
 """
 
 import json

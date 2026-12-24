@@ -1,11 +1,6 @@
-"""
-The toolbar edge (frontend/pagebar.js) and the frame walk (tools/pagebar-walk.js).
-
-There is no bar across the top of the page. The first row of the working surface names the place, shows its parts as tabs, holds
-the place's own buttons and the search. The source checks run everywhere; the walk needs Node, Playwright for Node and a Chromium,
-so it is skipped where they are missing (GitHub's Python jobs). Run it by hand with `python3 -m unittest tests.test_pagebar` or run
-the tool: `node tools/pagebar-walk.js --shots <folder>`.
-"""
+"""The first row of a page (frontend/pagebar.js): its name, its parts as tabs, its
+buttons and the search. `node tools/pagebar-walk.js --shots <folder>` walks it
+in a browser; that test is skipped without Node, Playwright and Chromium."""
 
 import os
 import re
@@ -73,7 +68,7 @@ class ToolbarEdgeSource(unittest.TestCase):
                        'role="tablist"', 'id="pb-actions"', 'id="feature-search"',
                        'id="feature-results"'):
             self.assertIn(needle, header)
-        # the edge belongs to the surface, which is paper, not glass
+        # the row is part of the paper surface, so no glass
         self.assertNotIn("liquid-glass", header[:header.index(">")])
 
     def test_what_other_scripts_write_to_by_id_is_kept_in_the_hidden_holder(self):
@@ -140,7 +135,8 @@ class ToolbarEdgeSource(unittest.TestCase):
             self.assertIn('id="%s"' % one, INDEX, one + " is not on the page")
 
     def test_pause_and_cancel_follow_the_screens_own_buttons_and_halt_is_not_here(self):
-        # The screen's buttons ask first (Cancel asks twice) and say in words when the printer refuses: the toolbar is not a second path.
+        # The screen's own buttons ask first (Cancel twice) and show a refusal,
+        # so the toolbar goes through them.
         self.assertIn("mirror: 'ctrl-pause-resume'", PAGEBAR)
         self.assertIn("mirror: 'ctrl-cancel'", PAGEBAR)
         self.assertIn("src.click()", PAGEBAR)

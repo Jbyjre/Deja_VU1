@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""
-Combine several Deja Vu1 tester reports into one set of real totals.
+"""Adds up several Deja Vu1 tester reports.
 
     python3 tools/tester-reports.py report1.zip report2.zip ...
     python3 tools/tester-reports.py reports-folder/          every .zip in the folder
@@ -8,19 +7,19 @@ Combine several Deja Vu1 tester reports into one set of real totals.
     python3 tools/tester-reports.py reports/ --answers       every written answer, question by question
     python3 tools/tester-reports.py reports/ --findings      the combined work list as Markdown
 
-Each zip is the file a tester saved with Settings > Tester mode > Save tester report (or at the end of the questions).
-This reads report.json from each (schema_version 1, 2 or 3) and prints: how many testers and days, prints on printers,
-which computers and browsers, how the first run went, how people pressed, the errors people hit (grouped by what they
-said), the slowest controls, the problems that came up for the most testers, what they answered, and the features nobody
-used. The counts are the ones a write-up can quote. Testers are numbered in the order given ("Tester 3"); a report holds
-no names, and neither does this output.
+Each zip is what Settings > Tester mode > Save tester report saves (report.json
+with schema_version 1, 2 or 3). Prints how many testers, days and prints there
+were, computers and browsers, the first run, how people pressed, errors grouped
+by their text, the slowest controls, the problems most testers had, the
+answers, and the features nobody used. Testers are numbered in the order given
+("Tester 3").
 
-The problems are combined the way one report ranks them: the app's own faults come first (at most ten under "Fix first", each
-with how many testers hit it, the screen, the last presses before it and where to look in the code), then the conditions around
-the app (the printer off, the network down), then the rest by part of the app. Findings that differ only in their numbers
-("stopped answering for 27 s at 13:31" and "for 31 s at 09:02") are one finding.
-
-Standard-library Python only.
+Problems are ranked as in one report: first the app's own faults (at most ten
+under "Fix first", with how many testers hit each, the screen, the last presses
+and where to look in the code), then the conditions around the app (printer
+off, network down), then the rest by part of the app. Findings that differ only
+in their numbers ("stopped answering for 27 s at 13:31" and "for 31 s at
+09:02") count as one.
 """
 
 import argparse
@@ -38,7 +37,8 @@ SEVERITY_RANK = {"high": 0, "medium": 1, "low": 2}
 
 
 def load(path):
-    """report.json from one zip as a dict, or raises ValueError in words."""
+    """report.json from one zip as a dict. Raises ValueError with a sentence when
+    it can't be read."""
     try:
         with zipfile.ZipFile(path) as archive:
             names = archive.namelist()
@@ -517,7 +517,7 @@ def _fix_lines(c, f, number=None):
 
 
 def render_findings(c):
-    """The combined work list as Markdown: the top fixes first, then the conditions around the app, then the rest by part of the app."""
+    """The combined work list as Markdown, in that order."""
     lines = [
         "# Deja Vu1 tester findings, %d report%s combined" %
         (c["testers"], "" if c["testers"] == 1 else "s"), "",

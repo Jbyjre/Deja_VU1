@@ -1,4 +1,5 @@
-"""Tests for backend/watch_only.py: the switch, what it lets through, and that demo printers stay playable."""
+"""backend/watch_only.py: the switch, what it lets through, and that demo printers
+still work."""
 
 import os
 import sys

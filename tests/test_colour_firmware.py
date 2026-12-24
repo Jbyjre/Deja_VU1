@@ -1,9 +1,6 @@
-"""The colour checker's Pico firmware, run on an ordinary computer against a stand-in sensor.
-
-These tests show that the firmware's lines, commands and failure messages behave as written. The sensor is a model
-(tools/colour_pico_sim.py), so nothing here measures a real colour: the real parts were checked by hand on
-25 November 2026 with the arrival-test program, and these tests run the firmware against stand-ins.
-"""
+"""The colour checker's Pico firmware, run on an ordinary computer against a
+stand-in sensor (tools/colour_pico_sim.py): its lines, commands and failure
+messages."""
 
 import contextlib
 import io
@@ -141,8 +138,9 @@ class Readings(RigCase):
         self.assertTrue(any("unstable" in m["quality_flags"] for m in flagged))
 
     def test_ordinary_noise_on_a_dim_band_is_not_instability(self):
-        # A blue spool leaves its red bands at a few hundred counts, where 10 % is about as wide as the noise. A held
-        # spool must still read as steady: the colour checker said "Couldn't read this sample" for blue before.
+        # A blue spool leaves its red bands at a few hundred counts, where 10 %
+        # is about as wide as the noise. The checker used to say "Couldn't read
+        # this sample" for blue.
         rig = self.make(spool="blue")
         readings = [self.reading(rig) for _ in range(12)]
         self.assertFalse([m["quality_flags"] for m in readings if "unstable" in m["quality_flags"]])
@@ -341,7 +339,8 @@ if __name__ == "__main__":
 
 
 class Survival(RigCase):
-    """A board on a wall charger has nobody to press a button: nothing unexpected may leave it stopped."""
+    """A board on a wall charger has nobody to press a button, so it has to keep
+    going after an error."""
 
     def safe(self, rig, count=1):
         out = io.StringIO()
@@ -364,7 +363,7 @@ class Survival(RigCase):
         rig.checker.step = flaky
         protocol, plain = self.safe(rig, 4)
         errors = [m for m in protocol if m["t"] == "error"]
-        self.assertEqual(len(errors), 1)  # said once, not at every failure
+        self.assertEqual(len(errors), 1)  # said once for all failures
         self.assertEqual(errors[0]["code"], "crash")
         self.assertIn("ValueError: boom", errors[0]["message"])
         self.assertIn("Carrying on", errors[0]["message"])
@@ -413,7 +412,8 @@ class Survival(RigCase):
 
 
 class WhatAnswersOnThatPort(RigCase):
-    """Whatever replies at the configured address, the firmware names it in words and never crashes."""
+    """Whatever answers at the configured address, the firmware says what it is
+    and goes on."""
 
     def serve(self, reply):
         listener = socket.socket()

@@ -1,32 +1,28 @@
-"""
-Static check of converted projects against Snapmaker Orca's own loader rules.
+"""Converted projects against Snapmaker Orca's loader rules and its real U1
+profiles.
 
-These static checks complement real Orca 2.4.2 single-plate integration checks;
-opening converted projects in the Snapmaker desktop fork remains unverified:
-each converted Metadata/project_settings.config is held to what Snapmaker
-Orca's loader reads, and to Snapmaker's real U1 profiles.
-
-Loader rules, from github.com/Snapmaker/OrcaSlicer at commit
+From github.com/Snapmaker/OrcaSlicer at commit
 da53bc5ffe47d7837ccdfde5f59a5ba1e9ec35f1:
-  - bbs_3mf.cpp: Metadata/project_settings.config is read with
-    ConfigBase::load_from_json.
-  - Config.cpp load_from_json: each value must be a string or an array of
-    strings (other values are skipped or rejected).
-  - PresetBundle.cpp load_config_file_config: the filament count is the
-    length of filament_colour; inherits_group and different_settings_to_system
-    are resized to count + 2; slot 0 is the print profile, slots 1..count the
-    filaments, slot count + 1 the printer.
-  - Config.cpp unescape_strings_cstyle: each different_settings_to_system
-    entry is a ';'-separated list of setting names.
-  - Preset.cpp s_Preset_print_options / s_Preset_filament_options /
-    s_Preset_printer_options: which setting names belong to each profile type.
-    filament_colour is commented out of the filament list: it is a project
-    setting, kept with the project whatever the kept-lists say.
-  - PresetBundle.cpp adds its own ignore list to every kept-list, so the
-    parent profile is always applied when inherits names a real profile.
-The profile facts (names, compatible printers, setting names) are a snapshot
-in tests/fixtures/snapmaker_u1_profiles.json, made by
-tools/snapshot_snapmaker_profiles.py from the same commit.
+
+- bbs_3mf.cpp reads Metadata/project_settings.config with
+  ConfigBase::load_from_json.
+- Config.cpp load_from_json: a value must be a string or an array of strings.
+- PresetBundle.cpp load_config_file_config: the filament count is the length of
+  filament_colour. inherits_group and different_settings_to_system are resized
+  to count + 2: slot 0 is the print profile, 1..count the filaments, count + 1
+  the printer. It also adds its own ignore list to every kept-list, so the
+  parent profile is applied when inherits names a real one.
+- Config.cpp unescape_strings_cstyle: each different_settings_to_system entry
+  is a ';'-separated list of setting names.
+- Preset.cpp s_Preset_print_options / s_Preset_filament_options /
+  s_Preset_printer_options say which settings belong to which profile type.
+  filament_colour is commented out of the filament list: it stays with the
+  project.
+
+Names, compatible printers and setting names are a snapshot from the same
+commit (tests/fixtures/snapmaker_u1_profiles.json, made by
+tools/snapshot_snapmaker_profiles.py). Real Orca 2.4.2 checks for single plates
+are separate.
 """
 
 import io
@@ -156,8 +152,8 @@ class ConverterAgainstOrcaLoader(unittest.TestCase):
             self.assertIn(printer, ORCA["filaments"][name]["compatible_printers"],
                           f"{name} is not marked compatible with {printer}")
 
-        # Kept settings: each list names settings Orca files under that
-        # profile type, and each one really has a value in the project.
+        # Each kept-list names settings Orca files under that profile type, and
+        # each has a value in the project.
         kinds = ["process"] + ["filament"] * n + ["machine"]
         for i, (entry, kind) in enumerate(zip(diffs, kinds)):
             allowed = set(

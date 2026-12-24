@@ -1,5 +1,6 @@
-"""The screen shows what the printer is doing: a hot head is never drawn cold, a refused command does not stay on screen,
-old numbers are marked old, and what the printer does not report is shown as unknown."""
+"""The screen shows what the printer is doing: a hot head isn't drawn cold, a
+refused command doesn't stay on screen, old numbers are marked old, and
+unreported values show as unknown."""
 
 import os
 import sys

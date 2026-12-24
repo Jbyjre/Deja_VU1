@@ -1,9 +1,7 @@
-"""
-The figures the README, the docs and the "By the numbers" board quote must match the code, so nobody can
-find one that is out of date. A failure here means a number changed: update every copy together (README,
-docs/testing.md, tools/readme-images/boards.html, then re-render the
-board with tools/readme-images/render.js and copy it with sync.py).
-"""
+"""The figures in the README, the docs and the "By the numbers" board match the
+code. When one changes, update every copy together: README, docs/testing.md and
+tools/readme-images/boards.html, then draw the board again with
+tools/readme-images/render.js and copy it with sync.py."""
 
 import os
 import re

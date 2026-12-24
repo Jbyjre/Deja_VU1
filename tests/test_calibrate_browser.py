@@ -1,10 +1,6 @@
-"""
-The Calibrate sheet in a real browser (tools/calibrate-check.js), on demo data: the printer's own heaters, offsets and pressure advance, a heater tuning
-run from start to a kept record with the other controls held while it runs, a vibration compensation run that stays off until the plate is ticked clear,
-a copy of the head offsets kept once and forgotten after a second question, the guide link opening safely, controls of at least 24 px and nothing wider
-than a phone, and every run held with its reason on a printing printer. Light, dark and a phone. It needs Node, Playwright for Node and a Chromium, so it
-is skipped where they are missing.
-"""
+"""The Calibrate sheet in a real browser on demo data (tools/calibrate-check.js):
+a heater tuning, a vibration run, a copy of the head offsets, and everything
+held on a printing printer. Skipped without Node, Playwright and Chromium."""
 
 import os
 import shutil

@@ -1,9 +1,7 @@
-"""The Deja Vu1 plugin for OrcaSlicer (orca-plugin/): its helpers, and the plugin loaded with a stand-in `orca` module.
-
-The stand-in follows OrcaSlicer's plugin pages (the developer reference): a script capability, a slicing-pipeline
-capability that runs at G-code post-processing, `orca.host.ui` dialogs and docked panels, `@orca.plugin` on one
-package class. Nothing here runs inside a real OrcaSlicer.
-"""
+"""The Deja Vu1 plugin for OrcaSlicer (orca-plugin/), loaded with a stand-in
+`orca` module that follows OrcaSlicer's developer reference: a script
+capability, a slicing-pipeline capability at G-code post-processing,
+`orca.host.ui` dialogs and docked panels, `@orca.plugin` on one package class."""
 
 import importlib.util
 import json

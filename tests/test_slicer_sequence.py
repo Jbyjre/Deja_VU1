@@ -1,9 +1,7 @@
-"""
-The Slicer's print order (frontend/slicer-sequence.js): the outline of a mesh, the gap between two outlines, the two clearance questions the
-engine also asks when it prints one object at a time (side to side, and how tall an object that is not printed last may be), a missing or bad
-number left out of the check, and the order the person sets. No graphics, so it runs in Node; this test runs tests/slicer_sequence_check.js and
-fails on any line that does not start with "ok".
-"""
+"""The Slicer's print order (frontend/slicer-sequence.js): the gap between two
+outlines, and the engine's two clearance checks when it prints one object at a
+time (side to side, and height). Runs tests/slicer_sequence_check.js in Node
+and fails on any line that doesn't start with "ok"."""
 
 import os
 import shutil

@@ -1,9 +1,5 @@
-"""
-Tests for model_inbox.py and its route: the Downloads watcher (only new model files, only read, only this computer),
-zips unpacked safely, pasted links (public addresses only, size and kind checked) and the credit a model keeps.
-
-    python3 -m unittest tests.test_model_inbox
-"""
+"""model_inbox.py and its route: the Downloads watcher, unpacking zips, pasted
+links (public addresses, size and kind checked) and the credit a model keeps."""
 
 import io
 import json

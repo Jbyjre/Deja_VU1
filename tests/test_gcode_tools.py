@@ -1,4 +1,4 @@
-"""Tests for backend/gcode_tools.py - the G-code reader, pre-flight check and editor."""
+"""backend/gcode_tools.py: the G-code reader, the pre-flight check and the editor."""
 
 import os
 import sys
@@ -126,9 +126,9 @@ class TestPreflight(unittest.TestCase):
         self.assertIn("nozzle_too_hot", errors)
 
     def test_add_on_toolheads_say_how_to_fix_them(self):
-        # multiACE numbers its extra slots T4-T15 (T = unit * 4 + slot) and
-        # its post-processor rewrites them before printing - a raw one is
-        # still refused, but the message says what to run.
+        # multiACE numbers its extra slots T4-T15 (T = unit * 4 + slot) and its
+        # post-processor rewrites them before printing. A raw one is refused,
+        # and the message says what to run.
         pre = gcode_tools.preflight("PRINT_START\nT6\nG1 X10 Y10 Z0.2 E1\n")
         msg = next(f["message"] for f in pre["errors"] if f["code"] == "unknown_tool")
         self.assertIn("post-processor", msg)
@@ -214,13 +214,10 @@ if __name__ == "__main__":
 
 
 class TestReadLikeKlipper(unittest.TestCase):
-    """
-    The pre-flight check reads each line the way Klipper will
-    (klippy/gcode.py's tokeniser, virtual_sdcard's "\\n"-only line split,
-    gcode_move's relative-E rule, the U1's gcode_arcs.py). Every file here
-    carries a move Klipper would run outside the bed; each one used to be
-    passed as safe, or read differently from how the printer reads it.
-    """
+    r"""The pre-flight check reads each line like Klipper: klippy/gcode.py's
+    tokeniser, virtual_sdcard's "\n"-only line split, gcode_move's relative-E
+    rule and the U1's gcode_arcs.py. Every file here has a move outside the bed
+    that used to pass as safe or was read differently from the printer."""
     START = "G28\nM104 S210\nG90\nM83\n"
 
     def errors(self, body):
@@ -238,17 +235,17 @@ class TestReadLikeKlipper(unittest.TestCase):
         self.assertIn("out_of_bounds", self.errors("N120 G1 X300 Y100 Z0.3 E5*71"))
 
     def test_relative_moves_make_extrusion_relative_too(self):
-        # M82 (absolute E) but G91: Klipper extrudes E5 here; this used to
-        # be read as E going back from 1 to 5 - absolute - i.e. a retraction.
+        # M82 (absolute E) but G91: Klipper extrudes E5 here. This used to be
+        # read as absolute, from 1 to 5.
         found = gcode_tools.analyze(
             "G28\nM104 S210\nM82\nG90\nG1 X100 Y100 Z0.3 E10\nG91\nG1 X200 E5\n",
             want_toolpath=False)
         self.assertIn("out_of_bounds", {e["code"] for e in found["preflight"]["errors"]})
 
     def test_an_arc_that_bulges_past_the_bed(self):
-        # Both ends are on the bed; the half-circle between them is not.
+        # Both ends are on the bed, but the half-circle between them isn't.
         # Centre (250, 130), radius 30: counter-clockwise (G3) from below the
-        # centre to above it sweeps out to X280; clockwise (G2) stays at X220.
+        # centre to above it reaches X280, clockwise (G2) stays at X220.
         self.assertIn("out_of_bounds", self.errors("G1 X250 Y100 Z0.3\nG3 X250 Y160 I0 J30 E4"))
         self.assertNotIn("out_of_bounds", self.errors("G1 X250 Y100 Z0.3\nG2 X250 Y160 I0 J30 E4"))
 

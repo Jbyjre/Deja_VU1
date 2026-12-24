@@ -1,12 +1,6 @@
-"""
-Tests for wled_bridge.py and home_assistant_bridge.py - outbound HTTP
-integrations. No real network calls are made: both are pointed at nothing
-configured (the default) to confirm they fail cleanly, and at an
-unreachable address to confirm real request attempts are caught rather than
-raised.
-
-    python3 -m unittest discover tests
-"""
+"""wled_bridge.py and home_assistant_bridge.py, without a real device: nothing set
+up, and an address that can't be reached. Both have to come back with an error
+in the result."""
 
 import os
 import sys
@@ -108,15 +102,15 @@ class TestHomeAssistantPush(unittest.TestCase):
         result = home_assistant_bridge.push_sensors()
         self.assertFalse(result["ok"])
         self.assertIn("results", result)
-        # Every entity is reported on, not silently dropped: state, progress,
-        # layers, bed, chamber, and four readings per toolhead.
+        # Every entity is reported on: state, progress, layers, bed, chamber,
+        # and four readings per toolhead.
         self.assertGreaterEqual(len(result["results"]), 20)
         for entity in ("sensor.dejavu1_state", "sensor.dejavu1_progress",
                        "sensor.dejavu1_t0_temperature", "sensor.dejavu1_chamber_temperature"):
             self.assertIn(entity, result["results"])
             self.assertFalse(result["results"][entity]["ok"])
-        # One overall reason in words, which the dashboard shows - it used
-        # to find none and say "Push failed: unknown error".
+        # One overall reason for the dashboard, which used to say "Push failed:
+        # unknown error".
         self.assertEqual(result["error"], result["results"]["sensor.dejavu1_state"]["error"])
         self.assertTrue(result["error"])
 

@@ -1,9 +1,7 @@
-"""Status colours that do not rely on red and green, the Glass room's colour, and the spool accent (WORLD.2).
-
-Settings › Appearance has three new choices: Status colours (Standard, or "Easier to tell apart": blue, orange and vermilion
-with a shape on every status dot), Room colour (Blue, Graphite, Sand) and an accent that follows the spool on the toolhead.
-These tests read the files; the spool accent's colour maths runs in Node when Node is installed (skipped otherwise).
-"""
+"""Settings › Appearance: status colours that don't rely on red and green (blue,
+orange and vermilion, with a shape on every dot), the room colour (Blue,
+Graphite, Sand) and an accent that follows the spool on the toolhead. The
+accent's colour maths runs in Node."""
 
 import json
 import os
@@ -118,7 +116,8 @@ class TestRoomColour(unittest.TestCase):
                 body = block(looks, selector)
                 self.assertIn("--scene-sky", body)
                 self.assertIn("--m-tint-solid", body)
-        # the room never changes the text tokens, so every measured contrast still holds
+        # the room leaves the text colours alone, so every measured contrast
+        # holds
         for match in re.finditer(r':root\[data-ui="glass"\]\[data-room="[a-z]+"\][^{]*\{([^}]*)\}',
                                  looks):
             self.assertNotRegex(match.group(1), r"--text(-dim|-faint)?:")

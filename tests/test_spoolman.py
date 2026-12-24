@@ -1,10 +1,5 @@
-"""
-Tests for spoolman_bridge.py - importing spools from Spoolman into the
-filament inventory, against a stand-in that answers the way Spoolman's
-API does (spoolman/api/v1/models.py and spool.py, commit d102f94).
-
-    python3 -m unittest discover tests
-"""
+"""spoolman_bridge.py: importing spools, against a stand-in that answers like
+Spoolman's API (spoolman/api/v1/models.py and spool.py, commit d102f94)."""
 
 import json
 import os
@@ -115,7 +110,7 @@ class TestSpoolmanImport(unittest.TestCase):
         self.assertEqual(got["1"]["color_name"], "Polymaker PolyTerra Charcoal")
         self.assertEqual(got["2"]["color_hex"], "#ff0000")              # first of a multi-colour
         self.assertEqual(got["5"]["color_hex"], "#3b82f6")              # alpha dropped
-        # No weight in Spoolman stays unknown: never 0 g, which would mean an empty roll.
+        # No weight in Spoolman stays unknown; 0 g would mean an empty roll.
         self.assertIsNone(got["5"]["grams_remaining"])
         self.assertEqual(got["5"]["weight_source"], "unknown")
         self.assertEqual((got["1"]["weight_source"], got["1"]["weight_from"]),

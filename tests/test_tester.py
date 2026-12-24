@@ -1,15 +1,16 @@
-"""
-Tester mode (backend/tester.py, backend/tester_report.py): the record a tester saves as one zip.
+"""Tester mode (backend/tester.py, backend/tester_report.py).
 
-Tester mode is off until a person switches it on (modules.TESTER_ALWAYS_ON is False). These tests pin that flag to False
-and switch the module themselves, so they test the off path and the on path without depending on the default.
-tests/test_tester_study.py covers the build that keeps it always on.
+- Off, which is the default, every tester route answers 403 and nothing is
+  written.
+- On, events are kept, and nothing private gets into events.jsonl, report.json
+  or report.html.
+- A long week is thinned to stay under GitHub's 25 MB attachment limit, and the
+  report says so.
+- The zip has every section, with the slow action and the error that were
+  recorded.
 
-What these prove:
-  - switched off, every tester route answers 403 and nothing is written;
-  - switched on, events are kept, and nothing private reaches events.jsonl, report.json or report.html;
-  - a long week of events is thinned to stay under GitHub's 25 MB attachment limit, and the report says so;
-  - the saved zip holds every section, with the slow action and the error that were recorded.
+The tests set modules.TESTER_ALWAYS_ON to False themselves;
+tests/test_tester_study.py covers the build that keeps it on.
 """
 
 import io
@@ -43,7 +44,7 @@ PRIVATE = [
 
 
 def _all_text(data):
-    """Everything a person could read in a saved zip."""
+    """Everything readable in a saved zip."""
     z = zipfile.ZipFile(io.BytesIO(data))
     return "\n".join(z.read(name).decode("utf-8") for name in z.namelist())
 
@@ -1025,8 +1026,9 @@ class TestTheOnlineDemoSample(unittest.TestCase):
 
 
 class TestTheGuide(unittest.TestCase):
-    """docs/beta-testing.md tells testers what to press: those names must be on the screen, and the guide must not
-    send them to git. Testers save one zip and attach it to a GitHub bug report themselves: the app never sends it."""
+    """The buttons docs/beta-testing.md names must be on the screen, and it must
+    not send testers to git: they save one zip and attach it to a GitHub bug
+    report."""
 
     @classmethod
     def setUpClass(cls):

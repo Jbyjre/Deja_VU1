@@ -1,30 +1,32 @@
-# Deja Vu1 colour checker, firmware 1.0.0, for a Waveshare AS7341 on a Raspberry Pi Pico W.
-# CircuitPython 10.x. Copy this file to the CIRCUITPY drive as code.py, with adafruit_as7341.mpy and the
-# adafruit_bus_device and adafruit_register folders in CIRCUITPY/lib (docs/colour-checker.md has the steps).
+# Deja Vu1 colour checker: firmware for a Waveshare AS7341 on a Raspberry Pi
+# Pico W, for CircuitPython 10.x. Copy this file to the CIRCUITPY drive as
+# code.py, with adafruit_as7341.mpy and the adafruit_bus_device and
+# adafruit_register folders in CIRCUITPY/lib. docs/colour-checker.md has the
+# steps.
 #
-# Wiring: VCC (red) -> pin 36 3V3(OUT), GND (black) -> pin 38, SDA (blue) -> pin 6 GP4,
-# SCL (yellow) -> pin 7 GP5. INT (orange) and GPIO (green) stay unconnected. Power the Pico from its own
-# micro-USB socket with a USB wall charger. Never from the printer.
+# Wiring: VCC (red) -> pin 36 3V3(OUT), GND (black) -> pin 38, SDA (blue) ->
+# pin 6 GP4, SCL (yellow) -> pin 7 GP5. INT (orange) and GPIO (green) stay
+# unconnected. Power the Pico from its own micro-USB socket with a USB wall
+# charger, not from the printer.
 #
-# What it does: reads the sensor over and over with the board's two white LEDs on, and sends each
-# reading to Deja Vu1 in one or both of two ways:
-#   Wi-Fi: it posts the reading to Deja Vu1 on your computer (settings.toml or the app's setup screen
-#          holds your Wi-Fi name and password and the computer's address; docs/colour-checker.md).
-#   USB:   it prints one line per reading that starts with "DV1 " and holds one JSON object, and the
-#          Deja Vu1 page reads those lines in Chrome or Edge (Web Serial). It reads commands the same way:
-#          a line that starts with "DV1 " and holds a JSON object, for example DV1 {"cmd": "hello"}.
-#          Never send Ctrl-C: CircuitPython stops the program on it.
-# It also prints a plain line for people watching the console. The protocol is described in
-# docs/colour-sensor-api.md. The board's own LED says what the Wi-Fi is doing (see LED_HELP below).
+# It reads the sensor over and over with the board's two white LEDs on and
+# sends the raw counts to Deja Vu1, which turns them into a colour. Two ways,
+# one or both:
 #
-# A Pico on a wall charger has nobody to press a button, so nothing unexpected may leave it stopped: a failure is
-# reported (an "error" line with the code "crash") and the program carries on; five in a row start it again.
+# - Wi-Fi: posts to Deja Vu1 on your computer. settings.toml has the Wi-Fi
+#   name, password and the computer's address.
+# - USB: prints one line per reading, "DV1 " and a JSON object, which the Deja
+#   Vu1 page reads in Chrome or Edge (Web Serial). Commands come in the same
+#   form, for example DV1 {"cmd": "hello"}. Don't send Ctrl-C: CircuitPython
+#   stops the program on it.
 #
-# Raw counts only: this file never turns counts into a colour. Deja Vu1 does that from a white and a
-# dark reference you record, and it ties each reference to the settings in "settings" below.
+# docs/colour-sensor-api.md describes the protocol. The board's LED shows what
+# the Wi-Fi is doing (LED_HELP below).
 #
-# CircuitPython floats are single precision, so this file never holds a Unix time as a float: it counts
-# whole seconds as integers.
+# On a wall charger there is nobody to press a button, so an unexpected failure
+# is reported (an "error" line with the code "crash") and the program goes on;
+# five in a row restart it. CircuitPython floats are single precision, so times
+# are whole seconds as integers.
 import gc
 import json
 import os
@@ -76,7 +78,7 @@ HTTP_TIMEOUT_S = 6  # how long to wait for the app before trying its next addres
 WIFI_TIMEOUT_S = 15  # how long one try at joining the Wi-Fi may take
 WIFI_RETRY_S = 20  # wait this long between tries at joining the Wi-Fi
 CLOCK_REFRESH_S = 600  # ask the app for the time again this often
-CRASH_LIMIT = 5  # this many unexpected failures in a row and the program starts again by itself
+CRASH_LIMIT = 5  # this many unexpected failures in a row restart the program
 # after a failed try, leave the app alone this long, so the readings keep their pace
 NET_HOLD_S = 10
 DEFAULT_APP_PORT = 8000
@@ -154,7 +156,8 @@ def spread_too_big(spread, mean):
 
 
 def mono_seconds():
-    """Whole seconds from a clock that never goes back (monotonic_ns keeps its precision; monotonic does not)."""
+    """Whole seconds from a clock that doesn't go back (monotonic_ns keeps its
+    precision, monotonic doesn't)."""
     try:
         return time.monotonic_ns() // 1000000000
     except AttributeError:
@@ -162,7 +165,8 @@ def mono_seconds():
 
 
 def mono_ms():
-    """Whole milliseconds from a clock that never goes back. An integer: a float clock loses its precision after days."""
+    """Whole milliseconds from the same clock. An integer, because a float loses
+    its precision after days."""
     try:
         return time.monotonic_ns() // 1000000
     except AttributeError:
@@ -170,7 +174,7 @@ def mono_ms():
 
 
 def restart():
-    """Start the program again (the same as a Ctrl-D at the console). A Pico on a charger has nobody to press anything."""
+    """Start the program again, as Ctrl-D does at the console."""
     reload = getattr(supervisor, "reload", None)
     if reload:
         reload()
@@ -281,7 +285,8 @@ class Link:
 
     # facts
     def public(self):
-        """What may be shown or sent about the network settings. Never the password or the pairing key."""
+        """The network settings that may be shown or sent, without the password
+        and the pairing key."""
         net = self.net
         joined = bool(wifi is not None and wifi.radio.connected)
         info = {
@@ -317,14 +322,15 @@ class Link:
 
     # joining the Wi-Fi
     def join(self):
-        """True when the board is on the Wi-Fi. Tries again every WIFI_RETRY_S seconds, never faster."""
+        """True when the board is on the Wi-Fi. Tries again every WIFI_RETRY_S
+        seconds."""
         if self.state == "off":
             return False
         if wifi.radio.connected:
             if self.pool is None:
                 self.pool = socketpool.SocketPool(wifi.radio)
             return True
-        if self.state != "no_wifi":  # it was working: say so at once, not after the next try
+        if self.state != "no_wifi":  # it was working until now, so report it at once
             self.set("no_wifi",
                      "The Wi-Fi \"%s\" dropped. Trying to join again." % self.net["ssid"])
         now = mono_seconds()
@@ -429,7 +435,8 @@ class Link:
         return None
 
     def stamp(self):
-        """A capture time in whole seconds that is never in the future and never repeats."""
+        """A capture time in whole seconds that isn't in the future and doesn't
+        repeat."""
         moment = self.offset + mono_seconds()
         moment = max(moment, self.last_stamp + 1)
         self.last_stamp = moment
@@ -644,11 +651,13 @@ class Checker:
                 "sensor_id": "as7341-%d" % self.settings["generation"], "sensor_model": "AS7341"}
 
     def read_cycle(self):
-        """One pass over both banks of channels: (eight bands, clear, NIR, saturated). Each bank is a fresh read.
+        """One pass over both banks of channels: (eight bands, clear, NIR,
+        saturated). Each bank is a fresh read.
 
-        The chip reads six channels at a time. The library's private helpers give the chip's own saturation
-        bit (ASTATUS, bit 7) and the clear and NIR counts of each bank; when they are missing in a newer
-        library, the public reads stand in and only the count threshold can say "saturated".
+        The chip reads six channels at a time. The library's private helpers
+        give the saturation bit (ASTATUS, bit 7) and the clear and NIR counts
+        of each bank. If a newer library lacks them, the public reads are used
+        and only the count threshold can say "saturated".
         """
         sensor = self.sensor
         try:
@@ -735,10 +744,10 @@ class Checker:
         emit(message)
 
     def execute(self, name, command, usb):
-        """Run one command from the app. Returns a dict with ok and a sentence; never raises."""
+        """Run one command from the app. Returns a dict with ok and a sentence."""
         try:
             return self._execute(name, command, usb)
-        except Exception as error:  # a bad command must never stop the readings
+        except Exception as error:  # the readings go on after a bad command
             return {"ok": False, "message": "That command failed: %s" % error}
 
     def _execute(self, name, command, usb):
@@ -988,8 +997,9 @@ class Checker:
         gc.collect()  # a board that runs for weeks keeps its memory in one piece
 
     def safe_step(self):
-        """step(), except that an unexpected failure is reported and survived. After CRASH_LIMIT in a row the program
-        starts again. Ctrl-C still stops it: it is not an Exception."""
+        """step(), but an unexpected failure is reported and survived. After
+        CRASH_LIMIT in a row the program restarts. Ctrl-C still stops it, since
+        that isn't an Exception."""
         try:
             self.step()
             self.failures = 0

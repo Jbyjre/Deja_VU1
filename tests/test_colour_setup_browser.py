@@ -1,12 +1,8 @@
-"""
-The colour checker's setup window in a real browser (tools/colour-setup-check.js): the Wi-Fi details and the settings.toml they make,
-four ways to hand them over, finding a Pico that posts over Wi-Fi and giving it a head, the channel test, the brightness, the white
-reference and a measured colour, then a second Pico through a fake USB port: connecting, sending the Wi-Fi details down the cable,
-and a command answered at once.
-
-The Pico is the real firmware file running as a process against a model of the sensor (tools/colour_pico_sim.py); the server and its
-sockets are real. Nothing here measures a real colour or runs on a Pico W. It needs Node, Playwright for Node and a Chromium, so it is
-skipped where they are missing.
+"""The colour checker's setup window in a real browser
+(tools/colour-setup-check.js), from the Wi-Fi details to a measured colour. The
+Pico is the real firmware file running against a model of the sensor
+(tools/colour_pico_sim.py), once over Wi-Fi and once over a fake USB port.
+Skipped without Node, Playwright and Chromium.
 """
 
 import os
@@ -60,8 +56,9 @@ class TestTheColourSetup(unittest.TestCase):
 
 @unittest.skipUnless(_browser_ready(), "Node, Playwright for Node and a Chromium are needed")
 class TestTheSetupIsEasyToFind(unittest.TestCase):
-    """The setup opens from the Filament screen's toolbar, from the Right colour loaded? card, from the search bar and from
-    Settings, Optional extras, all with the module off. A browser session of its own, so it cannot disturb the long journey."""
+    """The setup opens from the Filament screen's toolbar, the Right colour
+    loaded? card, the search bar and Settings, Optional extras, with the module
+    off. Uses a browser session of its own."""
 
     @classmethod
     def setUpClass(cls):
@@ -88,7 +85,8 @@ class TestTheSetupIsEasyToFind(unittest.TestCase):
             self.assertIn(line, self.out)
 
     def test_a_window_closed_and_opened_in_one_go_keeps_refreshing(self):
-        """A dialog's close event arrives late. It used to stop the new window's timer, so Turn it on stayed on "Turning on..."."""
+        """A dialog's close event arrives late and used to stop the new window's
+        timer, so Turn it on stayed on "Turning on..."."""
         self.assertIn("a window closed and opened again in one go keeps refreshing", self.out)
 
 

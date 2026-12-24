@@ -13,16 +13,18 @@
 # This program is free software: you can redistribute it and/or modify it under the terms of the GNU Affero
 # General Public License version 3 as published by the Free Software Foundation (LICENSE in the folder above).
 # It is distributed WITHOUT ANY WARRANTY; see the licence for details.
-"""
-Two capabilities, written against OrcaSlicer's plugin pages (developer reference, read 14 December 2026):
+"""Two capabilities, written against OrcaSlicer's plugin pages (developer
+reference, 14 December 2026):
 
-- "Deja Vu1 panel" (a script): opens a panel docked beside the 3D view with every printer Deja Vu1 knows, its state,
-  progress and what each head holds. It asks Deja Vu1 again every few seconds while the panel is open.
-- "Check with Deja Vu1" (a slicing-pipeline step at G-code post-processing): after each export the file is copied
-  into Deja Vu1's Files and Confirm Print's verdict comes back in words. The exported file itself is never changed.
+- "Deja Vu1 panel" (a script): a panel beside the 3D view with every printer
+  Deja Vu1 knows, its state, progress and what each head holds. It asks again
+  every few seconds while it is open.
+- "Check with Deja Vu1" (a slicing-pipeline step at G-code post-processing):
+  after each export the file is copied into Deja Vu1's Files and Confirm
+  Print's verdict comes back. The exported file isn't changed.
 
-It talks only to the Deja Vu1 address in its settings (this computer by default) and goes through Deja Vu1's own
-checks: a file still needs Confirm Print in Deja Vu1 before it prints. Standard-library Python only.
+It talks to the Deja Vu1 address in its settings (this computer by default).
+Nothing prints from here; that still goes through Confirm Print in Deja Vu1.
 """
 
 import json
@@ -45,7 +47,8 @@ AFTER_EXPORT = ("check", "off")
 
 
 def clean_address(text):
-    """http(s)://host[:port] from what a person typed, or None. No path, no login inside the address."""
+    """http(s)://host[:port] from what was typed, or None. No path, and no login
+    in the address."""
     text = (text or "").strip().rstrip("/")
     if not text:
         return None
@@ -81,7 +84,7 @@ def settings(raw):
 
 
 class Unreachable(Exception):
-    """Deja Vu1 did not answer, or answered with a refusal; the text says which, in words."""
+    """Deja Vu1 didn't answer, or refused; the text says which."""
 
 
 def _open(request, timeout):
@@ -243,7 +246,8 @@ def panel_page(refresh_seconds):
 
 
 def ask_for_panel(address):
-    """The message the panel's page gets: {'type': 'data', ...} or {'type': 'error', 'text': ...}."""
+    """The message the panel's page gets: {'type': 'data', ...} or {'type':
+    'error', 'text': ...}."""
     try:
         return {"type": "data", "data": panel_data(get_json(address, "/api/fleet"))}
     except Unreachable as exc:
@@ -251,7 +255,8 @@ def ask_for_panel(address):
 
 
 def check_export(address, gcode_path, output_name):
-    """Copy the export into Deja Vu1 and ask Confirm Print. Returns (level, words); never raises."""
+    """Copy the export into Deja Vu1 and ask Confirm Print. Returns (level,
+    words)."""
     try:
         saved = upload(address, gcode_path, file_name(output_name, gcode_path))
         gate = get_json(address, "/api/print/confirm?file=" + urllib.parse.quote(saved))

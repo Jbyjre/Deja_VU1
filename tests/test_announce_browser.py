@@ -1,8 +1,6 @@
-"""
-"What the printer said lately" in a real browser (tools/announce-check.js), with the route that feeds it answered by the check: an update waiting, a
-throttled processor, an update's progress, an announcement with a link, a power device and a problem, a link that is not https left out, a hostile line
-shown as text, a live notice making the list ask again; light, dark and a phone. Skipped without Node, Playwright for Node and a Chromium.
-"""
+""""What the printer said lately" in a real browser (tools/announce-check.js),
+including a link that isn't https and text that looks like markup. Skipped
+without Node, Playwright and Chromium."""
 
 import os
 import shutil

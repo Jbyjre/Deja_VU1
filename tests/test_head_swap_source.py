@@ -1,4 +1,5 @@
-"""The head swap's page pieces as source (runs everywhere): the script is loaded, nothing is inline, every text goes through esc()."""
+"""The head swap's page pieces, read as source: the script is loaded, nothing is
+inline, every text goes through esc()."""
 import os
 import re
 import sys

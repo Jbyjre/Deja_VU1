@@ -1,7 +1,6 @@
-"""
-The Preview's G-code reader (frontend/slicer-gcode-worker.js): the layers it finds must be the slicer's own. The reader has no graphics, so it
-runs in Node; this test runs tests/slicer_gcode_check.js and fails on any line that does not start with "ok".
-"""
+"""The Preview's G-code reader (frontend/slicer-gcode-worker.js) finds the
+slicer's own layers. Runs tests/slicer_gcode_check.js in Node and fails on any
+line that doesn't start with "ok"."""
 
 import os
 import shutil

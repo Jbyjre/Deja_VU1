@@ -1,6 +1,6 @@
-"""Looking back through the layers on the printer's own screen: the file's layer heights (gtrack.py), the picture stopping
-at a chosen layer (live.py) and the slider on the live view (ui_live.py). Everything runs on a synthetic sliced file and a
-made-up printer. The test uses a stand-in; the feature itself runs on a real U1 (docs/testing.md)."""
+"""Looking back through the layers on the printer's screen: layer heights from the
+file (gtrack.py), the picture stopping at a layer (live.py) and the slider
+(ui_live.py). Uses a made-up sliced file."""
 
 import os
 import shutil
@@ -126,7 +126,7 @@ class LiveCut(Folder):
         lv.set_cut(self.track.layer_end(30))
         self.settle(lv, state)
         high = self.lit(lv)
-        # one layer down: fewer than 40 pieces would not clear it by itself
+        # one layer down: fewer than 40 pieces don't clear it
         lv.set_cut(self.track.layer_end(29))
         self.settle(lv, state)
         self.assertEqual(lv.drawn, self.track.layer_end(29))

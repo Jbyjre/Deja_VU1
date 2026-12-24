@@ -1,4 +1,4 @@
-"""Tests for backend/live_feed.py - the 250 ms cache, events and their side effects."""
+"""backend/live_feed.py: the 250 ms cache, events and what they set off."""
 
 import os
 import sys

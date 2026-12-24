@@ -1,11 +1,7 @@
-"""
-Deja Vu1 staying on the printer: after a restart of the U1 the screen comes back by itself, and the printer's own copy of the
-app can say what a restart will do and change it without a computer (backend/on_printer.py, onprinter/scripts/install.sh
-`stay` and `leave`, POST /api/on-printer/stay). Checked with the real script against temporary folders and with stand-in
-programs. The test uses a stand-in; the feature itself runs on a real U1 (docs/testing.md).
-
-    python3 -m unittest tests.test_printer_stay
-"""
+"""Starting on the printer after a restart, and changing that from the printer's
+own page (backend/on_printer.py, onprinter/scripts/install.sh `stay` and
+`leave`, POST /api/on-printer/stay). Runs the real script against temporary
+folders and stand-in programs."""
 
 import os
 import shutil

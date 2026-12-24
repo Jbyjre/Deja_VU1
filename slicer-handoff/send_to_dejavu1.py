@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""
-Send the G-code your slicer just exported to Deja Vu1, so it waits in Files for Confirm Print.
+"""Sends the G-code your slicer just exported to Deja Vu1, where it waits in Files
+for Confirm Print.
 
-Snapmaker Orca, OrcaSlicer and the other slicers of that family run a post-processing script after each export and
-hand it the path of the G-code file as the last word of the command. Put this script there (README.md in this folder
-says where). It copies the file to Deja Vu1 on this computer, or on the address you give with --to, and changes
-nothing in the file, so the export itself is never altered.
+Snapmaker Orca, OrcaSlicer and their relatives can run a post-processing script
+after each export, with the G-code file as the last word of the command
+(README.md in this folder says where to set it). The file is copied to Deja Vu1
+on this computer, or to the address given with --to, and stays as it is.
 
     python3 send_to_dejavu1.py [--to http://localhost:8000] [--open] FILE.gcode
 
-If Deja Vu1 isn't running or refuses the file, the script says why and still ends without an error, so your export
-always finishes. Standard-library Python only.
+If Deja Vu1 isn't running or refuses the file, this says why and still exits
+with 0, so your export finishes.
 """
 import json
 import os
@@ -48,7 +48,7 @@ def file_name(path):
 
 
 def send(address, path):
-    """Upload the file. Returns (ok, words for the person)."""
+    """Upload the file. Returns (ok, what to print)."""
     if not path or not os.path.isfile(path):
         return False, f"No G-code file to send (got {path!r}). The slicer adds the file's path at the end by itself."
     with open(path, "rb") as f:

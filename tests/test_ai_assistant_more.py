@@ -1,7 +1,6 @@
-"""The AI assistant's tools, saved chats, key storage and safety, model lists and routes.
-
-The shared helpers (Base, act, the fake servers) come from test_ai_assistant.py.
-"""
+"""The AI assistant's tools, saved chats, key storage, safety limits, model lists
+and routes. The helpers (Base, act, the fake servers) come from
+test_ai_assistant.py."""
 
 import base64
 import json
@@ -279,9 +278,10 @@ class TestAbilities(Base):
                       "language the owner writes in", "- suggest_settings:",
                       "asks only before it ends a print early"):
             self.assertIn(words, system)
-        # 12,000 until 21 November 2026; the error code tool (explain_error and its jump) added about 280 characters.
-        # 12,300 until 10 December 2026; the parts tools and the Slicer plan (CREATE) added about 700.
-        # 13,000 until 14 December 2026; the helper's plugin drafts (plugin_draft) added about 270.
+        # 12,000 until 21 November 2026, when the error code tool
+        # (explain_error) added about 280 characters; 12,300 until 10 December,
+        # when the parts tools and the Slicer plan added about 700; 13,000
+        # until 14 December, when plugin drafts (plugin_draft) added about 270.
         self.assertLess(len(system), 13300)
 
 
@@ -338,7 +338,8 @@ class TestRound3(Base):
         self.assertEqual(ai_assistant.chats()["chats"], [])
 
     def test_start_over_stays_started_over_when_an_answer_ends_at_the_same_moment(self):
-        # The answer is on disk before the conversation reads as finished, so Start over never races its save.
+        # The answer is on disk before the conversation counts as finished, so
+        # Start over doesn't race its save.
         busy_at_save = []
         # the part that runs a turn holds its own name for the save
         import assistant_loop

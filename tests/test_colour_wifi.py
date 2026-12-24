@@ -1,8 +1,6 @@
-"""The colour checker's Wi-Fi route: the real firmware file, a stand-in Pico W, the real server over real sockets.
-
-The Wi-Fi radio, the board's LED and the sensor are stand-ins (tools/colour_pico_sim.py). The sockets and the server
-are real, so the HTTP the firmware writes is read by Deja Vu1's own handler. These tests use no real Pico W; the checker itself runs on a real U1.
-"""
+"""The colour checker's Wi-Fi route: the real firmware file and the real server
+over real sockets, with a stand-in radio, LED and sensor
+(tools/colour_pico_sim.py)."""
 
 import contextlib
 import io
@@ -378,8 +376,8 @@ def sim_nvm_block(rig):
 
 
 class Pairing(unittest.TestCase):
-    """The device lock answers an unpaired sensor 401. The lock is not enforced for a request from this computer, so
-    these tests drive the firmware's side against canned answers rather than a locked server."""
+    """The device lock answers an unpaired sensor with 401. It lets this computer
+    in, so these tests feed the firmware canned answers."""
 
     def setUp(self):
         patch = mock.patch.dict(

@@ -1,4 +1,5 @@
-"""The first-layer check's pure parts: reading the first layer, tying the bed to the picture and judging pictures."""
+"""The first-layer check's maths: reading the first layer, tying the bed to the
+picture, and judging pictures."""
 
 import importlib.util
 import math

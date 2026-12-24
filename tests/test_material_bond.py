@@ -1,8 +1,6 @@
-"""
-Which materials bond: the table against Snapmaker's page row by row, the rules that follow from it, and Confirm Print's one sentence per
-weak pair. Advice only. The separate prime tower per material group is not built (see backend/material_bond.py), so nothing here claims it.
-    python3 -m unittest tests.test_material_bond
-"""
+"""Which materials bond: the table against Snapmaker's page row by row, the rules
+that follow, and Confirm Print's sentence for each weak pair. A separate prime
+tower per material group isn't built (see backend/material_bond.py)."""
 import os
 import sys
 import unittest

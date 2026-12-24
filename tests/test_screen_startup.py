@@ -1,8 +1,6 @@
-"""
-The printer screen's start-up (onprinter/dvscreen/startup.py and twin.py): the drawn 3D twin of the U1, a progress
-bar that moves only when a real step is done, and the car-style Dashboard look with its dials. Everything runs in
-memory against the stand-in printer.
-"""
+"""The start-up of the printer's screen (onprinter/dvscreen/startup.py, twin.py):
+the drawn U1, a progress bar that follows real steps, and the Dashboard look
+with its dials."""
 
 import os
 import sys
@@ -77,7 +75,7 @@ class TestStartup(unittest.TestCase):
             self.assertAlmostEqual(startup.progress(app.boot_marks, t), 0.25, places=3)
             self.assertEqual(startup.doing(app.boot_marks), "Looking for the printer")
         app.anim_clock.t = startup.LONGEST + 0.1
-        # a printer that never answers gets its own page
+        # a printer that doesn't answer gets its own page
         self.assertFalse(app.booting())
 
     def test_steps_land_in_order_and_the_bar_fills_before_home(self):

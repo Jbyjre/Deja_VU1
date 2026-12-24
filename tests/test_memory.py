@@ -1,7 +1,5 @@
-"""
-The dashboard never forgets: a damaged record is repaired from its last
-good copy or a safety copy, and safety copies can be listed and restored.
-"""
+"""A damaged record is repaired from its last good copy or a safety copy, and
+safety copies can be listed and restored."""
 
 import json
 import os

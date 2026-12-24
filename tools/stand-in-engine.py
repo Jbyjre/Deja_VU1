@@ -1,20 +1,26 @@
 #!/usr/bin/env python3
-"""
-A stand-in for Snapmaker Orca's command line, for checks that must not need the real engine.
+"""A stand-in for Snapmaker Orca's command line, for checks that can't use the
+real engine.
 
-It answers the way the engine's command line does (`--help` with "<App>-<version>:" first, `--export-settings`, `--slice <plate>
---load-settings <machine;process> --load-filaments <list> --outputdir <folder> <model>`) and writes `plate_1.gcode` and `result.json`. The
-G-code is not a slice of the model: it is a small two-head tower with perimeters, infill, a top surface and a prime tower, written the way
-the engine writes it (`;TYPE:`, `;LAYER_CHANGE`, `;Z:`, `;HEIGHT:`, `;WIDTH:`, M83, header estimates, and each object between `; printing object
-<name> id:<n> copy 0` and `; stop printing object ...`: the tower with a brim on its first layer, and a small block for the first 20 layers), so the
-Preview, the checks and the queue can be driven end to end. It says so in the file.
+It answers like the engine: `--help` with "<App>-<version>:" first,
+`--export-settings`, and `--slice <plate> --load-settings <machine;process>
+--load-filaments <list> --outputdir <folder> <model>`, which writes
+`plate_1.gcode` and `result.json`. The G-code is always the same small two-head
+tower with perimeters, infill, a top surface and a prime tower, whatever the
+model, and says so. It is laid out like the engine's: `;TYPE:`,
+`;LAYER_CHANGE`, `;Z:`, `;HEIGHT:`, `;WIDTH:`, M83, header estimates, and each
+object between `; printing object <name> id:<n> copy 0` and `; stop printing
+object ...` (the tower has a brim, and a small block stands beside it for 20
+layers). Changes by height from `--load-custom-gcodes` come out as M600 for a
+pause or a head change from that layer up.
 
     python3 tools/stand-in-engine.py --make-engine <folder>     writes <folder>/bin/snapmaker-orca and <folder>/resources/profiles/Snapmaker
                                                                 (a machine, three process presets and a material, shaped like Snapmaker's own)
 
-Environment: STAND_IN_FAIL=1 makes a slice fail like a missing model; STAND_IN_HEADS=1 writes a single-head file; STAND_IN_DELAY=<seconds>
-waits before writing (to see progress and Cancel); STAND_IN_ARGS=<file> records the command line it was given. Changes by height given with
-`--load-custom-gcodes` (the engine's JSON) are written the way the engine writes them: M600 for a pause, a head change from that layer up.
+Environment: STAND_IN_FAIL=1 fails a slice like a missing model;
+STAND_IN_HEADS=1 writes a single-head file; STAND_IN_DELAY=<seconds> waits
+before writing (to see progress and Cancel); STAND_IN_ARGS=<file> records the
+command line.
 """
 import json
 import math

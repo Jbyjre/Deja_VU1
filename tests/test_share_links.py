@@ -1,13 +1,11 @@
-"""
-Sharing one file to a phone by QR code: backend/share_links.py and the routes that use it.
+"""Sharing one file to a phone by QR code (backend/share_links.py and its routes).
 
-  ShareModule       the keys, the ten minutes, the limit, stopping, names that could harm a header, a file that goes away
-  ShareOverHttp     the real server: a link made on this computer opens on another device and nowhere else, as a download
-  ShareRefusals     another device cannot make or list links, "only this computer" and a switched-off module hold, a link that
-                    ended or never was answers the same words
+    ShareModule    keys, the ten minutes, the limit, stopping, harmful names, a file that goes away
+    ShareOverHttp  a link made here opens on another device, as a download
+    ShareRefusals  another device can't make or list links; ended and unknown links answer the same
 
-A request that arrives with a network-address Host header stands in for another device (the same trick tests/test_security.py
-uses). Nothing here reaches a printer or the internet.
+A Host header with a network address stands in for another device, as in
+tests/test_security.py.
 """
 import http.client
 import json
@@ -267,7 +265,8 @@ class ShareOverHttp(Served):
         self.assertEqual(ended[0], 404)
 
     def test_a_link_opens_for_an_unpaired_phone_even_when_paired_devices_only_is_on(self):
-        # The key is the permission, and the person made the link on purpose; every other route still needs the pairing.
+        # The key is the permission here; every other route still needs
+        # pairing.
         pairing.set_mode("paired")
         made = self.share()
         self.assertEqual(self.call(self.phone_path(made), host=OTHER)[0], 200)

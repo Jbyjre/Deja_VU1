@@ -1,4 +1,5 @@
-"""Release integrity, safe replacement, and recovery without touching user data."""
+"""Updates: release integrity, safe replacement and recovery, with the saved data
+left alone."""
 import hashlib
 import io
 import json
@@ -38,7 +39,8 @@ class AppUpdates(unittest.TestCase):
         self.settings = patch.object(updates, '_PATH', str(self.root / 'prefs.json'))
         self.settings.start()
         self.addCleanup(self.settings.stop)
-        # The pretend release is v0.2.0, so pretend 0.1.0 is installed, whatever VERSION says.
+        # The test release is v0.2.0, so 0.1.0 is installed whatever VERSION
+        # says.
         installed = patch.object(updates, 'version', return_value='0.1.0')
         installed.start()
         self.addCleanup(installed.stop)
@@ -99,7 +101,7 @@ class AppUpdates(unittest.TestCase):
         self.assertEqual((note['channel'], note['version'], note['asset']),
                          ('stable', '0.2.0', 'deja-vu1-update.zip'))
         self.assertRegex(note['sha256'], r'^[0-9a-f]{64}$')
-        # still 0.1.0: nothing is claimed that is not running
+        # still 0.1.0 until it runs
         self.assertEqual(updates.origin()['channel'], 'download')
         with patch.object(updates, 'version', return_value='0.2.0'):
             where = updates.origin()
@@ -394,7 +396,8 @@ class NewestBuilds(unittest.TestCase):
 
 @unittest.skipUnless(shutil.which('git'), 'git is not installed')
 class GitCopyUpdates(unittest.TestCase):
-    """A copy made with git or GitHub Desktop: fast-forward only, never over local changes."""
+    """A copy made with git or GitHub Desktop: fast-forward only, and not over
+    local changes."""
 
     def git(self, cwd, *args):
         return subprocess.run([
@@ -487,7 +490,7 @@ class GitCopyUpdates(unittest.TestCase):
 
 
 class UpdatesAndSlicing(unittest.TestCase):
-    """A running slice gets a little time to finish; it never decides whether an update may install."""
+    """A running slice gets a little time to finish but can't stop an update."""
 
     def setUp(self):
         import app as dv_app

@@ -1,10 +1,8 @@
-"""
-The 3D twin follows the running print's own G-code (frontend/twin3d.js
-Twin3D.sync, fed by backend/print_preview.py's timeline). These tests run the
-browser code in Node against the timeline of a real sample file and a
-printer simulated from that same file: reading ahead of the nozzle as Klipper
-does, running slower than the file's nominal speeds, pausing, and leaving the
-path for a tool change.
+"""The 3D twin follows the running print's G-code (Twin3D.sync in
+frontend/twin3d.js, with the timeline from backend/print_preview.py). Runs in
+Node with a real sample file and a printer simulated from it: reading ahead of
+the nozzle as Klipper does, running slower than the file's speeds, pausing, and
+leaving the path for a tool change.
 """
 
 import json

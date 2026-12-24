@@ -1,14 +1,10 @@
-"""
-The whole dashboard with a "real" printer: the actual web server, live
-feed and every module, connected through backend/moonraker_client.py to
-fake_moonraker.py (a stand-in that speaks Moonraker's wire format, modelled
-on Moonraker's, Klipper's and Snapmaker's U1 source). The printer is added
-through the API exactly as a person adds one in the dashboard.
+"""The whole dashboard with a "real" printer: the web server, the live feed and
+every module, connected through backend/moonraker_client.py to
+fake_moonraker.py. The printer is added through the API.
 
-What this proves: every module works on translated real data unchanged,
-and demo data and real printers never mix - demo switches never reach a
-real printer, and a real printer's figures are never labelled demo (or
-shown at all while it isn't connected).
+Every module has to work on the translated data, demo switches must not reach a
+real printer, and a real printer's figures must not be labelled demo or shown
+while it isn't connected.
 """
 
 import json
@@ -148,8 +144,7 @@ class TestReading(RealPrinterAPI):
             self.assertEqual(resp.readline(), b'\r\n')
             picture = resp.read(size)
         self.assertTrue(picture.startswith(b'\xff\xd8') and picture.endswith(b'\xff\xd9'))
-        # A simulated printer has no live stream (the page shows single demo pictures), and
-        # nothing is ever invented without a printer.
+        # a simulated printer has no live stream, only single demo pictures
         for query in ('printer=u1-garage&demo=1', 'printer=u1-garage'):
             status, body = self.request('/api/camera/live?' + query)
             self.assertIn(body, (NO_PRINTER, {
@@ -344,7 +339,8 @@ class TestWatchOnly(RealPrinterAPI):
 
 
 class TestUpdatingDuringAPrint(RealPrinterAPI):
-    """An update never waits for a print, never touches it, and sends the printer nothing while it restarts."""
+    """An update doesn't wait for a print or touch it, and sends the printer
+    nothing during the restart."""
 
     def setUp(self):
         super().setUp()
@@ -470,8 +466,9 @@ class TestPrinting(RealPrinterAPI):
         self.assertIn("Must home axis first", body["error"])
 
     def test_a_read_the_printer_does_not_support_stays_a_502(self):
-        # A command that is refused is a 409 (above). A read the printer answers with "no such method" (a stand-in, an older firmware) asked
-        # nothing of the printer's state: it stays a 502, which the browser walk's stand-in printer relies on.
+        # A refused command is a 409 (above). "No such method" to a read (an
+        # older firmware) says nothing about the printer's state, so it stays a
+        # 502; the browser walk's stand-in relies on that.
         with patch("mock_moonraker.printer_reading",
                    side_effect=mc.PrinterRefused("Method not found: printer.objects.list")):
             status, body = self.request("/api/printer/macros")
@@ -509,8 +506,9 @@ class TestPrinting(RealPrinterAPI):
         self.assertTrue(body["ok"], body)
 
     def test_a_web_page_address_falls_back_to_moonrakers_port(self):
-        # "http://<printer>" is its web page (port 80). When nothing there is
-        # Moonraker, the test tries port 7125 and hands back the address that answered.
+        # "http://<printer>" is its web page (port 80). When Moonraker isn't
+        # there, the test tries port 7125 and returns the address that
+        # answered.
         import discovery
         asked = []
 
@@ -597,7 +595,8 @@ class TestPrinting(RealPrinterAPI):
 
 
 class TestAHaltedPrintTheU1StillHolds(RealPrinterAPI):
-    """After a Halt the U1 keeps the print and can restart it by itself (22 November 2026, firmware 2.1.2)."""
+    """After a Halt the U1 keeps the print and can restart it (22 November 2026,
+    firmware 2.1.2)."""
 
     def hold(self):
         self.fake.set("virtual_sdcard", pl_env_valid=True)

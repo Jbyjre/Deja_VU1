@@ -1,9 +1,5 @@
-"""
-Tests for plugins.py and its routes: the rules a plugin must follow, its permissions, the practice
-printer, safe start, its Confirm Print checks and its actions in automations.
-
-    python3 -m unittest tests.test_plugins
-"""
+"""plugins.py and its routes: the rules a plugin must follow, permissions, the
+practice printer, safe start, Confirm Print checks and actions in automations."""
 
 import json
 import os

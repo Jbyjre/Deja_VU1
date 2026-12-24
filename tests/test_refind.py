@@ -1,9 +1,6 @@
-"""
-Finding printers further away (discovery.wider_places, remote.tailnet_places) and following a
-saved printer to a new address by its serial number (refind.py, fleet.move).
-
-    python3 -m unittest tests.test_refind
-"""
+"""Finding printers further away (discovery.wider_places, remote.tailnet_places),
+and following a saved one to a new address by its serial number (refind.py,
+fleet.move)."""
 
 import ipaddress
 import json

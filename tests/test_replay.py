@@ -1,5 +1,6 @@
-"""Tests for replaying an ended print: the light trace kept while a print runs (backend/print_track.py), what a
-replay plays back (recall.replay) and the routes. A print without a trace replays its layers alone; nothing is filled in."""
+"""Replaying an ended print: the trace kept while it ran (backend/print_track.py),
+what a replay plays (recall.replay) and the routes. Without a trace only the
+layers replay."""
 
 import os
 import sys

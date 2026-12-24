@@ -1,4 +1,4 @@
-"""Tests for backend/handoff.py - continue on another device."""
+"""backend/handoff.py: continue on another device."""
 
 import os
 import sys

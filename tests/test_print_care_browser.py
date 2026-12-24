@@ -1,8 +1,7 @@
-"""
-The screens around a print that stopped, in a real browser (tools/print-care-check.js), on demo data: the black box, Print only the rest, sounds
-and radio, and the card for your own AI app. Light, dark and a phone. It needs Node, Playwright for Node and a Chromium, so it is skipped
-where they are missing.
-"""
+"""The screens around a print that stopped, in a real browser on demo data
+(tools/print-care-check.js): the black box, Print only the rest, sounds and
+radio, and the card for your own AI app. Skipped without Node, Playwright and
+Chromium."""
 
 import os
 import shutil

@@ -1,8 +1,5 @@
-"""
-Tests for backend/sandbox.py - the farm simulator. It must drive the same
-simulation every other module reads (so the rest of the dashboard reacts),
-log what each step really did, and start prints only through Confirm Print.
-"""
+"""backend/sandbox.py, the farm simulator: it drives the simulation the other
+modules read, logs what each step did, and starts prints through Confirm Print."""
 
 import os
 import sys

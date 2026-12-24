@@ -1,11 +1,7 @@
-"""
-Calibration prints (backend/calibration.py and the places that use it): the five tests' numbers worked out from Klipper's documented forms, the
-tuning command placed before a sliced file's first layer, the towers as closed solids, the result worked out from a reading, the slice request's
-calibration part checked, the profile's pressure advance and printer-setting allowlist, the printer's command names, the routes, and a slice job
-run by a stand-in engine that must refuse to save a file without its tuning command.
-
-Nothing here needs a printer, the real engine or a browser.
-"""
+"""Calibration prints (backend/calibration.py): the numbers of the five tests from
+Klipper's documented forms, the tuning command before a sliced file's first
+layer, the towers as closed solids, and a slice job with a stand-in engine that
+has to refuse a file without its tuning command."""
 
 import os
 import struct
@@ -37,7 +33,8 @@ class TestTheTests(unittest.TestCase):
                 self.assertLessEqual(p["min"], p["max"])
 
     def test_needs_name_only_commands_the_printers_help_lists(self):
-        # Klipper's gcode/help lists only commands registered with a description; M104, M221, G10 and G11 never appear in it
+        # Klipper's gcode/help lists only commands registered with a
+        # description, so M104, M221, G10 and G11 aren't in it
         for spec in calibration.TESTS.values():
             for name in spec["needs"]:
                 self.assertNotIn(name, ("M104", "M221", "G10", "G11"))

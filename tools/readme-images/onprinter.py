@@ -1,10 +1,8 @@
-"""
-Draws the README pictures of the printer's own screen from the screen's code, so they always match the printer:
-docs/img/onprinter-looks.jpg, onprinter-features.jpg and the two moving pictures.
+"""Draws the README pictures of the printer's screen from the screen's own code:
+docs/img/onprinter-looks.jpg, onprinter-features.jpg and the two moving
+pictures. Needs Pillow to pack them.
 
     python3 tools/readme-images/onprinter.py
-
-Needs Pillow (only for packing the pictures into a JPEG and GIFs; the screen itself draws with no packages).
 """
 
 import os

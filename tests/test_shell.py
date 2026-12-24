@@ -1,8 +1,8 @@
-"""
-The frame's own pieces: the floating dock and Halt (strip.js, cockpit.js), the dividers and the one shared twin (panes.js), the tiles and sheets
-of the Printer screen and Overview (cockpit.js, overview.js, deck.js), Settings as one place (settings.js), the command bar's entries (finder.js)
-and the stylesheets (shell.css, shell-panes.css, cockpit.css). Source checks that run everywhere; tools/pagebar-walk.js (tests/test_pagebar.py)
-exercises them in a real browser.
+"""The page around the screens, read as source: the floating dock and Halt
+(strip.js, cockpit.js), dividers and the shared twin (panes.js), tiles and
+sheets (cockpit.js, overview.js, deck.js), Settings (settings.js), the command
+bar (finder.js) and shell.css, shell-panes.css, cockpit.css.
+tools/pagebar-walk.js runs them in a browser.
 """
 
 import os
@@ -38,7 +38,7 @@ class TestStrip(unittest.TestCase):
         for needle in ('id="conn"', 'id="conn-label"', 'id="orb-dock"', 'id="orb"', 'id="toasts"',
                        'id="watch-only-pill"'):
             self.assertIn(needle, dock)
-        # the "continue here" offer is a message in the orb, not a row of its own
+        # the "continue here" offer is a message in the orb
         self.assertNotIn('id="handoff"', dock)
         for gone in ('id="strip-insts"', 'id="strip-cmd"', 'id="strip-halt"', 'id="strip-halted"'):
             # no printers, no Find, no Halt: the printers are in the sidebar
@@ -63,7 +63,7 @@ class TestStrip(unittest.TestCase):
 
     def test_halt_stops_the_selected_printer_with_one_press_and_says_so_in_words(self):
         self.assertIn("'/api/printer/control/estop'", STRIP)
-        # the app's own command path: a refusal is shown in words
+        # through the app's own command path, which shows a refusal
         self.assertIn("runCommand(null,", STRIP)
         self.assertIn("halted: motors and heaters off", STRIP)
         self.assertIn("Halt was refused", STRIP)
@@ -133,7 +133,8 @@ class TestAccessibleNames(unittest.TestCase):
     def test_the_printer_row_and_the_tiles_are_named_by_what_they_show(self):
         row = RAIL[RAIL.index('id="rail-switch"'):RAIL.index("rail-scroll")]
         self.assertNotIn('aria-label="', row)
-        # a tile is named by its visible text, which holds the figures; the tune row has only values, so it says what it is
+        # a tile is named by its visible text with the figures; the tune row
+        # has only values, so it needs a name
         for tile in ('id="tile-job-open"', 'id="tile-tune"'):
             button = COCKPIT[COCKPIT.index(tile):COCKPIT.index(">", COCKPIT.index(tile))]
             self.assertIn('aria-haspopup="dialog"', button)
@@ -142,7 +143,7 @@ class TestAccessibleNames(unittest.TestCase):
         self.assertNotIn("aria-label", job)
         tune = COCKPIT[COCKPIT.index('id="tile-tune"'):COCKPIT.
                        index("</button>", COCKPIT.index('id="tile-tune"'))]
-        # its name is "Tune " plus the values it shows, so the visible text is inside the name (WCAG
+        # "Tune " plus the values, so the visible text is in the name (WCAG
         # label in name)
         self.assertNotIn("aria-label", tune)
         self.assertIn('<span class="sr-only">Tune </span>', tune)
@@ -208,7 +209,7 @@ class TestPanes(unittest.TestCase):
     def test_a_phone_has_no_dividers_and_the_stage_comes_first(self):
         self.assertIn("html.has-shell .split { display: none; }", PANES_CSS)
         phone = COCKPIT_CSS[COCKPIT_CSS.index("@media (max-width: 720px)"):]
-        # a picture at the top of the page, not a window-sized layer
+        # a picture at the top of the page
         self.assertIn("html.has-shell .cp > .cp-stage { position: relative;", phone)
         self.assertIn("order: 1;", phone[phone.index("html.has-shell .cp > .cp-stage"):][:200])
         self.assertIn("html.has-shell .cp > .cp-dock { position: relative;", phone)
@@ -250,7 +251,8 @@ class TestTilesAndSheets(unittest.TestCase):
         self.assertIn("grows out of what opened it", DECK)
 
     def test_nothing_on_the_printer_screen_scrolls_but_a_sheet_may(self):
-        # the room has no rails to scroll: the 3D scene is a fixed layer behind everything, the cards and the dock are laid over it
+        # the 3D scene is a fixed layer behind everything, with the cards and
+        # the dock over it
         stage = COCKPIT_CSS[COCKPIT_CSS.index("html.has-shell .cp-stage {"):]
         stage = stage[:stage.index("}")]
         self.assertIn("position: fixed", stage)
@@ -284,14 +286,14 @@ class TestOpeningScene(unittest.TestCase):
         for needle in ("type === 'navigate'", "dejavu1.pref.intro", "prefers-reduced-motion",
                        "navigator.webdriver", "nointro", "intro-pending"):
             self.assertIn(needle, BOOT)
-        # the cover is lifted by a timer too: a page is never left covered
+        # a timer lifts the cover too, so the page can't stay covered
         self.assertIn("5200", BOOT)
         for needle in ("HOLD_MS = 3000", "drawsInSoftware", "Cockpit.software()", "intro=force",
                        "keydown", "pointerdown", "Skip", "reduced()"):
             self.assertIn(needle, INTRO)
         # software drawing is read once, from the twin's own context
         self.assertIn("swiftshader", COCKPIT)
-        # and the twin does not turn by itself there
+        # the twin doesn't turn on its own there
         self.assertIn("(on && software())", COCKPIT)
         self.assertIn("'Opening scene'", SETTINGS)
 

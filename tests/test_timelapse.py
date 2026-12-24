@@ -1,4 +1,4 @@
-"""Tests for backend/timelapse.py - frames per print, capped and pruned."""
+"""backend/timelapse.py: frames per print, capped and pruned."""
 
 import os
 import sys
@@ -97,7 +97,8 @@ class TestFramesByTimeAsWellAsByLayer(unittest.TestCase):
         self.assertFalse(timelapse.request_camera(self.PID, None))
 
     def test_a_layer_that_jumped_ahead_does_not_stop_the_frames(self):
-        # The lift at a tool change read as layer 26; the real layers 3, 4, 5 never count as new against it.
+        # The lift at a tool change read as layer 26, and the real layers 3, 4
+        # and 5 didn't count as new after that.
         timelapse.maybe_capture(self.PID, 26, b"first", "jpg")
         self.assertFalse(timelapse.request_camera(self.PID, 5))
         self.due_by_time()

@@ -1,7 +1,5 @@
-"""
-The records the calibration helpers keep for each printer: heater tunings, vibration compensation and copies of the head offsets.
-    python3 -m unittest tests.test_calibrate_records
-"""
+"""The calibration records kept per printer: heater tunings, vibration
+compensation and copies of the head offsets."""
 import os
 import sys
 import unittest

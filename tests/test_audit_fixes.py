@@ -1,9 +1,5 @@
-"""
-Regression tests for defects found in the October 2026 code audit. Each
-test names the failure it guards against.
-
-    python3 -m unittest tests.test_audit_fixes
-"""
+"""Regression tests for defects from the October 2026 code audit, each named after
+what went wrong."""
 
 import io
 import os
@@ -28,8 +24,8 @@ import updates
 class FileMetadataIsSanitised(unittest.TestCase):
 
     def test_only_real_hex_colours_survive(self):
-        # A colour ends up in a style attribute in the browser; a url(...)
-        # tacked onto it would make the page fetch an outside address.
+        # A colour ends up in a style attribute, where url(...) after it would
+        # make the page fetch an outside address.
         meta = gcode_tools.parse_metadata(
             "; filament_colour = #ff0000 url(http://x/y);#00FF00;#0000ffcc;red\nG28\n")
         self.assertEqual(meta["filament_colours"], ["#00FF00", "#0000ffcc"])
@@ -176,7 +172,7 @@ if __name__ == "__main__":
 
 
 class TestHeaterFaultRing(unittest.TestCase):
-    """A heater fault marks its own head, so that head's dock ring shows the fault, not "ready"."""
+    """A heater fault marks its own head, so that dock ring shows the fault."""
 
     def setUp(self):
         import mock_moonraker

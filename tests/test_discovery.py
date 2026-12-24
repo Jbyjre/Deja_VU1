@@ -117,8 +117,8 @@ class TestProbe(unittest.TestCase):
         fleet.check_url(fleet.normalise_url("10.0.0.7"))
 
     def test_addresses_copied_from_the_browser_bar_are_tidied(self):
-        # A person copies what their browser shows: a path, "#/" or a query
-        # never belongs in a Moonraker address, and the scheme is any case.
+        # People copy what their browser shows. A path, "#/" or a query doesn't
+        # belong in a Moonraker address, and the scheme may be in capitals.
         cases = {"http://192.168.1.50/#/": "http://192.168.1.50",
                  "192.168.1.50/fluidd": "http://192.168.1.50:7125",
                  "HTTP://192.168.1.50": "http://192.168.1.50",

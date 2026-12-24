@@ -1,4 +1,5 @@
-"""Start with this computer: the one start-up file per system, written and removed."""
+"""Starting with the computer: the start-up file each system gets, written and
+removed."""
 
 import configparser
 import os
@@ -76,7 +77,8 @@ class StartWithThisComputer(unittest.TestCase):
     def test_windows_uses_a_task_scheduler_task_for_this_user_only(self):
         tasks = FakeSchtasks()
         env = dict(self.env, USERNAME="maker", USERDOMAIN="WORKSHOP-PC")
-        # A Startup-folder file from 0.14 is replaced by the task, so it never starts twice.
+        # The task replaces a Startup-folder file from 0.14, or it would start
+        # twice.
         old = autostart.path("win32", env)
         os.makedirs(os.path.dirname(old))
         open(old, "w").close()

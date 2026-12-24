@@ -1,14 +1,17 @@
-"""
-Check G-code files for a Snapmaker U1 without opening Deja Vu1: the same checks as Confirm Print that need no printer.
+"""Checks G-code files for a Snapmaker U1 without Deja Vu1 running: the checks
+from Confirm Print that need no printer.
 
     python3 tools/check-gcode.py my_print.gcode
     python3 tools/check-gcode.py exports/*.gcode plates.gcode.3mf --json
 
-It reports moves outside the 270 mm build volume, commands the U1's firmware refuses, temperatures over the limits,
-a head the U1 doesn't have and more, each with its line number, plus the time, grams, head changes and prime tower.
-Exit code 0: nothing would block the print. 1: at least one file has a blocking problem (or, with --strict, any
-warning). 2: a file could not be read, or nothing matched. Inside GitHub Actions every finding also becomes an
-annotation on its file. Nothing is changed, and nothing leaves the computer.
+Reports moves outside the 270 mm build volume, commands the firmware refuses,
+temperatures over the limits, a head the U1 doesn't have and more, with line
+numbers, plus the time, grams, head changes and prime tower. Nothing is changed
+or sent.
+
+Exit code 0: nothing would block the print. 1: a file has a blocking problem
+(or, with --strict, a warning). 2: a file couldn't be read, or nothing matched.
+Inside GitHub Actions every finding is also an annotation on its file.
 """
 
 import argparse

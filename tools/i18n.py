@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""
-Deja Vu1's translations: list the words, see what is missing, hand the missing words to a translator, check
-and store what comes back. Standard library only; it sends nothing anywhere.
+"""Deja Vu1's translations: list the texts, see what is missing, check and store
+what a translator sends back.
 
     python3 tools/i18n.py extract                 write frontend/strings/en.json from the page files (every on-screen text)
     python3 tools/i18n.py status                  what is translated, what is missing, and how many merges have passed
@@ -12,12 +11,14 @@ and store what comes back. Standard library only; it sends nothing anywhere.
     python3 tools/i18n.py meta                    refresh frontend/strings/meta.json from the files
     python3 tools/i18n.py languages               the languages the picker can offer
 
-The page reads frontend/strings/en.json (the English words, each under a short key made from the words
-themselves) and frontend/strings/<code>.json (the same keys, translated). A key is the same for the same words, so a
-text that changed gets a new key and shows up as missing; a text that is gone drops out of every language. Every
-answer is checked before it is stored: placeholders ({0}, {name}, %s), HTML tags, code and links must come back
-as they were, and the names in tools/translation-glossary.json "keep" must stay as written. Anything that fails is
-not stored, and the page shows it in English.
+en.json holds the English texts under a short key made from the text;
+<code>.json has the same keys, translated. A text that changes gets a new key
+and shows up as missing, and one that is gone drops out of every language.
+
+Before an answer is stored, its placeholders ({0}, {name}, %s), HTML tags, code
+and links must be as they were, and so must the names under "keep" in
+tools/translation-glossary.json. An answer that fails isn't stored, and the
+page shows that text in English.
 """
 
 import argparse

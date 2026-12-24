@@ -1,9 +1,7 @@
-"""
-The newer parts of Deja Vu1's printer screen (onprinter/dvscreen): files from any slicer with their pictures, plate
-files, firmware and screen-program detection, the colour checker read with no computer on, the smart hint line, error
-help that remembers (swap test, fix memory), sounds, drawn icons and motion, look levels and mixing, and the clock
-face. Everything runs in memory with made-up printer states; nothing needs a printer, a speaker or a browser.
-"""
+"""More of the printer's screen (onprinter/dvscreen): files from any slicer, plate
+files, firmware detection, the colour checker without a computer, the hint
+line, error help that remembers, sounds, icons and motion, mixing looks, and
+the clock face. Drawn in memory with made-up printer states."""
 
 import base64
 import json
@@ -379,7 +377,7 @@ class ScreenExtrasCase(unittest.TestCase):
         self.assertIn("Orange", got)
         self.assertEqual(got["Orange"], app.c("warn"))                     # in amber, a note only
         self.assertEqual(got["White"], app.c("text"))
-        # no checker heard: no line, nothing invented
+        # no checker heard, so no line
         app.colours = None
         said.clear()
         with mock.patch.object(canvas.Canvas, "text", spy):

@@ -1,8 +1,6 @@
-"""Calibration turns raw sensor counts into a colour from a recorded white reference.
-
-These tests use synthetic counts. They check the arithmetic and the rules (what is refused, what is
-invalidated), not how accurate a physical sensor is: that needs bench readings on known colours.
-"""
+"""Raw sensor counts to a colour, from a recorded white reference. With made-up
+counts: these check the arithmetic and what is refused, not how close a real
+sensor comes."""
 
 import os
 import sys
@@ -63,7 +61,8 @@ class ColourMaths(unittest.TestCase):
         self.assertEqual(cal.colour_from("AS7341", counts(1), None, counts(1)), ("#ffffff", []))
 
     def test_flat_reflectance_gives_the_standard_srgb_greys(self):
-        # Half the light back is 0.5 linear: sRGB 188 (#bc). 18 % is the photographer's grey card: 118 (#76).
+        # Half the light back is 0.5 linear: sRGB 188 (#bc). A photographer's
+        # grey card, 18 %, is 118 (#76).
         self.assertEqual(cal.colour_from("AS7341", counts(1), None, counts(0.5))[0], "#bcbcbc")
         self.assertEqual(cal.colour_from("AS7341", counts(1), None, counts(0.18))[0], "#767676")
 
@@ -317,7 +316,8 @@ FILE_NEEDS_RED = [
 
 
 class ConfirmPrintEvidence(unittest.TestCase):
-    """The sensor's colour sits beside the file's and the printer's, as advice that never blocks."""
+    """The sensor's colour beside the file's and the printer's. It doesn't block a
+    print."""
 
     def setUp(self):
         folder = tempfile.TemporaryDirectory()

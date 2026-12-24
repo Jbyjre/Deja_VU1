@@ -1,4 +1,5 @@
-"""The parts routes over real HTTP: the list, start, use, recheck, rename and forget, with the module switch and bad input."""
+"""The parts routes over HTTP: list, start, use, recheck, rename and forget, with
+the module switch and bad input."""
 
 import json
 import os

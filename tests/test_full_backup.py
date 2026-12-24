@@ -72,8 +72,10 @@ class FullBackup(unittest.TestCase):
         self.assertEqual((folder / 'data/files/part.gcode').read_bytes(), b'G90\n')
 
     def test_recovery_files_are_utf8_with_their_line_endings_kept(self):
-        # Windows saves a plain text file in its own code page (a data folder with other letters in its path fails) and turns
-        # each \n into \r\n, so the batch file's own \r\n came out as \r\r\n. Linux hides both, so how each file is opened is checked.
+        # Windows saves a text file in its own code page (a data folder with
+        # other letters in its path fails) and turns \n into \r\n, so the batch
+        # file's own \r\n came out as \r\r\n. Linux hides both, so this checks
+        # how each file is opened.
         opened = []
         real_open = open
 

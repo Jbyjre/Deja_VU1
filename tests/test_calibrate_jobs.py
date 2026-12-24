@@ -1,9 +1,7 @@
-"""
-The calibration helpers: tuning a heater, calibrating the vibration compensation, keeping the head offsets. First the job runner on
-practice printers, then over HTTP, then against tests/fake_moonraker.py, which prints the replies the printer's published software prints.
-Nothing here ran on a real U1.
-    python3 -m unittest tests.test_calibrate_jobs
-"""
+"""Calibration jobs: heater tuning, vibration compensation and the copy of the
+head offsets, on practice printers, over HTTP and against
+tests/fake_moonraker.py, which prints the replies of the printer's published
+software."""
 import os
 import sys
 import time
@@ -541,8 +539,9 @@ class OnARealPrinter(RealPrinterAPI):
         self.assertEqual(row["axes"]["x"]["vibrations"], 1.7)
 
     def test_a_vibration_run_waits_for_replies_that_trail_the_command_on_the_live_link(self):
-        # The replies travel on the live link, the command's own answer on another connection: the answer can come first. The release
-        # run on 11 December 2026 read only the first line of the run and kept a record with no selected shaper.
+        # Replies come over the live link and the command's own answer over
+        # another connection, so the answer can be first. On 11 December 2026
+        # that left a record without its selected shaper.
         self.fake.response_lag = 0.8
         self.request("/api/printer/control/shaper-tune" + self.q, {"clear": True})
         self.assertEqual(self.wait_done()["state"], "done")

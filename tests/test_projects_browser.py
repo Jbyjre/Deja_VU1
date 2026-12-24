@@ -1,11 +1,6 @@
-"""
-The Projects part of Files in a real browser (tools/projects-check.js): a stand-in slicer folder with three projects (a three-plate
-MakerWorld project, an Elegoo one and a five-colour one) and one G-code file in the library. Before the person says yes the slicer's
-folder is not listed; after it the list shows every project with what the file says about itself, search, sort and the source
-filter work, Open sets a project up for the U1 and puts it on the Slicer's plate, a project saved again in its slicer shows as changed,
-the grid view stays chosen, and the text is readable in light and dark at 1366 and 390 px. It needs Node, Playwright for Node and a
-Chromium, so it is skipped where they are missing.
-"""
+"""Files > Projects in a real browser (tools/projects-check.js), with a stand-in
+slicer folder of three projects that is listed only after a yes. Skipped
+without Node, Playwright and Chromium."""
 
 import os
 import shutil

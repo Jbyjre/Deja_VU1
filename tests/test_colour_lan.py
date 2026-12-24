@@ -1,10 +1,10 @@
-"""The colour checker as it will really reach the app: over this computer's network address, not loopback.
+"""The colour checker over this computer's network address, as a real Pico W would
+come in. The device lock treats a caller from there differently from 127.0.0.1,
+which the other Wi-Fi tests use.
 
-Every other Wi-Fi test reaches the server at 127.0.0.1. A real Pico W reaches it at the computer's home-network
-address, and the device lock treats a caller from that address differently: it always lets this computer in, so a
-Pico is the one device that meets the lock. These tests run the real firmware file (stand-in radio, LED and sensor,
-real sockets) against the real server on a non-loopback address, with the lock off and on, including a restart of the
-Pico after it paired. They skip on a computer with no address besides loopback. These tests use no real Pico W.
+The real firmware file (stand-in radio, LED and sensor, real sockets) talks to
+the real server with the lock off and on, and restarts after pairing. Skipped
+on a computer with only a loopback address.
 """
 
 import os

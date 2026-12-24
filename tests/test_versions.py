@@ -1,4 +1,5 @@
-"""The version history, the VERSION file, the changelog and the GitHub release agree."""
+"""The version history, the VERSION file, the changelog and the GitHub release
+agree."""
 import json
 import os
 from pathlib import Path
@@ -83,14 +84,14 @@ class EveryMergeIsARelease(unittest.TestCase):
 
     def test_workflow_runs_on_every_merge_and_numbers_the_next_one(self):
         workflow = (ROOT / '.github/workflows/release.yml').read_text(encoding='utf-8')
-        # every push to main, not only VERSION changes
+        # every push to main
         self.assertNotIn('paths:', workflow)
         self.assertIn('tools/next-release.py', workflow)
         self.assertIn('git push origin HEAD:main', workflow)
 
     def test_a_marketing_video_merge_publishes_no_release(self):
-        # The one merge that is not a release. The message reaches the
-        # shell through env, never pasted into the script, so a merge title cannot run as code.
+        # The one merge that isn't a release. The message reaches the shell
+        # through env, so a merge title can't run as code.
         workflow = (ROOT / '.github/workflows/release.yml').read_text(encoding='utf-8')
         self.assertIn("MESSAGE: ${{ github.event.head_commit.message }}", workflow)
         self.assertIn("grep -qiF '[marketing video]'", workflow)
@@ -169,7 +170,7 @@ class EveryMergeIsARelease(unittest.TestCase):
         source = (ROOT / 'frontend/versions.js').read_text(encoding='utf-8')
         # the toast leaves out its own full stop after "..."
         self.assertRegex(source, r'\[\.!\?…\]\$/\.test\(')
-        # An update that was put back is announced once for each try, not on every visit.
+        # An update that was put back is announced once for each try.
         self.assertIn("store.get(PUT_BACK) !== String(last.at)", source)
         self.assertIn("store.set(PUT_BACK, String(last.at))", source)
 

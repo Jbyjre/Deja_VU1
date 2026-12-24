@@ -1,23 +1,19 @@
-"""
-Tests for the outbound integrations - WLED, Home Assistant, ntfy, Discord,
-Telegram - against small stand-in servers that follow each service's real
-rules, taken from its own source:
+"""WLED, Home Assistant, ntfy, Discord and Telegram, against small stand-in
+servers that follow each service's own source:
 
-  WLED (wled/WLED 961961f, wled00/json.cpp deserializeState /
-    deserializeSegment; wled00/wled_server.cpp): a "seg" list entry with an
-    id the strip doesn't have is ignored unless it gives a stop; an entry
-    with no id means segment index 0; a change is answered {"success":true}.
-  Home Assistant (home-assistant/core dev, components/api/__init__.py,
-    const.py): POST /api/states/<id> needs an administrator's token (401
-    otherwise); a state over 255 characters is a 400 "Invalid state
-    specified."; 201 for a new entity, 200 for an update.
-  Telegram (tdlib/telegram-bot-api Query.cpp): errors are
-    {"ok": false, "error_code", "description"}.
-  Discord (discord-api-docs, Execute Webhook): without wait=true an unsaved
-    message returns no error; content up to 2000 characters.
-  ntfy (binwiederhier/ntfy server/config.go): 4096-byte message limit.
-
-And every one fails in words, never with a traceback or a hang.
+- WLED (wled/WLED 961961f, wled00/json.cpp deserializeState /
+  deserializeSegment; wled00/wled_server.cpp): a "seg" entry with an id the
+  strip doesn't have is ignored unless it gives a stop; one without an id means
+  segment 0; a change is answered {"success":true}.
+- Home Assistant (home-assistant/core dev, components/api/__init__.py,
+  const.py): POST /api/states/<id> needs an administrator's token (else 401); a
+  state over 255 characters is a 400 "Invalid state specified."; 201 for a new
+  entity, 200 for an update.
+- Telegram (tdlib/telegram-bot-api Query.cpp): errors are {"ok": false,
+  "error_code", "description"}.
+- Discord (discord-api-docs, Execute Webhook): without wait=true an unsaved
+  message returns no error; content up to 2000 characters.
+- ntfy (binwiederhier/ntfy server/config.go): 4096-byte message limit.
 """
 
 import json
@@ -369,8 +365,7 @@ class TestFailuresInWords(unittest.TestCase):
         self.assertIn("refused the connection", r["error"])
 
     def test_unknown_name(self):
-        # Exercise DNS failure directly: a network proxy may answer .invalid
-        # with HTTP 403 instead of allowing local name resolution to fail.
+        # Make DNS fail here: a network proxy may answer .invalid with a 403.
         with patch("urllib.request.urlopen",
                    side_effect=URLError(socket.gaierror(-2, "Name not known"))):
             r = outbound.send("http://no-such-device.invalid/json/info", "The WLED device")

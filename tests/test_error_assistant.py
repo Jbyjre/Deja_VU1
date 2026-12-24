@@ -1,8 +1,6 @@
-"""
-The AI assistant and error codes: explain_error answers from Snapmaker's words (the wiki is a canned stand-in here), the
-chat shows a card with the guide and video, the printer's current problem travels in its readings, and the switch for
-error codes applies to it.
-"""
+"""The AI assistant and error codes: explain_error answers from Snapmaker's words
+(a canned wiki page), the chat shows a card with the guide and video, and the
+switch for error codes applies."""
 
 import os
 import sys

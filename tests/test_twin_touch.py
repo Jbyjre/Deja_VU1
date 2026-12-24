@@ -1,11 +1,7 @@
-"""
-Touching the twin (frontend/twin-touch.js): what the card for a head, a spool, the bed, the chamber or an object shows, which
-controls it holds, why a control is off, and what each control sends.
-
-The first half of the file is pure, so it runs here in Node against a table of printer states. Everything it can send is checked against the
-server's own list of control routes, so a card can never offer a button that goes nowhere. The browser half (the card beside the part, the
-keyboard, the press that must not open a sheet) is tools/twin-touch-check.js, run by tests/test_twin_touch_browser.py.
-"""
+"""Touching the twin (frontend/twin-touch.js): the card for a head, a spool, the
+bed, the chamber or an object, when its controls are off, and what they send,
+which has to be a route the server has. Runs in Node;
+tests/test_twin_touch_browser.py covers the rest."""
 
 import json
 import re
@@ -157,7 +153,6 @@ class TwinTouchCards(unittest.TestCase):
                                 check=True)
         cls.out = json.loads(result.stdout)
 
-    # a head
     def test_a_head_shows_its_readings_and_where_it_is(self):
         v = self.out["headIdle"]
         self.assertEqual(v["title"], "T0")
@@ -280,7 +275,6 @@ class TwinTouchCards(unittest.TestCase):
                          ["spool:T0", "temps", "macros"])
         self.assertEqual([l["go"] for l in self.out["spool"]["links"]], ["head:T0"])
 
-    # a spool
     def test_a_spool_shows_its_colour_material_and_what_its_sensor_says(self):
         facts = dict(map(tuple, self.out["spool"]["facts"]))
         self.assertEqual(facts["Colour"], "Red")
@@ -303,7 +297,6 @@ class TwinTouchCards(unittest.TestCase):
     def test_loading_from_a_spool_waits_for_the_print_to_end(self):
         self.assertTrue(control(self.out["spoolPrinting"], "load")["disabled"])
 
-    # the bed
     def test_the_bed_shows_its_temperature_and_the_chamber_beside_it(self):
         facts = dict(map(tuple, self.out["bed"]["facts"]))
         self.assertEqual(facts["Temperature"], "60°C → 65°C")
@@ -320,7 +313,6 @@ class TwinTouchCards(unittest.TestCase):
     def test_a_printer_with_no_bed_reading_has_no_bed_card(self):
         self.assertIsNone(self.out["bedNothing"])
 
-    # the chamber
     def test_the_chamber_card_holds_the_light_the_fan_and_the_part_fan(self):
         v = self.out["chamber"]
         self.assertEqual([c["id"] for c in v["controls"]], ["light", "chamberfan", "partfan"])
@@ -337,7 +329,6 @@ class TwinTouchCards(unittest.TestCase):
     def test_a_printer_that_reports_nothing_about_the_chamber_has_no_card(self):
         self.assertIsNone(self.out["chamberNothing"])
 
-    # an object
     def test_an_object_can_be_skipped_only_while_the_print_runs(self):
         live = control(self.out["objectPrinting"], "skip")
         self.assertFalse(live["disabled"])
@@ -442,7 +433,8 @@ class TwinTouchCards(unittest.TestCase):
 
     def test_the_tags_on_the_printer_can_be_reached_and_pressed_with_the_keyboard(self):
         src = read_frontend("twin3d.js")
-        # a tag wholly outside the picture (a part scrolled out of a sheet) is taken out of the Tab order and hidden from screen readers
+        # A tag wholly outside the picture (a part scrolled out of a sheet)
+        # leaves the Tab order and is hidden from screen readers.
         self.assertRegex(
             src,
             r'class="t3-tag[^`]*role="button" \$\{off\(l\) \? \'tabindex="-1" aria-hidden="true"\' : \'tabindex="0"\'\}'

@@ -1,7 +1,5 @@
-"""A calibration belongs to the sensor settings it was recorded at (gain, light, integration time).
-
-Synthetic counts again: these tests check the rules, not how close a physical sensor comes to a spool's colour.
-"""
+"""A calibration belongs to the sensor settings it was recorded at (gain, light,
+integration time). With made-up counts."""
 
 import os
 import sys
@@ -119,7 +117,7 @@ class Settings(unittest.TestCase):
         self.assertEqual(self.record("white", 1, settings=None)["state"], "ready")
         self.send(counts(ORANGE), settings=None)
         self.assertEqual(self.head()["status"], "reading")
-        self.send(counts(ORANGE))  # now it reports settings the white reference never had
+        self.send(counts(ORANGE))  # settings the white reference didn't have
         self.assertEqual(self.head()["calibration"]["state"], "settings_changed")
 
     def test_a_dark_reference_must_match_the_white_one(self):
@@ -158,7 +156,7 @@ class Settings(unittest.TestCase):
         # whole seconds, so a CircuitPython float is not needed
         self.assertEqual(sensor.status()["server_time"], 1234)
 
-    # what the setup window tells a person after a reference is kept
+    # what the setup window says once a reference is kept
 
     @staticmethod
     def share(percent):

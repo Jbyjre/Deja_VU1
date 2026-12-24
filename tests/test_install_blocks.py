@@ -1,4 +1,5 @@
-"""The copy-and-paste install and update blocks say the same thing everywhere and fetch the real release asset."""
+"""The copy-and-paste install and update blocks are the same everywhere and fetch
+the real release file."""
 import html
 from pathlib import Path
 import re
@@ -130,5 +131,6 @@ class StartBlocks(unittest.TestCase):
 
     def test_the_windows_update_block_also_stops_the_launcher_that_would_restart_a_stuck_server(
             self):
-        # Only a parent whose command line runs start.py, never the window someone typed into.
+        # Only a parent whose command line runs start.py, so not the window
+        # someone typed into.
         self.assertIn("$p.CommandLine -like '*start.py*'", update_blocks.POWERSHELL)

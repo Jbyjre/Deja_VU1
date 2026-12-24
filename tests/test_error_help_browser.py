@@ -1,10 +1,6 @@
-"""
-The error code window in a real browser (tools/errorhelp-check.js): the strip on the print tile, the window with the code in four groups and
-Snapmaker's words, a guide whose markup stays text, a video that loads nothing until it is pressed, the lookup, the Care card and a phone's width.
-
-The wiki and YouTube are answered by the script; nothing leaves the machine. It needs Node, Playwright for Node and a Chromium, so it is skipped
-where they are missing (GitHub's Python jobs).
-"""
+"""The error code window in a real browser (tools/errorhelp-check.js), with the
+wiki and YouTube answered by the script. Skipped without Node, Playwright and
+Chromium."""
 
 import os
 import shutil

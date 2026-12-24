@@ -1,14 +1,6 @@
-"""
-What the Console sends and what it shows.
-
-  MotionWhilePrinting   the Console will not send a command that moves the head, homes or probes it, or changes how the print's moves
-                        are read while a print is running or paused (the buttons already refuse the same things); heating, fans,
-                        speed and flow stay open, and the emergency stop is never held back
-  TheLogTheViewReads    the entries the page draws: the kinds a real printer's log holds (a typed command, a printer reply, an
-                        action) and a longer log than before
-
-Nothing here reaches a real printer: the simulated farm and the Moonraker stand-in (tests/fake_moonraker.py) stand in for it.
-"""
+"""The Console: which commands it holds back while a print runs or is paused, and
+the entries the page draws from the printer's log. Uses the simulated farm and
+tests/fake_moonraker.py."""
 import os
 import sys
 import unittest
@@ -133,8 +125,10 @@ class TheRouteGivesALongerLog(Served):
 
 
 class TheSuggestionListStaysWhileYouType(unittest.TestCase):
-    """The list closes 150 ms after the box loses the keyboard so a press on a suggestion can land first. Clicking away and straight
-    back must not close it under what is being typed (found by tools/console-check.js on 12 December 2026)."""
+    """The list closes 150 ms after the box loses the keyboard, so a press on a
+    suggestion can land. Clicking away and straight back must not close it
+    under what is being typed (found by tools/console-check.js on 12 December
+    2026)."""
 
     def test_the_delayed_close_asks_whether_the_box_has_the_keyboard_again(self):
         with open(os.path.join(os.path.dirname(HERE), "frontend", "console-view.js"),

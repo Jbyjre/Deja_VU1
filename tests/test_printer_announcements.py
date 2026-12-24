@@ -1,7 +1,8 @@
-"""
-What a printer's Moonraker announces: `printer_announcements.py` turns each notification into words, `moonraker_announce.py` keeps them in
-the printer's list of messages and queues a notice for the two an owner acts on. The first class feeds the parsers what Moonraker's documentation shows
-and what a hostile or broken printer might send; the later ones run a real client against `tests/fake_moonraker.py`, over HTTP and the live feed.
+"""What a printer's Moonraker announces: printer_announcements.py turns each
+notification into a sentence, and moonraker_announce.py keeps it in the message
+list and shows a notice for two of them. The first class uses the examples from
+Moonraker's documentation and broken input; the others run a real client
+against tests/fake_moonraker.py.
 """
 import os
 import sys
@@ -231,7 +232,7 @@ class TestFromAStandInPrinter(WireTest):
             wait_for(lambda: said(self.printer, "update") and said(self.printer, "update")[0][
                 "detail"].startswith("Update of klipper ended")))
         self.assertEqual(len(said(self.printer, "update")), 1)
-        # The progress of an update is for the list only: nobody needs a pop-up for each line of it.
+        # an update's progress is only for the list
         self.assertEqual([n for n in self.printer.take_notices() if n["kind"] == "update"], [])
 
     def test_the_processor_throttled_is_kept_and_noticed_and_taken_away_when_it_ends(self):

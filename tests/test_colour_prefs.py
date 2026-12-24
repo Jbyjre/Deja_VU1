@@ -1,4 +1,5 @@
-"""The colour checker's options and its steadied readings (colour_prefs.py), through the sensor contract and the routes."""
+"""The colour checker's options and steadied readings (colour_prefs.py), through
+the sensor messages and the routes."""
 
 import json
 import os
@@ -222,7 +223,8 @@ class PrinterScreen(unittest.TestCase):
     def test_a_half_or_odd_answer_is_nothing_and_never_an_error(self):
         import http.client
         row = {"toolhead": "T1", "status": "reading", "detected_hex": "#102030"}
-        # rows that are not rows, a list that is not a list, an answer that is not an object: skipped, the good row stays
+        # rows that aren't rows, a list that isn't a list and an answer that
+        # isn't an object are skipped; the good row stays
         with self.answer({"sensors": [None, "T0", 7, row, ["T2"]], "prefs": None}):
             self.assertEqual(colourcheck.read(), {1: "#102030"})
         for body in ({"sensors": "T0"}, {"sensors": {"toolhead": "T0"}}, {"sensors": None}, [],

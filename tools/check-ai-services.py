@@ -1,16 +1,14 @@
 #!/usr/bin/env python3
-"""
-Check that every AI service address in backend/ai_providers.py still answers.
-
-No key is sent. A live address answers a request without a key with "missing key" (401 or 403), or
-with a public list of models (200). An address that has moved or closed answers 404 on both its
-model list and its chat address, times out, or fails to resolve, and is reported as a problem.
+"""Checks that every AI service address in backend/ai_providers.py still answers.
+No key is sent.
 
     python3 tools/check-ai-services.py          # every service
     python3 tools/check-ai-services.py mistral  # one
 
-Run it before a release that touches the list, and put the date in the comment above PROVIDERS.
-It needs the internet and nothing else.
+A live address answers without a key with 401 or 403, or with a public list of
+models (200). One that moved or closed answers 404 on both its model list and
+its chat address, times out, or doesn't resolve. Run it before a release that
+touches the list, and put the date in the comment above PROVIDERS.
 """
 
 import concurrent.futures

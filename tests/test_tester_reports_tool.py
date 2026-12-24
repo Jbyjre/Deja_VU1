@@ -1,9 +1,6 @@
-"""
-tools/tester-reports.py: several testers' zips combined into real totals.
-
-Two sample zips are built with the real Tester mode code (different computers, prints, errors and features),
-then combined; the totals are checked by hand-counting what went in.
-"""
+"""tools/tester-reports.py: several testers' zips added up. Two sample zips are
+made with the real Tester mode code, and the totals are checked against what
+went in."""
 
 import importlib.util
 import json
@@ -29,7 +26,9 @@ _spec.loader.exec_module(tool)
 
 
 def _zip_with(events, server=None, answers=None, record=None):
-    """Record `events` with Tester mode (and whatever `record()` adds from the server's side), save the report and clear the record. Returns the zip's bytes."""
+    """Record `events` with Tester mode (and whatever `record()` adds from the
+    server's side), save the report and clear the record. Returns the zip's
+    bytes."""
     modules.set_enabled("tester", True)
     tester.refresh()
     tester.delete_all()

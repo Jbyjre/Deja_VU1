@@ -1,8 +1,7 @@
-"""
-What the 3D twin's filament, spools, belts and lights do with the printer's readings (frontend/twin3d.js,
-Twin3D.fx). The functions are pure, so they run here in Node: a feed is begun by the filament sensor changing,
-the working head's speed is the printer's own reading, and the chamber light is the LED the printer reports.
-"""
+"""What the 3D twin's filament, spools, belts and lights do with the printer's
+readings (frontend/twin3d.js, Twin3D.fx), run in Node. A feed begins when the
+filament sensor changes, the working head's speed is the printer's reading, and
+the chamber light is the LED it reports."""
 
 import json
 import shutil
@@ -74,7 +73,7 @@ class TwinFilamentAndLights(unittest.TestCase):
         reading, retract, stopped, guess, idle = self.out["active"]
         self.assertEqual(reading, 3.4)
         self.assertEqual(retract, -6)         # a retraction runs the filament backwards
-        self.assertEqual(stopped, 0)          # a reading of zero beats the guess
+        self.assertEqual(stopped, 0)  # a reading of zero wins over the estimate
         # no reading: a typical rate while a print lays plastic
         self.assertEqual(guess, 2)
         self.assertEqual(idle, 0)
@@ -98,7 +97,7 @@ class TwinFilamentAndLights(unittest.TestCase):
         self.assertEqual(full["k"], 1)
         self.assertGreater(full["rgb"][0], full["rgb"][2])        # a warm white
         self.assertIsNone(off)
-        # the cavity LED, not the red status one
+        # the cavity LED
         self.assertEqual(picks_cavity["k"], 0.5)
         self.assertIsNone(no_colour)
         self.assertIsNone(none)

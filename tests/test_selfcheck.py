@@ -1,4 +1,5 @@
-"""'Check it yourself' (backend/selfcheck.py): every check passes on a working copy."""
+"""'Check it yourself' (backend/selfcheck.py): every check passes on a working
+copy."""
 import os
 import sys
 import unittest

@@ -1,12 +1,7 @@
-"""
-Settings that stick after a reload and edits kept while a screen refreshes (tools/settings-check.js), and the texts that a
-translated page used to show in English: the head on the toolhead, the Needs you count, the running print's cost line and
-the practice farm's busy choice.
-
-The browser part runs the check on the views where it found something (the Slicer's head heights, the demo speed) and on
-Look and Preferences, the screens with the most settings. It needs Node, Playwright for Node and a Chromium, so it is skipped where
-they are missing.
-"""
+"""Settings that stay after a reload and edits kept while a screen refreshes
+(tools/settings-check.js), and texts that a translated page used to show in
+English. The browser part opens the Slicer's head heights, the demo speed, Look
+and Preferences, and is skipped without Node, Playwright and Chromium."""
 
 import json
 import os

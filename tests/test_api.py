@@ -1,14 +1,6 @@
-"""
-Tests for the web API, especially the rule that matters most:
-
-    with no printer connected, the dashboard is served no figures at all
-    unless demo data is explicitly requested.
-
-These start the real server on a spare port and talk to it over HTTP, so they
-test what a browser would actually receive.
-
-    python3 -m unittest discover tests
-"""
+"""The web API over HTTP, on a real server at a spare port. The rule it guards
+most: without a connected printer and without demo data, no route returns any
+figures."""
 
 import json
 import os
@@ -39,8 +31,8 @@ class APITestCase(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        # Port 0 asks the operating system for any free port, so these tests
-        # never collide with a dashboard the user already has running.
+        # port 0 picks a free port, so a dashboard that is already running
+        # isn't in the way
         cls.server = HTTPServer(("127.0.0.1", 0), dv_app.DejaVuHandler)
         cls.base = f"http://127.0.0.1:{cls.server.server_port}"
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
@@ -97,8 +89,8 @@ class TestNoPrinterNoFigures(APITestCase):
         self.assertTrue(body["demo_available"])
 
     def test_data_routes_return_no_figures(self):
-        # Every printer-data route, not a hand-kept list: a route added later
-        # is held to the same promise. A switched-off module answers 403.
+        # Every printer-data route in the table, so one added later is covered
+        # too. A switched-off module answers 403.
         routes = sorted(set(self.DATA_ROUTES) | set(dv_app._DATA_ROUTES))
         self.assertIn("/api/printer/job", routes)
         for route in routes:
@@ -109,9 +101,8 @@ class TestNoPrinterNoFigures(APITestCase):
                 self.assertEqual(status, 200)
                 self.assertFalse(body["connected"])
                 self.assertFalse(body["demo"])
-                # The response must carry nothing but those two flags. If a
-                # payload key ever leaks through here, the dashboard would be
-                # showing invented numbers as though they were real.
+                # Only those two flags. Any other key would mean made-up
+                # numbers on the dashboard.
                 self.assertEqual(set(body.keys()), {"connected", "demo"})
 
     def test_marking_a_task_done_is_refused(self):
@@ -187,11 +178,10 @@ class TestRoutingAndErrors(APITestCase):
                     self.assertTrue(len(response.read()) > 0)
 
     def test_every_file_the_pages_load_is_served(self):
-        # The dashboard and the public product page load their stylesheets,
-        # scripts, bundled fonts and screenshots by relative path. A file
-        # renamed or forgotten would only show up as a missing font or a
-        # broken picture, so each reference is fetched here, with the type
-        # a browser needs to use it.
+        # Fetch every stylesheet, script, font and picture the dashboard and
+        # the product page load by relative path, with the type a browser
+        # needs. A renamed file would otherwise show up only as a broken
+        # picture.
         import re
         expected = {".css": "text/css", ".js": "javascript", ".woff2": "font/woff2",
                     ".jpg": "image/jpeg", ".html": "text/html"}
@@ -215,12 +205,10 @@ class TestRoutingAndErrors(APITestCase):
                         self.assertTrue(len(response.read()) > 0)
 
     def test_link_preview_image_is_the_bundled_card(self):
-        # Both pages name an absolute og:image on the published copy, because
-        # crawlers need a full address. The test above skips absolute URLs, so
-        # this one checks the file behind the address ships in frontend/, is
-        # served as a PNG, matches the size the tags declare, and sits on the
-        # public site (a Pages project with the same name as the Worker in
-        # wrangler.jsonc); otherwise shared links show no picture.
+        # Crawlers need a full address for og:image, and the test above skips
+        # those. The file must ship in frontend/, be a PNG of the size the tags
+        # give, and be on the public site (a Pages project named like the
+        # Worker in wrangler.jsonc), or shared links show no picture.
         import re
         import struct
         from urllib.parse import urlparse
@@ -247,7 +235,7 @@ class TestRoutingAndErrors(APITestCase):
 
 
 class TestModuleGating(APITestCase):
-    """Disabling a module should make its routes refuse, not error out."""
+    """A disabled module's routes refuse and don't fail."""
 
     def setUp(self):
         super().setUp()
@@ -371,8 +359,8 @@ class TestPairingRoutes(APITestCase):
         self.assertIn("error", body)
 
     def test_pairing_works_without_a_printer_connected(self):
-        # Pairing is dashboard-level, not printer data, so it is never
-        # gated behind connected/demo the way /api/maintenance is.
+        # Pairing belongs to the dashboard and not to a printer, so it needs no
+        # connected printer or demo data as /api/maintenance does.
         status, _ = self.post("/api/pairing/code", {})
         self.assertEqual(status, 200)
 
@@ -408,7 +396,7 @@ class TestAppLevelRoutesIgnoreConnectionState(APITestCase):
 
 
 class TestManageTheApp(APITestCase):
-    """Restart and stop: refused plainly where they can't work, never a silent no-op."""
+    """Restart and stop say so where they can't work."""
 
     def test_restart_without_the_launcher_says_how(self):
         with patch.dict(os.environ, {"DEJAVU_LAUNCHER": ""}):
@@ -463,8 +451,8 @@ class TestCostCalculatorRoutes(APITestCase):
         self.assertTrue(body["printing"])
 
     def test_current_job_on_an_idle_printer_is_not_an_error(self):
-        # Idle is an ordinary state: a plain answer with no figures, not a
-        # 400 the browser would log as an error on every refresh.
+        # Idle is an ordinary state, so it answers without figures. A 400 would
+        # be logged by the browser on every refresh.
         status, body = self.get("/api/cost/current?demo=1&printer=u1-garage")
         self.assertEqual(status, 200)
         self.assertFalse(body["printing"])

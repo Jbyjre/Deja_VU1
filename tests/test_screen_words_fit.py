@@ -1,8 +1,9 @@
-"""Every page of the printer's own screen, in every look, shows its buttons' and labels' words whole.
+"""Every page of the printer's screen in every look shows its buttons' and labels'
+text whole.
 
-Draws each simulated scene in each look and records every piece of text the canvas shortened with an ellipsis. A file
-name or a note may be shortened (their length is the owner's); fixed words such as a button label may not, because a
-cut label ("Help on ph…") is a bug on a real screen. It also fails on a page that cannot draw at all.
+Draws each scene and records the text the canvas shortened with an ellipsis.
+File names and notes may be cut; a cut label ("Help on ph…") is a bug. Also
+fails on a page that can't be drawn.
 """
 
 import os
@@ -14,7 +15,8 @@ sys.path.insert(0, os.path.join(ROOT, "onprinter"))
 
 from dvscreen import canvas, looks, sim
 
-NAMES_MAY_BE_SHORTENED = ("Last: ", "Note: ")   # a file's name after "Last:", the owner's own note
+# a file's name after "Last:", and the note someone wrote
+NAMES_MAY_BE_SHORTENED = ("Last: ", "Note: ")
 
 
 def shortened_words(look, scene):
@@ -54,8 +56,9 @@ class WordsFit(unittest.TestCase):
         self.assertEqual(found, [], "words cut short with an ellipsis:\n" + "\n".join(found))
 
     def test_no_button_lies_under_another_on_any_page_in_any_look(self):
-        # A button drawn over another hides it (the speaker sheet's seventh alert sat under the Light row). Touching
-        # edges are fine, and so is a whole-screen press area behind the controls (the live view's tap to stop).
+        # A button drawn over another hides it (the speaker sheet's seventh
+        # alert sat under the Light row). Touching edges are fine, and so is a
+        # whole-screen press area behind the controls.
         found = []
         for look in looks.ORDER:
             for name, state, first, second in sim.scenes():

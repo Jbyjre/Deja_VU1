@@ -1,4 +1,5 @@
-"""Tests for backend/print_gate.py and the start-print interlock in printer_control.py."""
+"""backend/print_gate.py, and the check printer_control.py makes before it starts
+a print."""
 
 import os
 import sys
@@ -58,15 +59,17 @@ class TestGate(GateCase):
         self.assertEqual(gate["filament"][0]["status"], "mismatch")
 
     def test_the_demo_tour_can_really_print_a_sample(self):
-        # The idle demo printer has what the sample files were sliced for,
-        # so "Files -> Add sample files -> Print..." ends in a started print.
+        # The idle demo printer is loaded for the sample files, so "Files ->
+        # Add sample files -> Print..." ends in a started print.
         with mock_moonraker.use_printer("u1-garage"):
             gate = print_gate.summary("3dbenchy_pla.gcode")
             # nothing is wrong with a practice printer at the start
             self.assertEqual(gate["verdict"], "clear", gate["blocking"])
             self.assertEqual(
                 print_gate.summary("hex_coaster_three_colour.gcode")["verdict"], "clear")
-            # The green sample does not fit the orange on T0: it is refused, the head with green is offered, and Print anyway starts it.
+            # The green sample doesn't match the orange on T0, so it is
+            # refused, the head with green is offered, and Print anyway starts
+            # it.
             green = print_gate.summary("benchy_gear_vase_skip_one.gcode")
             self.assertEqual(green["verdict"], "blocked")
             self.assertIn("T2", green["fixes"][0]["label"])
@@ -97,8 +100,8 @@ class TestGate(GateCase):
         self.assertEqual(gate["health"]["score"], 100)
 
     def test_wrong_material_blocks_and_health_agrees(self):
-        # The research reproduction: PLA needed, PETG loaded, the same colour.
-        # The gate refused it while health said 100 / good.
+        # PLA needed, PETG loaded, the same colour. The gate refused it while
+        # health said 100 / good.
         with mock_moonraker.use_printer("u1-garage"):
             for task in maintenance.TASKS:
                 maintenance.mark_done(task["id"])
@@ -157,7 +160,7 @@ class TestGate(GateCase):
 
 
 class TestFixes(GateCase):
-    """Each refusal comes with its way out: a place to go, never a start."""
+    """Each refusal comes with a place to fix it."""
 
     def kinds(self, gate):
         return [f["kind"] for f in gate["fixes"]]

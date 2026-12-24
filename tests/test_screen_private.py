@@ -1,6 +1,7 @@
-"""The printer's screen keeps the network address out of sight: it is filmed and photographed. No page in any look shows an
-address (or the Wi-Fi's MAC) until a button asks for it, and it hides itself again; the system's text console is kept off
-the picture, which is where a stray address in the bottom left corner could come from."""
+"""The printer's screen hides the network address, since it gets filmed and
+photographed. No page in any look shows an address or the Wi-Fi's MAC until a
+button asks for it, then it hides again. The text console, where a stray
+address could come from, is kept off the picture."""
 
 import os
 import re
@@ -153,8 +154,8 @@ class TheConsoleStaysOffThePicture(unittest.TestCase):
                 self.assertEqual(fh.read(), "0")
 
     def test_both_stay_off_when_the_screen_stops_so_nothing_is_redrawn_over_snapmakers_screen(self):
-        # Switching the console back to text mode redraws its text, a line with an address among it, over whatever is on
-        # the screen by then.
+        # Switching the console back to text mode draws its text, with an
+        # address in it, over whatever is on the screen by then.
         console = device.Console(devices=(self.tty,), blink=self.blink)
         with mock.patch.object(device.fcntl, "ioctl", self.ioctl):
             console.take()

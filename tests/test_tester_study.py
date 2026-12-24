@@ -1,16 +1,14 @@
-"""
-Tester mode, the 22 questions (backend/tester_study.py, backend/tester_questions.py) and the always-on build.
+"""The 22 tester questions (backend/tester_study.py, tester_questions.py) and the
+build that always records.
 
-What these prove:
-  - the tester build records from the first start, has no switch, no length to choose and no end date, and can still be kept
-    out of a run by a developer;
-  - the 22 questions are complete, in order, in the nine sections of the tester questions sheet and, when that sheet is next to
-    this repository, in its exact words;
-  - a tester's answers are kept, masked and removed with "Delete tester data"; answers saved by the 52-question build are set
-    aside, never shown under the new numbers;
-  - the routes behind them answer 403 when Tester mode is off for the run, refuse another site, and keep answers out of
-    nothing but the saved report;
-  - the saved zip holds the answers next to what the app recorded.
+- That build records from the first start without a switch or an end date, and
+  a developer can still keep it out of a run.
+- The questions are complete, in order and in nine sections, with the words of
+  the tester questions sheet when that is beside this repository.
+- Answers are kept, masked, and removed with "Delete tester data". Answers from
+  the 52-question build are set aside.
+- The routes answer 403 with Tester mode off and refuse another site, and the
+  zip has the answers beside what the app recorded.
 """
 
 import glob
@@ -273,7 +271,7 @@ class TestAnswersAndNoRound(AlwaysOnBase):
         self.assertEqual(tester_study.for_report()["answered"], 0)
         on_disk = json.load(open(os.path.join(tester.folder(), "study.json"), encoding="utf-8"))
         self.assertEqual((on_disk["v"], on_disk["answers"]), (2, {}))
-        # kept for the tester, not exported
+        # kept but not exported
         self.assertEqual(on_disk["earlier_answers"]["q7"]["t"], "Find printers found it")
         self.assertNotIn("length_days", on_disk)
         tester_study.save_answers({"q7": {"c": None, "t": "New q7"}})

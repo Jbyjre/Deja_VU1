@@ -1,30 +1,24 @@
-"""
-Start Deja Vu1 and open it in your browser.
+"""Starts Deja Vu1 and opens it in your browser.
 
 Double-click start-windows.bat (Windows), start-mac.command (macOS) or
-start-linux.sh (Linux), or run:  python3 start.py
-Deja Vu1 then runs apart from that window: closing the window doesn't stop it.
-It stops by itself 5 minutes after its last page closes, once no print, slice
-or download is under way (backend/idle_stop.py), and it never starts with the
-computer. Opening the dashboard again shows a Start button.
-To stop it at once: Settings -> Version & updates -> Stop.
+start-linux.sh (Linux), or run python3 start.py. Deja Vu1 runs apart from that
+window, so closing the window doesn't stop it. It stops 5 minutes after its
+last page closes, once no print, slice or download is under way
+(backend/idle_stop.py), or with Settings -> Version & updates -> Stop. It
+doesn't start with the computer.
 
-  python3 start.py --background   the same (the paste blocks name it)
-  python3 start.py --foreground   runs in this window instead (for developers;
-                                  Ctrl+C stops it)
+    python3 start.py --background   the same (the paste blocks use this)
+    python3 start.py --foreground   run in this window; Ctrl+C stops it
+    python3 start.py --check        only check a running copy
+    python3 start.py --from-link    what the offline page's "Start Deja Vu1" button runs (the deja-vu1:// link)
+    python3 start.py --ensure       what old start-with-the-computer entries run; now removes that entry
 
-Once the dashboard answers, this window shows whether Deja Vu1 is ready and
-fully working, or what is wrong and which block to paste next. If Deja Vu1 is
-already running, it shows that check for the running copy and opens it.
-  python3 start.py --check   only checks a running copy (starts nothing)
-  python3 start.py --ensure  what older versions' start-with-the-computer entries
-                             run: it now removes that entry and starts nothing
-  python3 start.py --from-link   what the offline page's "Start Deja Vu1" button
-                             runs (the deja-vu1:// link): a background start
+Once the dashboard answers, the window shows whether Deja Vu1 is ready, or what
+is wrong and which block to paste next. If it already runs, it checks and opens
+that copy.
 
-Settings -> Desktop app chooses whether it opens in a browser tab or in its
-own app window (Microsoft Edge or Google Chrome, no tabs or address bar).
-DEJAVU_WINDOW=browser|window|none overrides that for one start.
+Settings -> Desktop app picks a browser tab or an app window (Microsoft Edge or
+Google Chrome); DEJAVU_WINDOW=browser|window|none overrides it for one start.
 """
 import os
 import subprocess
@@ -60,14 +54,16 @@ HEALTH_MISSES = 5
 HEARTBEAT_EVERY = 5            # seconds between the launcher's "I am here" notes
 HEARTBEAT_STALE = 30           # a note older than this means that launcher is gone
 LOG_LIMIT = 256 * 1024
-# Checks of this computer's own address never go through a proxy set for the internet.
+# Requests to this computer's own address must skip a proxy set for the
+# internet.
 _LOCAL = build_opener(ProxyHandler({}))
 DATA_DIR = os.environ.get("DEJAVU_DATA_DIR") or os.path.join(HERE, "backend", "data")
 sys.path.insert(0, os.path.join(HERE, "backend"))
 
 
 def quiet_console(name):
-    """No window: messages go to a log file. A paused window: messages never hold anything up."""
+    """Without a window, messages go to a log file, and in a paused window they
+    don't hold anything up."""
     try:
         import console
         console.ensure_streams(DATA_DIR, name)
@@ -78,11 +74,10 @@ def quiet_console(name):
 
 
 def register_starters():
-    """
-    Point the deja-vu1:// link (the offline page's Start button) at this copy, and
-    remove a start-with-this-computer entry an older version made. Runs at every
-    start, so a moved folder or a new Python is picked up; a failure is only noted.
-    """
+    """Point the deja-vu1:// link (the offline page's Start button) at this copy,
+    and remove a start-with-this-computer entry from an older version. Runs at
+    every start, so a moved folder or a new Python is picked up. A failure is
+    only logged."""
     if os.environ.get("DEJAVU_NO_REGISTER") == "1":
         return
     try:
@@ -129,7 +124,7 @@ def log(message):
         with open(path, "a", encoding="utf-8") as f:
             f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + message.strip() + "\n")
     except OSError:
-        pass                     # the log is a courtesy; it never stops the dashboard starting
+        pass  # start without the log
 
 
 def local(path, body=None, timeout=2.0):
@@ -143,11 +138,10 @@ def local(path, body=None, timeout=2.0):
 
 
 def info(timeout=1.0):
-    """
-    Who answers on this port: version, launch id, process number. Asked of /api/app/alive, which does
-    no work that can be slow; /api/app/info (older servers have no alive route) can wait for the
-    Windows Task Scheduler or a busy lock, which made a healthy server look stuck.
-    """
+    """Who answers on this port: version, launch id, process number. Asks
+    /api/app/alive, which is always quick. /api/app/info (for older servers)
+    can wait for the Windows Task Scheduler or a busy lock, which made a
+    healthy server look stuck."""
     for route in ("/api/app/alive", "/api/app/info"):
         try:
             return json.loads(local(route, timeout=timeout)[1])
@@ -158,11 +152,11 @@ def info(timeout=1.0):
     return None
 
 
-# one launcher at a time
-# Between two servers (an update restart takes a few seconds) nothing answers on the port. The
-# 5-minute check, the wake check or a double-click arriving just then used to start a second launcher,
-# which found the staged update and applied it too. A launcher now writes a note every few seconds;
-# another one that sees a fresh note waits for the first one's server instead.
+# One launcher at a time. During an update restart nothing answers on the port
+# for a few seconds, and a check or double-click right then used to start a
+# second launcher, which applied the staged update too. Now a launcher writes a
+# note every few seconds, and another one that sees a fresh note waits for the
+# first one's server.
 
 def heartbeat_path():
     return os.path.join(DATA_DIR, "supervisor.json")
@@ -176,7 +170,7 @@ def write_heartbeat():
             json.dump({"pid": os.getpid(), "port": PORT, "at": time.time()}, f)
         os.replace(temp, heartbeat_path())
     except OSError:
-        pass                         # a note that can't be written never stops the dashboard
+        pass  # start without the note
 
 
 def other_launcher_alive():
@@ -191,7 +185,8 @@ def other_launcher_alive():
 
 
 def wait_for_other_launcher():
-    """The version answering once the other launcher's server is up, or None if it never comes."""
+    """The version that answers once the other launcher's server is up, or None if
+    it doesn't come."""
     deadline = time.monotonic() + START_WAIT
     while time.monotonic() < deadline and other_launcher_alive():
         found = already_running()
@@ -208,7 +203,7 @@ def keep_heartbeat(stop):
 
 
 def open_when_ready():
-    """Open the dashboard once it answers, not before: a tab or its own app window."""
+    """Open the dashboard once it answers, in a tab or its own app window."""
     for _ in range(100):
         try:
             with socket.create_connection(("127.0.0.1", PORT), timeout=0.2):
@@ -216,7 +211,7 @@ def open_when_ready():
         except OSError:
             time.sleep(0.1)
             continue
-        # Something answers on the port: open it only if it is Deja Vu1, never another program.
+        # Something answers on the port; open it only if it is Deja Vu1.
         if already_running():
             break
         time.sleep(0.1)
@@ -249,11 +244,9 @@ def port_holder():
 
 
 def ready_report():
-    """
-    The server's own report (POST /api/app/ready) plus what only an outside view
-    can see: the address answers, the page and its main script load, and demo
-    data comes back over HTTP. Works without the server too: then it says why.
-    """
+    """The server's own report (POST /api/app/ready), plus what only shows from
+    outside: the address answers, the page and its main script load, and demo
+    data comes back over HTTP. Without a server it says why there is none."""
     import readiness
     url = f"http://localhost:{PORT}"
     try:
@@ -327,7 +320,7 @@ def show_ready(report=None):
     import readiness
     try:
         report = report or ready_report()
-    except Exception as exc:            # the check itself must never take the launcher down
+    except Exception as exc:  # a failed check doesn't end the launcher
         report = readiness.summarise([
             readiness._check("program", "Check", "bad", f"The check stopped: {exc!r}",
                              "Paste the Repair block")
@@ -343,18 +336,15 @@ def check_only():
     return 0 if show_ready()["ready"] else 1
 
 
-# the supervisor
-
 def supervise(ensure=False):
-    """
-    Keep one server process; install only after that process has stopped.
-    ensure=True (--ensure, the 5-minute check): start only when nothing answers
-    and Deja Vu1 wasn't stopped on purpose, and say nothing otherwise.
-    """
+    """Keep one server process running, and install updates only after it has
+    stopped. ensure=True (--ensure) starts it only when nothing answers and
+    Deja Vu1 wasn't stopped by hand, and is silent otherwise."""
     quiet_console("launcher-output")
     if ensure:
-        # Only an older version's start-up entry runs --ensure. Deja Vu1 no longer starts with the computer, so the
-        # entry is removed and nothing starts.
+        # Only an older version's start-up entry runs --ensure. Deja Vu1
+        # doesn't start with the computer any more, so remove the entry and
+        # start nothing.
         try:
             import autostart
             if autostart.retire():
@@ -414,15 +404,15 @@ def supervise(ensure=False):
         found = info(timeout=2)
         if not isinstance(found, dict):
             return False
-        # The launch id proves it is the process just started, also where Python
-        # starts through a redirector and the process number differs.
+        # The launch id shows that this is the process just started, also where
+        # Python starts through a redirector with another process number.
         ours = found.get("launch_id") == proc.launch_id or found.get("server_pid") == proc.pid
         return ours and (expected is None or found.get("version") == expected)
 
     def healthy(expected):
         nonlocal child
         say(f"Starting version {expected}...")
-        # A new app.py leaves the last line of a start-up error here, so the failure can be told in words.
+        # A new app.py leaves the last line of a start-up error here.
         note = os.path.join(DATA_DIR, "start-error.txt")
         try:
             os.remove(note)
@@ -485,11 +475,9 @@ def supervise(ensure=False):
             time.sleep(0.3)
 
     def watch_health(proc):
-        """
-        A server that is running but has stopped answering (stuck, or held up by
-        something outside it) is restarted after about 2 minutes of silence.
-        Each check waits up to 10 seconds, so a busy server isn't mistaken for a stuck one.
-        """
+        """Restart a server that runs but hasn't answered for about 2 minutes.
+        Each check waits up to 10 seconds, so a busy server isn't taken for a
+        stuck one."""
         misses, last_ok = 0, time.monotonic()
         while proc.poll() is None:
             time.sleep(HEALTH_EVERY)
@@ -570,21 +558,22 @@ def supervise(ensure=False):
                 health["restart"] = False
                 continue
             if code == PORT_IN_USE:
-                # The server has said why in words. Exit quietly, so the Windows
-                # launcher doesn't add its "needs Python" note to a port problem.
+                # The server has already said why. Exit quietly, so the Windows
+                # launcher doesn't add its "needs Python" note to a port
+                # problem.
                 log(f"Port {PORT} is in use by another program")
                 show_port_in_use()
                 return 0
             if code in (0, 75, -2, -15):
-                # 0: stopped on purpose (Settings > Stop, Ctrl+C); 75: an update restart;
-                # -2 / -15: interrupted or told to end by the system.
+                # 0: stopped by hand (Settings > Stop, Ctrl+C); 75: an update
+                # restart; -2 / -15: interrupted, or ended by the system.
                 if code != 75:
                     log(f"Stopped (exit code {code})")
                     return code
                 log("Restarting for an update")
                 continue
-            # Anything else is a crash. Start it again, so the dashboard stays reachable,
-            # unless it keeps failing (then the reason above is what to read).
+            # Anything else is a crash. Start it again, unless it keeps
+            # failing.
             now = time.monotonic()
             crashes = [t for t in crashes if now - t < CRASH_WINDOW] + [now]
             if len(crashes) > CRASH_LIMIT:
@@ -616,19 +605,19 @@ def supervise(ensure=False):
 # running apart from this window
 
 def start_in_background():
-    """
-    Start Deja Vu1 so it keeps running after this window closes, wait until it
-    answers, show the ready check and open it. On Windows it runs without a console
-    window (pythonw.exe when there is one, and a detached process either way); on
-    macOS and Linux in a session of its own, so closing Terminal doesn't end it.
-    The launcher it starts is the same one as always: it restarts the server after
-    a crash and installs updates. Its output goes to <data>/logs/background.log.
+    """Start Deja Vu1 so it keeps running after this window closes, wait until it
+    answers, show the ready check and open it.
+
+    On Windows it runs without a console window (pythonw.exe if there is one,
+    and detached either way), on macOS and Linux in a session of its own. It is
+    the same launcher: it restarts the server after a crash and installs
+    updates. Its output goes to <data>/logs/background.log.
     """
     quiet_console("background-start")
     os.environ["DEJAVU_BACKGROUND_PARENT"] = "1"
     try:
         import autostart
-        # started by hand: an old "stopped on purpose" note no longer applies
+        # started by hand, so an old "stopped" note no longer applies
         autostart.clear_stopped(DATA_DIR)
     except Exception as exc:
         log(f"Couldn't clear the stopped note: {exc!r}")
@@ -657,8 +646,9 @@ def start_in_background():
             command = [python, os.path.join(HERE, "start.py"), "--foreground"]
             if os.name == "nt":
                 try:
-                    # Out of the window's job too, where it has one, so nothing that ends the
-                    # window's processes together can end Deja Vu1 (CREATE_BREAKAWAY_FROM_JOB).
+                    # Out of the window's job too, if it has one, so nothing
+                    # that ends the window's processes takes Deja Vu1 with it
+                    # (CREATE_BREAKAWAY_FROM_JOB).
                     child = subprocess.Popen(
                         command, **dict(kwargs, creationflags=kwargs["creationflags"] | 0x01000000))
                 except OSError:
@@ -670,8 +660,9 @@ def start_in_background():
         deadline = time.monotonic() + START_WAIT
         ended = None
         while time.monotonic() < deadline and not already_running():
-            # The helper that starts the server quits by itself when it can't (the port is taken, say) and
-            # writes why to the log. Waiting the whole START_WAIT for that would leave the window silent.
+            # The helper that starts the server quits when it can't (the port
+            # is taken, say) and logs why. Waiting the whole START_WAIT for
+            # that would leave the window silent.
             if ended is None and child is not None and isinstance(child.poll(), int):
                 ended = time.monotonic()
             if ended is not None and time.monotonic() - ended > HELPER_QUIT_GRACE:
@@ -691,8 +682,8 @@ def start_in_background():
             return 1
     else:
         print(f"Deja Vu1 {running} is already running at http://localhost:{PORT}.", flush=True)
-    # Deja Vu1 never starts with the computer: nothing of it runs while nobody uses it. Older versions could, and
-    # their entry is taken away here, once, whoever chose it.
+    # Older versions could start with the computer. Remove their entry, whoever
+    # chose it.
     if os.environ.get("DEJAVU_NO_REGISTER") != "1":
         try:
             import autostart
@@ -752,8 +743,8 @@ def main(args):
         return supervise(ensure=True)
     if "--foreground" in args:
         return supervise()
-    # Every other way in (the double-click launchers, the paste blocks, --background):
-    # Deja Vu1 runs apart from this window, so closing the window never stops it.
+    # Every other way in (the double-click launchers, the paste blocks,
+    # --background) starts it apart from this window.
     return start_in_background()
 
 
@@ -763,7 +754,7 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         try:
             import autostart
-            autostart.mark_stopped(DATA_DIR)    # Ctrl+C is a stop on purpose, like Settings > Stop
+            autostart.mark_stopped(DATA_DIR)  # Ctrl+C counts as Settings > Stop
         except Exception:
             pass
         print("Stopped.")

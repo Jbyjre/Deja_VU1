@@ -1,5 +1,6 @@
-"""Tests for backend/recall.py (RECALL): a file that comes back is recognised with its history, "print it like the time it
-worked" names what differs now, and the facts from the record need real figures from at least three prints."""
+"""backend/recall.py: a file that comes back is recognised with its history,
+"print it like the time it worked" names what is different now, and a fact
+needs real figures from at least three prints."""
 
 import os
 import sys
@@ -109,7 +110,8 @@ class TestAbout(RecallCase):
         self.assertEqual(info["worked"]["id"], good)
         self.assertEqual(info["last_bad"]["id"], bad)
         self.assertTrue(info["worked"]["in_library"])
-        # Both ended in the same second and the bad one started a second later: it is still the last. The rows come newest start first.
+        # Both ended in the same second and the bad one started a second later,
+        # so it is still the last. Rows come newest start first.
         rows = [{
             "id": "late", "file": "recall_a.gcode", "status": "failed",
             "started_at": "2026-12-23T04:20:01", "ended_at": "2026-12-23T04:20:01"
@@ -178,7 +180,7 @@ class TestLikeLastTime(RecallCase):
         self.assertEqual(out[0]["then"]["material"], "PETG")
         self.assertEqual(out[0]["now"]["colour_name"], "White")
         self.assertEqual(recall.differences(then, then), [])
-        # nothing reported now: no difference is claimed
+        # nothing reported now, so no difference
         self.assertEqual(recall.differences(then[:1], []), [])
         # the printer does not say the material
         unknown = [{"toolhead": "T1", "colour_name": "Black", "colour": "#000000"}]

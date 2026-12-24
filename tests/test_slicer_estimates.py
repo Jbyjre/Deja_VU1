@@ -1,8 +1,7 @@
-"""
-The Slicer's cost figure and history-corrected time (frontend/slicer-estimates.js). The page's cost repeats backend/cost_calculator.py's formula,
-so this checks the two against each other on thousands of inputs: one head against compute_job_cost itself, several heads against the sum of
-their unrounded costs. The words and the edge cases run in Node (tests/slicer_estimates_check.js).
-"""
+"""The Slicer's cost and corrected time (frontend/slicer-estimates.js). The page
+repeats backend/cost_calculator.py's formula, so both are compared on thousands
+of inputs. The text and the edge cases run in Node
+(tests/slicer_estimates_check.js)."""
 
 import json
 import os

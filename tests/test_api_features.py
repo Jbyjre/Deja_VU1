@@ -1,7 +1,5 @@
-"""
-API tests for the features added with the fleet / live / files work, against
-the real server on a spare port - what a browser or curl actually gets.
-"""
+"""The API of the fleet, live connection and file library, on a real server at a
+spare port."""
 
 import json
 import os
@@ -263,7 +261,7 @@ class TestAutomationDemoPath(FeatureAPI):
     def test_build_a_rule_heat_the_nozzle_and_watch_it_fire(self):
         status, rule = self.request("/api/automations?demo=1", {"rule": {
             "printer": "u1-workshop",
-            # T2: a head the demo's two-colour print never swaps (T0 and T1
+            # T2 is a head the demo's two-colour print doesn't use (T0 and T1
             # go to standby between their turns, as on a real tool changer).
             "trigger": {"type": "temperature", "sensor": "T2", "op": "above", "value": 180},
             "action": {"type": "pause"}}})

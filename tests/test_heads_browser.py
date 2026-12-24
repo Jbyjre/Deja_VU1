@@ -1,9 +1,5 @@
-"""
-The Head care sheet and the Farm desk's heads card in a real browser (tools/heads-check.js), on demo data: the printer's own counts per head,
-eight jobs with no record yet, Done today and Done on another day (never past today), a job due soon and an overdue one in words, the twin's tags
-saying so, the tool change limit saved and removed, links that open safely, controls of at least 24 px and nothing wider than a phone, and the desk
-ranking heads by tool changes. Light, dark and a phone. It needs Node, Playwright for Node and a Chromium, so it is skipped where they are missing.
-"""
+"""The Head care sheet and the Farm desk's heads card in a real browser, on demo
+data (tools/heads-check.js). Skipped without Node, Playwright and Chromium."""
 
 import os
 import shutil

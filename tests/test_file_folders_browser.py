@@ -1,10 +1,6 @@
-"""
-Library folders in a real browser (tools/folders-check.js): a folder made from the bar, a file put in it from its own panel, a
-second folder made there, a folder's files and counts, an empty folder in words, a taken name refused in words, a rename and a
-delete that asks first, every file keeping its name on the shelf, Escape and the focus, and the bar fitting at 1366 and 390 px in
-light and dark. A second check (tools/folders-demo-check.js) plays the same folders from the recording on the online demo, with no
-server behind the page. It needs Node, Playwright for Node and a Chromium, so it is skipped where they are missing.
-"""
+"""Library folders in a real browser (tools/folders-check.js), and the same from
+the online demo's recording (tools/folders-demo-check.js). Skipped without
+Node, Playwright and Chromium."""
 
 import os
 import shutil

@@ -1,9 +1,11 @@
-"""
-The material types a head can hold (tool_setup.MATERIALS) and the Slicer's Set on the printer.
+"""The material types a head can hold (tool_setup.MATERIALS), and the Slicer's Set
+on the printer.
 
-The list is the U1 firmware's filament table (klippy/extras/filament_parameters.py in Snapmaker's u1-klipper, read 14 December
-2026) plus three types the engine's U1 filament profiles add. The firmware takes any name in SET_PRINT_FILAMENT_CONFIG and looks
-its own values up by type, so the names must match its table word for word.
+The list is the U1 firmware's filament table
+(klippy/extras/filament_parameters.py in Snapmaker's u1-klipper, 14 December
+2026) plus three types from the engine's U1 profiles. SET_PRINT_FILAMENT_CONFIG
+takes any name and looks up its values by type, so the names must match the
+table exactly.
 """
 
 import os

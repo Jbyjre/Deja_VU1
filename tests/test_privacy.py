@@ -1,10 +1,9 @@
-"""
-Privacy you can check: the list of what can leave this computer (frontend/privacy.json) against the code.
+"""What can leave this computer: the list in frontend/privacy.json against the
+code. The Settings card shows it and docs/privacy.md is made from it.
 
-The list is what the Settings card shows, what docs/privacy.md is made from and what the README promises. These tests fail
-when the code can reach somewhere the list does not name: a backend module that opens a connection, a web address written
-in the backend or in a script, a stylesheet or script loaded from another site. To add a connection, add it to the list
-first (frontend/privacy.json), then `python3 tools/privacy_doc.py` to write docs/privacy.md again.
+These fail when a backend module opens a connection, or a page loads something
+from another site, that isn't in the list. To add a connection, put it in
+frontend/privacy.json and run `python3 tools/privacy_doc.py`.
 """
 
 import json
@@ -45,7 +44,8 @@ NOT_A_CONNECTION = {
     "deno.land": "Deno's install command shown on the Printer screen page for the person to type; "
                  "the program never fetches it",
 }
-# Files whose addresses are the services a person connects, or the pages that give out their keys: the "ai" entry covers them.
+# Files whose addresses are the services you connect, or the pages that give
+# out their keys, covered by the "ai" entry.
 SERVICE_FILES = ("ai_providers.py", "ai_signin.py")
 
 
@@ -159,7 +159,7 @@ class TestTheListIsComplete(unittest.TestCase):
             + json.dumps({k: sorted(v) for k, v in unknown.items()}))
 
     def test_tester_mode_has_no_way_out(self):
-        # Tester mode keeps everything on the computer and sends it nowhere: its modules never open a connection.
+        # Tester mode's modules don't open a connection.
         for name, text in source_files(BACKEND, ".py"):
             if name.startswith(("tester", "tester_")):
                 self.assertNotRegex(

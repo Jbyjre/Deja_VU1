@@ -1,8 +1,6 @@
-"""
-The printers' pictures on Printer > All printers (frontend/farm-cams.js) and the heads and spools each card shows.
-The file's first half is pure, so it runs here in Node: when to ask whom, the words under a picture and the words for a failure.
-The page half is checked in a browser by tools/farm-cams-check.js (tests/test_farm_cams_browser.py).
-"""
+"""The printers' pictures under Printer > All printers (frontend/farm-cams.js),
+and the heads and spools on each card. The first half of the file needs no
+page, so it runs here in Node; tests/test_farm_cams_browser.py covers the rest."""
 
 import json
 import re

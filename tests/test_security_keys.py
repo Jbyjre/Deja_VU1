@@ -1,9 +1,8 @@
-"""
-Every kind of key the app keeps (an AI key, a printer key, a camera address with a password, the Home Assistant,
-Telegram and Discord tokens, a paired device's key) stays in the one file that holds it. A test plants one of each, uses the
-app the way a person would (every GET route, keys typed into forms, a refused command from another device, a tester note
-with a pasted key, a query string carrying a token), then searches every file the app wrote, the tester report it makes,
-a backup, the launcher window's lines and every answer the page can read.
+"""Every key the app keeps stays in the one file that holds it: AI and printer
+keys, a camera address with a password, the Home Assistant, Telegram and
+Discord tokens, a paired device's key. Plants one of each, uses the app, then
+searches every file it wrote, the tester report, a backup, the launcher
+window's lines and every answer.
 """
 import io
 import json
@@ -27,8 +26,9 @@ import tester
 from test_security import OTHER, Served
 from test_security_printer import PlantedKeys
 
-# The files that are meant to hold a key, and their hidden earlier copies. Anything else holding one is a leak.
-# A pairing key is never on disk at all: only its hash is (pairing._hash).
+# The files that hold a key, and their hidden earlier copies. Anything else
+# with one is a leak. A pairing key is on disk only as its hash
+# (pairing._hash).
 HOLDERS = {
     "ai_keys.json", "fleet.json", "home_assistant_settings.json", "notification_settings.json"
 }
@@ -76,7 +76,7 @@ class KeysStayWhereTheyBelong(PlantedKeys, Served):
         tester.refresh()
 
     def use_the_app(self):
-        """What a person does in a day, with the keys in play."""
+        """A day's use, with the keys in play."""
         device, cookie = self.plant()
         self.assertTrue(tester.enabled(), "Tester mode must record during this test")
         routes = sorted(set(list(dv_app._APP_ROUTES) + list(dv_app._DATA_ROUTES))) + DIRECT
@@ -104,7 +104,7 @@ class KeysStayWhereTheyBelong(PlantedKeys, Served):
                   method="POST")
         self.call("/api/homeassistant/settings?token=" + self.HA + "&api_key=" + self.AI_KEY)
         self.call("/api/nowhere?token=" + self.HA)
-        # A tester pastes keys into a note, the way a person asking for help might.
+        # a tester who pastes keys into a note when asking for help
         note = (
             f"It failed with my key {self.AI_KEY} and the bot {self.TELEGRAM}; webhook "
             f"{self.DISCORD}; printer key {self.PRINTER_KEY}; home assistant {self.HA}")

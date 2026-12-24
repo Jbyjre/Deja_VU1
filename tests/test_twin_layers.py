@@ -1,9 +1,6 @@
-"""
-The layer slider on the 3D twin (frontend/twin-layers.js): what it says and where it sits for a print being laid, a layer the person looks at
-instead of following the printer, a print that has not started, and nothing to slide through. The words are facts the twin holds (the layers laid
-so far, the file's layer count, a layer's height), so the table below runs the real file in Node. The markup, the load order and the twin's three
-calls are read as text so a rename fails here and not in front of a person.
-"""
+"""The layer slider on the 3D twin (frontend/twin-layers.js), run in Node: a
+running print, an earlier layer, a print that hasn't started, and nothing to
+slide through. The markup and the load order are read as text."""
 
 import json
 import re

@@ -1,4 +1,5 @@
-"""Confirm Print looking ahead: the layer a short spool runs dry on, and colours that are hard to tell apart."""
+"""Confirm Print looking ahead: the layer a short spool runs dry on, and colours
+that are hard to tell apart."""
 import os
 import sys
 import tempfile

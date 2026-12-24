@@ -1,14 +1,5 @@
-"""
-Tests for the maintenance module - the one fully working part of Deja Vu1.
-
-These use Python's built-in unittest, so there is nothing to install:
-
-    python3 -m unittest discover tests
-
-Each test checks one behaviour the module promises: that it counts print
-hours correctly, that it flags overdue tasks, and that marking a task done
-actually resets its counter.
-"""
+"""Maintenance: print hours are counted, overdue tasks are flagged, and marking
+one done resets its counter."""
 
 import os
 import sys
@@ -113,8 +104,8 @@ class TestStatus(unittest.TestCase):
         )
 
     def test_demo_data_produces_at_least_one_overdue_task(self):
-        # With ~180 print hours logged, something should be due. If this
-        # fails, the demo would show an unhelpfully empty dashboard.
+        # With about 180 print hours logged something should be due, or the
+        # demo shows an empty card.
         self.assertGreater(maintenance.get_status()["summary"]["overdue"], 0)
 
 

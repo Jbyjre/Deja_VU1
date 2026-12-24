@@ -1,9 +1,5 @@
-"""
-Send to phone (tools/share-check.js) in a real browser: Send to phone on a library file, the sheet with its QR code and link, the link opening as
-a download for a device at another address, the sheet saying when the phone has opened it, Stop sharing ending the link, a computer with no network
-address getting words and no link, and the sheet fitting at 1366 and 390 px in light and dark. It needs Node, Playwright for Node and a Chromium, so
-it is skipped where they are missing.
-"""
+"""Send to phone in a real browser (tools/share-check.js), from the QR code to the
+download on another device. Skipped without Node, Playwright and Chromium."""
 
 import os
 import shutil

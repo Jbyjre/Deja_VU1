@@ -1,13 +1,7 @@
-"""
-The AI assistant (backend/ai_assistant.py, backend/ai_providers.py, backend/ai_vault.py).
-
-No test here needs a real AI or a real key. The model is a scripted stand-in (`Script`), the two
-wire formats are checked against small local servers that answer in each format's shape, the
-subscription path runs stand-in `claude` and `codex` programs, and the keyrings are stand-in
-`secret-tool` and `security` programs.
-
-    python3 -m unittest tests.test_ai_assistant
-"""
+"""The AI assistant (backend/ai_assistant.py, ai_providers.py, ai_vault.py)
+without a real AI or key. The model is a scripted stand-in (`Script`), small
+local servers answer in both wire formats, and `claude`, `codex`, `secret-tool`
+and `security` are stand-in programs."""
 
 import json
 import os

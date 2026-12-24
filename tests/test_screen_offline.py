@@ -1,5 +1,5 @@
-"""The screen says why the printer isn't answering, in plain words, and never blames a computer: it runs on the printer
-and needs nothing else. Each kind of silence has its own sentence; the page offers Try now and Snapmaker's screen."""
+"""What the printer's screen says when the printer doesn't answer: a sentence for
+each cause, Try now and Snapmaker's screen, and no mention of a computer."""
 
 import os
 import sys

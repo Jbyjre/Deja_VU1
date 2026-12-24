@@ -1,12 +1,6 @@
-"""
-The Slicer's calibration prints in a real browser (tools/calibration-check.js): the card and its five tests, the printer's own command list deciding
-the "printer lists it" line, the tower on the plate and a second model refused in words, a slice with the stand-in engine that carries the tuning
-command before its first layer, the person's own settings left alone, the result worked out from the printed tower and kept in the head's
-filament numbers, stopping the test, and the phone's width.
-
-The engine is a stand-in (tools/stand-in-engine.py) and nothing leaves the machine. It needs Node, Playwright for Node and a Chromium, so it is
-skipped where they are missing (GitHub's Python jobs).
-"""
+"""The Slicer's calibration prints in a real browser (tools/calibration-check.js),
+with a stand-in engine (tools/stand-in-engine.py). Skipped without Node,
+Playwright and Chromium."""
 
 import os
 import shutil

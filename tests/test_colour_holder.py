@@ -1,9 +1,8 @@
-"""The printable parts for the colour checker (tools/colour-holder.py).
-
-These tests check the geometry the design depends on: a closed mesh, a strand channel that runs straight through,
-a chimney that shuts the chip off from the board's own LEDs while a slit lets it see the strand, a pocket that fits
-the board's published size and a cradle that leaves the Pico's antenna end free. They cannot check how the real board
-fits: its chip position and its socket height are estimates until someone measures one (docs/colour-checker.md).
+"""The printable parts for the colour checker (tools/colour-holder.py): a closed
+mesh, a straight strand channel, a chimney that shuts the chip off from the
+board's LEDs with a slit to see the strand, a pocket for the board's published
+size, and room at the Pico's antenna end. The chip's position and the socket
+height come from drawings (docs/colour-checker.md).
 """
 
 import collections
@@ -135,8 +134,10 @@ class TestTheLightPath(unittest.TestCase):
 
     def test_the_slit_is_under_the_sensors_window_and_the_chimney_clears_the_chip_and_the_leds(
             self):
-        # Waveshare's drawing: window 3.2 mm from the hole edge, chip body 0.4 mm further in, LEDs 3.5 mm along the strand
-        # either side, each about 1.3 mm long, with 1.8 mm of bare board between chip and LED. Allow 0.3 mm either way.
+        # Waveshare's drawing: window 3.2 mm from the hole edge, chip body 0.4
+        # mm further in, LEDs 3.5 mm along the strand either side, each about
+        # 1.3 mm long, with 1.8 mm of bare board between chip and LED. Allow
+        # 0.3 mm either way.
         self.assertAlmostEqual(CX - (L["x0"] + P["fit"]), 3.2)
         self.assertAlmostEqual(CY - (L["y0"] + P["fit"]), 23.0 / 2, delta=0.3)
         bx = CX + P["chip_body_dx"]

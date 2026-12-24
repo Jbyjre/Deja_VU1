@@ -1,9 +1,5 @@
-"""
-Tests for filament_inventory.py - spool tracking, job-coverage checks, and
-the idle-spool reminder.
-
-    python3 -m unittest discover tests
-"""
+"""filament_inventory.py: spools, whether one covers a job, and the reminder about
+idle ones."""
 
 import json
 import os
@@ -128,7 +124,7 @@ class TestIdleSpools(unittest.TestCase):
 
 
 class TestUnknownWeights(unittest.TestCase):
-    """An unknown weight is never an empty roll (research reproduction "unknown-weight")."""
+    """An unknown weight isn't an empty roll."""
 
     def setUp(self):
         filament_inventory.reset()
@@ -213,8 +209,8 @@ class TestUnknownWeights(unittest.TestCase):
 
 
 class TestRollFixedAtPrintStart(unittest.TestCase):
-    """Research reproduction "completion-current-assignment": the end of a print read the
-    assignment as it was then, so a roll assigned mid-print was charged for it."""
+    """A roll assigned during a print must not be charged for it. The end of a
+    print used to read the assignment as it was then."""
 
     def setUp(self):
         import tempfile

@@ -1,8 +1,6 @@
-"""
-The safe controls' page pieces, read as source (they run everywhere, with no browser): the two hosts in the markup, the script's place in the load order, the
-routes it calls existing on the server, the notes drawing through paint() so a redraw never takes the focus from the plate list, a bed command being sent
-only from a press, and nothing inline.
-"""
+"""The markup and script of the bed suggestion and the locked controls, read as
+source: the routes exist, a redraw keeps the focus in the plate list, a bed
+command is sent only from a press, nothing inline."""
 
 import os
 import re
@@ -74,7 +72,8 @@ class TestTheScript(unittest.TestCase):
         script = read("safe-controls.js")
         self.assertNotRegex(script, r"\son[a-z]+\s*=\s*[\"']")
         self.assertNotIn("eval(", script)
-        # The source link only opens over https and never lets the page see where it came from.
+        # The source link opens over https only, without telling the page where
+        # it came from.
         self.assertIn("/^https:\\/\\//", script)
         self.assertIn('rel="noopener noreferrer"', script)
         for field in ("adviceTitle(a)", "adviceText(a)", "a.source.title", "a.source.read",

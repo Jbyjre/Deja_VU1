@@ -1,29 +1,22 @@
-"""
-Record the simulated farm for the online demo.
+"""Records the practice printers for the online demo.
 
-The public Cloudflare link publishes frontend/ with no Python server behind
-it. There the dashboard plays this recording instead (frontend/app.js,
-"the online demo"): every reading the dashboard asks for, for each of the
-three built-in simulated printers, and a stretch of the live feed that
-loops. Nothing in it comes from a real printer.
+The public site publishes frontend/ without a Python server, and the dashboard
+plays this recording there (frontend/app-demo.js): every reading for each of
+the three practice printers, and a stretch of the live feed that loops.
 
     python3 tools/online-demo/record.py            # about 4 minutes
-    python3 tools/online-demo/record.py --trouble  # only what the visitor can make happen, into the recording there is (1 minute)
+    python3 tools/online-demo/record.py --trouble  # only what a visitor can make happen, into the existing recording (1 minute)
 
-It starts the real server in a temporary data folder (your own settings and
-files are never read), turns on the sample files, asks every GET route the
-way the dashboard does, then reads the live feed once a second. Nothing goes
-wrong in that stretch: a visitor meets three printers having a good day. After
-it, each kind of trouble is made on each printer and what the server answers is
-kept apart ("trouble"), so the demo's "You run the printers" panel can cause it when the
-visitor asks. It also runs the 3MF converter on each sample
-project and keeps the real reports and converted files, so the demo's
-"Convert for Snapmaker U1" works. Output: frontend/demo/ (recording.json,
-plus the sample files and their thumbnails, which the dashboard loads
-directly).
+It starts the real server in a temporary data folder, turns on the sample
+files, asks every GET route the way the dashboard does and reads the live feed
+once a second. Nothing goes wrong in that stretch. After it, each kind of
+trouble is made on each printer and the server's answers are kept apart
+("trouble") for the demo's "You run the printers" panel. The 3MF converter also
+runs on each sample project, for "Convert for Snapmaker U1".
 
-Re-run it when the screens or the routes change; the tests check that every
-GET route the server has is in the recording.
+Output: frontend/demo/, with recording.json, the sample files and their
+thumbnails. Run it again when screens or routes change; the tests check that
+every GET route is in the recording.
 """
 
 import datetime
@@ -52,9 +45,9 @@ TROUBLE_ANSWERS = ("/api/printer/problems", "/api/colorcheck", "/api/health")
 CARD_AGE = 2.5
 LARGE = 150_000        # answers bigger than this (bytes of JSON) get their own file
 
-# Routes the recording doesn't hold as fixed answers: the live feed is
-# recorded as a timeline, files and thumbnails as files, and the rest are
-# streams, downloads or images the demo can't use.
+# Routes without a fixed answer in the recording: the live feed is a timeline,
+# files and thumbnails are files, and the rest are streams, downloads or images
+# the demo can't use.
 TIMELINE = {"/api/live/snapshot", "/api/live/events", "/api/fleet"}
 NOT_RECORDED = {
     "/api/files/raw", "/api/files/thumb", "/api/projects/thumb", "/api/printer/files/thumb",
@@ -62,13 +55,15 @@ NOT_RECORDED = {
     "/api/backup", "/api/timelapse/frame", "/api/live", "/api/share", "/api/camera/snapshot",
     "/api/app/info", "/api/remote", "/api/timelapse/video", "/api/timelapse/printer-video",
     "/api/assistant/watch/picture",
-    # A recording needs its id (recorded below); its pictures travel inside a drawn one, and the shared page is a download.
-    # Names this computer's folders; the demo shows the card switched off (ai-apps.js).
+    # A recording needs its id (recorded below), and its pictures are in a
+    # drawn one. The shared page is a download. The last one names this
+    # computer's folders; the demo shows its card switched off (ai-apps.js).
     "/api/ai-bridge", "/api/ai-bridge/tools",
     # The bench test needs a real sensor on this computer; its page says so on a static host (bench.js).
     "/api/benchtest", "/api/benchtest/results", "/api/blackbox/record", "/api/blackbox/frame",
     "/api/blackbox/share",
-    # Progress of a copy of a real printer's video; demo printers record no videos, so there is never one to report.
+    # Progress of copying a real printer's video. Practice printers record no
+    # videos.
     "/api/timelapse/jobs",
     # Snapmaker's guides are their text, read from their wiki when asked; the demo points to the wiki instead (app.js tourGet).
     "/api/errors/guide",
@@ -76,9 +71,11 @@ NOT_RECORDED = {
     "/api/tester/status", "/api/tester/report.html", "/api/tester/report.zip", "/api/tester/study",
     # A plugin's pane: the demo holds only the built-in Print cost plugin, which has no pane.
     "/api/plugins/pane",
-    # This computer's network addresses, for setting up a Wi-Fi colour checker: never published.
+    # this computer's network addresses, for setting up a Wi-Fi colour checker
     "/api/colorcheck/connection",
-    # Who can reach this computer, its network addresses and what other devices did: never published. The card says the demo has no computer behind it.
+    # Who can reach this computer, its network addresses and what other devices
+    # did. Must not be published; the card says the demo has no computer behind
+    # it.
     "/api/security",
     # A plugin pane's own page: the demo holds only the built-in Print cost plugin, which has no pane.
     "/api/plugins/pane-frame",
@@ -119,8 +116,9 @@ VARIANTS = {
 }
 
 
-# The error code lookups the public demo can answer: a few searches and each code they list. The guides themselves are not
-# recorded (they are Snapmaker's text, read from their wiki when the app is asked); the demo points to the wiki instead.
+# The error code lookups the public demo can answer: a few searches and the
+# codes they list. The guides are Snapmaker's text, so they aren't recorded and
+# the demo links to the wiki.
 DEMO_ERROR_SEARCHES = ("filament runout", "tangled", "heated bed")
 
 
@@ -167,8 +165,8 @@ def free_port():
 class Server:
     def __init__(self, data_dir):
         self.port = free_port()
-        # The list of projects reads the slicers on this computer: point it at a folder that does not exist, so no
-        # real project name of the person recording ever reaches the public demo.
+        # The list of projects reads the slicers on this computer. A folder
+        # that doesn't exist keeps real project names out of the public demo.
         env = dict(os.environ, PORT=str(self.port), DEJAVU_DATA_DIR=data_dir,
                    DEJAVU_ORCA_DIR=os.path.join(data_dir, "no-slicers-here"))
         self.proc = subprocess.Popen([sys.executable,
@@ -211,8 +209,9 @@ class Server:
 
 
 def record_layer_check(srv, printers, posts, pictures):
-    """The first layer check on each printing practice printer: a good print and one with two spools swapped, with the drawn picture of each.
-    The good one goes last, so the demo opens on a print that is fine; "Try a swapped spool" still shows the catch."""
+    """The first layer check on each printing practice printer: a good print and
+    one with two spools swapped, each with its drawn picture. The good one goes
+    last, so the demo opens on it."""
     for pid in printers:
         _, now = srv.get("/api/printer", demo=1, printer=pid)
         if (now or {}).get("state") != "printing":
@@ -233,8 +232,9 @@ def record_layer_check(srv, printers, posts, pictures):
                 pictures[kind if pid == printers[0] else f"{kind}-{pid}"] = raw
 
 
-# The sample conversation the demo's AI screen opens with. The words are written here; everything they ask for is done by the real assistant on
-# the real server, so the part, its measurements, its 3D view and its two versions are what the app makes for anyone.
+# The conversation the demo's AI screen opens with. The text is written here;
+# what it asks for is done by the real assistant on the real server, so the
+# part, its measurements, its 3D view and its two versions are the app's own.
 def _hook(arm):
     """A headphone hook: a plate with two screw holes, an arm and a lip at its end."""
     hole = {"shape": "cylinder", "diameter": 4.5, "height": 8, "rotate": [-90, 0, 0], "op": "cut"}
@@ -325,7 +325,8 @@ def record_ai_sample(srv):
 
 
 def bench_spools():
-    """Real spools from the bench test, and what the app says when each one stands where the file asks for one of the demo's colours."""
+    """Spools from the bench test, and what the app says when each stands where
+    the file asks for one of the demo's colours."""
     import bench_colour  # backend/ is on the path since error_variants
     import color_check
     import mock_moonraker
@@ -351,8 +352,8 @@ def bench_spools():
 
 
 def look_after(srv, printers):
-    """Whatever the practice printers' history makes overdue is done first, so the demo opens on machines that are looked after. Tasks that
-    are only "due soon" stay, which shows the count without a warning."""
+    """Do whatever the practice printers' history makes overdue, so the demo opens
+    without warnings. Tasks that are "due soon" stay."""
     for pid in printers:
         for task in srv.get("/api/maintenance", demo=1, printer=pid)[1].get("tasks", []):
             if task.get("status") == "overdue":
@@ -360,8 +361,8 @@ def look_after(srv, printers):
 
 
 def record_trouble(srv, printers, seen, keep):
-    """Each kind of trouble on each practice printer, one at a time: the state, the fleet card, the events and the few answers that change.
-    The words a visitor reads when they tangle a spool are the server's own."""
+    """Each kind of trouble on each practice printer, one at a time: the state,
+    the fleet card, the events and the few answers that change."""
     out = {}
     for event in TROUBLE:
         out[event] = {}
@@ -407,8 +408,7 @@ def record():
     srv = Server(data_dir)
     try:
         srv.post("/api/files/samples", {})
-        # Every module on, so the demo shows everything (a fresh install
-        # starts with the optional ones off).
+        # every module on (a fresh install starts with the optional ones off)
         for m in srv.get("/api/modules")[1]["modules"]:
             if not m["enabled"]:
                 srv.post(f"/api/modules/{m['id']}/toggle", {"enabled": True})
@@ -420,8 +420,9 @@ def record():
         names = [f["name"] for f in files["files"]]
         gcode = [n for n in names if n.endswith(".gcode")]
 
-        # Bed mesh: three meshes kept on each printer that is not printing, so the Bed mesh card has a history to read. Each probe of a practice
-        # printer leans a little more than the one before (printer_extras.demo_mesh), so the three differ and the card has something to compare.
+        # Three bed meshes on each printer that isn't printing, so the Bed mesh
+        # card has a history. Each probe of a practice printer leans a little
+        # more than the last (printer_extras.demo_mesh).
         for pid in printers:
             _, now = srv.get("/api/printer", demo=1, printer=pid)
             if (now or {}).get("state") in ("printing", "paused"):
@@ -436,8 +437,8 @@ def record():
 
         look_after(srv, printers)
 
-        # Head care: done lately on two printers, nothing recorded on the third, so the Head care sheet and the Farm desk's heads card have
-        # something to read. The dates are the recording day's, and the demo replays them as recorded.
+        # Head care done lately on two printers and nothing recorded on the
+        # third. The dates are the recording day's.
         today = datetime.date.today()
         plans = {
             "u1-workshop": [("T0", "pogo", 12), ("T0", "steel", 12), ("T1", "pogo", 12),
@@ -453,9 +454,10 @@ def record():
                 srv.post(f"/api/printer/heads/done?demo=1&printer={pid}",
                          {"head": head, "task": task, "on": day})
 
-        # Calibrate: every idle practice printer keeps a copy of its head offsets and reads its vibration compensation; the first one also runs a
-        # heater tuning and a vibration calibration (the practice printer answers in a second or two with made-up numbers), so the card has records
-        # and a finished run to show.
+        # Every idle practice printer keeps a copy of its head offsets and
+        # reads its vibration compensation. The first also runs a heater tuning
+        # and a vibration calibration, which take a second or two and give
+        # made-up numbers.
         first = True
         for pid in printers:
             _, now = srv.get("/api/printer", demo=1, printer=pid)
@@ -478,8 +480,8 @@ def record():
             else:
                 srv.post("/api/printer/control/shaper-read" + where, {})
 
-        # Safe controls: the idle practice printer holds a PLA and a PETG spool, so the bed advice has two materials to read. Without a
-        # material on any head the card says it has nothing to suggest, which is true and shows nothing of the feature.
+        # A PLA and a PETG spool on the idle practice printer, because the bed
+        # advice has nothing to say without a material on any head.
         if "u1-garage" in printers:
             # the colours the sample files ask for
             for head, colour, material in (("T0", "#f26a1b", "PLA"), ("T1", "#1c1c1e", "PETG")):
@@ -543,8 +545,8 @@ def record():
                         continue
                     keep(key_for(path, params), status, body)
 
-        # The converter, run for real on each sample project, so the online
-        # demo can show its actual reports and open the converted files.
+        # the converter's real reports and converted files for each sample
+        # project
         for name in [n for n in names if n.endswith(".3mf")]:
             status, body = srv.post("/api/convert", {"name": name})
             posts["/api/convert?name=" + name] = {"status": status, "body": body}
@@ -577,8 +579,9 @@ def record():
                     f.write(raw)
                 thumbs.append(name)
 
-        # The printer's screen as the Printer screen place shows it while watched: the screen's own drawing of a demo
-        # printer (screen_remote.demo_picture), kept as one picture the online demo shows (screen-remote.js).
+        # The Printer screen place while watched: the screen's own drawing of a
+        # demo printer (screen_remote.demo_picture), kept as one picture for
+        # screen-remote.js.
         status, kind, raw = srv._open("/api/screen-remote/picture?demo=1")
         if status == 200 and isinstance(raw, bytes) and raw.startswith(b"\x89PNG"):
             with open(os.path.join(OUT, "screen-now.png"), "wb") as f:
@@ -614,9 +617,9 @@ def record():
                      for p in printers)):
         raise RuntimeError(
             f"Something went wrong on a practice printer during the calm stretch: {wrong}")
-    # Large answers (the analyses of the big sample G-code files) live in
-    # their own files, fetched only when that file is opened, so the demo's
-    # first download stays small. The page reads {"__file__": ...} bodies.
+    # Large answers (the analyses of the big sample G-code files) go in files
+    # of their own, fetched when that file is opened, which keeps the demo's
+    # first download small. The page reads {"__file__": ...} bodies.
     os.makedirs(os.path.join(OUT, "answers"), exist_ok=True)
     for i, entry in enumerate(bodies):
         text = json.dumps(entry["body"], separators=(",", ":"))

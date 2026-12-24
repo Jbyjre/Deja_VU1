@@ -1,4 +1,4 @@
-"""The grid solid modeller: joins, cuts and keeps closed meshes and returns a closed surface."""
+"""The grid solid modeller: joins, cuts, and closed meshes in and out."""
 
 import math
 import os

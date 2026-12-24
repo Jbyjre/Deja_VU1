@@ -1,10 +1,7 @@
-"""The next step after each step: checks that need no browser.
-
-Confirm Print offers a fix for each reason it holds a print, a started print lands on the Printer page, the finished-
-print summary leads to the record, a second print and the next file in the queue, and one tray in the top bar lists
-the long jobs. The backend side (`fixes` in /api/print/confirm) is in test_print_gate.py; the browser walk is recorded
-in CHANGELOG.md.
-"""
+"""What comes after each step, read as source: Confirm Print offers a fix per
+reason, a started print opens the Printer page, the summary of a finished one
+leads to the record and the next file, and one tray lists the long jobs.
+test_print_gate.py covers the `fixes` in /api/print/confirm."""
 
 import os
 import re
@@ -31,7 +28,7 @@ class TestActivityTray(unittest.TestCase):
             self.assertEqual(calls, guarded, name)
 
     def test_it_only_reads(self):
-        # the tray never starts, stops or changes a job
+        # the tray only shows jobs
         self.assertNotIn("postJSON", ACTIVITY)
         for route in ("/api/slicer/jobs", "/api/slicer/engine", "/api/timelapse/jobs"):
             self.assertIn(route, ACTIVITY)

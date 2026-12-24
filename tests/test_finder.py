@@ -1,8 +1,6 @@
-"""
-The search box (frontend/finder.js): every "Go to" place names a card that
+"""The search box (frontend/finder.js): every "Go to" place names a card that
 exists, and titles are matched without the ⓘ help button explain.js adds to
-them (that button's "i" once made almost every jump land nowhere).
-"""
+them. Its "i" once made almost every jump miss."""
 
 import re
 import unittest
@@ -40,7 +38,8 @@ class SearchPlaces(unittest.TestCase):
                               f"search place “{title}” points at a title no card has")
 
     def test_no_place_lands_in_the_hidden_old_slicing_screens(self):
-        """Five places pointed at cards in #legacy-slicing, which is never shown, so choosing them showed nothing (15 December 2026)."""
+        """Five places pointed at cards in #legacy-slicing, which isn't shown (15
+        December 2026)."""
         html = (FRONTEND / "index.html").read_text(encoding="utf-8")
         start = html.index('<div id="legacy-slicing" hidden>')
         end = html.index("\n  </div>", start)
@@ -70,8 +69,9 @@ class SearchPlaces(unittest.TestCase):
 
 class TheListStaysWhileYouType(unittest.TestCase):
     def test_the_delayed_close_asks_whether_the_box_has_the_keyboard_again(self):
-        """Clicking away and straight back must not close the results under what is being typed (the same flaw the console's
-        command list had; found in a browser on 12 December 2026)."""
+        """Clicking away and straight back must not close the results under what
+        is being typed. The console's command list had the same bug (12
+        December 2026)."""
         blur = [line for line in SOURCE.splitlines() if "addEventListener('blur'" in line]
         self.assertEqual(len(blur), 1)
         self.assertIn("document.activeElement !== input", blur[0])

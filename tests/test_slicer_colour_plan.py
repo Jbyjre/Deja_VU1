@@ -1,5 +1,6 @@
-"""Tests for backend/slicer_colours.py: colour changes by height, blends and the prime tower's filament,
-the plate they are saved in (plate_project.py) and the engine run that receives them (slicer_bridge.py)."""
+"""backend/slicer_colours.py: colour changes by height, blends and the prime
+tower's filament, the plate they are saved in (plate_project.py) and the engine
+run that gets them (slicer_bridge.py)."""
 
 import io
 import json

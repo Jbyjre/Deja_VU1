@@ -1,12 +1,7 @@
-"""
-A Slicer plan from the assistant in a real browser (tools/plan-check.js): the card lists the steps in words, one press runs them in the Slicer (clear, three
-models, arrange, orient, settings, slice with the stand-in engine, Confirm Print), each step ticks, the plate and the settings are what the plan said, Confirm
-Print opens and nothing starts a print, a plan ending in the queue leaves the G-code waiting there, a step that cannot work stops the plan with its reason and
-the later steps never run, Stop ends a slice for real, a missing engine is said in words, a message sent from the Slicer carries the plate, and the phone's width.
-
-The engine is a stand-in (tools/stand-in-engine.py) and no AI is asked. It needs Node, Playwright for Node and a Chromium, so the browser part is skipped where
-they are missing (GitHub's Python jobs). The source check at the end needs none of them.
-"""
+"""A Slicer plan from the assistant in a real browser (tools/plan-check.js), with
+a stand-in engine (tools/stand-in-engine.py): the steps run and tick, a step
+that fails stops the plan, and nothing starts a print. Skipped without Node,
+Playwright and Chromium, except the source check at the end."""
 import glob
 import os
 import re

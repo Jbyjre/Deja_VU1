@@ -1,8 +1,5 @@
-"""
-Tests for backend/photo_studio.py - the server half of the Photo-to-Print
-Studio: the palette it offers (your filament, or clearly-labelled
-suggestions) and the checks on the model the browser built.
-"""
+"""backend/photo_studio.py: the palette it offers (your filament, or suggestions
+labelled as such) and the checks on the model the browser built."""
 
 import io
 import os

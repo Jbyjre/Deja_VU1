@@ -1,4 +1,5 @@
-"""Your changes: the person's own style.css and script.js, kept in the data folder and loaded after the app's own."""
+"""Your changes: your own style.css and script.js, kept in the data folder and
+loaded after the app's own."""
 
 import io
 import json

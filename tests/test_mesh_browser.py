@@ -1,9 +1,6 @@
-"""
-The Bed mesh card in a real browser (tools/mesh-check.js), on demo data: what the mesh says in words and the one thing to do, the layer height
-remembered, Keep it, the guided measure (the box that must be ticked, its steps, its end, the new mesh kept and compared with the one before),
-View and Forget in two steps, the card refusing to measure while a print runs, the twin painting the mesh the right way round and the button that
-makes its case see-through. Light, dark and a phone. It needs Node, Playwright for Node and a Chromium, so it is skipped where they are missing.
-"""
+"""The Bed mesh card in a real browser, on demo data (tools/mesh-check.js):
+reading it, keeping it, the guided measure, and the mesh painted on the twin.
+Skipped without Node, Playwright and Chromium."""
 
 import os
 import shutil

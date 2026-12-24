@@ -1,9 +1,6 @@
-"""
-The Files panel "Colours on the U1's heads" in a real browser (tools/colour-plan-check.js): a five-colour project is uploaded the way a
-person's drop does it, and the panel says that five colours share four heads and, for each colour that has to print as another one, how
-different the two look, in words. Choosing another head changes the lines at once and "Group alike colours" brings the suggestion back.
-At 1366 and 390 px. It needs Node, Playwright for Node and a Chromium, so it is skipped where they are missing.
-"""
+""""Colours on the U1's heads" in Files, in a real browser
+(tools/colour-plan-check.js): a five-colour project on four heads, at 1366 and
+390 px. Skipped without Node, Playwright and Chromium."""
 
 import os
 import shutil

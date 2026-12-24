@@ -1,7 +1,5 @@
-"""
-The Head care card's page pieces, read as source (they run everywhere, with no browser): the markup and the script's place in the page, the twin being
-handed its model and given a setter, every button the card draws being one the script acts on, and nothing inline.
-"""
+"""The Head care card's markup and script, read as source: every button has an
+action, the twin gets its model, nothing inline."""
 
 import os
 import re

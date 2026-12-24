@@ -1,10 +1,10 @@
-"""
-The glass system and the text system (frontend/glass.css, frontend/text.css, frontend/text.js, tools/text-audit.js).
+"""Glass and text styles (frontend/glass.css, text.css, text.js), and the text
+audit (tools/text-audit.js).
 
-The source checks run everywhere. The audit needs Node, Playwright for Node and a Chromium, so it is skipped where they are missing: it
-stresses every screen at two widths with very long printer, file and task names and fails on text that is cut with no ellipsis, runs
-out of its panel, collides with other text, wraps where a label must not, is under 11 px or has no way to be read in full, and on controls
-under 24 px or without a name. Run it by hand with `node tools/text-audit.js` (add `--focus` to tab through every screen too).
+The audit opens every screen at two widths with very long names. It fails on
+text that is cut without an ellipsis, runs out of its panel, overlaps, or is
+under 11 px, and on controls under 24 px or without a name. Skipped without
+Node, Playwright and Chromium; `--focus` tabs through every screen too.
 """
 
 import json
@@ -71,7 +71,9 @@ class TestRegressionsFoundByTheScans(unittest.TestCase):
     """Each of these was found by the accessibility scan or the text audit, on a screen that looked right."""
 
     def test_overview_stretches_its_columns_on_a_phone(self):
-        # shrink-wrapped, the "Needs you" card became as wide as its longest unbroken line (516 px on a 390 px phone) and the page scrolled sideways
+        # Shrink-wrapped, the "Needs you" card became as wide as its longest
+        # unbroken line (516 px on a 390 px phone), and the page scrolled
+        # sideways.
         phone = COCKPIT_CSS[COCKPIT_CSS.index("@media (max-width: 720px)"):]
         self.assertIn(
             "html.has-shell .ovd { display: flex; flex-direction: column; align-items: stretch;",
@@ -92,9 +94,10 @@ class TestRegressionsFoundByTheScans(unittest.TestCase):
         self.assertLess(sheets.index("text.css"), sheets.index("looks.css"))
 
     def test_a_rule_that_overrides_the_floating_panel_must_be_at_least_as_specific(self):
-        # the floating-panel rule excludes the Printer room (.cp) and Overview (.ovd): a later rule for the same panels that names only one of
-        # the two is weaker and silently loses. This took the printer cards' padding away and left stacked cards touching, on screens that
-        # looked fine in every earlier scan (found by the audit's flush and tight checks).
+        # The floating-panel rule leaves out the Printer room (.cp) and
+        # Overview (.ovd). A later rule that names only one of them is weaker
+        # and loses, which once took away the printer cards' padding and left
+        # stacked cards touching.
         rule = [
             line for line in GLASS.splitlines()
             if ".fleet-card:not(.cp *)" in line and "padding: 18px 20px" in line
@@ -105,13 +108,15 @@ class TestRegressionsFoundByTheScans(unittest.TestCase):
         self.assertIn("margin: 0 0 14px;", GLASS)
 
     def test_the_masonry_reads_the_runs_margin_again_each_time(self):
-        # Settings moves a run of cards into its own stack, where the margin differs; a margin cached from the first place doubled the gap there
+        # Settings moves a run of cards into its own stack, where the margin
+        # differs. A margin cached from the first place doubled the gap there.
         layout = read_frontend("layout.js")
         self.assertIn("box.style.marginBottom = '';", layout)
         self.assertNotIn("if (box.dataset.flowMargin === undefined)", layout)
 
     def test_the_old_empty_stage_takes_no_space_and_a_ruler_label_never_breaks(self):
-        # an empty leftover container added 34 px above every part of Printer; the last time label on Farm broke to one character a line
+        # an empty container added 34 px above every part of Printer, and the
+        # last time label on Farm broke to one character a line
         self.assertIn("#tab-control > .pp-stage:not(:has(*)) { display: none; }", COCKPIT_CSS)
         farm = read_frontend("farm.css")
         self.assertIn(".dk-ruler span { white-space: nowrap; }", farm)
@@ -185,7 +190,7 @@ class TestTextSystem(unittest.TestCase):
                      "focus"):
             self.assertIn(f"add('{kind}'", audit) if kind != "focus" else self.assertIn(
                 "kind: 'focus'", audit)
-        # the long names reach the page over the network, not through the product
+        # the long names come in over the network
         self.assertIn("route('**/api/**'", audit)
 
 
@@ -211,7 +216,8 @@ class TestTextAudit(unittest.TestCase):
 
 
 class TheOptionalCIJob(unittest.TestCase):
-    """The text audit as a GitHub Actions job that someone starts by hand: it must never run on a push or a pull request."""
+    """The text audit as a GitHub Actions job, started by hand and not on a push
+    or pull request."""
 
     def setUp(self):
         with open(os.path.join(ROOT, ".github", "workflows", "text-audit.yml"),
@@ -229,7 +235,7 @@ class TheOptionalCIJob(unittest.TestCase):
         self.assertIn("npx playwright install --with-deps chromium", self.text)
         self.assertIn("actions/upload-artifact@v4", self.text)
         self.assertIn("contents: read", self.text)
-        # Inputs reach the shell through the environment, never pasted into the script.
+        # inputs reach the shell through the environment
         self.assertNotRegex(self.text.split("run: |")[-1], r"\$\{\{\s*inputs\.")
 
 

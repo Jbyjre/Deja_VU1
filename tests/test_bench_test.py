@@ -1,7 +1,5 @@
-"""The colour checker's bench test (backend/bench_test.py, bench_report.py, bench_colour.py, bench_spools.json).
-
-Every reading here is invented: nothing says how a real sensor does.
-"""
+"""The colour checker's bench test (backend/bench_test.py, bench_report.py,
+bench_colour.py, bench_spools.json), with made-up readings."""
 
 import csv
 import io
@@ -125,7 +123,8 @@ class TheSpools(unittest.TestCase):
             self.assertIn(spool["name_from"], ("label", "match"))
 
     def test_only_real_meter_readings_are_called_measured(self):
-        # FilamentColors.xyz lists Prusa's own codes with no meter reading, so those are the maker's, not measured.
+        # FilamentColors.xyz lists Prusa's codes without a meter reading, so
+        # they are the maker's, not measured.
         for spool in self.spools:
             if spool["brand"] == "Prusament":
                 self.assertEqual(spool["source"], "maker", spool["id"])

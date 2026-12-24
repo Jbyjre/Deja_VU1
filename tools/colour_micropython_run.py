@@ -1,15 +1,18 @@
-"""Run the colour checker's real firmware file under MicroPython, an interpreter close to the Pico's CircuitPython.
+"""Runs the colour checker's firmware file under MicroPython, which CircuitPython
+is built on. Ordinary Python accepts things the Pico's interpreter doesn't.
 
     micropython tools/colour_micropython_run.py [steps]
 
-CircuitPython is built on MicroPython, and ordinary Python accepts things the Pico's interpreter does not. This runs
-hardware/colour-checker/code.py with the stand-in modules in tools/mp_shim/ (the sensor, the radio, the memory and the
-sockets are stand-ins; the Wi-Fi settings come from the environment as the real board reads them from settings.toml)
-and a fixed script of commands. It prints what the firmware prints and a last line, "MP-DONE", with the count of
-unexpected failures and the Wi-Fi state. tests/test_colour_micropython.py drives it against the real server.
+Runs hardware/colour-checker/code.py with the stand-in modules in
+tools/mp_shim/ (sensor, radio, memory, sockets) and a fixed script of commands.
+The Wi-Fi settings come from the environment, as the real board reads them from
+settings.toml. Prints what the firmware prints, then "MP-DONE" with the count
+of unexpected failures and the Wi-Fi state. tests/test_colour_micropython.py
+runs it against the real server.
 
-Not the same as CircuitPython: MicroPython has no ConnectionError (so a wrong Wi-Fi password is not tried here), its
-floats are double precision, and its `time` is replaced here by tools/mp_shim/time.py.
+Different from CircuitPython: MicroPython has no ConnectionError (so a wrong
+Wi-Fi password isn't tried here), its floats are double precision, and `time`
+comes from tools/mp_shim/time.py.
 """
 import sys
 

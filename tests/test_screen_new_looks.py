@@ -1,5 +1,6 @@
-"""The printer screen's dot field and the Dots and Timer looks: the way the dots follow a finger, settle and stop, the
-digits that roll when a number changes, and that every look still draws on a made-up printer."""
+"""The Dots and Timer looks of the printer's screen: dots that follow a finger and
+settle, digits that roll when a number changes, and every look drawn on a
+made-up printer."""
 
 import math
 import os

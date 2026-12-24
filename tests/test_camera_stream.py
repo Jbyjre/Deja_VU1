@@ -1,4 +1,4 @@
-"""Tests for the MJPEG bridge in backend/camera.py, against a local fake camera."""
+"""The MJPEG bridge in backend/camera.py, against a fake camera on this computer."""
 
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -61,7 +61,8 @@ class TestMJPEG(unittest.TestCase):
             camera.save_settings({"stream_url": "not a url"})
 
     def test_unreachable_camera_is_explained_in_words(self):
-        # It used to read "Couldn't reach the camera: <urlopen error [Errno 111] ...>".
+        # This used to say "Couldn't reach the camera: <urlopen error [Errno
+        # 111] ...>".
         probe = HTTPServer(("127.0.0.1", 0), FakeCamera)
         port = probe.server_port
         probe.server_close()                          # nothing listens there now
@@ -72,8 +73,8 @@ class TestMJPEG(unittest.TestCase):
                          "is it on, and is that the right address and port?")
 
     def test_watchdog_is_readable_without_a_printer(self):
-        # The page reads it to flag a frozen picture; a printer whose link is
-        # down must not hide it, since the camera has nothing to do with that.
+        # The page reads this to flag a frozen picture, also when the printer's
+        # link is down: the camera doesn't depend on it.
         import app
         self.assertIn("/api/camera", app._APP_ROUTES)
         self.assertNotIn("/api/camera", app._DATA_ROUTES)
@@ -84,7 +85,8 @@ if __name__ == "__main__":
 
 
 class TestFramesWithoutAViewer(unittest.TestCase):
-    """A real printer's time-lapse needs camera frames while nobody is watching the stream."""
+    """A real printer's time-lapse needs camera frames while nobody is watching
+    the stream."""
 
     def setUp(self):
         from http.server import ThreadingHTTPServer

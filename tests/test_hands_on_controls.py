@@ -1,10 +1,6 @@
-"""
-The hands-on controls on the printer page (printer_control.jog and the rest):
-each value is checked before any G-code, motion waits for an idle printer,
-tuning works mid-print, and the simulated and real paths agree.
-
-    python3 -m unittest tests.test_hands_on_controls
-"""
+"""The controls on the printer page (printer_control.jog and the rest): values are
+checked before any G-code, motion waits for an idle printer, tuning works
+during a print, and the simulated and real paths agree."""
 
 import os
 import sys

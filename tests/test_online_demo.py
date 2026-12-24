@@ -1,7 +1,5 @@
-"""
-The online demo: the recording the public Cloudflare link plays when there's
-no server (frontend/demo/, made by tools/online-demo/record.py).
-"""
+"""The online demo: the recording the public site plays without a server
+(frontend/demo/, made by tools/online-demo/record.py)."""
 
 import json
 import os
@@ -103,8 +101,8 @@ class TestFirstLook(unittest.TestCase):
     """What a first-time visitor of the demo sees, found by walking every screen in Chromium."""
 
     def test_the_public_demo_opens_on_the_dashboard_not_the_setup_wizard(self):
-        # Every step of the wizard is disabled or says "recording" in the public demo; it stays
-        # one press away under Preferences, Replay setup.
+        # In the public demo every step of the wizard is disabled or says
+        # "recording". It can be opened from Preferences, Replay setup.
         self.assertIn(
             "elseif(!read(seenKey)&&!tourOn()&&!newURLSearchParams(location.search).has('demo'))open();",
             _compact("launchpad.js"))
@@ -145,7 +143,8 @@ class TestFirstLook(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("node"), "Node.js is not installed")
     def test_the_demo_slicer_cuts_a_cube(self):
-        # A 10 mm cube, solid: the plastic drawn must come close to the cube's own volume, and the file must say what it is.
+        # A solid 10 mm cube: the plastic drawn must come close to its volume,
+        # and the file must say what it is.
         script = """
         const fs = require('fs'), msgs = [];
         global.self = { postMessage: m => msgs.push(m) };

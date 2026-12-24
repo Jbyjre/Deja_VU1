@@ -1,11 +1,7 @@
-"""
-Why a slice or an engine check failed, in words (backend/slice_diagnosis.py).
-
-The texts here are the lines real failing programs print: the Linux loader's
-"cannot open shared object file", an AppImage without FUSE 2, GTK without a
-screen. The Windows exit codes are the documented NTSTATUS values; no Windows
-computer was used, so those tests prove the mapping, not a real run.
-"""
+"""Why a slice or an engine check failed (backend/slice_diagnosis.py). The texts
+are what real failing programs print: the Linux loader's "cannot open shared
+object file", an AppImage without FUSE 2, GTK without a screen. The Windows
+exit codes are the documented NTSTATUS values."""
 
 import os
 import sys
@@ -146,8 +142,9 @@ class TestOrcaCodes(unittest.TestCase):
 
 class TestWhatTheEnginePrintsOnEveryRun(unittest.TestCase):
     def test_the_lines_printed_by_slices_that_work_are_never_given_as_the_reason(self):
-        # The U1's preset lists one excluded area with a single point, so the engine says this twice on every run, even a good one
-        # (read on a real Linux slice that finished). A Windows tester's report quoted it as the reason for a -50.
+        # The U1's preset has an excluded area with a single point, and the
+        # engine mentions it twice on every run, also a good one. A Windows
+        # tester's report took it for the reason of a -50.
         text = (
             "[2026-11-22 11:35:39.765216] [0x00001ca4] [error]   "
             "Slic3r::GUI::PartPlate::calc_exclude_triangles:Unable to create exclude "
@@ -201,7 +198,8 @@ class TestOrcaNumbersFromHowTheProgramEnded(unittest.TestCase):
     def test_an_ordinary_exit_code_is_never_taken_for_one(self):
         for code in (0, 1, 2, 3, 127, 126, 130, 4294967295 - 100000, None, True, "156"):
             self.assertIsNone(diag.orca_code(code), code)
-        # on Linux and macOS a negative code is a signal: -6 is an abort, not Orca's -6
+        # on Linux and macOS a negative code is a signal: -6 is an abort, not
+        # Orca's -6
         for signal_code in (-1, -6, -9, -11, -15, -100):
             self.assertIsNone(diag.orca_code(signal_code), signal_code)
 

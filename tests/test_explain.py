@@ -1,7 +1,6 @@
-"""
-The plain-language help (frontend/explain.js): every note belongs to a card that exists, every
-underlined word has a definition, and the wording keeps the house rules.
-"""
+"""The help texts (frontend/explain.js): every note belongs to a card that exists,
+every underlined word has a definition, and the wording follows the house
+rules."""
 
 import re
 import unittest

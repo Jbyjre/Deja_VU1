@@ -431,7 +431,7 @@ class StockProfileEndToEnd(unittest.TestCase):
     def test_one_press_makes_the_default_profile(self):
         with patch.object(self.tools, 'get', return_value={'heads': []}), \
                 patch.object(self.tools, 'save', side_effect=lambda body: self.__dict__.setdefault('heads', body['heads'])):
-            # the stand-in heads are only recorded, not returned
+            # the stand-in heads are recorded, not returned
             with self.assertRaises(ValueError):
                 self.bridge.use_stock_profile()
         self.assertEqual([h['nozzle'] for h in self.heads], [0.4] * 4)

@@ -1,8 +1,6 @@
-"""
-The printer screen's colours (onprinter/dvscreen): every look is checked against reading rules taken from the
-WCAG contrast formula, so words stay readable on a small screen across a room. Glass looks are checked on the
-darkest and the lightest part of their wall, since their panels let the wall show through.
-"""
+"""The printer screen's colours (onprinter/dvscreen): every look against the WCAG
+contrast formula. Glass looks are checked on the darkest and the lightest part
+of their wall, since it shows through."""
 
 import os
 import sys

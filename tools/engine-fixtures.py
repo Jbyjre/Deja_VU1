@@ -1,20 +1,19 @@
 #!/usr/bin/env python3
-"""Slice the standard fixtures with one slicing engine and print what happened.
+r"""Slices the standard fixtures with one slicing engine and prints what happened.
+The results go into docs/engine-support.md, so runs on other systems are
+welcome.
 
-Anyone with a Snapmaker Orca or OrcaSlicer build can run this on their system and
-send the result, which is how a row gets added to docs/engine-support.md. It uses
-the same code the app uses to slice (backend/slicer_bridge.py), in a throw-away
-data folder, so it never touches your real settings or library.
-
-    python3 tools/engine-fixtures.py --engine /path/to/snapmaker-orca \\
-        --machine "Snapmaker U1 (0.4 nozzle).json" --process "0.20mm Standard.json" \\
+    python3 tools/engine-fixtures.py --engine /path/to/snapmaker-orca \
+        --machine "Snapmaker U1 (0.4 nozzle).json" --process "0.20mm Standard.json" \
         --filament "Generic PLA.json" [--json result.json] [--timeout 600]
 
-The three preset files are JSON presets exported from the engine (machine,
-process and filament). A fixture passes when the engine exits cleanly, writes
-G-code with printable layers and filament use, and pre-flight does not block it.
-Exit code: 0 every fixture passed, 1 at least one failed, 2 the engine did not
-answer its check.
+The three files are presets exported from the engine. It slices with the app's
+own code (backend/slicer_bridge.py) in a throwaway data folder, away from your
+settings and library.
+
+A fixture passes when the engine exits cleanly, the G-code has printable layers
+and filament use, and pre-flight doesn't block it. Exit code 0: all passed, 1:
+at least one failed, 2: the engine didn't answer its check.
 """
 
 import argparse

@@ -1,8 +1,6 @@
-"""
-The printer screen's motion (onprinter/dvscreen): the waiting picture prints a part layer by layer, a tab change
-fades through the wall as the page slides, a sheet rises in over a dimmed page, and frames come quickly only while
-something moves.
-"""
+"""Motion on the printer's screen (onprinter/dvscreen): the waiting picture prints
+layer by layer, a tab change fades through the wall, a sheet rises over a
+dimmed page, and frames come quickly only while something moves."""
 
 import os
 import sys

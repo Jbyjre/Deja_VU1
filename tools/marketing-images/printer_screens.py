@@ -1,10 +1,11 @@
-"""Draws single pictures of the U1's own touchscreen (Deja Vu1's screen) for the marketing pictures.
+"""Draws single pictures of the U1's touchscreen (Deja Vu1's screen) for the
+marketing pictures.
 
     python3 tools/marketing-images/printer_screens.py [output-folder]
 
-Each picture is the screen's real drawing code at its real size, 480 by 320, with made-up printer states, the same way
-tools/readme-images/onprinter.py draws the README's pictures. Nothing here talks to a printer. Pillow is only used to
-write the PNG files out at 2x with a smooth filter.
+It uses the screen's own drawing code at 480 by 320 with made-up printer
+states, like tools/readme-images/onprinter.py. Pillow writes the PNG files at
+2x with a smooth filter.
 """
 
 import os

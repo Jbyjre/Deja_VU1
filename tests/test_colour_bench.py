@@ -1,7 +1,5 @@
-"""Bench readings of known spools: the recording, the sums and the rules that stop a report from claiming more than the data shows.
-
-All data here is invented, in the tests and in the tool's synthetic mode. Nothing says how a real sensor does.
-"""
+"""Bench readings of known spools: the recording, the sums, and the rules that
+keep a report from saying more than its data shows. The data is made up."""
 
 import csv
 import importlib.util

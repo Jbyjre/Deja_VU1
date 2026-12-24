@@ -1,5 +1,6 @@
-"""The printer screen's live twin: the file reader, how the head is matched to the file, the picture, and when the
-screen switches to it. Everything runs on a synthetic sliced file and a made-up printer. The test uses a stand-in; the feature itself runs on a real U1 (docs/testing.md)."""
+"""The live twin on the printer's screen: reading the file, matching the head to
+it, the picture, and when the screen switches to it. Uses a made-up sliced file
+and printer."""
 
 import math
 import os
@@ -552,7 +553,7 @@ class TestTheScenes(unittest.TestCase):
                          for x, y, w, h, action, arg in app.hits
                          if (action, arg) == ("nav", "settings")]
                 self.assertTrue(spots, (look, state["state"]))
-                # a finger in the middle of it, not only the button in the list
+                # a finger in the middle of it
                 app.press(*spots[-1])
                 app.release(*spots[-1])
                 self.assertEqual(app.page, "settings", (look, state["state"]))
@@ -639,8 +640,8 @@ class TestStylesAndTurning(Folder):
         self.assertGreaterEqual(lv.pitch, live.PITCH_MIN)
 
     def steady_clock(self, seconds):
-        """Every picture takes exactly `seconds` to draw, so how coarse the strokes are while it turns depends on the
-        printer this stands for and not on how busy the computer running the tests is."""
+        """Every picture takes exactly `seconds` to draw, so how coarse the
+        strokes are while it turns doesn't depend on how busy this computer is."""
         ticks = iter(range(10 ** 9))
         clock = type("Clock", (),
                      {"perf_counter": staticmethod(lambda: next(ticks) * seconds / 2.0)})
@@ -696,7 +697,7 @@ class TestStylesAndTurning(Folder):
         lv.clear_print()
         lv._chord(0, lv.track.count() - 1)
         pixels = sum(1 for i in range(0, len(lv.mask), 4) if lv.mask[i])
-        # two short pieces, not one long diagonal
+        # two short pieces
         self.assertLess(pixels, 120)
 
 
@@ -803,7 +804,7 @@ class TestTurningOnTheScreen(unittest.TestCase):
             app.render(cv)
         self.assertAlmostEqual(app.turn[0] - before, live.AUTO_RATE * 1.0, delta=0.06)
         pause = app.turn[0]
-        # a long gap (the screen was asleep) never jumps the picture
+        # a long gap (the screen was asleep) doesn't make the picture jump
         clock["t"] += 30.0
         app.render(cv)
         self.assertLess(app.turn[0] - pause, live.AUTO_RATE * 0.5 + 0.01)

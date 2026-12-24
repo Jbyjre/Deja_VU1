@@ -1,18 +1,13 @@
-"""
-Updating while a print runs, and everything around a restart that must not be lost or repeated.
+"""Updating while a print runs. The printer runs the file itself, so these check
+Deja Vu1's side:
 
-The printer holds the file it prints and runs it by itself, so Deja Vu1 restarting never touches a print.
-What these tests pin down is Deja Vu1's own side of it:
-
-  - nothing new is sent to a printer from the moment it restarts (update_hold), and a command already on
-    its way is let finish first;
-  - a print that finishes while Deja Vu1 is restarting is still noticed afterwards;
-  - the time-lapse of a print that carried on is picked up again;
-  - an automation rule that was already true does not fire a second time;
-  - a printer link that was open when the computer slept is opened again at once;
-  - the update check never holds up the "is it alive?" answer that the launcher and pages depend on.
-
-    python3 -m unittest tests.test_update_during_print
+- nothing new is sent from the moment it restarts (update_hold), and a command
+  on its way may finish;
+- a print that ends during the restart is noticed afterwards;
+- the time-lapse of a print that went on is picked up again;
+- an automation rule that was already true doesn't fire twice;
+- a printer link that was open when the computer slept is opened again at once;
+- the update check doesn't hold up the "is it alive?" answer.
 """
 import json
 import os
@@ -52,7 +47,7 @@ class TheHold(unittest.TestCase):
         self.assertEqual(update_hold.status()["reason"], "update")
         real = time.monotonic()
         with mock.patch.object(update_hold.time, "monotonic", return_value=real + 3600):
-            # a restart that never came can't refuse commands forever
+            # a restart that didn't happen can't hold commands back for good
             self.assertFalse(update_hold.active())
 
     def test_writes_are_refused_but_reading_and_the_emergency_stop_still_pass(self):
@@ -303,8 +298,9 @@ class TheTimelapseCarriesOn(unittest.TestCase):
         timelapse.begin("p1", "a.gcode", "camera")
         timelapse._active.clear()
         self.assertFalse(timelapse.resume("p1", "b.gcode"))
-        # Start the next part clean: two sessions begun in the same second are ordered by a random suffix, so the
-        # unfinished one above could otherwise count as the newest and be resumed (the test failed about 3 runs in 8).
+        # Two sessions begun in the same second are ordered by a random suffix,
+        # so the unfinished one above could count as the newest and be resumed
+        # (this failed about 3 runs in 8).
         timelapse.reset()
         timelapse.begin("p1", "a.gcode", "camera")
         timelapse.finish("p1")
@@ -525,8 +521,9 @@ class TheStatusAnswersWhileGitHubIsSlow(unittest.TestCase):
 
 
 class AStopFromAnUpdateBlockLeavesNoNote(unittest.TestCase):
-    """The update blocks stop Deja Vu1 only to start it again. If one fails halfway (no internet, a locked file),
-    a "stopped on purpose" note would keep the 5-minute check from starting it again."""
+    """The update blocks stop Deja Vu1 only to start it again. If one fails
+    halfway (no internet, a locked file), a "stopped on purpose" note would
+    keep the 5-minute check from starting it."""
 
     def stop(self, body):
         import threading as threads

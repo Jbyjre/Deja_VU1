@@ -1,14 +1,15 @@
-"""
-An independent reader for the finish-a-stopped-print tests: what the printer would lay down, move by move. It shares no
-code with backend/finish_print.py, so the two cannot agree by making the same mistake.
-"""
+"""Reads a G-code file move by move for the finish-a-stopped-print tests. It
+shares no code with backend/finish_print.py, so both can't make the same
+mistake."""
 import re
 
 
 def laid_down(text, from_layer=1):
-    """
-    Rows for every printing move from `from_layer` on: (head, x0, y0, x1, y1, z, mm of filament, mm still pulled back when
-    it starts, the head's target temperature, layer, mm pushed out standing still since that head last printed, whether the slicer calls it the prime tower). Plus the lowest height any move after the first layer mark reaches.
+    """Rows for every printing move from `from_layer` on: (head, x0, y0, x1, y1,
+    z, mm of filament, mm still pulled back when it starts, the head's target
+    temperature, layer, mm pushed out standing still since that head last
+    printed, is it the prime tower). Also the lowest height a move after the
+    first layer mark reaches.
     """
     x = y = z = 0.0
     rel = rel_e = False
@@ -61,10 +62,9 @@ def laid_down(text, from_layer=1):
 
 
 def compare(original, rest, layer, down, tower_down=None):
-    """
-    What differs between layers `layer` on of the original and the new file: a list of sentences, empty when nothing does.
-    `tower_down` is how far the prime tower moved, for a tower shorter than the part.
-    """
+    """What differs between layers `layer` on of the original and the new file, as
+    sentences. `tower_down` is how far the prime tower moved, for a tower
+    shorter than the part."""
     old, _ = laid_down(original, layer)
     new, lowest = laid_down(rest, 1)
     problems = []

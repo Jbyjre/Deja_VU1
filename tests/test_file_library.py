@@ -1,4 +1,4 @@
-"""Tests for backend/file_library.py - the local print-file shelf."""
+"""backend/file_library.py: the print files kept here."""
 
 import os
 import sys
@@ -43,7 +43,8 @@ class TestLibrary(unittest.TestCase):
         self.assertEqual(entry["name"], "sneaky.gcode")
 
     def test_names_in_other_alphabets_never_become_the_same_file(self):
-        # Every letter outside A-Z used to become "_", so кубик.stl and шарик.stl were both _____.stl and the second replaced the first.
+        # Letters outside A-Z used to become "_", so кубик.stl and шарик.stl
+        # were both _____.stl and the second replaced the first.
         names = [
             "кубик.stl", "шарик.stl", "模型一.stl", "模型二.stl", "Würfel 模型.stl", "Würfel 立方.stl",
             "ΚΥΒΟΣ.3MF"

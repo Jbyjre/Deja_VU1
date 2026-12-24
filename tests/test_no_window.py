@@ -1,15 +1,10 @@
-"""
-Deja Vu1 with no window (reported 2 November 2026: a move or home command
-"didn't go through", then a reload showed the page with the PowerShell code).
+"""Deja Vu1 without a window. Started in the background on Windows (pythonw.exe,
+detached), Python has no output streams; the server wrote a line per command to
+sys.stderr, so every command's reply failed (reported 2 November 2026).
 
-Started in the background on Windows (pythonw.exe, detached), Python has no
-output streams. The server wrote a line per command to sys.stderr, so every
-command's reply failed and the browser heard nothing. These tests start the
-real server with its output streams closed, the nearest Linux has to that, and
-check commands still get their answer. They also cover the offline page's
-Start button (the deja-vu1:// link) and the page's calm reconnect.
-
-    python3 -m unittest tests.test_no_window
+These tests start the real server with its output streams closed, which is the
+closest on Linux. They also cover the offline page's Start button (the
+deja-vu1:// link) and how the page reconnects.
 """
 
 import configparser
@@ -77,7 +72,8 @@ class ServerWithoutStreams(unittest.TestCase):
                         status, body = 200, urlopen(req, timeout=10).read()
                     except HTTPError as exc:
                         status, body = exc.code, exc.read()
-                    # An answer in words, never a dropped connection (urlopen raises URLError for that).
+                    # an answer, not a dropped connection (urlopen raises
+                    # URLError for that)
                     self.assertIn(status, (200, 400, 409))
                     self.assertTrue(json.loads(body))
                 time.sleep(0.5)

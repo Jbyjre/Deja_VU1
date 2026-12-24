@@ -1,16 +1,12 @@
-"""
-The page side of translations in a real browser (frontend/i18n.js, tools/i18n-check.js).
+"""Translations in a real browser (frontend/i18n.js, tools/i18n-check.js). Skipped
+without Node, Playwright and Chromium.
 
-  loader scenarios  English costs nothing and fetches nothing; the pseudo language reaches text that arrives later, a sentence with pieces,
-                    attributes and dialogs and leaves code and translate="no" alone; a real language file translates, reorders the pieces and
-                    leaves a text with no translation in English; the picker lists what is installed and a chosen language is kept; a missing
-                    language file never breaks the page
-  every screen      all 19 screens and every part of them are opened in English and in the pseudo language: no script error, the same cards,
-                    headings, help buttons and part buttons on each (code that looks at its own English words would show up here), and most
-                    of the visible words reached by the catalogue
-
-It needs Node, Playwright for Node and a Chromium, so it is skipped where they are missing (GitHub's Python jobs).
-The fit of longer words is `node tools/text-audit.js --lang pseudo` (see docs/translating.md).
+The loader scenarios check that English fetches nothing, that late text,
+sentences with pieces, attributes and dialogs are translated, that code and
+translate="no" are left alone, and that a missing language file doesn't break
+the page. Then every screen is opened in English and in the pseudo language and
+has to have the same cards, headings and buttons without a script error. `node
+tools/text-audit.js --lang pseudo` checks how longer words fit.
 """
 
 import os

@@ -1,10 +1,9 @@
-"""
-Tests for backend/engine_installer.py: installing and updating the slicing engine.
+"""backend/engine_installer.py: installing and updating the slicing engine.
 
-There is no way to download the real release here, so a small local "release server" stands in for GitHub (the installer takes
-its release list from DEJAVU_ENGINE_FEED when that names a loopback address) and a stand-in program plays the engine: it answers
-`--help` the way Snapmaker Orca's command line does. Every way an install can go wrong must end in words and in nothing
-installed; a working engine must never be replaced by one that fails its check.
+A small local server stands in for GitHub (DEJAVU_ENGINE_FEED names its
+address) and a script that answers `--help` like Snapmaker Orca for the engine.
+A failed install must leave nothing behind, and a working engine is only
+replaced by one that passes its check.
 """
 
 import hashlib

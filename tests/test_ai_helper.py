@@ -1,5 +1,6 @@
-"""The helper with its own name: Vu drafts a plugin of Confirm Print checks from the owner's words, checked by the plugin
-rules and installed only by the owner's press (it starts off); Esc stops a running answer; the panel carries the name."""
+"""The helper, Vu: plugin drafts from a description (checked by the plugin rules,
+switched off until installed), Esc stopping an answer, and its name in the
+panel."""
 
 import json
 import os

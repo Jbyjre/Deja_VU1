@@ -1,4 +1,5 @@
-"""The radio: what is asked of the station directory, what is kept, and what is refused."""
+"""The radio: what is asked of the station directory, what is kept, and what is
+refused."""
 import os
 import sys
 import tempfile

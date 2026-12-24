@@ -1,4 +1,5 @@
-"""Light / Dark / System (frontend/theme-boot.js, frontend/dark.css): applied before first paint, readable."""
+"""Light, dark and system themes (frontend/theme-boot.js, dark.css): set before
+the first paint, and readable."""
 
 import os
 import re
@@ -68,7 +69,8 @@ class TestDarkTheme(unittest.TestCase):
                                         f"--{name} {colour} on the {panel} {bg}")
 
     def test_half_white_boxes_and_blackened_words_have_a_dark_rule(self):
-        """A box painted half white, or a word mixed with black, is made for a light page: each needs its own rule in the dark."""
+        """A half-white box or a word mixed with black is made for a light page
+        and needs its own rule in the dark."""
         rules = []
         for name in sorted(os.listdir(os.path.join(ROOT, "frontend"))):
             if name.endswith(".css"):
@@ -78,7 +80,8 @@ class TestDarkTheme(unittest.TestCase):
                           for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", text)]
         kinds = ((r"background(?:-color)?:\s*rgba\(255, ?255, ?255, ?0?\.[3-9]\d*\)", "background"),
                  (r"(?<![-\w])color:\s*color-mix\([^;]*\bblack\b", "color"))
-        # Dark words on a pale box on purpose, a transparent layer over a game, or a rule that reads the theme another way.
+        # Dark words on a pale box, a transparent layer over a game, or a rule
+        # that reads the theme another way.
         fine = {
             ".bc-popup", ".beacon-hud", ".game-overlay", ".is-over", ".twin-sync", ".verdict",
             ".att-count", ".clear", ".check", ".blocked", ".confirm", ".convert-fail",

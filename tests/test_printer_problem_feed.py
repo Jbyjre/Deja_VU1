@@ -1,8 +1,6 @@
-"""
-A problem the printer reports, from the live feed to the logbook, the browser's event stream, the rules and Tester mode:
-the demo printers raise the same shape of problem a U1 does (a code with Snapmaker's words), so the whole path runs
-without a printer.
-"""
+"""A problem the printer reports, from the live feed to the logbook, the event
+stream, the rules and Tester mode. The demo printers raise problems like a
+U1's, so the whole way runs without a printer."""
 
 import json
 import os

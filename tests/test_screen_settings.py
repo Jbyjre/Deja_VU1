@@ -1,8 +1,6 @@
-"""
-The printer screen's Settings pages: the stock-style menu, Wi-Fi (scan, join, a wrong password, forget) through a
-stand-in wpa_cli, the printer's own settings read and switched with the commands its firmware takes, Root Access and
-the connection log. Nothing here talks to a printer.
-"""
+"""The Settings pages of the printer's screen: the menu, Wi-Fi through a stand-in
+wpa_cli (scan, join, a wrong password, forget), the printer's own settings with
+its firmware's commands, Root Access and the connection log."""
 
 import os
 import sys
@@ -116,7 +114,7 @@ class WifiCase(unittest.TestCase):
         ok, said = make_wifi(cli).join("Shed", "right-password")
         self.assertTrue(ok, said)
         self.assertEqual(said, "Joined Shed.")
-        # the address is never put in a message on the screen
+        # no address in a message on the screen
         self.assertNotIn("192.168.1.77", said)
         # the other saved networks stay switched on
         self.assertIn(["enable_network", "all"], cli.calls)
@@ -143,7 +141,7 @@ class WifiCase(unittest.TestCase):
     def test_password_length_and_quoting(self):
         self.assertFalse(make_wifi(FakeCli()).join("Shed", "short")[0])
         self.assertEqual(wifi.quote("plain"), '"plain"')
-        # a quote inside goes as hex, never raw
+        # a quote inside goes as hex
         self.assertEqual(wifi.quote('a"b'), 'a"b'.encode().hex())
         self.assertEqual(wifi.quote("café"), "café".encode().hex())
 

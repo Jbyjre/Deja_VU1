@@ -1,8 +1,6 @@
-"""Print the GitHub release notes for a version, from frontend/versions.json.
-
-The app's version history and the release page read the same entry, so they
-always say the same thing.  Usage: python3 tools/release-notes.py 0.8.0
-"""
+"""Prints the GitHub release notes for a version from frontend/versions.json,
+which the app's version history also reads. Usage: python3
+tools/release-notes.py 0.8.0"""
 import json
 import pathlib
 import sys

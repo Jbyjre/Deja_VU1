@@ -1,17 +1,13 @@
-"""
-Snapshot the Snapmaker U1 profile facts the 3MF converter depends on.
-
-Reads a local checkout of Snapmaker's OrcaSlicer (github.com/Snapmaker/OrcaSlicer)
-and writes tests/fixtures/snapmaker_u1_profiles.json, which
+r"""Takes the Snapmaker U1 profile facts the 3MF converter depends on from a
+checkout of Snapmaker's OrcaSlicer (github.com/Snapmaker/OrcaSlicer) and writes
+tests/fixtures/snapmaker_u1_profiles.json, which
 tests/test_converter_orca_rules.py checks the converter against. Run it again
-whenever Snapmaker updates its profiles:
+when Snapmaker updates its profiles:
 
     git clone --depth 1 --filter=blob:none --sparse https://github.com/Snapmaker/OrcaSlicer orca
     git -C orca sparse-checkout set --no-cone '/resources/profiles/Snapmaker.json' \
         '/resources/profiles/Snapmaker/**' '/src/libslic3r/Preset.cpp'
     python3 tools/snapshot_snapmaker_profiles.py orca
-
-Standard library only. Nothing here runs when the dashboard runs.
 """
 
 import json
@@ -27,10 +23,10 @@ META_KEYS = {"type", "name", "inherits", "from", "instantiation", "setting_id", 
 
 
 def preset_options(checkout):
-    """The setting names each profile type owns, from Preset.cpp's lists
+    """The setting names each profile type has, from Preset.cpp's lists
     (s_Preset_print_options, s_Preset_filament_options, and
-    s_Preset_printer_options + s_Preset_machine_limits_options). Commented-out
-    names are left out, exactly as the compiler would."""
+    s_Preset_printer_options + s_Preset_machine_limits_options), without the
+    commented-out ones."""
     src = open(os.path.join(checkout, "src", "libslic3r", "Preset.cpp"), encoding="utf-8").read()
     src = re.sub(r"/\*.*?\*/", "", src, flags=re.S)
     src = re.sub(r"//[^\n]*", "", src)

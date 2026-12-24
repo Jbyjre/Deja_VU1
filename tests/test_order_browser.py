@@ -1,12 +1,6 @@
-"""
-The Slicer's print order card in a real browser (tools/order-check.js): the switch that sets and clears the engine's print sequence setting, clearance
-numbers that are missing, typed and sent to the engine as printer settings, objects too close or too tall named on the card and in the plate's problem
-list, the buttons and "Tallest last" changing the order, the plate saved for a slice listing the objects in that order (and only while the switch is on),
-and the phone's width.
-
-The engine is a stand-in (tools/stand-in-engine.py) and nothing leaves the machine. It needs Node, Playwright for Node and a Chromium, so it is
-skipped where they are missing (GitHub's Python jobs).
-"""
+"""The Slicer's print order card in a real browser (tools/order-check.js), with a
+stand-in engine (tools/stand-in-engine.py). Skipped without Node, Playwright
+and Chromium."""
 import os
 import shutil
 import subprocess

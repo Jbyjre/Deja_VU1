@@ -1,12 +1,6 @@
-"""
-Tester mode with a printer on the other end (the Moonraker stand-in, tests/fake_moonraker.py).
-
-What these prove:
-  - Tester mode and watch-only mode work together: the printer is sent nothing but reads, the refusals are recorded
-    in the app's words, and the lookup of the printer's version is a read that watch-only allows;
-  - a print's start and its end are recorded against a file that is shown only as "file 3, .gcode";
-  - the printer's own name and address never reach the record.
-"""
+"""Tester mode with a printer (tests/fake_moonraker.py): with watch-only on, the
+printer gets reads only and refusals are recorded; a print is recorded as "file
+3, .gcode"; the printer's name and address stay out of the record."""
 
 import json
 import os
@@ -68,7 +62,7 @@ class TestTesterWithAPrinter(RealPrinterAPI):
         self.assertEqual(len(refused), 1)
         self.assertEqual(refused[0]["route"], "/api/printer/control/pause")
         self.assertIn("Watch-only mode is on", refused[0]["words"])
-        # A failed read is a failed request, not a refused command
+        # a failed read is a failed request
         self.request("/api/printer/files?printer=" + self.pid)
         self.assertEqual(len([e for e in self.events("printer") if e["ev"] == "refused"]), 1)
 
@@ -81,7 +75,7 @@ class TestTesterWithAPrinter(RealPrinterAPI):
             self.fake.files[sample] = b"G28\n"
             status, body = self.request("/api/printer/control/start?printer=" + self.pid,
                                         {"filename": sample, "confirmed": True})
-            # one sample is made unsafe on purpose: Confirm Print refuses it
+            # a sample that Confirm Print refuses
             if status == 200:
                 name = sample
                 break

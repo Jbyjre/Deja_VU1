@@ -1,12 +1,10 @@
-"""
-The printer's side, and keys.
+"""Security on the printer's side, and keys. Commands are named as in Klipper's
+G-Codes reference (docs/G-Codes.md).
 
-  FirmwareSettingScan    a print file that rewrites the printer's own settings is listed before it prints
-  ConsoleFromOtherDevice another device may not send a settings command through the Console
-  CommandRateLimit       how often one address may send commands, and what is never held back
-  ForgetAllKeys          one press removes every key, token and paired device, and the earlier copies too
-
-Nothing here reaches a printer or the internet. Commands are named in Klipper's own G-Codes reference (docs/G-Codes.md).
+    FirmwareSettingScan     a print file that rewrites the printer's settings is listed before it prints
+    ConsoleFromOtherDevice  another device may not send a settings command through the Console
+    CommandRateLimit        how often one address may send commands, and what has no limit
+    ForgetAllKeys           one press removes every key, token and paired device, with the earlier copies
 """
 import os
 import sys

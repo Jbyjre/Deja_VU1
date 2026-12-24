@@ -38,8 +38,9 @@ class PlateProjects(unittest.TestCase):
         self.assertEqual(z.read('DejaVu/Sources/0/bracket.stl'),self.sources['bracket.stl'])
 
     def test_touching_triangles_share_their_corners(self):
-        # Every triangle with three private corners reads to the engine as a surface in loose pieces ("empty layer
-        # between 0 and 2.05" on a gear, a vase and the 3DBenchy, found by the first real engine run on 22 November).
+        # With three corners of its own per triangle, a surface reads as loose
+        # pieces to the engine ("empty layer between 0 and 2.05" on a gear, a
+        # vase and the 3DBenchy, on the first real engine run, 22 November).
         self.sources['gear.stl'] = sample_files.gear_stl()
         data = plate.build({'objects': [{'name': 'gear.stl', 'tool': 0}]})
         z = zipfile.ZipFile(io.BytesIO(data))
@@ -122,9 +123,9 @@ class PlateProjects(unittest.TestCase):
             plate.build({'objects': [{'name': 'inches.3mf'}]})
 
 
-# what a source 3MF holds, and what the slicing engine is given
-# Each of these was a real refusal on the real engine (Snapmaker Orca v2.4.1, 22 November 2026): "no object is fully inside the plate"
-# for a model that sits well inside it.
+# What a source 3MF holds, and what the engine is given. Each of these was
+# refused by the real engine (Snapmaker Orca v2.4.1, 22 November 2026) with "no
+# object is fully inside the plate", for a model that is well inside.
 import project_plates
 
 PROD = mesh_tools.PROD_NS
@@ -377,8 +378,10 @@ class WhatTheEngineIsGiven(unittest.TestCase):
 
 
 class SeveralPlates(unittest.TestCase):
-    """A project with several plates opens in Snapmaker Orca with the same plates: every plate is listed, empty ones too, and each object
-    stands on its plate's place in Orca's grid (one bed and a fifth apart). Deja Vu1 reads each plate back onto the bed."""
+    """A project with several plates has the same plates in Snapmaker Orca: every
+    one is listed, empty ones too, and each object stands on its plate's place
+    in Orca's grid (a bed and a fifth apart). Deja Vu1 reads each plate back
+    onto the bed."""
 
     def setUp(self):
         self.sources = {
@@ -448,7 +451,8 @@ class SeveralPlates(unittest.TestCase):
                       z.read('3D/3dmodel.model').decode())
 
     def test_each_plate_reads_back_onto_the_bed_even_with_empty_plates_after_it(self):
-        # Five plates make three columns; plates 1 and 3 hold objects. Counting columns from the plates in use (two) put plate 3 off the bed.
+        # Five plates make three columns; plates 1 and 3 hold objects. Counting
+        # columns from the two plates in use put plate 3 off the bed.
         data = self.build([0, 2], count=5)
         # only plates that hold something are offered for slicing
         self.assertEqual(project_plates.describe_data(data)['count'], 2)
@@ -485,8 +489,9 @@ class SeveralPlates(unittest.TestCase):
 
 
 class KeptSettings(unittest.TestCase):
-    """The plate a G-code is sliced from keeps the Slicer's settings (DejaVu/settings.json), so opening that project from Prints or Files can
-    bring back the settings it was sliced with. Only the saved-set shape is kept, as plain data, and anything else is refused."""
+    """The plate a G-code is sliced from keeps the Slicer's settings
+    (DejaVu/settings.json), so opening that project from Prints or Files can
+    bring them back. Anything that doesn't look like a saved set is refused."""
 
     def setUp(self):
         self.sources = {'bracket.stl': sample_files.dock_bracket_stl()}

@@ -1,4 +1,5 @@
-"""The Projects routes over real HTTP: the list, its pictures, Open, and the slicer hand-off."""
+"""The Projects routes over HTTP: the list, its pictures, Open, and opening in the
+slicer."""
 
 import json
 import os

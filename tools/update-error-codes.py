@@ -1,19 +1,17 @@
 #!/usr/bin/env python3
-"""
-Rebuild backend/reference/u1_error_codes.json from Snapmaker's public wiki.
+"""Rebuild backend/reference/u1_error_codes.json from Snapmaker's public wiki.
 
-The file holds what the wiki's "U1 error code reference table" says, word for word: each code's title and
-details, the severity levels and module names, and which wiki guide and video belongs to which code. The
-dashboard shows these words as they are and always names the page they came from, so refresh it before a
-release and whenever Snapmaker publishes new codes.
+The file holds what the wiki's "U1 error code reference table" says, word for
+word: each code's title and details, severity levels, module names, and which
+guide and video belongs to which code. The dashboard names the page they came
+from. Refresh it before a release and when Snapmaker publishes new codes.
 
     python3 tools/update-error-codes.py                # fetch, check and write the file
     python3 tools/update-error-codes.py --dry-run      # fetch and check, print the summary, write nothing
     python3 tools/update-error-codes.py --from-dir DIR # read earlier downloads (codes.html and pages/*.html)
     python3 tools/update-error-codes.py --no-videos    # skip YouTube's embed check
 
-It needs the internet (or --from-dir) and nothing else. It waits between requests so the wiki is not
-hurried: about a minute in all.
+It waits between requests to go easy on the wiki, about a minute in all.
 """
 
 import argparse
@@ -38,7 +36,7 @@ CODES_PATH = "/en/snapmaker_u1/troubleshooting/u1_error_codes"
 HUB_PATH = "/en/snapmaker_u1/troubleshooting"
 U1_ROOT = "/en/snapmaker_u1/"
 DELAY = 0.4
-# a page naming more codes than this is a list, not the guide for one of them
+# a page that names more codes than this is a list
 MAX_MENTIONS = 6
 # the reference page has tables of nearly 200 rows; a guide shown in the app keeps 60
 TABLE_ROWS = 1000
@@ -169,7 +167,8 @@ def candidates(hub, cache_dir):
 
 
 def search_paths(words, cache_dir):
-    """U1 pages the wiki's own search finds for each phrase: what an owner typing the error's title would see."""
+    """U1 pages the wiki's own search finds for each phrase, as for someone who
+    types the error's title."""
     found = {}
     if cache_dir:
         return found
@@ -275,7 +274,8 @@ def build(cache_dir, check_videos):
         if path or related:
             entry["article"] = slug_of(path or related)
         if related:
-            # a guide with the same name as the error, not one that names this code
+            # a guide with the error's name comes before one that mentions the
+            # code
             entry["match"] = "title"
         if video:
             entry["video"] = video

@@ -1,10 +1,5 @@
-"""
-start.py --background (the Start and Update blocks use it): Deja Vu1 starts
-apart from the PowerShell or Terminal window, so closing that window doesn't
-stop it.
-
-    python3 -m unittest tests.test_background_start
-"""
+"""start.py --background, used by the Start and Update blocks: closing the
+PowerShell or Terminal window doesn't stop Deja Vu1."""
 
 import importlib.util
 import os

@@ -1,44 +1,39 @@
-"""
-fake_moonraker.py
-=================
+"""A stand-in Moonraker over real sockets: HTTP on one port, with the JSON-RPC
+WebSocket at /websocket on the same port. It speaks the wire format, so the
+tests check backend/moonraker_client.py against what the real source does.
 
-A stand-in Moonraker for tests, over real sockets: HTTP on one port and
-the JSON-RPC WebSocket at /websocket on the same port.
+Moonraker (Arksine/moonraker 1cfb0c4, Snapmaker/u1-moonraker a308cfa):
 
-This is not backend/mock_moonraker.py again. That file hands the dashboard
-ready-made dictionaries; this one speaks Moonraker's wire format, and each
-behaviour is modelled on a specific piece of the real source so the tests
-check backend/moonraker_client.py against *that*, not against assumptions:
+- replies are wrapped in {"result": ...}, errors in {"error": {"code",
+  "message"}} (components/application.py _process_http_request, write_error)
+- a Klipper refusal is a 400 with Klipper's message; without Klipper a 503
+  "Klippy Host not connected" (components/klippy_connection.py)
+- /server/history/list: limit 50 and order desc by default, "in_progress" for
+  the running job (components/history.py)
+- /server/files/upload: multipart, optional sha256 "checksum" checked after the
+  upload (422 on mismatch), reply NOT wrapped, status 201
+  (components/application.py FileUploadHandler)
+- POST /server/files/move and DELETE /server/files/gcodes/<path>: 403 "File
+  currently in use" for a printing or paused file; a move REPLACES a file at
+  the destination (components/file_manager.py _handle_file_move_copy,
+  delete_file, _handle_operation_check)
+- the U1's /printer/print/start: a busy or not-ready printer gets a 200 with
+  {"state": "error", "message": ...} (u1-moonraker components/klippy_apis.py
+  _gcode_start_print)
+- notify_status_update sends only changed fields (klippy/webhooks.py _do_query:
+  `if rd != lres.get(ri)`)
 
-  Moonraker (Arksine/moonraker 1cfb0c4, Snapmaker/u1-moonraker a308cfa)
-    - replies wrapped in {"result": ...}; errors {"error": {"code",
-      "message"}} (components/application.py _process_http_request,
-      write_error)
-    - a Klipper refusal is a 400 with Klipper's message; no Klipper is 503
-      "Klippy Host not connected" (components/klippy_connection.py)
-    - /server/history/list: limit 50 by default, order desc by default,
-      "in_progress" for the running job (components/history.py)
-    - /server/files/upload: multipart, optional sha256 "checksum" checked
-      after the upload (422 on mismatch), reply NOT wrapped, status 201
-      (components/application.py FileUploadHandler)
-    - POST /server/files/move and DELETE /server/files/gcodes/<path>: the file a print is running or has
-      paused is refused with 403 "File currently in use"; a move REPLACES a file already at the destination
-      (components/file_manager.py _handle_file_move_copy, delete_file, _handle_operation_check)
-    - the U1's /printer/print/start: a busy or not-ready printer gets a 200
-      whose result is {"state": "error", "message": ...}
-      (u1-moonraker components/klippy_apis.py _gcode_start_print)
-    - notify_status_update sends only the fields that changed
-      (klippy/webhooks.py _do_query: `if rd != lres.get(ri)`)
-  Klipper (Klipper3d/klipper ce7002b, Snapmaker/u1-klipper 10f2f69)
-    - PAUSE changes print_stats to "paused" before it returns; PAUSE on an
-      idle printer answers ok and does nothing useful
-      (extras/pause_resume.py, extras/virtual_sdcard.py do_pause)
-    - RESUME and SDCARD_PRINT_FILE only schedule the print: "printing"
-      arrives a moment after "ok" (virtual_sdcard do_resume / work_handler)
-    - CANCEL_PRINT sets "cancelled" (print_stats.note_cancel)
-    - heaters are named extruder, extruder1..3, heater_bed; U1 extruders
-      carry a park-sensor "state" (PARKED / ACTIVATE); print_task_config
-      carries what each head has loaded (extras/print_task_config.py)
+Klipper (Klipper3d/klipper ce7002b, Snapmaker/u1-klipper 10f2f69):
+
+- PAUSE changes print_stats to "paused" before it returns; on an idle printer
+  it answers ok and does nothing useful (extras/pause_resume.py,
+  extras/virtual_sdcard.py do_pause)
+- RESUME and SDCARD_PRINT_FILE only schedule the print, so "printing" comes a
+  moment after "ok" (virtual_sdcard do_resume / work_handler)
+- CANCEL_PRINT sets "cancelled" (print_stats.note_cancel)
+- heaters are named extruder, extruder1..3, heater_bed; U1 extruders have a
+  park-sensor "state" (PARKED / ACTIVATE), and print_task_config has what each
+  head has loaded (extras/print_task_config.py)
 """
 
 import copy
@@ -92,11 +87,13 @@ class FakeMoonraker:
         self.webcams = []
         # "dejavu1/looks/x.json" -> bytes uploaded to the "config" root
         self.config_files = {}
-        # the owner made the config root read-only: uploads there answer 403
+        # a read-only config root: uploads there answer 403
         self.config_read_only = False
-        # Snapmaker's Moonraker makes the config root a full-access root only in factory mode or when the data folder holds
-        # a ".fluidd" flag (u1-moonraker server.py, "config_writable"); otherwise an upload there is refused with
-        # 400 "Invalid root request: config" (file_manager.py finalize_upload). A stock U1 is like that, so this is too.
+        # Snapmaker's Moonraker gives full access to the config root only in
+        # factory mode or with a ".fluidd" flag in the data folder
+        # (u1-moonraker server.py, "config_writable"). A stock U1 refuses an
+        # upload there with 400 "Invalid root request: config" (file_manager.py
+        # finalize_upload), and so does this.
         self.config_writable = False
         # Moonraker's database: namespace -> {key: value} (/server/database/item)
         self.database = {}
@@ -118,14 +115,15 @@ class FakeMoonraker:
         # BED_MESH_CALIBRATE commands run (each gives a slightly different mesh)
         self.mesh_runs = 0
         self.mesh_delay = 0.0              # seconds a BED_MESH_CALIBRATE takes before it answers
-        # Moonraker's gcode store: {"message", "time", "type": "command" | "response"}, oldest first
+        # Moonraker's gcode store: {"message", "time", "type": "command" |
+        # "response"}, oldest first
         self.gcode_store = []
         # seconds PID_CALIBRATE and SHAPER_CALIBRATE take before they answer
         self.tune_delay = 0.0
         # True: replies reach the store but not the WebSocket (a link that missed them)
         self.mute_responses = False
-        # seconds the WebSocket trails the store: the first line of a command arrives at once, the
-        # rest late
+        # seconds the WebSocket trails the store: a command's first line
+        # arrives at once, the rest late
         self.response_lag = 0.0
         self._said = 0                     # lines said since the last command began
         self.pid_runs = []                 # (heater, target) of each PID_CALIBRATE
@@ -202,8 +200,9 @@ class FakeMoonraker:
                           "error_count": 0})
             self.status[name] = e
         if u1:
-            # The U1's firmware reports why a print paused or stopped (print_stats.exception: id, index, code, level,
-            # message) and keeps the problems that stay until cleared in exception_manager.
+            # The U1's firmware says why a print paused or stopped in
+            # print_stats.exception (id, index, code, level, message), and
+            # keeps the problems that stay until cleared in exception_manager.
             self.status["print_stats"]["exception"] = {}
             self.status["exception_manager"] = {"exceptions": []}
             self.status["print_task_config"] = {
@@ -318,11 +317,10 @@ class FakeMoonraker:
                  current_object=objects[0]["name"])
 
     def raise_exception(self, level, ident, index, number, message, oneshot=True):
-        """
-        A problem the way the U1's firmware raises it: a level 2 pauses the print, a level 3 stops it, the details
-        become print_stats.exception, and its Moonraker tells every client (with the time). A problem that is not
-        one-shot also stays in exception_manager until clear_exception.
-        """
+        """Raise a problem as the U1's firmware does: level 2 pauses the print,
+        level 3 stops it, the details become print_stats.exception, and
+        Moonraker tells every client. One that isn't one-shot stays in
+        exception_manager until clear_exception."""
         exc = {"id": ident, "index": index, "code": number, "level": level, "message": message}
         stats = {"exception": dict(exc)}
         if self.status["print_stats"].get("state") == "printing" and level >= 2:
@@ -450,8 +448,8 @@ class FakeMoonraker:
             ptc["extruder_map_table"][slot] = head
             self.set("print_task_config", **ptc)
         elif word == "EXCLUDE_OBJECT":
-            # Klipper upper-cases the name and adds it whatever it is - it
-            # never checks the object exists (extras/exclude_object.py).
+            # Klipper upper-cases the name and adds it without checking that
+            # the object exists (extras/exclude_object.py).
             args = dict(p.split("=", 1) for p in script.split(" ")[1:] if "=" in p)
             name = args.get("NAME", "").upper()
             if name:
@@ -506,8 +504,9 @@ class FakeMoonraker:
         return 200, "ok"
 
     def _calibrate_mesh(self):
-        """Klipper's BED_MESH_CALIBRATE (docs/Bed_Mesh.md): the new mesh is ready at once and saved as the `default` profile.
-        Rows run from the lowest Y, each row from the lowest X (klippy/extras/bed_mesh.py probe_finalize)."""
+        """Klipper's BED_MESH_CALIBRATE (docs/Bed_Mesh.md): the new mesh is ready
+        at once and saved as the `default` profile. Rows start at the lowest Y,
+        each from the lowest X (klippy/extras/bed_mesh.py probe_finalize)."""
         if self.mesh_delay:
             time.sleep(self.mesh_delay)
         self.mesh_runs += 1
@@ -613,8 +612,8 @@ class FakeMoonraker:
                                      + fake.webcam_picture + b"\r\n")
                     self.close_connection = True
                     return None
-                # Moonraker serves its JSON-RPC methods over HTTP as well
-                # (server.info -> GET /server/info), with the same result.
+                # Moonraker's JSON-RPC methods also work over HTTP (server.info
+                # -> GET /server/info).
                 if parsed.path == "/server/files/camera/monitor.jpg":
                     if not getattr(fake, "camera_monitoring", False):
                         return self._error(404, "Camera not monitoring")
@@ -651,8 +650,9 @@ class FakeMoonraker:
                     return self._reply(200, {"result": {"count": len(jobs), "jobs": jobs}})
                 for video_root in ("camera", "timelapse"):
                     if parsed.path.startswith("/server/files/%s/" % video_root):
-                        # A recorded video, sent slowly when fake.video_chunk_delay is set (the U1's own video files are large
-                        # and its Wi-Fi is slow: the reported times were 78 to 219 s).
+                        # A recorded video, sent slowly when
+                        # fake.video_chunk_delay is set. The U1's own took 78
+                        # to 219 s over its Wi-Fi.
                         from urllib.parse import unquote
                         data = fake.videos.get(
                             (video_root,
@@ -792,8 +792,9 @@ class FakeMoonraker:
                 if self._fault(parsed.path):
                     return None
                 if parsed.path == "/webcam/webrtc":
-                    # The Extended Firmware's camera signalling (paxx12/v4l2-mpp stream-http):
-                    # "request" -> an offer with an id; "answer" and "remote_candidate" -> {}.
+                    # The Extended Firmware's camera signalling
+                    # (paxx12/v4l2-mpp stream-http): "request" gets an offer
+                    # with an id, "answer" and "remote_candidate" get {}.
                     msg = json.loads(raw or b"{}")
                     fake.webrtc_messages.append(msg)
                     if msg.get("type") == "request":
@@ -804,8 +805,9 @@ class FakeMoonraker:
                                            }).encode())
                     return self._reply(200, {}, raw=b"{}")
                 if parsed.path == "/access/login":
-                    # authorization.py: no sign-in needed to sign in; a wrong
-                    # password is "Invalid Password", an unknown user "Unregistered User".
+                    # authorization.py: signing in needs no sign-in; a wrong
+                    # password is "Invalid Password", an unknown user
+                    # "Unregistered User".
                     creds = json.loads(raw or b"{}")
                     user = creds.get("username")
                     if user not in fake.users:
@@ -960,8 +962,9 @@ class FakeMoonraker:
                     {"result": {"item": {"path": path, "root": "gcodes"}, "action": "delete_file"}})
 
             def _move(self, body):
-                # file_manager.py _handle_file_move_copy: both paths start with the root; the source and an existing
-                # destination must not be in use; shutil.move REPLACES a file already at the destination.
+                # file_manager.py _handle_file_move_copy: both paths start with
+                # the root, neither file may be in use, and shutil.move
+                # REPLACES a file at the destination.
                 source, dest = str(body.get("source") or ""), str(body.get("dest") or "")
                 if not source.startswith("gcodes/") or not dest.startswith("gcodes/"):
                     return self._error(400, "Invalid root path")

@@ -1,11 +1,11 @@
-"""
-Pressing Home must not throw the 3D twin's bed or head across the machine (frontend/twin3d.js, Twin3D.homing).
+"""Pressing Home must not throw the 3D twin's bed or head across the machine
+(frontend/twin3d.js, Twin3D.homing).
 
-At the start of a homing move Klipper declares the axis homed at a position it makes up past the far end of the
-axis (the endstop plus or minus 1.5 times the travel), counts the real motion from there, and sets the endstop
-position when the endstop triggers. Drawn as read, the twin's bed dropped to the bottom the moment Home was
-pressed while the real bed had not moved. These tests replay that sequence of readings, 4 a second as the live
-feed sends them, through the pure function in Node.
+At the start of a homing move Klipper declares the axis at a made-up position
+past its far end (the endstop plus or minus 1.5 times the travel), counts the
+real motion from there, and sets the endstop position when it triggers. Drawn
+as read, the bed dropped to the bottom while the real one hadn't moved. These
+tests replay those readings, 4 a second as in the live feed.
 """
 
 import json
@@ -104,7 +104,7 @@ class TwinFollowsHoming(unittest.TestCase):
 
     def test_a_homing_with_no_jump_back_lets_go_once_the_axis_is_still(self):
         rows = self.out["still"]
-        # drawn where it was, not at 405 or the bottom
+        # where it was
         self.assertEqual(rows[1][1], 50)
         self.assertTrue(rows[1][2])
         self.assertAlmostEqual(rows[3][1], 40, places=6)  # 10 mm of reported motion, from 50

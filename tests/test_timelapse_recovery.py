@@ -1,4 +1,5 @@
-"""The printer's own time-lapse videos: listing them, keeping a copy, and the flipbooks staying separate."""
+"""The printer's own time-lapse videos: listing them, keeping a copy, and the
+flipbooks staying apart."""
 
 import os
 import sys

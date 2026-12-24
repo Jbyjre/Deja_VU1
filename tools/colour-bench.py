@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""
-Reports on bench readings of known spools: how steady the colour checker is, how far it sits from each spool's label
-colour, which near shades it mixes up, and how the held-back blind spools did. Real data only: it will not quote a rate from
-fewer than 10 spools, and it shows exact counts with a 95 % range.
+"""Reports on bench readings of known spools: how steady the colour checker is,
+how far it is from each spool's label colour, which near shades it mixes up,
+and how the held-back spools did.
 
-    python3 tools/colour-bench.py report colour-bench.json                # the app's file, or what the setup window exports
+    python3 tools/colour-bench.py report colour-bench.json                # the app's file, or the setup window's download
     python3 tools/colour-bench.py report colour-bench.json --out report.md --csv samples.csv
-    python3 tools/colour-bench.py synthetic --out test.json               # invented readings, to see what a report looks like
+    python3 tools/colour-bench.py synthetic --out test.json               # made-up readings, to see what a report looks like
 
-The app keeps its bench readings in its data folder as colour_bench.json (backend/data/ unless DEJAVU_DATA_DIR says
-otherwise). The setup window's Bench test part has a Download button that saves the same readings with their raw counts.
-`synthetic` makes readings from the label colours plus noise and marks every one synthetic, so the report carries a banner:
-it checks the report, never the sensor.
+The app keeps its readings as colour_bench.json in its data folder; the setup
+window's Bench test part downloads the same with raw counts. A rate needs at
+least 10 spools, and counts are shown with a 95 % range. `synthetic` makes
+readings from the label colours plus noise, and the report then carries a
+banner.
 """
 
 import argparse
@@ -37,7 +37,7 @@ def load(path):
 
 
 def synthetic(spools, repeats, noise, seed):
-    """Readings made from each spool's label colour plus noise. Marked synthetic: it tests the report, not a sensor."""
+    """Readings made from each spool's label colour plus noise, marked synthetic."""
     rng = random.Random(seed)
     names = [
         "Red", "Orange", "Yellow", "Green", "Teal", "Blue", "Navy", "Purple", "Pink", "Grey",

@@ -1,4 +1,5 @@
-"""Tests for backend/day_plan.py and the planned starts in print_queue.py ("Fit it to your day")."""
+"""backend/day_plan.py and the planned starts in print_queue.py ("Fit it to your
+day")."""
 
 import os
 import shutil

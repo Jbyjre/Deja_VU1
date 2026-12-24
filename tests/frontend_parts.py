@@ -1,9 +1,7 @@
-"""The frontend files that were split into parts, and a reader that gives a test the whole file again.
-
-Each big frontend file is several files, one for each area. The parts load in order (index.html for the scripts and styles; GAME_PARTS in
-app-extras.js for the arcade) and share one scope, so a test that looks for a piece of code reads the whole family:
-it keeps working whichever part the code lives in.
-"""
+"""Puts the big frontend files back together for tests that search their code. The
+parts load in order (index.html for scripts and styles, GAME_PARTS in
+app-extras.js for the arcade) and share one scope, so a test finds a piece of
+code whichever file it is in."""
 
 import os
 

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""
-Score a colour checker bench file with the app's own code, and build the public benchmark page's data from it.
+"""Scores a colour checker bench file with the app's own code, and builds the
+public benchmark page's data from it.
 
-  python3 tools/bench-score.py frontend/benchmark/bench-2026-12-22.json     print the scores
-  python3 tools/bench-score.py FILE.json --clean OUT.json                   a copy to publish: the chip's serial number out
-  python3 tools/bench-score.py FILE.json --held-out                         each spool judged by limits set without it
-  python3 tools/bench-score.py FILE.json --page frontend/benchmark/data.js  write what frontend/benchmark.html draws
+    python3 tools/bench-score.py frontend/benchmark/bench-2026-12-22.json     print the scores
+    python3 tools/bench-score.py FILE.json --clean OUT.json                   a copy to publish, without the chip's serial number
+    python3 tools/bench-score.py FILE.json --held-out                         each spool judged by limits set without it
+    python3 tools/bench-score.py FILE.json --page frontend/benchmark/data.js  write what frontend/benchmark.html draws
 
-FILE is the bench page's own "Save everything (.json)". Nothing is sent anywhere.
+FILE is the bench page's own "Save everything (.json)".
 """
 
 import argparse
@@ -19,7 +19,7 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
-# never touch the app's own data
+# keep out of the app's own data
 os.environ.setdefault("DEJAVU_DATA_DIR", tempfile.mkdtemp(prefix="bench-score-"))
 
 import bench_colour

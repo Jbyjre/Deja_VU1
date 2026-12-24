@@ -1,12 +1,12 @@
-"""
-Videos on the printer screen ("Play here"): backend/screen_video.py and onprinter/dvscreen/tube.py.
-  Captions         YouTube's WebVTT read into cues, the rolling repeats of its own captions left out
-  WhichVideos      only the videos Snapmaker's wiki links from the error table; the stream to pick; words for YouTube's refusals
-  Offer            what each printer is told, written only when it changed, taken back when the extra goes off
-  Pictures         the packing on the computer read back exactly by the screen's reader
-  ThePlayer        the screen's clock: waiting, pause, a lower picture rate after repeated waits, skips, captions
-  OverHttp         the real server with FFmpeg and a stand-in yt-dlp: the key, the module switch, the access choice, a whole stream
-No test asks YouTube: the stand-in yt-dlp hands over a video FFmpeg made in a temporary folder.
+"""Videos on the printer's screen (backend/screen_video.py,
+onprinter/dvscreen/tube.py).
+
+    Captions      YouTube's WebVTT into cues, without the repeated lines
+    WhichVideos   the videos Snapmaker's wiki links, the stream to pick, YouTube's refusals
+    Offer         what each printer is told, written when it changed, taken back when the extra goes off
+    Pictures      packed on the computer and read back by the screen's reader
+    ThePlayer     the screen's clock: waiting, pause, a lower picture rate, skips, captions
+    OverHttp      the real server with FFmpeg and a stand-in yt-dlp that hands over a video made here
 """
 import base64
 import io
@@ -490,7 +490,7 @@ class ThePlayer(unittest.TestCase):
         self.assertFalse(self.p.tick(5.0))
         self.p.toggle(5.0)
         self.p.tick(5.5)
-        self.assertEqual(self.p.shown, 18)                       # 1.5 s of video, not 5.5
+        self.assertEqual(self.p.shown, 18)  # 1.5 s of video
 
     def test_repeated_waits_lower_the_picture_rate_from_where_it_stood(self):
         self.s.push(1)
@@ -713,11 +713,11 @@ class OverHttp(unittest.TestCase):
             time.sleep(0.02)
         self.assertIsNotNone(app.tube.picture, app.tube.stream.why)
         self.assertEqual(app.tube.picture[:2], (480, 270))
-        # a real picture, not one flat colour
+        # a picture with more than one colour
         self.assertGreater(len(set(app.tube.picture[2])), 20)
         self.assertEqual((sv.status()["asked"], sv.status()["problem"]), (vid, ""))
         app.act("tube_close")
-        # back to Home, not to a phone sheet
+        # back to Home
         self.assertEqual((app.overlay, app.tube), (None, None))
 
     def test_the_status_route(self):
@@ -733,7 +733,8 @@ class OverHttp(unittest.TestCase):
 
 
 class ScreenSide(unittest.TestCase):
-    """The printer's screen: Play here only with an offer, never during a print, Close back to the phone sheet."""
+    """Play here shows only with an offer and not during a print; Close goes back
+    to the phone sheet."""
 
     def app(self, scene_name, look="enhanced"):
         from dvscreen import sim

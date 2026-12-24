@@ -1,4 +1,5 @@
-"""part_check: what a model's triangles say about it (size, volume, weight if solid, closed or not)."""
+"""part_check: size, volume, solid weight and whether a model is closed, from its
+triangles."""
 
 import math
 import os

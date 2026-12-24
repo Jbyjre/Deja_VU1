@@ -1,7 +1,5 @@
-"""
-The Bed mesh card's page pieces, read as source (they run everywhere, with no browser): the markup and the script's place in the page, the twin getting its
-model handed over, the plate's centre agreeing with the scene's, every button the card draws being one the script acts on, and nothing inline.
-"""
+"""The Bed mesh card's markup and script, read as source: every button has an
+action, the plate's centre matches the scene's, nothing inline."""
 
 import os
 import re

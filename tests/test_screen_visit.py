@@ -1,8 +1,6 @@
-"""
-The way back from Snapmaker's screen (onprinter/dvscreen/visit.py): the watcher that runs while Snapmaker's screen is up
-brings Deja Vu1's screen back when the computer leaves a new id in Moonraker's database or a finger is held in the bottom
-left corner, and never because of an ask or a finger that was already there when it started.
-"""
+"""The way back from Snapmaker's screen (onprinter/dvscreen/visit.py): a new id in
+Moonraker's database, or a finger held in the bottom left corner. An id or a
+finger that was there at the start doesn't count."""
 import os
 import shutil
 import sys

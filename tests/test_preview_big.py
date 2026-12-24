@@ -1,8 +1,7 @@
-"""
-Reading a print file of any size for the 3D twin (backend/preview_store.py, backend/preview_reader.py and the
-streamed read in backend/print_preview.py): a file arrives in pieces, is never held whole, its answer is the
-same as reading the whole text, and a big file is read by a background job that reports its progress.
-"""
+"""Reading a print file of any size for the 3D twin (preview_store.py,
+preview_reader.py and the streamed read in print_preview.py): the same answer
+as from the whole text, with bounded memory and a background job that reports
+progress."""
 
 import contextlib
 import os

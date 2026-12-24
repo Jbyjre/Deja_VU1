@@ -1,4 +1,5 @@
-"""Deja Vu1 in a terminal: what it draws, what each key and command sends, and what it refuses."""
+"""Deja Vu1 in a terminal: what it draws, what each key and command sends, and
+what it refuses."""
 import json
 import os
 import sys

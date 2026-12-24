@@ -1,9 +1,6 @@
-"""Paste what your own AI wrote: the look maker reads it forgivingly, checks every value the way the printer's screen does,
-says in plain words what it changed, and keeps nothing until the person presses Keep. No AI is asked anything here: the
-answers are written by hand the way an AI tends to write them (code fences, chat words, curly quotes, a comma too many).
-
-    python3 -m unittest tests.test_screen_looks_paste
-"""
+"""Pasting a look your own AI wrote: messy answers are read (code fences, chat
+words, curly quotes, a comma too many), every value is checked, each change is
+named, and nothing is saved until Keep. The answers here are written by hand."""
 
 import json
 import os

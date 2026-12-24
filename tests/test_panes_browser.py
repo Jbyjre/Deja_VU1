@@ -1,12 +1,11 @@
-"""
-Docked side panes and floating, pinned panels.
+"""Docked side panes and floating panels.
 
-All printers, Files › Projects and the AI screen are a main pane and a side pane with one named divider between them (Panes.side in
-panes.js, the .side-docked rules in shell-panes.css). The G-code console and the Slicer's object list float as windows
-(float-pane.js); the console can be pinned over every screen. Reset layout puts every pane and window back.
-
-The source tests always run. The browser part runs tools/panes-check.js and needs Node, Playwright for Node and a Chromium, so it is
-skipped where they are missing.
+All printers, Files › Projects and the AI screen are a main and a side pane
+with one divider (Panes.side in panes.js, the .side-docked rules in
+shell-panes.css). The G-code console and the Slicer's object list float
+(float-pane.js), and the console can be pinned over every screen. Reset layout
+puts everything back. The browser part (tools/panes-check.js) is skipped
+without Node, Playwright and Chromium.
 """
 
 import os

@@ -1,9 +1,5 @@
-"""Starts the app for the marketing pictures.
-
-The three practice printers already carry names (Lenny, Big Bertha, Walter), so this only starts backend/app.py as usual. It stays a
-file of its own because the pictures may want another name one day: NAMES changes one in memory, never in the app.
-Used by lib.js; run it by hand the same way as the app (PORT=8796 python3 tools/marketing-images/app_for_pictures.py).
-"""
+"""Starts backend/app.py for the marketing pictures (lib.js does this). NAMES can
+rename a practice printer in memory for a picture."""
 import os
 import runpy
 import sys

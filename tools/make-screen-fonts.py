@@ -1,14 +1,14 @@
-"""
-Bake the printer screen's fonts (onprinter/dvscreen/fonts/*.dvf) from Inter (SIL Open Font Licence).
-
-The screen runs on the printer's own Python with no packages, so it cannot read a font file. This tool, run on a
-computer that has Pillow, draws each character once and stores its grey levels; the screen then only copies them.
+"""Bakes the printer screen's fonts (onprinter/dvscreen/fonts/*.dvf) from Inter
+(SIL Open Font Licence). The screen runs on the printer's own Python, which
+can't read a font file, so this draws each character once and stores its grey
+levels. Needs Pillow.
 
     python3 tools/make-screen-fonts.py [path/to/inter/folder]
 
-File layout (all little-endian): b"DVF1", u16 line height, u16 ascent, u16 glyph count, then per glyph:
-u32 code point, i16 x offset, i16 y offset (from the top of the line), u16 advance, u16 width, u16 height, then
-width*height bytes of coverage (0-255). The whole file after the header is zlib-compressed.
+File layout, little-endian: b"DVF1", u16 line height, u16 ascent, u16 glyph
+count, then per glyph: u32 code point, i16 x offset, i16 y offset (from the top
+of the line), u16 advance, u16 width, u16 height, then width*height bytes of
+coverage (0-255). Everything after the header is zlib-compressed.
 """
 
 import os

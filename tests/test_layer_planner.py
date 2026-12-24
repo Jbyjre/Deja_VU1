@@ -1,4 +1,4 @@
-"""Mixed-nozzle layer planning and Confirm Print's nozzle check."""
+"""Layer planning for mixed nozzles, and Confirm Print's nozzle check."""
 
 import json
 import os

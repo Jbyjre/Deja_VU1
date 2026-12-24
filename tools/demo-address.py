@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
-"""
-The online demo's web address: one place to read it, one command to change it.
+"""The online demo's web address, in one place.
 
     python3 tools/demo-address.py                       show the address every file uses
     python3 tools/demo-address.py deja-vu1.pages.dev    use a new address everywhere
 
-The public site is the Cloudflare Pages project "deja-vu1", which publishes frontend/ from the main branch.
-The site's first address was a workers.dev one. Its Worker (wrangler.jsonc) now publishes tools/old-address/,
-whose one rule sends every visitor to the same page here, so old links keep working: this tool changes that
-rule with the rest. The social-card links need the full address (https://...), which is why it appears in a
-few files.
+The site is the Cloudflare Pages project "deja-vu1", which publishes frontend/
+from main. Its first address was a workers.dev one; that Worker
+(wrangler.jsonc) now publishes tools/old-address/, whose one rule forwards
+every visitor here, and this tool changes that rule too. Link previews need the
+full address, so it stands in a few files.
 """
 
 import re

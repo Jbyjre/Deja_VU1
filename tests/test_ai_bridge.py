@@ -1,4 +1,5 @@
-"""Another AI app using Deja Vu1: what it may reach, what is refused, and the protocol it speaks."""
+"""Another AI app using Deja Vu1: what it can reach, what is refused, and the
+protocol."""
 import io
 import json
 import os

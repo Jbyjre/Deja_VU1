@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
-"""Turns the raw pictures in tools/marketing-images/out/ into the files the repository serves.
-
-Run it from the repository root after shots.js, printer_screens.py and compose/render.js:
+"""Turns the raw pictures in tools/marketing-images/out/ into the files the
+repository serves. Needs Pillow. Run it from the repository root after
+shots.js, printer_screens.py and compose/render.js:
 
     python3 tools/marketing-images/export.py            # product page, README pictures, link previews
     python3 tools/marketing-images/export.py --library DIR   # every picture at 1920 x 1080 for posting (a folder outside the repo)
-
-It needs Pillow. It never touches a file it was not asked to write and stops with a plain message when an input is missing.
 """
 import os
 import sys

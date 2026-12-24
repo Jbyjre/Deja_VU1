@@ -1,12 +1,5 @@
-"""
-Tests for the two placeholder modules (LED rings and color checker).
-
-These modules have no hardware yet, so the tests cover the parts that are
-real today: the decision logic, the color comparison maths, and the promise
-that the simulation always reports itself as simulated.
-
-    python3 -m unittest discover tests
-"""
+"""The LED ring logic and the colour comparison, and that the simulation always
+reports itself as simulated."""
 
 import os
 import sys
@@ -29,8 +22,7 @@ class TestLedStatus(unittest.TestCase):
         self.assertEqual(len(self.data["rings"]), len(mock_moonraker.TOOLHEADS))
 
     def test_output_is_flagged_as_simulated(self):
-        # The dashboard relies on this to show its "Simulation" badge. If it
-        # ever silently claims to be real hardware, that is a bug.
+        # the dashboard's "Simulation" badge depends on this
         self.assertTrue(self.data["simulated"])
         self.assertFalse(self.data["hardware_connected"])
 
@@ -57,7 +49,7 @@ class TestLedStatus(unittest.TestCase):
         self.assertEqual(ring["state"], "active")
 
     def test_a_cold_active_toolhead_reads_as_heating(self):
-        # Still warming up, so the ring should be amber, not green.
+        # still warming up, so amber
         state = mock_moonraker.get_printer_state()
         ring = led_status.decide_ring_state(
             "T0", {"status": "active", "temperature": 45.0}, state)

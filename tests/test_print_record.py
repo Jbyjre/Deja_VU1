@@ -1,4 +1,5 @@
-"""Tests for backend/print_record.py - the record of every print - and how the live feed fills it."""
+"""backend/print_record.py: the record of every print, and how the live feed fills
+it."""
 
 import json
 import os
@@ -247,7 +248,7 @@ class TestRoutes(APITestCase):
         self.assertEqual(self.get("/api/prints?q=nothing-like-it")[1]["prints"], [])
         # the simulated printer's own history
         demo = self.get("/api/prints?demo=1")[1]["prints"]
-        # real prints never show in the demo
+        # no real prints in the demo
         self.assertNotIn(entry["id"], [r["id"] for r in demo])
         self.assertTrue(demo and all(r["demo"] for r in demo))
         status, body = self.post("/api/prints/note", {"id": entry["id"], "note": "Brim helped"})

@@ -1,8 +1,4 @@
-"""
-Tests for the smaller support modules: updates, backup, camera, pairing.
-
-    python3 -m unittest discover tests
-"""
+"""The smaller modules: updates, backup, camera, pairing."""
 
 import os
 import sys
@@ -49,8 +45,8 @@ class TestBackup(unittest.TestCase):
         self.assertIn("manifest.json", archive.namelist())
 
     def test_skips_files_that_do_not_exist_yet(self):
-        # A fresh checkout may not have generated any data/*.json yet - the
-        # backup should still succeed with just a manifest, not crash.
+        # A fresh copy may have no data/*.json yet, and the backup still has to
+        # work with just a manifest.
         filename, data = backup.create_backup()
         self.assertGreater(len(data), 0)
 
@@ -101,7 +97,8 @@ class TestPairing(unittest.TestCase):
         generated = pairing.generate_code()
         device = pairing.redeem_code(generated["code"], "My Phone")
         self.assertEqual(device["name"], "My Phone")
-        # The device's key comes back once (the server puts it in a cookie); the list never shows it.
+        # The device's key comes back once, for the cookie. The list doesn't
+        # show it.
         key = device.pop("token")
         self.assertTrue(key)
         self.assertIn(device, pairing.list_devices())

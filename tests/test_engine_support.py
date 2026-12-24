@@ -1,7 +1,5 @@
-"""
-Which engines have been run for real (backend/engine_support.py), and that the
-list written for people (docs/engine-support.md) says the same.
-"""
+"""Which engines have been run for real (backend/engine_support.py), and that
+docs/engine-support.md says the same."""
 
 import os
 import sys

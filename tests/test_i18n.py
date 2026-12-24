@@ -1,9 +1,7 @@
-"""
-Translations: the scanner that lists the words on screen, the catalogue it writes, and the commands that hand missing words to a
-translator and check what comes back (tools/i18n_scan.py, tools/i18n.py, frontend/strings/).
-
-Nothing here needs a browser or the internet. The page side (frontend/i18n.js) is checked in a browser by tests/test_i18n_browser.py.
-"""
+"""Translations: the scanner that lists the words on screen, the catalogue, and
+the commands that hand out missing words and check what comes back
+(tools/i18n_scan.py, tools/i18n.py, frontend/strings/).
+tests/test_i18n_browser.py checks the page side."""
 
 import contextlib
 import importlib.util
@@ -71,9 +69,10 @@ class TestFindingWords(unittest.TestCase):
         self.assertEqual(
             texts("a = 'no spool reported'; b = 'heater off'; c = 'waiting'; d = 'attention';"),
             ["no spool reported", "heater off"])
-        # "{0} h ago" has one letter and "ago" outside its slot: fewer than the four a sentence with slots needs, but it is
-        # written for a person. "{0} of {1}" stays out on purpose: a pattern that starts with a slot and holds only "of"
-        # would also catch a model called "Lord of the Rings".
+        # "{0} h ago" has one letter and "ago" outside its slot, fewer than the
+        # four a sentence with slots needs, but it is for people. "{0} of {1}"
+        # is left out: a pattern that starts with a slot and holds only "of"
+        # would also match a model called "Lord of the Rings".
         self.assertEqual(
             texts("a = `${n} h ago`; b = `${m} d ago`; c = `${t} fed`; d = `${t} ran`;"),
             ["{0} h ago", "{0} d ago", "{0} fed", "{0} ran"])
@@ -245,7 +244,8 @@ class TestTheCatalogue(unittest.TestCase):
 
 
 class TestSpanishIsInstalled(unittest.TestCase):
-    """Spanish is the first language (23 November 2026). Machine translated, not yet read by a native speaker."""
+    """Spanish, since 23 November 2026. Machine translated, not yet read by a
+    native speaker."""
 
     @classmethod
     def setUpClass(cls):
@@ -278,8 +278,9 @@ class TestSpanishIsInstalled(unittest.TestCase):
             self.assertEqual(self.es[by_text[name]], chosen[name], name)
 
     def test_a_sentence_keeps_each_of_its_pieces_exactly_once(self):
-        # Spanish plurals and word order cannot repeat or drop a piece ({1} twice was refused when the answers were merged).
-        # A choice ({1|device is=dispositivo|devices are=dispositivos}) counts as its piece.
+        # Spanish plurals and word order can't repeat or drop a piece ({1}
+        # twice was refused when the answers were merged). A choice ({1|device
+        # is=dispositivo|devices are=dispositivos}) counts as its piece.
         for key, text in self.en.items():
             if key not in self.es:
                 continue
@@ -289,9 +290,12 @@ class TestSpanishIsInstalled(unittest.TestCase):
 
 
 class TestGermanIsInstalled(unittest.TestCase):
-    """German is the second language (9 December 2026), in the informal "du". Machine translated, not yet read by a
-    native speaker. Where English glues a letter onto a word ("{0} setting{1} changed"), German chooses whole words with a choice
-    slot, {1|=Einstellung|s=Einstellungen}, which frontend/i18n.js fills from the piece the English had."""
+    """German, since 9 December 2026, in the informal "du". Machine translated,
+    not yet read by a native speaker. Where English glues a letter onto a word
+    ("{0} setting{1} changed"), German picks whole words with a choice slot,
+    {1|=Einstellung|s=Einstellungen}, which frontend/i18n.js fills from the
+    English piece.
+    """
 
     CHOICE = re.compile(r"\{(\d+)\|[^{}\n]*\}")
 
@@ -400,8 +404,9 @@ class _InstalledLanguage:
                              sorted(re.findall(r"\{\d+\}", words)), text)
 
     def test_every_choice_is_well_formed(self):
-        # "English piece=words" options, one bare default at most and at least one English piece. Chinese has no plural
-        # ending, so its options may be empty ({1|=|s=}): the slot only keeps the piece from showing an English "s".
+        # "English piece=words" options, at most one bare default and at least
+        # one English piece. Chinese has no plural ending, so its options may
+        # be empty ({1|=|s=}); the slot only keeps the English "s" away.
         for value in self.tr.values():
             for m in re.finditer(r"\{\d+\|([^{}\n]*)\}", value):
                 options = m.group(1).split("|")
@@ -410,8 +415,9 @@ class _InstalledLanguage:
                 self.assertTrue(any("=" in o for o in options), value)
 
 class TestFrenchIsInstalled(_InstalledLanguage, unittest.TestCase):
-    """French (11 December 2026), in the informal "tu", with French spacing: a no-break space before : ; ! ? and inside « ».
-    Machine translated, not yet read by a native speaker."""
+    """French, since 11 December 2026, in the informal "tu", with a no-break space
+    before : ; ! ? and inside « ». Machine translated, not yet read by a native
+    speaker."""
 
     CODE, NAME, NATIVE = "fr", "French", "Français"
 
@@ -420,8 +426,9 @@ class TestFrenchIsInstalled(_InstalledLanguage, unittest.TestCase):
         self.assertEqual([v for v in self.tr.values() if formal.search(v)], [])
 
     def test_french_spacing_keeps_a_mark_on_the_line_of_its_word(self):
-        # A plain space lets ";" or "?" start a line on a narrow card, and a mark glued to a word is English spacing.
-        # Code, file-name rules and shortcuts that the English writes the same way are left as they are.
+        # A plain space lets ";" or "?" start a line on a narrow card, and a
+        # mark glued to a word is English spacing. Code, file-name rules and
+        # shortcuts stay as they are.
         wrong = re.compile(r" [;:!?»]|« |[A-Za-zÀ-ÿ»)][!?;:](?=\s|$)")
         for key, value in self.tr.items():
             for m in wrong.finditer(value):
@@ -429,8 +436,9 @@ class TestFrenchIsInstalled(_InstalledLanguage, unittest.TestCase):
 
 
 class TestChineseIsInstalled(_InstalledLanguage, unittest.TestCase):
-    """Simplified Chinese (11 December 2026), speaking as 你, with Chinese punctuation and a space between Chinese and Latin
-    words. Machine translated, not yet read by a native speaker."""
+    """Simplified Chinese, since 11 December 2026, speaking as 你, with Chinese
+    punctuation and a space between Chinese and Latin words. Machine
+    translated, not yet read by a native speaker."""
 
     CODE, NAME, NATIVE = "zh-CN", "Simplified Chinese", "简体中文"
 
@@ -458,8 +466,9 @@ class TestChineseIsInstalled(_InstalledLanguage, unittest.TestCase):
 
 class TestGluedPiecesInEveryLanguage(unittest.TestCase):
     def test_pieces_glued_together_in_english_stay_together(self):
-        # "No live link to {0}{1}." has no word between the name and " since 10:32", so the page cannot tell where one
-        # piece ends. Words put between them would cut the name in two ("P ... rinter A"); kept together they read whole.
+        # "No live link to {0}{1}." has no word between the name and " since
+        # 10:32", so the page can't tell where one piece ends. Words between
+        # them would cut the name in two ("P ... rinter A").
         with open(os.path.join(STRINGS, "en.json"), encoding="utf-8") as f:
             en = json.load(f)
         glued = re.compile(r"\{(\d+)\}\{(\d+)\}")
@@ -564,7 +573,7 @@ class TestSentencesStayWhole(unittest.TestCase):
     """A sentence the server builds from a bare English word ('task' or 'tasks') leaves that word in English inside a translation."""
 
     PATTERN = re.compile(r"""\{['"][a-z ]{2,12}['"] if [^}]*else ['"][a-z ]{0,12}['"]\}""")
-    # URL schemes and the like are not words a person reads.
+    # URL schemes and the like, which nobody reads
     ALLOWED = {("camera.py", "'https' if printer.endpoint.tls else 'http'")}
 
     def test_no_server_sentence_is_glued_together_from_english_words(self):
@@ -585,8 +594,10 @@ class TestSentencesStayWhole(unittest.TestCase):
 
 class TestTheCodeNeverReadsItsOwnEnglish(unittest.TestCase):
     def test_no_script_compares_what_is_on_screen_with_an_english_word(self):
-        # A page in another language shows other words, so a heading found by its English text, or a button compared with "On", stops working.
-        # Use I18n.same(text, 'English'), I18n.source(text) or I18n.englishText(element) instead (docs/translating.md).
+        # In another language, code that looks for a heading by its English
+        # text, or compares a button with "On", stops working. Use
+        # I18n.same(text, 'English'), I18n.source(text) or
+        # I18n.englishText(element) (docs/translating.md).
         pattern = re.compile(
             r"(?:textContent|innerText)(?:\.trim\(\))?\s*(?:===|!==|==|!=)\s*['\"`(]")
         found = []
@@ -671,7 +682,7 @@ class TestTheCommands(unittest.TestCase):
         with open(self.glossary_path, "w", encoding="utf-8") as dst:
             json.dump(glossary, dst, ensure_ascii=False, indent=2)
         self.real_glossary = tool.translate.GLOSSARY
-        # a merge that saves screen names must never touch the real glossary
+        # keep the real glossary out of this
         tool.translate.GLOSSARY = self.glossary_path
         self.addCleanup(self.restore)
 

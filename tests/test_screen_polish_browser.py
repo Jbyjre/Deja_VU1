@@ -1,10 +1,8 @@
-"""
-The last polish of the screens: the "continue on this computer" offer is one message in the notification orb and has no
-row in the dock, the Automations builder fits a screen at 1366 px, the Photo studio's empty preview says what to do, and the
-text audit measures contrast (the Slicer's main buttons and the plate drawing's numbers were found by it).
-
-The source tests always run. The browser part runs tools/screen-polish-check.js and needs Node, Playwright for Node and a Chromium, so it
-is skipped where they are missing.
+"""Small screen fixes: "continue on this computer" is one message in the
+notification orb, the Automations builder fits at 1366 px, the photo studio's
+empty preview says what to do, and the text audit measures contrast. The
+browser part (tools/screen-polish-check.js) is skipped without Node, Playwright
+and Chromium.
 """
 
 import os
@@ -78,7 +76,8 @@ class TestTheOfferAndTheBuilder(unittest.TestCase):
         self.assertIn("@media (max-width: 720px)", css)
 
     def test_a_link_that_opens_a_settings_group_first_goes_to_settings(self):
-        # The connection orb offers "Connection settings" on every screen; the handler used to pick the group and stay where it was.
+        # The connection orb offers "Connection settings" on every screen. The
+        # handler used to pick the group without going there.
         security = _read("frontend", "security.js")
         body = security[security.index("closest('[data-sec-open]')"):]
         body = body[: body.index("});")]

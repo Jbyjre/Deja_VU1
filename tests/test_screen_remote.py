@@ -1,15 +1,7 @@
-"""
-The printer's screen from the computer (backend/screen_remote.py and onprinter/dvscreen/remote.py): Deja Vu1 asks the
-screen for a look or for its picture by writing one small file through Moonraker, and the screen copies what it shows
-into Moonraker's read-only logs folder while someone watches.
-
-Checked here: a file already there at start-up switches nothing; a new ask switches the look and says so on the screen;
-watching starts and ends on the printer's own clock; the copied picture is the screen's own frame; a note whose beat stops
-is no longer called live; the routes send the ask through Moonraker's upload and read the answers back from the logs
-root; a demo printer sends nothing anywhere; watch-only mode sends nothing. Everything ran against tests/fake_moonraker.py
-and a made-up screen.
-The test uses a stand-in; the feature itself runs on a real U1 (docs/testing.md).
-"""
+"""The printer's screen from the computer (backend/screen_remote.py and
+onprinter/dvscreen/remote.py): asking it for a look, and watching what it shows
+through Moonraker's logs folder. Against tests/fake_moonraker.py and a made-up
+screen."""
 import json
 import os
 import shutil
@@ -165,8 +157,9 @@ class PrinterSideCase(unittest.TestCase):
 
 
 class DatabaseCase(unittest.TestCase):
-    """A stock U1 refuses uploads to its config root, so the computer's asks and looks reach the screen through
-    Moonraker's database; the screen reads them on a thread of its own (db_step is that thread's one step)."""
+    """A stock U1 refuses uploads to its config root, so requests and looks reach
+    the screen through Moonraker's database. The screen reads them on its own
+    thread; db_step is one step of it."""
 
     class Client:
         def __init__(self):
@@ -248,7 +241,7 @@ class DatabaseCase(unittest.TestCase):
         good = json.dumps({"name": "Garage", "bg": "#101010"})
         self.client.kept["dejavu1"] = {"looks": {
             "garage.json": good,
-            "../escape.json": good,                    # a path is never a look name
+            "../escape.json": good,  # a path isn't a look name
             "broken.json": "{not json",
             "huge.json": json.dumps({"pad": "a" * remote.LOOK_MAX_BYTES}),
             "notes.txt": good,
@@ -260,7 +253,7 @@ class DatabaseCase(unittest.TestCase):
             self.assertEqual(fh.read(), good)
         self.assertFalse(os.path.exists(os.path.join(self.config, "escape.json")))
         with open(os.path.join(self.looks, "mine.json"), "w", encoding="utf-8") as fh:
-            fh.write(good)                              # a look put there by hand is never removed
+            fh.write(good)  # a look put there by hand stays
         self.client.kept["dejavu1"]["looks"] = {}
         self.asks.db_step(105.0)
         # looks are read every 10 s
@@ -409,8 +402,9 @@ class DemoCase(unittest.TestCase):
 
 
 class WholeLoopCase(unittest.TestCase):
-    """The screen's real main loop, with a stand-in framebuffer and printer: a watch asked for before it started copies
-    the frame it shows, a new ask switches its look, and the copy stops when the watch ends."""
+    """The screen's real main loop with a stand-in framebuffer and printer. A
+    watch asked for before it started copies the frame, a new request switches
+    the look, and the copying stops when the watch ends."""
 
     def test_the_main_loop_answers_a_watch_and_a_look(self):
         from dvscreen import __main__ as main
@@ -596,9 +590,10 @@ const tick = () => new Promise(r => setImmediate(r));
                              timeout=60)
         self.assertEqual(got.returncode, 0, got.stderr)
         out = json.loads(got.stdout.strip().splitlines()[-1])
-        # Opening the place reads the connection log once (a file read, nothing asked of the screen) and whether this
-        # computer can play videos on the printer (its own tools, nothing asked of the printer), and lists the looks (a read of
-        # the screen's last note); the screen is asked for nothing until Watch
+        # Opening the page reads the connection log once, checks whether this
+        # computer can play videos on the printer, and lists the looks from the
+        # screen's last note. The screen itself is asked for nothing until
+        # Watch
         self.assertEqual(out["atStart"], [
             "GET /api/screen-remote/network-log", "GET /api/screen-video", "GET /api/screen-remote"
         ])

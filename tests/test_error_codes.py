@@ -1,9 +1,7 @@
-"""
-The U1's error codes: Snapmaker's reference table (backend/reference/u1_error_codes.json), the reader of codes
-(error_codes.py), the safe parser for the wiki's pages (wiki_page.py), the one shape for a printer's problems
-(printer_problems.py), and the whole path from a stand-in printer that raises problems the way the U1's firmware
-does (fake_moonraker.py) to the state the dashboard shows.
-"""
+"""The U1's error codes: the reference table
+(backend/reference/u1_error_codes.json), error_codes.py, the wiki parser
+(wiki_page.py), printer_problems.py, and the way from a stand-in printer that
+raises problems (fake_moonraker.py) to the dashboard's state."""
 
 import json
 import os
@@ -403,8 +401,8 @@ class TestFromAStandInPrinter(WireTest):
         self.fake.begin_print("a.gcode")
         self.assertTrue(self.stateful(lambda s: s["state"] == "printing"))
         self.fake.raise_exception(2, 523, 0, 0, "Filament runout detected in Toolhead 1")
-        # The printer sets the paused state first and sends the notification that carries the time just after, so
-        # the time can be a tick behind the problem itself.
+        # The printer sets the paused state first and sends the notification
+        # with the time right after, so the time can be a tick behind.
         self.assertTrue(
             self.stateful(lambda s: s["state"] == "paused" and
                           (s.get("problem") or {}).get("raised_at")))

@@ -1,4 +1,4 @@
-"""Exercise real child startup and rollback in disposable installations."""
+"""Runs real start-ups and rollbacks in throwaway copies."""
 import json
 import os
 from pathlib import Path

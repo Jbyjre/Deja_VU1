@@ -1,9 +1,5 @@
-"""
-One printer's failing side checks (an automation rule, the time-lapse, event detection) must not
-stop its readings reaching the page: the reading is published first.
-
-    python3 -m unittest tests.test_live_feed_robust
-"""
+"""A printer's failing side checks (an automation rule, the time-lapse, event
+detection) don't keep its readings from the page."""
 
 import os
 import sys

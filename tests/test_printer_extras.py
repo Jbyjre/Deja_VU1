@@ -1,12 +1,7 @@
-"""
-The Printer page's extra readings and controls (printer_extras.py and the
+"""The Printer page's extra readings and controls (printer_extras.py and the
 printer_control functions that use it): macro settings, bed mesh, endstops,
-the printer's own command list, temperature history, other fans, lights,
-runout sensors and Snapmaker's automatic feeding. Real-printer answers are
-checked against tests/fake_moonraker.py, shaped like Moonraker and Klipper.
-
-    python3 -m unittest tests.test_printer_extras
-"""
+command list, temperature history, fans, lights, runout sensors and automatic
+feeding. Real-printer answers come from tests/fake_moonraker.py."""
 
 import os
 import sys
@@ -332,7 +327,7 @@ class TestThePrintersOwnFiles(unittest.TestCase):
         self.lib.save("benchy.gcode", b"G1 X9 Y9\n", origin="upload")
         entry = mock_moonraker.fetch_printer_file("sliced/benchy.gcode")
         self.assertEqual(entry["name"], "benchy-printer.gcode")
-        # the person's own file is untouched
+        # your own file isn't changed
         self.assertEqual(self.lib.read_bytes("benchy.gcode"), b"G1 X9 Y9\n")
         self.assertEqual(self.lib.read_bytes("benchy-printer.gcode"), b"G1 X1 Y1\n" * 10)
         # an earlier copy from a printer is refreshed

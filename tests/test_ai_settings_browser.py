@@ -1,11 +1,6 @@
-"""
-The AI settings card in a real browser (tools/ai-settings-check.js): a row for print watch and one for making parts, each choosing a connected AI and a model
-that the server keeps, "Same as chat" clearing both, the three hint levels taking the shortcuts, the rule writer and the glow away or bringing them back, the
-choice surviving a reload, the jump buttons opening the other settings, and the card fitting at 1366 and 390 px.
-
-Two stand-in local AIs are connected and no AI is asked. It needs Node, Playwright for Node and a Chromium, so it is skipped where they are missing
-(GitHub's Python jobs).
-"""
+"""The AI settings card in a real browser (tools/ai-settings-check.js) with two
+stand-in local AIs: a model per job, the three hint levels, a reload, and the
+card at 1366 and 390 px. Skipped without Node, Playwright and Chromium."""
 import os
 import shutil
 import subprocess

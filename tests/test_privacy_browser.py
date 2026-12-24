@@ -1,9 +1,6 @@
-"""
-Settings, Help, "What leaves this computer" in a real browser (tools/privacy-check.js): the card draws every connection in
-frontend/privacy.json with where, when, what is sent and how to stop it, an entry opens, the words are readable in light and dark
-(contrast measured against the room's own gradient) and nothing scrolls sideways at 1366 and 390 px. It needs Node, Playwright for
-Node and a Chromium, so it is skipped where they are missing.
-"""
+"""Settings, Help, "What leaves this computer" in a real browser
+(tools/privacy-check.js): every connection in the list, readable in light and
+dark, at 1366 and 390 px. Skipped without Node, Playwright and Chromium."""
 
 import os
 import shutil

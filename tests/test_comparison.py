@@ -1,10 +1,5 @@
-"""
-Tests for comparison.py - "what changed?", likely-cause, and repeat-last-
-settings. These build small fake print histories rather than relying on
-mock_moonraker's random data, so the expected differences are exact.
-
-    python3 -m unittest discover tests
-"""
+"""comparison.py: what changed, the likely cause, and repeating the last settings.
+Uses small print histories made here, so the expected differences are exact."""
 
 import os
 import sys

@@ -1,15 +1,21 @@
-"""
-Run the Moonraker stand-in (tests/fake_moonraker.py, a pretend printer, not a real U1) as its own process, for the browser checks.
+"""Runs the Moonraker stand-in as its own process, for the browser checks.
 
     python3 tests/fake_moonraker_serve.py [seconds to wait after each 64 KB of a video]
 
-It serves six 4 MB videos (camera/v1.mp4 to v6.mp4), prints its address on the first line and runs until its standard input closes.
-A line of JSON on standard input changes its state as the real printer would on its own, for a browser check that needs a printer in a
-particular situation: {"set": ["virtual_sdcard", {"pl_env_valid": true}]} (Klipper's status objects),
-{"raise": [level, id, index, number, "message"]} (a problem the way the U1 reports one), {"clear": [id, index, number]}, {"print": "name.gcode"} (starts a print),
-{"finish": 1} (the print is complete), {"add_file": ["sliced/benchy.gcode", "G1 X1\n", [r, g, b]]} (a file in the gcodes folder; with a colour it carries a picture
-in the way a slicer leaves one: 32 and 300 pixels wide, listed in the file's metadata), {"drop_file": "name.gcode"}.
-A line that is not understood is ignored.
+Serves six 4 MB videos (camera/v1.mp4 to v6.mp4), prints its address on the
+first line and runs until standard input closes. A line of JSON there changes
+the printer:
+
+    {"set": ["virtual_sdcard", {"pl_env_valid": true}]}     Klipper's status objects
+    {"raise": [level, id, index, number, "message"]}        a problem, as the U1 reports one
+    {"clear": [id, index, number]}
+    {"print": "name.gcode"}                                 start a print
+    {"finish": 1}                                           the print is complete
+    {"add_file": ["sliced/benchy.gcode", "G1 X1 ", [r, g, b]]}
+    {"drop_file": "name.gcode"}
+
+A file added with a colour also gets pictures like a slicer's, 32 and 300
+pixels wide and listed in its metadata. Other lines are ignored.
 """
 
 import json

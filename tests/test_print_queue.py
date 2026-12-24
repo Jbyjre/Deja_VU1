@@ -1,4 +1,4 @@
-"""Tests for backend/print_queue.py - every queued start goes through the gate."""
+"""backend/print_queue.py: every queued start goes through Confirm Print."""
 
 import os
 import sys
@@ -80,7 +80,7 @@ class TestQueue(unittest.TestCase):
         self.assertIsNotNone(finished)
         pid = mock_moonraker.selected_printer_id()
         result = print_queue.on_print_finished(pid, "3dbenchy_pla.gcode")
-        # The finished part may still be on the bed: the next file waits for a person.
+        # the finished part may still be on the bed, so the next file waits
         self.assertTrue(result["bed_clear_needed"])
         self.assertTrue(result["held"]["note"].startswith(
             "Waiting for the bed to be cleared after 3dbenchy_pla"))

@@ -1,4 +1,5 @@
-"""Stand-in supervisor: no typed bytes (the driver hands commands to the firmware itself), and reload() is counted."""
+"""The supervisor: no typed bytes (the driver hands the firmware its commands),
+and reload() is counted."""
 
 
 class _Runtime:

@@ -1,8 +1,6 @@
-"""
-How the calibration helpers read what a printer says: heater tuning replies, a vibration run, the shaper now in use, the
-printer's configuration and the card's reading. The sample lines are the shapes the printer's published software prints; nothing here ran on a real U1.
-    python3 -m unittest tests.test_calibrate_read
-"""
+"""Reading a printer's calibration replies: heater tuning, a vibration run, the
+shaper in use and its configuration. The sample lines have the form the
+printer's published software prints."""
 import os
 import sys
 import unittest
@@ -60,7 +58,7 @@ class TestReadingWhatThePrinterSays(unittest.TestCase):
         self.assertTrue(y["default_used"])
         self.assertEqual(y["recommended"], {"type": "mzv", "freq": 80.0})
         self.assertEqual(y["selected"], {"type": "mzv", "freq": 47.5})
-        # the fit was for 80 Hz, not the default in use
+        # the fit was for 80 Hz, the default in use is another
         self.assertIsNone(y["fit_for_selected"])
 
     def test_nothing_said_is_no_axes(self):

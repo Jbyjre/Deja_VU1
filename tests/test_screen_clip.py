@@ -1,4 +1,5 @@
-"""The clip player (a video made on a computer, played on the printer's screen for filming) and the reel of the screen's pages."""
+"""The clip player on the printer's screen, for filming it, and the reel of the
+screen's pages."""
 
 import os
 import sys

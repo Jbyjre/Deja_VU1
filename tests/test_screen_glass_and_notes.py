@@ -1,8 +1,7 @@
-"""
-The printer screen (onprinter/dvscreen): frosted glass panels, smooth drawn icons, your own changes on
-top of any look, the speaker and alerts sheet with a light flash, the short print queue, the note for the next person
-and the welcome on a first start. Everything runs in memory with made-up printer states.
-"""
+"""The printer's screen (onprinter/dvscreen): glass panels, drawn icons, your own
+changes on top of a look, the speaker and alerts sheet, the short print queue,
+the note for the next person and the welcome. Drawn in memory with made-up
+printer states."""
 
 import os
 import sys

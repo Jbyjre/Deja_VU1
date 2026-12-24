@@ -1,9 +1,7 @@
-"""
-The guided bed measure: clear, heat, settle, probe, keep, with Stop until the probe begins; then the same thing against a real
-printer's client (tests/fake_moonraker.py follows Klipper's BED_MESH_CALIBRATE: the new mesh is the active `default` profile).
-The test uses a stand-in; the feature itself runs on a real U1 (docs/testing.md).
-    python3 -m unittest tests.test_mesh_measure
-"""
+"""The guided bed measure: clear, heat, settle, probe, keep, with Stop until the
+probe begins. Then the same through the real printer client, against
+tests/fake_moonraker.py, where BED_MESH_CALIBRATE makes the new mesh the active
+`default` profile as in Klipper."""
 import itertools
 import os
 import sys

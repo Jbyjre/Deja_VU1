@@ -1,11 +1,7 @@
-"""
-"Show on the printer": the Slicer's plate drawn on the 3D printer's bed before slicing.
-
-The source checks run everywhere: the Slicer's button hands the plate over as an event with each object's triangles where it stands, the
-Workshop passes it to the twin, the twin draws it only while nothing prints, and nothing in the path sends a request. The browser check
-(tools/plate-twin-check.js) presses the button on demo data at 1366 and 390 px and compares the picture with the plate on and off; it needs
-Node, Playwright for Node and a Chromium, so it is skipped where they are missing.
-"""
+""""Show on the printer": the Slicer's plate on the 3D printer's bed before
+slicing. The source checks follow the event from the button to the twin; the
+browser check (tools/plate-twin-check.js) compares pictures with the plate on
+and off, and is skipped without Node, Playwright and Chromium."""
 
 import os
 import re

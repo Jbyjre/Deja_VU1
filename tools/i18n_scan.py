@@ -1,18 +1,19 @@
-"""
-Finds the words a person sees in Deja Vu1's page files, so they can be listed in one catalogue.
+"""Finds the on-screen texts in the page files for tools/i18n.py. Reads
+frontend/index.html, its scripts and some server modules as text.
 
-It reads text, never runs it: frontend/index.html and the scripts it loads. Standard library only.
+Taken as on-screen text:
 
-What counts as a word on screen:
-  - a quoted string or a template string in a script that reads like text for people ("Needs you",
-    "Couldn't change {0}: {1}"), not a name, a path, a style or a selector;
-  - the text between tags and the title, placeholder, aria-label, alt and data-tip words inside any
-    HTML written in the page or in a script.
-A `${...}` inside a template string becomes {0}, {1} ... in order, so a sentence made of pieces is one
-entry. Strings handed to I18n.t('...') are always taken, whatever they look like.
+- a quoted or template string that reads like a sentence or label ("Needs you",
+  "Couldn't change {0}: {1}") and not like a name, a path, a style or a
+  selector;
+- the text between tags, and title, placeholder, aria-label, alt and data-tip,
+  in HTML in the page or in a script;
+- anything passed to I18n.t('...').
 
-The same text found twice is listed once, with the files it was found in (the translator sees them as
-context). Whitespace inside a text is collapsed to single spaces, as the page does when it matches.
+`${...}` in a template string becomes {0}, {1} ... in order, so a sentence made
+of pieces is one entry. Whitespace is collapsed to single spaces, as the page
+does when it matches. A text found twice is listed once, with its files, which
+the translator sees as context.
 """
 
 import ast
@@ -32,8 +33,8 @@ SKIP_DIRS = {"demo", "media", "fonts", "img", "strings"}
 # the app; welcome.html is the product page and has its own words
 PAGES = ("index.html",)
 
-# Server modules whose sentences reach the screen as they are written (the page shows what the server says). Only these
-# are read; a message that is a name or a code is left out by the same rules as the page's own words.
+# Server modules whose sentences the page shows as they are. A message that is
+# a name or a code is left out by the same rules as in the page.
 BACKEND_FILES = ("print_gate.py", "maintenance.py", "readiness.py", "printer_control.py",
                  "modules.py", "slicer_working.py", "color_check.py", "insights.py", "sandbox.py",
                  "slice_diagnosis.py", "slicer_bridge.py", "slicer_engine.py",
@@ -55,7 +56,8 @@ KEY_LEN = 10
 MAX_SLOTS = 6
 
 _SLOT = re.compile(r"\{\d+\}")
-# A format template ("Kp %.3f") or a regular expression the server matches with: code that is never shown as written.
+# a format template ("Kp %.3f") or a regular expression, which isn't shown as
+# written
 _TEMPLATE = re.compile(r"%[-+0-9.]*[sdif]|\(\?[:i]|\\[.()dsw]")
 _LETTERS = re.compile(r"[^\W\d_]{2,}")
 # a name, selector or event, all lowercase
@@ -101,9 +103,11 @@ _DOMAIN = re.compile(r"^(?:https?://)?(?:www\.)?[\w-]+(?:\.[\w-]+)+(?:/\S*)?$")
 _BARE = "()[]“”\"'‘’.,:;!?…·•–—"
 
 
-# Short English words that make a slot string a sentence of its own even with fewer than four letters outside the slots:
-# "{0} h ago", "T0 fed". Only words that end a text and cannot be part of a name. A joining word such as "of" or "on" is left
-# out: a pattern that starts with a slot and holds only "of" would also catch a model called "Lord of the Rings".
+# Short words that make a string with a slot a sentence even with fewer than
+# four letters outside the slots: "{0} h ago", "T0 fed". Only words that end a
+# text and can't be part of a name. "of" and "on" are left out: a pattern that
+# starts with a slot and holds only "of" would also catch a model called "Lord
+# of the Rings".
 JOINERS = {"ago", "fed", "ran"}
 
 
@@ -115,8 +119,9 @@ def _joins_words(text):
 
 
 def looks_like_words(text, relaxed=False):
-    """True when a string reads as something written for a person. `relaxed` is for the text between tags in HTML,
-    where a lowercase word such as "or" or "paused" is a real piece of a sentence and a leading dot is just punctuation."""
+    """True when a string reads as text for the screen. `relaxed` is for text
+    between tags in HTML, where a lowercase "or" or "paused" is a real piece of
+    a sentence and a leading dot is punctuation."""
     text = normalise(text)
     if not text or len(text) > MAX_LEN or not _LETTERS.search(_SLOT.sub(" ", text)):
         return False
@@ -212,8 +217,9 @@ class Literal:
 
 
 def lex(source, base_line=1, out=None):
-    """Every quoted and template string in a script: [Literal]. Comments and regular expressions are skipped.
-    A template string becomes one literal whose `${...}` are {0}, {1}...; strings inside the `${...}` are found too."""
+    """Every quoted and template string in a script: [Literal]. Comments and
+    regular expressions are skipped. In a template string the `${...}` become
+    {0}, {1}..., and strings inside them are found too."""
     out = [] if out is None else out
     n, i, line = len(source), 0, base_line
     # the last significant token: a character, or a word
@@ -244,7 +250,7 @@ def lex(source, base_line=1, out=None):
             k = j + 1
             while k < n and source[k] in " \t\r\n":
                 k += 1
-            # { 'name': ... } and case 'x': are names, not words
+            # { 'name': ... } and case 'x': are names
             is_key = source[k:k + 1] == ":" and prev in ("{", ",", "case")
             if not is_key or prev == "t(":
                 out.append(Literal("str", _unescape(source[i + 1:j]), line, prev == "t("))
@@ -335,7 +341,7 @@ def _template(source, i, line, out, call):
 
 # html
 
-# code to copy, keys, and what a person types
+# code to copy, keys, and what someone types
 NOT_WORDS = ("script", "style", "pre", "code", "samp", "kbd", "textarea")
 VOID = {
     "br", "hr", "img", "input", "meta", "link", "source", "wbr", "path", "circle", "rect", "line",
@@ -405,8 +411,9 @@ _EDGE_TRAIL = re.compile(r"(?:\s*\{\d+\})+$")
 
 
 def _with_edges_removed(text):
-    """In HTML a piece at the start or end of a text is often an icon or a tag the browser turns into an element, so the text
-    node is only the words ("${icon}Sync" is the text "Sync"). Both are listed, except that a piece stuck to the word is an element."""
+    """A piece at the start or end of a text in HTML is often an icon or a tag, so
+    the text node is only the words ("${icon}Sync" is the text "Sync"). Both
+    forms are listed, except that a piece stuck to the word is an element."""
     bare = _EDGE_TRAIL.sub("", _EDGE_LEAD.sub("", text)).strip()
     if bare == text or not _LETTERS.search(bare):
         return [text]
@@ -497,7 +504,7 @@ def scan_python(path):
 
 
 def scan(frontend=FRONTEND, backend=BACKEND):
-    """{text: [file, ...]} in the order first met, for the whole app: the page first, then the server's own sentences."""
+    """{text: [file, ...]} in the order first met: the page, then the server."""
     found = {}
     for name in source_files(frontend):
         for text, _line in scan_file(os.path.join(frontend, name)):

@@ -1,9 +1,7 @@
-"""
-The colour checker window's guidance and report text (frontend/colour-guide.js, frontend/colour-report.js): which reading may be a reference,
-what the window says to do next, the brightness answers in words and the report that blanks the Wi-Fi name and password. Both files are
-plain decisions with no page behind them, so they run in Node; this test runs tests/colour_guide_check.js and fails on any line that does
-not start with "ok".
-"""
+"""The colour checker window's guidance and report text (frontend/colour-guide.js,
+colour-report.js). Both work without a page, so this runs
+tests/colour_guide_check.js in Node and fails on any line that doesn't start
+with "ok"."""
 
 import os
 import shutil

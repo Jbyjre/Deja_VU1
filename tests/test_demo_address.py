@@ -1,7 +1,6 @@
-"""
-The online demo's web address is spelled the same way in every file (README, docs, the product page and
-its social-card tags, the picture card). tools/demo-address.py reads and changes them together.
-"""
+"""The online demo's address is the same in every file that has it (README, docs,
+the product page and its tags). tools/demo-address.py reads and changes them
+together."""
 
 import importlib.util
 import tempfile

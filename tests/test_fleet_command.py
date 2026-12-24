@@ -1,9 +1,6 @@
-"""
-Tests for the fleet command center in backend/fleet.py: broadcasting one
-action to several printers, routing files between queues, and the farm's
-history. The rule under test throughout: a broadcast that partly fails
-says exactly which printers failed and why - never a blanket "done".
-"""
+"""The fleet commands in backend/fleet.py: one action to several printers, moving
+files between queues, and the farm's history. When some printers fail, the
+answer names them and says why."""
 
 import os
 import sys
@@ -89,8 +86,8 @@ class TestBroadcast(FleetCommandTest):
         self.assertEqual(rows["u1-studio"]["error"], "Print already paused")   # Klipper's wording
 
     def test_preheat_the_printer_did_not_apply_is_not_confirmed(self):
-        # The printer answers without error, but its read-back target never
-        # changes. The same check the single-printer control makes: not done.
+        # The printer answers without error but its target doesn't change, so
+        # this counts as failed, as in the single-printer control.
         with mock.patch.object(printer_control, "set_temperature", lambda th, t: None):
             rows = self.rows(fleet.broadcast("preheat", ["u1-garage"], {"nozzle": 205, "bed": 60}))
         self.assertFalse(rows["u1-garage"]["ok"])
@@ -214,15 +211,15 @@ class TestHistory(FleetCommandTest):
         one_day = fleet.history(1)
         for p in one_day["printers"]:
             if p["prints"] == 0:
-                self.assertIsNone(p["completion_rate"])     # no prints: no rate, not 0%
+                self.assertIsNone(p["completion_rate"])  # no prints, so no rate
         with self.assertRaises(ValueError):
             fleet.history(0)
         with self.assertRaises(ValueError):
             fleet.history(30, "month")
 
     def test_a_print_counts_on_the_day_it_ended(self):
-        # Started before today's window, failed inside it: it is today's
-        # failure, whatever the time of day the test runs.
+        # Started before today's window and failed inside it, so it is today's
+        # failure at any time of day.
         now = datetime.now()
         job = {"job_id": "x", "filename": "overnight.gcode", "status": "error",
                "start_time": (now - timedelta(days=1, hours=2)).isoformat(timespec="seconds"),
@@ -253,9 +250,8 @@ class TestHistory(FleetCommandTest):
         self.assertEqual(fleet.history(1)["farm"]["error"], before + 1)
 
     def test_an_overnight_failure_counts_on_the_day_it_ended(self):
-        # A print that has run 30 hours always started before today's
-        # midnight, whatever time the test runs. It failed today, so it is
-        # one of today's failures (it used to be missed before ~2 am).
+        # A 30-hour print always started before today's midnight. It failed
+        # today, so it counts today; it used to be missed before about 2 am.
         before = fleet.history(1)["farm"]["error"]
         with mock_moonraker.use_printer("u1-workshop") as printer:
             printer.live["print_duration_hours"] = 30.0

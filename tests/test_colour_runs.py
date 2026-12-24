@@ -1,8 +1,5 @@
-"""
-The colours a file prints, by layer (the reading half): the bands, the pauses, the words, the preview's tally on hand-made G-code and the
-route over HTTP. Building a file with colour changes at chosen heights waits for the real engine and is not here.
-    python3 -m unittest tests.test_colour_runs
-"""
+"""The colours a file prints, by layer: bands, pauses, sentences, the preview's
+count on hand-made G-code, and the route."""
 import json
 import os
 import sys

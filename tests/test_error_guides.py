@@ -1,7 +1,5 @@
-"""
-Snapmaker's guides read from the wiki (backend/error_guides.py) and the routes that serve the error codes. The wiki is
-a canned stand-in here (a page written for these tests); no test asks the internet.
-"""
+"""Snapmaker's guides from the wiki (backend/error_guides.py) and the error code
+routes. The wiki is a page written for these tests."""
 
 import io
 import json
@@ -215,7 +213,7 @@ class TestTheRoutes(RealPrinterAPI):
         self.assertEqual((status, got["ok"], got["guide"]["title"]),
                          (200, True, "U1 Tangled Filament Detected"))
         status, none = self.request("/api/errors/guide?slug=troubleshooting/nothing")
-        # a calm answer, not a server error
+        # no guide is an answer, not a server error
         self.assertEqual((status, none["ok"]), (200, False))
 
     def test_the_switch_turns_every_route_off(self):

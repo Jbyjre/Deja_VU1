@@ -1,8 +1,6 @@
-"""
-The Slicer sidebar's working profile (backend/slicer_working.py): the stock U1 presets that fit the four heads, a choice of process preset,
-what the person changed on top, and the one profile rebuilt from all of it. Presets are small fakes in a temporary folder, shaped like
-Snapmaker's own (a machine, two process presets, a material), so nothing here needs the real engine.
-"""
+"""The Slicer sidebar's working profile (backend/slicer_working.py), rebuilt from
+the stock presets, the process choice and the changes on top. The presets are
+small fakes in the form of Snapmaker's own."""
 
 import json
 import os
@@ -190,7 +188,7 @@ class TestSetting(WorkingProfile):
 
 
 class TestFilamentChoice(WorkingProfile):
-    """Each head can use any of the engine's own filaments that fit the printer, not only the stock one for its material."""
+    """Each head can use any of the engine's filaments that fit the printer."""
 
     def setUp(self):
         super().setUp()
@@ -314,7 +312,7 @@ class TestFilamentChoice(WorkingProfile):
             ("42", "90"))
         with self.assertRaises(ValueError):
             work.set_working({"machine_options": {"extruder_clearance_radius": 4000}})
-        # the next build is the person's own again: nothing carries over
+        # nothing carries over to the next build
         later = work.set_working({})
         prof = next(p for p in slicer_bridge.get_settings()["profiles"]
                     if p["id"] == later["profile_id"])

@@ -1,4 +1,4 @@
-"""Tests for backend/colour_map.py: a project's colours onto the U1's four heads."""
+"""backend/colour_map.py: a project's colours onto the U1's four heads."""
 
 import io
 import itertools
@@ -239,7 +239,7 @@ def _fil(n, colour, name, used=True, painted=0, kind="PLA"):
 
 
 class TestWhatSharingAHeadCosts(unittest.TestCase):
-    """When colours share a head, say how different the colour that changes looks, in words."""
+    """When colours share a head, say how different the one that changes looks."""
 
     def test_the_level_follows_the_bands(self):
         self.assertEqual(colour_map.merge_level(0.0), "close")

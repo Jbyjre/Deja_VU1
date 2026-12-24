@@ -1,8 +1,6 @@
-"""
-Other Klipper printers (backend/machines.py): the U1 stays the reference and
-the default; any other printer is described only from what it reports about
-itself, and the pre-flight checks it against its own size and heads.
-"""
+"""Other Klipper printers (backend/machines.py). The U1 is the reference and the
+default; another printer is described by what it reports, and the pre-flight
+check uses its size and heads."""
 
 import os
 import sys

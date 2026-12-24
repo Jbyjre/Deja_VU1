@@ -1,14 +1,8 @@
-"""
-Tests for the robustness and security hardening:
-
-  - settings files are saved atomically and a damaged one is set aside
-    instead of breaking its module;
-  - tokens and webhook addresses are never sent back out, and saving the
-    masked stand-in keeps the real value;
-  - settings that become outgoing addresses are checked;
-  - pairing codes are single-use, unguessable and limited to a few tries;
-  - the server refuses bad request sizes, bad JSON and unknown Host names
-    (DNS rebinding), sends protective headers, and hides crash details.
+"""Robustness and security: settings files saved in one step and a damaged one set
+aside, tokens and webhook addresses masked in answers, outgoing addresses
+checked, pairing codes single-use with few tries, bad request sizes, JSON and
+unknown Host names refused (DNS rebinding), protective headers, and no crash
+details in answers.
 """
 
 import http.client
@@ -60,12 +54,12 @@ class Storage(unittest.TestCase):
         self.assertEqual(storage.load_json(self.path, []), [])
 
     def test_tests_never_touch_the_real_data_folder(self):
-        # The tests replace printers, prices and spools on purpose; pointed
-        # at backend/data they wiped the real setup of whoever ran them.
+        # The tests replace printers, prices and spools. Pointed at
+        # backend/data they wiped the setup of whoever ran them.
         real = os.path.join(os.path.dirname(os.path.abspath(storage.__file__)), "data")
         self.assertNotEqual(os.path.abspath(storage.DATA_DIR), os.path.abspath(real))
-        # Every backend module that keeps files, not a hand-kept list: a
-        # module added later with its own path would slip past a list.
+        # Look for every backend module that keeps files, so one added later is
+        # checked too.
         backend = os.path.dirname(os.path.abspath(storage.__file__))
         checked = []
         for name in sorted(f[:-3] for f in os.listdir(backend) if f.endswith(".py")):
@@ -345,8 +339,8 @@ class ServerHardening(unittest.TestCase):
         self.assertEqual(status, 421)
 
     def test_a_forwarding_header_does_not_bypass_the_host_check(self):
-        # A page doing DNS rebinding from this same computer can add
-        # Cf-Connecting-Ip itself, so the header alone must not be trusted.
+        # A page doing DNS rebinding from this computer can add
+        # Cf-Connecting-Ip itself, so the header alone proves nothing.
         status, _, _ = self.request("GET", "/api/modules", headers={
             "Host": "printer.example.com", "Cf-Connecting-Ip": "203.0.113.9"})
         self.assertEqual(status, 421)
@@ -366,9 +360,9 @@ class ServerHardening(unittest.TestCase):
             self.assertIn("frame-ancestors 'self'", headers["Content-Security-Policy"])
 
     def test_page_files_are_rechecked_and_api_is_never_cached(self):
-        # The page's own files must be re-checked on every load, so an update
-        # can't leave a browser running old scripts against a new page; an
-        # unchanged file then costs only a 304. API answers stay uncached.
+        # The page's own files are checked again on every load, so an update
+        # can't leave a browser running old scripts against a new page. An
+        # unchanged file costs a 304. API answers aren't cached.
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
         try:
             for path, rule in (("/app.js", "no-cache"), ("/style.css", "no-cache"),
@@ -400,9 +394,9 @@ class ServerHardening(unittest.TestCase):
         self.assertTrue(json.loads(data)["token_set"])
 
     def test_odd_inputs_are_refused_in_words_not_crashes(self):
-        # Each of these used to answer 500 ("Something went wrong") - a
-        # missing file name or a list where a word belonged reached code
-        # that called .lower() or looked the value up in a set.
+        # Each of these used to answer 500: a missing file name, or a list
+        # where a word belonged, reached code that called .lower() or looked it
+        # up in a set.
         cases = [
             ("/api/queue/add?demo=1", {}, "Choose a G-code file"),
             ("/api/queue/add?demo=1", {"filename": ["x.gcode"]}, "Choose a G-code file"),

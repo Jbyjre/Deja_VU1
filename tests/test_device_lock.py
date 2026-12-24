@@ -1,9 +1,6 @@
-"""
-The device lock: with it on, only this computer (reached as localhost) and
-paired devices can use the dashboard. Tested against the real server; a
-request with a network-address Host header stands in for another device
-(or a tunnel), exactly as the server tells them apart.
-"""
+"""The device lock: only this computer (as localhost) and paired devices get in.
+Runs on the real server, where a Host header with a network address stands in
+for another device or a tunnel."""
 import json
 import os
 import sys

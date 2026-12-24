@@ -1,13 +1,8 @@
-"""
-Tests for backend/slicer_bridge.py - the Auto-print pipeline.
-
-There's no OrcaSlicer here, so a small stand-in program plays its part. It
-behaves the way OrcaSlicer's source says the real one does
-(src/OrcaSlicer.cpp: plate_<n>.gcode in --outputdir, result.json with
-return_code / error_string, "<AppKey>-<version>:" as the first line of
---help) and can be told to misbehave: fail, hang, write nothing, write an
-empty or unprintable file. Every one of those must end in a worded failure
-and never in a file added to the library.
+"""backend/slicer_bridge.py, with a stand-in for OrcaSlicer that behaves as its
+source says (src/OrcaSlicer.cpp: plate_<n>.gcode in --outputdir, result.json
+with return_code / error_string, "<AppKey>-<version>:" as the first line of
+--help). It can also fail, hang, write nothing, or write an empty or
+unprintable file, and none of that may end up in the library.
 """
 
 import json
@@ -274,11 +269,10 @@ class TestTheEngineRunsBelowNormalPriority(unittest.TestCase):
 
 
 class TestWindowsConsoleBuild(SlicerBridgeTest):
-    """
-    Snapmaker Orca on Windows prints `--help` to a console window of its own (Snapmaker_Orca.cpp,
-    attach_console_on_demand), so the check once failed with "didn't answer like OrcaSlicer's command line (it said:
-    'sentry_init returned: 0')". The settings file it writes still names the version.
-    """
+    """Snapmaker Orca on Windows prints `--help` to a console window of its own
+    (Snapmaker_Orca.cpp, attach_console_on_demand), so the check once failed
+    with "didn't answer like OrcaSlicer's command line (it said: 'sentry_init
+    returned: 0')". Its settings file still names the version."""
 
     def test_a_build_that_prints_its_help_elsewhere_is_read_from_its_settings_file(self):
         self.configure()
@@ -320,7 +314,7 @@ class TestWindowsConsoleBuild(SlicerBridgeTest):
 
 
 class TestReceiptsSurviveARestart(SlicerBridgeTest):
-    """A restart (an update, Restart, a crash) used to lose the report that explains a failed slice."""
+    """A restart used to lose the report that explains a failed slice."""
 
     def restart(self):
         with slicer_bridge._lock:
@@ -458,7 +452,8 @@ class TestFindSlicers(SlicerBridgeTest):
 
 
     def test_a_copy_already_installed_elsewhere_is_used_before_offering_a_download(self):
-        # 24 November 2026: an owner with Snapmaker Orca in Windows' per-person programs folder was still asked to install it
+        # 24 November 2026: with Snapmaker Orca in Windows' per-user programs
+        # folder, the app still asked to install it
         mine = self.place("Programs", "Snapmaker Orca", "snapmaker-orca")
         self.place("Downloads", "OrcaSlicer_Linux_V2.3.0.AppImage")
         places = [(os.path.join(self.tmp, "places", "Downloads"), "Downloads"),
@@ -560,7 +555,7 @@ class TestSlicing(SlicerBridgeTest):
         self.assertEqual(entry["origin"], "sliced")
         self.assertIn(profile["name"], entry["note"])
         self.assertIn("2.3.2", entry["note"])
-        # Slicing again never overwrites the first file.
+        # slicing again must not overwrite the first file
         again = slicer_bridge.slice_model("spur_gear_24t.stl")
         self.assertEqual(again["files"][0]["name"], "spur_gear_24t-2.gcode")
 
@@ -684,9 +679,9 @@ class TestSlicing(SlicerBridgeTest):
 
 class TestJobs(SlicerBridgeTest):
     def test_a_job_that_queues_is_never_seen_finished_before_it_is_queued(self):
-        # Found as a failure under load: the job read "done" for a moment
-        # before "queued", and anything polling it (the dashboard's job list
-        # stops when nothing is running) could stop there.
+        # Under load the job read "done" for a moment before "queued", and the
+        # dashboard's job list, which stops when nothing is running, could stop
+        # there.
         self.configure()
         seen = []
         real_add = print_queue.add
@@ -712,7 +707,7 @@ class TestJobs(SlicerBridgeTest):
         self.assertEqual(job["status"], "queued", job)
         queued = print_queue.get("u1-garage")["items"]
         self.assertEqual([i["filename"] for i in queued], ["spur_gear_24t.gcode"])
-        # queued, not started: the gate comes later
+        # queued, so the gate comes later
         self.assertEqual(queued[0]["status"], "queued")
         self.assertEqual(mock_moonraker.printer_ids()[2], "u1-garage")
         time.sleep(0.1)
@@ -978,8 +973,9 @@ class TestWhyItFailed(SlicerBridgeTest):
         self.assertIsNone(report["outcome"]["cause"])
 
     def test_a_job_never_reads_finished_without_its_stage(self):
-        # The final status, the stage and the finish time are written in one update, so nothing that reads the
-        # job in between (the Slicing screen, a test) sees a failed job that does not yet say where it stopped.
+        # The final status, the stage and the finish time are written in one
+        # update, so nothing reads a failed job that doesn't yet say where it
+        # stopped.
         seen, update = [], slicer_bridge._job_update
 
         def watched(job_id, **fields):
@@ -1046,8 +1042,9 @@ class TestProjectsFromOtherSlicers(SlicerBridgeTest):
         })["name"]
 
     def test_a_project_the_engine_calls_too_new_is_tried_once_more_with_its_own_switch(self):
-        # Read from the engine's source and reproduced on a real slice: the engine's command line refuses a 3MF its own window saved
-        # (the file says 2.4.0.1, the engine is build 01.10.01.50) unless it is given --allow-newer-file.
+        # From the engine's source, and seen on a real slice: its command line
+        # refuses a 3MF its own window saved (the file says 2.4.0.1, the engine
+        # is build 01.10.01.50) without --allow-newer-file.
         self.configure()
         os.environ["FAKE_ORCA_MODE"] = "version_refused"
         job = slicer_bridge.wait(slicer_bridge.start_job(self.project)["id"])
@@ -1110,7 +1107,8 @@ class TestProjectsFromOtherSlicers(SlicerBridgeTest):
 
 
 class TestEngineSupportAndChanges(SlicerBridgeTest):
-    """B26: what is known about the engine, and an engine is never swapped without being read again."""
+    """What is known about the engine, and that a changed engine is checked again
+    before it is used."""
 
     def replace_engine(self):
         with open(self.orca, "a") as fh:
@@ -1156,8 +1154,8 @@ class TestEngineSupportAndChanges(SlicerBridgeTest):
         self.assertEqual(job["status"], "done")
 
     def test_another_program_switched_in_without_a_check_waits_for_one(self):
-        # Settings clears the last check when the path is edited; the start-up variable and auto-detection can
-        # change the program without that, which is the gap this closes.
+        # Editing the path in Settings clears the last check. The start-up
+        # variable and auto-detection can change the program without that.
         self.configure()
         self.assertTrue(slicer_bridge.check()["ok"])
         other = os.path.join(self.tmp, "orca-slicer-other")

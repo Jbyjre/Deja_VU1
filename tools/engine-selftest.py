@@ -1,20 +1,19 @@
 #!/usr/bin/env python3
-"""
-Runs the real slicing engine through Deja Vu1's own code, on this computer, and prints what happened. It uses a temporary data folder, so it never
-touches your files or settings, and it sends nothing anywhere.
+"""Runs the real slicing engine through Deja Vu1's code on this computer and
+prints what happened. Uses a temporary data folder and sends nothing.
 
     python3 tools/engine-selftest.py                       the engine Deja Vu1 installed (or the one DEJAVU_SLICER_PATH names)
     python3 tools/engine-selftest.py --engine <program>    a program of your own (its file name must contain "orca")
     python3 tools/engine-selftest.py --json                one JSON object, to paste into a bug report
 
-What it does, in order, each step with its own line:
-  1. asks the engine for its help line and settings file (the same check the app runs);
-  2. reads the engine's own Snapmaker U1 presets and says which ones fit four 0.4 mm heads;
-  3. slices the 3DBenchy through the working profile (Deja Vu1's plate project, the engine's command line) and reads the G-code back;
-  4. runs the engine's own arrange and orient on that plate and exports the result as a 3MF, then prints each object's transform before and
-     after. Deja Vu1's Arrange and Auto-orient do not use these yet: the engine's 3MF convention (where an object's origin is after it has
-     been centred) was not verifiable without a real run, and this prints exactly the numbers that settle it.
-Exit status 0 means every step worked.
+It asks the engine for its help line and settings file, reads its Snapmaker U1
+presets, slices the 3DBenchy through the working profile and reads the G-code
+back. Last, it runs the engine's own arrange and orient on that plate, exports
+a 3MF and prints each object's transform before and after. Deja Vu1's Arrange
+and Auto-orient don't use those yet, because it isn't clear from the source
+where an object's origin ends up; the transforms answer that.
+
+Exit code 0 means every step worked.
 """
 import json
 import os

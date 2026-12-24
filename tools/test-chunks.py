@@ -1,16 +1,18 @@
-"""Run the whole test suite in three chunks at once, so a 50 minute serial run takes about a third of that.
+"""Runs the whole test suite in three chunks at once, in about a third of the 50
+minutes it takes one after another.
 
     python3 tools/test-chunks.py [--commit REV] [--out DIR] [--part 1/4]
 
-Each chunk runs in its own checkout of one commit (a git worktree under DIR, default a folder in the system's
-temporary files), because some tests write into the checkout they run from. The chunks take test files from one shared
-list, the slow browser tests first, so none sits idle while another still has a queue. A failing file is printed as soon
-as it ends. Each chunk's output goes to DIR/chunk-a.txt, -b and -c, and ends with an `exit=` line; DIR/times.txt holds
-how long each file took and how many tests it ran, longest first. The command exits 1 when a file failed.
---part 1/4 runs only the first of four shares of the files, so several computers can split the suite: every file is in
-exactly one share (GitHub's runs use this).
-It needs git and the same things the suite needs (Node, Playwright and Chromium are optional: the browser tests skip
-without them). Standard library only, Python 3.8.
+Some tests write into the checkout they run from, so each chunk gets its own
+checkout of one commit (a git worktree under DIR, by default a temporary
+folder). The chunks take files from one list, slow browser tests first. A
+failing file is printed as soon as it ends, and the exit code is then 1.
+
+DIR/chunk-a.txt, -b and -c hold the output and end with an `exit=` line;
+DIR/times.txt has how long each file took and its number of tests, longest
+first. --part 1/4 runs one of four shares of the files, for splitting the suite
+over several computers as GitHub's runs do. The browser tests skip without
+Node, Playwright and Chromium.
 """
 import argparse
 import glob
@@ -36,7 +38,7 @@ def modules():
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--commit",
                     default="HEAD",
                     help="the commit to test (default HEAD; uncommitted changes are not included)")

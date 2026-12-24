@@ -1,12 +1,8 @@
-"""
-Contract tests for backend/moonraker_client.py - the real printer connection.
-
-These need no printer: they check the client against
-Moonraker's own contract (the client itself runs on a real U1): replies copied from Moonraker's
-documentation (docs/external_api/*.md at Arksine/moonraker 1cfb0c4) and a
-stand-in server (fake_moonraker.py) whose every behaviour is taken from
-Moonraker's, Klipper's and Snapmaker's U1 source. They talk over real
-sockets: real HTTP, a real WebSocket handshake, masked frames, JSON-RPC.
+"""The real printer connection (backend/moonraker_client.py), over real sockets:
+HTTP, a WebSocket handshake, masked frames, JSON-RPC. The replies are copied
+from Moonraker's documentation (docs/external_api/*.md at Arksine/moonraker
+1cfb0c4), and fake_moonraker.py follows Moonraker's, Klipper's and Snapmaker's
+U1 source.
 """
 
 import os
@@ -140,8 +136,9 @@ class TestMetadata(unittest.TestCase):
         self.assertEqual(req[1]["expected_material"], "PETG")
 
     def test_the_u1_forks_fields(self):
-        # u1-moonraker metadata.py: filament_colour is the raw "; filament_colour = ..." string,
-        # filament_weight the per-filament grams; no referenced_tools.
+        # u1-moonraker metadata.py: filament_colour is the raw ";
+        # filament_colour = ..." string and filament_weight the grams per
+        # filament; there is no referenced_tools.
         meta = {"filament_type": "PLA;PLA;PETG", "filament_colour": "#F26A1B;#FFFFFF;#1C1C1E",
                 "filament_weight": [4.2, 0.0, 1.1], "layer_count": 120}
         req = mc.filament_from_metadata(meta)
@@ -204,7 +201,7 @@ class TestStateTranslation(unittest.TestCase):
         self.assertEqual(
             (t2["nozzle_diameter"], t2["swaps"], t2["swap_retries"], t2["swap_errors"]),
             (0.6, 1234, 3, 1))
-        # A printer that doesn't report them says so with None, never 0.
+        # None when the printer doesn't report them, not 0
         for f in ("nozzle_diameter", "switch_count", "retry_count", "error_count"):
             status["extruder2"].pop(f)
         status["extruder2"]["switch_count"] = "lots"
@@ -215,8 +212,9 @@ class TestStateTranslation(unittest.TestCase):
         self.assertIn("switch_count", mc._EXTRUDER_FIELDS)
 
     def test_the_head_is_drawn_where_it_is_not_where_it_is_going(self):
-        # A slow move: toolhead "position" is already the destination, the
-        # live position is where the nozzle is now. The twin follows the live one.
+        # In a slow move, toolhead "position" is already the destination and
+        # the live position is where the nozzle is. The twin follows the live
+        # one.
         status = self.fake_status()
         status["toolhead"]["position"] = [250.0, 20.0, 5.0, 0.0]
         status["motion_report"]["live_position"] = [180.5, 90.25, 7.5, 0.0]
@@ -231,7 +229,7 @@ class TestStateTranslation(unittest.TestCase):
                          ([250.0, 20.0, 5.0], "commanded"))
         del status["motion_report"]
         self.assertEqual(mc.translate_state(status, self.ctx())["position_source"], "commanded")
-        # After a Klipper restart nothing is homed: said, so the twin doesn't pretend to know.
+        # after a Klipper restart nothing is homed
         status["toolhead"]["homed_axes"] = ""
         self.assertEqual(mc.translate_state(status, self.ctx())["homed_axes"], "")
 
@@ -277,8 +275,9 @@ class TestStateTranslation(unittest.TestCase):
         import mock_moonraker
         simulated = mock_moonraker.get_printer_state()
         real = mc.translate_state(self.fake_status(), self.ctx())
-        # "objects" is only there while a print that labels its objects runs; "eta" is put on by get_printer_state (print_eta.py)
-        # for a printer that is printing, whichever kind it is, so translate_state alone has none.
+        # "objects" is there only while a print that labels its objects runs.
+        # "eta" comes from get_printer_state (print_eta.py), so translate_state
+        # alone has none.
         self.assertLessEqual(
             set(simulated) - {"printer_id", "printer_name", "objects", "eta"}, set(real))
         self.assertLessEqual(set(next(iter(simulated["toolheads"].values()))),
@@ -299,7 +298,9 @@ class TestSmallPieces(unittest.TestCase):
             "SD busy (code 0001-0531-0000-0001)")
 
     def test_json_behind_other_words_is_readable_too(self):
-        # After a Halt on a real U1 the screen showed this raw (22 November 2026); the exact words are not recorded, so these are the shapes.
+        # After a Halt the screen on a real U1 showed this raw (22 November
+        # 2026). The exact words weren't written down, so these are the likely
+        # forms.
         self.assertEqual(
             mc.clean_error(
                 'Printer is shutdown\n\nreason: {"coded": "0003-0523-0000-0001", "msg": "Heater e0 '
@@ -454,8 +455,9 @@ class TestConnecting(WireTest):
 
 
 class TestNewerPushesWin(WireTest):
-    """A query's answer can be read before a push that arrives ahead of it. The pushed value is the newer one and stays:
-    Moonraker sends only changes, so an older value laid over it would stick until the field changed again."""
+    """A query's answer can be read before a push that arrives ahead of it. The
+    pushed value is newer and stays: Moonraker sends only changes, so an older
+    value over it would stick until the field changed again."""
 
     def test_an_answer_read_before_a_push_does_not_undo_it(self):
         self.wait_connected()
@@ -538,7 +540,7 @@ class TestCommands(WireTest):
             self.printer.exclude_object("A")
 
     def test_filament_is_asked_for_not_only_waited_for(self):
-        # A touchscreen change the printer never pushes still shows up.
+        # a touchscreen change the printer doesn't push still shows up
         with self.fake.lock:
             self.fake.status["print_task_config"]["filament_color_rgba"][0] = "00FF00FF"
         self.assertTrue(self.printer._requery_filament(now=10 ** 9))
@@ -684,7 +686,8 @@ class TestCommands(WireTest):
 
 
 class TestFailuresInWords(unittest.TestCase):
-    """Every way the network can go wrong ends in a sentence, never a hang or a traceback."""
+    """Whatever goes wrong on the network ends in a sentence, not a hang or a
+    traceback."""
 
     def setUp(self):
         self.fake = FakeMoonraker()
@@ -750,7 +753,7 @@ class TestFailuresInWords(unittest.TestCase):
         self.addCleanup(printer.stop)
         self.assertTrue(
             wait_for(lambda: "Unauthorized" in (printer.diagnostics()["last_error"] or "")))
-        # ... and says what to do about it, not just "Unauthorized".
+        # ... and what to do about it
         self.assertIn("API key", printer.diagnostics()["last_error"])
         self.assertFalse(printer.is_connected())
         keyed = mc.MoonrakerPrinter("q", "Keyed", self.fake.url, api_key="secret")

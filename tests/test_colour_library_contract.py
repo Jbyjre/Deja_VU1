@@ -1,12 +1,12 @@
-"""The firmware's calls into the Adafruit AS7341 library, checked against the library's own source.
+"""The firmware's calls into the Adafruit AS7341 library, checked against the
+library's source (version 1.2.27, 27 November 2026). The firmware uses its gain
+names and a few private helpers for the saturation bit and the clear and NIR
+counts.
 
-The firmware uses the library's gain names and a few of its private helpers (the chip's saturation bit and the clear
-and NIR counts come from them). A stand-in sensor can only repeat what its author remembers of the library, so this
-reads the real source (version 1.2.27, 27 November 2026) and compares. It reads the file as text and never imports it.
-
-Where the source comes from: DEJAVU_AS7341_SOURCE (the path of adafruit_as7341.py), else an installed copy of the
-library. Without either the tests skip. To get it: `pip download adafruit-circuitpython-as7341 --no-deps --no-binary :all:`
-and unpack the archive. The copy on a Pico is a compiled .mpy of the same file and cannot be read here.
+The source is read as text, from DEJAVU_AS7341_SOURCE (the path of
+adafruit_as7341.py) or an installed copy; skipped without either. `pip download
+adafruit-circuitpython-as7341 --no-deps --no-binary :all:` gets it. The copy on
+a Pico is a compiled .mpy.
 """
 
 import ast
@@ -98,8 +98,9 @@ class FirmwareMatchesTheLibrary(unittest.TestCase):
         self.assertEqual(rig.firmware.SENSOR_ADDRESS, 0x39)
 
     def test_the_two_helpers_that_read_a_bank_wait_for_fresh_data_when_they_switch_banks(self):
-        # The firmware alternates the banks, so each helper must take the path that waits for the chip. In the library
-        # that path calls _wait_for_data after enabling the measurement.
+        # The firmware alternates the banks, so each helper must take the path
+        # that waits for the chip. There the library calls _wait_for_data after
+        # enabling the measurement.
         for name in ("_configure_f1_f4", "_configure_f5_f8"):
             func = next(n for n in self.cls.body
                         if isinstance(n, ast.FunctionDef) and n.name == name)

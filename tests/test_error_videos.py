@@ -1,9 +1,7 @@
-"""A way to a video for every U1 error code: Snapmaker's own where its wiki links one, else a search labelled as one.
-
-The videos are the ones Snapmaker's wiki pages embed (the table's `videos`, read with the table). No test asks the
-internet: on 19 December 2026 each of the nine was checked by hand on YouTube and is on Snapmaker's channel.
-The printer's screen cannot play a video, so its phone sheet shows a QR code for the video, the guide or the search.
-"""
+"""A video for every U1 error code: the one Snapmaker's wiki links, else a search
+labelled as one. The nine linked videos were checked by hand on YouTube on 19
+December 2026 and are on Snapmaker's channel. On the printer's screen the phone
+sheet shows a QR code for the video, the guide or the search."""
 
 import json
 import os

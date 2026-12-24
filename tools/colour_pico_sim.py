@@ -1,24 +1,28 @@
-"""A stand-in Pico for the colour checker: runs hardware/colour-checker/code.py on an ordinary computer.
+"""A stand-in Pico for the colour checker: runs hardware/colour-checker/code.py on
+an ordinary computer, for tests/test_colour_firmware.py and
+tools/colour-bridge-check.js.
 
-It replaces the CircuitPython modules the firmware imports (board, busio, microcontroller, supervisor and
-adafruit_as7341) with Python objects, and gives the firmware a model of an AS7341 looking at a spool. The tests use
-it (tests/test_colour_firmware.py) and so does the browser check (tools/colour-bridge-check.js, through the command
-line below). It never touches real hardware and its numbers are synthetic.
+It replaces the CircuitPython modules the firmware imports with Python objects,
+and models an AS7341 looking at a spool. The spectrum of the board's white LEDs
+comes from a real reading on 25 November 2026 (415 to 680 nm at gain 16, 10 mA:
+364, 3358, 3096, 3085, 3390, 3601, 2748, 1241; clear 11453, NIR 443). The
+spools' spectra, the housing's brightness, the stray light and the noise are
+assumptions, so a run through the app shows that the chain works and says
+nothing about a real sensor's accuracy.
 
-What the model is built from: the shape of the board's own white LEDs comes from a real reading on 25 November 2026
-(415 to 680 nm at gain 16, 10 mA: 364, 3358, 3096, 3085, 3390, 3601, 2748, 1241; clear 11453, NIR 443). Everything
-else is an assumption: the spools' spectra, the housing's brightness, the stray light and the noise. A colour that
-comes out of a run through the app says the chain works. It says nothing about how close a real sensor gets.
+On the command line it reads lines from standard input and writes the
+firmware's lines to standard output:
 
-Command line: reads lines from standard input and writes the firmware's lines to standard output. The Wi-Fi
-settings come from the environment as the real board reads them from settings.toml: CIRCUITPY_WIFI_SSID (it joins a
-made-up network called "HomeNet" with the password "correct-horse"), CIRCUITPY_WIFI_PASSWORD, DV1_SERVER (the app's
-address, which the stand-in reaches over a real socket), DV1_PRINTER and DV1_PAIR_CODE. DV1_SIM_UID (16 hex digits)
-gives the stand-in its own board id, and DV1_SIM_PERIOD the seconds between readings (0.6).
-    SIM {"spool": "white"}      put a synthetic spool in front of the sensor (see SPOOLS; "none" is an empty housing)
-    SIM {"unplug": true}        the sensor stops answering, as when its wire comes loose
+    SIM {"spool": "white"}      put a made-up spool in front of the sensor (see SPOOLS; "none" is an empty housing)
+    SIM {"unplug": true}        the sensor stops answering, as with a loose wire
     SIM {"wifi": false}         the router goes away (true brings it back)
-    DV1 {...}                   goes to the firmware as a command
+    DV1 {...}                   a command for the firmware
+
+The Wi-Fi settings come from the environment: CIRCUITPY_WIFI_SSID (it joins a
+made-up network called "HomeNet" with the password "correct-horse"),
+CIRCUITPY_WIFI_PASSWORD, DV1_SERVER (the app's address, reached over a real
+socket), DV1_PRINTER and DV1_PAIR_CODE. DV1_SIM_UID (16 hex digits) sets the
+board id and DV1_SIM_PERIOD the seconds between readings (0.6).
 """
 
 import importlib.util
@@ -58,10 +62,12 @@ SPOOLS = {
 
 
 class Clock:
-    """Time that moves only when the firmware sleeps or the sensor integrates, so tests do not wait.
+    """Time that moves only when the firmware sleeps or the sensor integrates, so
+    tests don't wait.
 
-    With real=True it follows the computer's clock instead (the command line, where a server in another process
-    judges the time stamps) and the sensor only pauses briefly.
+    With real=True it follows the computer's clock (the command line, where a
+    server in another process judges the time stamps), and the sensor pauses
+    briefly.
     """
 
     def __init__(self, real=False):

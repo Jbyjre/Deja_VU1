@@ -1,7 +1,6 @@
-"""
-The printer screen's stock layout (Enhanced and four other looks): what the buttons send, what they refuse, what the
-readings show, and the baked pictures of the app's twin that the start-up plays. No test touches a printer.
-"""
+"""The stock layout of the printer's screen (Enhanced and four other looks): what
+the buttons send and refuse, what the readings show, and the pictures of the
+twin that the start-up plays."""
 
 import os
 import sys
@@ -109,7 +108,7 @@ class HomeAndBack(unittest.TestCase):
         app = app_on(state=sim.DEMO)
         acts = {h[4] for h in app.hits}
         self.assertTrue({"pause", "cancel_ask"} <= acts)
-        # the wide pill, not the left tile
+        # the wide pill
         start = [h for h in app.hits if h[4] == "nav" and h[5] == "files" and h[2] >= 110]
         self.assertEqual(start, [])
 

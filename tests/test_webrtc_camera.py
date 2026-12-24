@@ -1,9 +1,5 @@
-"""
-The optional low-latency camera: a small fake go2rtc stands in for the real
-one, answering exactly the call go2rtc documents in its source
-(POST /api/webrtc?src=NAME with a JSON offer -> JSON answer). go2rtc itself
-is never needed to run these tests.
-"""
+"""The optional low-latency camera, with a small fake go2rtc that answers the one
+call used (POST /api/webrtc?src=NAME with a JSON offer -> JSON answer)."""
 
 import json
 import os
@@ -135,7 +131,6 @@ class WebRTCCamera(unittest.TestCase):
             imports,
         )
 
-    # settings
 
     def test_settings_start_empty_and_save(self):
         self.turn_on()
@@ -214,8 +209,8 @@ class WebRTCCamera(unittest.TestCase):
         self.assertIn("Couldn't reach go2rtc", data["error"])
 
     def test_a_go2rtc_with_a_password(self):
-        # urllib would look "user:pw@host" up as a host name; the password
-        # must go in an Authorization header, and never back to the browser.
+        # urllib would look "user:pw@host" up as a host name. The password goes
+        # in an Authorization header and not back to the browser.
         self.turn_on()
         FakeGo2rtc.credentials = ("admin", "p@ss word")
         host = self.fake_url.split("//")[1]

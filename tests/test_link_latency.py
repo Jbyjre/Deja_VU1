@@ -1,10 +1,6 @@
-"""
-How fast the printer answers, and "try again now".
-
-The delay shown on the connection orb is measured, never guessed: the time a WebSocket ping takes to come back as a pong, and the time a
-quick question to the printer takes. A simulated printer has no network link and shows no delay. Nothing here reaches a real printer;
-`fake_moonraker.py` stands in for Moonraker.
-"""
+"""How fast the printer answers, and "Try again now". The delay on the connection
+orb is the time a WebSocket ping or a quick question takes, and a simulated
+printer shows none. fake_moonraker.py stands in for Moonraker."""
 import json
 import os
 import sys

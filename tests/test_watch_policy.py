@@ -1,7 +1,9 @@
-"""Tests for what print watch does with what it sees: the owner's policy for each kind of problem, the AI's
-severity and reasoning, the watch log with its pictures, the owner's right and wrong marks that the next looks learn
-from, the look at the last layers and a rehearsal on a time-lapse frame (backend/ai_watch_policy.py and the watch in
-backend/assistant_loop.py). The watch may pause a print but never cancels or starts one."""
+"""What print watch does with what it sees (backend/ai_watch_policy.py and the
+watch in assistant_loop.py): the policy for each kind of problem, severity and
+reasoning, the log with its pictures, right and wrong marks, the last layers,
+and a rehearsal on a time-lapse frame. It may pause a print but not cancel or
+start one.
+"""
 
 import base64
 import json
@@ -158,7 +160,7 @@ class TestWatchActs(WatchCase):
                                         "cosmetic": "note", "fixable": "notify",
                                         "failing": "notify", "crash": "notify"
                                     })
-        # on unless the owner turns it off
+        # on by default
         self.assertTrue(ai_assistant._settings()["watch"]["picture"])
         self.tick(answer("fixable", "A corner is lifting."))
         self.assertEqual(self.shots, [self.picture])

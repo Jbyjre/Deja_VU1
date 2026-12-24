@@ -1,4 +1,5 @@
-"""Print anyway: Confirm Print advises, the person decides. Only the printer's own refusals stop a start."""
+"""Print anyway gets past Confirm Print's advice, but not past the printer's own
+refusals."""
 
 import os
 import sys

@@ -1,10 +1,7 @@
-"""
-The first-layer check end to end: the routes, a practice printer, and a stand-in real printer with a camera.
-
-The stand-in serves JPEG pictures of a drawn plate (tests/fixtures/camera/layer_*.jpg, made from layer_picture.draw), so the
-setup, the check by itself after the first layer, the pause and the logbook entry all run as on a printer. No real camera,
-plate or U1 is used.
-"""
+"""The first-layer check from start to end: the routes, a practice printer, and a
+stand-in real printer whose camera serves pictures of a drawn plate
+(tests/fixtures/camera/layer_*.jpg, made from layer_picture.draw), up to the
+pause and the logbook entry."""
 
 import os
 import sys

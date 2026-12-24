@@ -1,9 +1,6 @@
-"""
-Races that only show up once commands take real time - a real printer's
-upload and start take seconds, not the simulation's microseconds. Each test
-makes the printer slow on purpose and runs the competing requests on real
-threads, the way two phones and a laptop would.
-"""
+"""Races that only show when commands take real time, as an upload to a real
+printer does. Each test slows the printer down and runs the competing requests
+on threads."""
 
 import os
 import sys

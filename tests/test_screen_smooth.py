@@ -1,5 +1,6 @@
-"""Smooth edges: rounded boxes, outlines and circles on the printer's canvas cover exactly the area they should, at whole and
-fractional positions, and stay inside their box and the clip."""
+"""Smooth edges on the printer's canvas: rounded boxes, outlines and circles cover
+the area they should, at whole and fractional positions, and stay inside their
+box and the clip."""
 
 import math
 import os
@@ -63,7 +64,7 @@ class RoundedBoxes(unittest.TestCase):
         cv = blank()
         cv.rrect(10, 10, 100, 48, 24, (255, 255, 255))
         shades = {cv.get(x, y)[0] for x in range(10, 36) for y in range(10, 58)}
-        # many in-between greys along the curve, not 0 and 255 only
+        # many greys along the curve
         self.assertGreater(len(shades), 12)
 
     def test_it_blends_over_what_is_there_and_respects_the_clip(self):

@@ -1,4 +1,4 @@
-"""The launcher opens a browser tab, its own app window, or nothing, as chosen."""
+"""The launcher opens a browser tab, its own app window, or nothing."""
 import os
 from pathlib import Path
 import sys

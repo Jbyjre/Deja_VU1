@@ -1,7 +1,6 @@
-"""A look sent from a computer, or written by a person's own AI, shows up on the printer's screen by itself: it is offered
-with its tile and two buttons, and nothing changes until a finger says so. Everything runs on a made-up printer and a
-temporary looks folder.
-The test uses a stand-in; the feature itself runs on a real U1 (docs/testing.md)."""
+"""A look sent from a computer or written by your own AI is offered on the
+printer's screen, and nothing changes until someone taps Use it. Uses a made-up
+printer and a temporary looks folder."""
 
 import json
 import os
@@ -117,7 +116,7 @@ class TestOffering(Inbox):
         app.overlay = "error"
         self.drop("harbour", stamp=2000)
         self.wait(app)
-        # never on top of something the person is reading
+        # not on top of something that is being read
         self.assertEqual(app.overlay, "error")
         self.assertEqual(app.look_inbox, ["custom-harbour"])
         app.overlay = None

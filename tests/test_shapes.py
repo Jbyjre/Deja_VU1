@@ -1,4 +1,5 @@
-"""Free-form solids: outlines with holes and rounded corners, spun profiles and gears, all closed and outward."""
+"""Solids from outlines with holes and rounded corners, spun profiles and gears:
+all closed, facing outward."""
 
 import math
 import os

@@ -1,8 +1,10 @@
-"""A copy from before 0.20.89 can update to this version, by Releases and by Newest files.
+"""A copy from before 0.20.89 can update to this version, by Releases and by
+Newest files.
 
-Updaters from before 0.20.89 know three app folders (backend, frontend, docs). In Newest files they skip every other
-folder; in Releases they refuse a whole package that holds one. So the package they download (deja-vu1-update.zip)
-leaves those folders out, this version starts without them, and its own update check then offers them as an Install.
+Those updaters know three app folders (backend, frontend, docs). Newest files
+skips any other, and Releases refuses a package that has one. So their package
+(deja-vu1-update.zip) leaves the others out, this version starts without them,
+and its own update check then offers them.
 """
 import json
 import os

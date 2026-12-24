@@ -1,4 +1,5 @@
-"""tools/translate.py: translation through the connected AI, with every answer checked before it is used."""
+"""tools/translate.py: translation through the connected AI, with every answer
+checked before it is used."""
 
 import importlib.util
 import io

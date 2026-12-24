@@ -1,10 +1,6 @@
-"""
-The connection orb in a real browser (tools/linkorb-check.js), against the Moonraker stand-in run as its own process: a measured
-delay and never a guessed one, the details with the printer's address and Halt, drag, arrow keys, a place that is remembered and kept inside
-the window, Reconnecting with the reason in words and Try again now when the printer goes away, no delay for practice printers or demo data, the
-phone's bottom dock left clear, Halt's colour and readable words in light and dark. It needs Node, Playwright for Node and a Chromium, so it
-is skipped where they are missing.
-"""
+"""The connection orb in a real browser (tools/linkorb-check.js), against the
+Moonraker stand-in in its own process. Skipped without Node, Playwright and
+Chromium."""
 
 import os
 import shutil

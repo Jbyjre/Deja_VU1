@@ -1,8 +1,5 @@
-"""
-tools/engine-fixtures.py: the same standard slices, repeated by anyone on any
-system with a stand-in engine here. The real engines are not available to the
-test suite, so this proves the tool, not a build.
-"""
+"""tools/engine-fixtures.py, with a stand-in engine: the same standard slices for
+anyone to repeat on a real one."""
 
 import json
 import os

@@ -1,12 +1,8 @@
-"""
-Signing in to a plan from inside Deja Vu1 (backend/ai_signin.py), against stand-ins:
-
-  * OpenAI's Sign in with ChatGPT for open-source apps: a local server plays the authorize, token, revoke,
-    signing-key, model-list and Responses endpoints, with a throwaway RSA key made for these tests only.
-  * Claude Code's own sign-in: a small script plays `claude auth login`, printing the page's address and
-    waiting for the code on standard input, as the real program does when it has no browser to hand back to.
-
-Nothing here reaches OpenAI or Anthropic.
+"""Signing in to a plan from Deja Vu1 (backend/ai_signin.py), against stand-ins. A
+local server plays OpenAI's authorize, token, revoke, signing-key, model-list
+and Responses endpoints, with an RSA key made for these tests. A small script
+plays `claude auth login`, which prints an address and waits for the code on
+standard input.
 """
 
 import base64

@@ -1,4 +1,4 @@
-"""Tests for backend/fleet.py - the registry of real printers and the overview."""
+"""backend/fleet.py: the registry of real printers and the overview."""
 
 import os
 import sys
@@ -21,7 +21,7 @@ class TestFleet(unittest.TestCase):
 
     def test_a_row_is_made_from_whatever_the_printer_reports(self):
         # A head the list doesn't hold, or no heads at all, gives a row with
-        # unknowns, never an error that empties "Your printers".
+        # unknowns. An error here would empty "Your printers".
         pid = mock_moonraker.default_printer_id()
         with mock_moonraker.use_printer(pid):
             state = mock_moonraker.get_printer_state()

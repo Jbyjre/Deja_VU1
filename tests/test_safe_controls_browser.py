@@ -1,8 +1,5 @@
-"""
-The safe controls in a real browser (tools/safe-controls-check.js), on demo data: the bed suggestion and its source, nothing sent until Set bed is
-pressed, the plate choice, the lock line on a printing and a paused printer, the printer's own buttons waiting during a print, light, dark and a phone.
-It needs Node, Playwright for Node and a Chromium, so it is skipped where they are missing.
-"""
+"""Bed suggestions and locked controls in a real browser on demo data
+(tools/safe-controls-check.js). Skipped without Node, Playwright and Chromium."""
 
 import os
 import shutil

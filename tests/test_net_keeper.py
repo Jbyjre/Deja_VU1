@@ -1,9 +1,7 @@
-"""onprinter/scripts/net-keeper.sh: while Deja Vu1's screen stands in for Snapmaker's, the printer stays on the network.
-
-Snapmaker's screen program is what loads the saved Wi-Fi network into the Wi-Fi service and starts SSH at start-up when
-Root Access is on. These tests run the keeper one round at a time against stand-in Wi-Fi tools and check that it does
-those jobs, never touches a working link and writes what it did in plain words.
-"""
+"""onprinter/scripts/net-keeper.sh, one round at a time against stand-in Wi-Fi
+tools: it loads the saved network, starts SSH when Root Access is on, leaves a
+working link alone and logs what it did. Snapmaker's screen program does those
+jobs otherwise."""
 import os
 import shutil
 import stat

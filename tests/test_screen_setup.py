@@ -1,11 +1,6 @@
-"""
-The Printer screen place's setup (backend/screen_setup.py): live checks without a password, one step on the printer with
-the password typed on the page, and plain words for every way it can go wrong. A stand-in ssh program plays the printer,
-so nothing here needs a printer.
-The test uses a stand-in; the feature itself runs on a real U1 (docs/testing.md).
-
-    python3 -m unittest tests.test_screen_setup
-"""
+"""Putting the screen on a printer from this computer (backend/screen_setup.py):
+checks without a password, one step with it, and a sentence for each way it can
+fail. A stand-in ssh program plays the printer."""
 
 import json
 import os
@@ -167,11 +162,12 @@ class SetupStepCase(unittest.TestCase):
             self.assertNoSecret(job)
         job = self.run_step("check", password="wrong")
         self.assertEqual(job["reason"], "wrong_password")
-        # ssh that never asks the helper: the page offers the terminal window instead
+        # an ssh that doesn't call the helper: the page offers the terminal
+        # window
         job = self.run_step("check", case="noask")
         self.assertEqual(job["reason"], "no_askpass")
         self.assertIn("terminal window", job["message"])
-        # the window's password is named, so nobody has to find it
+        # the message says which password the window wants
         self.assertIn("snapmaker", job["message"])
         # which ssh refused it ("" for the stand-in)
         self.assertIn("ssh_version", job)

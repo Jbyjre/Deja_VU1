@@ -1,12 +1,10 @@
-"""
-Opening the dashboard on a phone: the QR code maker (backend/qr.py) and
-POST /api/pairing/link, which hands a phone the address, a one-time pairing
-code and a QR code of both.
+"""Opening the dashboard on a phone: the QR code maker (backend/qr.py) and POST
+/api/pairing/link, which gives the address, a one-time pairing code and a QR
+code of both.
 
-The QR matrices below are pinned to the output of an independent library
-(python-qrcode 8, same version, level M and mask), checked when qr.py was
-written; scanning was also checked with the zxing-cpp and OpenCV readers.
-Those libraries are not needed to run these tests.
+The QR matrices below are the output of python-qrcode 8 for the same version,
+level M and mask. Scanning was also checked with the zxing-cpp and OpenCV
+readers.
 """
 
 import hashlib

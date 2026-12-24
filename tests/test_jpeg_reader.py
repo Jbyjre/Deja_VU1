@@ -1,7 +1,6 @@
-"""
-The JPEG reader that the first-layer camera check uses (backend/jpeg_reader.py), against small fixtures whose
-reference pixels came from a full-featured JPEG library (tests/fixtures/camera/*.rgb.z). Standard library only.
-"""
+"""The JPEG reader of the first-layer camera check (backend/jpeg_reader.py),
+against small fixtures whose reference pixels came from a full JPEG library
+(tests/fixtures/camera/*.rgb.z)."""
 
 import os
 import random
@@ -50,8 +49,9 @@ class Decoding(unittest.TestCase):
                 want = zlib.decompress(read(name + ".rgb.z"))
                 self.assertEqual(len(got), len(want))
                 mean = sum(abs(a - b) for a, b in zip(got, want)) / len(want)
-                # The reference smooths the half-size colour channels at full size and this reader repeats them,
-                # which only shows along colour edges: wherever the picture is flat the two agree closely.
+                # The reference smooths the half-size colour channels and this
+                # reader repeats them, which only shows along colour edges.
+                # Flat areas agree closely.
                 self.assertLess(mean, 4.0)
                 width, height = size
                 flat = 0

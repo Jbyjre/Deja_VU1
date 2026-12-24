@@ -1,4 +1,4 @@
-"""Tests for backend/converter_3mf.py - MakerWorld / NexPrint to Snapmaker U1."""
+"""backend/converter_3mf.py: MakerWorld and NexPrint projects to the U1."""
 
 import io
 import json
@@ -136,9 +136,9 @@ class TestPlates(unittest.TestCase):
     """Multi-plate projects land on the U1's own plate grid (PartPlate.cpp)."""
 
     def plate_origin(self, index, count, width, depth):
-        # Written from Orca independently of the converter: plate i sits at
-        # column i % cols, row i // cols, cols = ceil(sqrt(count)),
-        # each plate size * (1 + 1/5) from the last.
+        # Written from Orca's source, apart from the converter: plate i is at
+        # column i % cols, row i // cols, cols = ceil(sqrt(count)), each plate
+        # size * (1 + 1/5) from the last.
         cols = math.ceil(math.sqrt(count))
         return (index % cols) * width * 1.2, -(index // cols) * depth * 1.2
 

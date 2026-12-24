@@ -1,9 +1,6 @@
-"""
-API tests for the four flagship features - fleet command center, Photo-to-
-Print Studio, the auto-print pipeline and the farm sandbox - against the
-real server on a spare port: module gating, the no-printer-no-figures rule,
-and each route doing what its docstring says.
-"""
+"""The API of the fleet view, the photo studio, the slicing bridge and the farm
+simulator: module gating, no figures without a printer, and what each route
+does."""
 
 import json
 import os

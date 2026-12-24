@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""
-Writes docs/privacy.md from frontend/privacy.json, the one list of what can leave this computer.
+"""Writes docs/privacy.md from frontend/privacy.json, the list of what can leave
+this computer.
 
     python3 tools/privacy_doc.py
 
-tests/test_privacy.py fails when the file and the list disagree, and when the code can reach an address the list does not name.
+tests/test_privacy.py fails when the two disagree, or when the code can reach
+an address the list doesn't name.
 """
 
 import json

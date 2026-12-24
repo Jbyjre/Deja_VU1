@@ -1,10 +1,6 @@
-"""
-How the colour checker's reading looks everywhere it shows (frontend/colour-look.js): every state of a head's checker has
-a title, words and a tone (never an empty box), the colour's name follows the server's, the fix button opens the right
-setup step, colours side by side say plainly when they differ and that printing is still allowed, and the light strip
-names its strongest band. The file is plain functions, so it runs in Node; this test runs tests/colour_look_check.js and
-fails on any line that does not start with "ok".
-"""
+"""How the colour checker's reading looks everywhere it shows
+(frontend/colour-look.js). Runs tests/colour_look_check.js in Node and fails on
+any line that doesn't start with "ok"."""
 
 import os
 import shutil

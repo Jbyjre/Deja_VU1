@@ -1,7 +1,5 @@
-"""
-The Calibrate card's page pieces, read as source (they run everywhere, with no browser): the markup and the script's place in the page, every button the
-card draws being one the script acts on, every route it posts to being one the server has, and nothing inline.
-"""
+"""The Calibrate card's markup and script, read as source: every button has an
+action, every route exists, nothing inline."""
 
 import os
 import re

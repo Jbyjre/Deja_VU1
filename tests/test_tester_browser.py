@@ -1,16 +1,12 @@
-"""
-Tester mode in a real browser (tools/tester-walk.js): the walk, then the saved zip.
+"""Tester mode in a real browser (tools/tester-walk.js), with
+tests/fake_moonraker.py as the printer. Skipped without Node, Playwright and
+Chromium.
 
-The walk starts the servers and a stand-in printer (tests/fake_moonraker.py). It checks that a run kept off with DEJAVU_TESTER=0
-records nothing, then switches Tester mode on as a tester does in Settings: the first-run setup, no tester pop-up or button, every place,
-presses of every kind, a file checked and printed on the stand-in printer, and three things made to go wrong on purpose (a request
-held for 2.6 s, a button that freezes the page for 1.4 s, an error with a failed promise and an error toast). It opens the 22 questions from Settings, Tester mode (no round to run out), answers some and saves the zip from the
-last step.
-
-This module reads that zip and checks that every section is there, with what the walk did on purpose, and that nothing private
-(an IP address typed into the deliberate error and an answer) reached any file.
-
-It needs Node, Playwright for Node and a Chromium, so it is skipped where they are missing (GitHub's Python jobs).
+The walk switches Tester mode on, uses the app, and makes three things go
+wrong: a request held for 2.6 s, a button that freezes the page for 1.4 s, and
+an error with a failed promise. Then it answers some of the 22 questions and
+saves the zip. This module reads that zip: every section has to be there, and
+the IP address typed into the error and an answer must not be.
 """
 
 import io

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Checks that every place the film appears shows the same cut: python3 tools/film_check.py
+"""Checks that every place with the film shows the same cut: python3
+tools/film_check.py
 
-The film is on the product page and the demo's first card, both from YouTube, and in the README. GitHub allows no YouTube player in a
-README, so there it plays as a moving picture (docs/img/film.avif) with the YouTube link below. The film's own tool writes media/film/, the
-poster and the README pictures; this finds what was forgotten: a README that links another video, a piece from an older cut, a length that
-no longer fits.
+The product page and the demo's first card play it from YouTube. A README can't
+hold a YouTube player, so there it is a moving picture (docs/img/film.avif)
+with the YouTube link below. This finds a README that links another video, a
+piece of an older cut, and a wrong length.
 """
 import hashlib
 import json

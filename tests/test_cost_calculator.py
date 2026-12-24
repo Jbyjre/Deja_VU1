@@ -1,8 +1,4 @@
-"""
-Tests for cost_calculator.py - filament + electricity pricing.
-
-    python3 -m unittest discover tests
-"""
+"""cost_calculator.py: filament and electricity."""
 
 import os
 import sys
@@ -43,7 +39,7 @@ class TestSettings(unittest.TestCase):
 
 
     def test_material_names_ignore_case_and_spaces(self):
-        # Typing "pla" used to add a second, never-used "pla" price.
+        # Typing "pla" used to add a second price that was never used.
         settings = cost_calculator.save_settings({
             "filament_price_per_kg": {" pla ": 31, "tpu": 40}
         })

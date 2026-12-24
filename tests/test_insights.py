@@ -1,4 +1,4 @@
-"""Findings from a printer's history speak only with enough evidence behind them."""
+"""Findings from a printer's history need enough evidence before they show."""
 
 import os
 import sys

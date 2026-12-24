@@ -1,23 +1,23 @@
-"""Checks to run before every push, so the pull request's checks start green.
+"""Quick checks to run before every push.
 
-    python3 tools/preflight.py              # fast checks, about 15 seconds
-    python3 tools/preflight.py --after-push # the pull request's checks for the commit you pushed
+    python3 tools/preflight.py              # about 15 seconds
+    python3 tools/preflight.py --after-push # GitHub's checks for the commit you pushed
 
-The fast checks cover what a pull request's own checks depend on and what is easy to forget:
+What it looks at:
 
-  * every Python file parses as Python 3.8 (GitHub Actions still runs 3.8; no parenthesised `with`, no `match`, no `X | Y` in
-    annotations that run at import),
-  * `python -m compileall -q backend tests` (the first step of the Tests workflow),
-  * `ruff check --select E701,E702 backend tests tools` when ruff is installed,
-  * `wrangler.jsonc` keeps its `previews` block (Cloudflare builds each pull request branch with `wrangler preview`, which
-    reads it and fails in zero seconds without it),
-  * VERSION and the top of frontend/versions.json agree,
-  * the AI docs are current: `tools/build_ai_docs.py --check` finds no stale generated file (docs/ai/generated, docs/ai/all-pages-in-one-file.txt,
-    frontend/llms.txt) and no broken rule in the hand-written ones. Fix it with `python3 tools/build_ai_docs.py`.
+- every Python file parses as Python 3.8, which GitHub Actions still runs (no
+  parenthesised `with`, no `match`, no `X | Y` in annotations that run at
+  import)
+- `python -m compileall -q backend tests`, the first step of the Tests workflow
+- `ruff check --select E701,E702 backend tests tools`, if ruff is installed
+- `wrangler.jsonc` has its `previews` block; without it Cloudflare's build of a
+  branch fails at once
+- VERSION and the top of frontend/versions.json agree
+- the AI docs are current (`tools/build_ai_docs.py --check`)
 
-They do not replace the full suite (`python3 -m unittest discover tests`, run once before the push). `--after-push` reads the check
-runs GitHub has for HEAD (needs `gh`), prints each and exits 1 while one has failed, so a red check is seen at once.
-Standard library only.
+The full suite (`python3 -m unittest discover tests`) still has to run once.
+`--after-push` needs `gh`; it prints each check run for HEAD and exits 1 if one
+has failed.
 """
 import ast
 import json

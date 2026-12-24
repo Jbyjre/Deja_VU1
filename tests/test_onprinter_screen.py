@@ -1,8 +1,7 @@
-"""
-Deja Vu1's own screen for the U1's touchscreen (onprinter/), the printer mode of the server (on_printer.py) and the
-next-stop heads-up (attention.py). Everything here runs without a printer: the screen draws into memory, the
-launcher runs against a stand-in screen program, and the printer state is made up.
-"""
+"""Deja Vu1's screen for the U1's touchscreen (onprinter/), the server's printer
+mode (on_printer.py) and the next-stop notice (attention.py). The screen draws
+into memory, the launcher runs a stand-in screen program, and the printer state
+is made up."""
 
 import os
 import shutil
@@ -247,8 +246,9 @@ class ScreenCase(unittest.TestCase):
 KEEPER = os.path.join(ROOT, "onprinter", "scripts", "screen-keeper.sh")
 SCRIPTS = os.path.join(ROOT, "onprinter", "scripts")
 
-# A stand-in for Deja Vu1's screen program. Each run takes the next line of its plan: "hang N", "beat N" (answers
-# for N seconds, then stops cleanly) or "exit N". It notes who started it.
+# A stand-in for Deja Vu1's screen program. Each run takes the next line of its
+# plan: "hang N", "beat N" (answers for N seconds, then stops) or "exit N". It
+# notes who started it.
 FAKE_SCREEN = """import os, sys, time
 plan = os.environ['FAKE_PLAN']
 with open(plan) as fh:
@@ -605,8 +605,9 @@ def _can_fake_a_printer():
         return False
 
 
-# The whole switch on a made-up printer: a private copy of the system where /usr/bin/gui is a stand-in for Snapmaker's
-# screen program and a loop plays the printer's supervisor, restarting it whenever it ends. Nothing outside changes.
+# The whole switch on a made-up printer: a private copy of the system where
+# /usr/bin/gui is a stand-in for Snapmaker's screen program and a loop plays
+# the supervisor, restarting it when it ends.
 PRINTER = r"""
 set -u
 # The made-up printer's /tmp is its own, so the test's folder is reached through /mnt/w.
@@ -660,8 +661,9 @@ say "screens-after-restart $(screens)"
 say "flag $(cat /tmp/dejavu1-use-stock 2>/dev/null)"
 """
 
-# A copy switched on by an older version (up to 0.20.98): its stand-in ran the screen itself, so each hard restart
-# by the supervisor left one more copy drawing. Then the new files arrive and Back to Snapmaker's screen is pressed.
+# A copy switched on by an older version (up to 0.20.98): its stand-in ran the
+# screen itself, so each hard restart by the supervisor left one more copy
+# drawing. Then the new files arrive and Back to Snapmaker's screen is pressed.
 OLDER = r"""
 printf '#!/bin/sh\n[ -f /tmp/dejavu1-use-stock ] && exec /tmp/dejavu1-stock/gui\n' > /tmp/old-launcher.sh
 printf 'cd "$DEJAVU_DIR/onprinter" && python3 -m dvscreen --config /tmp/cfg &\nwait\n' >> /tmp/old-launcher.sh
@@ -720,7 +722,7 @@ class WholeSwitchCase(unittest.TestCase):
 
     def test_back_to_snapmakers_screen_from_an_older_versions_copies(self):
         got, log = _fake_printer(self, OLDER, NEXT="stop.sh")
-        # the fault from before, made again on purpose
+        # the old fault, set up here
         self.assertGreater(int(got["older-screens"]), 1, log)
         want = {"then:": "Snapmaker's screen is back.", "screens-after": "0", "gui-mounted": "no",
                 "screen-program": "running"}
@@ -762,7 +764,7 @@ class OneCopyCase(unittest.TestCase):
         got = main.claim_screen(lock, wait=4.0)
         self.assertIsNotNone(got)
         self.addCleanup(got.close)
-        self.assertEqual(holder.wait(timeout=10), -15)            # asked to stop first, not made to
+        self.assertEqual(holder.wait(timeout=10), -15)  # asked to stop, not killed
         with open(lock) as fh:
             self.assertEqual(fh.read().strip(), str(os.getpid()))
 
@@ -983,7 +985,8 @@ class PrinterModeCase(unittest.TestCase):
 class NextStopCase(unittest.TestCase):
     def setUp(self):
         attention._sent.clear()
-        # A 1000-byte file that takes 100 s per 100 bytes: the stop at byte 800 is 60 % of the time after byte 200.
+        # A 1000-byte file that takes 100 s per 100 bytes: the stop at byte 800
+        # is 60 % of the time after byte 200.
         flat = []
         for _ in range(10):
             flat += [100, 100000, 0, 0, 0]

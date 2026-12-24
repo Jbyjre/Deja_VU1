@@ -1,11 +1,6 @@
-"""
-The Slicer's Colours by height and blends card in a real browser (tools/slicer-colours-check.js): a change typed in millimetres or layers, a head
-change refused in words while two heads print, the plan saved with the plate and read back from the sliced file by the server, a blend with its
-predicted colour given to an object, the prime tower's place, walls and Beam interlocking, Snapmaker's bonding advice, and the phone's width.
-
-The engine is a stand-in (tools/stand-in-engine.py) and nothing leaves the machine. It needs Node, Playwright for Node and a Chromium, so it is
-skipped where they are missing (GitHub's Python jobs).
-"""
+"""The Slicer's Colours by height and blends card in a real browser
+(tools/slicer-colours-check.js), with a stand-in engine
+(tools/stand-in-engine.py). Skipped without Node, Playwright and Chromium."""
 import os
 import shutil
 import subprocess

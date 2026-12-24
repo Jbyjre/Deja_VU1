@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""
-The "reading changes nothing" audit.
+"""Checks that reading changes nothing.
 
-A web page you visit can make your browser ask this dashboard for an address (an image tag is enough). The Origin check only
-covers POST, so the promise is that no GET route changes anything you set. This tool proves it: it starts the real server in a
-clean process with its own empty data folder, asks every GET route once to warm up (a first read may create a file holding the
-defaults) and then asks all of them again. The second round must change no file.
+A web page you visit can make your browser ask this dashboard for an address
+(an image tag is enough), and the Origin check only covers POST. So no GET
+route may change anything you set. This starts the real server with an empty
+data folder, asks every GET route once (a first read may create a file with the
+defaults), then asks them all again. The second round must change no file.
 
     python3 tools/security-audit.py            a short report, exit 1 when the second round changed anything
     python3 tools/security-audit.py --json     the same as JSON (tests/test_security.py reads this)
 
-The first round's writes are listed too: each is a file created with its defaults the first time it is read, or Tester mode's own
-record. None of them takes a value from the caller.
+The first round's writes are listed too. They are defaults or Tester mode's own
+record, and none takes a value from the caller.
 """
 import json
 import os
@@ -99,8 +99,8 @@ def main():
               + (":" if second else ". Reading changes nothing."))
         for path, names in second.items():
             print(f"  {path}: {', '.join(names)}")
-    # os._exit skips the flush a normal exit does: the result line was lost when output went to a
-    # pipe
+    # os._exit skips the flush, which lost the result line when output went to
+    # a pipe
     sys.stdout.flush()
     sys.stderr.flush()
     os._exit(1 if second else 0)

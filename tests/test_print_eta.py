@@ -1,4 +1,4 @@
-"""Tests for backend/print_eta.py - the one estimate of how long a print has left."""
+"""backend/print_eta.py: how long a print has left."""
 
 import os
 import sys
@@ -17,8 +17,10 @@ def old_guess(progress, elapsed):
 
 class TestEstimate(unittest.TestCase):
     def test_a_7_hour_file_early_in_a_slow_start_is_not_called_16_hours(self):
-        # A colour-changing print spends its first minutes on purges and heating, which read little of the file:
-        # 30 minutes in, 3% of the bytes are done. The old formula said 15.8 hours left on a 7 hour file.
+        # A colour-changing print spends its first minutes on purges and
+        # heating, which read little of the file: 30 minutes in, 3% of the
+        # bytes are done. The old formula said 15.8 hours left on a 7 hour
+        # file.
         self.assertGreater(old_guess(0.03, 0.5), 15)
         eta = print_eta.estimate(0.03, 0.5, slicer_hours=7.0)
         self.assertLess(eta["remaining_hours"], 10.0)
@@ -33,7 +35,8 @@ class TestEstimate(unittest.TestCase):
         self.assertTrue(eta["settled"])
 
     def test_a_print_that_really_is_slow_is_believed_more_and_more(self):
-        # The file says 7 hours; the print takes 14. The estimate starts near the file and walks to the truth.
+        # The file says 7 hours and the print takes 14, so the estimate starts
+        # near the file and moves toward the real time.
         left = []
         for share in (0.05, 0.25, 0.5, 0.75, 0.95):
             left.append(print_eta.estimate(share, 14 * share, slicer_hours=7.0)["remaining_hours"])
@@ -68,7 +71,7 @@ class TestEstimate(unittest.TestCase):
             self.assertIsNone(print_eta.estimate(bad, 1.0, slicer_hours=2.0))
 
     def test_a_truer_share_than_bytes_corrects_a_file_that_reads_slowly(self):
-        # 10% of the bytes but 20% of the time: the print is on the file's pace (7 h), not twice as slow.
+        # 10% of the bytes but 20% of the time: on the file's pace (7 h).
         by_bytes = print_eta.estimate(0.10, 1.4, slicer_hours=7.0)
         by_time = print_eta.estimate(0.10, 1.4, slicer_hours=7.0, shaped=0.20, shaped_by="file")
         self.assertEqual(by_time["weighted_by"], "file")
@@ -90,8 +93,8 @@ class TestEstimate(unittest.TestCase):
 
 class TestTrack(unittest.TestCase):
     def setUp(self):
-        # Every 1000 bytes take 1 second for the first 4000 bytes, then 4 seconds each for the last 4000:
-        # half the bytes, one fifth of the time.
+        # Every 1000 bytes take 1 second for the first 4000 bytes, then 4
+        # seconds each: half the bytes, a fifth of the time.
         step = [1000, 1000, 0, 0, 0]
         slow = [1000, 4000, 0, 0, 0]
         flat = step * 4 + slow * 4

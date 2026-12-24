@@ -1,4 +1,5 @@
-"""The Projects list in Files: every slicer's projects in one list, and Open that sets a project up for the U1."""
+"""The Projects list in Files: every slicer's projects in one list, and Open,
+which sets a project up for the U1."""
 
 import io
 import json
@@ -457,7 +458,8 @@ class TestCarryOnInTheSlicer(Fixture):
 
 
 class TestOpenInSnapmakerOrca(Fixture):
-    """Open in Snapmaker Orca: the program the Slicer already uses or finds, started with the project, never a path from the browser."""
+    """Open in Snapmaker Orca starts the program the Slicer uses or finds, with
+    the project. The browser doesn't send a path."""
 
     def setUp(self):
         super().setUp()

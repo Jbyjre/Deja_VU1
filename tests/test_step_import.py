@@ -1,10 +1,7 @@
-"""
-STEP models into the Slicer (backend/step_import.py, POST /api/slicer/step).
-
-There is no slicing engine here, so a small stand-in plays its part the way the engine's source says the real one does: given
-`--export-stls <folder> <model.step>` it loads the model and writes each object as an STL file in that folder (CLI
-`export_models`). It can be told to write one object, two, nothing (a file it cannot read) or to hang.
-"""
+"""STEP models for the Slicer (backend/step_import.py, POST /api/slicer/step). A
+stand-in for the engine writes each object as an STL in the folder of
+`--export-stls <folder> <model.step>`, as the engine's CLI `export_models`
+does. It can write one object, two or none, or hang."""
 
 import http.client
 import json

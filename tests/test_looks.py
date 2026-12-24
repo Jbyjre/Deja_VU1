@@ -1,4 +1,5 @@
-"""The looks (frontend/looks.css): Workbench, Control room and Glass, chosen before first paint, readable."""
+"""The looks (frontend/looks.css): Workbench, Control room and Glass, chosen
+before the first paint, and readable."""
 
 import os
 import re
@@ -91,8 +92,9 @@ class TestLooks(unittest.TestCase):
         self.assertIn("--wb-r: 8px;", LOOKS)
 
     def test_no_id_inside_a_grouped_selector(self):
-        # :is() takes the priority of its strongest member: one id inside lifts the whole group
-        # above every later class rule, which once hid the dark theme's status tints.
+        # :is() takes the priority of its strongest member. One id inside lifts
+        # the whole group above every later class rule, which once hid the dark
+        # theme's status tints.
         for name, css in (("dark.css", DARK), ("looks.css", LOOKS)):
             for group in re.findall(r":is\(([^)]*)\)", css):
                 self.assertNotIn("#", group, f"{name}: an id inside :is({group[:60]}...)")

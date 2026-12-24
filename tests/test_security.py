@@ -1,18 +1,17 @@
-"""
-The app's security, checked against the real server.
+"""The app's security, checked against the real server.
 
-  AccessChoices        who may use the dashboard: any device, paired devices, only this computer
-  AccessLog            what other devices asked, and what was turned away
-  PageHeaders          the policy every page carries, and that the page's own files pass it
-  RefusedRequests      another website's request, a name the dashboard does not answer to, the live link
-  HostileNames         folders, device names and markup in a file name
-  Limits               body sizes, garbage lengths, a flood of connections, a zip bomb
-  ReadingChangesNothing  every GET route asked twice (tools/security-audit.py)
-  BackupsLeaveAccessOut  device keys never travel in a backup or come back from one
-  PageSource           no inline handler, no eval, no javascript: address in the page's files
+    AccessChoices          who may use the dashboard
+    AccessLog              what other devices asked, and what was turned away
+    PageHeaders            the policy every page has, and that the page's own files pass it
+    RefusedRequests        another website's request, an unknown host name, the live link
+    HostileNames           folders, device names and markup in a file name
+    Limits                 body sizes, garbage lengths, a flood of connections, a zip bomb
+    ReadingChangesNothing  every GET route asked twice (tools/security-audit.py)
+    BackupsLeaveAccessOut  device keys stay out of backups
+    PageSource             no inline handler, eval or javascript: address in the page's files
 
-A request that arrives with a network-address Host header stands in for another device, exactly as the server tells
-them apart (the same trick tests/test_device_lock.py uses). Nothing here reaches a printer or the internet.
+A Host header with a network address stands in for another device, as in
+tests/test_device_lock.py.
 """
 import base64
 import hashlib
@@ -214,7 +213,7 @@ class AccessChoices(Served):
     def test_stricter_choice_survives_the_old_switch(self):
         pairing.set_mode("this_computer")
         self.assertEqual(pairing.set_lock(True), True)
-        # the old switch never loosens a stricter choice
+        # the old switch can't loosen a stricter choice
         self.assertEqual(pairing.mode(), "this_computer")
 
     def test_pairing_remembers_where_a_device_came_from_and_when_it_was_last_seen(self):
@@ -636,7 +635,7 @@ class Limits(Served):
                 extra = socket.create_connection(("127.0.0.1", self.port), timeout=10)
                 extra.settimeout(5)
                 try:
-                    # closed at once, not left waiting
+                    # closed at once
                     self.assertEqual(extra.recv(10), b"")
                 finally:
                     extra.close()
@@ -651,8 +650,10 @@ class Limits(Served):
         self.assertEqual(self.server._active, 0)
 
     def test_a_burst_of_connections_is_taken_in_even_while_the_server_is_busy(self):
-        # Python's default queue of 5 let 6 of 40 connections in and kept the rest waiting 51 s (measured 19 December
-        # 2026): the browser's retries at 1, 3, 7 and 31 s were the "server stopped answering" stalls in a tester's record.
+        # Python's default queue of 5 let 6 of 40 connections in and kept the
+        # rest waiting 51 s (19 December 2026). The browser's retries at 1, 3,
+        # 7 and 31 s were the "server stopped answering" stalls in a tester's
+        # record.
         from http.server import BaseHTTPRequestHandler
         # listening, but taking nothing in
         server = app_shared.DejaVuServer(("127.0.0.1", 0), BaseHTTPRequestHandler)
@@ -730,7 +731,7 @@ class HostileFiles(unittest.TestCase):
 
 
 class SecretsStayPut(Served):
-    """A saved token is never handed back to the page and never travels in a backup."""
+    """A saved token isn't sent back to the page and isn't in a backup."""
     HA_TOKEN = "DVSECRETha" + "a1b2c3d4e5f6a7b8c9d0" * 2
     TELEGRAM = "123456789:DVSECRETtelegram_abcdefghijklmnopqrstuv"
     DISCORD = "https://discord.com/api/webhooks/123456789012345678/DVSECRETdiscord_abcdefghijklmnopqrstuvwxyz0123456789"
@@ -779,7 +780,8 @@ class SecretsStayPut(Served):
 
 
 class PluginPaneDocument(Served):
-    """A plugin's pane is a page of its own with its own policy: a frame built from text would inherit the page's script rule."""
+    """A plugin's pane is a page of its own with its own policy; a frame built
+    from text would inherit the page's."""
 
     def install(self,
                 pid,
@@ -893,7 +895,8 @@ class BackupsLeaveAccessOut(Served):
 
 
 class PageSource(unittest.TestCase):
-    """What lets a strict script policy hold: the page's files never rely on inline script."""
+    """A strict script policy only holds when the page's files have no inline
+    script."""
 
     @staticmethod
     def sources():

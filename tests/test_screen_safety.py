@@ -1,6 +1,6 @@
-"""The printer's screen stays on the printer: a surprise inside a page, a button, the touch panel, the reading thread or
-the connection to Moonraker is written down in plain words and the screen carries on, instead of the program ending and the
-printer falling back to Snapmaker's screen."""
+"""The printer's screen keeps running when a page, a button, the touch panel, the
+reading thread or the connection fails: the error is logged and the screen goes
+on, where it used to fall back to Snapmaker's."""
 
 import http.server
 import os
@@ -80,7 +80,8 @@ class Quiet:
 
 
 class Silent(Quiet):
-    """A client whose answer never comes (until the test lets go), so the reader thread leaves the screen's state alone."""
+    """A client whose answer doesn't come until the test lets go, so the reader
+    thread leaves the screen's state alone."""
 
     def __init__(self):
         self.release = threading.Event()
@@ -205,7 +206,7 @@ class ThePageIsDroppedNotTheScreen(Base):
             self.assertTrue(self.loop.paint())
         self.assertEqual(self.app.page, "home")
         self.assertIn("hit a problem", self.app.toast[0])
-        # shown as a problem, not as good news
+        # shown as a problem
         self.assertTrue(self.app.toast[2])
         self.assertEqual(self.fb.shown, 1)
         self.assertIn("drawing the screen", self.trouble.last()[0])

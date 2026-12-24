@@ -1,6 +1,6 @@
-"""The colour checker in the app once it is on: the card's plain-words block, the printer's report beside it, the
-spool card's line and the button that fills the spool form. The server half is exact arithmetic on hand-made readings;
-the page half is read as text and, where Node is installed, run."""
+"""The colour checker in the app: the card's text, the printer's report beside it,
+the spool card's line and the button that fills the spool form. The page half
+is read as text and, with Node, run."""
 import json
 import os
 import shutil

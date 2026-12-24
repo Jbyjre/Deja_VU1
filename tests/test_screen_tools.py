@@ -1,9 +1,7 @@
-"""
-The printer screen's tools (onprinter/dvscreen): the live top bar (nozzle, bed and Wi-Fi), the Filament sheet with
-drawn spools, Temperatures, Calibrate with steps ticked from what the printer reports, the rotating home lines, and a
-press of every button on every screen to show that each one does something. Everything runs in memory against a
-stand-in printer that records what would have been sent.
-"""
+"""The tools on the printer's screen (onprinter/dvscreen): the top bar, the
+Filament sheet, Temperatures, Calibrate and the home lines. Presses every
+button on every screen to find ones that do nothing. The stand-in printer
+records what would have been sent."""
 
 import os
 import sys
@@ -17,8 +15,9 @@ from dvscreen import canvas, device, looks, phrases, sim, spool, ui_tools
 
 IDLE = dict(sim.DEMO, state="standby", progress=0.0, left=None, layer=None, homed="")
 
-# A press may change nothing when it picks the choice that is already picked (the page you are on, the tab that is
-# open, a setting already set). Any other press that changes nothing on screen and sends nothing is a dead button.
+# A press may change nothing when it picks what is already picked (the open
+# page or tab, a setting already set). Any other press that changes nothing and
+# sends nothing is a dead button.
 CHOICES = {
     "nav", "settings_tab", "look", "sleep", "bright", "glance", "phrases", "sound_set",
     "night_sound",

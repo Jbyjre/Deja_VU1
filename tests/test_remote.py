@@ -1,9 +1,7 @@
-"""
-Away from home (backend/remote.py), against a stand-in `tailscale` program
-that answers in the formats of Tailscale's own source: `status --json`
-(ipn/ipnstate), `serve status --json` (ipn/serve.go) and `serve --bg`, which
-may print a link and wait until HTTPS is switched on for the tailnet.
-"""
+"""Away from home (backend/remote.py), against a stand-in `tailscale` program with
+the output formats of Tailscale's source: `status --json` (ipn/ipnstate),
+`serve status --json` (ipn/serve.go) and `serve --bg`, which may print a link
+and wait until HTTPS is switched on."""
 
 import json
 import os

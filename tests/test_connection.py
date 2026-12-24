@@ -1,13 +1,14 @@
 """How the page's files reach the browser, and how the connection holds.
 
-- The page's text files are sent compressed and cached (backend/static_files.py), with a short 304 for a file the
-  browser already has. A browser on this computer gets them plain, since compressing only costs time there.
-- A browser keeps one connection for many files (HTTP/1.1 keep-alive), but a stream, the live link and every POST
-  still close theirs, so nothing waits on a connection that never ends. Replies leave at once (no Nagle wait).
-- The server listens on IPv6 and IPv4 together where it can (DualStackServer), so "localhost" answers at once on
-  either, and falls back to IPv4 alone where IPv6 is missing.
-- A caller on this computer reached over the dual-stack socket still counts as this computer.
-- The live link sends a line of its own every 20 seconds, which the page watches to reconnect a link gone quiet.
+- Text files are sent compressed and cached (backend/static_files.py), with a
+  304 for a file the browser has. A browser on this computer gets them plain.
+- A browser keeps one connection for many files (HTTP/1.1 keep-alive). A
+  stream, the live link and every POST close theirs. Replies leave without the
+  Nagle wait.
+- The server listens on IPv6 and IPv4 together where it can (DualStackServer),
+  else on IPv4. A caller on this computer still counts as this computer.
+- The live link sends a line every 20 seconds, so the page can reconnect one
+  that went quiet.
 """
 
 import errno

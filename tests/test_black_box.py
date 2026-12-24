@@ -1,4 +1,5 @@
-"""The black box: what it keeps, when it writes a recording, what it says about it, and what it never does."""
+"""The black box: what it keeps, when it writes a recording and what the recording
+says."""
 import json
 import os
 import sys
@@ -37,7 +38,7 @@ def state(word="printing", head="T1", **more):
 
 
 class _Now:
-    """Runs a thread's work on the spot, so a test never waits."""
+    """Runs a thread's work on the spot, so a test doesn't wait."""
 
     def __init__(self, target=None, args=(), daemon=None, name=None):
         self.run = lambda: target(*args)

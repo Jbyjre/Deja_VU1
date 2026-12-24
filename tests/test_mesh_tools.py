@@ -1,4 +1,4 @@
-"""Tests for backend/mesh_tools.py - STL/3MF reading and the PNG thumbnail."""
+"""backend/mesh_tools.py: reading STL and 3MF, and the PNG thumbnail."""
 
 import io
 import os
@@ -69,7 +69,7 @@ if __name__ == "__main__":
 
 
 class TestHostileModels(unittest.TestCase):
-    """Damaged or hostile models are refused in words, quickly, without filling memory."""
+    """Damaged or hostile models are refused quickly, without filling memory."""
 
     def zip_of(self, entries):
         import io

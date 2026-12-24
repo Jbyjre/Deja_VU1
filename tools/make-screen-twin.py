@@ -1,16 +1,16 @@
-"""
-Pack pictures of the app's 3D twin into onprinter/dvscreen/twin_frames.bin, the file the printer's start-up screen plays.
-
-Run tools/bake-screen-twin.js first (it photographs the twin swinging, one PNG per step), then:
+"""Packs pictures of the app's 3D twin into onprinter/dvscreen/twin_frames.bin,
+which the printer's start-up screen plays. Run tools/bake-screen-twin.js first
+(it writes one PNG per step), then:
 
     python3 tools/make-screen-twin.py <folder with twin-000.png ...> [--out onprinter/dvscreen/twin_frames.bin]
 
-The screen program has no WebGL and no image library, so the file holds what it can copy fast: every picture shrunk
-to the screen's size (the twin's studio gradient is taken out and the printer sits on the screen's flat wall colour) and
-compressed on its own with zlib, so one picture opens without the rest.
+The screen has no WebGL and no image library, so every picture is shrunk to its
+size, put on its flat wall colour and compressed on its own with zlib; one
+picture opens without the rest. Needs Pillow.
 
-Layout (little-endian): b"DVT2", u16 width, u16 height, u16 pictures, pictures * u32 compressed sizes, then each
-picture's zlib stream of width * height * 3 RGB bytes. Needs Pillow (a computer's tool: the printer never runs this).
+Layout, little-endian: b"DVT2", u16 width, u16 height, u16 pictures, pictures *
+u32 compressed sizes, then each picture's zlib stream of width * height * 3 RGB
+bytes.
 """
 
 import argparse
@@ -37,8 +37,9 @@ EDGE_LOW, EDGE_HIGH = 3, 25
 
 
 def flatten(im):
-    """Take the twin's studio gradient away: the backdrop is a plain top-to-bottom ramp, so every pixel is compared with
-    its own row's backdrop colour, and whatever matches it is replaced by the screen's flat wall colour."""
+    """Take the twin's studio gradient away. The backdrop is a plain top-to-bottom
+    ramp, so each pixel is compared with its own row's backdrop, and what
+    matches becomes the screen's wall colour."""
     w, h = im.size
     rows = Image.new("RGB", (w, h))
     px = im.load()

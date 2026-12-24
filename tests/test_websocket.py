@@ -1,8 +1,5 @@
-"""
-Tests for backend/websocket.py (the hand-written RFC 6455 server side) and
-for the live /api/live endpoint built on it, using a real socket client -
-the same bytes a browser would send.
-"""
+"""backend/websocket.py and the live /api/live endpoint, over a real socket with
+the bytes a browser would send."""
 
 import base64
 import json

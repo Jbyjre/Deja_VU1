@@ -1,8 +1,6 @@
-"""
-Two limits: how the G-code readers hold up against a hostile print file, and what the
-assistant's tools do with hostile arguments (paths outside the data folder, a second command smuggled into a name, values far
-out of range, wrong types). Nothing here talks to a real printer: the tools run against a practice printer.
-"""
+"""Hostile input: G-code files made to break the readers, and assistant tool calls
+with paths outside the data folder, a second command in a name, values out of
+range and wrong types."""
 import json
 import os
 import sys
@@ -70,7 +68,8 @@ def _hostile_files():
 
 
 class HostilePrintFiles(unittest.TestCase):
-    """Every reader a print file passes through: valid JSON out (no NaN or Infinity), bounded, never a crash, a few seconds at most."""
+    """Every reader a print file passes through: valid JSON out (no NaN or
+    Infinity), bounded, no crash, a few seconds at most."""
 
     # generous for a slow CI machine; each one takes under a second here
     LIMIT_S = 20.0
@@ -116,7 +115,8 @@ class HostilePrintFiles(unittest.TestCase):
 
 
 class AssistantToolsWithHostileArguments(unittest.TestCase):
-    """The model writes the arguments; treat every one as hostile. A tool must refuse in words and never reach outside the data folder."""
+    """The model writes the arguments, so treat them as hostile: a tool refuses
+    and doesn't reach outside the data folder."""
 
     def setUp(self):
         ai_assistant.reset()
@@ -239,7 +239,7 @@ class AssistantToolsWithHostileArguments(unittest.TestCase):
             with self.subTest(tool=tool, args=str(args)[:80]):
                 ok, result = self.run_tool(tool, **args)
                 if tool in ("logbook_add", "print_watch"):
-                    continue                                      # long text is cut, not refused
+                    continue  # long text is cut
                 self.assertFalse(ok, f"{tool} accepted {args}")
                 self.assertTrue(str(result.get("refused") or "").strip(), result)
 

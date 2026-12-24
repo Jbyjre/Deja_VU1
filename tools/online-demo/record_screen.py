@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Records the printer's screen for the online demo, so a visitor can press it.
+Needs Pillow.
 
     python3 tools/online-demo/record_screen.py [look ...]        (every look when none is named; about a minute)
 
-It runs the same drawing code the U1 runs (onprinter/dvscreen) on a made-up printer, presses every button it finds, and keeps the page
-each press leads to: pictures of the pages (frontend/demo/screen/<look>-<n>.webp, 24 to a picture) and one list of which button goes where
-(<look>.json). Nothing here talks to a printer. Pillow writes the pictures.
+It runs the screen's own drawing code (onprinter/dvscreen) on a made-up
+printer, presses every button it finds and keeps the page each press leads to:
+pictures of the pages (frontend/demo/screen/<look>-<n>.webp, 24 to a picture)
+and a list of which button goes where (<look>.json).
 """
 
 import concurrent.futures
@@ -23,7 +25,7 @@ from PIL import Image
 from dvscreen import canvas, looks, sim
 
 OUT = os.path.join(ROOT, "frontend", "demo", "screen")
-# a picture holds 24 pages, so a phone never has to unpack them all at once
+# 24 pages to a picture, so a phone doesn't unpack them all at once
 W, H, ACROSS, SHEET = 480, 320, 4, 24
 # the look the demo opens on gets every page; the others get the places the tabs lead to
 MAIN = "enhanced"
@@ -34,7 +36,8 @@ SKIP = {
     "shutdown", "sound_test", "factory", "mix", "customise", "wifi_forget"
 }
 
-# Presses that change one value on a page. Two of them in a row would need a page for every combination, so each starts from the page as it was.
+# Presses that change one value on a page. Two in a row would need a page for
+# every combination, so each starts from the page as it was.
 ONE_AT_A_TIME = {
     "temp_set", "temp_preset", "cool", "pref_set", "detect_set", "detect_sen", "tangle_set",
     "sound_set", "volume", "night_sound", "animations", "sleep", "bright", "night_look",
@@ -117,7 +120,8 @@ STARTS = {"printing": sim.DEMO, "ready": IDLE, "trouble": WRONG}
 
 
 def settle(state):
-    """Going to another page puts temperatures, speed and fan back, so one page is not recorded once for every value a visitor might set."""
+    """Temperatures, speed and fan go back when the page changes, or every page
+    would be recorded once per value."""
     base = IDLE if state.get("state") == "standby" else sim.DEMO
     for key in ("bed", "heads", "speed", "fan"):
         state[key] = copy.deepcopy(base[key])
@@ -204,7 +208,7 @@ def crawl(look):
             page["go"][i] = to
             if road and to:
                 roads[road] = to
-    # Pages that repeat one press in many ways are linked where they were seen; nothing is linked by guess.
+    # Pages that repeat one press in many ways are linked where they were seen.
     os.makedirs(OUT, exist_ok=True)
     for old in os.listdir(OUT):
         if re.match(re.escape(look) + r"-\d+\.webp$", old):

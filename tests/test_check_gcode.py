@@ -1,4 +1,5 @@
-"""The standalone G-code checker (tools/check-gcode.py) and the GitHub Action that runs it."""
+"""The G-code checker without the app (tools/check-gcode.py), and the GitHub
+Action that runs it."""
 
 import contextlib
 import importlib.util

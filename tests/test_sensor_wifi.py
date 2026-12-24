@@ -1,7 +1,5 @@
-"""A colour checker on Wi-Fi: it announces itself, takes commands in the replies it gets, and the app says where it is.
-
-Synthetic messages again. Nothing here measures a colour.
-"""
+"""A colour checker on Wi-Fi: it announces itself, takes commands in the replies
+it gets, and the app says where it is."""
 
 import os
 import sys
@@ -118,7 +116,6 @@ class Announce(unittest.TestCase):
         self.send(info={"firmware": "1.0.0", "wifi": True, "rssi": -70})
         self.assertEqual(sensor.read("T0")["reading"]["info"]["rssi"], -70)
 
-    # commands to the sensor
     def test_a_command_rides_in_the_reply_to_the_sensors_next_reading_once_and_its_result_comes_back(
             self):
         self.assign("T0")

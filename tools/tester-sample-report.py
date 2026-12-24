@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""
-Writes frontend/tester-report-sample.html (not in frontend/demo/, which the demo recorder empties): the page "View sample report" opens in the online demo.
+"""Writes frontend/tester-report-sample.html, the page "View sample report" opens
+in the online demo. (The demo recorder empties frontend/demo/, so it isn't
+there.)
 
     python3 tools/tester-sample-report.py
     python3 tools/tester-sample-report.py --real some/folder/report.html     the same figures on the real page, for layout checks
 
-Every figure is invented here, in this file, to show the layout of a real report, and the page says so at the
-top. It is built with the same code that builds a real report (backend/tester_report.py) from a fixed set of
-made-up events, so the sample cannot drift from the real page. Run it again after changing the report's look.
+Every figure is made up in this file, and the page says so at the top. It goes
+through the code for real reports (backend/tester_report.py), so run this again
+after changing how a report looks.
 """
 
 import os

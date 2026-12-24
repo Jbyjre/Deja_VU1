@@ -1,14 +1,16 @@
-"""
-How often the first-layer check is right, on drawn pictures under different lights, plates and filament colours.
+"""How often the first-layer check is right, on drawn pictures in different light,
+on different plates and filament colours.
 
     python3 tools/layer-check-bench.py            # every combination (576 cases, about two minutes)
     python3 tools/layer-check-bench.py --quick    # a slice of it (48 cases, a few seconds)
 
-Each case draws what a camera would see of a two-colour first layer (backend/layer_picture.py), once as the file asks
-and once with a planted fault (spools swapped, a patch missing, a whole head missing), and asks the check to judge it.
-It fails (exit 1) on a false alarm (a good print called wrong) or a silent miss (a planted fault called right). "Cannot
-tell" is counted separately: it is the honest answer when the picture cannot show the difference, such as black plastic
-on a dark plate. Drawn pictures are not a camera: this checks the logic, not how a U1's camera and plate look.
+Each case draws what a camera would see of a two-colour first layer
+(backend/layer_picture.py), once as the file asks and once with a fault (spools
+swapped, a patch missing, a whole head missing), and has the check judge both.
+A false alarm or a missed fault exits with 1. "Cannot tell" is counted apart:
+it is right when the picture can't show the difference, such as black plastic
+on a dark plate. This tests the logic; a real U1's camera and plate can look
+different.
 """
 
 import collections

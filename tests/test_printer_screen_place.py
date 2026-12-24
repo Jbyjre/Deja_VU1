@@ -1,9 +1,6 @@
-"""
-The Printer screen place (frontend/screen-setup.js, the #tab-screen panel): its own place in the sidebar, the steps it
-shows, the one offer on Overview, and that it asks the server nothing until it is opened.
-
-    python3 -m unittest tests.test_printer_screen_place
-"""
+"""The Printer screen page (frontend/screen-setup.js, #tab-screen): its place in
+the sidebar, its steps, the offer on Overview, and that it asks the server
+nothing until it is opened."""
 
 import json
 import re

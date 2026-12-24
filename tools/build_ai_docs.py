@@ -1,27 +1,32 @@
 #!/usr/bin/env python3
-"""
-The AI docs: what is written by hand, what is generated from the code, and a check that the two still agree.
+"""Builds the generated half of the AI docs and checks that both halves still
+agree with the code.
 
     python3 tools/build_ai_docs.py            write the generated files
     python3 tools/build_ai_docs.py --check    change nothing; exit 1 and say why when a file is out of date or a rule fails
 
-Written by hand: docs/ai/*.md. Generated, never edited by hand:
+docs/ai/*.md are written by hand. Generated from the code:
 
-    docs/ai/generated/routes.md    every web route the server answers, read from the route tables in backend/app*.py
-    docs/ai/generated/code-map.md  one line per backend module, front-end script, tool and test folder, from its own first comment
-    docs/ai/generated/switches.md  the module switches, the DEJAVU_* settings the code reads and the languages
-    docs/ai/all-pages-in-one-file.txt   the AI docs and the guides an assistant needs, in one file
-    frontend/llms.txt              a copy of docs/ai/page-list.md, under the name assistants look for on a website
+- docs/ai/generated/routes.md: every web route, from the route tables in
+  backend/app*.py
+- docs/ai/generated/code-map.md: one line per module, script, tool and test
+  folder, from its first comment
+- docs/ai/generated/switches.md: the module switches, the DEJAVU_* settings and
+  the languages
+- docs/ai/all-pages-in-one-file.txt: the AI docs and the guides an assistant
+  needs, in one file
+- frontend/llms.txt: a copy of docs/ai/page-list.md, under the name assistants
+  look for
 
-Nothing generated holds the version number or a date: the release commit changes VERSION on every merge and must not
-make these files stale. --check also fails when
+No generated file has the version number or a date, because the release commit
+changes VERSION on every merge. --check also fails on a link in page-list.md to
+a missing file, a DEJAVU_* setting that docs/ai/configuration.md doesn't
+describe, and an advertising word, an email address or a dead link in a
+hand-written page.
 
-  * a link in docs/ai/page-list.md points at a file that is not in the repository,
-  * a DEJAVU_* setting the code reads is not described in docs/ai/configuration.md,
-  * a hand-written AI doc has an advertising word, an email address or a link that points nowhere.
-
-Run it after changing a guide that the one-file edition holds, a route, a module, a script or a setting. If all-pages-in-one-file.txt
-conflicts in a merge, take either side and run it again. Standard library only; runs on Python 3.8.
+Run it after changing a route, a module, a script, a setting or a guide in the
+one-file edition. If that file conflicts in a merge, take either side and run
+this again. Works on Python 3.8.
 """
 import ast
 import json
@@ -72,8 +77,9 @@ def clean(text):
 
 
 def sentence(text, limit=170):
-    """The first full sentence of a paragraph (a short opening such as "The web server." runs on into the next words),
-    cut at a word boundary when it is long."""
+    """The first full sentence of a paragraph, cut at a word boundary when it is
+    long. A short opening such as "The web server." runs on into the next
+    words."""
     text = clean(text)
     for match in re.finditer(r"(?<=[a-z0-9\)])\. (?=[A-Z])", text):
         if match.start() >= 40:
@@ -469,8 +475,8 @@ RULE = "=" * 78
 
 
 def llms_full(overrides=None):
-    """The one-file edition. `overrides` is {path: text} for files that are about to be written, so --check can compare
-    against what a fresh run would produce without touching the disk."""
+    """The one-file edition. `overrides` is {path: text} for files about to be
+    written, so --check can compare without touching the disk."""
     parts = []
     index = []
     sources = ["docs/ai/%s.md" % n
@@ -553,11 +559,10 @@ def prose_problems(path):
 
 
 def fenced(path):
-    """{(kind, language): block} for the install, update and start blocks a markdown file carries.
-
-    Same rules as tests/test_install_blocks.py: a start block tests for start.py first, an update
-    block stops the running copy first, an install block does neither.
-    """
+    """{(kind, language): block} for the install, update and start blocks in a
+    markdown file. Same rules as tests/test_install_blocks.py: a start block
+    tests for start.py first, an update block stops the running copy first, an
+    install block does neither."""
     found = {}
     for lang, body in re.findall(r"```(powershell|bash)\n(.*?)```", read(path), re.S):
         block = "\n".join(line.strip() for line in body.strip().splitlines())

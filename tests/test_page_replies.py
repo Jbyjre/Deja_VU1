@@ -1,9 +1,7 @@
-"""
-A reply that only carries an error is not data, and a list the page reads is checked before it is read.
-
-A tester's record (19 December 2026) held "Cannot read properties of undefined (reading 'filter')" in the print queue and
-"(reading 'length')" in the time-lapse list and the auto-print card: a server reply without its list was taken for data.
-"""
+"""A server reply that only carries an error must not be read as data. A tester's
+record (19 December 2026) had "Cannot read properties of undefined (reading
+'filter')" in the print queue and "(reading 'length')" in the time-lapse list
+and the auto-print card."""
 import os
 import re
 import shutil

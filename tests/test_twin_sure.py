@@ -1,8 +1,5 @@
-"""
-The twin's one quiet line (frontend/twin-sure.js): where what it draws comes from and how old the reading is.
-The file is pure, so it runs here in Node with a table of printer states; every phrase has to be a fact the page holds
-(a link that dropped, a printer that is not homed, a file read from the printer or from this computer's copy).
-"""
+"""The twin's line about where its picture comes from and how old the reading is
+(frontend/twin-sure.js), run in Node with a table of printer states."""
 
 import json
 import re
@@ -152,7 +149,8 @@ if __name__ == "__main__":
 
 
 class NothingMovesBeforeThePrinterDoes(unittest.TestCase):
-    """The picture follows the printer's readings. The Feed button used to start a feed in the picture by itself."""
+    """The picture follows the printer. The Feed button used to start a feed in
+    the picture without it."""
 
     def frontend(self):
         return {

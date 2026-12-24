@@ -1,4 +1,5 @@
-"""Tests for backend/automations.py - validation, edge triggering, honest results."""
+"""Automations: checking rules, firing once per change, and reporting what
+happened."""
 
 import os
 import sys
@@ -60,8 +61,8 @@ class TestValidation(AutomationCase):
 class TestFiring(AutomationCase):
     def state(self, **changes):
         s = mock_moonraker.get_printer_state()
-        # a hand-edited state has no estimate of its own; the rule falls back to progress and time
-        # spent
+        # a hand-edited state has no estimate, so the rule uses progress and
+        # time spent
         s.pop("eta", None)
         s.update(changes)
         return s
@@ -193,8 +194,8 @@ class TestNewTriggersAndActions(AutomationCase):
 
     def state(self, **changes):
         s = mock_moonraker.get_printer_state()
-        # a hand-edited state has no estimate of its own; the rule falls back to progress and time
-        # spent
+        # a hand-edited state has no estimate, so the rule uses progress and
+        # time spent
         s.pop("eta", None)
         s.update(changes)
         return s

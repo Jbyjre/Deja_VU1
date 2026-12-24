@@ -1,8 +1,4 @@
-"""
-Tests for modules.py - the feature on/off registry.
-
-    python3 -m unittest discover tests
-"""
+"""modules.py: which features are switched on."""
 
 import os
 import sys
@@ -61,8 +57,7 @@ class TestRegistry(unittest.TestCase):
             modules.set_enabled("not_a_real_module", True)
 
     def test_unknown_module_id_counts_as_enabled(self):
-        # A route with no matching registry entry should never be blocked
-        # by accident.
+        # a route that isn't in the registry isn't blocked
         self.assertTrue(modules.is_enabled("something_not_in_the_registry"))
 
 
@@ -102,7 +97,7 @@ class TestKinds(unittest.TestCase):
             self.assertIn(needed, core)
 
     def test_an_older_copy_gets_its_parts_of_deja_vu1_switched_back_on_once(self):
-        # Saved by 0.20: the person had switched three parts, an extra and a setting off.
+        # saved by 0.20, with three parts, an extra and a setting switched off
         old = {m["id"]: m["default_enabled"] for m in modules.REGISTRY}
         old.update({"cost_calculator": False, "backup": False, "notifications": False,
                     "wled_bridge": False, "timelapse": False, "_defaults": 2})
@@ -128,7 +123,7 @@ class TestKinds(unittest.TestCase):
         modules.set_enabled("tester", True)
         self.assertTrue(modules.is_enabled("tester"))
         self.assertTrue(modules._load_state()["_tester_chosen"])
-        # A copy where the person had switched it on themselves (recorded) keeps it on.
+        # stays on where it was switched on by hand
         chosen = dict(old, _tester_chosen=True)
         modules._save_state(chosen)
         self.assertTrue(modules.is_enabled("tester"))

@@ -1,12 +1,8 @@
-"""
-The printer's text console stays off the screen, so no line it writes (the address a router handed out, a driver notice)
-lands on Snapmaker's screen: onprinter/scripts/console-quiet.sh against a stand-in /sys and /dev/vcs, and the places that
-run it (the start and stop scripts, the start-up file and the install check). The stand-in for Snapmaker's screen is tested
-in tests/test_onprinter_screen.py (StandInCase) and the screen program's own part in tests/test_screen_private.py. Checked
-with the real scripts against temporary folders.
-The test uses a stand-in; the feature itself runs on a real U1 (docs/testing.md).
-
-    python3 -m unittest tests.test_console_quiet
+"""Keeping the printer's text console off the screen:
+onprinter/scripts/console-quiet.sh against a stand-in /sys and /dev/vcs, and
+the places that run it. The stand-in for Snapmaker's screen is tested in
+tests/test_onprinter_screen.py (StandInCase), the screen program's part in
+tests/test_screen_private.py.
 """
 
 import os
@@ -37,8 +33,9 @@ def read(path):
 
 
 class FakePrinter:
-    """The parts of /sys and /dev the script reads: a dummy console and the frame buffer one that draws on the screen,
-    the cursor's blink switch, and the text the console holds."""
+    """The parts of /sys and /dev the script reads: a dummy console and the frame
+    buffer one that draws on the screen, the cursor's blink switch, and the
+    console's text."""
 
     def __init__(self, root, drawing=True, text="Starting network"):
         self.vt = os.path.join(root, "vtconsole")
@@ -223,8 +220,8 @@ class WhereItRuns(unittest.TestCase):
 
 
 class EveryWayBackSwitchesItOff(unittest.TestCase):
-    """stop.sh and start.sh act on the printer's real processes and mounts, so they are read as text. The stand-in for
-    Snapmaker's screen runs here for real in tests/test_onprinter_screen.py."""
+    """stop.sh and start.sh act on real processes and mounts, so they are read as
+    text here."""
 
     def text(self, name):
         return read(os.path.join(SCRIPTS, name))

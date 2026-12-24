@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
-"""
-Translate Deja Vu1's words with the AI you connected in Deja Vu1 (its AI screen).
-tools/i18n.py makes the catalogue and runs a round (docs/translating.md); this tool is one way to fill a language.
+"""Translates Deja Vu1's texts with the AI connected in Deja Vu1. tools/i18n.py
+makes the catalogue and runs a round (docs/translating.md); this is one way to
+fill a language.
 
     python3 tools/translate.py catalogue frontend/strings/en.json --to zh-CN  # fills frontend/strings/zh-CN.json
     python3 tools/translate.py doc docs/getting-started.md --to zh-CN          # writes docs/zh-CN/getting-started.md
     python3 tools/translate.py doc docs/first-connection.md --to ja --dry-run  # counts only, sends nothing
 
-A catalogue is a JSON file of English strings, flat or nested ({"key": "text"}). Only keys the target
-file doesn't have yet are sent, so a second run fills what is new. A document keeps its code blocks,
-inline code, link addresses and pictures exactly as they are; only the words are sent.
+A catalogue is a JSON file of English strings, flat or nested. Only keys the
+target file lacks are sent, so a second run fills what is new. In a document,
+code blocks, inline code, link addresses and pictures stay as they are.
 
-Every answer is checked before it is written: placeholders ({name}, %s), HTML tags, code and links must
-come back unchanged, and names in tools/translation-glossary.json "keep" must stay as written. Anything
-that fails twice stays in English and is listed at the end, so nothing broken reaches the app. Screen
-names under "fixed" are translated once, saved to the glossary under "chosen", and reused after that.
+Placeholders ({name}, %s), HTML tags, code and links in an answer must be
+unchanged, and names under "keep" in tools/translation-glossary.json stay as
+written. A text that fails twice stays English and is listed at the end. Screen
+names under "fixed" are translated once, saved in the glossary under "chosen"
+and reused.
 """
 
 import argparse
@@ -38,8 +39,8 @@ LANGUAGES = {
     "hi": "Hindi"
 }
 
-# What must come back exactly as it went: placeholders, printf codes, tags, inline code, glossary links,
-# link and picture addresses, bare web addresses.
+# What has to come back as it went: placeholders, printf codes, tags, inline
+# code, glossary links, link and picture addresses, bare web addresses.
 _PROTECT = re.compile(
     r"\{[A-Za-z0-9_.]*\}|%\([A-Za-z0-9_]+\)[sd]|%[sdif]|<[^<>\n]{1,200}>|`[^`\n]+`|\[\[[^\]\n]+\]\]"
     r"|\]\([^)\s]+(?:\s+\"[^\"]*\")?\)|https?://[^\s)<>\"]+")
@@ -173,7 +174,8 @@ class Translator:
         return True
 
     def run(self, items):
-        """items: {key: English}. Returns {key: translation} for those that passed."""
+        """items: {key: English}. Returns {key: translation} for those that
+        passed."""
         masked = {key: protect(text) for key, text in items.items()}
         out, retry = {}, {}
         for batch in _batches({k: m[0] for k, m in masked.items()}):
@@ -269,7 +271,7 @@ def _blocks(text):
 
 
 def translate_markdown(text, lang, ask, glossary):
-    """Returns (translated document, Translator). Code blocks never leave this computer's copy."""
+    """Returns (translated document, Translator). Code blocks aren't sent."""
     blocks = _blocks(text)
     items = {str(i): body for i, (kind, body) in enumerate(blocks)
              if kind == "words" and re.search(r"[A-Za-z]{2}", _TOKEN.sub("", protect(body)[0]))}
@@ -279,8 +281,6 @@ def translate_markdown(text, lang, ask, glossary):
     done = tr.run(items)
     return "\n".join(done.get(str(i), body) for i, (kind, body) in enumerate(blocks)), tr
 
-
-# the connected AI
 
 def connected_ask():
     """The AI in use on Deja Vu1's AI screen, with its model. Reads the same data folder as the app."""

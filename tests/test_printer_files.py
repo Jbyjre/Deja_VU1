@@ -1,9 +1,8 @@
-"""
-The files a real printer holds, seen from Files > On the printer: the list with the file that is printing marked, rename, delete,
-the picture a slicer put in a file, and a download that passes through. Checked against tests/fake_moonraker.py, which follows Moonraker's
-file manager (a move replaces a file at the destination; the running file answers 403 "File currently in use"). The test uses a stand-in; the feature itself runs on a real U1 (docs/testing.md).
-
-    python3 -m unittest tests.test_printer_files
+"""The files on a real printer (Files > On the printer): the list with the
+printing file marked, rename, delete, a slicer's picture and a download that
+passes through. Against tests/fake_moonraker.py, where a move replaces a file
+at the destination and the running file answers 403 "File currently in use", as
+in Moonraker.
 """
 
 import os
@@ -204,7 +203,8 @@ class TestRename(PrinterFilesCase):
         self.assertEqual(self.fake.moved, [])
 
     def test_the_printers_own_refusal_is_worded_without_blaming_the_key(self):
-        # A print the page has not seen yet: the printer itself says no, with a 403. The generic 403 wording tells people to re-add the printer.
+        # The page hasn't seen this print yet, so the printer refuses with a
+        # 403. The generic 403 text tells people to add the printer again.
         self.fake.status["print_stats"].update(state="printing", filename="cube.gcode")
         from moonraker_client import PrinterRefused
         with self.assertRaises(PrinterRefused) as caught:
@@ -234,7 +234,7 @@ class TestDelete(PrinterFilesCase):
         self.assertEqual(set(reasons), {"gone.gcode", "../x.gcode", "notes.txt"})
         self.assertEqual(self.fake.deleted, ["cube.gcode", "sliced/benchy.gcode"])
         self.assertEqual(self.paths(), set())
-        self.assertIn("notes.txt", self.fake.files)            # not a G-code file: never touched
+        self.assertIn("notes.txt", self.fake.files)  # not a G-code file, so left alone
 
     def test_the_file_that_is_printing_is_protected_in_a_batch(self):
         self.printing("cube.gcode")

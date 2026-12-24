@@ -1,12 +1,6 @@
-"""
-The U1's two doors (reported 2 November 2026: the printer's own web page,
-opened from Deja Vu1, "worked smoothly"). Moonraker answers on its own port,
-7125, and through the printer's web server on port 80, the door that web page
-uses. Deja Vu1 tries the other door by itself when one doesn't
-answer, both when an address is tested and while it keeps the printer link.
-
-    python3 -m unittest tests.test_printer_doors
-"""
+"""The U1's two ports: Moonraker's own, 7125, and the printer's web server on 80.
+When one doesn't answer, Deja Vu1 tries the other, both when an address is
+tested and while the link is up (reported 2 November 2026)."""
 import os
 import sys
 import time
@@ -26,7 +20,7 @@ class Doors(unittest.TestCase):
         self.assertEqual(mc.Endpoint("http://192.168.1.50").other_door().label, "192.168.1.50:7125")
         self.assertEqual(
             mc.Endpoint("http://[fe80::1]:7125").other_door().host_header(), "[fe80::1]")
-        # Any other port, or https, was chosen on purpose: left alone.
+        # any other port, or https, was a choice, so leave it
         self.assertIsNone(mc.Endpoint("http://192.168.1.50:8080").other_door())
         self.assertIsNone(mc.Endpoint("https://u1.example:7125").other_door())
 
