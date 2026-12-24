@@ -2587,7 +2587,7 @@ please don't leave a printer alone because of it. [Every test, what it ran on an
 
 ## Install
 
-You need a computer with Windows 10 or 11, a Mac, or Linux (a Raspberry Pi works too). One line installs it and opens it in your
+You need a computer with Windows 10 or 11, a Mac, or Linux, such as a Raspberry Pi. One line installs it and opens it in your
 browser. If the computer has no Python, which the app needs, the line gets that as well.
 
 **Windows:** press the Windows key, type `PowerShell`, press Enter, then paste this and press Enter:
