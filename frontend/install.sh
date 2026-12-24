@@ -142,13 +142,16 @@ get_python() {
     fail "Python couldn't be downloaded." "$(python_help)"
   [ "$(checksum "$TMP/python.tgz")" = "$2" ] ||
     fail "the Python download arrived damaged." 'Paste the line again in a minute.'
-  mkdir -p "$TMP/python" "$(dirname "$folder")" &&
-    tar -xzf "$TMP/python.tgz" -C "$TMP/python" ||
+  # Unpacked beside its place: /tmp can be small (a Raspberry Pi) or closed to
+  # programs.
+  NEW=$folder.new
+  rm -rf "$NEW"
+  mkdir -p "$NEW" && tar -xzf "$TMP/python.tgz" -C "$NEW" ||
     fail "Python couldn't be unpacked. Is the disk full?" "$(python_help)"
-  good_python "$TMP/python/python/bin/python3" ||
+  good_python "$NEW/python/bin/python3" ||
     fail "the downloaded Python doesn't run on this system." "$(python_help)"
   rm -rf "$folder"
-  mv "$TMP/python/python" "$folder" || fail "nothing can be saved in $folder."
+  mv "$NEW/python" "$folder" || fail "nothing can be saved in $folder."
   PY=$folder/bin/python3
 }
 
@@ -260,7 +263,8 @@ main() {
       'To install it here anyway, put DEJAVU_WSL=1 in front of sh.'
   fi
   TMP=$(mktemp -d 2>/dev/null || mktemp -d -t dejavu1) || fail 'the disk has no room left.'
-  trap 'rm -rf "$TMP"' EXIT
+  NEW=
+  trap 'rm -rf "$TMP" ${NEW:+"$NEW"}' EXIT
   trap 'exit 130' INT TERM
 
   if [ "${1:-}" = --python ]; then

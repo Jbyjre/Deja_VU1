@@ -165,6 +165,29 @@ def open_icon(person, place):
     return person.run(["/bin/sh", "-c", line[5:]])
 
 
+def other_letters(person, work, version):
+    """An account whose name has other letters and a space, with no Python."""
+    home = work / "J\u00fcrgen \u5c71\u7530"
+    (home / "Temp").mkdir(parents=True)
+    env = {"DEJAVU_HOME": str(home / "Deja_VU1"), "DEJAVU_OWN_PYTHON": "1"}
+    if WINDOWS:
+        env.update(LOCALAPPDATA=str(home), TEMP=str(home / "Temp"), TMP=str(home / "Temp"))
+    else:
+        env.update(HOME=str(home), TMPDIR=str(home / "Temp"))
+    code, said = person.paste(**env)
+    check(code == 0 and "just for Deja Vu1" in said and READY in said and info(),
+          "It installs for an account name with other letters", said)
+    stop()
+    starter = "start-windows.bat" if WINDOWS else "start-mac.command" if MAC else "start-linux.sh"
+    command = [str(home / "Deja_VU1" / starter)]
+    if WINDOWS:
+        command = ["cmd", "/c"] + command
+        env.update(without_python(work))
+    code, said = person.run(command, **env)
+    check(info().get("version") == version, "Its double-click file starts it too", said)
+    stop()
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--really", action="store_true", help="use this account's own folders")
@@ -262,6 +285,7 @@ def main():
         code, said = person.paste(DEJAVU_ZIP="", DEJAVU_NO_START="1")
         check(code == 0 and "couldn't" not in said, "The newest release downloads and its "
               "checksum matches", said)
+        other_letters(person, work, version)
     finally:
         for port in (8000, 8001):
             stop(port)

@@ -75,14 +75,19 @@ function Install-DejaVu1 {
     }
 
     # The full path of a Python that works, or nothing. Windows has a python.exe
-    # that only opens the Store; it prints no path here.
+    # that only opens the Store; it prints no path here. The path comes as hex,
+    # because 5.1 garbles letters like u-umlaut in a program's output, and an
+    # account name can have them.
     function Test-Python($command, $arguments = @()) {
         $ErrorActionPreference = 'Continue'       # 5.1 ends the script on any error text
-        $code = 'import sys, ssl, ctypes, zlib, zipfile; sys.version_info >= (3, 8) and print(sys.executable)'
+        $code = 'import sys, ssl, ctypes, zlib, zipfile; ' +
+            "sys.version_info >= (3, 8) and print(sys.executable.encode('utf-16-le').hex())"
         if ($command -like '*\python.exe' -and -not (Test-Path -LiteralPath $command)) { return }
         try {
-            $path = & $command @arguments -c $code 2>$null | Select-Object -Last 1
-            if ($LASTEXITCODE -eq 0 -and $path -and (Test-Path -LiteralPath $path)) { return $path }
+            $hex = & $command @arguments -c $code 2>$null | Select-Object -Last 1
+            if ($LASTEXITCODE -ne 0 -or $hex -notmatch '^[0-9a-f]+$') { return }
+            $path = [Text.Encoding]::Unicode.GetString([byte[]]($hex -replace '..', '0x$& ' -split ' ' -ne ''))
+            if (Test-Path -LiteralPath $path) { return $path }
         } catch { }
     }
 
@@ -225,9 +230,6 @@ function Install-DejaVu1 {
             }
         }
     }
-
-    # An older Windows 10 offers GitHub a connection type it no longer accepts.
-    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072
 
     $temp = Join-Path ([IO.Path]::GetTempPath()) ('dejavu1-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
     try {

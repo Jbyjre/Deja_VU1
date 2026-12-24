@@ -109,7 +109,8 @@ AI assistant, which also ran through a paid API key.
   and 67.0 % before the changes the readings led to). Limits and the raw counts: [the benchmark](colour-checker-benchmark.md).
 - Installing, on GitHub's own computers (24 December 2026, `tools/install-check.py`): the pasted line puts the app on a clean
   computer and opens it, then repairs a copy with a broken file, keeps the saved data, starts from the icon and from the
-  double-click file, moves to another port when 8000 is taken, starts the copy that's there without a connection, refuses a
+  double-click file, moves to another port when 8000 is taken, starts the copy that's there without a connection, works for
+  an account name like Jürgen 山田, refuses a
   damaged download, and gets its own Python when there is none. It passed on Windows 11 for ARM, Windows Server 2022 and
   2025, macOS 15 (Intel and Apple chip), macOS 26 and Ubuntu 24.04 (PC and ARM). In containers without Python the line also
   set the app up on Debian 12, Fedora, Alpine, Arch and openSUSE. No printer was connected in any of these.
