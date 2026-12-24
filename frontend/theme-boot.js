@@ -37,6 +37,16 @@
     } catch (e) { /* app.js fetches it itself */ }
     document.documentElement.classList.add('demo-boot');
   }
+  // ?demo&only=slicer is the Slicer by itself, in a frame on the product page (demo-only.css, demo-only.js). It keeps to itself:
+  // the place someone last had open in the whole demo is put back.
+  if (wantsDemo && /[?&]only=slicer\b/.test(search)) {
+    window.DVDemoOnly = 'slicer';
+    document.documentElement.classList.add('demo-only');
+    var alone = document.createElement('link');
+    alone.rel = 'stylesheet';
+    alone.href = 'demo-only.css';
+    document.head.appendChild(alone);
+  }
   var KEY = 'dejavu1.pref.theme';
   var UI_KEY = 'dejavu1.pref.ui';
   var LOOKS = ['glass', 'workbench', 'control'];

@@ -154,10 +154,11 @@ window.DemoGuide = (() => {
     const endFilm = () => { if (film) { film.remove(); film = null; } };
     const playFilm = () => {
       endFilm();
-      film = Object.assign(document.createElement('video'), { src: 'demo/u1-video.mp4', muted: true, playsInline: true, controls: true, loop: true });
-      film.setAttribute('aria-label', 'A U1 playing Snapmaker’s Toolhead Swapping Anomaly video on its own screen');
-      card.querySelector('.dsp-screen').append(film);
-      film.play().catch(() => {});
+      const video = film = Object.assign(document.createElement('video'), { poster: 'demo/u1-video.webp', controls: true, loop: true });
+      video.setAttribute('aria-label', 'A U1 playing Snapmaker’s Toolhead Swapping Anomaly video on its own screen');
+      card.querySelector('.dsp-screen').append(video);
+      const start = () => Film.clip(video, 'demo/u1-video.mp4').then(() => video.play()).catch(() => {});
+      if (window.Film) start(); else document.body.append(Object.assign(document.createElement('script'), { src: 'film.js', onload: start }));
       card.querySelector('.dsp-say').textContent = VIDEO;
     };
     card.addEventListener('click', e => {

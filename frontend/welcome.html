@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deja Vu1: a feature-packed app for the Snapmaker U1</title>
-<meta name="description" content="A free app for the Snapmaker U1. It checks which colour is loaded, lets your own AI watch the print, puts a custom UI on the touchscreen and has a full-stack slicer built in.">
+<meta name="description" content="A free app for the Snapmaker U1. It checks which colour is loaded, lets your own AI watch the print, puts a custom UI on the touchscreen and comes with a slicer that runs Snapmaker Orca’s own engine.">
 <meta property="og:title" content="Deja Vu1: a feature-packed app for the Snapmaker U1">
-<meta property="og:description" content="It checks which colour is loaded, lets your own AI watch the print, puts a custom UI on the touchscreen and has a full-stack slicer built in. Free, and it runs on your own computer.">
+<meta property="og:description" content="It checks which colour is loaded, lets your own AI watch the print, puts a custom UI on the touchscreen and comes with a slicer that runs Snapmaker Orca’s own engine. Free, and it runs on your own computer.">
 <meta property="og:type" content="website">
 <!-- Link previews: crawlers need an absolute address, so this points at the published copy. 1200 x 630 is Meta's recommended size. -->
 <meta property="og:image" content="https://deja-vu1.pages.dev/img/social-card.png">
@@ -20,7 +20,7 @@
 <link rel="preload" href="fonts/BricolageGrotesque-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/InstrumentSans-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="welcome.css">
-<link rel="stylesheet" href="benchmark/chart.css">
+<link rel="stylesheet" href="welcome-parts.css">
 </head>
 <body>
 
@@ -32,6 +32,7 @@
       <feTurbulence type="fractalNoise" baseFrequency="0.0035 0.009" numOctaves="1" seed="4" result="noise"/>
       <feDisplacementMap in="SourceGraphic" in2="noise" scale="14" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
+    <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/></symbol><symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 7h11v10H4zM15 10.5l5-3v9l-5-3"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/></symbol><symbol id="i-temp" viewBox="0 0 24 24"><path d="M10 4a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z"/></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 4l8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4"/></symbol><symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 4c4 5 6 7.5 6 10a6 6 0 0 1-12 0c0-2.500 2-5 6-10z"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><path d="M8 3h8v18H8zM11 18h2"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M5.600 18.400l2.100-2.100M16.300 7.700l2.100-2.100"/></symbol><symbol id="i-game" viewBox="0 0 24 24"><path d="M7 8h10a4 4 0 0 1 4 4v1a4 4 0 0 1-7 2.500h-4A4 4 0 0 1 3 13v-1a4 4 0 0 1 4-4zM8 10.500v3M6.500 12h3M16 12h.01"/></symbol><symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 4l1.800 6.200L20 12l-6.200 1.800L12 20l-1.800-6.200L4 12l6.200-1.800z"/></symbol><symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2"/></symbol><symbol id="i-grid" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></symbol><symbol id="i-sound" viewBox="0 0 24 24"><path d="M5 10v4h3l5 4V6l-5 4zM16 9a4 4 0 0 1 0 6"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></symbol><symbol id="i-screen" viewBox="0 0 24 24"><path d="M3 5h18v11H3zM9 20h6M12 16v4"/></symbol><symbol id="i-move" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-2.500 2.500M12 3l2.500 2.500M12 21l-2.500-2.500M12 21l2.500-2.500M3 12l2.500-2.500M3 12l2.500 2.500M21 12l-2.500-2.500M21 12l-2.500 2.500"/></symbol>
   </defs>
 </svg>
 
@@ -45,7 +46,7 @@
       <li><a href="#ai">Your AI</a></li>
       <li><a href="#screen">Custom UI</a></li>
       <li class="nav-wide"><a href="#slicer">Slicer</a></li>
-      <li class="nav-wide"><a href="#adds">Everything else</a></li>
+      <li class="nav-wide"><a href="#adds">The whole app</a></li>
       <li><a href="#install">Install</a></li>
     </ul>
   </nav>
@@ -58,64 +59,40 @@
     <div class="hero-top">
       <div>
         <h1>A feature-packed app for the Snapmaker U1.</h1>
-        <p class="hero-lede">It checks which colour is really loaded, lets your own AI watch the print and puts a custom UI on the printer’s touchscreen. There’s a full-stack slicer in it too. It’s free, it runs on your own computer, and you can open it on your phone.</p>
+        <p class="hero-lede">It checks which colour is really loaded, lets your own AI watch the print and puts a custom UI on the printer’s touchscreen. A slicer comes bundled, with Snapmaker Orca’s own engine. It’s free, it runs on your own computer, and you can open it on your phone.</p>
         <div class="hero-cta">
           <a class="btn primary" href="./?demo">Try the demo</a>
           <a class="btn" href="#install">Download it free</a>
         </div>
         <p class="hero-note">Windows, Mac, Linux or a Raspberry Pi. You don’t need an account.</p>
       </div>
-      <!-- The film. A new cut goes in every place that tools/film_check.py checks. -->
+      <!-- The film: YouTube's own player, put in by film.js. A new cut goes in every place that tools/film_check.py checks. -->
       <div class="film-box" id="film">
-        <div class="film-frame" data-film>
-          <button type="button" class="film-press" data-film-play aria-label="Watch the Deja Vu1 film, 4 minutes 30 seconds">
-            <img src="img/film-poster.jpg" width="1280" height="720" fetchpriority="high" alt="The film’s title: deja vU1, hardware and software for the Snapmaker U1.">
-            <span class="film-go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>Watch the film<i data-film-clock>4:30</i></span>
-          </button>
-        </div>
+        <div class="film-frame" data-film><noscript><a href="https://youtu.be/4jVRlqfx6X8">Watch the film on YouTube</a></noscript></div>
       </div>
     </div>
-    <nav class="doors" aria-label="The four big features">
-      <a class="door" href="#checker"><img src="img/u1-checker-wired.jpg" width="1800" height="1200" alt=""><b>Colour checker</b><span>A sensor you build reads the plastic itself, so the brand doesn’t matter.</span></a>
-      <a class="door" href="#ai"><img src="img/u1-strand.jpg" width="1600" height="900" alt=""><b>Your own AI</b><span>It watches through the printer’s camera, and it can design parts for you.</span></a>
-      <a class="door" href="#screen"><img src="img/u1-ui-dark.jpg" width="1500" height="1000" alt=""><b>Custom UI</b><span>The U1’s touchscreen, redone. It even plays YouTube videos.</span></a>
-      <a class="door" href="#slicer"><img src="img/slicer-paint.jpg" width="1600" height="1000" alt="" style="background:#dfe5ed"><b>Full-stack slicer</b><span>Everything between a bare model and a running print.</span></a>
-    </nav>
+    <div class="doors" role="group" aria-label="The four big features. Each one plays a short animation.">
+      <button type="button" class="door" data-reel="checker" aria-haspopup="dialog"><img src="img/u1-checker-wired.jpg" width="1800" height="1200" alt=""><b>Colour checker</b><span>A sensor you build reads the plastic itself, so the brand doesn’t matter.</span></button>
+      <button type="button" class="door" data-reel="ai" aria-haspopup="dialog"><img src="img/u1-strand.jpg" width="1600" height="900" alt=""><b>Your own AI</b><span>It watches through the printer’s camera, and it can design parts for you.</span></button>
+      <button type="button" class="door" data-reel="screen" aria-haspopup="dialog"><img src="img/u1-ui-dark.jpg" width="1500" height="1000" alt=""><b>Custom UI</b><span>The U1’s touchscreen, redone. It even plays YouTube videos.</span></button>
+      <button type="button" class="door" data-reel="slicer" aria-haspopup="dialog"><img src="img/slicer-paint.jpg" width="1600" height="1000" alt="" class="on-pale"><b>Bundled slicer</b><span>Snapmaker’s own slicing engine, in the same window as your printer.</span></button>
+    </div>
   </div>
 
   <section class="band" id="checker" aria-labelledby="checker-title">
     <div class="wrap">
       <h2 id="checker-title">It checks the colour before you print.</h2>
-      <p class="intro">The U1 can read the tag on Snapmaker’s own spools. For any other brand it goes by the colour you picked on the screen, so if you load blue where the file wants red, you usually find out when it’s already printing. I built a small sensor that looks at the plastic on its way into the printer, and the app warns you before you press print.</p>
+      <p class="intro">The U1 can read the tag on Snapmaker’s own spools. For any other brand it goes by the colour you picked on the screen, so if you load blue where the file wants red, you usually find out when it’s already printing. I built a small sensor that looks at the plastic itself.</p>
 
-      <div class="explore" id="explore">
-        <div class="explore-view">
-          <div class="explore-photo"><img src="img/u1-checker-wired.jpg" width="1800" height="1200" loading="lazy" alt="The colour checker on the side of a U1: a black sensor case hooked onto the printer, with coloured wires running down to a small green Raspberry Pi Pico W on the table."></div>
-          <button type="button" class="explore-back" hidden>Show the whole photo</button>
-        </div>
-        <div class="explore-side">
-          <h3>This is the one on my printer</h3>
-          <p>Press a part in the photo, or its name here.</p>
-          <ul class="chips" id="explore-parts"></ul>
-          <div class="explore-say" role="status"></div>
+      <div class="show" id="show-checker">
+        <p class="show-line" role="status">This is the one on my printer. Press the button and it shows you how it works, in about 20 seconds.</p>
+        <div class="show-view ck">
+          <div class="ck-photo"><img src="img/u1-checker-wired.jpg" width="1800" height="1200" loading="lazy" alt="The colour checker on the side of a U1: a black sensor case hooked onto the printer, with coloured wires running down to a small green Raspberry Pi Pico W on the table."></div>
         </div>
       </div>
 
-      <div class="tryit" id="tryit" hidden>
-        <div>
-          <h3>Try it with real readings</h3>
-          <p>These are spools I put under the sensor. Say which one your file wants, load any of the others, and you get the answer the app would give.</p>
-        </div>
-        <fieldset><legend>Your file wants</legend><div class="swatches" data-try="want"></div></fieldset>
-        <fieldset><legend>You loaded</legend><div class="swatches" data-try="load"></div></fieldset>
-        <div class="tryit-out" role="status"></div>
-      </div>
-
-      <h3 class="big">How often is it right?</h3>
-      <p class="intro">I put 22 of my own spools under it and took 244 readings. Then I fixed what it got wrong and scored it again, so the chart shows both.</p>
-      <div class="results-box" id="results"><noscript><p>With four spools loaded it names the right one 97.1 % of the time, up from 91.3 % before the bench test. Guessing gets 25 %.</p></noscript></div>
-      <p class="under results-under">Azure and cyan still fool it, and so does see-through filament, because the sensor also sees whatever is behind it. That’s why it only gives advice and never blocks a print.</p>
-      <p class="links"><a href="benchmark.html">See every reading</a><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/colour-checker.md">Build one</a></p>
+      <p class="under wide">It’s an AS7341 sensor board and a Raspberry Pi Pico W, in a case you print yourself. I tested it on 22 of my own spools, and with four of them loaded it names the right one 97.1 % of the time. Azure and cyan still fool it, and so does see-through filament, so it only gives advice and never blocks a print.</p>
+      <p class="links"><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/colour-checker.md">Build one</a><a href="benchmark.html">The whole bench test</a></p>
     </div>
   </section>
 
@@ -123,74 +100,84 @@
     <div class="wrap">
       <h2 id="ai-title">Your own AI keeps an eye on it.</h2>
       <p class="intro">You connect an AI you already use. It looks through the printer’s camera every few minutes while you’re out, and if something looks wrong it tells you in plain words. It can pause the print as well, but only if you’ve said it may.</p>
-      <div class="ai-watch" id="ai-watch">
-        <div class="ai-view"><img src="img/u1-strand.jpg" width="1600" height="900" loading="lazy" alt="A red and yellow printed duck, seen through the U1’s own camera. A thin strand of filament hangs down its front."></div>
-        <div class="ai-side">
-          <h3>Which one do you use?</h3>
+      <div class="show is-talk" id="ai-watch">
+        <div class="talk">
+          <h3>Pick yours and let it look at this duck</h3>
           <div class="ai-pick" role="group" aria-label="Pick your AI">
-            <button type="button" data-ai="claude" aria-pressed="false"><img src="img/logos/claude.svg" width="24" height="24" alt="">Claude</button>
-            <button type="button" data-ai="chatgpt" aria-pressed="false"><img src="img/logos/openai.svg" width="24" height="24" alt="">ChatGPT</button>
-            <button type="button" data-ai="gemini" aria-pressed="false"><img src="img/logos/gemini.svg" width="24" height="24" alt="">Gemini</button>
+            <button type="button" data-ai="claude" aria-pressed="false"><img src="img/logos/claude-colour.svg" width="26" height="26" alt="">Claude</button>
+            <button type="button" data-ai="chatgpt" aria-pressed="false"><img src="img/logos/chatgpt-colour.svg" width="26" height="26" alt="">ChatGPT</button>
+            <button type="button" data-ai="gemini" aria-pressed="false"><img src="img/logos/gemini-colour.svg" width="26" height="26" alt="">Gemini</button>
           </div>
-          <div class="ai-say" role="status"><p>Press it to see what it would look at in this picture.</p></div>
+          <div class="talk-say" role="log" aria-label="What the AI says"></div>
+          <div class="chips ai-ask" hidden></div>
         </div>
+        <div class="show-view ai-view"><img src="img/u1-strand.jpg" width="1600" height="900" loading="lazy" alt="A red and yellow printed duck, seen through the U1’s own camera. A thin strand of filament hangs down its front."></div>
       </div>
-      <p class="under">The picture is from my U1’s camera, and the note is what an AI wrote about it. Keys from 29 services work too, or a model on your own computer.</p>
+      <p class="under wide">The picture is from my U1’s camera. Claude wrote its answers about this picture, and the other two are written for this page the way each of them tends to answer. Keys from 29 services work too, or a model on your own computer.</p>
 
       <h3 class="big">Ask for a part and it makes one.</h3>
-      <p class="intro">I asked for a phone stand with a slot for the charging cable. It built one, measured it and checked that it would slice. If you want it 5 mm taller you just say so, and the new version is kept next to the old one.</p>
-      <figure class="shot glass still"><img data-big src="img/ai-part.jpg" width="1920" height="1080" loading="lazy" alt="The AI page of the app: a blue phone stand in 3D with its size and weight, and the conversation that made it at the right."></figure>
-      <p class="under">The real conversation, on the app connected to my U1. Press the picture to see it full size.</p>
+      <p class="intro">You say what you need, and it builds the part, measures it and checks that it will slice. If it isn’t right yet you just say so, and the version before is kept.</p>
+      <div class="show is-talk" id="part">
+        <div class="talk">
+          <div class="talk-say" role="log" aria-label="The conversation"><p class="me">Design a phone stand with a slot for the charging cable.</p></div>
+          <div class="chips part-ask" hidden></div>
+          <button type="button" class="btn show-play part-go">Watch it get made</button>
+        </div>
+        <div class="show-view part-view"><canvas tabindex="0" role="img" aria-label="A blue phone stand in 3D. Drag it, or use the arrow keys, to turn it."></canvas><svg class="part-sizes" aria-hidden="true"></svg><p class="part-hint" hidden>Drag it to turn it</p></div>
+      </div>
 
       <h3 class="big">It can change the app for you, too.</h3>
-      <p class="intro">Say you want a card with your four heads on it, and everything in orange. Claude Code, Codex or any other AI that can edit files will do that on your computer. Your changes are kept in their own folder, so an update doesn’t undo them.</p>
-      <figure class="shot glass still"><img data-big src="img/ai-code.jpg" width="1600" height="1000" loading="lazy" alt="The Printer page in orange, with an added card called My heads that lists the colour, temperature and swaps of each head."></figure>
-      <p class="under">It can’t start a print by itself. It opens the window where you do. If you never connect an AI, the app never mentions one.</p>
-      <p class="links"><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/ai-assistant.md">How to connect yours</a></p>
+      <p class="intro">Ask Claude Code, Codex or any other AI that can edit files, and it builds what you want into your own copy of the app. It keeps its work in a folder of yours, so an update never touches it.</p>
+      <div class="show is-talk" id="own">
+        <div class="talk">
+          <div class="ai-pick" role="group" aria-label="Who builds it">
+            <button type="button" data-who="claude" aria-pressed="true"><img src="img/logos/claude-colour.svg" width="26" height="26" alt="">Claude Code</button>
+            <button type="button" data-who="codex" aria-pressed="false"><img src="img/logos/chatgpt-colour.svg" width="26" height="26" alt="">Codex</button>
+          </div>
+          <p class="own-pick">What should it build?</p>
+          <div class="chips own-ask">
+            <button type="button" data-own="heads">My four heads</button>
+            <button type="button" data-own="clock">A big clock</button>
+            <button type="button" data-own="orange">All orange</button>
+          </div>
+          <div class="talk-say" role="log" aria-label="The conversation"></div>
+        </div>
+        <div class="show-view own-view">
+          <img src="img/own-plain.webp" width="1600" height="1000" loading="lazy" alt="The Printer page of the app in its own blue: a 3D copy of the U1, the print’s progress and the tools at the left.">
+          <img class="own-orange" src="img/own-orange.webp" width="1600" height="1000" loading="lazy" alt="" aria-hidden="true">
+        </div>
+      </div>
+      <p class="under wide">In the app the card shows up by itself a few seconds later. An AI can’t start a print either, because it only opens the window where you do. If you never connect one, the app never mentions AI.</p>
+      <p class="links"><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/ai-assistant.md">How to connect yours</a><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/your-changes.md">How to change the app</a></p>
     </div>
   </section>
 
   <section class="band" id="screen" aria-labelledby="screen-title">
     <div class="wrap">
       <h2 id="screen-title">A custom UI for the printer’s own screen.</h2>
-      <p class="intro">This is what the U1’s touchscreen shows once you’ve put Deja Vu1 on it, which you do from the app. The buttons work, so pause the print, open a file or look at a spool. Snapmaker’s own screen is still in there and you can go back to it whenever you like.</p>
-      <div class="looks" id="looks">
-        <div class="panel"><img src="img/looks/dashboard.webp" width="840" height="560" loading="lazy" alt="The Dashboard look during a print."></div>
-        <div>
-          <h3>Go to a page</h3>
-          <ul class="chips">
-            <li><button type="button" data-page="home" aria-pressed="true">Home</button></li>
-            <li><button type="button" data-page="Go to files" aria-pressed="false">Files</button></li>
-            <li><button type="button" data-page="Filament of a head" aria-pressed="false">Spools</button></li>
-            <li><button type="button" data-page="temps open" aria-pressed="false">Temperatures</button></li>
-            <li><button type="button" data-page="Go to controls" aria-pressed="false">Controls</button></li>
-            <li><button type="button" data-page="trouble" aria-pressed="false">Something’s wrong</button></li>
-            <li><button type="button" data-page="video" aria-pressed="false">Play a video</button></li>
-          </ul>
-          <h3>Change how it looks</h3>
-          <ul class="chips">
-            <li><button type="button" data-look="dashboard" data-say="It has dials like a car, and they turn amber while something heats up." aria-pressed="true">Dashboard</button></li>
-            <li><button type="button" data-look="halo" data-say="One big ring shows how far the print is." aria-pressed="false">Halo</button></li>
-            <li><button type="button" data-look="enhanced" data-say="The printer is drawn as it moves, and you can turn it with a finger." aria-pressed="false">Live drawing</button></li>
-            <li><button type="button" data-look="daylight" data-say="A white one, close to Snapmaker’s own layout." aria-pressed="false">Light</button></li>
-            <li><button type="button" data-look="timer" data-say="It counts down like an oven clock." aria-pressed="false">Timer</button></li>
-            <li><button type="button" data-look="big" data-say="For when you’re wearing gloves, or reading it from across the room." aria-pressed="false">Big and simple</button></li>
-            <li><button type="button" data-look="twin" data-say="The printer itself is on the home page." aria-pressed="false">Twin</button></li>
-            <li><button type="button" data-look="dots" data-say="A field of dots that leans toward your finger." aria-pressed="false">Dots</button></li>
-            <li><button type="button" data-look="night" data-say="It’s dim enough for a bedroom." aria-pressed="false">Night</button></li>
-            <li><button type="button" data-look="contrast" data-say="Black and white, with larger words." aria-pressed="false">High contrast</button></li>
-          </ul>
-          <h3>Or make your own</h3>
-          <ul class="chips">
-            <li><button type="button" data-look="my-ember" data-say="Someone made this one from the Timer layout, with orange over it." aria-pressed="false">Ember</button></li>
-            <li><button type="button" data-look="my-neon" data-say="Someone made this one from the Halo layout, in purple and cyan." aria-pressed="false">Neon</button></li>
-            <li><button type="button" data-look="my-sunset" data-say="Someone made this one from Snapmaker’s layout, in plum and gold." aria-pressed="false">Sunset</button></li>
-            <li><button type="button" data-look="my-sky" data-say="Someone made this one from the Dashboard layout, in pale blue." aria-pressed="false">Sky</button></li>
-            <li><button type="button" data-look="my-carbon" data-say="Someone made this one from the Dashboard layout, over a carbon weave." aria-pressed="false">Carbon</button></li>
-          </ul>
-          <p class="under" role="status">It has dials like a car, and they turn amber while something heats up.</p>
-        </div>
+      <p class="intro">This replaces what the U1 shows on its touchscreen, and you put it there from the app. Snapmaker’s own screen is still in there, and you can go back to it whenever you like.</p>
+      <div class="show" id="looks">
+        <p class="show-line" role="status">Let it show you around, or press the screen yourself. The buttons work.</p>
+        <div class="show-view panel"><img src="img/looks/dashboard.webp" width="840" height="560" loading="lazy" alt="The Dashboard look during a print."></div>
       </div>
+      <div class="looks-wall" role="group" aria-label="Pick a look">
+            <button type="button" data-look="enhanced" aria-pressed="false"><img src="img/looks/enhanced.webp" width="840" height="560" loading="lazy" alt=""><span>Live drawing</span></button>
+            <button type="button" data-look="dashboard" aria-pressed="true"><img src="img/looks/dashboard.webp" width="840" height="560" loading="lazy" alt=""><span>Dashboard</span></button>
+            <button type="button" data-look="halo" aria-pressed="false"><img src="img/looks/halo.webp" width="840" height="560" loading="lazy" alt=""><span>Halo</span></button>
+            <button type="button" data-look="daylight" aria-pressed="false"><img src="img/looks/daylight.webp" width="840" height="560" loading="lazy" alt=""><span>Light</span></button>
+            <button type="button" data-look="timer" aria-pressed="false"><img src="img/looks/timer.webp" width="840" height="560" loading="lazy" alt=""><span>Timer</span></button>
+            <button type="button" data-look="big" aria-pressed="false"><img src="img/looks/big.webp" width="840" height="560" loading="lazy" alt=""><span>Big and simple</span></button>
+            <button type="button" data-look="twin" aria-pressed="false"><img src="img/looks/twin.webp" width="840" height="560" loading="lazy" alt=""><span>Twin</span></button>
+            <button type="button" data-look="dots" aria-pressed="false"><img src="img/looks/dots.webp" width="840" height="560" loading="lazy" alt=""><span>Dots</span></button>
+            <button type="button" data-look="night" aria-pressed="false"><img src="img/looks/night.webp" width="840" height="560" loading="lazy" alt=""><span>Night</span></button>
+            <button type="button" data-look="contrast" aria-pressed="false"><img src="img/looks/contrast.webp" width="840" height="560" loading="lazy" alt=""><span>High contrast</span></button>
+            <button type="button" data-look="my-ember" aria-pressed="false"><img src="img/looks/my-ember.webp" width="840" height="560" loading="lazy" alt=""><span>Ember</span></button>
+            <button type="button" data-look="my-neon" aria-pressed="false"><img src="img/looks/my-neon.webp" width="840" height="560" loading="lazy" alt=""><span>Neon</span></button>
+            <button type="button" data-look="my-sunset" aria-pressed="false"><img src="img/looks/my-sunset.webp" width="840" height="560" loading="lazy" alt=""><span>Sunset</span></button>
+            <button type="button" data-look="my-sky" aria-pressed="false"><img src="img/looks/my-sky.webp" width="840" height="560" loading="lazy" alt=""><span>Sky</span></button>
+            <button type="button" data-look="my-carbon" aria-pressed="false"><img src="img/looks/my-carbon.webp" width="840" height="560" loading="lazy" alt=""><span>Carbon</span></button>
+      </div>
+      <p class="under wide">Ten looks come with it. The last five show what you can make yourself, starting from one of those.</p>
       <h3 class="big">On my printer</h3>
       <div class="stage three">
         <figure><img class="pic" data-big src="img/u1-ui-light.jpg" width="1500" height="1000" loading="lazy" alt="A photo of the custom UI on a U1 in its light look: four heads, Ready when you are, and a green Start button."><figcaption class="under">The light look</figcaption></figure>
@@ -203,52 +190,117 @@
 
   <section class="band" id="slicer" aria-labelledby="slicer-title">
     <div class="wrap">
-      <h2 id="slicer-title">A full-stack slicer, in the same window.</h2>
-      <p class="intro">It covers the whole way from a bare model to a running print, so you never have to switch programs. Snapmaker Orca’s own engine does the slicing, and the app installs it from their release with one press.</p>
-      <div class="steps-tabs" role="tablist" aria-label="The slicer, step by step">
-        <button type="button" role="tab" id="st-prepare" data-step="prepare" aria-controls="step-panel" aria-selected="true">Bring it in</button>
-        <button type="button" role="tab" id="st-paint" data-step="paint" aria-controls="step-panel" aria-selected="false" tabindex="-1">Paint it</button>
-        <button type="button" role="tab" id="st-preview" data-step="preview" aria-controls="step-panel" aria-selected="false" tabindex="-1">Look inside</button>
-        <button type="button" role="tab" id="st-confirm" data-step="confirm" aria-controls="step-panel" aria-selected="false" tabindex="-1">Check it</button>
-        <button type="button" role="tab" id="st-watch" data-step="watch" aria-controls="step-panel" aria-selected="false" tabindex="-1">Print it</button>
+      <h2 id="slicer-title">A slicer comes bundled, with Snapmaker’s own engine.</h2>
+      <p class="intro">You bring in a model, move it, cut it, paint it, slice it and send it to the printer, all in the same window. Snapmaker Orca’s engine does the slicing, and the app installs it from their release with one press. Projects from Bambu Studio, OrcaSlicer and six other slicers open in it too.</p>
+    </div>
+    <div class="live" id="live-slicer">
+      <div class="live-view">
+        <img src="img/slicer-prepare.jpg" width="1600" height="1000" loading="lazy" alt="The Slicer with a 3DBenchy on the U1’s plate: the printer, heads and print settings at the left, and the model’s position, size and head at the right.">
+        <button type="button" class="btn primary live-go">Use the slicer right here</button>
       </div>
-      <div class="step" id="step-panel" role="tabpanel" aria-labelledby="st-prepare" tabindex="0">
-        <p class="step-say">Drop in an STL, 3MF, OBJ or STEP file, or a project from Bambu Studio, OrcaSlicer, PrusaSlicer and five other slicers. You can move it, cut it in two, split it into parts and lay out several plates.</p>
-        <figure class="shot glass still"><img data-big src="img/slicer-prepare.jpg" width="1600" height="1000" loading="lazy" alt="The Slicer with a 3DBenchy on the U1’s plate: the printer, heads and print settings at the left, and the model’s position, size and head at the right."></figure>
-      </div>
-      <p class="links"><a href="./?demo#/slice">Slice something in the demo</a><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/slicing-and-models.md">Everything the slicer does</a></p>
+      <div class="live-do" hidden><p>Drag the boat, or let me press something for you:</p><div class="chips">
+        <button type="button" data-do="bigger">Make it bigger</button>
+        <button type="button" data-do="copy">Add another one</button>
+        <button type="button" data-do="paint">Paint it</button>
+        <button type="button" data-do="slice">Slice it</button>
+      </div></div>
+    </div>
+    <div class="wrap">
+      <p class="under wide">Everything in this window works. A web page can’t start Snapmaker Orca, so here a small slicer of my own does the slicing in your browser.</p>
+      <p class="links"><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/slicing-and-models.md">Everything the slicer does</a></p>
     </div>
   </section>
 
   <section class="band" id="adds" aria-labelledby="adds-title">
-    <div class="wrap">
-      <h2 id="adds-title">And that’s only the big four.</h2>
-      <p class="intro">Each of these opens in the demo, at the place where you’d find it in the app.</p>
-      <ul class="paths">
-        <li><a href="./?demo#/printers"><b>All your printers</b><span>Up to 12 on one page, with their cameras.</span></a></li>
-        <li><a href="./?demo#/maintenance"><b>Error codes in plain words</b><span>All 413 of them, with the steps to fix each one.</span></a></li>
-        <li><a href="./?demo#/printer"><b>First layer check</b><span>The camera compares the first layer with your file and names two swapped spools.</span></a></li>
-        <li><a href="./?demo#/camera"><b>Camera and time-lapses</b><span>Watch live, and play back the last 45 seconds before a print stopped.</span></a></li>
-        <li><a href="./?demo#/filament"><b>Filament stock</b><span>What’s on every spool, counted down as you print.</span></a></li>
-        <li><a href="./?demo#/automations"><b>Rules</b><span>“Tell me at 50 %”, or “pause if the nozzle passes 260 °C”.</span></a></li>
-        <li><a href="./?demo#/models"><b>Models and profiles</b><span>Find models, and turn Bambu Studio profiles into U1 ones.</span></a></li>
-        <li><a href="./?demo#/desk"><b>A desk for a print farm</b><span>What each printer is doing today and what’s waiting for it.</span></a></li>
-        <li><a href="./?demo#/studio"><b>Photo studio</b><span>Turns a photo into something you can print in four colours.</span></a></li>
-        <li><a href="./?demo#/games"><b>Ten games</b><span>For the long prints.</span></a></li>
+    <div class="wall-box">
+      <div class="wall-head"><h2 id="adds-title">Those were four features. This is the app.</h2><p class="intro">Press any of them and it opens in the demo.</p></div>
+      <ul class="wall">
+        <li class="w3"><a href="./?demo#/printer"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cube"/></svg>A live 3D copy of your U1</a></li>
+        <li class="w1"><a href="./?demo#/printer"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clock"/></svg>Pause, resume, cancel</a></li>
+        <li class="w1"><a href="./?demo#/printer"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-temp"/></svg>Temperatures</a></li>
+        <li class="w3"><a href="./?demo#/maintenance"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-warn"/></svg>413 error codes in plain words</a></li>
+        <li class="w1"><a href="./?demo#/printer"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-move"/></svg>Move the heads</a></li>
+        <li class="w2"><a href="./?demo#/camera"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cam"/></svg>Live camera</a></li>
+        <li class="w3"><a href="./?demo#/studio"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-drop"/></svg>Photo to print</a></li>
+        <li class="w1"><a href="./?demo#/printer"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grid"/></svg>Bed mesh map</a></li>
+        <li class="w1"><a href="./?demo#/queue"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file"/></svg>Print queue</a></li>
+        <li class="w2"><a href="./?demo#/slice"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-drop"/></svg>Paint a model</a></li>
+        <li class="w1"><a href="./?demo#/printer"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gear"/></svg>Fans and lights</a></li>
+        <li class="w2"><a href="./?demo#/settings"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bell"/></svg>Phone alerts</a></li>
+        <li class="w2"><a href="./?demo#/filament"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-drop"/></svg>Filament stock</a></li>
+        <li class="w3"><a href="./?demo#/printers"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grid"/></svg>12 printers on one page</a></li>
+        <li class="w1"><a href="./?demo#/slice"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cube"/></svg>Cut a model</a></li>
+        <li class="w2"><a href="./?demo#/camera"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cam"/></svg>Time-lapses</a></li>
+        <li class="w1"><a href="./?demo#/printer"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gear"/></svg>Head care</a></li>
+        <li class="w2"><a href="./?demo#/games"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-game"/></svg>Ten games</a></li>
+        <li class="w1"><a href="./?demo#/printer"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cube"/></svg>Skip one object</a></li>
+        <li class="w3"><a href="./?demo#/printer"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-layers"/></svg>First layer check</a></li>
+        <li class="w1"><a href="./?demo#/look"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-screen"/></svg>Light and dark</a></li>
+        <li class="w2"><a href="./?demo#/settings"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gear"/></svg>Home Assistant</a></li>
+        <li class="w1"><a href="./?demo#/history"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clock"/></svg>Print history</a></li>
+        <li class="w2"><a href="./?demo#/models"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cube"/></svg>Find models</a></li>
+        <li class="w1"><a href="./?demo#/printer"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file"/></svg>G-code console</a></li>
+        <li class="w3"><a href="./?demo#/printer"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clock"/></svg>The last 45 seconds before a stop</a></li>
+        <li class="w1"><a href="./?demo#/printer"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-temp"/></svg>Heater tuning</a></li>
+        <li class="w1"><a href="./?demo#/settings"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sound"/></svg>Radio</a></li>
+        <li class="w2"><a href="./?demo#/maintenance"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gear"/></svg>Upkeep reminders</a></li>
+        <li class="w2"><a href="./?demo#/look"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-screen"/></svg>Ten languages</a></li>
+        <li class="w1"><a href="./?demo#/slice"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-layers"/></svg>Paint your supports</a></li>
+        <li class="w2"><a href="./?demo#/printers"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cam"/></svg>A wall of cameras</a></li>
+        <li class="w2"><a href="./?demo#/files"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file"/></svg>Bambu Studio files on a U1</a></li>
+        <li class="w1"><a href="./?demo#/slice"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gear"/></svg>Mixed nozzle sizes</a></li>
+        <li class="w3"><a href="./?demo#/automations"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bell"/></svg>Rules like “tell me at 50 %”</a></li>
+        <li class="w1"><a href="./?demo#/readings"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-temp"/></svg>Chamber climate</a></li>
+        <li class="w1"><a href="./?demo#/maintenance"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file"/></svg>Logbook</a></li>
+        <li class="w3"><a href="./?demo#/history"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-layers"/></svg>Print only the missing part</a></li>
+        <li class="w1"><a href="./?demo#/printer"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gear"/></svg>Vibration tuning</a></li>
+        <li class="w1"><a href="./?demo#/printerfiles"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file"/></svg>Files on the printer</a></li>
+        <li class="w2"><a href="./?demo#/preview"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-layers"/></svg>Layer by layer preview</a></li>
+        <li class="w1"><a href="./?demo#/preview"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clock"/></svg>Cost of every print</a></li>
+        <li class="w3"><a href="./?demo#/overview"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-phone"/></svg>Works on your phone</a></li>
+        <li class="w1"><a href="./?demo#/desk"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grid"/></svg>Farm desk</a></li>
+        <li class="w1"><a href="./?demo#/slice"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-layers"/></svg>Prime tower</a></li>
+        <li class="w2"><a href="./?demo#/maintenance"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cam"/></svg>Snapmaker’s repair videos</a></li>
+        <li class="w1"><a href="./?demo#/settings"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-spark"/></svg>Add-ons</a></li>
+        <li class="w3"><a href="./?demo#/library"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-lock"/></svg>A check before every print</a></li>
+        <li class="w1"><a href="./?demo#/slice"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-layers"/></svg>Colours by height</a></li>
+        <li class="w2"><a href="./?demo#/screen"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-screen"/></svg>YouTube on the printer</a></li>
+        <li class="w1"><a href="./?demo#/settings"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-lock"/></svg>Backup and restore</a></li>
+        <li class="w1"><a href="./?demo#/settings"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-lock"/></svg>Watch-only mode</a></li>
+        <li class="w1"><a href="./?demo#/printer"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-move"/></svg>Head offsets</a></li>
+        <li class="w2"><a href="./?demo#/files"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file"/></svg>Projects from eight slicers</a></li>
+        <li class="w1"><a href="./?demo#/slice"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-drop"/></svg>Colour blends</a></li>
+        <li class="w1"><a href="./?demo#/slice"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cube"/></svg>Calibration prints</a></li>
+        <li class="w2"><a href="./?demo#/settings"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gear"/></svg>Updates in one press</a></li>
+        <li class="w1"><a href="./?demo#/overview"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-spark"/></svg>Search for anything</a></li>
+        <li class="w2"><a href="./?demo#/library"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-phone"/></svg>See a model on your desk in AR</a></li>
+        <li class="w1"><a href="./?demo#/farmhistory"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clock"/></svg>Farm history</a></li>
+        <li class="w1"><a href="./?demo#/settings"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sound"/></svg>Sounds</a></li>
+        <li class="w2"><a href="./?demo#/ai"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-spark"/></svg>Ask from Claude’s own app</a></li>
+        <li class="w1"><a href="./?demo#/settings"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-lock"/></svg>Choose who may open it</a></li>
+        <li class="w1"><a href="./?demo#/look"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-drop"/></svg>Colour-blind safe colours</a></li>
+        <li class="w1"><a href="./?demo#/printer"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grid"/></svg>The printer’s own buttons</a></li>
+        <li class="w2"><a href="./?demo#/library"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-phone"/></svg>Send a file to your phone</a></li>
+        <li class="w1"><a href="./?demo#/printer"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-move"/></svg>Extrude and retract</a></li>
+        <li class="w1"><a href="./?demo#/slice"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cube"/></svg>Print one object at a time</a></li>
+        <li class="w1"><a href="./?demo#/readings"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-temp"/></svg>Live readings</a></li>
+        <li class="w1"><a href="./?demo#/camera"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cam"/></svg>A faster camera</a></li>
+        <li class="w1"><a href="./?demo#/settings"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-spark"/></svg>WLED lights</a></li>
+        <li class="w2"><a href="./?demo#/library"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-drop"/></svg>More colours than heads</a></li>
       </ul>
-      <p class="under">There’s also a phone page, phone alerts, Home Assistant, upkeep reminders and ten languages.</p>
-
-      <h3 class="big">What your U1 does already, and what this adds</h3>
+    </div>
+    <div class="wrap">
+      <h3 class="big">When this happens, here’s the difference</h3>
       <div class="versus-wrap"><table class="versus">
-        <thead><tr><td></td><th scope="col">A U1 by itself</th><th scope="col">With Deja Vu1</th></tr></thead>
+        <thead><tr><td></td><th scope="col">With just the U1</th><th scope="col">With Deja Vu1</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Which colour is loaded</th><td data-who="A U1 by itself">Reads the tag on Snapmaker’s own spools. For any other brand, you pick the colour on the screen.</td><td data-who="With Deja Vu1">A sensor looks at the plastic, whoever made it.</td></tr>
-          <tr><th scope="row">Watching a print</th><td data-who="A U1 by itself">Spots spaghetti and things left on the plate.</td><td data-who="With Deja Vu1">Your own AI describes what it sees, answers questions, and can pause if you let it.</td></tr>
-          <tr><th scope="row">The touchscreen</th><td data-who="A U1 by itself">Snapmaker’s screen, one layout.</td><td data-who="With Deja Vu1">A custom UI with ten looks, or one you design, and it plays video.</td></tr>
-          <tr><th scope="row">The first layer</th><td data-who="A U1 by itself">You look at it.</td><td data-who="With Deja Vu1">The camera compares it with your file, head by head.</td></tr>
-          <tr><th scope="row">An error code</th><td data-who="A U1 by itself">A code and a short message. The fix is on Snapmaker’s wiki.</td><td data-who="With Deja Vu1">The code in plain words with the steps, and Snapmaker’s repair video on the printer where there is one.</td></tr>
-          <tr><th scope="row">Slicing</th><td data-who="A U1 by itself">In Snapmaker Orca, a separate program.</td><td data-who="With Deja Vu1">The same engine, in the same app as your printer.</td></tr>
-          <tr><th scope="row">A print that failed halfway</th><td data-who="A U1 by itself">Start it again from layer one.</td><td data-who="With Deja Vu1">Print only the missing part and glue it on.</td></tr>
+          <tr><th scope="row">You loaded the wrong colour</th><td data-who="With just the U1">You notice while it’s printing. Only Snapmaker’s own spools have a tag it can read.</td><td data-who="With Deja Vu1">The app tells you before you press print, whoever made the spool.</td></tr>
+          <tr><th scope="row">Something goes wrong while you’re out</th><td data-who="With just the U1">It can spot spaghetti and things left on the plate.</td><td data-who="With Deja Vu1">Your own AI looks through the camera, says what it sees, and pauses if you let it.</td></tr>
+          <tr><th scope="row">An error code comes up</th><td data-who="With just the U1">You get a short message and look the rest up on Snapmaker’s wiki.</td><td data-who="With Deja Vu1">You get the steps in plain words, and Snapmaker’s repair video on the printer if there is one.</td></tr>
+          <tr><th scope="row">Two spools are swapped</th><td data-who="With just the U1">You see it when you look at the first layer.</td><td data-who="With Deja Vu1">The camera compares the first layer with your file and names the two heads.</td></tr>
+          <tr><th scope="row">A print fails halfway</th><td data-who="With just the U1">You start again from the first layer.</td><td data-who="With Deja Vu1">You print only the missing part and glue it on.</td></tr>
+          <tr><th scope="row">You want to slice something</th><td data-who="With just the U1">You open Snapmaker Orca, which is a separate program.</td><td data-who="With Deja Vu1">You do it in the same window as your printer, with the same engine.</td></tr>
+          <tr><th scope="row">You’d like another touchscreen</th><td data-who="With just the U1">You get Snapmaker’s screen as it comes.</td><td data-who="With Deja Vu1">There are ten looks, or you make your own.</td></tr>
         </tbody>
       </table></div>
     </div>
@@ -256,7 +308,7 @@
 
   <section class="band" id="real" aria-labelledby="real-title">
     <div class="wrap">
-      <h2 id="real-title">It runs on a real U1.</h2>
+      <h2 id="real-title">It runs on a real U1, like yours.</h2>
       <p class="intro">Every part that works with the printer has run on mine, with Snapmaker’s own firmware on it. WLED light strips are the one exception. On top of that, more than 4,600 automated tests run before each release.</p>
       <div class="stage wide-left">
         <figure><img class="pic" data-big src="img/u1-app-laptop.jpg" width="1800" height="1200" loading="lazy" alt="A laptop with Deja Vu1 open on it: a 3D copy of the printer in the middle and the printer’s camera in the top corner."><figcaption class="under">The app on my laptop, connected to the U1, with the printer’s camera in the corner</figcaption></figure>
@@ -349,9 +401,11 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre>
 </footer>
 
 <script src="film.js" defer></script>
-<script src="benchmark/data.js" defer></script>
-<script src="benchmark/chart.js" defer></script>
+<script src="welcome-motion.js" defer></script>
+<script src="welcome-stand-shade.js" defer></script>
+<script src="welcome-stand.js" defer></script>
 <script src="welcome.js" defer></script>
 <script src="welcome-parts.js" defer></script>
+<script src="welcome-reel.js" defer></script>
 </body>
 </html>

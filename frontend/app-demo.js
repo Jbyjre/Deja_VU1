@@ -579,6 +579,10 @@ function loadDemoParts() {
 
 function showTourBar() {
   if ($('tour-bar')) return;
+  if (window.DVDemoOnly) {                                       // the Slicer by itself on the product page: no button, no welcome card
+    ['demo-slicer.js', 'demo-only.js'].forEach(src => document.body.append(Object.assign(document.createElement('script'), { src, async: false })));
+    return;
+  }
   loadDemoParts();
   const pill = document.createElement('button');
   pill.id = 'tour-bar';
@@ -622,8 +626,7 @@ function openDemoWelcome() {
   wrap.innerHTML = `<div class="dw-scrim" data-dw-close></div>
     <section class="dw" role="dialog" aria-modal="true" aria-labelledby="dw-title">
       <button class="dw-x" type="button" data-dw-close aria-label="Close">&times;</button>
-      <div class="dw-film" data-film><button type="button" class="dw-film-press" data-film-play aria-label="Watch the Deja Vu1 film, 4 minutes 30 seconds"><img
-        src="img/film-poster.jpg" width="1280" height="720" alt=""><span>&#9654; Watch the film, 4:30</span></button></div>
+      <div class="dw-film" data-film></div>
       <div class="dw-body">
         <h2 class="dw-title" id="dw-title">This is the app, and you can press anything.</h2>
         <p class="dw-lead">Lenny, Big Bertha and Walter are made-up printers, so you can’t break anything. A few things only work in the app on your own computer, and they’ll tell you when you press them.</p>
@@ -636,9 +639,8 @@ function openDemoWelcome() {
       </div>
     </section>`;
   document.body.append(wrap);
-  if (!document.querySelector('script[src="film.js"]')) {    // the film's player, only where the demo's card is shown
-    document.body.append(Object.assign(document.createElement('script'), { src: 'film.js' }));
-  }
+  if (window.Film) Film.fill(wrap);                          // the film's player, only where the demo's card is shown
+  else document.body.append(Object.assign(document.createElement('script'), { src: 'film.js' }));
   requestAnimationFrame(() => wrap.classList.add('is-in'));
   const close = then => {
     document.removeEventListener('keydown', onKey, true);
@@ -650,7 +652,7 @@ function openDemoWelcome() {
   const onKey = e => {
     if (e.key === 'Escape') { e.preventDefault(); close(); }
     if (e.key === 'Tab') {                                       // keep the keyboard inside the panel while it is open
-      const items = [...wrap.querySelectorAll('a[href], button')];
+      const items = [...wrap.querySelectorAll('a[href], button, iframe')];
       const first = items[0], last = items[items.length - 1];
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }

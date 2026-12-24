@@ -899,7 +899,7 @@ function initTabs() {
       if (t.dataset.tab === name) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
     });
     panels.forEach(p => { p.hidden = p.id !== `tab-${name}`; });
-    store.set(TAB_KEY, name);
+    if (!window.DVDemoOnly) store.set(TAB_KEY, name);          // the Slicer alone on the product page changes nothing in the whole demo
     document.body.dataset.tab = name;
     // The top of the page: the banner on Overview, the slim bar with this screen's parts elsewhere. The first call
     // only repeats what theme-boot.js chose from the link; pagebar.js settles it once the sidebar has opened the screen.

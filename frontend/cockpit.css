@@ -441,17 +441,13 @@ html.is-tour .strip .conn, html.is-tour #twin-sync { display: none; }
 .dw-wrap { position: fixed; inset: 0; z-index: 180; display: grid; place-items: center; padding: 20px; opacity: 0; transition: opacity 0.22s ease; }
 .dw-wrap.is-in { opacity: 1; }
 .dw-scrim { position: absolute; inset: 0; background: color-mix(in oklch, var(--room-bot, #dfe6ef) 55%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-.dw { position: relative; width: min(860px, 100%, calc((100dvh - 330px) * 1.7778)); min-width: min(520px, 100%); max-height: calc(100dvh - 40px); overflow: auto; border-radius: 24px; background: var(--surface-solid, #fff); color: var(--text, #1b2330);
+.dw { position: relative; width: min(860px, 100%, calc((100dvh - 420px) * 1.7778)); min-width: min(560px, 100%); max-height: calc(100dvh - 40px); overflow: auto; border-radius: 24px; background: var(--surface-solid, #fff); color: var(--text, #1b2330);
   transform: translateY(10px) scale(0.985); transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08), 0 24px 60px rgba(20, 30, 50, 0.28); }
 .dw-wrap.is-in .dw { transform: none; }
 .dw-x { position: absolute; z-index: 2; top: 12px; right: 12px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(12, 16, 22, 0.72); color: #fff; font-size: 24px; line-height: 1; cursor: pointer; }
 .dw-x:hover, .dw-x:focus-visible { background: #0c1016; }
-.dw-film { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #0b0f18; }
-.dw-film img, .dw-film iframe { display: block; width: 100%; height: 100%; border: 0; object-fit: contain; }
-.dw-film-press { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
-.dw-film-press span { position: absolute; left: 50%; bottom: 5%; transform: translateX(-50%); padding: 14px 22px; border-radius: 12px; background: #fff; color: #11161d;
-  font: 650 16px/1 var(--font-sans); white-space: nowrap; box-shadow: 0 6px 22px rgba(0, 0, 0, .35); }
-.dw-film-press:hover span { background: #ffe27a; }
+.dw-film { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #0b0f18 url(img/film-poster.jpg) center / cover; }
+.dw-film iframe { display: block; width: 100%; height: 100%; border: 0; }
 .dw-body { padding: 24px 28px 24px; }
 .dw-title { margin: 0 0 8px; font: 720 clamp(26px, 3.2vw, 34px)/1.06 var(--font-display); letter-spacing: -0.028em; color: inherit; text-wrap: balance; }
 .dw-lead { margin: 0 0 18px; max-width: 60ch; font: 16px/1.5 var(--font-sans); color: var(--text-dim, #3a4555); text-wrap: pretty; }

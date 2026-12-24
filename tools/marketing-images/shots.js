@@ -292,6 +292,16 @@ const SHOTS = [
       await L.go(page, '#/overview', 1200);
       await L.go(page, '#/printer', 5000);
       await page.locator('.mine-heads p').first().waitFor();
+      // The same moment without the card, in the app's own blue and in orange: the product page's "it changes the app" animation goes from one to the other.
+      const dress = await page.addStyleTag({ content: '.mine-heads { display: none !important } html { --accent: #4a8fff !important }' });
+      for (const [name, css] of [['own-plain', null], ['own-orange', '.mine-heads { display: none !important }']]) {
+        if (css) await dress.evaluate((el, text) => { el.textContent = text; }, css);
+        await page.evaluate(() => window.dispatchEvent(new CustomEvent('dv-theme')));
+        await L.wait(900);
+        await page.screenshot({ path: path.join(L.OUT || path.join(__dirname, 'out/shots'), `${name}.png`) });
+      }
+      await dress.evaluate(el => el.remove());
+      await L.wait(400);
     },
     after: async page => {
       await page.evaluate(() => postJSON('/api/your-changes', { action: 'on', on: false }));
