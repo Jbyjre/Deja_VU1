@@ -131,7 +131,7 @@ class TestPairing(unittest.TestCase):
     def test_a_full_list_does_not_use_up_the_code(self):
         code = pairing.generate_code()["code"]
         with mock.patch.object(pairing, "MAX_DEVICES", 0):
-            with self.assertRaisesRegex(ValueError, "unpair one first"):
+            with self.assertRaisesRegex(ValueError, "Unpair one first"):
                 pairing.redeem_code(code, "My Phone")
         # Room again (one was unpaired): the same code still works.
         self.assertEqual(pairing.redeem_code(code, "My Phone")["name"], "My Phone")

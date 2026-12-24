@@ -56,7 +56,7 @@ class TestConverter(unittest.TestCase):
         self.assertNotIn("Metadata/plate_1.gcode", names)
         self.assertIn("3D/3dmodel.model", names)
         self.assertIn("Metadata/plate_1.png", names)
-        self.assertTrue(any("slice again" in w for w in report["warnings"]))
+        self.assertTrue(any("Slice again" in w for w in report["warnings"]))
 
     def test_nexprint_project_picks_nearest_layer_height(self):
         out, report = converter_3mf.convert(sample_files.elegoo_style_project())

@@ -197,7 +197,7 @@ async function main() {
 
         check(
           /Show the projects from your slicers here\?/.test(ask) &&
-            /never changes a slicer's files/.test(ask) &&
+            /doesn't change a slicer's files/.test(ask) &&
             /nothing leaves this computer/.test(ask),
           `${label}: before the question is answered Files asks, in plain words (${ask.slice(0, 60)}…)`
         );

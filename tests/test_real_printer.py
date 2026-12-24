@@ -553,7 +553,7 @@ class TestPrinting(RealPrinterAPI):
                                  ["toolheads"]["T0"]["filament_known"]))
         _, gate = self.request(f"/api/print/confirm?file={CUBE}")
         self.assertEqual(gate["verdict"], "confirm")
-        self.assertTrue(any("check it by eye" in w for w in gate["warnings"]))
+        self.assertTrue(any("Check it by eye" in w for w in gate["warnings"]))
 
     def test_the_files_mapping_is_checked_against_the_head_that_prints(self):
         file_library.add_samples()

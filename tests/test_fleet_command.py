@@ -108,7 +108,7 @@ class TestBroadcast(FleetCommandTest):
         rows = self.rows(fleet.broadcast("preheat", [], {"nozzle": 150, "bed": 40}))
         for pid in ("u1-workshop", "u1-studio"):
             self.assertEqual(rows[pid]["kind"], "refused")
-            self.assertIn("preheat is for idle printers", rows[pid]["error"])
+            self.assertIn("Preheat is for idle printers", rows[pid]["error"])
             with mock_moonraker.use_printer(pid):
                 self.assertNotEqual(mock_moonraker.get_printer_state()["bed_target"], 40.0)
         self.assertTrue(rows["u1-garage"]["ok"])
