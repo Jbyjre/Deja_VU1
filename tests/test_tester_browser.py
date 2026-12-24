@@ -140,9 +140,9 @@ class TestTesterWalk(unittest.TestCase):
         self.assertTrue(ob["first_run"])
         wizard = ob["wizard"]
         self.assertEqual((wizard["opened"], wizard["skipped"], wizard["finished"],
-                          wizard["furthest_step"], wizard["steps_total"]), (1, 1, 0, 4, 10))
+                          wizard["furthest_step"], wizard["steps_total"]), (1, 1, 0, 4, 6))
         self.assertEqual([s["name"] for s in wizard["steps"]],
-                         ["Language", "Welcome", "Make it yours", "Your printer"])
+                         ["Language", "Welcome", "Your printer", "Make it yours"])
         self.assertEqual(ob["tour"]["started"], 1)
         self.assertEqual(ob["tour"]["ended_early"], 1)
         self.assertGreaterEqual(ob["tour"]["steps_seen"], 2)
