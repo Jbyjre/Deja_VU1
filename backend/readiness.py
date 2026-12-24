@@ -24,6 +24,9 @@ RESULT_FILE = 'update-result.json'          # written by the launcher after each
 # an update needs room for the download, the new files and a backup
 LOW_DISK = 300 * 1024 * 1024
 
+# the launcher window and Settings show the line under the checks
+REPAIR = 'Paste the line below'
+
 
 def _check(cid, label, state, detail, fix=''):
     return {'id': cid, 'label': label, 'state': state, 'detail': detail, 'fix': fix}
@@ -121,7 +124,7 @@ def _pages():
             missing[:4]) + (f' and {len(missing) - 4} more' if len(missing) > 4 else '')
         return _check(
             'pages', 'Pages', 'bad', f'Missing or empty in the app folder: {shown}',
-            'Paste the Repair block. It puts the app files back; your settings, printers and files '
+            f'{REPAIR}. It puts the app files back; your settings, printers and files '
             'stay'
         )
     return _check('pages', 'Pages', 'ok',
@@ -133,12 +136,12 @@ def _demo():
     ids = mock_moonraker.simulated_printer_ids()
     if not ids:
         return _check('demo', 'Demo data', 'bad', 'No demo printer is set up',
-                      'Paste the Repair block')
+                      REPAIR)
     with mock_moonraker.use_printer(ids[0]):
         state = mock_moonraker.get_printer_state()
     if not isinstance(state, dict) or not state.get('state'):
         return _check('demo', 'Demo data', 'bad', 'The demo printer gave no reading',
-                      'Paste the Repair block')
+                      REPAIR)
     return _check('demo', 'Demo data', 'ok',
                   f"Practice printer Lenny answers ({state.get('state')})")
 
@@ -189,23 +192,27 @@ def _phone(port):
         )
     text = f'A phone on the same Wi-Fi opens http://{addresses[0]}:{port}'
     if len(addresses) > 1:
-        text += (
-            f". This computer has other addresses too ({', '.join(addresses[1:])}); if the phone can't open the "
-            'first, try one of those')
-    return _check('phone', 'Phone', 'ok', text)
+        text += (f". This computer has other addresses too ({', '.join(addresses[1:])}); if the "
+                 "phone can't open the first, try one of those")
+    return dict(_check('phone', 'Phone', 'ok', text),
+                urls=[f'http://{address}:{port}' for address in addresses])
 
 
 def _saved_data():
     folder = Path(storage.DATA_DIR)
-    probe = folder / f'.ready-check-{os.getpid()}'
+    probe = folder / f'.ready-check-{time.time_ns()}'
     try:
         folder.mkdir(parents=True, exist_ok=True)
         probe.write_text('ok', encoding='utf-8')
-        probe.unlink()
     except OSError as exc:
         return _check('data', 'Saved data', 'bad',
                       f"Settings can't be saved: {exc.strerror or exc}",
                       'Check the disk has free space and the Deja Vu1 folder is not read-only')
+    for old in folder.glob('.ready-check-*'):
+        try:
+            old.unlink()
+        except OSError:
+            pass        # a Windows virus scanner still reads it; the next check removes it
     try:
         free = shutil.disk_usage(str(folder)).free
     except OSError:
@@ -224,7 +231,7 @@ def _program(port):
         return _check(
             'program', 'Program', 'note', f'Version {version}, started without the launcher, so it '
             "can't restart itself or install updates",
-            'Start it with the double-click launcher or the Start and check block')
+            'Start it from its icon or the double-click launcher')
     if not launcher_version():
         # Launchers from before 0.13.7 stop for good when applying an update goes wrong.
         return _check(
@@ -247,7 +254,7 @@ def _keeps_running():
                 'window', 'Window', 'note',
                 'Deja Vu1 runs inside a window here, so closing that window '
                 'stops it',
-                'Start it once with the double-click launcher or the Start block: from 0.15.0 '
+                'Start it once from its icon or the double-click launcher: from 0.15.0 '
                 'it then runs without a window'))
     try:
         a = autostart.status()
@@ -276,7 +283,8 @@ def _updates():
     if job.get('state') == 'failed':
         return _check('updates', 'Updates', 'note',
                       f"The last install didn't finish: {job.get('message')}",
-                      'Nothing was changed. Press Install again, or paste the update block')
+                      'Nothing was changed. Press Install again, or paste the command in '
+                      'Settings, Updates')
     if job.get('state') in ('working', 'restarting'):
         return _check('updates', 'Updates', 'ok', f"Installing now: {job.get('words')}")
     if (ROOT / '.dejavu-update').exists():
@@ -289,7 +297,8 @@ def _updates():
             'updates', 'Updates', 'note',
             f"The update to {last.get('version')} didn't start, so {last.get('previous')} was put "
             f"back. {last.get('message') or ''}".strip(),
-            'Your settings and files are safe. Try Install again later, or paste the update block')
+            'Your settings and files are safe. Try Install again later, or paste the '
+            'command in Settings, Updates')
     if last and last.get('ok'):
         when = time.strftime('%d %b %H:%M', time.localtime(last.get('at') or 0))
         return _check('updates', 'Updates', 'ok', f"Updated to {last.get('version')} on {when}")
@@ -301,11 +310,15 @@ def report(port):
     checks = []
     for fn in (lambda: [_program(port)], _keeps_running, lambda: [_pages()], lambda: [_demo()],
                _printers, lambda: [_phone(port)], lambda: [_saved_data()], lambda: [_updates()]):
+        began = time.monotonic()
         try:
-            checks.extend(fn())
+            found = fn()
         except Exception as exc:  # a crashed check counts as failed
-            checks.append(_check('error', 'Check', 'bad', f'{type(exc).__name__}: {exc}',
-                                 'Paste the Repair block'))
+            found = [_check('error', 'Check', 'bad', f'{type(exc).__name__}: {exc}', REPAIR)]
+        took = time.monotonic() - began
+        if took > 2 and found:
+            print(f"The {found[0]['label'].lower()} check took {took:.0f} s", flush=True)
+        checks.extend(found)
     return summarise(checks, port)
 
 
@@ -335,9 +348,12 @@ def _can_draw(stream):
         return False
 
 
-def render(rep, stream=None, windows=None, width=62):
+def render(rep, stream=None, windows=None, width=62, everything=False, here=False):
     """The display for the launcher window or a terminal: a box with the answer,
-    one line per check, then what to do."""
+    where to open it, the checks that need attention, then what to do.
+
+    everything: list the checks that passed too. here: this copy runs in this
+    window, so closing it stops Deja Vu1."""
     import paste_blocks
     import sys
     import textwrap
@@ -350,8 +366,17 @@ def render(rep, stream=None, windows=None, width=62):
     head = f" {mark['ok'] if rep['ready'] else mark['bad']}  {rep['headline']}"
     inner = max(width, len(head) + 2)
     lines = ['', f'  {tl}{h * inner}{tr}', f'  {v}{head.ljust(inner)}{v}', f'  {bl}{h * inner}{br}']
-    label_w = min(15, max([len(c['label']) for c in rep['checks']] + [8]) + 2)
-    for c in rep['checks']:
+    if rep['ready']:
+        phone = [url for c in rep['checks'] for url in c.get('urls', [])]
+        lines += ['', f"   On this computer   {rep['url']}"]
+        for i, url in enumerate(phone[:3]):
+            lines.append(f"   {'On your phone' if i == 0 else 'or':<18} {url}"
+                         + ('   (same Wi-Fi)' if i == 0 else ''))
+    shown = [c for c in rep['checks'] if everything or c['state'] != 'ok']
+    if shown:
+        lines.append('')
+    label_w = min(15, max([len(c['label']) for c in shown] + [8]) + 2)
+    for c in shown:
         first = f"   {mark[c['state']]:<2} {c['label'][:label_w - 1]:<{label_w}}"
         wrapped = textwrap.wrap(c['detail'], width=max(30, inner + 4 - len(first))) or ['']
         lines.append(first + wrapped[0])
@@ -362,20 +387,19 @@ def render(rep, stream=None, windows=None, width=62):
             ):
                 lines.append(' ' * len(first) + ('What to do: ' if i == 0 else '            ')
                              + more)
+    if not rep['ready'] and len(shown) < len(rep['checks']):
+        lines.append(f"   {mark['ok']:<2} Everything else is fine.")
     lines.append('')
-    if rep['ready']:
-        lines.append(f"  Open {rep['url']} in your browser.")
-        if os.environ.get('DEJAVU_BACKGROUND_PARENT') or os.environ.get('DEJAVU_BACKGROUND'):
-            lines.append('  You can close this window. Deja Vu1 stops by itself once no page has')
-            lines.append('  been open for a while and nothing is under way.')
-        else:
-            lines.append('  This copy runs inside this window: closing it stops Deja Vu1. Start it')
-            lines.append('  with its double-click launcher instead and no window is needed.')
-    elif rep.get('next'):
+    if rep['ready'] and here:
+        lines.append('  This copy runs inside this window: closing it stops Deja Vu1. Start it')
+        lines.append('  with its double-click launcher instead and no window is needed.')
+        lines.append('')
+    elif not rep['ready'] and rep.get('next'):
         windows = os.name == 'nt' if windows is None else windows
         shell = 'PowerShell' if windows else 'Terminal'
         if rep['next'] == 'start':
-            lines.append(f'  Next: paste this into {shell} to start Deja Vu1 and check it again:')
+            lines.append('  Next: open Deja Vu1 from its icon or its double-click launcher. If that')
+            lines.append(f"  doesn't help, paste this into {shell}:")
         else:
             lines.append(
                 f'  Next: paste this into {shell}. It downloads fresh app files and starts')
@@ -383,7 +407,7 @@ def render(rep, stream=None, windows=None, width=62):
         lines.append('')
         lines.extend('    ' + line
                      for line in paste_blocks.for_this_computer(rep['next'], windows).splitlines())
-    lines.append('')
+        lines.append('')
     return '\n'.join(lines)
 
 

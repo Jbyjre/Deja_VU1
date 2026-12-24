@@ -1,9 +1,9 @@
 """The first-run setup in a real browser (tools/setup-walk.js), on an empty data
 folder with a stand-in printer. Skipped without Node, Playwright and Chromium.
 
-It checks that Continue connects a typed address, that a bad one is explained
-and can be skipped, that replaying setup doesn't add the printer twice, that a
-phone gets five steps, and that a browser blocking saved settings doesn't bring
+It checks that one press connects a found printer, that Continue connects a
+typed address, that a bad one is explained and can be skipped, that replaying setup doesn't add the printer twice, that a
+phone gets four steps, and that a browser blocking saved settings doesn't bring
 setup back on every reload. `node tools/setup-walk.js --shots <folder>` takes
 pictures.
 """
@@ -40,8 +40,8 @@ class TestSetupWalk(unittest.TestCase):
         out = done.stdout.decode("utf-8", "replace") + done.stderr.decode("utf-8", "replace")
         self.assertEqual(done.returncode, 0, "The setup walk failed:\n" + out[-3000:])
         self.assertIn("PASSED", out)
-        self.assertIn("Continue with a typed printer address connects it and moves on", out)
-        self.assertIn("A phone sees five steps ending with the Home Screen step", out)
+        self.assertIn("One press on a found printer adds it, once", out)
+        self.assertIn("A phone sees four steps ending with the Home Screen step", out)
 
 
 class SetupSource(unittest.TestCase):

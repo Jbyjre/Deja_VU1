@@ -4,7 +4,7 @@ A free, feature-packed app for the Snapmaker U1. It checks which colour is reall
 a custom UI on the printer's touchscreen. A slicer comes bundled, with Snapmaker Orca's own engine. It runs on your own computer,
 and you can open it there or on your phone.
 
-**[Download it](https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip)**, or **[try it in your browser](https://deja-vu1.pages.dev/?demo)** first.
+**[Install it with one line](#install)**, or **[try it in your browser](https://deja-vu1.pages.dev/?demo)** first.
 The one in the browser has three made-up printers, so you can press anything without breaking something.
 
 <details open>
@@ -152,61 +152,50 @@ colour-blind safe colours · radio · ten games · sounds
 Every part that works with the printer has run on my U1, with Snapmaker's own firmware on it, except WLED light strips. Snapmaker
 sponsored that printer through its Innovation Fund.
 
-There are 4632 automated tests too, run with stand-in printers. On 23 December 2026, 4623 passed and 9 were skipped. Starting the
-app on a Mac has only been tested that way so far, and so have the WLED strips.
+There are 4658 automated tests too, run with stand-in printers. On 24 December 2026, 4649 passed and 9 were skipped. The install line
+also runs on GitHub's own Windows, Mac and Linux computers before a change goes out. That's the only Mac the app has been on so far,
+and the WLED strips have only met a stand-in.
 
 The checker's numbers come from one sensor and 22 spools, so yours may do a bit better or worse. And the AI does miss things, so
 please don't leave a printer alone because of it. [Every test, what it ran on and when](docs/testing.md)
 
 ## Install
 
-You need Windows 10 or 11, a Mac, Linux or a Raspberry Pi, and Python 3.8 or newer.
+You need a computer with Windows 10 or 11, a Mac, or Linux, such as a Raspberry Pi. One line installs it and opens it in your
+browser. If the computer has no Python, which the app needs, the line gets that as well.
 
-1. Download the zip from the top of this page and unzip it into your Documents folder.
-2. Open the **Deja_VU1** folder and double-click the file for your computer:
+**Windows:** press the Windows key, type `PowerShell`, press Enter, then paste this and press Enter:
 
-   | Computer | Double-click | The first time |
-   |---|---|---|
-   | Windows | `start-windows.bat` | It offers to install Python if you have none. On "Windows protected your PC", press **More info**, then **Run anyway**. |
-   | Mac | `start-mac.command` | Open **System Settings › Privacy & Security**, press **Open Anyway** and confirm. |
-   | Linux, Raspberry Pi | `start-linux.sh` | Most systems already have Python. |
-
-3. In the app, press **Find printers on my network**, or type your U1's IP address.
-
-Nothing gets installed on the printer unless you choose the custom UI. If you'd rather look around first, turn on **Watch-only
-mode** in Settings, and the only thing the app will send to the printer is Halt.
-
-<a name="update"></a>Updates install from Settings, even during a print. If that button doesn't work for some reason, you can [update in one paste](docs/getting-started.md#updating).
-
-<details>
-<summary><b>Or paste one block</b></summary>
-<br>
-
-It downloads the newest release into Documents and starts it. Run it again any time to repair the app; your settings and
-files stay.
-
-**Windows:** open **PowerShell** (press the Windows key, type `PowerShell`, press Enter). With no Python yet, paste
-`winget install -e --id Python.Python.3.12` first, wait for it to finish, then close PowerShell and open it again.
-Then paste this block and press Enter:
-
-   ```powershell
-   $ProgressPreference = 'SilentlyContinue'
-   $dest = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Deja_VU1'
-   Invoke-WebRequest 'https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip' -OutFile "$env:TEMP\dejavu1.zip"
-   Expand-Archive "$env:TEMP\dejavu1.zip" -DestinationPath $dest -Force
-   Set-Location $dest
-   if (Get-Command py -ErrorAction SilentlyContinue) { py -3 start.py --background } else { python start.py --background }
-   ```
-
-**Mac or Linux:** open **Terminal** (Cmd + Space, type `Terminal`, press Enter), paste this block and press Enter:
-
-```bash
-curl -fL -o /tmp/dejavu1.zip https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip
-python3 -m zipfile -e /tmp/dejavu1.zip ~/Documents/Deja_VU1 && chmod +x ~/Documents/Deja_VU1/*.command ~/Documents/Deja_VU1/*.sh
-cd ~/Documents/Deja_VU1 && python3 start.py --background
+```powershell
+irm https://deja-vu1.pages.dev/install.ps1 | iex
 ```
 
-If your Mac asks to install the command line developer tools, click **Install**, wait, then paste the block again.
+**Mac, Linux or Raspberry Pi:** open Terminal, then paste this and press Enter. A newer Mac may question the paste, so press
+**Paste Anyway**:
+
+```bash
+curl -fsSL https://deja-vu1.pages.dev/install.sh | sh
+```
+
+Setup then looks for your U1 on the network and you press **Connect**. Nothing gets installed on the printer unless you choose the
+custom UI. If you'd rather look around first, turn on **Watch-only mode** in Settings, and the only thing the app will send to the
+printer is Halt.
+
+<a name="update"></a>Updates install from Settings, even during a print. The same line updates or repairs the app too, and your
+settings and files stay.
+
+<details>
+<summary><b>Or download the zip and double-click</b></summary>
+<br>
+
+[Download the zip](https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip), unzip it into your Documents folder,
+open the **Deja_VU1** folder and double-click the file for your computer:
+
+| Computer | Double-click | The first time |
+|---|---|---|
+| Windows | `start-windows.bat` | On "Windows protected your PC", press **More info**, then **Run anyway**. |
+| Mac | `start-mac.command` | Open **System Settings › Privacy & Security**, press **Open Anyway** and confirm. |
+| Linux, Raspberry Pi | `start-linux.sh` | If it opens as text, run `sh start-linux.sh` in that folder. |
 
 </details>
 

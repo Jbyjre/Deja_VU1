@@ -730,7 +730,7 @@ window.Versions = (() => {
     } catch (err) {
       box.className = 'vc-ready is-bad';
       box.innerHTML = `<h4>The check didn’t answer</h4><p>${esc(err.message || 'Deja Vu1 stopped answering.')} The command below starts it and checks it again.</p>`;
-      $('vc-fix').open = true;
+      $('vc-cmd').open = true;
     }
 
     btn.disabled = offline();
@@ -776,7 +776,7 @@ window.Versions = (() => {
       )
       .join('')}</ul>`;
     if (!rep.ready) {
-      $('vc-fix').open = true;
+      $('vc-cmd').open = true;
       if (rep.next === 'repair') showCommand();
     }
   }
@@ -833,8 +833,8 @@ window.Versions = (() => {
       b.classList.toggle('active', on);
       b.setAttribute('aria-pressed', String(on));
     });
-    document.querySelectorAll('.vc-cmd [data-os-block], .vc-cmd [data-start-block]').forEach(b => {
-      b.hidden = (b.dataset.osBlock || b.dataset.startBlock) !== os;
+    document.querySelectorAll('.vc-cmd [data-os-block]').forEach(b => {
+      b.hidden = b.dataset.osBlock !== os;
     });
   }
 
@@ -908,9 +908,9 @@ window.Versions = (() => {
                   { version, secs }
                 )
               : I18n.t('Restarting: {secs} s. This page reloads by itself.', { secs })
-            : `This is taking longer than usual (${secs} s). Deja Vu1 starts again by itself if it stopped. If nothing changes, paste the Start and check command below: it says what is wrong.`;
+            : `This is taking longer than usual (${secs} s). Deja Vu1 starts again by itself if it stopped. If nothing changes, paste the command below: it repairs Deja Vu1 and starts it.`;
         if (secs >= 60) {
-          $('vc-fix').open = true;
+          $('vc-cmd').open = true;
         }
         waitForRestart(version, tries + 1, started, before);
       },

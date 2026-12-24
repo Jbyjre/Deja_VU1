@@ -1,7 +1,7 @@
 # Getting started
 
-Deja Vu1 runs on your own computer: Windows, a Mac, Linux, or a Raspberry Pi with Python 3.8 or newer. That computer talks to the U1
-over your home network and has to stay awake while you use it. Your phone doesn't need an app, because it just opens the same page.
+Deja Vu1 runs on your own computer: Windows 10 or 11, a Mac, Linux or a Raspberry Pi. That computer talks to the U1 over your home
+network and has to stay awake while you use it. Your phone doesn't need an app, because it just opens the same page.
 Nothing gets installed on the printer unless you choose [the custom UI](on-printer.md).
 
 If you only want to look around, [the online demo](https://deja-vu1.pages.dev/?demo) has three made-up printers in it. It can't
@@ -9,68 +9,107 @@ connect to yours, so for real readings you need your own copy.
 
 ## On my computer
 
+### Install it with one line
+
+**Windows:** press the Windows key, type `PowerShell` and press Enter. Paste this line (a right-click pastes it) and press Enter:
+
+```powershell
+irm https://deja-vu1.pages.dev/install.ps1 | iex
+```
+
+**Mac, Linux or Raspberry Pi:** open **Terminal** (on a Mac, Cmd + Space, type `Terminal`, press Enter), paste this line and press
+Enter:
+
+```bash
+curl -fsSL https://deja-vu1.pages.dev/install.sh | sh
+```
+
+It tells you what it's doing while it works, and at the end your browser opens [the app](http://localhost:8000). You can close the
+window then, because Deja Vu1 keeps running without it. The line does this:
+
+- It puts the newest release in a **Deja_VU1** folder in Documents and checks the download first. If your Documents folder is synced
+  by OneDrive or iCloud, or can't be written to, the folder goes in your home folder instead. If you already have Deja Vu1 somewhere,
+  it updates that copy. Your settings and files are inside the folder, in `backend/data/`, so keep it.
+- If the computer has no Python 3.8 or newer, it downloads a copy that only Deja Vu1 uses. You don't need an administrator password.
+- It adds Deja Vu1 to the Start menu, your Applications folder or your app menu, so you can open it from there next time.
+
+If something gets in the way:
+
+| What you see | What to do |
+|---|---|
+| A Mac asks whether you really want to paste, or says the paste was blocked | macOS 26.4 and newer do that for any command copied from a browser. Press **Paste Anyway**. |
+| `curl: not found` on Linux | Use `wget -qO- https://deja-vu1.pages.dev/install.sh \| sh`. |
+| The address can't be reached, for example on a school or work network | Use the copy on GitHub: replace `https://deja-vu1.pages.dev/` in the line with `https://raw.githubusercontent.com/Jbyjre/Deja_VU1/main/frontend/`. |
+| PowerShell says this kind of command isn't allowed, or you have Windows in S mode | The computer only runs programs from the Microsoft Store or ones its owner allows. Use another computer, or [switch out of S mode](https://support.microsoft.com/en-us/windows/switching-out-of-s-mode-in-windows-4f56d9be-99ec-6983-119f-031bfb28a307). |
+| "Another program uses port 8000" | Nothing to do. Deja Vu1 takes the next free number, opens the right address and keeps using it. |
+| Anything else that stops it | The window says what went wrong and what to try. Paste the line again when that's fixed: it picks up where it can. |
+
+You can read both scripts before you run them: [install.ps1](../frontend/install.ps1) and [install.sh](../frontend/install.sh).
+
+### Or download the zip
+
 1. Download **[Deja_VU1.zip](https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip)**, unzip it and move the
-   **Deja_VU1** folder into Documents. Keep that folder, because your settings and files are saved inside it, in `backend/data/`.
-   Then open it and double-click the file for your computer:
+   **Deja_VU1** folder into Documents.
+2. Open the folder and double-click the file for your computer:
 
-   - Windows: `start-windows.bat`. If you don't have Python yet, it offers to install it with winget, which is Windows' own
-     installer. If a blue "Windows protected your PC" box comes up, press **More info**, then **Run anyway**.
+   - Windows: `start-windows.bat`. If a blue "Windows protected your PC" box comes up, press **More info**, then **Run anyway**.
    - Mac: `start-mac.command`. The first time, macOS blocks it because it came from the internet. Open **System Settings ›
-     Privacy & Security**, scroll down, press **Open Anyway** and confirm. If it offers the command line developer tools, press
-     **Install**, since Python comes with them. The Terminal block in step 2 lets you skip the Privacy & Security part.
-   - Linux or Raspberry Pi: `start-linux.sh`. If it opens as text, open a terminal in the folder and run `python3 start.py`.
+     Privacy & Security**, scroll down, press **Open Anyway** and confirm. The line above skips this.
+   - Linux or Raspberry Pi: `start-linux.sh`. If it opens as text, open a terminal in the folder and run `sh start-linux.sh`.
 
-   You don't need to turn off your computer's security for this.
+You don't need to turn off your computer's security for this. If you use GitHub Desktop, go to **File → Clone repository → URL**,
+paste `https://github.com/Jbyjre/Deja_VU1` and double-click the launcher in the folder. A copy like that can also be updated from
+Settings › Updates.
 
-2. You can also paste a few lines, which download the newest release into Documents and start it.
+### Set it up
 
-   **Windows:** open **PowerShell** (press the Windows key, type `PowerShell`, press Enter). If you don't have Python yet, paste
-   `winget install -e --id Python.Python.3.12` first, wait for it to finish, then close PowerShell and open it again. Then paste:
+Setup opens the first time. It has five short steps, and you can skip any of them and come back later from **Settings**.
 
-   ```powershell
-   $ProgressPreference = 'SilentlyContinue'
-   $dest = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Deja_VU1'
-   Invoke-WebRequest 'https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip' -OutFile "$env:TEMP\dejavu1.zip"
-   Expand-Archive "$env:TEMP\dejavu1.zip" -DestinationPath $dest -Force
-   Set-Location $dest
-   if (Get-Command py -ErrorAction SilentlyContinue) { py -3 start.py --background } else { python start.py --background }
-   ```
+![Two setup steps: a Snapmaker U1 found on the network with a Connect button, and a code to scan with a phone](img/setup.jpg)
 
-   **Mac, Linux or Raspberry Pi:** open **Terminal** (on a Mac, Cmd + Space, type `Terminal`, press Enter) and paste:
+1. **Welcome.** Type a name if you like (it stays in this browser on this device) and pick how much help you want.
+2. **Your printer.** Deja Vu1 looks for printers on your network straight away. Press **Connect** next to your U1, and it shows the
+   bed temperature it just read. The firmware the U1 came with is fine, and so are the community ones.
 
-   ```bash
-   curl -fL -o /tmp/dejavu1.zip https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip
-   python3 -m zipfile -e /tmp/dejavu1.zip ~/Documents/Deja_VU1 && chmod +x ~/Documents/Deja_VU1/*.command ~/Documents/Deja_VU1/*.sh
-   cd ~/Documents/Deja_VU1 && python3 start.py --background
-   ```
+   If nothing shows up, type the address from the printer's screen, under **Settings › Wi-Fi**. It's four numbers with dots between
+   them, such as `192.168.1.50`. Setup lists what usually hides a printer:
 
-   If a Mac says that `python3` needs the command line developer tools, click **Install**, wait, and paste the block again. You can
-   run a block again later to repair the app, and it keeps your settings.
-3. If you use GitHub Desktop, go to **File → Clone repository → URL**, paste `https://github.com/Jbyjre/Deja_VU1` and double-click
-   the launcher in the folder. A copy like that can also be updated from Settings › Version & updates.
-4. Your browser opens [the app](http://localhost:8000). The black window tells you when it's ready, and then you can close it,
-   because Deja Vu1 keeps running without it. It stops once no page has been open for 5 minutes and nothing is still going
-   on. It doesn't start with the computer, so to open it again you double-click the launcher. The window also shows a **From a phone**
-   address and, if it can draw one, a QR code of it.
-5. Go through **Set up & help**, or skip it and run it later from **Settings**. If you type your name there, it stays in this
-   browser on this device. It isn't sent to the server, it doesn't show up on your phone, and you can delete it in Settings.
-6. Choose **Connect my printer**, which turns demo data off. Press **Find printers**, pick yours and press **Test and connect**. It
-   listens for printers announcing themselves and tries the usual Moonraker port (Moonraker is the part of the U1 that other programs
-   talk to) on your own network. A printer on a different network won't show up.
-7. If nothing shows up, look up the printer's IP address on its screen or in your router's list of devices, and type it into
-   **Printer address**. It's four numbers from 0 to 255 with dots between them, such as `192.168.1.50`. Deja Vu1 refuses a shorter one
-   and says why, because the computer would read it as a different device. It adds `http://` and the port (`:7125`) for you, though the
-   full `http://192.168.1.50:7125` works as well.
+   - The U1 only joins 2.4 GHz Wi-Fi, and it has to be on the same home network as the computer. A guest network keeps them apart.
+   - If the printer's network settings have a LAN or developer access switch, turn it on.
+   - On a Mac, let Deja Vu1 find devices on your network: **System Settings › Privacy & Security › Local Network**.
+   - If you gave the printer a login or an access key, setup asks for it. Keep the key out of screenshots and bug reports.
+3. **Make it yours.** Pick a look.
+4. **Your phone.** Scan the code with your phone's camera while it's on the same Wi-Fi, or type the address next to it.
+5. **Ready.** It says where to open Deja Vu1 next time. Take the tour, or add the slicer's engine or your own AI, if you like.
 
-   **Continue** connects an address you typed but didn't test. If that fails you'll see why, and pressing **Continue** again skips the
-   printer so you can add it later under **Printers**. Only enter an API key (the printer's access key) if yours asks for one, and
-   keep it out of screenshots and bug reports.
-8. Wait until it says **Connected** with **Demo data** off, then check that the temperatures and the print status match the printer. A
-   connection that works doesn't prove every button does, so the [first connection](first-connection.md) guide starts with only
-   watching.
+Then check that the temperatures and the print status match the printer. A connection that works doesn't prove every button does,
+so the [first connection](first-connection.md) guide starts with only watching. You can add or change printers later under
+**Printers → Add a printer**, and adding one doesn't start a print.
 
-You can add or change printers later under **Printers → Add a printer**, and adding one doesn't start a print. If you'd rather explore
-first, press **Try the demo**. Its numbers are labelled as simulated, and its buttons can't reach a real U1.
+If you'd rather explore first, press **Try the demo** in the printer step. Its numbers are labelled as simulated, and its buttons
+can't reach a real U1.
+
+### Open it again
+
+Deja Vu1 stops once no page has been open for 5 minutes and nothing is still going on, and it doesn't start with the computer. Open
+it again from the Start menu (Windows), your Applications folder (Mac) or the app menu (Linux), or double-click the launcher in its
+folder.
+
+### On a Raspberry Pi without a screen
+
+Paste the same line over SSH. There's no browser to open there, so the window shows the address to open from your phone or another
+computer instead. Deja Vu1 still stops after 5 minutes without a page. To keep it running, stop it under **Settings › Updates** and
+start it like this (the folder is in Documents if the Pi has one):
+
+```
+DEJAVU_IDLE_MINUTES=0 sh ~/Deja_VU1/start-linux.sh
+```
+
+### Remove it
+
+Stop Deja Vu1 under **Settings › Updates**, then delete its folder. Your settings and files are inside, so make a backup first if
+you want to keep them. Delete the icon as well. If Deja Vu1 got its own Python, that's in `%LOCALAPPDATA%\DejaVu1` on Windows,
+`~/Library/Application Support/Deja Vu1` on a Mac and `~/.local/share/deja-vu1` on Linux.
 
 ## On my phone at home
 
@@ -181,32 +220,22 @@ alone. It makes a safety copy first, and if the new version won't start, the old
    **Look for updates by itself** and it checks every hour, and the glass orb in the bottom right corner tells you. This works when
    Deja Vu1 was started with its launcher. You can do it during a print, because the printer runs its file by itself and Deja Vu1
    sends it nothing while it restarts.
-2. If the button can't help, paste one block. (Version 0.8.0 has a bug in that button, so those copies need this once.) It stops the
-   Deja Vu1 in Documents, puts the newest release over it and starts it again.
+2. If the button can't help, paste the install line again. (Version 0.8.0 has a bug in that button, so those copies need this once.)
+   It stops the Deja Vu1 that's running, puts the newest release over it and starts it again.
 
-   **Windows:** open a new **PowerShell** window and paste:
+   **Windows**, in PowerShell:
 
    ```powershell
-   $ProgressPreference = 'SilentlyContinue'
-   $dest = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Deja_VU1'
-   try { Invoke-RestMethod -Method Post 'http://localhost:8000/api/app/stop' -Body '{"for_update":true}' -ContentType 'application/json' -TimeoutSec 5 | Out-Null; Start-Sleep 2 } catch {}
-   Get-CimInstance Win32_Process -Filter "Name LIKE 'python%'" | Where-Object { $_.CommandLine -like '*Deja_VU1*app.py*' } | ForEach-Object { $p = Get-CimInstance Win32_Process -Filter "ProcessId=$($_.ParentProcessId)"; if ($p.CommandLine -like '*start.py*') { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue }; Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-   Invoke-WebRequest 'https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip' -OutFile "$env:TEMP\dejavu1.zip"
-   Expand-Archive "$env:TEMP\dejavu1.zip" -DestinationPath $dest -Force
-   Set-Location $dest
-   if (Get-Command py -ErrorAction SilentlyContinue) { py -3 start.py --background } else { python start.py --background }
+   irm https://deja-vu1.pages.dev/install.ps1 | iex
    ```
 
-   **Mac, Linux or Raspberry Pi:** open a **new** Terminal window and paste:
+   **Mac, Linux or Raspberry Pi**, in a new Terminal window:
 
    ```bash
-   curl -s -o /dev/null -X POST -H 'Content-Type: application/json' -d '{"for_update":true}' http://localhost:8000/api/app/stop; sleep 2; pkill -f 'Deja_VU1/backend/app.py'
-   curl -fL -o /tmp/dejavu1.zip https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip
-   python3 -m zipfile -e /tmp/dejavu1.zip ~/Documents/Deja_VU1 && chmod +x ~/Documents/Deja_VU1/*.command ~/Documents/Deja_VU1/*.sh
-   cd ~/Documents/Deja_VU1 && python3 start.py --background
+   curl -fsSL https://deja-vu1.pages.dev/install.sh | sh
    ```
 
-   You'll find the same blocks under **Settings › Updates › Update or repair with a command**.
+   You'll find the line under **Settings › Updates** too.
 3. With GitHub Desktop, press **Fetch origin**, then **Pull origin**, and start the launcher again. If it says you changed files, look
    at the list first. **Discard changes** is usually right, because your settings are in `backend/data/` and git doesn't list those. If
    you cloned the project before 23 December 2026, when its history was rewritten, follow
@@ -221,32 +250,15 @@ records, and you can restore it into a separate copy. It doesn't include the pri
 
 ### If Deja Vu1 won't open
 
-If your browser says "Deja Vu1 isn't running right now", or the page stopped answering, paste one block. It starts the Deja Vu1 in
-Documents if it isn't running. Then the window says **Deja Vu1 is ready and fully working**, or tells you what's wrong and what to
-paste next. You can close the window after that.
+If your browser says "Deja Vu1 isn't running right now", press **Start Deja Vu1** on that page, or open it
+[from its icon or launcher](#open-it-again).
 
-   **Windows:** open a new **PowerShell** window and paste:
-
-   ```powershell
-   $dest = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Deja_VU1'
-   if (-not (Test-Path "$dest\start.py")) { $ProgressPreference = 'SilentlyContinue'; Invoke-WebRequest 'https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip' -OutFile "$env:TEMP\dejavu1.zip"; Expand-Archive "$env:TEMP\dejavu1.zip" -DestinationPath $dest -Force }
-   Set-Location $dest
-   if (Get-Command py -ErrorAction SilentlyContinue) { py -3 start.py --background } elseif (Get-Command python -ErrorAction SilentlyContinue) { python start.py --background } else { Write-Host 'Deja Vu1 needs Python 3.8 or newer: https://www.python.org/downloads/' }
-   ```
-
-   **Mac, Linux or Raspberry Pi:** open a new Terminal window and paste:
-
-   ```bash
-   [ -f ~/Documents/Deja_VU1/start.py ] || { curl -fL -o /tmp/dejavu1.zip https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip && python3 -m zipfile -e /tmp/dejavu1.zip ~/Documents/Deja_VU1 && chmod +x ~/Documents/Deja_VU1/*.command ~/Documents/Deja_VU1/*.sh; }
-   cd ~/Documents/Deja_VU1 && python3 start.py --background
-   ```
-
-If it still shows a problem, paste the update block from above. That one also repairs a copy by putting fresh app files in place, and
-your settings, printers and files stay.
+If that doesn't help, paste the install line [from above](#updating). It puts fresh app files in place, starts Deja Vu1 and then
+says **Deja Vu1 is ready and fully working**, or tells you what's wrong. Your settings, printers and files stay.
 
 ## Installed with git or GitHub Desktop before the history rewrite?
 
-You can skip this if you installed from the zip or with the one-paste blocks.
+You can skip this if you installed with the line or from the zip.
 
 On 23 December 2026 I rewrote the project's history on GitHub to tidy the notes and names on old saved versions (commits). Every file
 stayed the same, but each commit got a new ID, so a git or GitHub Desktop copy from before that day can't update the normal way. **Settings →
@@ -299,5 +311,5 @@ printer's size, and no moves before homing. Still, watch your first prints, like
 ## What has been tested
 
 It runs on my Snapmaker U1 with stock firmware 2.1.2, from a Windows computer, and that includes a two-colour print from start to end.
-For every release the automated tests also run on Linux. They try the launcher, updates, going back to an old version and git copies
-with real processes and real git repositories, and the Mac start-up with stand-ins. [testing.md](testing.md) has the dates.
+Before a change goes out, the install line runs on real Windows, Mac and Linux computers at GitHub, and the automated tests try
+the launcher, updates, going back to an old version and git copies on Linux. [testing.md](testing.md) has the dates.

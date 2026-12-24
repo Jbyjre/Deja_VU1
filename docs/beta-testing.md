@@ -14,16 +14,16 @@ You install Deja Vu1, switch on Tester mode and use it like you would anyway. Th
 
 ## Install it
 
-You need a computer on the same network as the U1 with Python 3.8 or newer. If you don't have it, get it from [python.org](https://www.python.org/downloads/), and on Windows let the installer add Python to PATH.
+You need a computer on the same network as the U1. The quickest way is the line in [Getting started](getting-started.md#install-it-with-one-line). By hand:
 
 1. Download **Deja_VU1.zip** from the [newest release](https://github.com/Jbyjre/Deja_VU1/releases/latest).
 2. Extract it to a folder in your Documents, and keep that folder. Your settings and the tester record are in it, in `backend/data/`.
-3. Double-click **start-windows.bat**, **start-mac.command** or **start-linux.sh**. If your Mac or Linux computer opens the file as text, open Terminal in the folder and run `python3 start.py`.
+3. Double-click **start-windows.bat**, **start-mac.command** or **start-linux.sh**. If your Mac or Linux computer opens the file as text, open Terminal in the folder and run `sh start-linux.sh`.
 4. Your browser opens the dashboard at `http://localhost:8000`.
 
-[Getting started](getting-started.md) has the same steps in more detail, and commands to paste if you prefer that.
+[Getting started](getting-started.md) has every step in more detail.
 
-Then open **Printer**, choose **All printers**, press **Find printers**, pick your U1 and press **Test and connect**. If nothing turns up, type its address, usually `http://<printer address>:7125`.
+Setup looks for your U1 and you press **Connect** next to it. If nothing turns up, open **Printer**, choose **All printers** and type its address there, usually `http://<printer address>:7125`.
 
 ## Using it
 

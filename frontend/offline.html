@@ -26,7 +26,7 @@ ol{padding-left:1.2em;margin:.4em 0}
 .os button,.copy{font:inherit;font-size:15px;min-height:32px;padding:4px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--accent);cursor:pointer}
 .os button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
 .term{position:relative;background:var(--term);color:#eef1f6;border-radius:14px;margin:6px 0 14px}
-.term pre{margin:0;padding:48px 16px 16px;overflow-x:auto;font:500 12.5px/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre}
+.term pre{margin:0;padding:15px 96px 15px 16px;font:500 13px/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .term .copy{position:absolute;top:8px;right:8px;color:#cfe0ff;border-color:rgba(255,255,255,.25)}
 .term code{background:none;padding:0;border-radius:0;font-size:1em;color:inherit}
 .term[hidden],[hidden]{display:none!important}
@@ -47,35 +47,17 @@ small,#check{color:var(--soft)}
 <div id="start" hidden>
 <p><button class="btn" id="start-btn" type="button">Start Deja Vu1</button> <a class="btn alt" href="./?dashboard">Try again</a></p>
 <p id="start-note"><small>Your browser asks whether to open Deja Vu1. Choose <strong>Open</strong>. Deja Vu1 starts in the background, and this page goes back to your dashboard by itself.</small></p>
-<p class="note" id="start-late" hidden>Nothing happened? The button works once Deja Vu1 0.15.0 or newer has run on this computer. Use one of the ways below once, and from then on Deja Vu1 starts by itself.</p>
+<p class="note" id="start-late" hidden>Nothing happened? The button works once Deja Vu1 0.15.0 or newer has run on this computer. Use one of the ways below once, and the button works from then on.</p>
 </div>
 <details id="more"><summary>Other ways to start it</summary>
-<h2>Double-click the launcher</h2>
-<ol><li>Open your Deja Vu1 folder (in Documents, if you used the paste block).</li><li>Double-click <code>start-windows.bat</code> (Windows), <code>start-mac.command</code> (Mac) or <code>start-linux.sh</code> (Linux).</li><li>The window that opens says when Deja Vu1 is ready. You can close it then: Deja Vu1 keeps running.</li></ol>
-<h2>Or paste one block</h2>
-<p>Copy this into a new PowerShell window (Windows) or Terminal window (Mac, Linux) and press Enter. It starts Deja Vu1 if it isn&rsquo;t running. Then that window shows &ldquo;Deja Vu1 is ready and fully working&rdquo;, or what is wrong and the block to paste next. You can close the window afterwards. Deja Vu1 stops by itself once no page has been open for 5 minutes and nothing is under way; this page then starts it again.</p>
+<h2>From its icon</h2>
+<p>Open Deja Vu1 from the Start menu (Windows), the Applications folder in your home folder (Mac) or your app menu (Linux). No icon? Double-click <code>start-windows.bat</code>, <code>start-mac.command</code> or <code>start-linux.sh</code> in your Deja Vu1 folder.</p>
+<h2>Still not working? Paste one line</h2>
+<p>Copy this into a new PowerShell window (Windows) or Terminal window (Mac, Linux) and press Enter. It puts fresh app files in place and starts Deja Vu1. Your settings, printers and files stay. Then that window shows &ldquo;Deja Vu1 is ready and fully working&rdquo;, or what is wrong.</p>
 <div class="os" role="group" aria-label="Your computer"><button type="button" data-os="win" aria-pressed="true">Windows</button><button type="button" data-os="unix" aria-pressed="false">Mac &amp; Linux</button></div>
-<div class="term" data-block="win"><button class="copy" type="button">Copy</button><pre><code>$dest = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Deja_VU1'
-if (-not (Test-Path "$dest\start.py")) { $ProgressPreference = 'SilentlyContinue'; Invoke-WebRequest 'https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip' -OutFile "$env:TEMP\dejavu1.zip"; Expand-Archive "$env:TEMP\dejavu1.zip" -DestinationPath $dest -Force }
-Set-Location $dest
-if (Get-Command py -ErrorAction SilentlyContinue) { py -3 start.py --background } elseif (Get-Command python -ErrorAction SilentlyContinue) { python start.py --background } else { Write-Host 'Deja Vu1 needs Python 3.8 or newer: https://www.python.org/downloads/' }</code></pre></div>
-<div class="term" data-block="unix" hidden><button class="copy" type="button">Copy</button><pre><code>[ -f ~/Documents/Deja_VU1/start.py ] || { curl -fL -o /tmp/dejavu1.zip https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip &amp;&amp; python3 -m zipfile -e /tmp/dejavu1.zip ~/Documents/Deja_VU1 &amp;&amp; chmod +x ~/Documents/Deja_VU1/*.command ~/Documents/Deja_VU1/*.sh; }
-cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></div>
-<h2>Still not working? Repair the app files</h2>
-<p>This block stops any stuck copy, downloads fresh app files from GitHub, puts them in your Deja Vu1 folder in Documents and starts it. Your settings, printers and files stay.</p>
-<div class="term" data-block="win"><button class="copy" type="button">Copy</button><pre><code>$ProgressPreference = 'SilentlyContinue'
-$dest = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Deja_VU1'
-try { Invoke-RestMethod -Method Post 'http://localhost:8000/api/app/stop' -Body '{"for_update":true}' -ContentType 'application/json' -TimeoutSec 5 | Out-Null; Start-Sleep 2 } catch {}
-Get-CimInstance Win32_Process -Filter "Name LIKE 'python%'" | Where-Object { $_.CommandLine -like '*Deja_VU1*app.py*' } | ForEach-Object { $p = Get-CimInstance Win32_Process -Filter "ProcessId=$($_.ParentProcessId)"; if ($p.CommandLine -like '*start.py*') { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue }; Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-Invoke-WebRequest 'https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip' -OutFile "$env:TEMP\dejavu1.zip"
-Expand-Archive "$env:TEMP\dejavu1.zip" -DestinationPath $dest -Force
-Set-Location $dest
-if (Get-Command py -ErrorAction SilentlyContinue) { py -3 start.py --background } else { python start.py --background }</code></pre></div>
-<div class="term" data-block="unix" hidden><button class="copy" type="button">Copy</button><pre><code>curl -s -o /dev/null -X POST -H 'Content-Type: application/json' -d '{"for_update":true}' http://localhost:8000/api/app/stop; sleep 2; pkill -f 'Deja_VU1/backend/app.py'
-curl -fL -o /tmp/dejavu1.zip https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip
-python3 -m zipfile -e /tmp/dejavu1.zip ~/Documents/Deja_VU1 &amp;&amp; chmod +x ~/Documents/Deja_VU1/*.command ~/Documents/Deja_VU1/*.sh
-cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></div>
-<p><small>These blocks use the Deja Vu1 folder in Documents. If yours is somewhere else, double-click the launcher in that folder instead. The address is <code>http://localhost:8000</code> unless you chose another port. What Deja Vu1 wrote while it ran is in its folder under <code>backend/data/logs</code>.</small></p>
+<div class="term" data-block="win"><button class="copy" type="button">Copy</button><pre><code>irm https://deja-vu1.pages.dev/install.ps1 | iex</code></pre></div>
+<div class="term" data-block="unix" hidden><button class="copy" type="button">Copy</button><pre><code>curl -fsSL https://deja-vu1.pages.dev/install.sh | sh</code></pre></div>
+<p><small>If a Mac questions the paste, press Paste Anyway. The address is <code>http://localhost:8000</code> unless this copy uses another port. What Deja Vu1 wrote while it ran is in its folder under <code>backend/data/logs</code>.</small></p>
 </details>
 </div>
 <div id="away" hidden>

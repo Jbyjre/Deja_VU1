@@ -535,7 +535,7 @@ def _install(offer, key, allow_unverified):
                 "this release")
         _progress(stage="unpacking", progress=0.62, verified=verified)
         path = os.path.join(work, offer["name"])
-        os.replace(part, path)
+        storage.replace_file(part, path)
         if key.startswith("windows"):
             unpack_zip(path, staging)
         elif key.startswith("linux"):
@@ -555,7 +555,8 @@ def _install(offer, key, allow_unverified):
         _progress(stage="checking", progress=0.95)
         previous = storage.load_json(_current_file(), None)
         shutil.rmtree(final, ignore_errors=True)
-        os.replace(staging, final)
+        # Windows scans thousands of new files first: up to 10 seconds
+        storage.replace_file(staging, final, tries=20)
         new_program = os.path.join(final, rel_program)
         result = slicer_bridge.check(path=new_program, save=False)
         if not result.get("ok"):

@@ -20,7 +20,8 @@ The server uses about 37 MB of memory and under 1% of one processor core, measur
 `python3 start.py` with:
 
 - no option: starts apart from the window and shows the window that says when it is ready.
-- `--background`: starts without a window; it keeps running after the terminal closes. The paste blocks use it.
+- `--background`: starts without a window; it keeps running after the terminal closes. The install line uses it.
+- `--icon`: what the Start menu, Applications or app-menu icon runs (`backend/start_icon.py` makes it). It shows a message window when the start fails.
 - `--foreground`: the supervisor itself (it restarts a crashed server and one that has been silent for about 2 minutes).
 - `--check`: checks a running copy and reports ok, note or bad per check.
 - `--ensure`: the quiet start-up check an old start-at-sign-in entry used to run. It now only removes such an entry and exits.
@@ -52,21 +53,9 @@ There is no setting for it. Older versions could add a start-at-sign-in entry; s
 
 ## Start it again
 
-- Double-click the launcher again.
+- Open it from its icon: the Start menu on Windows, the Applications folder in the home folder on a Mac, the app menu on Linux. Or double-click the launcher in its folder.
 - Or open `http://localhost:8000` or the installed app. When Deja Vu1 is not running, a short page with a **Start Deja Vu1** button starts it.
-- Or paste the Start block. It starts the copy in Documents (downloading it first when that folder has no `start.py`), then prints whether Deja Vu1 is ready and fully working, or what is wrong and which block to paste next:
-
-```powershell
-$dest = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Deja_VU1'
-if (-not (Test-Path "$dest\start.py")) { $ProgressPreference = 'SilentlyContinue'; Invoke-WebRequest 'https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip' -OutFile "$env:TEMP\dejavu1.zip"; Expand-Archive "$env:TEMP\dejavu1.zip" -DestinationPath $dest -Force }
-Set-Location $dest
-if (Get-Command py -ErrorAction SilentlyContinue) { py -3 start.py --background } elseif (Get-Command python -ErrorAction SilentlyContinue) { python start.py --background } else { Write-Host 'Deja Vu1 needs Python 3.8 or newer: https://www.python.org/downloads/' }
-```
-
-```bash
-[ -f ~/Documents/Deja_VU1/start.py ] || { curl -fL -o /tmp/dejavu1.zip https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip && python3 -m zipfile -e /tmp/dejavu1.zip ~/Documents/Deja_VU1 && chmod +x ~/Documents/Deja_VU1/*.command ~/Documents/Deja_VU1/*.sh; }
-cd ~/Documents/Deja_VU1 && python3 start.py --background
-```
+- Or paste the install line below. It also updates the copy, and then prints whether Deja Vu1 is ready and fully working, or what is wrong.
 
 ## Update
 
@@ -74,31 +63,21 @@ Releases come small and often: every change merged on GitHub becomes a numbered 
 
 1. In the app: **Settings > Updates > Version & updates > Check for updates**. When a newer version is found and the copy was started with the launcher, an install button appears (**Install update & restart**, or **Install v<number> & restart** once it knows the version). The box **Look for updates by itself** checks every hour.
 2. A git clone: **Update with git** in the same card, or `git fetch` and `git merge --ff-only` by hand.
-3. By paste, when the button cannot help (also the repair route). It stops the running copy through `POST /api/app/stop` with `{"for_update":true}`, or by ending its processes, puts the newest release over the folder, and starts it again.
+3. By pasting the install line, when the button cannot help (also the repair route). It stops the running copy through `POST /api/app/stop` with `{"for_update":true}`, or by ending its processes, puts the newest release over the folder, and starts it again.
 
 ```powershell
-$ProgressPreference = 'SilentlyContinue'
-$dest = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Deja_VU1'
-try { Invoke-RestMethod -Method Post 'http://localhost:8000/api/app/stop' -Body '{"for_update":true}' -ContentType 'application/json' -TimeoutSec 5 | Out-Null; Start-Sleep 2 } catch {}
-Get-CimInstance Win32_Process -Filter "Name LIKE 'python%'" | Where-Object { $_.CommandLine -like '*Deja_VU1*app.py*' } | ForEach-Object { $p = Get-CimInstance Win32_Process -Filter "ProcessId=$($_.ParentProcessId)"; if ($p.CommandLine -like '*start.py*') { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue }; Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-Invoke-WebRequest 'https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip' -OutFile "$env:TEMP\dejavu1.zip"
-Expand-Archive "$env:TEMP\dejavu1.zip" -DestinationPath $dest -Force
-Set-Location $dest
-if (Get-Command py -ErrorAction SilentlyContinue) { py -3 start.py --background } else { python start.py --background }
+irm https://deja-vu1.pages.dev/install.ps1 | iex
 ```
 
 ```bash
-curl -s -o /dev/null -X POST -H 'Content-Type: application/json' -d '{"for_update":true}' http://localhost:8000/api/app/stop; sleep 2; pkill -f 'Deja_VU1/backend/app.py'
-curl -fL -o /tmp/dejavu1.zip https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip
-python3 -m zipfile -e /tmp/dejavu1.zip ~/Documents/Deja_VU1 && chmod +x ~/Documents/Deja_VU1/*.command ~/Documents/Deja_VU1/*.sh
-cd ~/Documents/Deja_VU1 && python3 start.py --background
+curl -fsSL https://deja-vu1.pages.dev/install.sh | sh
 ```
 
 Details of the updater:
 
 - Two channels. `stable` is the default and follows releases. `latest` follows the main branch and stages only changed files. Checking for updates is off until the person switches it on in setup or Settings: one small request to GitHub an hour (every 15 minutes on `latest`).
 - The app has a **Look after this copy** area in the same card: **Restart**, **Repair files** (puts the published app files back, data untouched), **Safety copy now**, **Stop**. `update-result.json` and `logs/launcher.log` in `backend/data/` record what an update did. A safety copy of settings is also made automatically when the newest is 6 hours old.
-- The history of the repository was rewritten on 23 December 2026, with every file the same. A git clone or GitHub Desktop copy made before that cannot pull. `docs/getting-started.md` has the one-time steps (`git fetch origin` then `git reset --keep origin/main` in a terminal). Copies installed from the ZIP or the paste blocks are not affected.
+- The history of the repository was rewritten on 23 December 2026, with every file the same. A git clone or GitHub Desktop copy made before that cannot pull. `docs/getting-started.md` has the one-time steps (`git fetch origin` then `git reset --keep origin/main` in a terminal). Copies installed from the ZIP or the install line are not affected.
 
 ## Back up and restore
 

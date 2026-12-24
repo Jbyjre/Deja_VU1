@@ -55,7 +55,7 @@ Set one before the program starts. Names starting `DEJAVU_` plus `PORT`. A name 
 | `DEJAVU_ALLOWED_HOSTS` | `backend/app.py` |
 | `DEJAVU_ASK_MARK` | `backend/screen_setup.py` |
 | `DEJAVU_BACKGROUND` | `backend/idle_stop.py`, `backend/readiness.py`, `start.py` |
-| `DEJAVU_BACKGROUND_PARENT` | `backend/readiness.py`, `start.py` |
+| `DEJAVU_BACKGROUND_PARENT` | `start.py` |
 | `DEJAVU_BOOT_FILE` | `backend/on_printer.py` |
 | `DEJAVU_DATA_DIR` | `backend/app_updates.py`, `backend/backup.py`, `backend/storage.py`, `start.py` |
 | `DEJAVU_DEMO_TROUBLE` | `backend/mock_printers.py` |
@@ -64,7 +64,7 @@ Set one before the program starts. Names starting `DEJAVU_` plus `PORT`. A name 
 | `DEJAVU_ENGINE_PLATFORM` | `backend/engine_installer.py` |
 | `DEJAVU_FFMPEG` | `backend/screen_video.py` |
 | `DEJAVU_FLAG` | `backend/on_printer.py` |
-| `DEJAVU_IDLE_MINUTES` | `backend/idle_stop.py` |
+| `DEJAVU_IDLE_MINUTES` | `backend/idle_stop.py`, `start.py` |
 | `DEJAVU_IPV4_ONLY` | `backend/app.py` |
 | `DEJAVU_KEY_STORE` | `backend/ai_vault.py` |
 | `DEJAVU_LAUNCHER` | `backend/app.py`, `backend/app_post.py`, `backend/app_updates.py`, `backend/readiness.py`, `backend/slicer_engine.py`, `start.py` |

@@ -62,7 +62,7 @@
         <p class="hero-lede">It checks which colour is really loaded, lets your own AI watch the print and puts a custom UI on the printer’s touchscreen. A slicer comes bundled, with Snapmaker Orca’s own engine. It’s free, it runs on your own computer, and you can open it on your phone.</p>
         <div class="hero-cta">
           <a class="btn primary" href="./?demo">Try the demo</a>
-          <a class="btn" href="#install">Download it free</a>
+          <a class="btn" href="#install">Install it free</a>
         </div>
         <p class="hero-note">Windows, Mac, Linux or a Raspberry Pi. You don’t need an account.</p>
       </div>
@@ -326,60 +326,51 @@
       <h2 id="run-title">It runs on your computer, and your phone can open it.</h2>
       <div class="run">
         <div class="installs" id="install">
-          <p class="install-lead">Download the zip, unzip it and put the <b>Deja_VU1</b> folder in Documents. Then double-click the file for your computer, and Deja Vu1 opens in your browser.</p>
-          <p><a class="btn primary dl-btn" href="https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip">Download Deja_VU1.zip</a></p>
+          <p class="install-lead">Paste one line and Deja Vu1 sets itself up, then opens in your browser. The same line updates or repairs it later, and your settings and files stay.</p>
+          <p class="install-phone" id="install-phone" hidden>It goes on a computer, so open this page there: <b>deja-vu1.pages.dev</b> <button class="btn" type="button" id="install-send">Send the link</button></p>
+          <div class="ai-pick os-pick" role="group" aria-label="Your computer" id="os-pick" hidden>
+            <button type="button" data-os="win" aria-pressed="true">Windows</button>
+            <button type="button" data-os="mac" aria-pressed="false">Mac</button>
+            <button type="button" data-os="linux" aria-pressed="false">Linux, Raspberry Pi</button>
+          </div>
+          <div class="os-way" data-for="win">
+            <p>Press the Windows key, type <b>PowerShell</b> and press Enter. Paste this line and press Enter again.</p>
+            <div class="terminal">
+              <div class="term-bar"><span>Windows PowerShell</span><button class="copy" type="button" data-copy="irm https://deja-vu1.pages.dev/install.ps1 | iex">Copy</button></div>
+              <pre tabindex="0" role="region" aria-label="Install line for Windows"><code>irm https://deja-vu1.pages.dev/install.ps1 | iex</code></pre>
+            </div>
+            <p class="install-note">Works on Windows 10 and 11.</p>
+          </div>
+          <div class="os-way" data-for="mac">
+            <p>Press Cmd + Space, type <b>Terminal</b> and press Enter. Paste this line and press Enter again.</p>
+            <div class="terminal">
+              <div class="term-bar"><span>Mac Terminal</span><button class="copy" type="button" data-copy="curl -fsSL https://deja-vu1.pages.dev/install.sh | sh">Copy</button></div>
+              <pre tabindex="0" role="region" aria-label="Install line for a Mac"><code>curl -fsSL https://deja-vu1.pages.dev/install.sh | sh</code></pre>
+            </div>
+            <p class="install-note">Newer Macs question any command you paste from a browser. If yours does, press <b>Paste Anyway</b>.</p>
+          </div>
+          <div class="os-way" data-for="linux">
+            <p>Open a terminal, paste this line and press Enter.</p>
+            <div class="terminal">
+              <div class="term-bar"><span>Linux terminal</span><button class="copy" type="button" data-copy="curl -fsSL https://deja-vu1.pages.dev/install.sh | sh">Copy</button></div>
+              <pre tabindex="0" role="region" aria-label="Install line for Linux and Raspberry Pi"><code>curl -fsSL https://deja-vu1.pages.dev/install.sh | sh</code></pre>
+            </div>
+            <p class="install-note">No curl? Use <code>wget -qO- https://deja-vu1.pages.dev/install.sh | sh</code> instead.</p>
+          </div>
+          <details class="install-more"><summary>Or download the zip</summary>
+          <p>Unzip it, put the <b>Deja_VU1</b> folder in Documents and double-click the file for your computer.</p>
+          <p><a class="btn dl-btn" href="https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip">Download Deja_VU1.zip</a></p>
           <ul class="os-list">
-            <li><b>Windows</b><code>start-windows.bat</code><span>If you don’t have Python yet, it offers to install it. If a blue “Windows protected your PC” box comes up, press More info, then Run anyway.</span></li>
-            <li><b>Mac</b><code>start-mac.command</code><span>The first time, open System Settings › Privacy &amp; Security and press Open Anyway. You can skip that step by pasting the Terminal block below instead.</span></li>
-            <li><b>Linux, Raspberry Pi</b><code>start-linux.sh</code><span>Most systems already have Python 3.8 or newer.</span></li>
+            <li><b>Windows</b><code>start-windows.bat</code><span>If a blue “Windows protected your PC” box comes up, press More info, then Run anyway.</span></li>
+            <li><b>Mac</b><code>start-mac.command</code><span>The first time, open System Settings › Privacy &amp; Security and press Open Anyway.</span></li>
+            <li><b>Linux, Raspberry Pi</b><code>start-linux.sh</code><span>If it opens as text, run <code>sh start-linux.sh</code> in that folder.</span></li>
           </ul>
-          <details class="install-more"><summary>Or install it by pasting one block</summary>
-          <p class="install-lead">This downloads the newest release into Documents and starts it. You can run it again any time to repair the app, and your data stays.</p>
-          <div class="terminal">
-            <div class="term-bar"><span>Windows · paste into PowerShell</span><button class="copy" type="button" data-copy="$ProgressPreference = &#x27;SilentlyContinue&#x27;&#10;$dest = Join-Path ([Environment]::GetFolderPath(&#x27;MyDocuments&#x27;)) &#x27;Deja_VU1&#x27;&#10;Invoke-WebRequest &#x27;https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip&#x27; -OutFile &quot;$env:TEMP\dejavu1.zip&quot;&#10;Expand-Archive &quot;$env:TEMP\dejavu1.zip&quot; -DestinationPath $dest -Force&#10;Set-Location $dest&#10;if (Get-Command py -ErrorAction SilentlyContinue) { py -3 start.py --background } else { python start.py --background }">Copy</button></div>
-            <pre tabindex="0" role="region" aria-label="Install block for Windows"><code>$ProgressPreference = 'SilentlyContinue'
-$dest = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Deja_VU1'
-Invoke-WebRequest 'https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip' -OutFile "$env:TEMP\dejavu1.zip"
-Expand-Archive "$env:TEMP\dejavu1.zip" -DestinationPath $dest -Force
-Set-Location $dest
-if (Get-Command py -ErrorAction SilentlyContinue) { py -3 start.py --background } else { python start.py --background }</code></pre>
-          </div>
-          <p class="install-note">If you don’t have Python yet, paste <code>winget install -e --id Python.Python.3.12</code> into PowerShell first, then close it and open it again.</p>
-          <div class="terminal">
-            <div class="term-bar"><span>Mac, Linux, Raspberry Pi · paste into Terminal</span><button class="copy" type="button" data-copy="curl -fL -o /tmp/dejavu1.zip https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip&#10;python3 -m zipfile -e /tmp/dejavu1.zip ~/Documents/Deja_VU1 &amp;&amp; chmod +x ~/Documents/Deja_VU1/*.command ~/Documents/Deja_VU1/*.sh&#10;cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background">Copy</button></div>
-            <pre tabindex="0" role="region" aria-label="Install block for Mac, Linux and Raspberry Pi"><code>curl -fL -o /tmp/dejavu1.zip https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip
-python3 -m zipfile -e /tmp/dejavu1.zip ~/Documents/Deja_VU1 &amp;&amp; chmod +x ~/Documents/Deja_VU1/*.command ~/Documents/Deja_VU1/*.sh
-cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre>
-          </div>
-          <p class="install-note">If a Mac asks to install the command line developer tools, click Install and paste the block again once it’s done. That’s how macOS adds Python.</p>
-          </details>
-          <details class="install-more"><summary>Already installed? Update in one paste</summary>
-          <p class="install-lead">This stops the Deja Vu1 in your Documents folder, puts the newest release over it and starts it again. Your data stays. You’ll find the same block in the app, under Settings → Version &amp; updates.</p>
-          <div class="terminal">
-            <div class="term-bar"><span>Windows · update · paste into PowerShell</span><button class="copy" type="button" data-copy="$ProgressPreference = &#x27;SilentlyContinue&#x27;&#10;$dest = Join-Path ([Environment]::GetFolderPath(&#x27;MyDocuments&#x27;)) &#x27;Deja_VU1&#x27;&#10;try { Invoke-RestMethod -Method Post &#x27;http://localhost:8000/api/app/stop&#x27; -Body &#x27;{&quot;for_update&quot;:true}&#x27; -ContentType &#x27;application/json&#x27; -TimeoutSec 5 | Out-Null; Start-Sleep 2 } catch {}&#10;Get-CimInstance Win32_Process -Filter &quot;Name LIKE &#x27;python%&#x27;&quot; | Where-Object { $_.CommandLine -like &#x27;*Deja_VU1*app.py*&#x27; } | ForEach-Object { $p = Get-CimInstance Win32_Process -Filter &quot;ProcessId=$($_.ParentProcessId)&quot;; if ($p.CommandLine -like &#x27;*start.py*&#x27;) { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue }; Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }&#10;Invoke-WebRequest &#x27;https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip&#x27; -OutFile &quot;$env:TEMP\dejavu1.zip&quot;&#10;Expand-Archive &quot;$env:TEMP\dejavu1.zip&quot; -DestinationPath $dest -Force&#10;Set-Location $dest&#10;if (Get-Command py -ErrorAction SilentlyContinue) { py -3 start.py --background } else { python start.py --background }">Copy</button></div>
-            <pre tabindex="0" role="region" aria-label="Update block for Windows"><code>$ProgressPreference = 'SilentlyContinue'
-$dest = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Deja_VU1'
-try { Invoke-RestMethod -Method Post 'http://localhost:8000/api/app/stop' -Body '{"for_update":true}' -ContentType 'application/json' -TimeoutSec 5 | Out-Null; Start-Sleep 2 } catch {}
-Get-CimInstance Win32_Process -Filter "Name LIKE 'python%'" | Where-Object { $_.CommandLine -like '*Deja_VU1*app.py*' } | ForEach-Object { $p = Get-CimInstance Win32_Process -Filter "ProcessId=$($_.ParentProcessId)"; if ($p.CommandLine -like '*start.py*') { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue }; Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-Invoke-WebRequest 'https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip' -OutFile "$env:TEMP\dejavu1.zip"
-Expand-Archive "$env:TEMP\dejavu1.zip" -DestinationPath $dest -Force
-Set-Location $dest
-if (Get-Command py -ErrorAction SilentlyContinue) { py -3 start.py --background } else { python start.py --background }</code></pre>
-          </div>
-          <div class="terminal">
-            <div class="term-bar"><span>Mac, Linux · update · paste into a new Terminal window</span><button class="copy" type="button" data-copy="curl -s -o /dev/null -X POST -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;for_update&quot;:true}&#x27; http://localhost:8000/api/app/stop; sleep 2; pkill -f &#x27;Deja_VU1/backend/app.py&#x27;&#10;curl -fL -o /tmp/dejavu1.zip https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip&#10;python3 -m zipfile -e /tmp/dejavu1.zip ~/Documents/Deja_VU1 &amp;&amp; chmod +x ~/Documents/Deja_VU1/*.command ~/Documents/Deja_VU1/*.sh&#10;cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background">Copy</button></div>
-            <pre tabindex="0" role="region" aria-label="Update block for Mac and Linux"><code>curl -s -o /dev/null -X POST -H 'Content-Type: application/json' -d '{"for_update":true}' http://localhost:8000/api/app/stop; sleep 2; pkill -f 'Deja_VU1/backend/app.py'
-curl -fL -o /tmp/dejavu1.zip https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip
-python3 -m zipfile -e /tmp/dejavu1.zip ~/Documents/Deja_VU1 &amp;&amp; chmod +x ~/Documents/Deja_VU1/*.command ~/Documents/Deja_VU1/*.sh
-cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre>
-          </div>
           </details>
         </div>
         <ol class="steps">
-          <li>Press <b>Find printers on my network</b>, or type your U1’s address. Nothing gets installed on the printer unless you choose the custom UI.</li>
+          <li>Setup looks for your U1 on the network. Press <b>Connect</b> next to it, or type the address from its screen. Nothing gets installed on the printer unless you choose the custom UI.</li>
           <li>To add your phone, press <b>Connect your phone</b> while it’s on the same Wi-Fi, and scan the code with its camera.</li>
           <li>If you want it while you’re out, use Tailscale or a protected Cloudflare tunnel. The app has no login, so please never open its port on your router.</li>
-          <li>Updates install from Settings, even during a print, and your settings and files stay.</li>
         </ol>
       </div>
       <p class="links"><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/getting-started.md">Every step, with pictures</a><a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/remote-access.md">Use it away from home</a></p>

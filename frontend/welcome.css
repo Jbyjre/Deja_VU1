@@ -654,8 +654,49 @@ section.band {
   }
 }
 
+.ai-pick.os-pick button {
+  min-height: 44px;
+  padding: 0 16px;
+}
+
+.os-way {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.os-way[hidden],
+.os-pick[hidden],
+.install-phone[hidden] {
+  display: none;
+}
+
+.os-way b,
+.install-phone b {
+  color: var(--ink);
+}
+
+.os-way .install-note {
+  margin-top: 0;
+}
+
+.install-phone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  background: oklch(100% 0 0 / 0.55);
+}
+
 .install-more {
-  margin-top: 10px;
+  margin-top: 6px;
+}
+
+.install-more > p {
+  margin-bottom: 12px;
 }
 
 .install-more > summary {
@@ -690,8 +731,16 @@ section.band {
 }
 
 .installs .terminal pre {
-  font-size: 13px;
-  line-height: 1.7;
+  font-size: 14.5px;
+  line-height: 1.6;
+  padding: 18px 20px 20px;
+}
+
+@media (max-width: 720px) {
+  .installs .terminal pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
 }
 
 .run {

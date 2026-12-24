@@ -21,7 +21,7 @@ try it (see [security](../SECURITY.md)).
 
 ## Before you start
 
-- You need a computer on the same network as the U1 (Windows, macOS or Linux) with Python 3.8 or newer.
+- You need a computer on the same network as the U1 (Windows, macOS or Linux) with [Deja Vu1 installed](getting-started.md#on-my-computer).
 - Find the printer's address. It's the one Fluidd or Mainsail uses, usually `http://<printer-ip>:7125`.
 - Check which firmware the U1 runs, stock or the community Extended Firmware, and its version if you can.
 

@@ -65,7 +65,7 @@ STOCK = ("seamless", "robust", "powerful", "leverage", "game-changer", "cutting-
          "state-of-the-art", "revolutionary", "supercharge", "unlock the", "dive into", "elevate",
          "streamline", "effortless")
 EM_DASH = "\u2014"
-ASSET = "https://github.com/" + REPO + "/releases/latest/download/Deja_VU1.zip"
+INSTALL_SITE = "https://deja-vu1.pages.dev/install."
 
 
 def read(path):
@@ -550,48 +550,32 @@ def prose_problems(path):
             bad.append("%s: uses the advertising word '%s'" % (path, word))
     if re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", text):
         bad.append("%s: holds something that looks like an email address" % path)
-    if "workers.dev" in text or "pages.dev" in text:
+    # the install line's own address is the exception
+    if "workers.dev" in text or "pages.dev" in text.replace(INSTALL_SITE, ""):
         bad.append("%s: names the demo address; link to the README's Try it first instead" % path)
     return bad
 
 
-def fenced(path):
-    """{(kind, language): block} for the install, update and start blocks in a
-    markdown file. Same rules as tests/test_install_blocks.py: a start block
-    tests for start.py first, an update block stops the running copy first, an
-    install block does neither."""
+def install_lines(path):
+    """The install lines in a markdown file, by language."""
     found = {}
     for lang, body in re.findall(r"```(powershell|bash)\n(.*?)```", read(path), re.S):
-        block = "\n".join(line.strip() for line in body.strip().splitlines())
-        if ASSET not in block:
-            continue
-        if "Test-Path" in block or "[ -f " in block:
-            kind = "start"
-        elif "api/app/stop" in block:
-            kind = "update"
-        else:
-            kind = "install"
-        found[(kind, lang)] = block
+        if INSTALL_SITE in body:
+            found.setdefault(lang, set()).add(body.strip())
     return found
 
 
 def block_problems():
-    """The paste blocks in the AI docs must be the ones in
+    """The install lines in the AI docs must be the ones in
     docs/getting-started.md, character for character."""
     bad = []
-    guide = fenced("docs/getting-started.md")
-    for path, kinds in (("docs/ai/install.md", ("install",)),
-                        ("docs/ai/run-and-update.md", ("update", "start"))):
-        have = fenced(path)
-        for kind in kinds:
-            for lang in ("powershell", "bash"):
-                if (kind, lang) not in have:
-                    bad.append("%s: no %s block for %s (paste the one in docs/getting-started.md)" %
-                               (path, kind, lang))
-        for key, block in have.items():
-            if guide.get(key) != block:
-                bad.append("%s: the %s block for %s differs from docs/getting-started.md" %
-                           (path, key[0], key[1]))
+    guide = install_lines("docs/getting-started.md")
+    for path in ("docs/ai/install.md", "docs/ai/run-and-update.md"):
+        have = install_lines(path)
+        for lang in ("powershell", "bash"):
+            if have.get(lang) != guide.get(lang):
+                bad.append("%s: the install line for %s differs from docs/getting-started.md" %
+                           (path, lang))
     return bad
 
 

@@ -14,11 +14,11 @@ Read this when: you want a short, checked answer to a common question. Each answ
 
 **Does it need an account or a cloud service?** No. There is no account, no usage count, no analytics and no crash report. Anything that touches the internet starts with something the person did. `docs/privacy.md` lists each connection. Source: `README.md`, `docs/privacy.md`.
 
-**What does it need to run?** Python 3.8 or newer and nothing else. The README names Windows 10 and 11, macOS, Linux and a Raspberry Pi. Only Windows 11 and Linux have a recorded run. Source: `install.md`, `status-and-evidence.md`.
+**What does it need to run?** Python 3.8 or newer and nothing else, and the installer gets a private copy when there is none. The README names Windows 10 and 11, macOS, Linux and a Raspberry Pi. Windows 11, macOS 15 and 26 and Linux have a recorded run; Windows 10 and a Raspberry Pi itself do not. Source: `install.md`, `status-and-evidence.md`.
 
 ## Install, start, update
 
-**How do I install it?** Three ways: download the ZIP from the latest release and double-click the launcher for the system; paste the install block from the README into PowerShell (Windows) or a terminal (Mac, Linux); or clone the repository and run `python3 start.py`. The blocks are in `install.md` and must be pasted exactly as they are. Source: `install.md`.
+**How do I install it?** Three ways: paste the install line from the README into PowerShell (Windows) or a terminal (Mac, Linux); download the ZIP from the latest release and double-click the launcher for the system; or clone the repository and run `python3 start.py`. The lines are in `install.md` and must be pasted exactly as they are. Source: `install.md`.
 
 **How do I know it is running?** The launcher opens a window or the browser at `http://localhost:8000`. `http://localhost:8000/api/app/alive` answers a small JSON object with `"alive": true` and the version. Settings, Updates, Version & updates has **Check it all works**. Source: `install.md`.
 
@@ -26,13 +26,13 @@ Read this when: you want a short, checked answer to a common question. Each answ
 
 **How do I use another port?** `PORT=8791 python3 start.py` (or `python3 backend/app.py`). Source: `configuration.md`.
 
-**How do I update it?** Settings, Updates, Version & updates, **Check for updates**. When a newer version is found, an install button appears (**Install update & restart**, or **Install v<number> & restart** once it knows the version). It needs the double-click launcher. Or paste the update block from the README. Updates never touch the data folder and never wait for a print. Source: `run-and-update.md`.
+**How do I update it?** Settings, Updates, Version & updates, **Check for updates**. When a newer version is found, an install button appears (**Install update & restart**, or **Install v<number> & restart** once it knows the version). It needs the double-click launcher. Or paste the install line again: it updates too. Updates never touch the data folder and never wait for a print. Source: `run-and-update.md`.
 
 **How do I stop it?** Settings, Updates, **Stop Deja Vu1** stops it at once. A copy started by the launcher stops on its own 5 minutes after its last page closes, once no page is open on any device (a phone counts), no print is running or paused on a real printer, and nothing is being sliced, installed or copied. A server started by hand does not stop by itself. The print itself does not depend on Deja Vu1: the U1 runs its file by itself. Source: `run-and-update.md`.
 
 **How do I remove it?** Stop it, then delete the folder. Take the printer-screen app off first with **Back to Snapmaker's screen** or **Take Deja Vu1 off the printer** if it was installed. Source: `run-and-update.md`.
 
-**Can it run on a machine with no screen?** Yes. Set `DEJAVU_NO_BROWSER=1`, optionally `DEJAVU_IDLE_MINUTES=0` so it does not stop itself, and open `http://<that computer's address>:8000` from another device. Source: `install.md`.
+**Can it run on a machine with no screen?** Yes. Paste the install line over SSH; the launcher sees there is no screen and prints the address. `DEJAVU_IDLE_MINUTES=0` keeps it from stopping itself. Open `http://<that computer's address>:8000` from another device. Source: `install.md`.
 
 ## Printers
 

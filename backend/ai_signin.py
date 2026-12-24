@@ -20,6 +20,7 @@ import os
 import re
 import secrets
 import shutil
+import socketserver
 import subprocess
 import tempfile
 import threading
@@ -299,10 +300,18 @@ def _stop_listener():
             pass
 
 
+class _Listener(HTTPServer):
+    def server_bind(self):
+        # HTTPServer also looks up this computer's full name, which can take a
+        # Mac 20 seconds.
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+
 def _listen():
     for port in (PORT, 0):
         try:
-            server = HTTPServer(("127.0.0.1", port), _Callback)
+            server = _Listener(("127.0.0.1", port), _Callback)
             break
         except OSError:
             # 1455 is busy, often another app's own ChatGPT sign-in: any free

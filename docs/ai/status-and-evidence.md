@@ -36,7 +36,7 @@ Since then, to 22 December 2026, on the same U1: every part of the app that work
 
 - The first layer check's bench: on 22 December 2026 it judged 576 drawn pictures with no false alarm and no faulty layer passed as good (some came back "cannot tell").
 - The file checker's GitHub Action has not run on GitHub.
-- Start at sign-in and the recovery paths on Windows and macOS are tested on Linux.
+- The recovery paths after a failed update on Windows and macOS are tested on Linux. Installing, opening and repairing run on real Windows and macOS (`tools/install-check.py`).
 - The engine's own arrange and orient steps crash on Windows (exit 3221225477; `tools/engine-selftest.py` passed 7 of 9 there). The app does not use them: the Slicer has its own arrange.
 - Real-phone performance is not measured. Heavy models render slowly under software graphics (frame times were measured at 200,000 triangles in Chromium's software renderer).
 
@@ -56,10 +56,10 @@ Since then, to 22 December 2026, on the same U1: every part of the app that work
 |---|---|
 | Windows 11 | Ran: the app, its updates, the engine install and a slice, and the live run of 22 November 2026. |
 | Windows 10 | No run recorded. The README names it as supported. Treat it as expected to work, not as tested. |
-| macOS | Stand-in only: start-up files and launcher logic were checked against stand-ins. It has not run on a Mac. The Snapmaker Orca macOS build has not been run. |
+| macOS | Installing, opening, repairing and updating ran on GitHub's Macs on 24 December 2026 (macOS 15 on Intel and Apple chips, macOS 26), without a printer. The Snapmaker Orca macOS build has not been run. |
 | Linux | Ran: the automated suite runs here, and Snapmaker Orca was run for the first time on Ubuntu 24.04 on 22 November 2026 (`tools/engine-selftest.py` passed 9 of 9, and the Slicer sliced 3DBenchy through the real engine: 242 layers). |
 | Raspberry Pi | No run recorded. Snapmaker publishes no ARM engine build, so the Slicer's managed engine does not install there. The dashboard alone needs only Python. |
-| Python versions | The suite runs on Python 3.8, 3.10, 3.12 and 3.13 on GitHub Actions before each release is published. |
+| Python versions | The suite runs on Python 3.8, 3.10, 3.12, 3.13, 3.14 and 3.15 on GitHub Actions before each release is published. |
 
 ## Slicing engines
 
@@ -76,7 +76,7 @@ Deja Vu1 runs Snapmaker Orca as a separate program. Builds that have a recorded 
 ## How to word an answer
 
 - "Does it work with my U1?" "It runs on a real U1 with stock firmware, including a two-colour print that finished 80 of 80 layers on 22 November 2026 (firmware 2.1.2), and every part that works with the printer has been run on it. That is the one printer it has run on. `docs/testing.md` has the dated record."
-- "Does it work on a Raspberry Pi, Windows 10 or a Mac?" "No run on that system is recorded. The dashboard needs only Python 3.8 or newer, so it is expected to work, but that is not tested."
+- "Does it work on a Raspberry Pi, Windows 10 or a Mac?" "The install line and the dashboard ran on macOS 15 and 26 and on Ubuntu for ARM, without a printer. No run on Windows 10 or on a Raspberry Pi itself is recorded; both are expected to work."
 - "Can I use the printer screen version?" "Yes. It runs on a real U1 and needs Root Access. `docs/on-printer.md` says how to install it and how to undo it."
 - "Does the colour checker work?" "It has run on a real Pico W and AS7341 in a printed holder on a U1. On 22 real spools it named the right one of four loaded 97% of the time. It gives advice only."
 - "Is it safe to leave it running while a print runs?" "Print files run on the printer. Deja Vu1 holds its own writes during an update and holds controls that could harm a running print, each with a reason. Halt, pause and cancel always go through. Watch-only mode lets no write through."

@@ -1003,8 +1003,9 @@ def _bind(attempts=10, wait=0.5):
         try:
             return _listen()
         except OSError as exc:
-            in_use = (exc.errno in (errno.EADDRINUSE, 10048)
-                      or getattr(exc, "winerror", None) == 10048)
+            # 10013: Windows keeps the port for itself or another account
+            in_use = (exc.errno in (errno.EADDRINUSE, 10048, 10013)
+                      or getattr(exc, "winerror", None) in (10048, 10013))
             if not in_use:
                 raise
             if attempt + 1 < attempts:

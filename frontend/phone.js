@@ -2,11 +2,12 @@
 // address with a new one-time pairing code; the phone opens the link and pairs
 // (?pair=, handled below), and this sheet says so. For typing it by hand it
 // points out what goes wrong: a dot in place of the colon, or a missing
-// "http://", turns the address into a web search. Opened from Overview,
-// Settings › Phone & away and setup.
+// "http://", turns the address into a web search. Opened from Overview and
+// Settings › Phone & away; setup shows the same code on its own page (place).
 'use strict';
 window.Phone = (() => {
   let dialog = null,
+    box = null, // where the code is drawn: the sheet's body or setup's page
     poll = 0,
     tick = 0,
     known = null,
@@ -82,9 +83,9 @@ window.Phone = (() => {
   }
 
   function render(data) {
-    const body = $('phone-body');
+    const inSheet = !!dialog && dialog.contains(box);
     if (!data.origin) {
-      body.innerHTML = `<div class="phone-empty">
+      box.innerHTML = `<div class="phone-empty">
         <p><strong>This computer isn’t on a home network right now.</strong> A phone can only reach the dashboard when both are on the same Wi-Fi.</p>
         <p>Connect this computer to your home Wi-Fi or router, then press <b>Try again</b>.</p>
         <button type="button" class="btn primary" data-phone="again">Try again</button></div>`;
@@ -100,15 +101,19 @@ window.Phone = (() => {
       scheme = shown.protocol.replace(':', '');
     const others = (data.others || []).slice(0, 4);
 
-    body.innerHTML = `
+    box.innerHTML = `
       <div class="phone-grid">
         <figure class="phone-qr">${qrSvg(data.qr)}<figcaption id="phone-timer" aria-live="off"></figcaption></figure>
         <div class="phone-steps">
-          <ol class="phone-list">
+          ${
+            inSheet
+              ? `<ol class="phone-list">
             <li><b>Join the same Wi-Fi</b> as this computer on your phone.</li>
             <li><b>Open the Camera</b> and point it at the code. Tap the link that pops up.</li>
             <li><b>That’s it.</b> The dashboard opens and your phone pairs itself.</li>
-          </ol>
+          </ol>`
+              : ''
+          }
           <p class="phone-status" id="phone-status" role="status"><span class="phone-pulse" aria-hidden="true"></span>Waiting for your phone…</p>
           <div class="phone-type">
             <p class="phone-label">No camera? Type this into Safari or Chrome’s address bar</p>
@@ -131,7 +136,7 @@ window.Phone = (() => {
       </details>
       <div class="phone-foot">
         <button type="button" class="btn" data-phone="again">New code</button>
-        <button type="button" class="btn primary" data-phone="close">Done</button>
+        ${inSheet ? '<button type="button" class="btn primary" data-phone="close">Done</button>' : ''}
       </div>`;
     until = Date.now() + 10 * 60 * 1000; // pairing.py CODE_TTL_MINUTES, counted here
     countdown();
@@ -140,8 +145,8 @@ window.Phone = (() => {
   }
 
   function countdown() {
-    const el = $('phone-timer');
-    if (!el) return;
+    const el = box.querySelector('#phone-timer');
+    if (!el) return stop();
     const left = Math.max(0, until - Date.now()),
       m = Math.floor(left / 60000),
       s = Math.floor(left / 1000) % 60;
@@ -152,8 +157,8 @@ window.Phone = (() => {
     if (!left) {
       clearInterval(tick);
       clearInterval(poll);
-      dialog.querySelector('.phone-qr')?.classList.add('is-spent');
-      const st = $('phone-status');
+      box.querySelector('.phone-qr')?.classList.add('is-spent');
+      const st = box.querySelector('#phone-status');
       if (st) st.innerHTML = 'The code ran out. Press <b>New code</b> to make another.';
     }
   }
@@ -164,19 +169,20 @@ window.Phone = (() => {
       .then(d => new Set((d.devices || []).map(x => x.id)))
       .catch(() => null);
     poll = setInterval(async () => {
+      if (!box.isConnected) return stop();
       if (!known) return;
       const data = await getJSON('/api/pairing/devices').catch(() => null);
       const added = ((data && data.devices) || []).filter(d => !known.has(d.id));
       if (!added.length) return;
       stop();
       const names = added.map(d => d.name).join(', ');
-      const st = $('phone-status');
+      const st = box.querySelector('#phone-status');
 
       if (st) {
         st.classList.add('is-done');
         st.innerHTML = `<span class="phone-tick" aria-hidden="true">✓</span><span><b>${esc(names)}</b> is connected and paired.</span>`;
       }
-      dialog.querySelector('.phone-qr')?.classList.add('is-done');
+      box.querySelector('.phone-qr')?.classList.add('is-done');
       toast(`${names} paired`, 'ok');
       if (typeof loadDevices === 'function') loadDevices();
     }, 2000);
@@ -184,28 +190,42 @@ window.Phone = (() => {
 
   async function load() {
     stop();
-    $('phone-body').innerHTML = '<p class="phone-loading">Making a code…</p>';
+    const mine = box;
+    mine.innerHTML = '<p class="phone-loading">Making a code…</p>';
     const { ok, body } = await postJSON('/api/pairing/link', { base: location.origin });
+    if (mine !== box || !box.isConnected) return;
     if (!ok) {
-      $('phone-body').innerHTML =
-        `<p class="phone-empty">${esc(body.error || 'Couldn’t make a code. Is the launcher window still open?')}</p>`;
+      box.innerHTML = `<p class="phone-empty">${esc(body.error || 'Couldn’t make a code. Is the launcher window still open?')}</p>`;
       return;
     }
 
     render(body);
   }
 
-  async function open() {
+  function open() {
     if (!dialog) build();
     if (!dialog.open) dialog.showModal();
-    $('phone-body').innerHTML = '<p class="phone-loading">Making a code…</p>';
+    return show(dialog.querySelector('.phone-body'));
+  }
+
+  // Setup's phone step: the same code on the page, without the sheet.
+  function place(element) {
+    if (dialog) dialog.querySelector('.phone-body').innerHTML = '';
+    element.addEventListener('click', onClick);
+    return show(element);
+  }
+
+  async function show(element) {
+    box = element;
+    box.innerHTML = '<p class="phone-loading">Making a code…</p>';
     const here = await serverReady();
+    if (element !== box || !box.isConnected) return;
 
     if (tourOn() || !here) {
-      $('phone-body').innerHTML = `<div class="phone-empty">
+      box.innerHTML = `<div class="phone-empty">
         <p><strong>${tourOn() ? 'This is the online demo, so there’s no computer to connect to.' : 'The dashboard’s server isn’t running.'}</strong></p>
         <p>Run Deja Vu1 on your computer (double-click <b>start</b>), then open this from there. You’ll get a code to scan with your phone’s camera.</p>
-        <button type="button" class="btn primary" data-phone="close">OK</button></div>`;
+        ${dialog && dialog.contains(box) ? '<button type="button" class="btn primary" data-phone="close">OK</button>' : ''}</div>`;
       return;
     }
 
@@ -499,5 +519,5 @@ window.Phone = (() => {
     if (document.querySelector('#tab-modules:not([hidden])')) loadRemote();
   });
 
-  return { open, close, install, refreshInstall, loadRemote, qrSvg };
+  return { open, place, close, install, refreshInstall, loadRemote, qrSvg };
 })();

@@ -71,7 +71,7 @@ And in more detail:
 | Files | Projects from Snapmaker Orca, OrcaSlicer, Bambu Studio, PrusaSlicer and other slicers on the computer (once you say yes), converted to the U1 as they open, a library with folders, the printer's own files and Send to phone. | [slicing-and-models.md](slicing-and-models.md) |
 | Care | Each head's wear, the bed mesh with its date next to the last one, calibration helpers, errors explained from Snapmaker's table, and controls that wait while a print runs. It ran on a real U1. | [testing.md](testing.md) |
 | Languages and looks | English, Spanish, German, French, Italian, Brazilian Portuguese, Simplified and Traditional Chinese, Japanese and Korean (machine translated, not yet read by a native speaker). Glass, Workbench and Control room looks in light and dark, with status colours that don't rely on red and green. | [translating.md](translating.md) |
-| Checks | The test suite on Python 3.8, 3.10, 3.12 and 3.13, a browser walk of every place, an automated accessibility check (WCAG 2.2 AA) and script-injection probes. | [testing.md](testing.md) |
+| Checks | The test suite on Python 3.8, 3.10, 3.12, 3.13, 3.14 and 3.15, a browser walk of every place, an automated accessibility check (WCAG 2.2 AA) and script-injection probes. | [testing.md](testing.md) |
 
 ## What is not done
 
@@ -79,7 +79,7 @@ As of 22 December 2026:
 
 - The colour checker mixes up near shades. Azure and cyan are the pair it gets wrong, and the rest is in [the benchmark](colour-checker-benchmark.md) (22 real spools, 22 December 2026).
 - **LED dock rings and spool scales** aren't built.
-- Some hardware and software I only tested with stand-ins: macOS, Android AR, a second printer, the Extended Firmware, WLED and Tailscale. Spoolman, Home Assistant and go2rtc have been used for real. The Windows engine ran for real on 22 November. Its own arrange and orient crash there, but the app doesn't use them.
+- Some hardware and software I only tested with stand-ins: Android AR, a second printer, the Extended Firmware, WLED and Tailscale. Spoolman, Home Assistant and go2rtc have been used for real. The Windows engine ran for real on 22 November. Its own arrange and orient crash there, but the app doesn't use them. On a Mac I've only installed and opened the app, on GitHub's computers and without a printer.
 - **The translations** haven't been read by a native speaker.
 
 If you find a claim here or in the README that doesn't hold up, please open an issue.

@@ -1,6 +1,6 @@
 // Caches only the offline page. Printer readings, API replies, control
 // requests and the app itself are not cached.
-const OFFLINE_CACHE = 'dejavu-offline-v8';
+const OFFLINE_CACHE = 'dejavu-offline-v9';
 self.addEventListener('install', event => {
   // cache: 'reload' skips the browser's own cache, so an update always stores
   // the new page.

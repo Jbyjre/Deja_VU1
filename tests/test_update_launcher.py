@@ -258,7 +258,7 @@ class LauncherNeverLeavesTheDashboardDown(unittest.TestCase):
                 _stop(proc)
                 output.close()
 
-    def test_check_only_says_when_nothing_is_running_and_gives_the_start_block(self):
+    def test_check_only_says_when_nothing_is_running_and_gives_the_install_line(self):
         with tempfile.TemporaryDirectory() as folder:
             root, port = _install(folder, SERVER)
             env = dict(os.environ, PORT=str(port), PYTHONIOENCODING='utf-8',
@@ -268,5 +268,4 @@ class LauncherNeverLeavesTheDashboardDown(unittest.TestCase):
             self.assertEqual(done.returncode, 1)
             text = done.stdout.decode('utf-8')
             self.assertIn("isn't running", text)
-            # the Start and check block for this computer
-            self.assertIn('python3 start.py', text)
+            self.assertIn('pages.dev/install', text)

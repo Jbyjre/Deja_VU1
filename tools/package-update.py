@@ -2,7 +2,7 @@
 GitHub Releases.
 
     python tools/package-update.py OUT.zip
-        every app file (Deja_VU1.zip: first downloads, the paste blocks and
+        every app file (Deja_VU1.zip: first downloads, the install line and
         updaters from 0.20.94 on)
     python tools/package-update.py --legacy OUT.zip
         without the folders updaters from before 0.20.89 refuse

@@ -2,7 +2,7 @@
 
 This is a ten-minute read about how Deja Vu1 is put together: its parts, how it talks to a Snapmaker U1, where each figure on the screen comes from, how it fails safely, how it's tested and what has run on a real printer. Each section links to the longer document. I wrote it for release 0.20.72 and checked it against the code on 12 December 2026.
 
-![By the numbers: 4632 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](img/explainer-by-the-numbers.jpg)
+![By the numbers: 4658 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](img/explainer-by-the-numbers.jpg)
 
 ## The parts
 
@@ -57,7 +57,7 @@ Deja Vu1 doesn't make up numbers. With no printer connected and demo data off, e
 
 ## How it is tested
 
-- **The test suite** has over 4,000 tests in Python's `unittest`. The API tests start the real server on a spare port. Printers are simulated or answered by `tests/fake_moonraker.py`, a Moonraker stand-in I wrote by following Moonraker's source, so no test needs a printer (the app itself runs on a real U1: [testing](testing.md)). GitHub Actions runs it on Python 3.8, 3.10, 3.12 and 3.13 before every merge and every release.
+- **The test suite** has over 4,000 tests in Python's `unittest`. The API tests start the real server on a spare port. Printers are simulated or answered by `tests/fake_moonraker.py`, a Moonraker stand-in I wrote by following Moonraker's source, so no test needs a printer (the app itself runs on a real U1: [testing](testing.md)). GitHub Actions runs it on Python 3.8, 3.10, 3.12, 3.13, 3.14 and 3.15 before every merge and every release.
 - Browser checks: the tools in `tools/*-check.js` drive Chromium through each feature on demo data at 1366 px and 390 px, in light and dark. `tools/browser-walk.js` opens every place and puts scripts into names to prove they show as text. `tools/text-audit.js` fails on text that's cut off, overlapping or too small. They're skipped where Node, Playwright or Chromium is missing.
 - The first layer check: `tools/layer-check-bench.py` draws 576 first layers with different colours, lights, plates and faults, and fails on a false alarm or a silent miss. [The guide](layer-check.md) has the last results and every number it uses.
 - The real engine: `tools/engine-selftest.py` slices with the engine that's installed on your own computer.

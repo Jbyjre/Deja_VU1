@@ -713,8 +713,15 @@ html.has-shell .cockpit.twin-hinted .cp-twin-open:not(:focus-visible) {
   pointer-events: none;
 }
 
-html.has-shell .cockpit.has-sheet .cp-twin-open {
+html.has-shell .cockpit.has-sheet .cp-twin-open,
+html.has-shell .cockpit:has(#twin-host > .empty) .cp-twin-open {
   display: none;
+}
+
+/* Without a printer: its two buttons in the middle, clear of the bar on top. */
+html.has-shell .cockpit #twin-host > .empty {
+  height: 100%;
+  justify-content: center;
 }
 
 /* the tool palette: one glass column of labelled buttons at the left, clear of

@@ -74,17 +74,17 @@ def _note_repair(path, source):
 REPLACE_TRIES = 8
 
 
-def replace_file(source, target):
+def replace_file(source, target, tries=REPLACE_TRIES):
     """os.replace, tried again for a moment. On Windows an antivirus or the search
     indexer can hold the old file open and the swap fails with "access is
     denied", which once stopped an update."""
-    for attempt in range(REPLACE_TRIES):
+    for attempt in range(tries):
         try:
             return os.replace(source, target)
         except PermissionError:
-            if attempt == REPLACE_TRIES - 1:
+            if attempt == tries - 1:
                 raise
-            time.sleep(0.05 * (attempt + 1))         # at most about 1.4 s in all
+            time.sleep(0.05 * (attempt + 1))     # about 1.4 s in all with 8 tries
 
 
 def _write_atomic(path, text):

@@ -4,11 +4,7 @@ Deja Vu1 is a small program on your own computer. Your browser (or the installed
 
 ## What it needs from your computer
 
-You need **Python 3.8 or newer**. Deja Vu1 only uses what comes with Python, so there's nothing else to install.
-
-- Windows: double-click `start-windows.bat`. If you don't have Python, it offers to install it with winget, Windows' own installer, and you press Y. Without winget it gives you three short steps for python.org (tick "Add python.exe to PATH" when the installer asks).
-- Mac: double-click `start-mac.command`. If macOS offers to install its command line developer tools, press Install, because they include Python. Otherwise the window gives you the python.org steps.
-- Linux: most systems already have it. If yours doesn't, run `sudo apt install python3` (Ubuntu, Debian, Mint, Raspberry Pi OS).
+It needs **Python 3.8 or newer**, and only what comes with Python. If your computer has none, the install line and the double-click files download a copy that only Deja Vu1 uses, with no administrator password. On Windows that copy comes from python.org. On a Mac or Linux it's python.org's Python, packaged by the [python-build-standalone](https://github.com/astral-sh/python-build-standalone) project. Both are checked before they're used.
 
 Any current **browser** shows the dashboard. For the app window you need Microsoft Edge or Google Chrome.
 

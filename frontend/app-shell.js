@@ -393,11 +393,16 @@ const EMPTY = (title, sub) => {
   // answering instead.
   const away = title === 'No printer connected' && unreachablePrinter();
   if (away) [title, sub] = unreachableWords(away);
+  // launchpad.js listens for both buttons.
+  const ways =
+    title === 'No printer connected'
+      ? `<div class="empty-ways"><button type="button" class="btn small primary" data-connect-printer>Connect your U1</button><button type="button" class="btn small" data-try-demo>Try the demo</button></div>`
+      : '';
   return `
   <div class="empty">
     <span class="empty-mark" aria-hidden="true"></span>
     <p class="empty-title">${esc(title)}</p>
-    <p class="empty-sub">${esc(sub)}</p>
+    <p class="empty-sub">${esc(sub)}</p>${ways}
   </div>`;
 };
 

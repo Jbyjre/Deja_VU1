@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+# A newer push to a branch or pull request replaces the run of the older one.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   test:
     # Every test file runs on every Python version. Two computers share the files and each runs three at once, so a run
@@ -20,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ['3.8', '3.10', '3.12', '3.13']
+        python-version: ['3.8', '3.10', '3.12', '3.13', '3.14', '3.15']
         part: ['1/2', '2/2']
 
     steps:
@@ -41,3 +46,48 @@ jobs:
         env:
           PYTHONUNBUFFERED: '1'
         run: python tools/test-chunks.py --part ${{ matrix.part }}
+
+  # A new person's first minutes on real computers: paste the line, open it again, repair it, no Python, port taken.
+  install:
+    name: Install on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, windows-2022, windows-11-arm, macos-15, macos-15-intel, macos-26, ubuntu-24.04, ubuntu-24.04-arm]
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+
+      - name: Install, open, repair and update it
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python tools/install-check.py --really
+
+  install-linux:
+    name: Install on ${{ matrix.image }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['debian:12-slim', 'fedora:latest', 'alpine:latest', 'archlinux:latest', 'opensuse/tumbleweed:latest']
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Install it where there is no Python
+        run: |
+          python3 tools/package-update.py "$RUNNER_TEMP/app.zip"
+          docker run --rm -v "$PWD/frontend/install.sh:/install.sh:ro" -v "$RUNNER_TEMP/app.zip:/app.zip:ro" \
+            -e DEJAVU_ZIP=/app.zip '${{ matrix.image }}' sh -c '
+              command -v curl || command -v wget || { apt-get update && apt-get install -y wget ca-certificates; } >/dev/null
+              command -v tar && command -v gzip || zypper -n install tar gzip >/dev/null
+              sh < /install.sh' | tee "$RUNNER_TEMP/said.txt"
+          grep -q 'ready and fully working' "$RUNNER_TEMP/said.txt"

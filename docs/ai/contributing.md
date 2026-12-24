@@ -37,14 +37,14 @@ To see screens without a printer, turn on demo data (the **Demo data** switch in
 
 A new Python test must run on Python 3.8. It must skip, not fail, where Node, Playwright or Chromium is missing (GitHub's runs have Node but not Playwright). A test that pins a list (the stylesheet order in `tests/test_dark_theme.py` and `tests/test_pagebar.py`, a script order, a count) changes in the same commit as the list.
 
-GitHub Actions runs the suite on Python 3.8, 3.10, 3.12 and 3.13 for every pull request (`.github/workflows/tests.yml`), and the release job runs it again before publishing.
+GitHub Actions runs the suite on Python 3.8, 3.10, 3.12, 3.13, 3.14 and 3.15 for every pull request (`.github/workflows/tests.yml`), and installs the app like a new person would on Windows, macOS and Linux (`tools/install-check.py`), and the release job runs it again before publishing.
 
 ## What breaks a pull request most often
 
 1. Syntax newer than Python 3.8: a parenthesised `with (a, b):`, `match`, or `X | Y` in an annotation that runs at import.
 2. Two statements on one line (ruff `E701`, `E702`).
 3. A test count that no longer matches. Adding a test changes the figure quoted in `README.md`, `docs/testing.md`, `tools/readme-images/README.md` and the By-the-numbers board (`tests/test_public_numbers.py` lists every copy and tells you which is wrong). Re-render the board with `node tools/readme-images/render.js`.
-4. The three install blocks (install, update, start) differing between `README.md`, `docs/getting-started.md` and `frontend/welcome.html`. `backend/paste_blocks.py` is the source and `tests/test_install_blocks.py` checks them.
+4. The install lines differing between `README.md`, `docs/getting-started.md`, `frontend/welcome.html`, `frontend/index.html` and `frontend/offline.html`. `backend/paste_blocks.py` is the source and `tests/test_install_blocks.py` checks them.
 5. A new web address in the code that `docs/privacy.md` does not list (`tests/test_privacy.py`).
 6. A new script or stylesheet that changes a pinned load order.
 7. A new GET route that changes something the person set (`tools/security-audit.py`).
@@ -71,7 +71,7 @@ Open the files in the second column first, and run the tests in the last one whi
 | The printer link | `backend/moonraker_client.py` for a real printer, `backend/mock_moonraker.py` for simulated ones | Both answer through one interface, so a new call goes in both. `printer_control.py` checks every value before it becomes G-code, and motion is refused during a print. | `test_moonraker_client`, `test_mock_moonraker`, `test_printer_control` |
 | Checks before a print | `backend/print_gate.py`, `backend/gcode_tools.py` | The server checks again when the person presses Start, so a check that exists only on the page is not enough. An unknown weight is `None`, never 0. | `test_print_gate` |
 | Slicing | `backend/slicer_bridge.py`, `slicer_working.py`, `engine_installer.py`, `frontend/slicer*.js` | The engine is a separate program: do not bundle it or copy its code. Slicing runs against a stand-in engine in the tests. | `test_slicer_bridge`, `test_slicer_model`, `test_engine_installer` |
-| Install, start, update | `start.py`, the double-click launchers, `backend/app_updates.py`, `backend/paste_blocks.py` | It has to work during a print and on Windows, macOS and Linux. The release job writes `VERSION`, `frontend/versions.json` and the changelog heading: do not edit them by hand. | `test_app_updates`, `test_update_launcher`, `test_install_blocks` |
+| Install, start, update | `frontend/install.ps1`, `frontend/install.sh`, `start.py`, the double-click launchers, `backend/app_updates.py`, `backend/paste_blocks.py` | It has to work during a print and on Windows, macOS and Linux. The release job writes `VERSION`, `frontend/versions.json` and the changelog heading: do not edit them by hand. | `test_app_updates`, `test_update_launcher`, `test_install_blocks` |
 | Screens | `frontend/index.html`, `frontend/app.js` and the `app-*.js` files, one script per feature | The order of the scripts and stylesheets in `index.html` matters and is pinned by tests. The scripts share one global scope, so a function in a later file does not exist yet while an earlier one loads. Everything in `frontend/` is published: keep notes and keys out of it. | `test_frontend_refresh`, `test_dark_theme`, `test_pagebar`, `test_i18n` |
 | The 3D twin | `frontend/twin3d*.js`, `backend/print_preview.py` | WebGL 2 without a library. Its sizes come from Snapmaker's product photos and profiles, and the card says which are estimates. | `test_twin_sync`, `test_twin_fx`, `test_twin_layers` |
 | The printer's own screen | `onprinter/dvscreen/`, `backend/on_printer.py` | It runs on the printer's own Python, so it stays on 3.7 syntax and the standard library. One failed step must never take the screen down. | `test_onprinter_screen`, `test_screen_safety` |

@@ -742,7 +742,10 @@ window.PrinterPage = (() => {
     if (!list) return;
     $('ov-printers')?.classList.toggle('is-single', fleet.length <= 1);
     if (!fleet.length) {
-      paint(list, '<li class="log-empty">No printers yet. Add one under Printers.</li>');
+      paint(
+        list,
+        '<li class="log-empty">No printers yet. <button type="button" class="btn small primary" data-connect-printer>Connect your U1</button></li>'
+      );
       return;
     }
     paint(

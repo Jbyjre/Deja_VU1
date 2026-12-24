@@ -192,18 +192,37 @@ def home_addresses():
     first = home_address()
     if first:
         found.append(first)
-    try:
-        infos = socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)
-    except (OSError, UnicodeError):
-        infos = []
-    for info in infos:
+    for name in _addresses_of_this_name():
         try:
-            ip = ipaddress.ip_address(info[4][0])
+            ip = ipaddress.ip_address(name)
         except ValueError:
             continue
         if any(ip in ipaddress.ip_network(n) for n in HOME_RANGES) and str(ip) not in found:
             found.append(str(ip))
     return found[:6]
+
+
+_by_name = {"thread": None, "found": [], "took": 0}
+
+
+def _addresses_of_this_name(wait=1.0):
+    """The addresses behind this computer's own name. A Mac, or a router that
+    doesn't know the name, can take 20 seconds to say so. This waits one second
+    the first time and lets the lookup finish for the next caller."""
+    def look():
+        began = time.monotonic()
+        try:
+            infos = socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)
+        except (OSError, UnicodeError):
+            infos = []
+        _by_name.update(found=[info[4][0] for info in infos], took=time.monotonic() - began)
+
+    thread = _by_name["thread"]
+    if thread is None or not thread.is_alive():
+        thread = _by_name["thread"] = threading.Thread(target=look, daemon=True)
+        thread.start()
+        thread.join(wait if _by_name["took"] < wait else 0.05)
+    return list(_by_name["found"])
 
 
 def _three_numbers(ip):

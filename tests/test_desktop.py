@@ -22,6 +22,7 @@ class DesktopWindow(unittest.TestCase):
         self.addCleanup(env.stop)
         os.environ.pop('DEJAVU_WINDOW', None)
         os.environ.pop('DEJAVU_NO_BROWSER', None)
+        os.environ['DISPLAY'] = ':0'        # a Linux computer with a screen
 
     def test_browser_tab_is_the_default_and_choices_are_checked(self):
         self.assertEqual(desktop.settings()['open_as'], 'browser')

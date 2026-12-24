@@ -21,6 +21,14 @@ Deja Vu1 never sends:
 - How to stop it: Leave automatic checks off and don't press Check for updates.
 - Code: `backend/app_updates.py`
 
+### Installing with the pasted line
+
+- Where: deja-vu1.pages.dev, github.com, githubusercontent.com, www.python.org, releases.astral.sh
+- When: When you paste the install line, or start Deja Vu1 on a computer without Python.
+- What is sent: A request for the install script, the newest release and, if the computer has no Python, a copy of Python from python.org (Windows) or GitHub (Mac and Linux). These sites see the request like any website does, including your network address. The release and Python are checked against their published checksums before they are used.
+- How to stop it: Download the zip from GitHub yourself, on a computer that has Python 3.8 or newer.
+- Code: `backend/paste_blocks.py`
+
 ### Installing the slicing engine
 
 - Where: api.github.com, github.com, githubusercontent.com
@@ -142,4 +150,4 @@ Deja Vu1 never sends:
 - How to stop it: Close the terminal, or choose Off on the AI card in Settings, Advanced.
 - Code: `backend/terminal.py`
 
-List last updated 2026-12-23.
+List last updated 2026-12-24.

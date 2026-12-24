@@ -10,6 +10,20 @@ the app's version history (Settings → Version & updates, from
 From 0.9.0 on, every merge to `main` publishes a release: a merge that does not
 raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`).
 
+**24 December 2026, afternoon: install with one line, and a shorter setup**
+
+- One line installs Deja Vu1 on Windows, Mac or Linux and opens it. The same line updates it, and repairs a copy with missing or broken files. Your
+  settings, printers and files stay. It's in the [README](README.md#install) and in [Getting started](docs/getting-started.md).
+- No Python on your computer? The line gets a copy that only Deja Vu1 uses, checks it against a known checksum, and leaves the rest of your computer alone.
+- There's an icon to open it again: in the Start menu on Windows, in Applications in your home folder on a Mac, and in the app menu on Linux.
+- Another program on port 8000 no longer stops the start. Deja Vu1 moves to the next free port, says so, and stays there.
+- Setup is shorter: your printer first, then a look, then your phone. Each step asks for one thing, and the code to scan with your phone is on the page.
+- Skipped setup? Pages that need a printer now have two buttons: connect your U1, or try the demo.
+- Fixed: a first start on some Macs took 20 seconds and then said it wasn't working. Fixed too: colour checker readings over USB were refused at times
+  while the sensor switched to Wi-Fi.
+- Checked on GitHub's Windows, Mac and Linux computers, with no printer connected. The line hasn't been tried on Windows 10 or on a Raspberry Pi
+  itself yet ([what ran where](docs/testing.md)).
+
 **24 December 2026: pages your own AI can read**
 
 - Get help from the AI you already use. [Docs for your AI assistant](docs/ai/README.md) now opens with a few lines to paste into ChatGPT, Claude or

@@ -131,7 +131,7 @@ jobs:
 
       - name: Build the update package and notes
         run: |
-          # Deja_VU1.zip holds every app file: first downloads, the paste blocks and updaters from 0.20.94 on use it.
+          # Deja_VU1.zip holds every app file: first downloads, the install line and updaters from 0.20.94 on use it.
           python tools/package-update.py "$RUNNER_TEMP/Deja_VU1.zip"
           # deja-vu1-update.zip is the name older updaters look for. It leaves out the folders updaters from before
           # 0.20.89 refuse, so those copies can still update; the new version then offers the rest as an Install.

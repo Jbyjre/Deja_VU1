@@ -1194,8 +1194,14 @@ html.setup-full-open body > *:not(.bg):not(dialog):not(script) {
   min-width: 160px;
 }
 
+/* Setup asks for the background and its colours. The rest is in Settings >
+   Look, and so is each background's sentence (here it is the tile's title). */
 .setup-dialog.is-full #setup-backdrop .bp-styles {
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+}
+
+.setup-dialog.is-full #setup-backdrop :is(.bp-style .bp-hint, .bp-row, .bp-group:has(.bp-dots)) {
+  display: none;
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {

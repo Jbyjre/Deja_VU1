@@ -53,7 +53,7 @@ names and the nine-stop tour) and adds `phone-connect` and `help-note`.
 | `games.jpg` | Games → Pac-Man, before Start (the `#tab-games` card) |
 | `appearance.jpg` | Settings → Appearance (`#appearance-card`) |
 | `twin-drawing.jpg` | Overview twin → T0 chip → Drawing, Angled (`#twin-card`); launch Chromium with `--use-gl=swiftshader --enable-unsafe-swiftshader` in the sandbox |
-| `setup.jpg` | Set up & help → Continue: the full-screen "Make it yours" step, after moving the mouse across it |
+| `setup.jpg` | Setup's printer step with a U1 found, and its phone step, 1000 by 640 at 2x, side by side (`tools/setup-walk.js` shows how to answer the search and the phone code) |
 | `version-history.jpg` | Settings → Version & updates (`#version-card`), with the server started through `start.py` so it reads as a launcher copy; 800 px wide at 2x in a 2600 px tall window (no scrolling, so the sticky bar stays clear), Update with a command opened; the floating orb, live pill and handoff bar hidden; cropped to the top 1640 px |
 | `desktop-app.jpg` | Settings → Desktop app (`#desktop-card`), floating pieces hidden |
 | `whats-new.jpg` | `Versions.tour('0.8.0')`: the opening card, 800 × 900 at 2x |
@@ -121,7 +121,7 @@ named in text.
 - `setup-phone.png`, `launch-overview.png`, `launch-phone.png`:
   earlier setup/studio captures, retained as historical comparisons.
 
-The boards' page uses the **4632-test** suite count. Draw it again with `node tools/readme-images/render.js` whenever the count changes.
+The boards' page uses the **4658-test** suite count. Draw it again with `node tools/readme-images/render.js` whenever the count changes.
 Historical engine screenshots keep their original provenance.
 
 Use viewport screenshots for fixed/sticky controls and inspect the images.
