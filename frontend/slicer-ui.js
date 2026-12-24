@@ -76,7 +76,7 @@ window.SL = (() => {
   const q = (sel, scope) => (scope || root()).querySelector(sel);
   const qa = (sel, scope) => [...(scope || root()).querySelectorAll(sel)];
   const on = (el, ev, fn) => el && el.addEventListener(ev, fn);
-  const fmt = (n, d = 1) => (Number.isFinite(n) ? n.toFixed(d).replace(/\.0+$/, '').replace(/(\.\d*?)0+$/, '$1') : '–');
+  const fmt = (n, d = 1) => (Number.isFinite(n) ? n.toFixed(d).replace(/^-(?=0(\.0*)?$)/, '').replace(/\.0+$/, '').replace(/(\.\d*?)0+$/, '$1') : '–');
   const mm = n => fmt(n, 1) + ' mm';
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const hexRGB = (hex, fallback = [0.78, 0.8, 0.84]) => {

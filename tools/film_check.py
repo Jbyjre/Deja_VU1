@@ -56,12 +56,10 @@ def problems():
     page = (ROOT / "frontend/welcome.html").read_text(encoding="utf-8")
     demo = (ROOT / "frontend/app-demo.js").read_text(encoding="utf-8")
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    for name, text in (("welcome.html", page), ("app-demo.js", demo), ("README.md", readme)):
+    player = (ROOT / "frontend/film.js").read_text(encoding="utf-8")
+    for name, text in (("film.js (the player's title)", player), ("README.md", readme)):
         if f"film, {minutes}" not in text:
             found.append(f"{name} does not say the film is {minutes} long")
-    if f"data-film-clock>{info['clock']}</i>" not in page:
-        found.append(f"welcome.html's play button does not say {info['clock']}")
-    player = (ROOT / "frontend/film.js").read_text(encoding="utf-8")
     video = re.search(r"const FILM = '([\w-]{11})';", player)
     if not video:
         found.append("frontend/film.js does not name the film's YouTube video")
@@ -71,7 +69,7 @@ def problems():
         found.append("README.md does not play the film (docs/img/film.avif)")
     if abs(moving_picture_seconds(ROOT / "docs/img/film.avif") - info["seconds"]) > 1:
         found.append("docs/img/film.avif, the film in the README, is not as long as the film")
-    if 'id="film"' not in page or "data-film-play" not in demo:
+    if 'id="film"' not in page or "data-film>" not in page or "data-film>" not in demo:
         found.append("the product page or the demo's first card lost the film")
     return found
 

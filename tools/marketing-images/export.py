@@ -33,6 +33,9 @@ LOOKS = {
     'my-blueprint-home-printing': 'my-blueprint', 'my-ember-home-printing': 'my-ember', 'my-neon-home-printing': 'my-neon',
     'my-sunset-home-printing': 'my-sunset', 'my-sky-home-printing': 'my-sky', 'my-carbon-home-printing': 'my-carbon'}
 
+# The printer screen's pages in the Custom UI card's animation (welcome-reel.js): the page's name, and the picture printer_screens.py makes.
+REEL = {'home': 'enhanced-home-printing', 'files': 'enhanced-files', 'spool': 'enhanced-filament', 'trouble': 'enhanced-error-message'}
+
 
 def need(path):
     if not os.path.exists(path):
@@ -54,6 +57,13 @@ def save_png(image, relative):
     print('wrote', relative, image.size, round(os.path.getsize(path) / 1024), 'KB')
 
 
+def save_webp(image, relative, quality=82):
+    path = os.path.join(ROOT, relative)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    image.save(path, quality=quality, method=6)
+    print('wrote', relative, image.size, round(os.path.getsize(path) / 1024), 'KB')
+
+
 def shot(name):
     return Image.open(need(os.path.join(SHOTS, name + '.png'))).convert('RGB')
 
@@ -68,6 +78,11 @@ def product_page():
     save_jpeg(fit(shot('slicer-light'), 1600), 'frontend/img/slicer-prepare.jpg', 82)
     save_jpeg(fit(shot('slicer-paint-light'), 1600), 'frontend/img/slicer-paint.jpg', 82)
     save_jpeg(fit(shot('mine-light'), 1600), 'frontend/img/ai-code.jpg', 82)
+    for name in ('own-plain', 'own-orange'):                        # "It can change the app for you too": before and after
+        save_webp(fit(shot(name), 1600), 'frontend/img/' + name + '.webp')
+    for name, screen in REEL.items():                               # the pages the Custom UI card flips through
+        source = os.path.join(OUT, 'screens', screen + '.png')
+        save_webp(Image.open(need(source)).convert('RGB'), 'frontend/img/reel/' + name + '.webp')
 
 
 def real_photos():

@@ -64,6 +64,21 @@ window.DemoScreen = (() => {
         } catch (_) { say('That look is not in this demo.', true); }
       },
       async start(id) { start = id; if (deck) await show(deck.starts[id] ?? deck.starts.printing); },
+      /* The button to press on the page that shows now to get nearer to the page called `name`: its left, top, width and height in % of the screen, or null. */
+      where(name) {
+        if (!deck) return null;
+        const seen = new Set([page]), queue = [[page, null]];
+        while (queue.length) {
+          const [at, first] = queue.shift();
+          for (const h of deck.pages[at].hits) {
+            if (!Array.isArray(h[5]) || h[5].length !== 1) continue;
+            const start = first || h;
+            if (h[4] === name) return [start[0] / W * 100, start[1] / H * 100, start[2] / W * 100, start[3] / H * 100];
+            if (!seen.has(h[5][0])) { seen.add(h[5][0]); queue.push([h[5][0], start]); }
+          }
+        }
+        return null;
+      },
       async open(name) {
         if (!deck) return;
         const seen = new Set([deck.starts.printing]), queue = [deck.starts.printing];
