@@ -518,7 +518,7 @@ def analyze(text, want_toolpath=True, machine=None):
         start = dict(pos)
         is_arc = head in ("G2", "G3")
         if is_arc:
-            # The U1's own gcode_arcs.py refuses these - the print would stop.
+            # The U1's own gcode_arcs.py refuses these, so the print would stop.
             if not absolute:
                 flag("error", "arc_relative", line_no,
                      f"An arc (G2/G3) in relative mode, which the {who} refuses")

@@ -5,8 +5,8 @@ The loader scenarios check that English fetches nothing, that late text,
 sentences with pieces, attributes and dialogs are translated, that code and
 translate="no" are left alone, and that a missing language file doesn't break
 the page. Then every screen is opened in English and in the pseudo language and
-has to have the same cards, headings and buttons without a script error. `node
-tools/text-audit.js --lang pseudo` checks how longer words fit.
+has to have the same cards, headings and buttons without a script error.
+tools/text-audit.js --lang pseudo checks how longer words fit.
 """
 
 import os

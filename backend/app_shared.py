@@ -734,7 +734,7 @@ _CONTROL_ACTIONS = {
 }
 
 
-# POST routes that act on a printer's queue - gated like the data routes.
+# POST routes that act on a printer's queue, gated like the data routes.
 _QUEUE_ACTIONS = {
     "/api/queue/add": lambda b: print_queue.add(
         b.get("filename"),

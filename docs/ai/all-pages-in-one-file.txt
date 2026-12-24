@@ -2220,7 +2220,7 @@ Release, check and picture tools. The `*-check.js` files drive Chromium through 
 | `tools/demo-address.py` | The online demo's web address, in one place. |
 | `tools/engine-fixtures.py` | Slices the standard fixtures with one slicing engine and prints what happened. |
 | `tools/engine-selftest.py` | Runs the real slicing engine through Deja Vu1's code on this computer and prints what happened. |
-| `tools/film_check.py` | Checks that every place with the film shows the same cut: python3 tools/film_check.py |
+| `tools/film_check.py` | Checks that every place with the film shows the same cut. |
 | `tools/i18n.py` | Deja Vu1's translations: list the texts, see what is missing, check and store what a translator sends back. |
 | `tools/i18n_scan.py` | Finds the on-screen texts in the page files for tools/i18n.py. |
 | `tools/layer-check-bench.py` | How often the first-layer check is right, on drawn pictures in different light, on different plates and filament colours. |
@@ -2250,7 +2250,7 @@ Release, check and picture tools. The `*-check.js` files drive Chromium through 
 | `tools/button-sweep.js` | Presses every button on every screen with demo data, and lists the ones that do nothing. |
 | `tools/calibrate-check.js` | (no description in the file) |
 | `tools/calibration-check.js` | (no description in the file) |
-| `tools/check-launch-ui.js` | Browser checks for development. DEJAVU_BROWSER=/usr/bin/chromium node tools/check-launch-ui.js URL OUTPUT_DIR |
+| `tools/check-launch-ui.js` | Browser checks for development, against a server that is already running. |
 | `tools/check-static-demo.js` | Checks the recorded demo from disk, without an app server. |
 | `tools/colour-plan-check.js` | (no description in the file) |
 | `tools/colour-setup-check.js` | (no description in the file) |

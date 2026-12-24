@@ -1648,7 +1648,7 @@ function initBreakout() {
       saveBest(BEST_KEY, best);
       $('bo-best').textContent = best;
     } else if (bricks.every(b => !b.alive)) {
-      // Cleared the board - advance instead of stopping. Score carries over.
+      // Cleared the board: on to the next level, and the score carries over.
       setupLevel(level + 1);
       const best = Math.max(readBest(BEST_KEY) ?? 0, level);
       saveBest(BEST_KEY, best);

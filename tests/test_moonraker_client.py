@@ -410,7 +410,7 @@ class TestConnecting(WireTest):
         self.fake.set("extruder1", temperature=180.0)
         self.assertTrue(
             wait_for(lambda: self.printer.snapshot()["toolheads"]["T1"]["temperature"] == 180.0))
-        # The fake sent just that one field - and nothing else was forgotten.
+        # The fake sent just that one field, and nothing else was forgotten.
         self.assertEqual(self.fake.sent_notifications[-1], {"extruder1": {"temperature": 180.0}})
         state = self.printer.snapshot()
         self.assertEqual(state["bed_temperature"], 24.0)

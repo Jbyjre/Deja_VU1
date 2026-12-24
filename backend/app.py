@@ -448,7 +448,7 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
         if mock_moonraker.has_printer(requested):
             return requested
         if any(p["id"] == requested for p in fleet.registered()):
-            return requested          # a real, registered printer - not connected yet
+            return requested          # a real, registered printer, not connected yet
         raise LookupError(f"Unknown printer: {requested}")
 
     @staticmethod

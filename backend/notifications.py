@@ -29,7 +29,7 @@ _DEFAULT_SETTINGS = {
     "telegram_bot_token": "",
     "telegram_chat_id": "",
     "quiet_hours_start": 22,   # 10pm
-    "quiet_hours_end": 7,      # 7am - wraps past midnight
+    "quiet_hours_end": 7,      # 7am, past midnight
 }
 
 

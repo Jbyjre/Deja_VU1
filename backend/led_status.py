@@ -12,12 +12,12 @@ from mock_moonraker import get_printer_state
 
 # The colors each state maps to, as (red, green, blue), 0-255.
 STATE_COLORS = {
-    "docked":  (60, 60, 60),     # soft white - parked and ready
-    "active":  (0, 200, 60),     # green - this toolhead is printing
-    "heating": (255, 150, 0),    # amber - coming up to temperature
-    "paused":  (0, 120, 255),    # blue - print is paused
-    "error":   (255, 30, 30),    # red - needs attention
-    "off":     (0, 0, 0),        # dark - printer is off or idle
+    "docked":  (60, 60, 60),     # soft white: parked and ready
+    "active":  (0, 200, 60),     # green: this toolhead is printing
+    "heating": (255, 150, 0),    # amber: coming up to temperature
+    "paused":  (0, 120, 255),    # blue: print is paused
+    "error":   (255, 30, 30),    # red: needs attention
+    "off":     (0, 0, 0),        # dark: printer is off or idle
 }
 
 # How each state should animate.

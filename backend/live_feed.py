@@ -143,7 +143,7 @@ def publish_event(event):
 
 
 def refresh(printer_id):
-    """Re-read one printer right now - used straight after a control action."""
+    """Re-read one printer right now, straight after a control action."""
     with mock_moonraker.use_printer(printer_id):
         state = mock_moonraker.get_printer_state()
     _publish(printer_id, state)

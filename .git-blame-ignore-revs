@@ -1,0 +1,12 @@
+# Commits that changed only layout or comments. GitHub's blame view skips them.
+# For git blame on your computer:
+#     git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Wrap the code at 100 columns
+0731af68c7cf9cdaddd5eca732bcd5f4176fb3af
+
+# Shorter comments and one property per line in the page's scripts and styles
+ea2545222a0641901a85eb5140514a77bb305de1
+
+# A blank line between the rules in every stylesheet
+48a45a48ba9648e90636ee2baeb9fd346e16335a

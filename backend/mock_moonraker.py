@@ -684,7 +684,7 @@ def set_bed_temperature(target):
 
 
 def home_axes(axes):
-    """G28 through POST /printer/gcode/script - refused mid-print, like the real client."""
+    """G28 through POST /printer/gcode/script, refused mid-print like the real client."""
     printer = _current()
     if printer.real:
         return printer.home_axes(axes)
@@ -1300,7 +1300,7 @@ def inject_runout(toolhead):
 
 
 def load_filament(toolhead, color_index):
-    """Someone swaps the spool on a dock - to the right colour or the wrong one."""
+    """Someone swaps the spool on a dock, for the right colour or the wrong one."""
     if toolhead not in TOOLHEADS:
         raise ValueError(f"Unknown toolhead: {toolhead}")
     if not isinstance(color_index, int) or not 0 <= color_index < len(FILAMENT_COLORS):

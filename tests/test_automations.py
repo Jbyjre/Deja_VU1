@@ -164,7 +164,7 @@ class TestFiring(AutomationCase):
         self.assertTrue(entry["ok"])
         self.assertEqual(mock_moonraker.get_printer_state()["state"], "paused")
         again = automations.test_fire(saved["id"], "u1-workshop")
-        self.assertFalse(again["ok"])                # nothing printing any more - said so
+        self.assertFalse(again["ok"])                # nothing is printing any more
 
     def test_fired_actions_run_in_the_background_and_are_logged(self):
         automations.add_rule(rule({"type": "state", "event": "paused"}, {"type": "pause"}),

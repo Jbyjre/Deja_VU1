@@ -1063,8 +1063,8 @@ class FakeMoonraker:
                     fake._clients.append(client)
                 try:
                     while True:
-                        # Server side: websocket.py insists client frames
-                        # are masked - so this also proves the client masks.
+                        # websocket.py insists on masked client frames, so
+                        # this also proves that the client masks them.
                         fin, opcode, payload = ws.read_frame(self.rfile.read, require_mask=True)
                         if opcode == ws.OP_PING:
                             if fake.answer_pings:

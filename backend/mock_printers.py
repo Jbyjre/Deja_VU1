@@ -336,7 +336,7 @@ _fleet_lock = threading.RLock()
 
 
 def printer_ids():
-    """Every printer - real ones first, then the simulated ones - in display order."""
+    """Every printer in display order: real ones first, then the simulated ones."""
     with _fleet_lock:
         return list(_REAL) + [spec["id"] for spec in _FLEET_SPEC]
 

@@ -196,7 +196,7 @@ def unsafe_example():
         layers = 20
         w.layers = layers
         w.travel(250, 20, 0.3)
-        w.extrude(290, 20)          # 20 mm beyond the bed - pre-flight must catch it
+        w.extrude(290, 20)          # 20 mm beyond the bed, which pre-flight must catch
         for i in range(layers):
             w.travel(CENTER - 10, CENTER - 10, round(LAYER * (i + 1), 2))
             w.rect(CENTER, CENTER, 20, 20)
@@ -585,7 +585,7 @@ def unsafe_gear_gcode():
 
     def body(w):
         w.travel(250, 20, 0.3)
-        w.extrude(290, 20, 3000, 0.3)          # 20 mm beyond the bed - pre-flight must catch it
+        w.extrude(290, 20, 3000, 0.3)          # 20 mm beyond the bed, which pre-flight must catch
         _layer_loop(w, [("gear", gear)])
     return _sliced_gcode("Unsafe example: purge line past the bed edge", ["#C8102E"], ["PLA"], body,
                          gear, (200, 16, 46))

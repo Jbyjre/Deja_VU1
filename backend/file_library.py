@@ -220,7 +220,7 @@ def touch(name, field):
 # Analysis and thumbnails, cached per file version
 
 def analysis(name):
-    """Full G-code analysis (with toolpath) - not cached, it's large."""
+    """Full G-code analysis with the toolpath, too large to cache."""
     return gcode_tools.analyze(read_text(name))
 
 
@@ -510,7 +510,7 @@ def list_files():
     return {"files": files, "recent": [f["name"] for f in recent], "folders": folders()}
 
 
-# Edits (G-code only) - the original is kept the first time
+# Edits, for G-code only. The original is kept the first time.
 
 def save_edit(name, edits):
     """Apply a list of small edits, re-check the file, and save it."""

@@ -56,7 +56,7 @@ def save_settings(updates):
             raise ValueError("Enter Home Assistant's address, like http://homeassistant.local:8123")
         settings["base_url"] = base_url
     if "token" in updates and not storage.is_masked(updates["token"]):
-        # A masked stand-in means "unchanged" - keep the saved token.
+        # A masked stand-in means "unchanged": keep the saved token.
         token = str(updates["token"] or "").strip()
         if len(token) > 1024 or any(c.isspace() for c in token):
             raise ValueError("That doesn't look like a Home Assistant access token")

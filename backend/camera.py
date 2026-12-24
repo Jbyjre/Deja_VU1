@@ -163,7 +163,7 @@ class FrameSplitter:
 
 
 def looks_like_camera(content_type):
-    """An MJPEG stream or a single image - nothing else is relayed."""
+    """An MJPEG stream or a single image; nothing else is relayed."""
     kind = (content_type or "").split(";")[0].strip().lower()
     return kind == "multipart/x-mixed-replace" or kind.startswith("image/")
 

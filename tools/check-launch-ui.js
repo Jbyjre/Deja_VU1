@@ -1,5 +1,6 @@
-// Browser checks for development. DEJAVU_BROWSER=/usr/bin/chromium node
-// tools/check-launch-ui.js URL OUTPUT_DIR
+// Browser checks for development, against a server that is already running.
+//
+//     DEJAVU_BROWSER=/usr/bin/chromium node tools/check-launch-ui.js URL OUTPUT_DIR
 const { chromium } = require('playwright');
 const fs = require('fs');
 const assert = require('assert');

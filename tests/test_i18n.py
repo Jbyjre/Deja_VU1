@@ -371,8 +371,8 @@ class _InstalledLanguage:
             cls.tr = json.load(f)
 
     def test_every_translation_is_of_a_listed_english_text_and_none_is_blank(self):
-        # A text with no translation yet shows in English (node
-        # tools/i18n-check.js checks the page does that).
+        # A text with no translation yet shows in English
+        # (tools/i18n-check.js checks that the page does that).
         self.assertEqual([k for k in self.tr if k not in self.en], [])
         self.assertEqual([k for k, v in self.tr.items() if not v.strip()], [])
 

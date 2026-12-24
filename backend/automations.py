@@ -93,7 +93,7 @@ def get_log(limit=40):
         return list(reversed(_load(_LOG_PATH, [])))[:limit]
 
 
-# Validation - a rule is checked completely before it is saved
+# A rule is checked completely before it is saved.
 
 def _number(value, name):
     try:
@@ -284,7 +284,7 @@ def delete_rule(rule_id):
     return kept
 
 
-# Evaluation - called by the live feed on every tick, per printer
+# The live feed evaluates the rules on every tick, for each printer.
 
 def _temperature(state, sensor):
     if sensor == "chamber":
@@ -445,7 +445,7 @@ def evaluate(printer_id, state, events, demo_printer, slow_checks=True):
     return fired
 
 
-# Running actions - off the live-feed thread, since they may wait on a network
+# Actions run off the live-feed thread, since they may wait on a network.
 
 def _enqueue(rule, printer_id, detail):
     global _worker

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Checks that every place with the film shows the same cut: python3
-tools/film_check.py
+"""Checks that every place with the film shows the same cut.
+
+    python3 tools/film_check.py
 
 The product page and the demo's first card play it from YouTube. A README can't
 hold a YouTube player, so there it is a moving picture (docs/img/film.avif)

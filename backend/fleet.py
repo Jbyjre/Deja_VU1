@@ -308,7 +308,7 @@ def _alerts(state, maint):
 
 
 def summary_for(printer_id, state=None):
-    """One printer's overview row (call inside nothing - it selects itself)."""
+    """One printer's overview row. It selects the printer itself."""
     with mock_moonraker.use_printer(printer_id):
         state = state or mock_moonraker.get_printer_state()
         maint = maintenance.get_status()
@@ -640,7 +640,7 @@ def history(days=30, bucket="day", include_demo=True):
             keys.append(k)
         cursor += timedelta(days=1)
 
-    # grams_<outcome> splits material by how the print ended - what failures cost.
+    # grams_<outcome> splits material by how the print ended: what failures cost.
     empty = lambda: {
         "completed": 0, "error": 0, "cancelled": 0, "grams": 0.0, "hours": 0.0,
         "grams_completed": 0.0, "grams_error": 0.0, "grams_cancelled": 0.0

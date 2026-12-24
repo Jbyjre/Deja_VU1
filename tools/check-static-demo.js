@@ -69,7 +69,7 @@ const { chromium } = require('playwright'),
       await p.locator('#fd-choose-plate').waitFor();
       assert.equal(await p.locator('#fd-choose-plate option').count(), 3);
       await p.locator('#fd-extract-plate').click();
-      assert.match(await p.locator('#fd-plate-status').textContent(), /local Deja Vu1/);
+      assert.match(await p.locator('#fd-plate-status').textContent(), /Not in the online demo/);
       assert.equal(
         await p.evaluate(() => document.documentElement.scrollWidth > innerWidth),
         false

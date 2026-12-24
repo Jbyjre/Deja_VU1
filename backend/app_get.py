@@ -576,7 +576,7 @@ class GetRoutes:
             return None
 
         def allowed(pid):
-            """A real printer, or a simulated one on a demo connection - nothing else."""
+            """Only a real printer, or a simulated one on a demo connection."""
             return mock_moonraker.has_printer(pid) and (mock_moonraker.is_real(pid) or demo)
 
         def tag_for(pid):
