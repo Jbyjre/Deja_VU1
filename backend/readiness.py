@@ -329,7 +329,7 @@ def summarise(checks, port):
     if ready:
         headline = 'Deja Vu1 is ready and fully working'
     else:
-        headline = f"Deja Vu1 isn't working yet: {bad[0]['label'].lower()} needs fixing"
+        headline = "Deja Vu1 isn't working yet"
     nxt = None
     if bad:
         nxt = 'start' if any(c['id'] in ('address', 'program') for c in bad) else 'repair'
@@ -357,6 +357,11 @@ def render(rep, stream=None, windows=None, width=62, everything=False, here=Fals
     import paste_blocks
     import sys
     import textwrap
+
+    def wrap(text, width):
+        # a file name or an address stays in one piece
+        return textwrap.wrap(text, width, break_on_hyphens=False, break_long_words=False)
+
     stream = stream or sys.stdout
     fancy = _can_draw(stream)
     mark = ({'ok': '✓', 'note': '!', 'bad': '✗'}
@@ -378,13 +383,11 @@ def render(rep, stream=None, windows=None, width=62, everything=False, here=Fals
     label_w = min(15, max([len(c['label']) for c in shown] + [8]) + 2)
     for c in shown:
         first = f"   {mark[c['state']]:<2} {c['label'][:label_w - 1]:<{label_w}}"
-        wrapped = textwrap.wrap(c['detail'], width=max(30, inner + 4 - len(first))) or ['']
+        wrapped = wrap(c['detail'], max(30, inner + 4 - len(first))) or ['']
         lines.append(first + wrapped[0])
         lines.extend(' ' * len(first) + more for more in wrapped[1:])
         if c['state'] != 'ok' and c.get('fix'):
-            for i, more in enumerate(
-                textwrap.wrap(c['fix'], width=max(30, inner - 8 - len(first)))
-            ):
+            for i, more in enumerate(wrap(c['fix'], max(30, inner - 8 - len(first)))):
                 lines.append(' ' * len(first) + ('What to do: ' if i == 0 else '            ')
                              + more)
     if not rep['ready'] and len(shown) < len(rep['checks']):

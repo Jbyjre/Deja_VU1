@@ -327,7 +327,7 @@ const WorkshopStatus = (() => {
           0,
           'error',
           I18n.t('{name} still holds a halted print', { name }),
-          'It can restart that print by itself. Clear the bed, then discard it on the Printer screen',
+          'It can restart that print by itself. Clear the bed, then discard it on the Printer page',
           'control'
         );
       }

@@ -160,6 +160,7 @@
       const on = b.dataset.part === destId;
       b.setAttribute('aria-selected', String(on));
       b.tabIndex = on ? 0 : -1;
+      if (on) slideTo(row, b);
     });
   }
 

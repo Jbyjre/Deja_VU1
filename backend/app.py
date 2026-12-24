@@ -1010,14 +1010,8 @@ def _bind(attempts=10, wait=0.5):
                 raise
             if attempt + 1 < attempts:
                 time.sleep(wait)
-    print("=" * 58)
-    print(f"  Deja Vu1 couldn't start: port {PORT} is already in use by another program.")
-    print("  Close that program (or another Deja Vu1 window) and start Deja Vu1 again,")
-    print("  or start it on a different port, for example 8001:")
-    print("    Windows (PowerShell):  $env:PORT=8001; py -3 start.py")
-    print("    Mac or Linux:          PORT=8001 python3 start.py")
-    print("  Then open http://localhost:8001")
-    print("=" * 58, flush=True)
+    print(f"  Deja Vu1 couldn't start: port {PORT} is already in use by another program.",
+          flush=True)
     sys.exit(PORT_IN_USE)
 
 

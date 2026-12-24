@@ -44,10 +44,6 @@ SLACK = 256 * 1024                     # what a pipe and ssh can hold before the
 RUN_TIMEOUT_S = 600
 KEYS_PATH = os.path.join(storage.DATA_DIR, "printer-screen-keys")
 STATE_PATH = os.path.join(storage.DATA_DIR, "printer-screen.json")
-NO_SSH = (
-    "This computer has no ssh program. On Windows open Settings > System > "
-    "Optional features, press View features or Add a feature, and add OpenSSH Client. macOS and "
-    "Linux have it already.")
 
 _lock = threading.Lock()
 _job = None
@@ -156,6 +152,18 @@ def _remember(address, facts):
         storage.save_json(STATE_PATH, data)
 
 
+def get_ssh(platform=None):
+    """How this computer gets the ssh program it lacks."""
+    platform = platform or sys.platform
+    if platform.startswith("win"):
+        return ("Open Settings > System > Optional features on this computer, press View features "
+                "or Add a feature, and add OpenSSH Client.")
+    if platform == "darwin":
+        return "macOS comes with it, as /usr/bin/ssh. Start Deja Vu1 again from its icon."
+    return ("Install it with sudo apt install openssh-client, or with your system's software "
+            "centre.")
+
+
 def status(address="", ports=PORTS):
     """What the page shows before a password is typed. Changes nothing.
     `phone_page` is whether Deja Vu1's page answers on the printer, which means
@@ -165,6 +173,8 @@ def status(address="", ports=PORTS):
     answer = {"on_printer": info.get("on_printer", False), "files": on_printer.files_present(),
               "ssh": bool(_ssh_program()), "address": address, "known": bool(info.get("address")),
               "job": job()}
+    if not answer["ssh"]:
+        answer["get_ssh"] = get_ssh()
     if address and _valid(address):
         found = {}
         probes = [
@@ -281,7 +291,7 @@ def start(address, mode, password, phone=True, popen=subprocess.Popen):
         raise ValueError("Type the printer's root password. Snapmaker's standard one is snapmaker.")
     program = _ssh_program()
     if not program:
-        raise ValueError(NO_SSH)
+        raise ValueError("This computer has no ssh program. " + get_ssh())
     with _lock:
         if _job is not None and _job["state"] == "running":
             raise ValueError("A step is already running on the printer. Wait for it to finish.")

@@ -227,8 +227,10 @@ for _ in range(30):
     socket.create_connection(('127.0.0.1', port), 1).close()
 EOF
   if have pkill; then
-    pkill -f "$DEST/start.py --foreground" 2>/dev/null
-    pkill -f "$DEST/backend/app.py" 2>/dev/null && sleep 1
+    # pkill reads a pattern, so a folder such as "apps (new)" has to be escaped.
+    here=$(printf '%s' "$DEST" | sed 's/[][\.*^$(){}?+|]/\\&/g')
+    pkill -f "$here/start\.py --foreground" 2>/dev/null
+    pkill -f "$here/backend/app\.py" 2>/dev/null && sleep 1
   fi
   return 0
 }
@@ -239,7 +241,7 @@ put_in_place() {
     fail "the download couldn't be unpacked. Is the disk full?" 'Paste the line again in a minute.'
   if [ -f "$DEST/start.py" ]; then stop_running; fi
   can_write "$DEST" || fail "nothing can be saved in $DEST." \
-    'Choose another folder by putting this in front of sh:  DEJAVU_HOME="$HOME/Deja_VU1"'
+    'Choose another folder by putting this in front of sh:  DEJAVU_HOME="$HOME/dejavu1"'
   cp -R "$TMP/app/." "$DEST/" ||
     fail "the files couldn't be copied to $DEST. Is the disk full?" 'Your settings are safe.'
   chmod +x "$DEST"/*.command "$DEST"/*.sh "$DEST/frontend/install.sh" 2>/dev/null

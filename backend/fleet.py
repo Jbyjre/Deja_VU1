@@ -604,7 +604,7 @@ def _run_one(printer_id, action, params):
                     # would replace the running print's temperatures.
                     raise ValueError(
                         f"It's {busy['state']}. Preheat is for idle printers. Change a running "
-                        "print's temperatures on the Printer screen")
+                        "print's temperatures on the Printer page")
                 for th in params["toolheads"]:
                     if params["nozzle"] is not None:
                         printer_control.set_temperature(th, params["nozzle"])

@@ -1,6 +1,7 @@
 """Turns what Moonraker reports about a printer and its job into the dictionaries
 the dashboard uses."""
 
+import colour_map
 import machines
 import printer_problems
 import spool_tags
@@ -61,7 +62,7 @@ def _toolheads(status, extruders, ptc):
         if known:
             parts = [
                 vendor if isinstance(vendor, str) and vendor.upper() not in ("", "NONE") else None,
-                ftype.strip(), colour
+                ftype.strip(), colour_map.colour_name(colour) if colour else None
             ]
             label = " ".join(p for p in parts if p)
         out[th] = {

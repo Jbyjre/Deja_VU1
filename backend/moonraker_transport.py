@@ -4,6 +4,7 @@ small functions that read Moonraker's values."""
 from datetime import datetime
 from urllib.parse import urlencode, urlparse
 import base64
+import colour_map
 import contextlib
 import errno
 import gcode_tools
@@ -354,8 +355,9 @@ def translate_history_job(job):
         "start_time": _iso(start), "end_time": _iso(end), "print_duration_hours": round(
             _num(job.get("print_duration"), 0.0) / 3600.0, 4), "filament_used_grams": round(
                 grams, 1), "filament_grams_estimated": estimated, "filament_type": material,
-        "filament_color_name": str(meta.get("filament_name") or colour
-                                   or "Unknown").split(";")[0][:60], "filament_color_hex": colour
+        "filament_color_name": str(meta.get("filament_name")
+                                   or (colour_map.colour_name(colour) if colour else "Unknown")
+                                   ).split(";")[0][:60], "filament_color_hex": colour
         or "#888888", "toolheads_used": sorted({r["toolhead"] for r in required}) or ["T0"],
         # False: the file names no heads, so T0 above is only a placeholder
         "toolheads_known": bool(required) and heads_named(meta), "source": "moonraker",

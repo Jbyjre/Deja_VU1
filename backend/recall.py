@@ -298,7 +298,7 @@ def replay(entry_id, demo=False, history=None, printer_id=None, printer_name=Non
     and where its layers and frames come from."""
     e = print_record.get(entry_id, demo, history, printer_id, printer_name)
     if e.get("status") == "running":
-        raise ValueError("This print is still running: watch it live on the Printer screen")
+        raise ValueError("This print is still running: watch it live on the Printer page")
     track = print_track.load(entry_id) if not e.get("from_printer") else None
     layer = e.get("layer") or {}
     traced = [

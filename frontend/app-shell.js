@@ -406,6 +406,24 @@ const EMPTY = (title, sub) => {
   </div>`;
 };
 
+// A row of tabs wider than the screen slides until the chosen one shows.
+function slideTo(row, tab) {
+  if (!row || !tab) return;
+  const box = row.getBoundingClientRect();
+  const at = tab.getBoundingClientRect();
+  if (at.left >= box.left && at.right <= box.right) return;
+  row.scrollLeft += at.left - box.left - (box.width - at.width) / 2;
+}
+
+// A spool in a few words. A printer that knows no colour name says "PLA blue",
+// which has the material in it already.
+function spoolWords(name, material) {
+  const said = String(name || '');
+  const what = String(material || '');
+  const twice = said.toLowerCase().split(/\s+/).includes(what.toLowerCase());
+  return [said, twice ? '' : what].filter(Boolean).join(' ');
+}
+
 // Where this page is on the computer that runs it: 8000 unless that was taken.
 const localAddress = () => `http://localhost:${location.port || 8000}`;
 

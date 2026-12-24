@@ -66,10 +66,11 @@ def _filament_match(required, state):
                 verdict = color_check.compare(req["expected_color_hex"], dock["filament_color_hex"])
                 row["status"] = verdict["verdict"]
                 if verdict["verdict"] == "mismatch":
+                    wanted = req["expected_color_hex"]
                     blocking.append(
                         f"{where} has "
                         f"{dock.get('filament_color_name') or dock['filament_color_hex']} loaded, "
-                        f"but the file was sliced for {req['expected_color_hex']}")
+                        f"but the file was sliced for {verdict['expected_name']} ({wanted})")
                 elif verdict["verdict"] == "close":
                     warnings.append(
                         f"{where}'s colour is a close call against the file, worth a look")
@@ -285,7 +286,7 @@ def summary(filename, printer_state=None):
         # whatever is on the bed now.
         blocking.append(
             "The printer still holds a halted print and can restart it by itself. Discard it on the "
-            "Printer screen, or restore it on the printer's own screen, before starting another")
+            "Printer page, or restore it on the printer's own screen, before starting another")
     errored = [th for th, d in state["toolheads"].items() if d["status"] == "error"]
     required = gcode_tools.required_filament(analysis)
     used = {r["toolhead"] for r in required}

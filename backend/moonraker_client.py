@@ -42,6 +42,7 @@ from collections import deque
 from datetime import datetime
 from urllib.parse import quote
 
+import colour_map
 import error_codes
 import machines
 import printer_extras
@@ -818,7 +819,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
             "filament_used_grams": round(grams, 1),
             "filament_grams_estimated": estimated,
             "filament_type": material,
-            "filament_color_name": colour or "Unknown",
+            "filament_color_name": colour_map.colour_name(colour) if colour else "Unknown",
             "filament_color_hex": colour or "#888888",
             "toolheads_used": sorted({r["toolhead"] for r in required if r.get("toolhead")})
             or ["T0"],
@@ -940,7 +941,10 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         a read-only root called "camera" (reported by owners on 2.0.0);
         moonraker-timelapse, as in the Extended Firmware, uses "timelapse".
         From GET /server/files/roots and GET /server/files/list?root=<root>."""
-        roots = self.http.request("GET", "/server/files/roots") or []
+        try:
+            roots = self.http.request("GET", "/server/files/roots") or []
+        except PrinterRefused:
+            roots = []        # a Moonraker without this route has no such folder either
         names = [
             str(r.get("name"))
             for r in roots

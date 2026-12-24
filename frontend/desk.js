@@ -405,7 +405,7 @@ window.FarmDesk = (() => {
         <div class="dk-lane dk-ruler-row"><div class="dk-name"><small>${clock(now)} now</small></div><div class="dk-track dk-ruler">${ruler}<span class="dk-now" aria-hidden="true"></span></div></div>
         ${lanes}</div></div>
       <p class="dk-key"><span class="dk-k is-run"></span>printing <span class="dk-k is-paused"></span>paused <span class="dk-k is-queued"></span>queued <span class="dk-k is-wait"></span>waits for you <span class="dk-k is-night"></span>outside your hours · Times are the slicer's estimates; real prints run longer or shorter.</p>`
-      : `<p class="log-empty">No printers yet. Add one below, or turn on Demo data to see the simulated farm.</p>`;
+      : `<p class="log-empty">No printers yet. Add one under All printers, or turn on demo data to see a simulated farm.</p>`;
   }
 
   // Best printer

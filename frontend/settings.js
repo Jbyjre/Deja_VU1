@@ -80,7 +80,7 @@
     practice.innerHTML = `<div class="card-head"><div><h2 id="practice-title">Practice printers</h2></div>
         <label class="switch" for="practice-show"><span class="switch-label">Show Practice printers</span>
           <input type="checkbox" id="practice-show"><span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span></label></div>
-      <p class="field-hint keep">Simulated printers and scripted problems, for trying Deja Vu1 out without touching a real printer. They add a part to the Printer screen while this is on.</p>`;
+      <p class="field-hint keep">Simulated printers and scripted problems, for trying Deja Vu1 out without touching a real printer. While this is on, Printer has a Practice printers part.</p>`;
 
     return [layout, practice, halt];
   }
@@ -124,9 +124,11 @@
 
   function sync() {
     const now = Sections.current('modules');
-    document
-      .querySelectorAll('.set-groups button')
-      .forEach(b => b.setAttribute('aria-current', String(!searching && b.dataset.group === now)));
+    document.querySelectorAll('.set-groups button').forEach(b => {
+      const on = !searching && b.dataset.group === now;
+      b.setAttribute('aria-current', String(on));
+      if (on) slideTo(b.closest('.set-groups'), b);
+    });
   }
 
   function wire(nav, body) {
@@ -219,7 +221,7 @@
       said.push(
         fl.console.pinned
           ? 'The G-code console floats over every screen.'
-          : 'The G-code console floats on the Printer screen.'
+          : 'The G-code console floats on the Printer page.'
       );
 
     if (fl.objects) said.push("The Slicer's object list floats over the plate.");

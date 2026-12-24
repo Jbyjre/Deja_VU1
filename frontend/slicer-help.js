@@ -197,7 +197,7 @@ window.SLHELP = (() => {
     fuzzy_skin_thickness: 'How rough the fuzzy skin is.',
     fuzzy_skin_point_distance: 'How close together the rough points are.',
     exclude_object:
-      'Lets a failed object be skipped in the middle of a print, from the Printer screen.',
+      'Lets a failed object be skipped in the middle of a print, from the Printer page.',
     gcode_label_objects: 'Marks each object in the G-code comments.'
   };
   const CHOICE = {

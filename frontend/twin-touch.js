@@ -13,6 +13,10 @@
 const TwinTouch = (() => {
   const NB = '\u00a0';
   const num = v => (typeof v === 'number' && isFinite(v) ? v : null);
+  const spool = (name, material) =>
+    typeof spoolWords === 'function'
+      ? spoolWords(name, material)
+      : [name, material].filter(Boolean).join(' ');
   const unitOf = ctx => (ctx && ctx.unit === 'F' ? 'F' : 'C');
   const toUnit = (c, u) => (u === 'F' ? (c * 9) / 5 + 32 : c);
   const toCelsius = (v, u) => (u === 'F' ? ((v - 32) * 5) / 9 : v);
@@ -131,7 +135,7 @@ const TwinTouch = (() => {
     const filament =
       d.filament_loaded === false
         ? 'None loaded'
-        : [d.filament_color_name || 'Unknown', d.filament_material].filter(Boolean).join(' ');
+        : spool(d.filament_color_name || 'Unknown', d.filament_material);
     const swaps =
       d.swaps == null
         ? null

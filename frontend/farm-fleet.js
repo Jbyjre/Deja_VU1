@@ -706,7 +706,7 @@ const FarmFleet = (() => {
         ? needsServerEmpty('the farm sandbox')
         : EMPTY(
             'The sandbox runs on simulated printers',
-            "Turn on demo data (top right) to build a farm and run scenarios. It doesn't touch a real printer."
+            "Turn on Show demo printers in Settings › Advanced to build a farm and run scenarios. It doesn't touch a real printer."
           );
       stopPolling();
       return;

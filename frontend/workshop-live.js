@@ -55,7 +55,6 @@ const WorkshopLive = (() => {
     reportView,
     sentence,
     stopCamera,
-    syncNav,
     tlForget,
     tlKeep,
     tlReset
@@ -449,17 +448,6 @@ const WorkshopLive = (() => {
     reportView();
   }
 
-  // A spool nobody named reports itself as "PLA #3B82F6", next to its material and
-  // the same colour in the chip.
-  function spoolWords(d) {
-    const name = String(d.name || '')
-      .replace(/\s*#[0-9a-f]{6}\b/i, '')
-      .trim();
-    const material = String(d.material || '');
-    const said = name.toLowerCase().split(/\s+/).includes(material.toLowerCase());
-    return [name, said ? '' : material].filter(Boolean).join(' ');
-  }
-
   function renderFleet(printers) {
     live.fleet = printers || [];
     drawSafely('Needs you', () => renderAttention(live.fleet));
@@ -605,7 +593,7 @@ const WorkshopLive = (() => {
         Object.entries(p.docks || {})
           .map(([th, d]) => {
             const empty = d.loaded === false,
-              what = empty ? I18n.t('empty') : spoolWords(d);
+              what = empty ? I18n.t('empty') : spoolWords(d.name, d.material);
             return `
         <span class="fc-dock ${esc(d.status)}${empty ? ' is-empty' : ''}" title="${esc(th)}: ${esc(what || d.status)}${what ? ', ' + esc(d.status) : ''}">
           <span class="fc-dock-chip" style="background:${empty ? 'transparent' : esc(d.color)}"></span>${esc(th)}${what ? ` <small class="fc-dock-what">${esc(what)}</small>` : ''}
@@ -1391,7 +1379,7 @@ const WorkshopLive = (() => {
     $('qa-status').addEventListener('click', () => showTab('control'));
     initHoldToCancel();
     initDockStack();
-    syncNav(currentTab());
+    moveTabBlob(currentTab());
     nav.dataset.ready = '1';
   }
 
@@ -1506,7 +1494,7 @@ const WorkshopLive = (() => {
   // wiring
 
   function onTab(name) {
-    syncNav(name);
+    moveTabBlob(name);
     if (name === 'fleet') PrinterList.load();
     if (name === 'files') {
       loadFiles();
@@ -1597,6 +1585,8 @@ const WorkshopLive = (() => {
       }
     }, 15000);
     window.addEventListener('resize', () => moveTabBlob(currentTab()));
+    // rail.js has just lit another button of the phone's bar
+    window.addEventListener('dv-place', () => moveTabBlob(currentTab()));
   }
 
   return { closeDialog, init, nudgeLive, onTab, reconnect, refresh, selectPrinter, watchLive };

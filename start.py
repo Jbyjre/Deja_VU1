@@ -51,7 +51,20 @@ def saved_port():
         return 8000
 
 
-PORT_CHOSEN = bool(os.environ.get("PORT"))      # picked by whoever started it, so it stays
+def chosen_port():
+    """The port in the PORT setting, or None. One that can't be a port is left out,
+    so the server started from here doesn't trip over it either."""
+    asked = os.environ.get("PORT")
+    if not asked:
+        return None
+    if asked.strip().isdigit() and 1 <= int(asked) <= 65535:
+        return int(asked)
+    del os.environ["PORT"]
+    print(f"PORT is set to {asked!r}, which isn't a port number, so it is left out.", flush=True)
+    return None
+
+
+PORT_CHOSEN = chosen_port() is not None         # picked by whoever started it, so it stays
 PORT = int(os.environ["PORT"]) if PORT_CHOSEN else saved_port()
 if PORT != 8000:
     os.environ["PORT"] = str(PORT)
@@ -875,12 +888,16 @@ def idle_minutes():
 
 def show_port_in_use():
     import readiness
-    windows = os.name == "nt"
-    other = "$env:PORT=8001; py -3 start.py" if windows else "PORT=8001 python3 start.py"
+    start = os.path.join(HERE, "start.py")
+    free = next((p for p in range(PORT + 1, PORT + 20) if port_free(p)), PORT + 1)
+    if os.name == "nt":
+        other = f'$env:PORT={free}; & "{sys.executable}" "{start}"'
+    else:
+        other = f"PORT={free} {shlex.quote(sys.executable)} {shlex.quote(start)}"
     show_ready(dict(readiness.summarise([readiness._check(
         "address", "Address", "bad", f"Port {PORT} is already used by another program",
         f"Close that program and start Deja Vu1 again, or use another port: {other}, "
-        "then open http://localhost:8001")], PORT), next=None))
+        f"then open http://localhost:{free}")], PORT), next=None))
 
 
 def main(args):

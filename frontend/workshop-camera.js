@@ -591,7 +591,7 @@ const WorkshopCamera = (() => {
     if (!cam.mjpeg && !cam.webrtc) {
       host.innerHTML = empty(
         'No separate camera set',
-        "The printer's own camera shows on the Printer screen. Add an address above only to use a different camera."
+        "The printer's own camera shows under Printer › Control. Add an address above only to use a different camera."
       );
       cam.built = false;
       return;
@@ -1313,17 +1313,6 @@ const WorkshopCamera = (() => {
     }
   }
 
-  function syncNav(name) {
-    qsa('.bottom-nav [data-tab]').forEach(b => {
-      b.classList.toggle('active', b.dataset.tab === name);
-      if (b.dataset.tab === name) b.setAttribute('aria-current', 'page');
-      else b.removeAttribute('aria-current');
-    });
-    const inMore = qsa('#more-sheet [data-tab]').some(b => b.dataset.tab === name);
-    $('bn-more').classList.toggle('active', inMore);
-    moveTabBlob(name);
-  }
-
   // Liquid Glass 2.0
 
   // A spring sampled into keyframes: a small overshoot, then it settles.
@@ -1676,7 +1665,6 @@ const WorkshopCamera = (() => {
     reportView,
     sentence,
     stopCamera,
-    syncNav,
     tlForget,
     tlKeep,
     tlReset
