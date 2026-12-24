@@ -155,6 +155,8 @@ async function main() {
           };
         });
 
+      // The slider can show a moment before the printer's first reading.
+      await waitFor(async () => /^Layer \d+ of/.test((await read()).text));
       const first = await read();
 
       check(
