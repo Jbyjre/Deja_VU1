@@ -60,14 +60,8 @@ class TestAbilities(Base):
             [
                 {"shape": "box", "width": 40, "depth": 20, "height": 4},
                 {"shape": "cylinder", "diameter": 8, "height": 30, "at": [20, 10, 4]},
-                {
-                    "shape": "box",
-                    "width": 10,
-                    "depth": 10,
-                    "height": 2,
-                    "rotate": [0, 0, 90],
-                    "at": [50, 0, 0],
-                },
+                {"shape": "box", "width": 10, "depth": 10, "height": 2, "rotate": [0, 0, 90],
+                 "at": [50, 0, 0]},
             ],
             name="peg stand",
         )
@@ -111,9 +105,9 @@ class TestAbilities(Base):
         import math
         plate = ai_assistant._make_shape("box", width=50, depth=20, height=5,
                                          name="bar")["saved_as"]
-        made = ai_assistant._cut_holes(plate, [{"x": 10, "y": 10, "diameter": 4}, {
-            "x": 40, "y": 10, "diameter": 4
-        }, {"x": 25, "y": 10, "diameter": 6, "depth": 2}])
+        made = ai_assistant._cut_holes(plate, [{"x": 10, "y": 10, "diameter": 4},
+                                               {"x": 40, "y": 10, "diameter": 4},
+                                               {"x": 25, "y": 10, "diameter": 6, "depth": 2}])
         self.assertEqual((made["holes"], made["size_mm"]), (3, [50, 20, 5]))
         self.assertTrue(made["saved_as"].startswith("bar-shape-holes"))
         _, triangles = ai_assistant._triangles(made["saved_as"])
@@ -125,12 +119,9 @@ class TestAbilities(Base):
 
     def test_free_form_shapes_come_out_as_closed_files(self):
         import math
-        plate = ai_assistant._make_shape("outline",
-                                         points=[[0, 0], [50, 0], [50, 20], [0, 20]],
-                                         height=4,
-                                         holes=[[[10, 10], [14, 6], [18, 10], [14, 14]]],
-                                         corner_radius=3,
-                                         name="bracket")
+        plate = ai_assistant._make_shape("outline", points=[[0, 0], [50, 0], [50, 20], [0, 20]],
+                                         height=4, holes=[[[10, 10], [14, 6], [18, 10], [14, 14]]],
+                                         corner_radius=3, name="bracket")
         self.assertEqual(plate["size_mm"][2], 4)
         cup = ai_assistant._make_shape(
             "revolve", profile=[[0, 0], [20, 0], [20, 40], [18, 40], [18, 2], [0, 2]], name="cup"
@@ -232,10 +223,7 @@ class TestAbilities(Base):
             "tidy up",
             act("queue_add", filename=name)
             + act("logbook_add", problem="Stringing on T1", fix="Dried the spool")
-            + act("spool_add",
-                  material="PLA",
-                  color_name="Red",
-                  color_hex="#ff0000",
+            + act("spool_add", material="PLA", color_name="Red", color_hex="#ff0000",
                   grams_remaining=800) + act("logbook") + act("queue") + act("filament"), "Done.")
         self.assertEqual([s[1] for s in self.steps(view)], ["done"] * 6,
                          [m.get("detail") for m in view["messages"]])
@@ -598,8 +586,8 @@ class TestKeySafety(unittest.TestCase):
         self.addCleanup(bouncer.server_close)
         self.addCleanup(bouncer.shutdown)
         ai_providers.save_key("groq", self.KEY)
-        with patch.dict(ai_providers._BY_ID["groq"],
-                        {"base": address}), self.assertRaises(ai_providers.AIError) as caught:
+        with patch.dict(ai_providers._BY_ID["groq"], {"base": address}), \
+                self.assertRaises(ai_providers.AIError) as caught:
             ai_providers.ask("groq", "m", "S", [{"role": "user", "text": "x"}])
         self.assertIn("didn't follow", str(caught.exception))
         self.assertEqual(Recorder.seen, [])

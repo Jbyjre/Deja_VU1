@@ -108,9 +108,7 @@ def convert(name, data):
                 f"The slicing engine could not read {os.path.basename(str(name))} (it stopped with "
                 f"code {code} and wrote no model). The file may be damaged or hold no solid shapes; "
                 "export it as STL from your design program instead.")
-    entry = file_library.save(target,
-                              stl,
-                              origin="step",
+    entry = file_library.save(target, stl, origin="step",
                               note=f"Made from {os.path.basename(str(name))} by the slicing engine")
     if objects == 1:
         words = f"{entry['name']} is ready: the slicing engine turned the STEP file into a model."

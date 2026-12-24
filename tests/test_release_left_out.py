@@ -64,7 +64,7 @@ class OneOddFileIsLeftOut(unittest.TestCase):
         data = package([('frontend/CON.txt', 'a'), ('frontend/name. ', 'b'),
                         ('backend/data/fleet.json', 'c'), ('backend/__pycache__/x.pyc', 'd'),
                         ('.git/config', 'e'), ('frontend/extra.js', 'ok')],
-                       links=('frontend/link.js', ))
+                       links=('frontend/link.js',))
         files, left = self.unpack(data)
         self.assertEqual(
             left, {
@@ -187,8 +187,8 @@ class AReleaseInstallsWithAFileLeftOut(unittest.TestCase):
         stage = self.root / '.dejavu-update/stage'
         stage.mkdir(parents=True)
         (stage / 'VERSION').write_text('0.2.0')
-        (stage.parent
-         / 'pending.json').write_text(json.dumps({'version': '0.2.0', 'files': ['VERSION']}))
+        (stage.parent / 'pending.json').write_text(
+            json.dumps({'version': '0.2.0', 'files': ['VERSION']}))
         self.assertTrue(updates.apply_pending(self.root, lambda v: True))
         self.assertEqual(updates.last_note, '')
 

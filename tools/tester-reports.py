@@ -51,8 +51,9 @@ def load(path):
         raise ValueError("%s: report.json is not valid JSON (%s)" % (os.path.basename(path), exc))
     if not isinstance(report, dict) or report.get("schema_version") not in SUPPORTED:
         raise ValueError("%s has schema_version %r; this tool reads %s" %
-                         (os.path.basename(path), report.get("schema_version") if isinstance(
-                             report, dict) else None, ", ".join(str(v) for v in SUPPORTED)))
+                         (os.path.basename(path),
+                          report.get("schema_version") if isinstance(report, dict) else None,
+                          ", ".join(str(v) for v in SUPPORTED)))
     return report
 
 
@@ -219,11 +220,12 @@ def combine(reports):
                       or ("condition" if f.get("kind") in ("network", "printer") else "app"))
             entry = findings.setdefault(
                 key, {
-                    "kind": f.get("kind"), "title": f.get("title"), "severity": f.get("severity")
-                    or "low", "origin": origin, "area": f.get("area"), "detail": f.get("detail"),
-                    "where": f.get("where") or [], "code": f.get("code") or [],
-                    "screens": f.get("screens") or [], "trail": f.get("trail") or [],
-                    "testers": set(), "count": 0, "tester_said": False
+                    "kind": f.get("kind"), "title": f.get("title"),
+                    "severity": f.get("severity") or "low", "origin": origin, "area": f.get("area"),
+                    "detail": f.get("detail"), "where": f.get("where") or [],
+                    "code": f.get("code") or [], "screens": f.get("screens") or [],
+                    "trail": f.get("trail") or [], "testers": set(), "count": 0,
+                    "tester_said": False
                 })
             entry["testers"].add(index + 1)
             entry["count"] += f.get("count") or 1
@@ -259,8 +261,8 @@ def combine(reports):
                 "devices"):
         out[key] = dict(out[key].most_common())
     out["errors"] = sorted(({
-        "kind": e["kind"], "message": e["message"], "count": e["count"], "testers": len(
-            e["testers"])
+        "kind": e["kind"], "message": e["message"], "count": e["count"],
+        "testers": len(e["testers"])
     } for e in errors.values()),
                            key=lambda e: (-e["count"], e["message"] or ""))
     out["slowest_controls"] = sorted(({
@@ -311,8 +313,8 @@ def combine(reports):
             "kind": e["kind"], "title": e["title"], "severity": e["severity"],
             "origin": e["origin"], "area": e["area"], "detail": e["detail"], "where": e["where"],
             "code": e["code"][:4], "screens": e["screens"], "trail": e["trail"][-5:],
-            "testers": len(e["testers"]), "tester_numbers": sorted(
-                e["testers"]), "count": e["count"], "tester_said": e["tester_said"]
+            "testers": len(e["testers"]), "tester_numbers": sorted(e["testers"]),
+            "count": e["count"], "tester_said": e["tester_said"]
         } for e in findings.values()),
         key=lambda f:
         (SEVERITY_RANK.get(f["severity"], 3), -f["testers"], -f["count"], f["title"] or ""))

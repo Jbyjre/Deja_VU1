@@ -12,8 +12,8 @@ from http.server import HTTPServer
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "backend"))
 
 import app as dv_app
 import cost_calculator

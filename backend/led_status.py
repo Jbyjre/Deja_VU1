@@ -74,14 +74,8 @@ def decide_ring_state(toolhead_id, toolhead_data, printer_state):
         "progress": round(progress, 3),
         "leds_lit": lit_leds,
         "leds_total": LEDS_PER_RING,
-        "label": {
-            "docked": "Docked / ready",
-            "active": "Printing",
-            "heating": "Heating up",
-            "paused": "Paused",
-            "error": "Needs attention",
-            "off": "Off",
-        }[state],
+        "label": {"docked": "Docked / ready", "active": "Printing", "heating": "Heating up",
+                  "paused": "Paused", "error": "Needs attention", "off": "Off"}[state],
     }
 
 

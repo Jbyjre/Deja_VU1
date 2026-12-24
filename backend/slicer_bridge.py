@@ -833,8 +833,9 @@ def _engine_facts(settings, path, source):
         "version": check.get("version"), "size_bytes": identity[1] if identity else None,
         "modified": modified, "capabilities": engine_capabilities(settings), "support": support,
         "last_check": {
-            "ok": check.get("ok"), "at": check.get("checked_at"), "error": slice_diagnosis.redact(
-                check.get("error")) or None, "exit_code": check.get("exit_code")
+            "ok": check.get("ok"), "at": check.get("checked_at"),
+            "error": slice_diagnosis.redact(check.get("error")) or None,
+            "exit_code": check.get("exit_code")
         } if check else None
     }
 
@@ -960,11 +961,11 @@ def start_job(name, profile_id=None, queue_to=None, on_done=None, calibration_bo
         "id": uuid.uuid4().hex[:8], "model": name, "profile": profile["name"],
         "profile_id": profile["id"], "printer_id": mock_moonraker.selected_printer_id(),
         "queue_to": queue_to, "status": "waiting", "step": "Waiting for the slicer",
-        "created_at": datetime.now().isoformat(timespec="seconds"),
-        "error": None, "report": None, "queued": None, "previous": _previous_output(
-            name, profile["id"]), "stage": None, "stage_label": None, "cause": None,
+        "created_at": datetime.now().isoformat(timespec="seconds"), "error": None, "report": None,
+        "queued": None, "previous": _previous_output(name, profile["id"]), "stage": None,
+        "stage_label": None, "cause": None,
         "calibration": {"test": calibration_spec["test"], "params": calibration_spec["params"]}
-        if calibration_spec else None
+            if calibration_spec else None
     }
     with _lock:
         if sum(j['status'] in ('waiting','running') for j in _jobs.values()) >= 8:
@@ -1013,10 +1014,8 @@ def _work(job_id, name, profile_id, queue_to, on_done, calibration_spec=None):
         try:
             if _operation.cancel and _operation.cancel.is_set():
                 raise SliceCancelled('Slicing cancelled before it started')
-            report = slice_model(name,
-                                 profile_id,
-                                 on_step=lambda text: _job_update(job_id, step=text),
-                                 trace=trace,
+            report = slice_model(name, profile_id,
+                                 on_step=lambda text: _job_update(job_id, step=text), trace=trace,
                                  calibration_spec=calibration_spec)
             if _operation.cancel and _operation.cancel.is_set():
                 raise SliceCancelled('Slicing cancelled. No output was queued')
@@ -1060,13 +1059,8 @@ def _work(job_id, name, profile_id, queue_to, on_done, calibration_spec=None):
         except SliceCancelled as exc:
             _job_update(job_id, status='cancelled', step=str(exc), error=None, **_ended(trace))
         except SliceFailed as exc:
-            _job_update(job_id,
-                        status="failed",
-                        step="Failed",
-                        error=str(exc),
-                        report=exc.report,
-                        cause=exc.cause,
-                        **_ended(trace))
+            _job_update(job_id, status="failed", step="Failed", error=str(exc), report=exc.report,
+                        cause=exc.cause, **_ended(trace))
         except ValueError as exc:
             cause = (getattr(exc, "cause", None)
                      or slice_diagnosis.for_stage(trace.get("stage"), str(exc)))

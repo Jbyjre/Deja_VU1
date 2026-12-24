@@ -159,9 +159,8 @@ class TheSlicerButton(unittest.TestCase):
         self.assertIn("toolhead: 'T' + i", self.src)
 
     def test_it_is_offered_only_when_it_would_change_something(self):
-        row = self.src[
-            self.src.index("function sendRow") : self.src.index("async function sendToPrinter")
-        ]
+        row = self.src[self.src.index("function sendRow"):
+                       self.src.index("async function sendToPrinter")]
         self.assertIn("hex === liveHex && mat === liveMat", row)
         self.assertIn("filament_loaded === false", row)
         self.assertIn("'#9aa3ae'", row)

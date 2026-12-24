@@ -68,8 +68,8 @@ def fill_poly_aa(cv, pts, colour):
             continue
         left_all = min(s[0] for s in spans)
         right_all = max(s[1] for s in spans)
-        full_l = (int(math.ceil(max(
-            s[0] for s in spans))) if len(spans) == 4 else int(math.ceil(right_all)))
+        full_l = (int(
+            math.ceil(max(s[0] for s in spans))) if len(spans) == 4 else int(math.ceil(right_all)))
         full_r = int(math.floor(min(s[1] for s in spans))) if len(spans) == 4 else full_l
         if full_r > full_l:
             cv.hline(max(cx0, full_l), min(cx1, full_r), row, colour)
@@ -275,44 +275,16 @@ class Live:
         seen."""
         b, W = twin.BODY, twin.WALL
         faces = []
-        twin._box(faces,
-                  b["x0"],
-                  b["x1"],
-                  b["y0"],
-                  b["y1"],
-                  b["z0"],
-                  b["z0"] + W,
-                  twin.WHITE,
-                  inside=("+z", ))
-        twin._box(faces,
-                  b["x0"] + W,
-                  b["x1"] - W,
-                  b["y1"] - W,
-                  b["y1"],
-                  b["z0"] + W,
-                  b["z1"] - W,
-                  twin.WHITE,
-                  inside=("-y", ))
+        twin._box(faces, b["x0"], b["x1"], b["y0"], b["y1"], b["z0"], b["z0"] + W, twin.WHITE,
+                  inside=("+z",))
+        twin._box(faces, b["x0"] + W, b["x1"] - W, b["y1"] - W, b["y1"], b["z0"] + W, b["z1"] - W,
+                  twin.WHITE, inside=("-y",))
         if self.viewer[0] > 0:
-            twin._box(faces,
-                      b["x0"],
-                      b["x0"] + W,
-                      b["y0"],
-                      b["y1"],
-                      b["z0"] + W,
-                      b["z1"] - W,
-                      twin.WHITE,
-                      inside=("+x", ))
+            twin._box(faces, b["x0"], b["x0"] + W, b["y0"], b["y1"], b["z0"] + W, b["z1"] - W,
+                      twin.WHITE, inside=("+x",))
         else:
-            twin._box(faces,
-                      b["x1"] - W,
-                      b["x1"],
-                      b["y0"],
-                      b["y1"],
-                      b["z0"] + W,
-                      b["z1"] - W,
-                      twin.WHITE,
-                      inside=("-x", ))
+            twin._box(faces, b["x1"] - W, b["x1"], b["y0"], b["y1"], b["z0"] + W, b["z1"] - W,
+                      twin.WHITE, inside=("-x",))
         return faces
 
     def _static(self, plate_z):
@@ -362,8 +334,8 @@ class Live:
     def _sheet_static(self, cv, plate_z):
         """The border, the 270 mm build volume as a dash-dot line and the plate's centre lines."""
         w, h = self.w, self.h
-        for x, y, ww, hh in ((3, 3, w - 6, 1), (3, h - 4, w - 6, 1), (3, 3, 1, h - 6), (w - 4, 3, 1,
-                                                                                        h - 6)):
+        for x, y, ww, hh in ((3, 3, w - 6, 1), (3, h - 4, w - 6, 1), (3, 3, 1, h - 6),
+                             (w - 4, 3, 1, h - 6)):
             cv.fill(x, y, ww, hh, INK)
         top, low = NOZZLE_Z, NOZZLE_Z - 270.0
         c = ((0, 0), (270, 0), (270, 270), (0, 270))

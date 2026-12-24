@@ -169,9 +169,8 @@ STATE_INK = {"printing": BLUE, "paused": AMBER, "error": RED, "complete": GREEN,
 
 
 def hex_rgb(value):
-    return (tuple(int(value[i:i + 2], 16)
-                  for i in (1, 3,
-                            5)) if re.fullmatch(r"#[0-9a-fA-F]{6}", str(value or "")) else None)
+    return (tuple(int(value[i:i + 2], 16) for i in (1, 3, 5))
+            if re.fullmatch(r"#[0-9a-fA-F]{6}", str(value or "")) else None)
 
 
 def hours(value):
@@ -529,8 +528,8 @@ class Screen:
         else:
             row, word = self.current(), plain(state.get("state") or "")
             out.append(" " + ink(
-                plain(state.get("current_file") or state.get("state_message") or word, cols
-                      - 4), BOLD))
+                plain(state.get("current_file") or state.get("state_message") or word,
+                      cols - 4), BOLD))
             if word in ("printing", "paused"):
                 share, layer = state.get("progress") or 0, state.get("layer") or {}
                 about = [f"{100 * share:.0f}%"]

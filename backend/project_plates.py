@@ -60,15 +60,9 @@ def _parts(archive):
             instances.append(key)
         if instances:
             plates.append(
-                {
-                    'id': str(index + 1),
-                    'name': meta.get('plater_name') or f'Plate {index + 1}',
-                    'objects': len(instances),
-                    'instances': instances,
-                    'node': node,
-                    'index': place,
-                    'total': len(nodes),
-                }
+                {'id': str(index + 1), 'name': meta.get('plater_name') or f'Plate {index + 1}',
+                 'objects': len(instances), 'instances': instances, 'node': node, 'index': place,
+                 'total': len(nodes)}
             )
     return plates, root
 

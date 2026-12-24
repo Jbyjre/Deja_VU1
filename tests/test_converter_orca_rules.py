@@ -32,8 +32,8 @@ import sys
 import unittest
 import zipfile
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "backend"))
 
 import converter_3mf
 import sample_files
@@ -112,8 +112,8 @@ class ConverterAgainstOrcaLoader(unittest.TestCase):
         for make, message in [(lambda: bambu(nozzle_diameter=['0.5']), 'no 0.5 mm nozzle'),
                               (lambda: bambu(filament_type=['UNOBTANIUM', 'PLA']),
                                'not be silently replaced')]:
-            with self.subTest(message), self.assertRaisesRegex(converter_3mf.ConversionError,
-                                                               message):
+            with self.subTest(message), \
+                    self.assertRaisesRegex(converter_3mf.ConversionError, message):
                 converter_3mf.convert(make())
 
     def check(self, config, report, names):

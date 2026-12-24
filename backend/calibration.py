@@ -40,16 +40,8 @@ TESTS = {
         "model": "bands",
         "saves": "nozzle_temperature",
         "params": [
-            _spec(
-                "start",
-                "Top temperature",
-                "°C",
-                None,
-                170,
-                320,
-                "int",
-                "The first band, at the bottom, prints at this temperature.",
-            ),
+            _spec("start", "Top temperature", "°C", None, 170, 320, "int",
+                  "The first band, at the bottom, prints at this temperature."),
             _spec(
                 "step", "Step per band", "°C", 5, 1, 20, "int", "Each band up is this much cooler."
             ),
@@ -67,16 +59,8 @@ TESTS = {
         "model": "bands",
         "saves": "filament_flow_ratio",
         "params": [
-            _spec(
-                "start",
-                "First band",
-                "%",
-                106,
-                50,
-                150,
-                "int",
-                "The bottom band prints at this extrusion percentage.",
-            ),
+            _spec("start", "First band", "%", 106, 50, 150, "int",
+                  "The bottom band prints at this extrusion percentage."),
             _spec(
                 "step", "Step per band", "%", 2, 1, 10, "int", "Each band up is this much lower."
             ),
@@ -94,26 +78,10 @@ TESTS = {
         "model": "tube",
         "saves": "pressure_advance",
         "params": [
-            _spec(
-                "start",
-                "Start value",
-                "",
-                0,
-                0,
-                1,
-                "float",
-                "The value at the bottom of the tower.",
-            ),
-            _spec(
-                "factor",
-                "Rise per mm",
-                "",
-                0.005,
-                0.0005,
-                0.05,
-                "float",
-                "Klipper's documented value for a direct-drive extruder is 0.005.",
-            ),
+            _spec("start", "Start value", "", 0, 0, 1, "float",
+                  "The value at the bottom of the tower."),
+            _spec("factor", "Rise per mm", "", 0.005, 0.0005, 0.05, "float",
+                  "Klipper's documented value for a direct-drive extruder is 0.005."),
             _spec("height", "Tower height", "mm", 40, 10, 100, "float"),
         ],
         "look_for": "Measure the height where the corners look best with calipers. When in doubt, "
@@ -211,8 +179,8 @@ def bands(test_id, params):
     (temperature and flow towers)."""
     p = normalise(test_id, params)
     return [{
-        "band": i + 1, "from": round(i * p["band_height"], 4), "to": round(
-            (i + 1) * p["band_height"], 4), "value": p["start"] - p["step"] * i
+        "band": i + 1, "from": round(i * p["band_height"], 4),
+        "to": round((i + 1) * p["band_height"], 4), "value": p["start"] - p["step"] * i
     } for i in range(p["bands"])]
 
 

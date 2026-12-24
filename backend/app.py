@@ -332,8 +332,7 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
         if match and (match.group(1) or match.group(2)):
             first, last = match.groups()
             start, end = ((max(0, size - int(last)), size - 1) if first == "" else
-                          (int(first), min(size - 1,
-                                           int(last) if last else size - 1)))
+                          (int(first), min(size - 1, int(last) if last else size - 1)))
             if start > end or start >= size:
                 self.send_response(416)
                 self.send_header("Content-Range", f"bytes */{size}")
@@ -531,10 +530,7 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
     def _note_refused(self, status, reason):
         """Record a refused request for Settings > Security (access_log.py)."""
         try:
-            access_log.note("refused",
-                            urlparse(self.path).path,
-                            status,
-                            self._peer(),
+            access_log.note("refused", urlparse(self.path).path, status, self._peer(),
                             agent=pairing.browser_name(self.headers.get("User-Agent")),
                             reason=reason)
         except Exception:
@@ -546,10 +542,8 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
             if self._this_computer():
                 return
             device = self._device()
-            access_log.note("command",
-                            urlparse(self.path).path, (getattr(self, "_reply", None)
-                                                       or {}).get("status", 0),
-                            self._peer(),
+            access_log.note("command", urlparse(self.path).path,
+                            (getattr(self, "_reply", None) or {}).get("status", 0), self._peer(),
                             device=device["name"] if device else None,
                             agent=pairing.browser_name(self.headers.get("User-Agent")))
         except Exception:
@@ -1045,7 +1039,7 @@ def main():
     threading.Thread(target=refind.watch, kwargs={"publish": live_feed.publish_event}, daemon=True,
                      name="refind").start()
     threading.Thread(target=app_updates.watch,
-                     args=(lambda: _install_update(server), ),
+                     args=(lambda: _install_update(server),),
                      daemon=True).start()
     threading.Thread(target=memory.watch, daemon=True).start()
     screen_video.start_offers(PORT)

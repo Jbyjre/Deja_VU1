@@ -255,8 +255,9 @@ class SimulatedPrinter:
                 ripple[key] = (true, shown)
                 return shown
             for i, (th, data) in enumerate(live["toolheads"].items()):
-                data["temperature"] = held(th, data["temperature"], data["target_temperature"]
-                                           or AMBIENT_C + 8.5, 25.0, 0.22, 6.0 + i, i * 1.3)
+                data["temperature"] = held(th, data["temperature"],
+                                           data["target_temperature"] or AMBIENT_C + 8.5, 25.0,
+                                           0.22, 6.0 + i, i * 1.3)
             live["bed_temperature"] = held("bed", live["bed_temperature"],
                                            live.get("bed_target") or AMBIENT_C, 90.0, 0.12, 14.0,
                                            0.5)
@@ -878,8 +879,8 @@ def _copy_name(file_library, name):
     stem, dot, ext = name.rpartition(".")
     if not dot:
         stem, ext = name, "gcode"
-    for candidate in [name] + [f"{stem}-printer.{ext}"
-                               ] + [f"{stem}-printer-{i}.{ext}" for i in range(2, 10)]:
+    for candidate in ([name] + [f"{stem}-printer.{ext}"] +
+                      [f"{stem}-printer-{i}.{ext}" for i in range(2, 10)]):
         if not file_library.exists(candidate):
             return candidate
         try:
@@ -1361,10 +1362,11 @@ def add_wear(hours):
                 "job_id": f"wear-{len(printer.session_jobs) + 1:03d}",
                 "filename": "sandbox_wear.gcode", "status": "completed",
                 "start_time": (end - timedelta(hours=chunk)).isoformat(timespec="seconds"),
-                "end_time": end.isoformat(timespec="seconds"), "print_duration_hours": round(
-                    chunk, 2), "filament_used_grams": round(chunk * 12.0, 1),
-                "filament_type": "PLA", "filament_color_name": FILAMENT_COLORS[0]["name"],
-                "filament_color_hex": FILAMENT_COLORS[0]["hex"], "toolheads_used": ["T0"],
+                "end_time": end.isoformat(timespec="seconds"),
+                "print_duration_hours": round(chunk, 2),
+                "filament_used_grams": round(chunk * 12.0, 1), "filament_type": "PLA",
+                "filament_color_name": FILAMENT_COLORS[0]["name"],
+                "filament_color_hex": FILAMENT_COLORS[0]["hex"], "toolheads_used": ["T0"]
             })
             left -= chunk
         printer.log("wear", f"+{hours:g} print hours")

@@ -147,16 +147,9 @@ def status(here=False):
     state = _state()
     base = folder()
     rows = [row for row in (_file_row(n, os.path.join(base, n)) for n in (STYLE, SCRIPT)) if row]
-    answer = {
-        "on": state["on"],
-        "held": state["held"],
-        "active": active(),
-        "exists": os.path.isdir(base),
-        "files": rows,
-        "pictures": len(_pictures()),
-        "stamp": stamp(),
-        "here": bool(here),
-    }
+    answer = {"on": state["on"], "held": state["held"], "active": active(),
+              "exists": os.path.isdir(base), "files": rows, "pictures": len(_pictures()),
+              "stamp": stamp(), "here": bool(here)}
     if here:
         answer["folder"] = base
         answer["app_folder"] = APP_ROOT

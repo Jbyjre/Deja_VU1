@@ -160,11 +160,11 @@ def verdict_words(gate, saved):
     warnings = [str(w) for w in gate.get("warnings") or []][:4]
     lines = []
     if verdict == "blocked":
-        level, lines = "error", [f"Confirm Print would refuse {saved}:"
-                                 ] + ["- " + b for b in blocking]
+        level, lines = "error", (
+            [f"Confirm Print would refuse {saved}:"] + ["- " + b for b in blocking])
     elif verdict == "confirm":
-        level, lines = "warning", [f"{saved} is ready once you have read:"
-                                   ] + ["- " + w for w in warnings]
+        level, lines = "warning", (
+            [f"{saved} is ready once you have read:"] + ["- " + w for w in warnings])
     elif verdict == "clear":
         level, lines = "info", [f"{saved} passed Confirm Print's checks."]
     else:
@@ -199,9 +199,10 @@ def panel_data(fleet):
             "name": str(p.get("name") or p.get("id") or "Printer"),
             "state": str(p.get("state") or ""), "message": str(p.get("state_message") or ""),
             "progress": round(float(progress), 1) if isinstance(progress, (int, float)) else None,
-            "file": str(p.get("current_file") or ""), "hours_left": p.get("remaining_hours")
-            if isinstance(p.get("remaining_hours"),
-                          (int, float)) else None, "demo": bool(p.get("demo")), "heads": heads
+            "file": str(p.get("current_file") or ""),
+            "hours_left": p.get("remaining_hours")
+                if isinstance(p.get("remaining_hours"), (int, float)) else None,
+            "demo": bool(p.get("demo")), "heads": heads
         })
     return {"printers": rows, "note": "" if rows else "No printer is connected to Deja Vu1."}
 
@@ -286,14 +287,8 @@ if orca is not None:
                 self._panel.show()
                 return orca.ExecutionResult.success("The Deja Vu1 panel is open.")
             self._panel = orca.host.ui.create_dock_panel(
-                html=panel_page(conf["refresh_seconds"]),
-                title="Deja Vu1",
-                width=300,
-                height=460,
-                on_message=self.on_message,
-                on_close=self.on_close,
-                dock="right",
-            )
+                html=panel_page(conf["refresh_seconds"]), title="Deja Vu1", width=300, height=460,
+                on_message=self.on_message, on_close=self.on_close, dock="right")
             return orca.ExecutionResult.success("The Deja Vu1 panel is open.")
 
         def on_message(self, message):

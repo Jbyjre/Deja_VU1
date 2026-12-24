@@ -384,10 +384,8 @@ class Pictures(unittest.TestCase):
         def gone(*_a, **_k):
             raise urllib.error.URLError("refused")
         s = tube.Stream(
-            {"url": "http://192.168.1.20:8000/api/screen-video/stream", "key": "k" * 20},
-            VID,
-            opener=gone,
-            run=False)
+            {"url": "http://192.168.1.20:8000/api/screen-video/stream", "key": "k" * 20}, VID,
+            opener=gone, run=False)
         s.run()
         self.assertEqual(s.state, "failed")
         self.assertIn("isn't answering", s.why)
@@ -403,9 +401,7 @@ class Pictures(unittest.TestCase):
         self.assertEqual(s.why, "YouTube asked this computer to sign in")
         self.assertIn(
             "t=12.5",
-            tube.Stream({"url": "http://h/api/screen-video/stream", "key": "k"},
-                        VID,
-                        12.5,
+            tube.Stream({"url": "http://h/api/screen-video/stream", "key": "k"}, VID, 12.5,
                         run=False).address())
 
 
@@ -521,8 +517,8 @@ def _have_ffmpeg():
     return shutil.which("ffmpeg") is not None and os.name != "nt"
 
 
-@unittest.skipUnless(_have_ffmpeg(), "FFmpeg is needed (and a stand-in yt-dlp script, which this "
-                                     "test writes)")
+@unittest.skipUnless(_have_ffmpeg(),
+                     "FFmpeg is needed (and a stand-in yt-dlp script, which this " "test writes)")
 class OverHttp(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

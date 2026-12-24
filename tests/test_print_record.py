@@ -146,9 +146,7 @@ class TestRecord(unittest.TestCase):
         file_library.reset()
         self.addCleanup(file_library.reset)
         file_library.save("cube.stl", b"solid cube\nendsolid cube\n", origin="upload")
-        file_library.save("cube_plate1.gcode",
-                          b"G28\n",
-                          origin="sliced",
+        file_library.save("cube_plate1.gcode", b"G28\n", origin="sliced",
                           note='Sliced from cube.stl with "0.20 mm Standard"')
         print_record.started("p1", "Bench", {**STATE, "current_file": "cube_plate1.gcode"},
                              {**JOB, "filename": "cube_plate1.gcode"}, False)

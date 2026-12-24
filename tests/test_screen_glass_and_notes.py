@@ -122,13 +122,13 @@ class TweaksCase(unittest.TestCase):
 class SoundAndLightCase(unittest.TestCase):
     def test_a_warm_up_that_reaches_its_temperatures_chimes_once(self):
         cold = {
-            "state": "standby", "heads": [{"temp": 120.0, "target": 210.0},
-                                          {"temp": 25.0, "target": 0.0}],
+            "state": "standby",
+            "heads": [{"temp": 120.0, "target": 210.0}, {"temp": 25.0, "target": 0.0}],
             "bed": {"temp": 40.0, "target": 60.0}
         }
         hot = {
-            "state": "standby", "heads": [{"temp": 209.0, "target": 210.0},
-                                          {"temp": 25.0, "target": 0.0}],
+            "state": "standby",
+            "heads": [{"temp": 209.0, "target": 210.0}, {"temp": 25.0, "target": 0.0}],
             "bed": {"temp": 59.5, "target": 60.0}
         }
         self.assertEqual(sound.changes(cold, hot), ["warm"])

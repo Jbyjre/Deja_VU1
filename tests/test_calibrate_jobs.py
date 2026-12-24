@@ -23,25 +23,12 @@ from test_real_printer import RealPrinterAPI, wait_for
 
 PID = "u1-garage"             # the practice printer that is idle
 SETTINGS = {
-    "extruder": {
-        "max_temp": 300.0,
-        "min_temp": 0.0,
-        "control": "pid",
-        "ignore_pid_json": False,
-        "allow_pid_calibrate": True,
-    },
-    "extruder1": {
-        "max_temp": 300.0,
-        "control": "pid",
-        "ignore_pid_json": False,
-        "allow_pid_calibrate": False,
-    },
-    "extruder2": {
-        "max_temp": 250.0,
-        "control": "pid",
-        "ignore_pid_json": True,
-        "allow_pid_calibrate": True,
-    },
+    "extruder": {"max_temp": 300.0, "min_temp": 0.0, "control": "pid", "ignore_pid_json": False,
+                 "allow_pid_calibrate": True},
+    "extruder1": {"max_temp": 300.0, "control": "pid", "ignore_pid_json": False,
+                  "allow_pid_calibrate": False},
+    "extruder2": {"max_temp": 250.0, "control": "pid", "ignore_pid_json": True,
+                  "allow_pid_calibrate": True},
     "extruder3": {"max_temp": 300.0, "control": "pid", "ignore_pid_json": False},
     "heater_bed": {"max_temp": 120.0, "control": "pid", "ignore_pid_json": False},
     "resonance_tester": {"accel_chip": "lis2dw"},
@@ -352,9 +339,8 @@ class ReadingTheReplies(unittest.TestCase):
         saved = (mock_moonraker.responses_after, calibrate_jobs.SETTLE_QUIET,
                  calibrate_jobs.SETTLE_MAX)
         self.asked = []
-        mock_moonraker.responses_after = lambda command: (self.asked.append(command), self.stored)[
-            1
-        ]
+        mock_moonraker.responses_after = lambda command: (
+            self.asked.append(command), self.stored)[1]
         calibrate_jobs.SETTLE_QUIET, calibrate_jobs.SETTLE_MAX = 0.2, 2.0
         self.stored = []
 

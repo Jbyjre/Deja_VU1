@@ -422,13 +422,8 @@ def analyze(text, want_toolpath=True, machine=None):
             tool = int(head[1:])
             if want_toolpath and len(markers) < 10000:
                 markers.append(
-                    {
-                        "kind": "toolchange",
-                        "line": line_no,
-                        "tool": tool,
-                        "layer": layer_index,
-                        "position": [pos['X'], pos['Y'], pos['Z']],
-                    }
+                    {"kind": "toolchange", "line": line_no, "tool": tool, "layer": layer_index,
+                     "position": [pos['X'], pos['Y'], pos['Z']]}
                 )
             if tool not in valid_tools:
                 # T4 and up are the extra slots of a filament add-on (multiACE:
@@ -621,10 +616,10 @@ def analyze(text, want_toolpath=True, machine=None):
         if want_toolpath and (dx or dy or dz or is_arc):
             prev = (start["X"], start["Y"], start["Z"])
             for p in points:
-                segments.append((round(prev[0], 2), round(prev[1], 2), round(prev[2],
-                                                                             2), round(p[0], 2),
-                                 round(p[1], 2), round(p[2], 2), tool, 1 if extruding else 0,
-                                 round(feed / 60, 2), feature, line_no, layer_index))
+                segments.append((round(prev[0], 2), round(prev[1], 2), round(prev[2], 2),
+                                 round(p[0], 2), round(p[1], 2), round(p[2], 2), tool,
+                                 1 if extruding else 0, round(feed / 60, 2), feature, line_no,
+                                 layer_index))
                 prev = p
 
     has_extrusion = ext_min[0] != math.inf

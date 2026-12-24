@@ -102,8 +102,8 @@ class StartWithThisComputer(unittest.TestCase):
         self.assertIn("Power-Troubleshooter",
                       root.find("t:Triggers/t:EventTrigger/t:Subscription", ns).text)
         settings = root.find("t:Settings", ns)
-        for name, value in (("MultipleInstancesPolicy", "IgnoreNew"), ("DisallowStartIfOnBatteries",
-                                                                       "false"),
+        for name, value in (("MultipleInstancesPolicy", "IgnoreNew"),
+                            ("DisallowStartIfOnBatteries", "false"),
                             ("StopIfGoingOnBatteries", "false"), ("ExecutionTimeLimit", "PT0S")):
             self.assertEqual(settings.find("t:" + name, ns).text, value)
         action = root.find("t:Actions/t:Exec", ns)

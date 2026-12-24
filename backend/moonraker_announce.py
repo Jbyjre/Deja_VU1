@@ -35,11 +35,8 @@ class PrinterAnnouncements:
                 self._processor(pa.throttle(params))
             elif method == "notify_announcement_update":
                 for row in pa.announcements(params):
-                    self._keep_notice("announcement",
-                                      row["key"],
-                                      row["text"],
-                                      priority=row["priority"],
-                                      link=row["link"])
+                    self._keep_notice("announcement", row["key"], row["text"],
+                                      priority=row["priority"], link=row["link"])
             elif method == "notify_announcement_dismissed":
                 key = pa.dismissed(params)
                 if key:

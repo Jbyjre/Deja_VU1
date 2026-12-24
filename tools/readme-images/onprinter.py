@@ -48,12 +48,8 @@ def grid(cells, out):
 def moving(look, scene, count, secs, out, ms):
     frames = [picture(cv).quantize(colors=128, method=Image.MEDIANCUT, dither=Image.NONE)
               for cv in sim.frames(look, scene, count, secs)]
-    frames[0].save(os.path.join(OUT, out),
-                   save_all=True,
-                   append_images=frames[1:],
-                   duration=ms,
-                   loop=0,
-                   optimize=True)
+    frames[0].save(os.path.join(OUT, out), save_all=True, append_images=frames[1:], duration=ms,
+                   loop=0, optimize=True)
 
 
 def main():

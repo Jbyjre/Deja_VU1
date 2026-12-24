@@ -167,8 +167,8 @@ if __name__ == '__main__':
             'page': product_page, 'photos': real_photos, 'looks': screen_looks,
             'pictures': readme_and_previews
         }
-        only = (sys.argv[sys.argv.index('--only')
-                         + 1].split(',') if '--only' in sys.argv else list(parts))
+        only = (sys.argv[sys.argv.index('--only') + 1].split(',')
+                if '--only' in sys.argv else list(parts))
         for name in only:
             if name not in parts:
                 sys.exit('No part is called ' + name + '. The parts are ' + ', '.join(parts) + '.')

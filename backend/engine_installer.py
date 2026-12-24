@@ -235,15 +235,9 @@ def _pinned_offer(key, tag="v2.4.1"):
     p = PINNED.get((tag, key))
     if not p:
         return None
-    return {
-        "tag": tag,
-        "version": tag.lstrip("v"),
-        "name": p["name"],
-        "size": p["size"],
-        "sha256": p["sha256"],
-        "url": DOWNLOAD_URL.format(tag=tag, name=p["name"]),
-        "verified": "pinned",
-    }
+    return {"tag": tag, "version": tag.lstrip("v"), "name": p["name"], "size": p["size"],
+            "sha256": p["sha256"], "url": DOWNLOAD_URL.format(tag=tag, name=p["name"]),
+            "verified": "pinned"}
 
 
 def newest(key=None):
@@ -300,10 +294,10 @@ def check_for_update(key=None):
         sha = ((pinned or {}).get("sha256")
                if pinned and pinned["name"] == a["name"] else a["sha256"])
         offers[key] = {
-            "tag": tag, "version": tag.lstrip("v"), "name": a["name"], "size": a["size"]
-            or (pinned or {}).get("size", 0), "sha256": sha, "url": a["url"], "verified": "pinned"
-            if pinned and pinned["name"] == a["name"] and sha == pinned["sha256"] else
-            ("github" if sha else "none")
+            "tag": tag, "version": tag.lstrip("v"), "name": a["name"],
+            "size": a["size"] or (pinned or {}).get("size", 0), "sha256": sha, "url": a["url"],
+            "verified": "pinned" if pinned and pinned["name"] == a["name"]
+                and sha == pinned["sha256"] else ("github" if sha else "none")
         }
     os.makedirs(folder(), exist_ok=True)
     storage.save_json(_feed_file(), {"checked_at": _now(), "offers": offers})
@@ -419,7 +413,7 @@ def unpack_dmg(path, root):
 def find_program(root, key):
     """The engine's command-line program inside an unpacked release. Found by
     name, so a path in the download isn't followed."""
-    names = (("snapmaker-orca.exe", ) if key.startswith("windows") else
+    names = (("snapmaker-orca.exe",) if key.startswith("windows") else
              ("snapmaker-orca", "Snapmaker Orca", "snapmaker_orca"))
     best = None
     base = os.path.realpath(root)
@@ -648,19 +642,10 @@ def install(allow_unverified=False):
             raise ValueError("An engine install is already running")
         _cancel.clear()
         _job.clear()
-        _job.update(state="running",
-                    stage="starting",
-                    progress=0.0,
-                    bytes=0,
-                    total=offer.get("size", 0),
-                    version=offer["version"],
-                    verified=offer.get("verified"),
-                    started=_now(),
-                    error=None,
-                    cause=None)
-    t = threading.Thread(target=_install,
-                         args=(offer, key, bool(allow_unverified)),
-                         daemon=True,
+        _job.update(state="running", stage="starting", progress=0.0, bytes=0,
+                    total=offer.get("size", 0), version=offer["version"],
+                    verified=offer.get("verified"), started=_now(), error=None, cause=None)
+    t = threading.Thread(target=_install, args=(offer, key, bool(allow_unverified)), daemon=True,
                          name="engine-install")
     t.start()
     _job["_thread"] = t
@@ -694,8 +679,8 @@ def status():
     why = unsupported_reason(key)
     rec = installed()
     offer = newest(key) if not why else None
-    update = bool(rec and offer and (_version_tuple(offer["tag"]) or
-                                     (0, )) > (_version_tuple(rec.get("tag")) or (0, )))
+    update = bool(rec and offer and (_version_tuple(offer["tag"]) or (0,)) >
+                  (_version_tuple(rec.get("tag")) or (0,)))
     with _lock:
         job = {k: v for k, v in _job.items() if not k.startswith("_")} or None
     return {

@@ -224,8 +224,8 @@ def inspect(source):
     return {
         "source": kind,
         "source_label": source_label_for(kind, application) if kind != "unknown" else "",
-        "application": application, "ready": kind == "snapmaker", "has_settings": config is not None
-        or prusa
+        "application": application, "ready": kind == "snapmaker",
+        "has_settings": config is not None or prusa
     }
 
 
@@ -673,9 +673,7 @@ def reposition_plates(archive, source_area):
         tag = match.group(0)
         new_transform = " ".join(_fmt(v) for v in values).encode()
         tag = re.sub(rb'(\btransform\s*=\s*")[^"]*(")',
-                     lambda m: m.group(1) + new_transform + m.group(2),
-                     tag,
-                     count=1)
+                     lambda m: m.group(1) + new_transform + m.group(2), tag, count=1)
         out += [model[last:match.start()], tag]
         last = match.end()
     out.append(model[last:])

@@ -105,18 +105,9 @@ class Base(unittest.TestCase):
         self.fb, self.panel, self.client = Screen(), Panel(), Silent()
         self.asks = remote.Remote(self.tmp, self.tmp)
         self.flag = os.path.join(self.tmp, "use-stock")
-        self.loop = loop_mod.Loop(self.app,
-                                  self.st,
-                                  self.fb,
-                                  canvas.Canvas(480, 320),
-                                  self.panel,
-                                  Light(),
-                                  self.client,
-                                  self.asks,
-                                  watch.Heartbeat(None),
-                                  watch.CornerHold(480, 320),
-                                  self.trouble,
-                                  self.flag,
+        self.loop = loop_mod.Loop(self.app, self.st, self.fb, canvas.Canvas(480, 320), self.panel,
+                                  Light(), self.client, self.asks, watch.Heartbeat(None),
+                                  watch.CornerHold(480, 320), self.trouble, self.flag,
                                   nap=lambda _s: None)
         self.addCleanup(self.stop_reader)
 
@@ -496,8 +487,8 @@ class TheProgramWritesDownAFailedStart(unittest.TestCase):
             fh.write('{"fb": "/nonexistent/fb9"}')
         null = open(os.devnull)
         self.addCleanup(null.close)
-        with mock.patch.object(program, "claim_screen",
-                               lambda: null), mock.patch.object(program.traceback, "print_exc"):
+        with mock.patch.object(program, "claim_screen", lambda: null), \
+                mock.patch.object(program.traceback, "print_exc"):
             self.assertEqual(program.main(["--config", tmp]), 1)
         with open(os.path.join(tmp, safety.TROUBLE_FILE), encoding="utf-8") as fh:
             self.assertIn("starting up", fh.read())

@@ -341,8 +341,8 @@ def _trigger_now(rule, printer_id, state, events, cache):
     printing = state.get("state") in ("printing", "paused")
     if t == "progress":
         pct = (state.get("progress") or 0) * 100
-        return printing and pct >= trigger[
-            "value"], f"{pct:.0f}% done: {state.get('current_file') or ''}".strip()
+        return (printing and pct >= trigger["value"],
+                f"{pct:.0f}% done: {state.get('current_file') or ''}".strip())
     if t == "time_left":
         left = _hours_left(state)
         hit = printing and left is not None and 0 < left * 60 <= trigger["value"]
@@ -488,9 +488,7 @@ def run_action(rule, printer_id, detail, manual=False):
     }.get(action["type"])
     if not modules.is_enabled("automations") or (owner and not modules.is_enabled(owner)):
         return _record(
-            rule,
-            printer_id,
-            detail,
+            rule, printer_id, detail,
             {"ok": False, "error": "Action stopped: its feature is switched off in Settings"},
             manual=manual)
     demo = rule.get("demo", False)
@@ -529,8 +527,8 @@ def run_action(rule, printer_id, detail, manual=False):
             }
         else:
             failures = {k: v.get("error") for k, v in sent["results"].items() if not v.get("ok")}
-            result = ({"ok": True, "detail": "Sent via "
-                       + ", ".join(sent["results"])} if not failures else
+            result = ({"ok": True,
+                       "detail": "Sent via " + ", ".join(sent["results"])} if not failures else
                       {"ok": False, "error": "; ".join(f"{k}: {v}" for k, v in failures.items())})
     elif kind == "light":
         r = wled_bridge.push_color(action["color"])
@@ -578,8 +576,9 @@ def run_action(rule, printer_id, detail, manual=False):
             if seen["verdict"] == "skipped":
                 result = {"ok": False, "error": f"The AI didn't look: {seen.get('why')}"}
             else:
-                result = {"ok": True, "detail": f"AI: {seen['verdict']}. {seen.get('why', '')}"
-                          + (" Paused." if seen.get("paused") else "")}
+                result = {"ok": True,
+                          "detail": f"AI: {seen['verdict']}. {seen.get('why', '')}"
+                              + (" Paused." if seen.get("paused") else "")}
         except ValueError as exc:
             result = {"ok": False, "error": f"AI check failed: {exc}"}
     elif kind == "plugin":

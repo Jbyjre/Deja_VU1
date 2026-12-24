@@ -189,8 +189,8 @@ class Track:
             # newest first: the file runs ahead of the machine
             for i in range(hi - 1, lo - 1, -1):
                 j = i * 4
-                d = (self.xy[j + 2] - hx)**2 + (self.xy[j + 3]
-                                                - hy)**2 + 100.0 * (self.z[i] - hz)**2
+                d = ((self.xy[j + 2] - hx)**2 + (self.xy[j + 3] - hy)**2 +
+                     100.0 * (self.z[i] - hz)**2)
                 if d < best_d:
                     best, best_d = i, d
                     if d < CLOSE:

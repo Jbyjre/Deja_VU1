@@ -43,8 +43,8 @@ TWEAK_KEYS = ("accent",) + tuple(k for k, _l, _c in TWEAK_ROWS)
 # Events that can be switched off one by one, and the ones that can flash the
 # printer's light.
 EVENT_WORDS = (("start", "Start"), ("done", "Finish"), ("needs", "Needs you"),
-               ("problem", "Problem"), ("file", "New file"), ("soon", "Stop soon"), ("warm",
-                                                                                     "Heated"))
+               ("problem", "Problem"), ("file", "New file"), ("soon", "Stop soon"),
+               ("warm", "Heated"))
 FLASH_EVENTS = ("done", "needs", "problem")
 FLASH_STEPS = 6               # off and on three times
 FLASH_GAP_S = 0.45
@@ -106,7 +106,7 @@ class Plus(Tools):
         cv.text(x, y, "Make it yours", self.c("text"), f["b"], maxw=w - 150)
         cv.text_right(x + w, y + 3, "Changes any look", self.c("muted"), "small")
         lw = 12 + max(
-            font("small").width(t) for t in ("Highlight", ) + tuple(t for _k, t, _c in TWEAK_ROWS))
+            font("small").width(t) for t in ("Highlight",) + tuple(t for _k, t, _c in TWEAK_ROWS))
         yy = y + 30
         cv.text(x, yy + 6, "Highlight", self.c("muted"), "small")
         cx = x + lw + 13
@@ -118,8 +118,8 @@ class Plus(Tools):
                 cv.disc(cx, yy + 13, 13, self.c("text"))
             self.dot(cv, cx, yy + 13, 10, col)
             if value is None:
-                cv.text_center(cx, yy + 6, "L", (0, 0, 0) if luminance(col) > 0.45 else
-                               (255, 255, 255), "small")
+                cv.text_center(cx, yy + 6, "L",
+                               (0, 0, 0) if luminance(col) > 0.45 else (255, 255, 255), "small")
             self.hits.append((cx - 15, yy - 2, 30, 30, "tweak", ("accent", value)))
             cx += 34
         yy += 32
@@ -268,8 +268,7 @@ class Plus(Tools):
             self.overlay = None
             return
         under = mix(self.c("wall_top"), self.c("panel"),
-                    min(0.25,
-                        float(self.look["panel_alpha"]) * 1.5))
+                    min(0.25, float(self.look["panel_alpha"]) * 1.5))
         pic = self.picture(q[0], 84, under) if hasattr(self, "picture") else None
         if pic:
             cv.blit(pic, x + w - pic[0], y)
@@ -286,11 +285,7 @@ class Plus(Tools):
             f["s"],
             max_lines=3)
         if len(q) > 1:
-            cv.text(x,
-                    yy + 4,
-                    "Then %d more in the queue." % (len(q) - 1),
-                    self.c("muted"),
-                    f["s"],
+            cv.text(x, yy + 4, "Then %d more in the queue." % (len(q) - 1), self.c("muted"), f["s"],
                     maxw=w)
         w = self.w - 2 * 24 - 24
         by = self.h - 24 - 54
@@ -339,13 +334,8 @@ class Plus(Tools):
         f = self.fonts()
         x, y, w = self.sheet(cv)
         cv.text(x, y, "Leave a note on the screen", self.c("text"), f["b"], maxw=w)
-        cv.paragraph(x,
-                     y + 26,
-                     "It shows on Home for the next person, for up to three days.",
-                     self.c("muted"),
-                     w,
-                     "small",
-                     max_lines=1)
+        cv.paragraph(x, y + 26, "It shows on Home for the next person, for up to three days.",
+                     self.c("muted"), w, "small", max_lines=1)
         cur = self.note()
         for i, text in enumerate(NOTES):
             self.button(cv, x, y + 48 + i * 36, w, 31, text, "note_set", text,

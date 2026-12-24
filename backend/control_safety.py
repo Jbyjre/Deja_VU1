@@ -402,6 +402,6 @@ def bed_advice(state, plate=None, ceiling=None):
             "°C is the middle of it",
     )
     if unknown:
-        out["why"] += ". No row for " + ", ".join(sorted({i["material"] for i in unknown
-                                                          })) + ", so it is left out"
+        out["why"] += (". No row for " + ", ".join(sorted({i["material"] for i in unknown})) +
+                       ", so it is left out")
     return out

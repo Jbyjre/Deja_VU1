@@ -6,8 +6,8 @@ import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "backend"))
 
 import camera
 
@@ -132,12 +132,8 @@ class TestFindPrinterCamera(unittest.TestCase):
                 "snapshot_url": "/webcam/snapshot.jpg",
             },
             {"name": "off", "enabled": False, "stream_url": "/webcam2/webrtc"},
-            {
-                "name": "far",
-                "enabled": True,
-                "service": "mjpegstreamer",
-                "stream_url": "http://203.0.113.9/x",
-            },
+            {"name": "far", "enabled": True, "service": "mjpegstreamer",
+             "stream_url": "http://203.0.113.9/x"},
         ]
         got = camera.stream_candidates("http://192.168.1.5", cams)
         self.assertEqual(got[:3], [

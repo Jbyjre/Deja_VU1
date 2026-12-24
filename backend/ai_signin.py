@@ -328,8 +328,9 @@ def start_chatgpt(listen=True):
     client = data.get("client_id") or ""
     query = {
         "response_type": "code", "redirect_uri": redirect, "scope": SCOPES, "resource": RESOURCE,
-        "state": state, "nonce": nonce, "code_challenge_method": "S256", "code_challenge": _b64url(
-            hashlib.sha256(verifier.encode()).digest()), "ext_agent_host_id": _host_id()
+        "state": state, "nonce": nonce, "code_challenge_method": "S256",
+        "code_challenge": _b64url(hashlib.sha256(verifier.encode()).digest()),
+        "ext_agent_host_id": _host_id()
     }
     if client:
         query["client_id"] = client
@@ -341,13 +342,8 @@ def start_chatgpt(listen=True):
     else:
         query.update(client_id="dynamic_agent_client", agent_name_hint=APP_NAME)
     _pending.clear()
-    _pending.update(state=state,
-                    nonce=nonce,
-                    verifier=verifier,
-                    redirect=redirect,
-                    client=client,
-                    server=server,
-                    started=time.time())
+    _pending.update(state=state, nonce=nonce, verifier=verifier, redirect=redirect, client=client,
+                    server=server, started=time.time())
     _last.update(error="", done_at=0)
     _timer(lambda s=state: _expire(s))
     return {
@@ -406,9 +402,9 @@ def _complete(params):
                 "ChatGPT answered for a different registration, so it was not accepted.")
         status_code, body = _post_form(
             TOKEN, {
-                "grant_type": "authorization_code", "client_id": client, "code": params.get("code")
-                or "", "code_verifier": _pending["verifier"], "redirect_uri": _pending["redirect"],
-                "resource": RESOURCE
+                "grant_type": "authorization_code", "client_id": client,
+                "code": params.get("code") or "", "code_verifier": _pending["verifier"],
+                "redirect_uri": _pending["redirect"], "resource": RESOURCE
             })
         if status_code != 200 or not body.get("access_token"):
             said = _TOKEN_SAID.get(body.get("error"))
@@ -431,8 +427,9 @@ def _complete(params):
         }
         _keep_tokens(
             tokens, {
-                "client_id": client, "subject": claims.get("sub"), "email": claims.get("email")
-                or "", "name": claims.get("name") or "", "signed_in_at": time.time()
+                "client_id": client, "subject": claims.get("sub"),
+                "email": claims.get("email") or "", "name": claims.get("name") or "",
+                "signed_in_at": time.time()
             })
         _last.update(error="" if PLAN_SCOPE in scopes else
                      "Signed in, but ChatGPT plan use wasn't allowed. Press Try "

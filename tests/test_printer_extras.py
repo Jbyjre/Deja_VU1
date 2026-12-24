@@ -166,8 +166,8 @@ class TestReal(unittest.TestCase):
 
     def test_the_live_state_lists_fans_lights_pins_and_sensors(self):
         t = self.printer.snapshot()["tuning"]
-        self.assertEqual([(f["id"], f["settable"]) for f in t["fans"]], [("cavity_fan", True),
-                                                                          ("e1_nozzle_fan", False)])
+        self.assertEqual([(f["id"], f["settable"]) for f in t["fans"]],
+                         [("cavity_fan", True), ("e1_nozzle_fan", False)])
         self.assertEqual(
             t["leds"], [{"id": "cavity_led", "name": "cavity led", "color": [0.0, 0.0, 0.0, 1.0]}])
         self.assertEqual(t["pins"], [{"id": "e0_heat_sw", "name": "e0 heat sw", "value": 1.0}])

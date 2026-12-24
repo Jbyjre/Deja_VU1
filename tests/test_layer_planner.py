@@ -148,11 +148,8 @@ class TestTheBrowserCopyMatches(unittest.TestCase):
 const cases = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 console.log(JSON.stringify(cases.map(c => { try { return planLayers(c); } catch (e) { return { error: e.message }; } })));
 """
-        got = subprocess.run([NODE, "-e", script],
-                             input=json.dumps(cases),
-                             capture_output=True,
-                             text=True,
-                             timeout=60)
+        got = subprocess.run([NODE, "-e", script], input=json.dumps(cases), capture_output=True,
+                             text=True, timeout=60)
         self.assertEqual(got.returncode, 0, got.stderr)
         answers = json.loads(got.stdout)
         for case, want, have in zip(cases, json.loads(json.dumps(expected)), answers):

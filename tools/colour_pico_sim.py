@@ -184,15 +184,8 @@ class Rig:
     """The firmware loaded against stand-in modules, plus the things a test or the
     command line changes."""
 
-    def __init__(self,
-                 real_time=False,
-                 spool="white",
-                 sensor_present=True,
-                 wiring_ok=True,
-                 private_names=True,
-                 nvm=True,
-                 uid=bytes.fromhex("deadbeef00000001"),
-                 network=None):
+    def __init__(self, real_time=False, spool="white", sensor_present=True, wiring_ok=True,
+                 private_names=True, nvm=True, uid=bytes.fromhex("deadbeef00000001"), network=None):
         self.clock = Clock(real_time)
         self.network = (network if network is not None else
                         {"ssid": "HomeNet", "password": "correct-horse"})

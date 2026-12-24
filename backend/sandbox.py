@@ -94,12 +94,8 @@ PRESETS = [
         "about": "A runout, a jam, a network drop and a heater fault across the farm over an "
         "hour, to see everything react together.",
         "steps": [
-            {
-                "at_s": 300,
-                "printer": "random-printing",
-                "event": "runout",
-                "params": {"toolhead": "active"},
-            },
+            {"at_s": 300, "printer": "random-printing", "event": "runout",
+             "params": {"toolhead": "active"}},
             {"at_s": 1200, "printer": "random-printing", "event": "jam"},
             {"at_s": 1800, "printer": "random", "event": "network_drop"},
             {"at_s": 2700, "printer": "previous", "event": "network_restore"},
@@ -481,8 +477,8 @@ def step(seconds):
         with _lock:
             upcoming = [s["at_s"] - _state["clock_s"] for s in _state["steps"]
                         if not s["fired"] and s["at_s"] > _state["clock_s"]]
-        slice_s = (min(chunk, remaining, *(u for u in upcoming
-                                           if u > 0)) if upcoming else min(chunk, remaining))
+        slice_s = (min(chunk, remaining,
+                       *(u for u in upcoming if u > 0)) if upcoming else min(chunk, remaining))
         live_feed.tick(slice_s, count, scaled=False)
         with _lock:
             _state["clock_s"] += slice_s

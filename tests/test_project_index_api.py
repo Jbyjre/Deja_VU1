@@ -35,8 +35,8 @@ class TestProjectRoutes(APITestCase):
         self.dir.mkdir()
         self.path = self.dir / "Benchy plates.3mf"
         self.path.write_bytes(sample_files.bambu_multiplate_project())
-        (root
-         / "BambuStudio.conf").write_text(json.dumps({"recent_projects": {"001": str(self.path)}}))
+        (root / "BambuStudio.conf").write_text(
+            json.dumps({"recent_projects": {"001": str(self.path)}}))
         env = patch.dict(os.environ, DEJAVU_ORCA_DIR=str(root))
         env.start()
         self.addCleanup(env.stop)

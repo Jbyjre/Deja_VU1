@@ -20,14 +20,8 @@ class ModelMaker(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.heads = [
-            {
-                'toolhead': 'T' + str(i),
-                'material': 'PLA',
-                'color_hex': c,
-                'nozzle': 0.4,
-                'height': 0.2,
-                'spool_id': str(i),
-            }
+            {'toolhead': 'T' + str(i), 'material': 'PLA', 'color_hex': c, 'nozzle': 0.4,
+             'height': 0.2, 'spool_id': str(i)}
             for i, c in enumerate(['#000000', '#ffffff', '#ff0000', '#0000ff'])
         ]
         self.saved = {}
@@ -44,14 +38,9 @@ class ModelMaker(unittest.TestCase):
         return {'name': name}
 
     def body(self, mode='mosaic'):
-        return {
-            'mode': mode,
-            'pixels_w': 2,
-            'pixels_h': 2,
-            'pixels': [0, 0, 0, 255, 255, 255, 255, 0, 0, 0, 0, 255],
-            'width': 40,
-            'layer_height': 0.2,
-        }
+        return {'mode': mode, 'pixels_w': 2, 'pixels_h': 2,
+                'pixels': [0, 0, 0, 255, 255, 255, 255, 0, 0, 0, 0, 255], 'width': 40,
+                'layer_height': 0.2}
 
     def test_mosaic_contains_all_four_physical_assignments(self):
         result = maker.build(self.body())
@@ -191,8 +180,8 @@ class CalibrationProcess(unittest.TestCase):
         self.assertNotEqual(
             initial, maker.process_signature(process, [dict(material, nozzle_temperature=['230'])]))
         self.assertNotEqual(
-            initial, maker.process_signature(process,
-                                             [dict(material, filament_flow_ratio=['1.02'])]))
+            initial,
+            maker.process_signature(process, [dict(material, filament_flow_ratio=['1.02'])]))
 
     def test_saved_process_changes_invalidate_measurements(self):
         with tempfile.TemporaryDirectory() as folder, \

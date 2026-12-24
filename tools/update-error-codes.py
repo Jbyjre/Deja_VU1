@@ -122,8 +122,8 @@ def read_table(parsed):
         elif block["t"] == "p" and last:
             explain.setdefault(last, []).append(wiki_page.plain(block["r"]))
     structure = [{"name": n, "text": " ".join(explain.get(h, []))}
-                 for n, h in (("Severity level", "1. Severity level"), ("Main module",
-                                                                        "2. Main module code"),
+                 for n, h in (("Severity level", "1. Severity level"),
+                              ("Main module", "2. Main module code"),
                               ("Sub-module", "3. Sub-module code"), ("Issue", "4. Issue code"))
                  if h in explain]
     notes = []
@@ -340,8 +340,8 @@ def summary(data):
         (len(codes), ", ".join("%d %s" % (n, k.lower()) for k, n in by_level.items() if n)),
         "%d with a guide, %d with a video, %d guides, %d videos" %
         (sum(1 for e in codes.values() if e.get("article")),
-         sum(1 for e in codes.values() if e.get("video")), len(data["articles"]), len(
-             data["videos"]))
+         sum(1 for e in codes.values() if e.get("video")), len(data["articles"]),
+         len(data["videos"]))
     ]
     return "\n".join(lines)
 

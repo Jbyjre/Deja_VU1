@@ -115,11 +115,8 @@ class TestOverTheWire(unittest.TestCase):
         return printer
 
     def test_a_stock_klipper_printer_reports_its_own_size_heads_and_config(self):
-        printer = self.connect(u1=False,
-                               extruders=1,
-                               chamber=None,
-                               axis_maximum=(235.0, 235.0, 250.0),
-                               kinematics="cartesian",
+        printer = self.connect(u1=False, extruders=1, chamber=None,
+                               axis_maximum=(235.0, 235.0, 250.0), kinematics="cartesian",
                                nozzle_diameter=0.6)
         m = printer.snapshot()["machine"]
         self.assertEqual((m["model"], m["size_mm"], m["heads"]),

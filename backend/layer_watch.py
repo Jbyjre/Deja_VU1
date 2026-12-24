@@ -301,12 +301,14 @@ def status(printer_id):
         "printer": printer_id, "practice": not real, "calibrated": not real or bool(camera),
         "printing": state.get("state") in ("printing", "paused"), "file": state.get("current_file"),
         "layer": _layer(state), "can_check": reason is None, "reason": reason,
-        "checking": printer_id in _running, "auto": bool(data["auto"]), "pause": bool(
-            data["pause"]), "setup_picture": shown and _picture(printer_id, "setup")[0] is not None,
+        "checking": printer_id in _running, "auto": bool(data["auto"]),
+        "pause": bool(data["pause"]),
+        "setup_picture": shown and _picture(printer_id, "setup")[0] is not None,
         "setup_file": setup.get("file"), "setup_at": setup.get("at"),
         "setup_size": setup.get("size"), "points": camera.get("points"),
-        "last": results[0] if results else None, "history": results[1:8], "dots": data.get("dots")
-        or [], "picture": shown and _picture(printer_id, "last")[0] is not None
+        "last": results[0] if results else None, "history": results[1:8],
+        "dots": data.get("dots") or [],
+        "picture": shown and _picture(printer_id, "last")[0] is not None
     }
 
 
@@ -413,21 +415,17 @@ def _run(printer_id, auto, fault, sleep, publish):
             h = layer_check.homography(camera["bed"], camera["points"])
             ext = ".jpg"
         else:
-            drawn = layer_picture.draw(first,
-                                       colours,
+            drawn = layer_picture.draw(first, colours,
                                        fault=fault if fault in layer_picture.FAULTS else None,
-                                       width=960,
-                                       height=540)
+                                       width=960, height=540)
             frames, shown, h, ext = [drawn], drawn.png(), layer_picture.camera(), ".png"
         found = layer_check.judge(frames, first, h, colours, heads_at)
     heads = _heads(state)
     for row in found["heads"]:
         row["head"] = heads.get(row["tool"], row["tool"])
         other = row.get("with")
-        row["words"] = layer_check.say(row["head"],
-                                       heads.get(other, other) if other else None,
-                                       row["verdict"],
-                                       coloured=bool(row["expected"]))
+        row["words"] = layer_check.say(row["head"], heads.get(other, other) if other else None,
+                                       row["verdict"], coloured=bool(row["expected"]))
     result = {
         "at": time.time(), "file": name, "layer": _layer(state), "verdict": found["verdict"],
         "headline": layer_check.headline(found["verdict"], found["heads"]), "heads": found["heads"],

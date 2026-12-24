@@ -18,8 +18,8 @@ import unittest
 import unittest.mock
 from unittest.mock import patch
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "backend"))
 
 import file_library
 import plate_project
@@ -232,8 +232,8 @@ class TestTheEngineRunsBelowNormalPriority(unittest.TestCase):
     """The engine takes every core while it slices; at normal priority the
     dashboard stopped answering (22 November 2026)."""
 
-    @unittest.skipUnless(os.name == "posix" and hasattr(os, "setpriority"), "nice values exist on "
-                                                                            "Linux and macOS")
+    @unittest.skipUnless(os.name == "posix" and hasattr(os, "setpriority"),
+                         "nice values exist on " "Linux and macOS")
     def test_the_program_it_starts_is_niced(self):
         code, out, _err = slicer_bridge._run([
             sys.executable, "-c",
@@ -242,8 +242,8 @@ class TestTheEngineRunsBelowNormalPriority(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertGreaterEqual(int(out.decode().strip()), slicer_bridge._NICE)
 
-    @unittest.skipUnless(os.name == "posix" and hasattr(os, "setpriority"), "nice values exist on "
-                                                                            "Linux and macOS")
+    @unittest.skipUnless(os.name == "posix" and hasattr(os, "setpriority"),
+                         "nice values exist on " "Linux and macOS")
     def test_a_priority_that_cannot_be_changed_never_stops_a_slice(self):
         with unittest.mock.patch.object(os, "setpriority", side_effect=PermissionError("no")):
             code, out, _err = slicer_bridge._run([sys.executable, "-c", "print('ok')"], 20)
@@ -447,8 +447,8 @@ class TestFindSlicers(SlicerBridgeTest):
     def test_the_answer_is_capped(self):
         for i in range(slicer_bridge.MAX_FOUND + 5):
             self.place("Downloads", f"orca-slicer-{i}")
-        found = slicer_bridge.find_slicers([(os.path.join(self.tmp, "places",
-                                                          "Downloads"), "Downloads")])["found"]
+        found = slicer_bridge.find_slicers([(os.path.join(self.tmp, "places", "Downloads"),
+                                             "Downloads")])["found"]
         self.assertEqual(len(found), slicer_bridge.MAX_FOUND)
 
 
@@ -1077,9 +1077,7 @@ class TestProjectsFromOtherSlicers(SlicerBridgeTest):
             self.assertNotIn("--allow-newer-file", json.load(fh))
 
     def test_nothing_inside_the_plate_says_which_object_reaches_out_and_by_how_much(self):
-        self.machine = _preset(self.tmp,
-                               "Snapmaker U1 (0.4 nozzle)",
-                               "machine",
+        self.machine = _preset(self.tmp, "Snapmaker U1 (0.4 nozzle)", "machine",
                                printable_height="270.05",
                                printable_area=["0.5x1", "270.5x1", "270.5x271", "0.5x271"])
         self.configure()

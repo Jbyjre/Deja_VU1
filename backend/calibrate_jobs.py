@@ -124,10 +124,7 @@ def start_pid(heater, target_c):
     """Begin tuning one heater on the selected printer. Everything is checked
     first; a refusal says why and starts nothing."""
     plan = printer_control.pid_plan(heater, target_c)
-    job = _begin("pid",
-                 heater=plan["heater"],
-                 label=plan["label"],
-                 target_c=plan["target"],
+    job = _begin("pid", heater=plan["heater"], label=plan["label"], target_c=plan["target"],
                  kept=plan["kept"])
     _step(job, "check", "done", f"{plan['label']} can be tuned at {plan['target']:g} °C")
     threading.Thread(
@@ -227,8 +224,8 @@ def _run_pid(job, plan):
                 lines = _heard(heard, plan["script"], _has_pid)
                 values = calibrate_read.parse_pid(lines) or _pid_from_reading(plan["heater"])
                 if values:
-                    _step(job, "read", "done", "Kp %.3f, Ki %.3f, Kd %.3f" %
-                          (values["kp"], values["ki"], values["kd"]))
+                    _step(job, "read", "done",
+                          "Kp %.3f, Ki %.3f, Kd %.3f" % (values["kp"], values["ki"], values["kd"]))
                 else:
                     errors = calibrate_read.errors_in(lines)
                     if errors:

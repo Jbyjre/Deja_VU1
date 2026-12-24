@@ -399,15 +399,11 @@ def start_due(now=None):
                 if mock_moonraker.get_printer_state().get("state") in ("printing", "paused"):
                     continue              # it waits for the printer to be free
             done.append((printer_id,
-                         start_next(printer_id,
-                                    confirmed=bool(item.get("confirmed")),
-                                    override=bool(item.get("override")),
-                                    item_id=item_id,
+                         start_next(printer_id, confirmed=bool(item.get("confirmed")),
+                                    override=bool(item.get("override")), item_id=item_id,
                                     planned=True)))
         except (ValueError, KeyError, mock_moonraker.PrinterCommandError) as exc:
-            _settle(printer_id,
-                    item_id,
-                    status="held",
+            _settle(printer_id, item_id, status="held",
                     note=f"Could not start at the planned time: {exc}")
     return done
 

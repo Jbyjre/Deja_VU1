@@ -297,12 +297,10 @@ class Link:
         and the pairing key."""
         net = self.net
         joined = bool(wifi is not None and wifi.radio.connected)
-        info = {
-            "wifi": wifi is not None, "ssid": net["ssid"], "source": net["source"],
-            "joined": joined, "server": ["%s:%d" % pair
-                                         for pair in net["server"]], "printer": net["printer"],
-            "paired": bool(net["token"]), "state": self.state, "message": self.message
-        }
+        info = {"wifi": wifi is not None, "ssid": net["ssid"], "source": net["source"],
+                "joined": joined, "server": ["%s:%d" % pair for pair in net["server"]],
+                "printer": net["printer"], "paired": bool(net["token"]), "state": self.state,
+                "message": self.message}
         if joined:
             info["ip"] = str(wifi.radio.ipv4_address)
             info["rssi"] = self.rssi()
@@ -487,8 +485,8 @@ class Link:
                 "refused", words
                 or "Deja Vu1 refused this message. Switch Right colour loaded? on in Settings.")
         elif status == 404 or "printer" in words.lower():
-            self.set("refused", words
-                     or "Deja Vu1 does not know this printer id. Check DV1_PRINTER.")
+            self.set("refused",
+                     words or "Deja Vu1 does not know this printer id. Check DV1_PRINTER.")
         elif status == 421:
             self.set("refused", words or "Deja Vu1 does not answer to that address.")
         else:
@@ -558,8 +556,8 @@ class Link:
             self.learn_time(data.get("server_time"))
             self.set("ok", "Readings are reaching Deja Vu1.")
             commands = data.get("commands")
-            return ([c for c in commands
-                     if isinstance(c, dict)] if isinstance(commands, list) else [])
+            return (
+                [c for c in commands if isinstance(c, dict)] if isinstance(commands, list) else [])
         words = str(data.get("error") or "")
         if status == 400 and "repeated or older" in words:
             self.last_stamp += 2  # a reading with the same second: skip it, the next one is later
@@ -961,14 +959,9 @@ class Checker:
 
     # output
     def hello(self):
-        message = {
-            "t": "hello",
-            "protocol": PROTOCOL,
-            "firmware": FIRMWARE,
-            "sensor_ready": self.sensor is not None,
-            "settings": self.describe(),
-            "net": self.link.public(),
-        }
+        message = {"t": "hello", "protocol": PROTOCOL, "firmware": FIRMWARE,
+                   "sensor_ready": self.sensor is not None, "settings": self.describe(),
+                   "net": self.link.public()}
         message.update(self.identity())
         emit(message)
 

@@ -276,8 +276,8 @@ class TestFilamentChoice(WorkingProfile):
         self.assertEqual(
             json.loads(Path(prof["filaments"][3]).read_text())["fan_max_speed"], ["80"])
         for bad in ({"nozzle_temperature": 900}, {"filament_flow_ratio": "x"},
-                    {"pressure_advance": 3}, {"filament_notes": "x"
-                                              }, {"fan_min_speed": 90, "fan_max_speed": 10}):
+                    {"pressure_advance": 3}, {"filament_notes": "x"},
+                    {"fan_min_speed": 90, "fan_max_speed": 10}):
             with self.assertRaises(ValueError):
                 work.set_working({"material_options": [bad, {}, {}, {}]})
 

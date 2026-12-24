@@ -27,10 +27,8 @@ class TestDemoAddress(unittest.TestCase):
         # sends every visitor to the same page here.
         self.assertIn("tools/old-address/_redirects", names)
         rules = [
-            r.split()
-            for r in (ROOT / "tools" / "old-address"
-                      / "_redirects").read_text(encoding="utf-8").splitlines()
-            if r and not r.startswith("#")
+            r.split() for r in (ROOT / "tools" / "old-address" / "_redirects").read_text(
+                encoding="utf-8").splitlines() if r and not r.startswith("#")
         ]
         self.assertEqual(rules, [["/*", f"https://{host}/:splat", "301"]])
         self.assertRegex((ROOT / "wrangler.jsonc").read_text(encoding="utf-8"),

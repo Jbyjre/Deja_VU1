@@ -48,11 +48,8 @@ class UnderMicroPython(RealPrinterAPI):
         modules.set_enabled("color_check", True)
 
     def run_firmware(self, server, steps=8):
-        env = dict(os.environ,
-                   CIRCUITPY_WIFI_SSID="HomeNet",
-                   CIRCUITPY_WIFI_PASSWORD="correct-horse",
-                   DV1_SERVER=server,
-                   DV1_PRINTER=self.pid)
+        env = dict(os.environ, CIRCUITPY_WIFI_SSID="HomeNet",
+                   CIRCUITPY_WIFI_PASSWORD="correct-horse", DV1_SERVER=server, DV1_PRINTER=self.pid)
         done = subprocess.run(
             [MICROPYTHON, DRIVER, str(steps)], env=env, capture_output=True, text=True, timeout=120
         )
@@ -60,8 +57,8 @@ class UnderMicroPython(RealPrinterAPI):
         self.assertNotIn("Traceback", done.stderr + done.stdout)
         protocol, plain = [], []
         for line in done.stdout.splitlines():
-            (protocol if line.startswith("DV1 ") else
-             plain).append(json.loads(line[4:]) if line.startswith("DV1 ") else line)
+            (protocol if line.startswith("DV1 ") else plain).append(
+                json.loads(line[4:]) if line.startswith("DV1 ") else line)
         return protocol, plain
 
     def test_every_step_runs_and_the_real_app_accepts_the_readings(self):

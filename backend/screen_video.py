@@ -117,7 +117,7 @@ def _more_folders(windows=None, env=None):
         ]
     folders = _registry_path()
     for base, below in ((env.get("LOCALAPPDATA"), ("Microsoft", "WinGet")),
-                        (env.get("ProgramFiles"), ("WinGet", ))):
+                        (env.get("ProgramFiles"), ("WinGet",))):
         if not base:
             continue
         winget = os.path.join(base, *below)
@@ -215,9 +215,9 @@ def status():
         offered = sorted(_offered)
     js = bool(find_program("deno") or find_program("node"))
     return {
-        "enabled": on, "ytdlp": bool(yt), "ffmpeg": bool(ff), "javascript": js, "ready": on
-        and not why, "why": why, "offered_to": offered, "playing": playing, "asked": asked,
-        "problem": problem, "videos": len(allowed_ids())
+        "enabled": on, "ytdlp": bool(yt), "ffmpeg": bool(ff), "javascript": js,
+        "ready": on and not why, "why": why, "offered_to": offered, "playing": playing,
+        "asked": asked, "problem": problem, "videos": len(allowed_ids())
     }
 
 

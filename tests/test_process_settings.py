@@ -12,8 +12,8 @@ class ProcessSettings(unittest.TestCase):
         for key, o in ps.OPTIONS.items():
             self.assertIn(o['tab'], ps.TABS, key)
             self.assertTrue(o['section'] and o['label'], key)
-            example = {'bool': True, 'enum': (o.get('choices')
-                                              or [None])[0]}.get(o['type'], o.get('min', 1))
+            example = {'bool': True,
+                       'enum': (o.get('choices') or [None])[0]}.get(o['type'], o.get('min', 1))
             self.assertIsInstance(ps.validate(key, example), str, key)
 
     def test_values_are_written_the_way_presets_store_them(self):

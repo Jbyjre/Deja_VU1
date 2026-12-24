@@ -222,19 +222,16 @@ class Monitor:
                 port = parsed.port or (443 if tls else 80)
             except ValueError:
                 continue
-            self.webcam_url = (tls, port, (parsed.path or '/') +
-                               ('?' + parsed.query if parsed.query else ''))
+            self.webcam_url = (tls, port,
+                               (parsed.path or '/') + ('?' + parsed.query if parsed.query else ''))
             break
         return self.webcam_url
 
     def _webcam_picture(self):
         tls, port, path = self.webcam_url
         sep = '&' if '?' in path else '?'
-        _, data = self._get(self.printer.endpoint.host,
-                            port,
-                            tls,
-                            path + sep + 't=' + str(time.time_ns()),
-                            'The printer camera',
+        _, data = self._get(self.printer.endpoint.host, port, tls,
+                            path + sep + 't=' + str(time.time_ns()), 'The printer camera',
                             keep=True)
         if len(data) > MAX_FRAME or not data.startswith(b'\xff\xd8'):
             raise ValueError('The printer camera returned no JPEG picture')

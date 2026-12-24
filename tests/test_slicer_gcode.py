@@ -14,9 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 class TestSlicerGcodeReader(unittest.TestCase):
     def test_every_check_passes(self):
         proc = subprocess.run(["node", os.path.join(HERE, "slicer_gcode_check.js")],
-                              capture_output=True,
-                              text=True,
-                              timeout=60)
+                              capture_output=True, text=True, timeout=60)
         lines = [ln for ln in proc.stdout.splitlines() if ln.startswith(("ok", "FAIL"))]
         self.assertGreaterEqual(len(lines), 5, proc.stdout + proc.stderr)
         failed = [ln for ln in lines if ln.startswith("FAIL")]

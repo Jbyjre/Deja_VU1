@@ -214,7 +214,8 @@ def analyse(mesh):
         "curve": _share(parts, ("uu", "vv"), total),
         "twist": _share(parts, ("uv",), total),
     }
-    shares["rest"] = (max(0.0, 1.0 - shares["tilt"] - shares["curve"]
+    shares["rest"] = (max(0.0,
+                          1.0 - shares["tilt"] - shares["curve"]
                           - shares["twist"]) if total > 1e-12 else 0.0)
     out["shares"] = {k: round(v, 4) for k, v in shares.items()}
     shape = {}
@@ -371,13 +372,10 @@ def compare(older, newer):
     mean = sum(flat) / n
     var = sum((v - mean) ** 2 for v in flat) / n
     big = max(((abs(delta[r][c]), r, c) for r in range(rows) for c in range(cols)))
-    out.update({
-        "comparable": True, "smallest": round(min(flat), 4), "largest": round(max(flat), 4),
-        "mean": round(mean, 4), "std": round(math.sqrt(var), 4), "abs_max": round(big[0], 4),
-        "abs_mean": round(sum(abs(v) for v in flat) / n,
-                          4), "biggest": _spot(big[1], big[2], rows, cols, area,
-                                               delta[big[1]][big[2]])
-    })
+    out.update({"comparable": True, "smallest": round(min(flat), 4), "largest": round(max(flat), 4),
+                "mean": round(mean, 4), "std": round(math.sqrt(var), 4),
+                "abs_max": round(big[0], 4), "abs_mean": round(sum(abs(v) for v in flat) / n, 4),
+                "biggest": _spot(big[1], big[2], rows, cols, area, delta[big[1]][big[2]])})
     out["shift_share"] = (round(mean * mean / (mean * mean + var), 4) if
                           (mean * mean + var) > 1e-12 else 0.0)
     out["words"] = _compare_words(out)
@@ -509,10 +507,11 @@ def keep(printer_id, mesh, source="kept", demo=False, bed_c=None, settle_min=Non
                 return {"entry": entry, "new": False}
         entry = {
             "id": uuid.uuid4().hex[:10], "at": now, "seen_at": now, "source": source,
-            "demo": bool(demo), "profile": str(mesh.get("profile") or "")[:40] or None, "probed": [
-                [round(v, 4) for v in row] for row in grid
-            ], "mesh_min": mesh.get("mesh_min"), "mesh_max": mesh.get("mesh_max"), "bed_c": round(
-                float(bed_c), 1) if isinstance(bed_c, (int, float)) and bed_c == bed_c else None,
+            "demo": bool(demo), "profile": str(mesh.get("profile") or "")[:40] or None,
+            "probed": [[round(v, 4) for v in row] for row in grid],
+            "mesh_min": mesh.get("mesh_min"), "mesh_max": mesh.get("mesh_max"),
+            "bed_c": round(float(bed_c), 1)
+            if isinstance(bed_c, (int, float)) and bed_c == bed_c else None,
             "settle_min": settle_min if isinstance(settle_min, (int, float)) else None
         }
         rows.append(entry)

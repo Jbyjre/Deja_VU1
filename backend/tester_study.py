@@ -125,8 +125,8 @@ def note_export(size):
     """The tester saved a report (the zip route calls this once it has built the file)."""
     with _lock:
         data = _load()
-        data["exports"] = (data.get("exports")
-                           or [])[-19:] + [{"at": _now_ms(), "bytes": int(size)}]
+        data["exports"] = ((data.get("exports") or [])[-19:] +
+                           [{"at": _now_ms(), "bytes": int(size)}])
         _save(data)
 
 

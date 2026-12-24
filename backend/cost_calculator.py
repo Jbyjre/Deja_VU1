@@ -19,11 +19,7 @@ _SETTINGS_PATH = os.path.join(_DATA_DIR, "cost_settings.json")
 _DEFAULT_SETTINGS = {
     # $ per kilogram of filament, by material. A material not listed here
     # falls back to _FALLBACK_PRICE.
-    "filament_price_per_kg": {
-        "PLA": 20.0,
-        "PETG": 25.0,
-        "ABS": 22.0,
-    },
+    "filament_price_per_kg": {"PLA": 20.0, "PETG": 25.0, "ABS": 22.0},
     "electricity_rate_per_kwh": 0.15,
     "printer_watts": 250,
 }

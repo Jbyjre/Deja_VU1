@@ -188,9 +188,7 @@ class NoPrinterCase(TempFolder):
         self.assertEqual(mock_moonraker.screen_looks_on_printer(), {"files": [], "demo": True})
 
     def test_the_screen_settings_page_shows_a_new_look_without_a_restart(self):
-        app = dv_ui.App(dv_sim.FakeClient(),
-                        dv_sim.settings.Settings(None),
-                        custom_looks=self.dir,
+        app = dv_ui.App(dv_sim.FakeClient(), dv_sim.settings.Settings(None), custom_looks=self.dir,
                         run_async=False)
         self.assertNotIn("custom-garage", app.looks)
         screen_looks.save({"label": "Garage"})

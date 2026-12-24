@@ -151,8 +151,8 @@ class AssistantToolsWithHostileArguments(unittest.TestCase):
         for path in self.paths():
             for tool in ("file_info", "model_info", "part_check", "queue_add", "start_print",
                          "file_delete", "edit_model", "cut_holes"):
-                args = ({"filename": path} if tool in ("queue_add",
-                                                       "start_print") else {"name": path})
+                args = (
+                    {"filename": path} if tool in ("queue_add", "start_print") else {"name": path})
                 if tool == "edit_model":
                     args["scale"] = 2
                 if tool == "cut_holes":

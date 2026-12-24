@@ -12,8 +12,8 @@ SOURCE = (FRONTEND / "explain.js").read_text(encoding="utf-8")
 
 
 def _key(text):
-    text = re.sub(r"<[^>]+>", " ", text).lower().replace("new version available",
-                                                         "").replace("&amp;", " ")
+    text = re.sub(r"<[^>]+>", " ", text).lower().replace(
+        "new version available", "").replace("&amp;", " ")
     return re.sub(r"[^a-z0-9]+", " ", text).strip()
 
 

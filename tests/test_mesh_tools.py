@@ -6,8 +6,8 @@ import sys
 import unittest
 import zipfile
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "backend"))
 
 
 import mesh_tools
@@ -122,8 +122,8 @@ class TestHostileModels(unittest.TestCase):
 
     def test_coordinates_that_arent_numbers(self):
         import struct
-        nan_stl = b"\0" * 80 + struct.pack("<I", 1) + struct.pack("<12fH", 0, 0, 1, float("nan"), 0,
-                                                                  0, 1, 0, 0, 0, 1, 0, 0)
+        nan_stl = b"\0" * 80 + struct.pack("<I", 1) + struct.pack(
+            "<12fH", 0, 0, 1, float("nan"), 0, 0, 1, 0, 0, 0, 1, 0, 0)
         with self.assertRaisesRegex(ValueError, "isn't a number"):
             mesh_tools.parse_model(nan_stl, "x.stl")
         ascii_inf = (

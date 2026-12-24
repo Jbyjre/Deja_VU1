@@ -100,10 +100,11 @@ def _arrivals(settings):
         if _key(name, info.st_mtime) in settings["handled"]:
             continue
         found.append({
-            "name": name, "size": info.st_size, "too_big": info.st_size > MAX_BYTES, "kind": "zip"
-            if name.lower().endswith(ARCHIVE_EXTENSIONS) else name.rsplit(".", 1)[-1].lower(),
-            "arrived": datetime.fromtimestamp(info.st_mtime,
-                                              timezone.utc).isoformat(timespec="seconds"),
+            "name": name, "size": info.st_size, "too_big": info.st_size > MAX_BYTES,
+            "kind": "zip" if name.lower().endswith(ARCHIVE_EXTENSIONS)
+                else name.rsplit(".", 1)[-1].lower(),
+            "arrived": datetime.fromtimestamp(info.st_mtime, timezone.utc).isoformat(
+                timespec="seconds"),
             "_mtime": info.st_mtime
         })
     found.sort(key=lambda f: f["_mtime"], reverse=True)

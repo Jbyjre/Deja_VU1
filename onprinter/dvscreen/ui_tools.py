@@ -102,8 +102,7 @@ class Tools(Style):
     def inset_fill(self):
         """A card inside a sheet: a step lighter (or darker on white) than the sheet itself."""
         sheet = mix(self.c("wall_top"), self.c("panel"),
-                    min(0.25,
-                        float(self.look["panel_alpha"]) * 1.5))
+                    min(0.25, float(self.look["panel_alpha"]) * 1.5))
         return mix(sheet, self.c("text"), 0.07)
 
     def flange_colour(self):
@@ -129,12 +128,7 @@ class Tools(Style):
             cx = x + i * (cw + gap)
             active = hd.get("active")
             if active:
-                cv.rrect(cx,
-                         top,
-                         cw,
-                         bottom - top,
-                         self.look["radius"],
-                         self.soft_selected()[0],
+                cv.rrect(cx, top, cw, bottom - top, self.look["radius"], self.soft_selected()[0],
                          border=self.c("accent"))
             else:
                 cv.rrect(cx, top, cw, bottom - top, self.look["radius"], self.inset_fill())
@@ -145,12 +139,8 @@ class Tools(Style):
                        self.phase(3.0) if (turning or not busy) and self.motion() != "off" else 0.0,
                        empty=empty, flange=self.flange_colour())
             ty = top + 16 + size
-            cv.text_center(cx + cw / 2,
-                           ty,
-                           hd.get("label") or "Head %d" % (i + 1),
-                           self.c("text"),
-                           f["b"],
-                           maxw=cw - 8)
+            cv.text_center(cx + cw / 2, ty, hd.get("label") or "Head %d" % (i + 1), self.c("text"),
+                           f["b"], maxw=cw - 8)
             ty += font(f["b"]).line
             t = hd.get("temp")
             mat = hd.get("material") or ("Empty" if empty else "Unknown")
@@ -165,23 +155,11 @@ class Tools(Style):
                 cv, cx + 6, by, half, bh, "Feed", "feed", i, enabled=not busy, fontname="small"
             )
             if active:
-                cv.text_center(cx + 10 + half * 1.5,
-                               by + (bh - font("small").line) / 2,
-                               "In use",
-                               self.c("accent"),
-                               "small",
-                               maxw=half)
+                cv.text_center(cx + 10 + half * 1.5, by + (bh - font("small").line) / 2, "In use",
+                               self.c("accent"), "small", maxw=half)
             else:
-                self.button(cv,
-                            cx + 10 + half,
-                            by,
-                            half,
-                            bh,
-                            "Use",
-                            "head_pick",
-                            i,
-                            enabled=not busy,
-                            fontname="small")
+                self.button(cv, cx + 10 + half, by, half, bh, "Use", "head_pick", i,
+                            enabled=not busy, fontname="small")
         note = "During a print the heads change by themselves." if busy else \
             "Unloading and reading a spool's tag are on Snapmaker's screen."
         cv.paragraph(x, self.h - 58, note, self.c("muted"), w - 140, f["s"], max_lines=2)
@@ -212,8 +190,8 @@ class Tools(Style):
     def heater_rows(self):
         rows = []
         for hd in self.state.get("heads") or []:
-            rows.append((heater_name(hd["index"]), hd.get("label") or "Head %d" %
-                         (hd["index"] + 1), hd, NOZZLE_MAX, "nozzle"))
+            rows.append((heater_name(hd["index"]), hd.get("label") or "Head %d" % (hd["index"] + 1),
+                         hd, NOZZLE_MAX, "nozzle"))
         rows.append(("heater_bed", "Bed", self.state.get("bed") or {}, BED_MAX, "bed"))
         return rows
 
@@ -296,13 +274,9 @@ class Tools(Style):
                         "temp_preset", (bed, noz),
                         fontname="small")
         self.button(cv, x + w - 132, cy, 132, chips_h, "All off", "cool", fontname="small")
-        cv.paragraph(x,
-                     self.h - 58,
+        cv.paragraph(x, self.h - 58,
                      "A preset heats the head in use and the bed (PLA 60°, PETG 80°, TPU 50°).",
-                     self.c("muted"),
-                     w - 140,
-                     f["s"],
-                     max_lines=2)
+                     self.c("muted"), w - 140, f["s"], max_lines=2)
         self.button(cv, self.w - 24 - 120, self.h - 62, 120, 40, "Close", "close")
 
     def start_target(self, icon):
@@ -389,22 +363,15 @@ class Tools(Style):
                 cx, wy, words, self.c("warn") if paused else self.c("text"), f["b"], maxw=inner
             )
             if done_at and not paused:
-                cv.text_center(cx,
-                               wy + font(f["b"]).line,
-                               "Done at %s" % done_at,
-                               self.c("muted"),
-                               f["s"],
-                               maxw=inner)
+                cv.text_center(cx, wy + font(f["b"]).line, "Done at %s" % done_at, self.c("muted"),
+                               f["s"], maxw=inner)
             readout = self.fun_line("printing", layer or s.get("message"))
         else:
             ready = "Ready" if s.get("state") != "error" else "Needs a look"
             cv.text_center(cx, cy - r * 0.50, ready, self.c("text"), f["t"])
             last = nice_name(s.get("filename") or "")
-            cv.text_center(cx,
-                           cy - r * 0.50 + font(f["t"]).line + 4,
-                           ("Last: " + last) if last else "No print yet",
-                           self.c("muted"),
-                           f["s"],
+            cv.text_center(cx, cy - r * 0.50 + font(f["t"]).line + 4,
+                           ("Last: " + last) if last else "No print yet", self.c("muted"), f["s"],
                            maxw=inner)
             readout = self.fun_line("done" if s.get("state") == "complete" else "idle")
         # When nothing prints, the middle of the dial is empty: the line sits
@@ -429,8 +396,8 @@ class Tools(Style):
             self.button(cv, w - 10 - colw, by, colw, bh, "Stop", "cancel_ask", None, "danger")
         else:
             self.button(cv, 10, by, colw, bh, "Print", "nav", "files", "accent")
-            self.button(cv, w - 10 - colw, by, colw, bh, "Light " +
-                        ("off" if s.get("light") else "on"), "light")
+            self.button(cv, w - 10 - colw, by, colw, bh,
+                        "Light " + ("off" if s.get("light") else "on"), "light")
         self.heads_strip(cv, 10, y + h - strip, w - 20, strip - 4, show_target=False)
 
     def overlay_calibrate(self, cv):
@@ -461,37 +428,13 @@ class Tools(Style):
             )
             ok = not busy and not running
             if key == "pid":
-                self.button(cv,
-                            x + w - 160,
-                            ry + (rh - 6) / 2 - 17,
-                            74,
-                            34,
-                            "Head",
-                            "calib_ask",
-                            "pid_head",
-                            fontname="small",
-                            enabled=ok)
-                self.button(cv,
-                            x + w - 80,
-                            ry + (rh - 6) / 2 - 17,
-                            74,
-                            34,
-                            "Bed",
-                            "calib_ask",
-                            "pid_bed",
-                            fontname="small",
-                            enabled=ok)
+                self.button(cv, x + w - 160, ry + (rh - 6) / 2 - 17, 74, 34, "Head", "calib_ask",
+                            "pid_head", fontname="small", enabled=ok)
+                self.button(cv, x + w - 80, ry + (rh - 6) / 2 - 17, 74, 34, "Bed", "calib_ask",
+                            "pid_bed", fontname="small", enabled=ok)
             else:
-                self.button(cv,
-                            x + w - 110,
-                            ry + (rh - 6) / 2 - 17,
-                            104,
-                            34,
-                            "Start",
-                            "calib_ask",
-                            key,
-                            fontname="small",
-                            enabled=ok)
+                self.button(cv, x + w - 110, ry + (rh - 6) / 2 - 17, 104, 34, "Start", "calib_ask",
+                            key, fontname="small", enabled=ok)
         by = self.h - 62
         if running:
             self.button(cv, x, by, 200, 40, "Show the running one", "job_open", fontname="small")
@@ -622,23 +565,14 @@ class Tools(Style):
                            self.c("ok") if ok else self.c("accent"), 0.0)
             else:
                 cv.circle(x + 9, yy + font(f["b"]).line / 2, 3, self.c("muted"))
-            cv.text(x + 26,
-                    yy,
-                    words,
-                    self.c("text") if ok or i == done else self.c("muted"),
-                    f["b"],
-                    maxw=w - 30)
+            cv.text(x + 26, yy, words, self.c("text") if ok or i == done else self.c("muted"),
+                    f["b"], maxw=w - 30)
             yy += font(f["b"]).line + 8
         if job["done"] is False and job.get("said"):
             cv.paragraph(x, yy + 2, job["said"], self.c("bad"), w, f["s"], max_lines=3)
         elif job["done"] is None:
-            cv.paragraph(x,
-                         yy + 2,
-                         "The printer reports each step as it happens.",
-                         self.c("muted"),
-                         w,
-                         f["s"],
-                         max_lines=2)
+            cv.paragraph(x, yy + 2, "The printer reports each step as it happens.", self.c("muted"),
+                         w, f["s"], max_lines=2)
         by = self.h - 30 - 54
         self.button(cv, x + w - 140, by, 140, 44, "Close" if job["done"] is not None else "Hide",
                     "job_close")
@@ -652,8 +586,8 @@ class Tools(Style):
             if self.state.get("state") in ("printing", "paused"):
                 self.say("Not during a print", bad=True)
             else:
-                self.gcode("AUTO_FEEDING EXTRUDER=%d" % int(arg), "Feeding head %d" %
-                           (int(arg) + 1))
+                self.gcode("AUTO_FEEDING EXTRUDER=%d" % int(arg),
+                           "Feeding head %d" % (int(arg) + 1))
         elif action == "head_pick":
             if self.state.get("state") in ("printing", "paused"):
                 self.say("Not during a print", bad=True)

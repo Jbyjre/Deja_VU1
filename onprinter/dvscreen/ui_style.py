@@ -247,15 +247,8 @@ class Style:
         bx, bw = 6, self.w - 12
         br = min(lk["radius"] + 6, (h - 6) // 2)
         if not self.surface(cv, bx, y + 3, bw, h - 6, br):
-            cv.rrect(bx,
-                     y + 3,
-                     bw,
-                     h - 6,
-                     br,
-                     self.c("panel"),
-                     alpha=min(1.0,
-                               float(lk["panel_alpha"]) + 0.06),
-                     rim=self.c("rim"),
+            cv.rrect(bx, y + 3, bw, h - 6, br, self.c("panel"),
+                     alpha=min(1.0, float(lk["panel_alpha"]) + 0.06), rim=self.c("rim"),
                      border=self.c("border"))
         tw = bw / len(TABS)
         show_icons = self.icon_mode() != "off"
@@ -367,24 +360,11 @@ class Style:
             )
             drawn = True
         else:
-            drawn = self.surface(cv,
-                                 x,
-                                 y,
-                                 w,
-                                 h,
-                                 r,
-                                 tint=fill,
-                                 strength=0.9 if fill is not None else None,
-                                 rim=fill is None)
+            drawn = self.surface(cv, x, y, w, h, r, tint=fill,
+                                 strength=0.9 if fill is not None else None, rim=fill is None)
         if not drawn:
-            cv.rrect(x,
-                     y,
-                     w,
-                     h,
-                     r,
-                     fill or self.c("panel"),
-                     alpha=1.0 if fill is not None else min(1.0,
-                                                            float(lk["panel_alpha"]) + 0.08),
+            cv.rrect(x, y, w, h, r, fill or self.c("panel"),
+                     alpha=1.0 if fill is not None else min(1.0, float(lk["panel_alpha"]) + 0.08),
                      rim=self.c("rim") if fill is None else None,
                      border=self.c("border") if fill is None else None)
         lf = self.fonts()["b"]
@@ -437,15 +417,8 @@ class Style:
         lk = self.look
         r = min(lk["radius"] + 2, h // 2)
         if not self.surface(cv, x, y, w, h, r):
-            cv.rrect(x,
-                     y,
-                     w,
-                     h,
-                     r,
-                     self.c("panel"),
-                     alpha=min(1.0,
-                               float(lk["panel_alpha"]) + 0.08),
-                     rim=self.c("rim"),
+            cv.rrect(x, y, w, h, r, self.c("panel"),
+                     alpha=min(1.0, float(lk["panel_alpha"]) + 0.08), rim=self.c("rim"),
                      border=self.c("border"))
         f = self.fonts()["b"]
         pad = 5
@@ -506,13 +479,7 @@ class Style:
             self.segmented(cv, MARGIN, y + h - GAP - seg_h, w - 2 * MARGIN, seg_h, "Speed",
                            [("80%", 80), ("100%", 100), ("120%", 120)], "speed", cur)
             area_h -= seg_h + GAP
-        self.tile_grid(cv,
-                       MARGIN,
-                       top,
-                       w - 2 * MARGIN,
-                       area_h,
-                       items,
-                       cols,
+        self.tile_grid(cv, MARGIN, top, w - 2 * MARGIN, area_h, items, cols,
                        max_h=110 if self.layout == "big" else 96,
                        min_h=40 if self.layout == "dense" else 48)
 

@@ -964,11 +964,8 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         if root not in self.VIDEO_ROOTS or not path or ".." in path.split("/") \
                 or not path.lower().endswith(self.VIDEO_KINDS):
             raise ValueError("Choose one of the printer's videos")
-        return self.http.request("GET",
-                                 f"/server/files/{root}/" + quote(path),
-                                 raw=True,
-                                 timeout=300.0,
-                                 max_bytes=max_bytes)
+        return self.http.request("GET", f"/server/files/{root}/" + quote(path), raw=True,
+                                 timeout=300.0, max_bytes=max_bytes)
 
     def _video_path(self, root, path):
         root, path = str(root or ""), str(path or "").strip().lstrip("/")
@@ -1083,8 +1080,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
     def get_current_job_requirements(self):
         job = self.get_current_job()
         return {
-            "filename": job.get("filename"), "required_filament": job.get("required_filament")
-            or []
+            "filename": job.get("filename"), "required_filament": job.get("required_filament") or []
         }
 
     def get_console_log(self, limit=30):
@@ -1112,10 +1108,8 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
             return self.calibration_reading()
         if kind == "temperatures":
             try:
-                store = self.http.request("GET",
-                                          "/server/temperature_store",
-                                          query={"include_monitors": "false"},
-                                          expected=(404, ))
+                store = self.http.request("GET", "/server/temperature_store",
+                                          query={"include_monitors": "false"}, expected=(404,))
             except PrinterRefused as exc:
                 if getattr(exc, "status", None) != 404:
                     raise
@@ -1152,10 +1146,8 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
             if cached is None:
                 # The whole printer config, once per connection: the macros'
                 # own text says which settings they take.
-                reply = self.http.request("GET",
-                                          "/printer/objects/query",
-                                          query={"configfile": "config"},
-                                          max_bytes=8 * 1024 * 1024)
+                reply = self.http.request("GET", "/printer/objects/query",
+                                          query={"configfile": "config"}, max_bytes=8 * 1024 * 1024)
                 cached = printer_extras.macros_from_config(
                     _obj(_obj(_obj(reply, "status"), "configfile"), "config"), listed)
                 with self.lock:
@@ -1429,8 +1421,8 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
                     f"FILAMENT_COLOR_RGBA={colour[1:].upper()}FF "
                     f"VENDOR=Snapmaker FILAMENT_TYPE={material} FILAMENT_SUBTYPE=Basic")
         updated = self._await(
-            lambda s: s["toolheads"].get(toolhead, {}).get("filament_color_hex") == colour and s[
-                "toolheads"].get(toolhead, {}).get("filament_material") == material, 3)
+            lambda s: s["toolheads"].get(toolhead, {}).get("filament_color_hex") == colour and
+            s["toolheads"].get(toolhead, {}).get("filament_material") == material, 3)
         dock = updated["toolheads"].get(toolhead, {})
         if dock.get("filament_color_hex") != colour or dock.get("filament_material") != material:
             raise ValueError(

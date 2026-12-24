@@ -113,10 +113,7 @@ def build_zip(now=None, theme=None):
     tmp = os.path.join(tester.folder(), ".export-events.tmp")
     try:
         export = thin_files(paths, tmp, tester.EXPORT_LIMIT)
-        report = build_report(paths,
-                              server_setup=setup_facts(),
-                              now=now,
-                              export=export,
+        report = build_report(paths, server_setup=setup_facts(), now=now, export=export,
                               study=tester_study.for_report(now * 1000))
         page = render_html(report, theme)
         buffer = io.BytesIO()
@@ -126,8 +123,8 @@ def build_zip(now=None, theme=None):
             archive.writestr("report.json", json.dumps(report, indent=2, ensure_ascii=False))
             archive.write(tmp, "events.jsonl")
             archive.writestr(
-                "README.txt", README %
-                ("\n".join("  - " + n for n in NEVER), tester.EXPORT_LIMIT // 1048576))
+                "README.txt",
+                README % ("\n".join("  - " + n for n in NEVER), tester.EXPORT_LIMIT // 1048576))
     finally:
         try:
             os.remove(tmp)

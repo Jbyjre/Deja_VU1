@@ -21,15 +21,8 @@ from finish_print_reader import compare, laid_down
 HEIGHTS = [0.25] + [0.2] * 11
 
 
-def sliced(heads=(0, 1, 2),
-           absolute_e=False,
-           fan=True,
-           minutes=True,
-           tower=True,
-           by_object=False,
-           size=30.0,
-           hop=True,
-           short=False):
+def sliced(heads=(0, 1, 2), absolute_e=False, fan=True, minutes=True, tower=True, by_object=False,
+           size=30.0, hop=True, short=False):
     """A small print like the U1's slicer writes: a start routine, a tower, a head
     change per colour and layer. With `short`, some layers change no head and
     the tower skips them, so its layers stack without gaps below the part's

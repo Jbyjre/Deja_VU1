@@ -141,9 +141,7 @@ class TestTheRoutes(TesterBase):
     def call(self, method, path, payload=None, headers=None):
         data = (json.dumps(payload).encode() if payload is not None else
                 (b"{}" if method == "POST" else None))
-        request = Request(self.base + path,
-                          data=data,
-                          method=method,
+        request = Request(self.base + path, data=data, method=method,
                           headers={"Content-Type": "application/json", **(headers or {})})
         try:
             with urlopen(request, timeout=20) as response:
@@ -239,9 +237,7 @@ class TestMasking(TesterBase):
 
     def test_firmware_versions_that_look_like_addresses_stay_versions(self):
         self.turn_on()
-        tester.record("printer",
-                      ev="firmware",
-                      printer="printer 1",
+        tester.record("printer", ev="firmware", printer="printer 1",
                       facts={"product_info.firmware_version": "1.0.0.123"})
         event = next(tester_report.iter_events(tester.event_files()))
         self.assertEqual(event["facts"]["product_info.firmware_version"], "1.0.0.123")
@@ -325,53 +321,19 @@ class TestMasking(TesterBase):
         tester.ingest(
             {
                 "events": [
-                    {
-                        "k": "click",
-                        "s": "aaa111",
-                        "ctl": 'button "Print %s" in #files' % name,
-                        "screen": "files",
-                        "paint": 20,
-                        "value": "Joe's Secret Keychain",
-                        "text": "Joe's Secret Keychain",
-                        "typed": "TYPEDMARKER123",
-                    },
-                    {
-                        "k": "err",
-                        "s": "aaa111",
-                        "kind": "toast",
-                        "msg": private_text,
-                        "screen": "files",
-                        "last": [private_text, "click #x"],
-                    },
-                    {
-                        "k": "note",
-                        "s": "aaa111",
-                        "text": "It froze. " + private_text,
-                        "screen": "files",
-                        "last": [private_text],
-                    },
-                    {
-                        "k": "req",
-                        "s": "aaa111",
-                        "route": "/api/files/%s" % name,
-                        "method": "POST",
-                        "status": 500,
-                        "ms": 5,
-                        "err": private_text,
-                    },
+                    {"k": "click", "s": "aaa111", "ctl": 'button "Print %s" in #files' % name,
+                     "screen": "files", "paint": 20, "value": "Joe's Secret Keychain",
+                     "text": "Joe's Secret Keychain", "typed": "TYPEDMARKER123"},
+                    {"k": "err", "s": "aaa111", "kind": "toast", "msg": private_text,
+                     "screen": "files", "last": [private_text, "click #x"]},
+                    {"k": "note", "s": "aaa111", "text": "It froze. " + private_text,
+                     "screen": "files", "last": [private_text]},
+                    {"k": "req", "s": "aaa111", "route": "/api/files/%s" % name, "method": "POST",
+                     "status": 500, "ms": 5, "err": private_text},
                     {"k": "screen", "s": "aaa111", "screen": "files; DROP TABLE", "ms": 100},
-                    {
-                        "k": "setup",
-                        "s": "aaa111",
-                        "browser": "Chrome",
-                        "bver": "131",
-                        "ua_os": "Windows",
-                        "w": 1366,
-                        "h": 768,
-                        "look": "glass",
-                        "theme": "dark",
-                        "lang": "en",
-                    },
+                    {"k": "setup", "s": "aaa111", "browser": "Chrome", "bver": "131",
+                     "ua_os": "Windows", "w": 1366, "h": 768, "look": "glass", "theme": "dark",
+                     "lang": "en"},
                 ]
             }
         )
@@ -559,83 +521,24 @@ class TestTheReport(TesterBase):
         self.turn_on()
         now = int(time.time() * 1000)
         events = [
-            {
-                "k": "session",
-                "s": "sess01",
-                "ev": "start",
-                "device": "desk",
-                "w": 1366,
-                "h": 768,
-                "t": now - 600000,
-            },
-            {
-                "k": "setup",
-                "s": "sess01",
-                "browser": "Chrome",
-                "bver": "131",
-                "ua_os": "Linux",
-                "w": 1366,
-                "h": 768,
-                "dpr": 1,
-                "look": "glass",
-                "theme": "light",
-                "lang": "en",
-                "t": now - 599000,
-            },
+            {"k": "session", "s": "sess01", "ev": "start", "device": "desk", "w": 1366, "h": 768,
+             "t": now - 600000},
+            {"k": "setup", "s": "sess01", "browser": "Chrome", "bver": "131", "ua_os": "Linux",
+             "w": 1366, "h": 768, "dpr": 1, "look": "glass", "theme": "light", "lang": "en",
+             "t": now - 599000},
             {"k": "screen", "s": "sess01", "screen": "overview", "ms": 20000, "t": now - 590000},
             {"k": "screen", "s": "sess01", "screen": "printer", "ms": 60000, "t": now - 570000},
-            {
-                "k": "click",
-                "s": "sess01",
-                "ctl": "#pause-btn",
-                "screen": "printer",
-                "paint": 40,
-                "req": 300,
-                "t": now - 500000,
-            },
-            {
-                "k": "click",
-                "s": "sess01",
-                "ctl": "#slow-btn",
-                "screen": "printer",
-                "paint": 2600,
-                "req": 2800,
-                "slow": True,
-                "t": now - 400000,
-            },
+            {"k": "click", "s": "sess01", "ctl": "#pause-btn", "screen": "printer", "paint": 40,
+             "req": 300, "t": now - 500000},
+            {"k": "click", "s": "sess01", "ctl": "#slow-btn", "screen": "printer", "paint": 2600,
+             "req": 2800, "slow": True, "t": now - 400000},
             {"k": "long", "s": "sess01", "ms": 450, "screen": "printer", "t": now - 399000},
-            {
-                "k": "req",
-                "s": "sess01",
-                "route": "/api/printer/control/exclude",
-                "method": "POST",
-                "status": 200,
-                "ms": 90,
-                "t": now - 300000,
-            },
-            {
-                "k": "req",
-                "s": "sess01",
-                "route": "/api/printer/control/pause",
-                "method": "POST",
-                "status": 409,
-                "ms": 80,
-                "err": "Pause refused",
-                "t": now - 290000,
-            },
-            {
-                "k": "req",
-                "s": "sess01",
-                "route": "/api/live/snapshot",
-                "method": "GET",
-                "agg": True,
-                "n": 120,
-                "ok": 120,
-                "fail": 0,
-                "p50": 12,
-                "max": 80,
-                "t": now - 280000,
-            },
+            {"k": "req", "s": "sess01", "route": "/api/printer/control/exclude", "method": "POST",
+             "status": 200, "ms": 90, "t": now - 300000},
+            {"k": "req", "s": "sess01", "route": "/api/printer/control/pause", "method": "POST",
+             "status": 409, "ms": 80, "err": "Pause refused", "t": now - 290000},
+            {"k": "req", "s": "sess01", "route": "/api/live/snapshot", "method": "GET", "agg": True,
+             "n": 120, "ok": 120, "fail": 0, "p50": 12, "max": 80, "t": now - 280000},
             {
                 "k": "err",
                 "s": "sess01",
@@ -647,65 +550,27 @@ class TestTheReport(TesterBase):
                 "last": ["click #pause-btn", "click #slow-btn"],
                 "t": now - 250000,
             },
-            {
-                "k": "err",
-                "s": "sess01",
-                "kind": "js",
-                "msg": "TypeError: Cannot read properties of undefined (reading 'x')",
-                "file": "app.js",
-                "line": 11,
-                "screen": "printer",
-                "t": now - 240000,
-            },
+            {"k": "err", "s": "sess01", "kind": "js",
+             "msg": "TypeError: Cannot read properties of undefined (reading 'x')",
+             "file": "app.js", "line": 11, "screen": "printer", "t": now - 240000},
             {"k": "printer", "ev": "confirmed", "what": "Paused", "ms": 420, "t": now - 230000},
-            {
-                "k": "printer",
-                "ev": "sent",
-                "what": "Emergency stop sent",
-                "ms": 210,
-                "t": now - 229000,
-            },
-            {
-                "k": "fps",
-                "s": "sess01",
-                "surface": "twin",
-                "fps": 41,
-                "layers": 300,
-                "t": now - 220000,
-            },
-            {
-                "k": "fps",
-                "s": "sess01",
-                "surface": "gcode",
-                "fps": 58,
-                "layers": 120,
-                "t": now - 210000,
-            },
+            {"k": "printer", "ev": "sent", "what": "Emergency stop sent", "ms": 210,
+             "t": now - 229000},
+            {"k": "fps", "s": "sess01", "surface": "twin", "fps": 41, "layers": 300,
+             "t": now - 220000},
+            {"k": "fps", "s": "sess01", "surface": "gcode", "fps": 58, "layers": 120,
+             "t": now - 210000},
             {"k": "feature", "name": "needs_you", "s": "sess01", "t": now - 200000},
-            {
-                "k": "note",
-                "s": "sess01",
-                "text": "The pause button felt stuck",
-                "screen": "printer",
-                "last": ["click #slow-btn"],
-                "t": now - 190000,
-            },
+            {"k": "note", "s": "sess01", "text": "The pause button felt stuck", "screen": "printer",
+             "last": ["click #slow-btn"], "t": now - 190000},
             {"k": "session", "s": "sess01", "ev": "end", "ms": 480000, "t": now - 100000},
         ]
         tester.ingest({"events": events})
-        tester.record("printer",
-                      ev="print_started",
-                      printer="printer 1",
-                      demo=False,
+        tester.record("printer", ev="print_started", printer="printer 1", demo=False,
                       file=tester.file_label("A.gcode", 1000))
-        tester.record("printer",
-                      ev="print_failed",
-                      printer="printer 1",
-                      demo=False,
+        tester.record("printer", ev="print_failed", printer="printer 1", demo=False,
                       file=tester.file_label("A.gcode", 1000))
-        tester.record("printer",
-                      ev="refused",
-                      route="/api/printer/control/home",
+        tester.record("printer", ev="refused", route="/api/printer/control/home",
                       words="Homing is refused mid-print")
         tester.record("printer",
                       ev="firmware",
@@ -842,9 +707,9 @@ class TestAWeekOfEvents(TesterBase):
                 clicks += 1
             elif kind < 8:
                 event = {
-                    "t": t, "k": "req", "s": "wk%04d" % (i // 5000), "route": "/api/route/%d" %
-                    (i % 25), "method": "GET", "agg": True, "n": 60, "ok": 60, "fail": 0, "p50": 12,
-                    "max": 90, "bucket": t // 300000
+                    "t": t, "k": "req", "s": "wk%04d" % (i // 5000),
+                    "route": "/api/route/%d" % (i % 25), "method": "GET", "agg": True, "n": 60,
+                    "ok": 60, "fail": 0, "p50": 12, "max": 90, "bucket": t // 300000
                 }
             elif kind == 8:
                 event = {
@@ -870,9 +735,7 @@ class TestAWeekOfEvents(TesterBase):
             written += len(line)
             i += 1
         for day, lines in day_files.items():
-            with open(os.path.join(tester.folder(), "events-%s.jsonl" % day),
-                      "w",
-                      encoding="utf-8",
+            with open(os.path.join(tester.folder(), "events-%s.jsonl" % day), "w", encoding="utf-8",
                       newline="\n") as f:
                 f.writelines(lines)
         return {"events": i, "clicks": clicks, "errors": errors, "slow": slow}

@@ -38,8 +38,8 @@ def library_source():
 SOURCE = library_source()
 
 
-@unittest.skipUnless(SOURCE, "the AS7341 library's source is not available (see this file's "
-                             "docstring)")
+@unittest.skipUnless(SOURCE,
+                     "the AS7341 library's source is not available (see this file's " "docstring)")
 class FirmwareMatchesTheLibrary(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

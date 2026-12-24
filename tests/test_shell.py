@@ -272,8 +272,8 @@ class TestTilesAndSheets(unittest.TestCase):
                       COCKPIT_CSS[COCKPIT_CSS.index("html.has-shell .cp-main {"):][:200])
 
     def test_overview_is_a_glance_with_no_3d_printer(self):
-        self.assertNotIn("twin", OVERVIEW.replace("The 3D printer is on the Printer screen only",
-                                                  ""))
+        self.assertNotIn("twin",
+                         OVERVIEW.replace("The 3D printer is on the Printer screen only", ""))
         for needle in ("attention", "ov-now", "ov-camera", "ov-printers", "data-open"):
             self.assertIn(needle, OVERVIEW)
         # the first three of Needs you; the rest in a sheet

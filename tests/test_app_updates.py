@@ -166,8 +166,8 @@ class AppUpdates(unittest.TestCase):
     def test_unsafe_archive_cannot_escape(self):
         for name in ('../escape.py', '/absolute.py', 'backend/../data/x', 'frontend\\x',
                      'frontend/x:stream'):
-            with self.subTest(name=name), self.assertRaisesRegex(ValueError,
-                                                                 'outside the app folder'):
+            with self.subTest(name=name), \
+                    self.assertRaisesRegex(ValueError, 'outside the app folder'):
                 updates.unpack(package({name: 'bad'}), self.root / 'stage', '0.2.0')
             self.assertFalse((self.root / 'stage').exists())
         self.assertEqual((self.root / 'backend/data/fleet.json').read_text(), 'private settings')
@@ -454,8 +454,8 @@ class GitCopyUpdates(unittest.TestCase):
     def test_files_changed_by_hand_are_never_overwritten(self):
         self.publish()
         (self.copy / 'app.py').write_text('# my own edit')
-        with patch.dict(os.environ,
-                        DEJAVU_LAUNCHER='1'), self.assertRaisesRegex(ValueError, 'changed by hand'):
+        with patch.dict(os.environ, DEJAVU_LAUNCHER='1'), \
+                self.assertRaisesRegex(ValueError, 'changed by hand'):
             updates.prepare(self.copy)
         self.assertEqual((self.copy / 'app.py').read_text(), '# my own edit')
 
@@ -485,8 +485,8 @@ class GitCopyUpdates(unittest.TestCase):
             exe = local / 'GitHubDesktop' / f'app-{ver}' / 'resources/app/git/cmd/git.exe'
             exe.parent.mkdir(parents=True)
             exe.write_text('')
-        with patch.object(updates.shutil, 'which',
-                          return_value=None), patch.dict(os.environ, LOCALAPPDATA=str(local)):
+        with patch.object(updates.shutil, 'which', return_value=None), \
+                patch.dict(os.environ, LOCALAPPDATA=str(local)):
             # newest, compared as numbers
             self.assertIn('app-3.10.1', updates.find_git(windows=True))
 

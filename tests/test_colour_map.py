@@ -468,9 +468,8 @@ class TestConverterUsesTheMap(unittest.TestCase):
                     if item.filename == "3D/3dmodel.model":
                         body = body.replace(b"BambuStudio-02.03.00.70", app.encode())
                     dst.writestr(item, body)
-            cfg = json.loads(
-                zipfile.ZipFile(io.BytesIO(
-                    buf.getvalue())).read("Metadata/project_settings.config"))
+            cfg = json.loads(zipfile.ZipFile(io.BytesIO(buf.getvalue())).read(
+                "Metadata/project_settings.config"))
             cfg["printer_model"] = "Some printer"
             out, report = converter_3mf.convert(_with_config(buf.getvalue(), cfg))
             self.assertIn(label, report["source_label"])

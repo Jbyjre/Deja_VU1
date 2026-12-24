@@ -5,8 +5,8 @@ import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "backend"))
 
 import automations
 import file_library
@@ -169,8 +169,8 @@ class TestScenarios(SandboxTest):
         self.assertTrue(all(s["fired"] and s["outcome"]["ok"] for s in status["steps"]),
                         status["steps"])
         fired = [(e["clock_s"], e["event"]) for e in reversed(status["log"]) if e["step"]]
-        self.assertEqual(fired, [(60.0, "runout"), (300.0, "network_drop"),
-                                 (900.0, "network_restore")])
+        self.assertEqual(fired,
+                         [(60.0, "runout"), (300.0, "network_drop"), (900.0, "network_restore")])
 
     def test_presets_run_and_record_outcomes(self):
         sandbox.build_farm(4, busy_fraction=1.0, seed=9)

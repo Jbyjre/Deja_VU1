@@ -54,8 +54,8 @@ def _size(n):
     n = float(n)
     for unit in ("bytes", "KB", "MB", "GB"):
         if n < 1024 or unit == "GB":
-            return (f"{n:.0f} {unit}" if unit in ("bytes",
-                                                  "KB") else f"{n:.1f} {unit}".replace(".0 ", " "))
+            return (f"{n:.0f} {unit}" if unit in ("bytes", "KB")
+                    else f"{n:.1f} {unit}".replace(".0 ", " "))
         n /= 1024
 
 

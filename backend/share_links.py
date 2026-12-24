@@ -83,11 +83,9 @@ def create(kind, name, printer_id=""):
                 "%d links are open. Stop one, or wait for one to run out, then share again."
                 % MAX_LIVE)
         key = secrets.token_urlsafe(24)
-        record = {
-            "id": secrets.token_hex(4), "kind": kind, "name": str(name), "printer": str(printer_id
-                                                                                        or ""),
-            "shown": shown, "created": now, "expires": now + TTL_SECONDS, "opened": 0
-        }
+        record = {"id": secrets.token_hex(4), "kind": kind, "name": str(name),
+                  "printer": str(printer_id or ""), "shown": shown, "created": now,
+                  "expires": now + TTL_SECONDS, "opened": 0}
         _links[key] = record
         out = dict(record)
     out["key"] = key

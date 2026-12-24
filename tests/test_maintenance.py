@@ -6,8 +6,8 @@ import sys
 import unittest
 
 # Let the tests import the backend modules.
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "backend"))
 
 import maintenance
 import mock_moonraker

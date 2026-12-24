@@ -325,11 +325,8 @@ class TestNotifications(unittest.TestCase):
         png = b"\x89PNG\r\n\x1a\n" + b"\r\n--" * 50
         body, ctype = notifications._multipart([("caption", "Caf\u00e9 test")], "photo",
                                                "print-watch.png", png, "image/png")
-        r = outbound.send(f"http://127.0.0.1:{server.server_address[1]}/sendPhoto",
-                          "Telegram",
-                          raw=body,
-                          method="POST",
-                          headers={"Content-Type": ctype})
+        r = outbound.send(f"http://127.0.0.1:{server.server_address[1]}/sendPhoto", "Telegram",
+                          raw=body, method="POST", headers={"Content-Type": ctype})
         self.assertTrue(r["ok"], r)
         fields = self.parts({"headers": {"Content-Type": got["type"]}, "raw": got["raw"]})
         self.assertEqual(fields["photo"].get_payload(decode=True), png)

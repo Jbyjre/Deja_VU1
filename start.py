@@ -514,9 +514,9 @@ def supervise(ensure=False):
         before = app_updates.version()
         pending = os.path.isdir(os.path.join(HERE, ".dejavu-update"))
         if pending:
-            say("Installing the update. The dashboard is back in a moment"
-                + ("." if os.environ.get("DEJAVU_BACKGROUND"
-                                         ) else "; keep this window open (--foreground)."))
+            say("Installing the update. The dashboard is back in a moment" +
+                ("." if os.environ.get("DEJAVU_BACKGROUND")
+                 else "; keep this window open (--foreground)."))
         try:
             result = app_updates.apply_pending(HERE, healthy)
         except Exception as exc:

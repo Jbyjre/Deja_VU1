@@ -267,9 +267,10 @@ def preview_restore(data):
         )
     (folder / (token + '.zip')).write_bytes(data)
     changes = [{
-        'name': name, 'current': ('different' if (Path(_DATA_DIR) / name).is_file() and
-                                  (Path(_DATA_DIR) / name).read_bytes() != content else 'same') if
-        (Path(_DATA_DIR) / name).exists() else 'new',
+        'name': name,
+        'current': ('different' if (Path(_DATA_DIR) / name).is_file() and
+                    (Path(_DATA_DIR) / name).read_bytes() != content else 'same')
+        if (Path(_DATA_DIR) / name).exists() else 'new',
     } for name, content in payload.items()]
     return {
         'id': token,
@@ -343,8 +344,8 @@ def restore(body):
         # so the restored copy keeps it switched off until someone at that
         # computer turns it on.
         if any(name.startswith(your_changes.FOLDER + '/') for name in payload):
-            (staging / 'data'
-             / 'your_changes.json').write_text(json.dumps({'on': True, 'held': 'backup'}))
+            (staging / 'data' / 'your_changes.json').write_text(
+                json.dumps({'on': True, 'held': 'backup'}))
         start = Path(__file__).resolve().parent.parent / 'start.py'
         launcher = (
             "import os, subprocess, sys\nos.environ['DEJAVU_DATA_DIR']="

@@ -80,8 +80,8 @@ def view_key(s):
             s.get("message"), s.get("layer"), s.get("layers"), s.get("speed"),
             round(bed.get("temp") or 0), round(bed.get("target") or 0), s.get("light"),
             tuple(p.get("code") for p in s.get("problems") or []), heads,
-            round((s.get("chamber") or {}).get("temp")
-                  or 0), None if s.get("fan") is None else round(s["fan"] * 100),
+            round((s.get("chamber") or {}).get("temp") or 0),
+            None if s.get("fan") is None else round(s["fan"] * 100),
             tuple(round(v, 1) for v in s["pos"]) if s.get("pos") else None, s.get("homed"),
             int((s.get("stale") or 0) // 2))
 
@@ -127,18 +127,9 @@ def grouped_history(rows):
 
 
 class App(Recovery, Private, Offline, Stock):
-    def __init__(self,
-                 client,
-                 settings,
-                 w=480,
-                 h=320,
-                 phone_url="",
-                 custom_looks=None,
-                 clock=time.time,
-                 gcode_dir="/home/lava/printer_data/gcodes",
-                 backlight=None,
-                 version="",
-                 run_async=True):
+    def __init__(self, client, settings, w=480, h=320, phone_url="", custom_looks=None,
+                 clock=time.time, gcode_dir="/home/lava/printer_data/gcodes", backlight=None,
+                 version="", run_async=True):
         self.client = client
         self.settings = settings
         self.w, self.h = w, h
@@ -248,7 +239,7 @@ class App(Recovery, Private, Offline, Stock):
         # Step down a size until the words fit beside the icon; if even the
         # small size can't, the words win over the icon.
         sizes = [f] + [
-            n for n in ("body", "small") if n != f and (n == "small" or f not in ("small", ))
+            n for n in ("body", "small") if n != f and (n == "small" or f not in ("small",))
         ]
         for name in sizes:
             f = name
@@ -291,11 +282,9 @@ class App(Recovery, Private, Offline, Stock):
                              for h in self.history)
                 if p["code"] not in before and not recent:
                     self.history.insert(
-                        0, {
-                            "code": p["code"], "message": str(p.get("message")
-                                                              or "")[:200], "seen": self.clock(),
-                            "ctx": self.problem_context(old if old.get("connected") else state)
-                        })
+                        0, {"code": p["code"], "message": str(p.get("message") or "")[:200],
+                            "seen": self.clock(),
+                            "ctx": self.problem_context(old if old.get("connected") else state)})
                     self.note_problem(p["code"], self.clock())
                     del self.history[HISTORY_KEEP:]
                     added = True
@@ -713,8 +702,8 @@ class App(Recovery, Private, Offline, Stock):
         s = self.state
         left = s.get("left")
         done_at = time.strftime("%H:%M", time.localtime(self.clock() + left)) if left else None
-        layer = (("Layer %s of %s" %
-                  (s["layer"], s["layers"])) if s.get("layer") and s.get("layers") else None)
+        layer = ("Layer %s of %s" % (s["layer"], s["layers"])
+                 if s.get("layer") and s.get("layers") else None)
         return left, done_at, layer
 
     def stop_words(self):
@@ -722,8 +711,8 @@ class App(Recovery, Private, Offline, Stock):
         if not nxt:
             return None
         mins, note = nxt
-        when = (("in about %s"
-                 % duration_words(mins * 60)) if mins is not None else "later in this print")
+        when = ("in about %s" % duration_words(mins * 60)
+                if mins is not None else "later in this print")
         return "Next stop %s%s" % (when, (": " + note) if note else "")
 
     def heads_strip(self, cv, x, y, w, h, show_target=True):
@@ -735,12 +724,7 @@ class App(Recovery, Private, Offline, Stock):
             cx = x + i * (cw + 8)
             # the head in use: lightly tinted with a highlight ring, as a chosen option
             if hd.get("active"):
-                cv.rrect(cx,
-                         y,
-                         cw,
-                         h,
-                         self.look["radius"],
-                         self.soft_selected()[0],
+                cv.rrect(cx, y, cw, h, self.look["radius"], self.soft_selected()[0],
                          border=self.c("accent"))
             else:
                 self.panel(cv, cx, y, cw, h)
@@ -750,26 +734,14 @@ class App(Recovery, Private, Offline, Stock):
                        and self.motion() != "off")
             self.hits.append((cx, y, cw, h, "filament_open", i))     # a head opens its filament
             if h < 64:
-                spool.draw(cv,
-                           cx + 18,
-                           y + h // 2,
-                           24,
-                           col,
-                           self.phase(3.0) if turning else 0.0,
-                           empty=empty,
-                           flange=self.flange_colour())
-                cv.text(cx + 34,
-                        y + 5,
-                        hd["label"].replace("Head ", "Head "),
-                        self.c("muted"),
-                        "small",
-                        maxw=cw - 38)
+                spool.draw(cv, cx + 18, y + h // 2, 24, col, self.phase(3.0) if turning else 0.0,
+                           empty=empty, flange=self.flange_colour())
+                cv.text(cx + 34, y + 5, hd["label"].replace("Head ", "Head "), self.c("muted"),
+                        "small", maxw=cw - 38)
                 t = hd.get("temp")
-                cv.text(cx + 34,
-                        y + h - font(f["b"]).line - 4,
+                cv.text(cx + 34, y + h - font(f["b"]).line - 4,
                         "%d°" % round(t) if t is not None else "-",
-                        self.c("text") if hd.get("target") else self.c("muted"),
-                        f["b"],
+                        self.c("text") if hd.get("target") else self.c("muted"), f["b"],
                         maxw=cw - 38)
                 continue
             if (self.icon_mode() != "off" and hd.get("target")
@@ -777,32 +749,20 @@ class App(Recovery, Private, Offline, Stock):
                 icons.draw(cv, "heat", cx + cw - 16, y + 16, 16, self.c("warn"), self.phase(1.2),
                            bg=self.c("panel"))
             r = 9 if self.layout != "big" else 12
-            spool.draw(cv,
-                       cx + 10 + r,
-                       y + 10 + r,
-                       2 * r + 6,
-                       col,
-                       self.phase(3.0) if turning else 0.0,
-                       empty=empty,
+            spool.draw(cv, cx + 10 + r, y + 10 + r, 2 * r + 6, col,
+                       self.phase(3.0) if turning else 0.0, empty=empty,
                        flange=self.flange_colour())
-            cv.text(cx + 16 + 2 * r,
-                    y + 8,
+            cv.text(cx + 16 + 2 * r, y + 8,
                     hd["label"].replace("Head ", "H") if self.layout != "roomy" else hd["label"],
-                    self.c("text"),
-                    f["b"],
-                    maxw=cw - 22 - 2 * r)
+                    self.c("text"), f["b"], maxw=cw - 22 - 2 * r)
             t = hd.get("temp")
             temp = "%d°" % round(t) if t is not None else "-"
             if show_target and hd.get("target") and \
                     font(f["b"]).width(temp + " / %d°" % round(hd["target"])) <= cw - 14:
                 temp += " / %d°" % round(hd["target"])
             ty = y + h - font(f["b"]).line - 8
-            cv.text(cx + 10,
-                    ty,
-                    temp,
-                    self.c("text") if hd.get("target") else self.c("muted"),
-                    f["b"],
-                    maxw=cw - 14)
+            cv.text(cx + 10, ty, temp, self.c("text") if hd.get("target") else self.c("muted"),
+                    f["b"], maxw=cw - 14)
             if self.layout != "big" and h > 60 and font(f["b"]).line <= 20:
                 mat = hd.get("material") or ("Empty" if hd.get("loaded") is False else "")
                 cv.text(cx + 10, y + 12 + 2 * r, mat, self.c("muted"), f["s"], maxw=cw - 14)
@@ -839,12 +799,9 @@ class App(Recovery, Private, Offline, Stock):
             cv.text(24, y + 20, "Ready to print" if s.get("state") != "error" else "Needs a look",
                     self.c("text"), f["t"])
             last = nice_name(s.get("filename") or "")
-            cv.text(24,
-                    y + 46,
+            cv.text(24, y + 46,
                     ("Last: " + last) if last else "Pick a file from the printer's storage.",
-                    self.c("muted"),
-                    f["b"],
-                    maxw=284)
+                    self.c("muted"), f["b"], maxw=284)
             if self.hint():
                 self.draw_hint(cv, 24, y + 70, 284, lines=1)
             else:
@@ -866,8 +823,8 @@ class App(Recovery, Private, Offline, Stock):
             self.button(cv, 340, y + main_h - 54, w - 360, 42, label, label.lower(), None,
                         "accent" if label == "Resume" else "normal")
         else:
-            self.button(cv, 340, y + main_h - 54, w - 360, 42, "Light " +
-                        ("off" if s.get("light") else "on"), "light")
+            self.button(cv, 340, y + main_h - 54, w - 360, 42,
+                        "Light " + ("off" if s.get("light") else "on"), "light")
         self.heads_strip(cv, 10, y + 8 + main_h + 8, w - 20, strip_h)
 
     def home_big(self, cv, x, y, w, h, busy):
@@ -876,12 +833,8 @@ class App(Recovery, Private, Offline, Stock):
             left, done_at, _layer = self._job_lines()
             cv.text_center(w / 2 - 70, y + 6, "%d%%" % round(s.get("progress", 0) * 100),
                            self.c("text"), "huge")
-            cv.text(w / 2 + 20,
-                    y + 14,
-                    duration_words(left) if left else "-",
-                    self.c("text"),
-                    "big",
-                    maxw=w / 2 - 30)
+            cv.text(w / 2 + 20, y + 14, duration_words(left) if left else "-", self.c("text"),
+                    "big", maxw=w / 2 - 30)
             cv.text(w / 2 + 20, y + 50, ("left, done %s" % done_at) if done_at else "left",
                     self.c("muted"), "title")
             cv.bar(16, y + 80, w - 32, 14, s.get("progress", 0), self.c("track"), self.c("accent"))
@@ -935,12 +888,9 @@ class App(Recovery, Private, Offline, Stock):
                 cv.rrect(8, ry - 2, w - 16, 22, 4, self.soft_selected()[0], border=self.c("accent"))
             self.dot(cv, 22, ry + 9, 7, rgb(hd["color"]) if hd.get("color") else self.c("track"))
             cv.text(36, ry + 1, hd["label"], self.c("text"), f["s"])
-            cv.text(110,
-                    ry + 1,
+            cv.text(110, ry + 1,
                     hd.get("material") or ("Empty" if hd.get("loaded") is False else "-"),
-                    self.c("muted"),
-                    f["s"],
-                    maxw=90)
+                    self.c("muted"), f["s"], maxw=90)
             cv.text(210, ry + 1,
                     colour_name(hd.get("color")) if hd.get("color") else "", self.c("muted"),
                     f["s"])
@@ -1007,12 +957,9 @@ class App(Recovery, Private, Offline, Stock):
             if self.layout != "dense":
                 when = time.strftime("%d %b %H:%M", time.localtime(float(row.get("modified") or 0)))
                 kind = "plate file · " if filemeta.is_plate_file(name) else ""
-                cv.text(tx,
-                        ry + 6 + font(f["b"]).line,
+                cv.text(tx, ry + 6 + font(f["b"]).line,
                         "%s%s · %.1f MB" % (kind, when, float(row.get("size") or 0) / 1e6),
-                        self.c("muted"),
-                        f["s"],
-                        maxw=list_w - tx - 8)
+                        self.c("muted"), f["s"], maxw=list_w - tx - 8)
             if y <= ry and ry + row_h - 6 <= y + h:
                 self.hits.append((10, ry, list_w, row_h - 6, "file", name))
         cv.set_clip()
@@ -1096,16 +1043,9 @@ class App(Recovery, Private, Offline, Stock):
         if getattr(self, "overlay_at", None) is not None:
             self.backdrop = bytes(cv.buf)        # what the sheet rises in over (see apply_opening)
         self.sheet_fill = mix(self.c("wall_top"), self.c("panel"),
-                              min(0.25,
-                                  float(self.look["panel_alpha"]) * 1.5))
-        cv.rrect(pad,
-                 pad,
-                 self.w - 2 * pad,
-                 self.h - 2 * pad,
-                 self.look["radius"] + 2,
-                 self.sheet_fill,
-                 rim=self.c("rim"),
-                 border=self.c("border") or self.c("track"))
+                              min(0.25, float(self.look["panel_alpha"]) * 1.5))
+        cv.rrect(pad, pad, self.w - 2 * pad, self.h - 2 * pad, self.look["radius"] + 2,
+                 self.sheet_fill, rim=self.c("rim"), border=self.c("border") or self.c("track"))
         return pad + 12, pad + 10, self.w - 2 * pad - 24
 
     def fade_edges(self, cv, x, w, top, bottom, more_above, more_below, colour, depth=14):
@@ -1148,13 +1088,8 @@ class App(Recovery, Private, Offline, Stock):
         if info.get("known_cause"):
             yy = cv.paragraph(x, yy + 4, info["known_cause"], self.c("text"), w, f["b"], cut=False)
         if info.get("printer_said"):
-            yy = cv.paragraph(x,
-                              yy + 4,
-                              "The printer said: " + info["printer_said"],
-                              self.c("muted"),
-                              w,
-                              f["s"],
-                              cut=False)
+            yy = cv.paragraph(x, yy + 4, "The printer said: " + info["printer_said"],
+                              self.c("muted"), w, f["s"], cut=False)
         yy = cv.paragraph(
             x, yy + 4, info.get("effect_words", ""), self.c("muted"), w, f["s"], cut=False
         )
@@ -1179,22 +1114,14 @@ class App(Recovery, Private, Offline, Stock):
         elif self.state.get("state") == "error":
             # Klipper has shut down or failed to start: a firmware restart is
             # the usual way back.
-            self.button(cv,
-                        x,
-                        by,
-                        bw,
-                        40,
-                        "Restart firmware",
-                        "fw_restart",
-                        None,
-                        "accent",
+            self.button(cv, x, by, bw, 40, "Restart firmware", "fw_restart", None, "accent",
                         fontname="small")
         else:
             self.button(cv, x, by, bw, 40, "All problems", "nav", "help")
         links = errors.help_links(info)
         self.button(cv, x + bw + 8, by, bw, 40,
-                    "Video & help" if info.get("video") else "Help on phone", "phone", links
-                    or None)
+                    "Video & help" if info.get("video") else "Help on phone", "phone",
+                    links or None)
         self.button(cv, x + 2 * (bw + 8), by, bw, 40, "Got it", "close")
 
     def overlay_pause(self, cv):
@@ -1219,13 +1146,8 @@ class App(Recovery, Private, Offline, Stock):
         yy = cv.paragraph(x, yy + 4, " · ".join(facts), self.c("muted"), w, f["s"])
         stop = self.stop_words()
         if stop:
-            cv.paragraph(x,
-                         yy + 2,
-                         stop.replace("Next stop", "After this, the next stop is"),
-                         self.c("muted"),
-                         w,
-                         f["s"],
-                         max_lines=2)
+            cv.paragraph(x, yy + 2, stop.replace("Next stop", "After this, the next stop is"),
+                         self.c("muted"), w, f["s"], max_lines=2)
         by = self.h - 24 - 54
         if self.icon_mode() != "off":
             icons.draw(cv, "pause", x + w - 14, y + font(f["t"]).line // 2, 20, self.c("warn"), 0.0)
@@ -1310,8 +1232,7 @@ class App(Recovery, Private, Offline, Stock):
         meta = self.file_meta.get(name)
         x, y, w = self.sheet(cv)
         under = mix(self.c("wall_top"), self.c("panel"),
-                    min(0.25,
-                        float(self.look["panel_alpha"]) * 1.5))
+                    min(0.25, float(self.look["panel_alpha"]) * 1.5))
         pic = self.picture(name, 84, under) if meta is not None else None
         if pic:
             cv.blit(pic, x + w - pic[0], y)
@@ -1363,13 +1284,9 @@ class App(Recovery, Private, Offline, Stock):
                 facts.append("%.0f g of filament" % float(meta["filament_weight_total"]))
             if meta.get("layer_height"):
                 facts.append("%.2f mm layers" % float(meta["layer_height"]))
-            yy = cv.paragraph(x,
-                              yy,
+            yy = cv.paragraph(x, yy,
                               " · ".join(facts) or "The slicer didn't note the time or weight.",
-                              self.c("muted"),
-                              w,
-                              f["b"],
-                              cut=False)
+                              self.c("muted"), w, f["b"], cut=False)
             made = filemeta.slicer_words(meta)
             other = filemeta.for_another_printer(meta)
             if made or other:
@@ -1399,13 +1316,8 @@ class App(Recovery, Private, Offline, Stock):
                           self.c("warn") if level == "warn" else self.c("accent"))
                 yy = cv.paragraph(x + 16, yy, text, self.c("text"), w - 16, f["s"], cut=False) + 2
             if notes:
-                yy = cv.paragraph(x,
-                                  yy + 2,
-                                  "These are notes only. Print whenever you're ready.",
-                                  self.c("muted"),
-                                  w,
-                                  f["s"],
-                                  cut=False)
+                yy = cv.paragraph(x, yy + 2, "These are notes only. Print whenever you're ready.",
+                                  self.c("muted"), w, f["s"], cut=False)
         return yy
 
     def plate_card(self, cv, name, meta, x, yy, w):

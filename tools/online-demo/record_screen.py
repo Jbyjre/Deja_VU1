@@ -84,12 +84,8 @@ class Printer(sim.FakeClient):
             s.update(copy.deepcopy(IDLE))
         elif what == "start":
             s.clear()
-            s.update(copy.deepcopy(sim.DEMO),
-                     filename=params.get("filename", ""),
-                     progress=0.01,
-                     layer=2,
-                     duration=130.0,
-                     left=9100.0)
+            s.update(copy.deepcopy(sim.DEMO), filename=params.get("filename", ""), progress=0.01,
+                     layer=2, duration=130.0, left=9100.0)
         return True, ""
 
     def run(self, script):
@@ -225,12 +221,9 @@ def crawl(look):
         sheet.save(os.path.join(OUT, f"{look}-{part // SHEET}.webp"), quality=74, method=5)
     out = {
         "look": look, "label": looks.BUILTIN[look].get("label", look), "across": ACROSS,
-        "sheet": SHEET, "starts": starts, "pages": [{
-            "hits": [[int(v)
-                      for v in hit[:4]] + [name_of(hit[4], hit[5]), go]
-                     for hit, go in zip(p["hits"], p["go"])]
-        }
-                                                    for p in pages]
+        "sheet": SHEET, "starts": starts,
+        "pages": [{"hits": [[int(v) for v in hit[:4]] + [name_of(hit[4], hit[5]), go]
+                            for hit, go in zip(p["hits"], p["go"])]} for p in pages]
     }
     with open(os.path.join(OUT, look + ".json"), "w", encoding="utf-8") as f:
         json.dump(out, f, separators=(",", ":"))

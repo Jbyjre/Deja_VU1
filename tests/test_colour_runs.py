@@ -74,8 +74,8 @@ class TestBands(unittest.TestCase):
 
     def test_every_pause_word_is_found_and_other_commands_are_not(self):
         got = print_preview.build(
-            layered([0] * 6, pauses={1: "PAUSE", 2: "M601", 3: "M117 hello",
-                                     4: "G4 P10"}))["colour"]
+            layered([0] * 6,
+                    pauses={1: "PAUSE", 2: "M601", 3: "M117 hello", 4: "G4 P10"}))["colour"]
         self.assertEqual([p["command"] for p in got["pauses"]], ["PAUSE", "M601"])
 
     def test_layers_with_two_tools_are_mixed_colour(self):

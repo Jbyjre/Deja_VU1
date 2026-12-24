@@ -176,11 +176,8 @@ def merges_since(sha):
     if not sha:
         return None
     try:
-        out = subprocess.run(["git", "rev-list", "--merges", "--count", sha + "..HEAD"],
-                             cwd=ROOT,
-                             capture_output=True,
-                             text=True,
-                             timeout=20)
+        out = subprocess.run(["git", "rev-list", "--merges", "--count", sha + "..HEAD"], cwd=ROOT,
+                             capture_output=True, text=True, timeout=20)
         return int(out.stdout.strip()) if out.returncode == 0 else None
     except (OSError, ValueError, subprocess.SubprocessError):
         return None

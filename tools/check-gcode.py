@@ -99,9 +99,8 @@ def annotations(report):
     path = report["file"].split(" plate ")[0]
     for level, key in (("error", "errors"), ("warning", "warnings")):
         for finding in report[key]:
-            message = str(finding["message"]).replace("%",
-                                                      "%25").replace("\r",
-                                                                     "%0D").replace("\n", "%0A")
+            message = str(finding["message"]).replace("%", "%25").replace(
+                "\r", "%0D").replace("\n", "%0A")
             line = f",line={finding['line']}" if finding.get("line") else ""
             yield f"::{level} file={path.replace(',', '%2C')}{line}::{message}"
 

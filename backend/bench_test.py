@@ -275,16 +275,12 @@ def _reference_warnings(data, entry):
             "again, or the colours will come out wrong." if entry["kind"] == "white" else
             "Some of these readings were too bright for a black reference: is the white card still "
             "there?")
-    white = (entry if entry["kind"] == "white" else reference_for(data, "white", entry["settings"],
-                                                                  entry["identity"]))
+    white = (entry if entry["kind"] == "white" else
+             reference_for(data, "white", entry["settings"], entry["identity"]))
     try:
-        notes += sensor_calibration.reference_notes(
-            entry["identity"]["sensor_model"],
-            entry["kind"],
-            entry["raw"],
-            entry["settings"],
-            white=white and white["raw"],
-        )["notes"]
+        notes += sensor_calibration.reference_notes(entry["identity"]["sensor_model"],
+                                                    entry["kind"], entry["raw"], entry["settings"],
+                                                    white=white and white["raw"])["notes"]
         if entry["kind"] == "dark" and white:
             sensor_calibration.colour_from(entry["identity"]["sensor_model"], white["raw"],
                                            entry["raw"], white["raw"])
@@ -323,8 +319,8 @@ def reference_for_latest(data, kind):
 def _exposure(settings):
     s = settings or {}
     light = 0 if s.get("led") is False else s.get("led_ma", 1)
-    return float(s.get("gain", 1)) * float(light
-                                           or 1) * (s.get("atime", 0) + 1) * (s.get("astep", 0) + 1)
+    return (float(s.get("gain", 1)) * float(light or 1) *
+            (s.get("atime", 0) + 1) * (s.get("astep", 0) + 1))
 
 
 def strays(data):
@@ -426,13 +422,11 @@ def measurement_view(data, entry, spool, corrected=True):
     for reading in readings:
         for flag in reading["flags"]:
             flags[flag] = flags.get(flag, 0) + 1
-    out = {
-        "id": entry["id"], "at": entry["at"], "n": len(readings), "done": entry.get("done", False),
-        "hex": colour.get("hex"), "ratio": colour.get("ratio"),
-        "approx": colour.get("approx",
-                             False), "error": colour.get("error"), "raw": raw, "settings": settings,
-        "flags": flags, "source": entry.get("source"), "compare": None, "noise": None
-    }
+    out = {"id": entry["id"], "at": entry["at"], "n": len(readings),
+           "done": entry.get("done", False), "hex": colour.get("hex"), "ratio": colour.get("ratio"),
+           "approx": colour.get("approx", False), "error": colour.get("error"), "raw": raw,
+           "settings": settings, "flags": flags, "source": entry.get("source"), "compare": None,
+           "noise": None}
     if out["hex"]:
         out["compare"] = bench_colour.compare(out["hex"], spool["hex"])
         out["noise"] = noise(data, readings, entry["identity"], out["hex"], black)
@@ -526,8 +520,9 @@ def state():
                          if m["spool"] == spool["id"] and m.get("deleted"))
             rows.append(dict(spool, measurements=views, hidden=hidden))
         return {
-            "spools": rows, "references": {k: _reference_view(data, k) for k in ("white", "dark")
-                                           }, "session": _session_view(), "last": _last,
+            "spools": rows,
+            "references": {k: _reference_view(data, k) for k in ("white", "dark")},
+            "session": _session_view(), "last": _last,
             "live": _live_view(data), "tags": list(TAGS), "general_note": data["general_note"],
             "saved_at": data["saved_at"], "quiet_s": QUIET_S, "counts": {
                 "spools": len(rows), "measured": sum(1 for r in rows if r["measurements"]),
@@ -646,17 +641,9 @@ def spool(body):
                 raise ValueError("A hundred added spools is the limit")
             spool_id = _new_id(data, "C")
             data["custom"].append(
-                dict(_spool_fields(body),
-                     id=spool_id,
-                     stack="extra",
-                     level=len(data["custom"]) + 1,
-                     shot=100 + len(data["custom"]),
-                     source="yours",
-                     name_from="you",
-                     td=None,
-                     finish="standard",
-                     see_through=False,
-                     note=""))
+                dict(_spool_fields(body), id=spool_id, stack="extra", level=len(data["custom"]) + 1,
+                     shot=100 + len(data["custom"]), source="yours", name_from="you", td=None,
+                     finish="standard", see_through=False, note=""))
         else:
             spool_id = body.get("spool")
             if not any(s["id"] == spool_id for s in spools(data)):

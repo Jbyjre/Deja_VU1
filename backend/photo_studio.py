@@ -85,12 +85,8 @@ def palette():
         "colours": colours,
         # Suggestions for when the inventory is off or empty.
         "suggestions": [
-            {
-                "name": c["name"],
-                "hex": c["hex"].upper(),
-                "td_mm": estimate_td(c["hex"]),
-                "td_source": "estimate",
-            }
+            {"name": c["name"], "hex": c["hex"].upper(), "td_mm": estimate_td(c["hex"]),
+             "td_source": "estimate"}
             for c in mock_moonraker.FILAMENT_COLORS
         ],
         "note": (

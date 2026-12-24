@@ -211,8 +211,8 @@ class StockPages(More):
     def glide(self, key, index):
         """Where a highlight is, in rows, while it slides from the old row to the
         new one."""
-        from_i, at, now_i = (self._glides.get(key, (index, -99.0,
-                                                    index)) if hasattr(self, "_glides") else
+        from_i, at, now_i = (self._glides.get(
+            key, (index, -99.0, index)) if hasattr(self, "_glides") else
                              (index, -99.0, index))
         if not hasattr(self, "_glides"):
             self._glides = {}
@@ -245,31 +245,13 @@ class StockPages(More):
         if fill is not None:
             cv.rrect(dx, dy, dw, dh, r, fill)
         else:
-            cv.rrect(dx,
-                     dy,
-                     dw,
-                     dh,
-                     r,
-                     self.c("panel"),
-                     alpha=float(lk["panel_alpha"]),
-                     rim=self.c("rim"),
-                     border=self.c("border"))
+            cv.rrect(dx, dy, dw, dh, r, self.c("panel"), alpha=float(lk["panel_alpha"]),
+                     rim=self.c("rim"), border=self.c("border"))
         if action is not None:
             self.hits.append((int(x), int(y), int(w), int(h), action, arg))
 
-    def st_pill(self,
-                cv,
-                x,
-                y,
-                w,
-                h,
-                label,
-                action,
-                arg=None,
-                kind="normal",
-                icon=None,
-                enabled=True,
-                fontname=None):
+    def st_pill(self, cv, x, y, w, h, label, action, arg=None, kind="normal", icon=None,
+                enabled=True, fontname=None):
         """A pill button: accent (the one main thing), normal (a step lighter than
         the card), danger (soft red)."""
         if kind == "accent":
@@ -354,12 +336,8 @@ class StockPages(More):
             self.tab_row(cv, cy)
         else:
             title = self.settings_title() if self.page == "settings" else TITLES.get(self.page, "")
-            cv.text_center(self.w / 2,
-                           cy - font(self.fonts()["t"]).line // 2,
-                           title,
-                           self.c("text"),
-                           self.fonts()["t"],
-                           maxw=self.w - 140)
+            cv.text_center(self.w / 2, cy - font(self.fonts()["t"]).line // 2, title,
+                           self.c("text"), self.fonts()["t"], maxw=self.w - 140)
         cv.fill(12, TOP - 2, self.w - 24, 1, mix(wall, self.c("text"), 0.12))
 
     def tab_centres(self):
@@ -376,11 +354,8 @@ class StockPages(More):
         now_i = keys.index(self.control_tab)
         for i, (key, label) in enumerate(STOCK_TABS):
             on = key == self.control_tab
-            cv.text_center(centres[i],
-                           cy - font(fnt).line // 2 - 1,
-                           label,
-                           self.c("text") if on else self.c("muted"),
-                           fnt,
+            cv.text_center(centres[i], cy - font(fnt).line // 2 - 1, label,
+                           self.c("text") if on else self.c("muted"), fnt,
                            maxw=centres[1] - centres[0] - 6)
             if not on:  # the open tab is a heading
                 self.hits.append((int(centres[i] - 48), 0, 96, TOP, "tab", key))
@@ -404,22 +379,8 @@ class StockPages(More):
             self.sel_head = (self.active_head() or {"index": 0})["index"]
         getattr(self, "ctl_" + self.control_tab)(cv, x, y, w, h)
 
-    def stat_card(self,
-                  cv,
-                  x,
-                  y,
-                  w,
-                  h,
-                  label,
-                  icon,
-                  value,
-                  action,
-                  arg=None,
-                  moving=False,
-                  chevron=True,
-                  colour=None,
-                  centred=False,
-                  tag=None):
+    def stat_card(self, cv, x, y, w, h, label, icon, value, action, arg=None, moving=False,
+                  chevron=True, colour=None, centred=False, tag=None):
         self.st_card(cv, x, y, w, h, action, arg)
         if centred:
             # a short card: the words and the number in the middle, a chevron
@@ -461,19 +422,9 @@ class StockPages(More):
         warm = self.c("warn")
         r0, r1, r2, r3 = (self.rise(i, 30) for i in range(4))
         bed_tag = self.heat_tag(bed, btar)
-        self.stat_card(cv,
-                       MARGIN,
-                       top + r0,
-                       cw,
-                       ch,
-                       "Heated Bed Temp",
-                       "bed",
-                       "%s/%s" % (deg(bt), deg(btar)),
-                       "adjust_open",
-                       "bed",
-                       heating,
-                       colour=warm if (heating or bed_tag) else None,
-                       tag=bed_tag)
+        self.stat_card(cv, MARGIN, top + r0, cw, ch, "Heated Bed Temp", "bed",
+                       "%s/%s" % (deg(bt), deg(btar)), "adjust_open", "bed", heating,
+                       colour=warm if (heating or bed_tag) else None, tag=bed_tag)
         self.stat_card(cv, MARGIN + cw + GAP, top + r1, cw, ch, "Printing Speed", "gauge",
                        "%d%%" % round(speed * 100), "adjust_open", "speed", False)
         fan_words = "-" if fan is None else ("OFF" if fan < 0.01 else "%d%%" % round(fan * 100))
@@ -546,12 +497,8 @@ class StockPages(More):
         if hd.get("material"):
             words += " | %s" % hd["material"]
         self.st_card(cv, mx, top, mw, 32, None, r=16)
-        cv.text_center(mx + mw / 2,
-                       top + (32 - font("small").line) / 2,
-                       words,
-                       self.c("text"),
-                       "small",
-                       maxw=mw - 16)
+        cv.text_center(mx + mw / 2, top + (32 - font("small").line) / 2, words, self.c("text"),
+                       "small", maxw=mw - 16)
         temp_y, temp_h = top + 40, 92
         t = hd.get("temp")
         target = self.target_of(heater_name(sel), hd) if hd.get("index") is not None else 0
@@ -622,8 +569,8 @@ class StockPages(More):
                 mix(self.surface_colour(), self.c("wall_bottom"), 0.7 if self.is_light() else 0.9))
         cv.text_center(cx, cy - font("body").line // 2, "XY", self.c("text"), "body")
         for icon, dx, dy, axis, sign in (("tri_up", 0, -62, "Y", 1), ("tri_down", 0, 62, "Y", -1),
-                                         ("tri_left", -62, 0, "X", -1), ("tri_right", 62, 0, "X",
-                                                                         1)):
+                                         ("tri_left", -62, 0, "X", -1),
+                                         ("tri_right", 62, 0, "X", 1)):
             on = self.pressed_on("jog", (axis, sign))
             if on:
                 cv.disc(cx + dx, cy + dy, 28, mix(self.surface_colour(), self.c("text"), 0.16))
@@ -738,30 +685,16 @@ class StockPages(More):
             half = (w - 2 * MARGIN - GAP) / 2
             self.st_pill(cv, MARGIN, by, half, 44, "Cancel", "fil_mode", None)
             n_sel = len(picked)
-            self.st_pill(cv,
-                         MARGIN + half + GAP,
-                         by,
-                         half,
-                         44,
-                         "%s%s" % (verb, (" %d" % n_sel) if n_sel else ""),
-                         "fil_go",
-                         None,
-                         "accent",
-                         enabled=bool(n_sel))
+            self.st_pill(cv, MARGIN + half + GAP, by, half, 44,
+                         "%s%s" % (verb, (" %d" % n_sel) if n_sel else ""), "fil_go", None,
+                         "accent", enabled=bool(n_sel))
         else:
             half = (w - 2 * MARGIN - GAP) / 2
             self.st_pill(
                 cv, MARGIN, by, half, 44, "Loading Mode", "fil_mode", "load", enabled=not busy
             )
-            self.st_pill(cv,
-                         MARGIN + half + GAP,
-                         by,
-                         half,
-                         44,
-                         "Unloading Mode",
-                         "fil_mode",
-                         "unload",
-                         enabled=not busy)
+            self.st_pill(cv, MARGIN + half + GAP, by, half, 44, "Unloading Mode", "fil_mode",
+                         "unload", enabled=not busy)
             if busy:
                 cv.text_center(w / 2, by - font("small").line - 4,
                                "The heads change by themselves during a print", self.c("muted"),
@@ -796,17 +729,9 @@ class StockPages(More):
             }
         if kind == "speed":
             cur = self.pending("speed", s.get("speed") if s.get("speed") is not None else 1.0)
-            return {
-                "kind": kind,
-                "title": "Printing speed",
-                "now": None,
-                "target": round(cur * 100),
-                "lo": 10,
-                "hi": 300,
-                "step": 10,
-                "unit": "%",
-                "presets": [("70%", 70), ("100%", 100), ("130%", 130), ("160%", 160)],
-            }
+            return {"kind": kind, "title": "Printing speed", "now": None,
+                    "target": round(cur * 100), "lo": 10, "hi": 300, "step": 10, "unit": "%",
+                    "presets": [("70%", 70), ("100%", 100), ("130%", 130), ("160%", 160)]}
         fan = self.pending("fan", s.get("fan"))
         return {
             "kind": "fan", "title": "Part cooling fan", "now": None,
@@ -900,8 +825,8 @@ class StockPages(More):
                  ("Colour", (self.colour_words(hd["color"])) if hd.get("color") else "Not read"),
                  ("Nozzle",
                   ("%s mm" % pretty_mm(hd.get("nozzle"))) if hd.get("nozzle") else "Not reported"),
-                 ("Temperature", "%s / %s" %
-                  (deg(hd.get("temp")), deg(self.target_of(heater_name(idx), hd))))]
+                 ("Temperature",
+                  "%s / %s" % (deg(hd.get("temp")), deg(self.target_of(heater_name(idx), hd))))]
         ly = y + font(f["t"]).line + 14
         for k, v in lines:
             cv.text(tx, ly, k, self.c("muted"), f["s"])
@@ -910,16 +835,8 @@ class StockPages(More):
         by = self.h - 12 - 12 - 44
         bw = (w - 3 * GAP) / 4
         self.st_pill(cv, x, by, bw, 44, "Feed", "feed", idx, enabled=not busy, fontname="body")
-        self.st_pill(cv,
-                     x + bw + GAP,
-                     by,
-                     bw,
-                     44,
-                     "Use",
-                     "head_pick",
-                     idx,
-                     enabled=not busy and not hd.get("active"),
-                     fontname="body")
+        self.st_pill(cv, x + bw + GAP, by, bw, 44, "Use", "head_pick", idx,
+                     enabled=not busy and not hd.get("active"), fontname="body")
         self.st_pill(cv,
                      x + 2 * (bw + GAP),
                      by,
@@ -954,11 +871,7 @@ class StockPages(More):
             words, colour = "The printer refused", self.c("bad")
         cx, cy = x + 44, y + font(f["t"]).line + 62
         col = rgb(job["colour"]) if job.get("colour") else self.c("accent")
-        spool.draw(cv,
-                   cx,
-                   cy,
-                   72,
-                   col,
+        spool.draw(cv, cx, cy, 72, col,
                    self.phase(1.6) if job["done"] is None and self.motion() != "off" else 0.0,
                    flange=self.flange_colour())
         cv.text(x + 100, cy - 24, words, colour, f["b"])
@@ -977,13 +890,9 @@ class StockPages(More):
         f = self.fonts()
         x, y, w = self.sheet(cv, 30)
         cv.text(x, y, "A print is running", self.c("warn"), f["t"])
-        cv.paragraph(x,
-                     y + font(f["t"]).line + 10,
-                     "Moving the head now can spoil the print. Move it anyway?",
-                     self.c("text"),
-                     w,
-                     f["b"],
-                     max_lines=3)
+        cv.paragraph(x, y + font(f["t"]).line + 10,
+                     "Moving the head now can spoil the print. Move it anyway?", self.c("text"), w,
+                     f["b"], max_lines=3)
         by = self.h - 30 - 54
         self.st_pill(cv, x, by, 160, 44, "Cancel", "close", None)
         self.st_pill(cv, x + w - 180, by, 180, 44, "Move anyway", "move_ok", None, "danger")
@@ -1102,8 +1011,8 @@ class StockPages(More):
         if axis == "Z" and pos and pos[2] + dist < 0:
             self.say("Z 0 is the plate: pick a smaller step", bad=True)
             return
-        self.gcode("G91\nG1 %s%g F%d\nG90" % (axis, dist, JOG_SPEED[axis] * 60), "Moving %s %g mm" %
-                   (axis, dist))
+        self.gcode("G91\nG1 %s%g F%d\nG90" % (axis, dist, JOG_SPEED[axis] * 60),
+                   "Moving %s %g mm" % (axis, dist))
 
     def push(self, mm):
         s = self.state

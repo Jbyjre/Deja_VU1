@@ -70,8 +70,8 @@ class _State:
         for axis in "XYZ":
             if axis in words:
                 now = getattr(self, axis.lower())
-                setattr(self, axis.lower(), words[axis] if self.absolute else
-                        (now or 0.0) + words[axis])
+                setattr(self, axis.lower(),
+                        words[axis] if self.absolute else (now or 0.0) + words[axis])
         if "E" not in words:
             return 0.0, moved
         step = words["E"] - self.e if self.absolute_e else words["E"]

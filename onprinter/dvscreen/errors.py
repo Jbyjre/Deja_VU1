@@ -137,14 +137,12 @@ def _explain_message(key, message):
         effect_words = "Only that command was refused. The print, if any, carries on."
     else:
         effect_words = EFFECT_WORDS[effect]
-    out = {
-        "code": key, "level": level, "level_name": LEVEL_NAMES.get(level,
-                                                                   "Problem"), "effect": effect,
-        "effect_words": effect_words, "known": True, "module_name": "Printer message", "action": "",
-        "head": None, "title": "", "headline": m.get("headline", ""),
-        "happened": m.get("happened", ""), "steps": list(m.get("steps", [])), "guide": m.get("url"),
-        "video": None, "source": m.get("source", ""), "related": m.get("code")
-    }
+    out = {"code": key, "level": level, "level_name": LEVEL_NAMES.get(level, "Problem"),
+           "effect": effect, "effect_words": effect_words, "known": True,
+           "module_name": "Printer message", "action": "", "head": None, "title": "",
+           "headline": m.get("headline", ""), "happened": m.get("happened", ""),
+           "steps": list(m.get("steps", [])), "guide": m.get("url"), "video": None,
+           "source": m.get("source", ""), "related": m.get("code")}
     if message:
         out["printer_said"] = str(message)[:240]
     return out
@@ -258,8 +256,8 @@ def help_links(info):
     word, address, what it is)."""
     links = []
     if info.get("video"):
-        links.append(("video", "Video", info["video"], info.get("video_title")
-                      or "Snapmaker's video"))
+        links.append(("video", "Video", info["video"],
+                      info.get("video_title") or "Snapmaker's video"))
     if info.get("guide"):
         links.append(("guide", "Guide", info["guide"], "Snapmaker's guide"))
     if info.get("search"):

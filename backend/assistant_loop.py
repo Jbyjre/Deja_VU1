@@ -255,8 +255,8 @@ def estimate(tid, text="", printer_id=None, demo=False, context=None, job=None):
         return {"ready": False}
     settings = _settings()
     ctx = _ctx(printer_id, demo)
-    message = len(str(text or "")) + min(len(str(context or "")),
-                                         4000) + (STATE_CHARS if ctx["live"] else 0) + 20
+    message = (len(str(text or "")) + min(len(str(context or "")), 4000) +
+               (STATE_CHARS if ctx["live"] else 0) + 20)
     thread = _threads.get(str(tid or ""))
     history = (thread or {}).get("history") or []
     if thread and thread.get("last_in"):
@@ -463,8 +463,9 @@ def watch_rehearse(data_url, label="", printer_name=""):
     action, action_why = ai_watch_policy.choose(w["policy"], more["severity"], more.get("decision"),
                                                 more.get("decision_why"))
     entry = {
-        "id": ai_watch_policy.new_id(), "printer": "", "printer_name": str(printer_name or "")[:60]
-        or "Time-lapse", "file": "", "verdict": verdict, "why": why, "paused": False,
+        "id": ai_watch_policy.new_id(), "printer": "",
+        "printer_name": str(printer_name or "")[:60] or "Time-lapse", "file": "",
+        "verdict": verdict, "why": why, "paused": False,
         "reason": f"rehearsal{f': {label}' if label else ''}", "confidence": confidence,
         "severity": more["severity"], "reasoning": more.get("reasoning", ""), "action": action,
         "action_why": action_why, "rehearsal": True
@@ -719,12 +720,8 @@ def _print_watch(**changes):
 # extrudes, or hard to undo) | handoff (opens a screen; the assistant can't
 # finish it)
 TOOLS = {
-    "status": _tool(
-        "read",
-        "The printer's state, temperatures, position, file and progress.",
-        "",
-        lambda: _brief_state(),
-    ),
+    "status": _tool("read", "The printer's state, temperatures, position, file and progress.", "",
+                    lambda: _brief_state()),
     "files": _tool("read", "The files in the library.", "", lambda: {"files": _files()}),
     "file_info": _tool(
         "read", "What a file needs: time, filament, heads, warnings.", "name", _file_info
@@ -733,12 +730,8 @@ TOOLS = {
     "maintenance": _tool(
         "read", "Care tasks and what is due.", "", lambda: maintenance.get_status()
     ),
-    "filament": _tool(
-        "read",
-        "Spools on hand and their remaining weight.",
-        "",
-        lambda: filament_inventory.get_inventory(),
-    ),
+    "filament": _tool("read", "Spools on hand and their remaining weight.", "",
+                      lambda: filament_inventory.get_inventory()),
     "filament_check": _tool(
         "read",
         "Whether the loaded job has enough of the right filament.",
@@ -754,18 +747,10 @@ TOOLS = {
         "",
         lambda: {"jobs": cost_calculator.cost_history()[:15]},
     ),
-    "health": _tool(
-        "read",
-        "The pre-print health score and what blocks a start.",
-        "",
-        lambda: print_gate.printer_health(),
-    ),
-    "console": _tool(
-        "read",
-        "Recent commands and the printer's replies.",
-        "",
-        lambda: {"log": printer_control.get_console_log(20)},
-    ),
+    "health": _tool("read", "The pre-print health score and what blocks a start.", "",
+                    lambda: print_gate.printer_health()),
+    "console": _tool("read", "Recent commands and the printer's replies.", "",
+                     lambda: {"log": printer_control.get_console_log(20)}),
     "look": _tool("read", "Take a camera picture and study it.", "", _look),
     "model_info": _tool(
         "read", "A 3D model's size, triangle count and whether it fits.", "name", _model_info
@@ -779,21 +764,13 @@ TOOLS = {
         "code (optional: left out, the printer's current problem)",
         _explain_error,
     ),
-    "print_settings": _tool(
-        "read",
-        "The slicing settings you may suggest, with limits.",
-        "find (a word, optional)",
-        _print_settings,
-    ),
+    "print_settings": _tool("read", "The slicing settings you may suggest, with limits.",
+                            "find (a word, optional)", _print_settings),
     "slicer_profiles": _tool(
         "read", "The saved slicing profiles and which is the default.", "", _slicer_profiles
     ),
-    "slice_status": _tool(
-        "read",
-        "How a slicing job is going, and its G-code when done.",
-        "job (id from slice)",
-        _slice_status,
-    ),
+    "slice_status": _tool("read", "How a slicing job is going, and its G-code when done.",
+                          "job (id from slice)", _slice_status),
     "parts": _tool(
         "read",
         "Your parts and their versions: size, weight if solid, closed or not.",
@@ -812,27 +789,15 @@ TOOLS = {
         'axes: ["X","Y","Z"] (optional, default all)',
         lambda axes=None: printer_control.home(axes),
     ),
-    "move_to": _tool(
-        "safe",
-        "Move the head to a position in mm.",
-        "x, y, z, speed (all optional, mm and mm/s)",
-        _move,
-    ),
+    "move_to": _tool("safe", "Move the head to a position in mm.",
+                     "x, y, z, speed (all optional, mm and mm/s)", _move),
     "move_by": _tool(
         "safe", "Move one axis by a distance in mm.", "axis, distance, speed (optional)", _move_by
     ),
-    "fan": _tool(
-        "safe",
-        "Set the part-cooling fan.",
-        "percent 0-100",
-        lambda percent: printer_control.set_fan(percent),
-    ),
-    "speed": _tool(
-        "safe",
-        "Set the print speed factor.",
-        "percent",
-        lambda percent: printer_control.set_factor("speed", percent),
-    ),
+    "fan": _tool("safe", "Set the part-cooling fan.", "percent 0-100",
+                 lambda percent: printer_control.set_fan(percent)),
+    "speed": _tool("safe", "Set the print speed factor.", "percent",
+                   lambda percent: printer_control.set_factor("speed", percent)),
     "light": _tool(
         "safe",
         "Set a light the printer lists.",
@@ -844,18 +809,10 @@ TOOLS = {
     "pause": _tool("safe", "Pause the print.", "", lambda: printer_control.pause_print()),
     "resume": _tool("safe", "Resume a paused print.", "", lambda: printer_control.resume_print()),
     "cool_down": _tool("safe", "Switch every heater off.", "", _cool_down),
-    "queue_add": _tool(
-        "safe",
-        "Add a file to the print queue.",
-        "filename",
-        lambda filename: print_queue.add(filename),
-    ),
-    "gcode": _tool(
-        "safe",
-        "Send one read-only G-code command (M114, M105, M115, M119, STATUS...).",
-        "command",
-        _gcode,
-    ),
+    "queue_add": _tool("safe", "Add a file to the print queue.", "filename",
+                       lambda filename: print_queue.add(filename)),
+    "gcode": _tool("safe", "Send one read-only G-code command (M114, M105, M115, M119, STATUS...).",
+                   "command", _gcode),
     "emergency_stop": _tool(
         "safe", "Stop the printer at once (M112).", "", lambda: printer_control.emergency_stop()
     ),
@@ -910,12 +867,8 @@ TOOLS = {
         "name, percent 0-100",
         lambda name, percent: printer_control.set_fan_generic(name, percent),
     ),
-    "queue_remove": _tool(
-        "safe",
-        "Take a job out of the queue.",
-        "item_id (from queue)",
-        lambda item_id: print_queue.remove(item_id),
-    ),
+    "queue_remove": _tool("safe", "Take a job out of the queue.", "item_id (from queue)",
+                          lambda item_id: print_queue.remove(item_id)),
     "queue_move": _tool(
         "safe",
         "Move a queued job up or down.",
@@ -937,12 +890,8 @@ TOOLS = {
         "task_id, days 1|3|7",
         lambda task_id, days: maintenance.snooze(task_id, days),
     ),
-    "logbook_add": _tool(
-        "safe",
-        "Note a problem and its fix in this printer's logbook.",
-        "problem, fix (optional)",
-        _logbook_add,
-    ),
+    "logbook_add": _tool("safe", "Note a problem and its fix in this printer's logbook.",
+                         "problem, fix (optional)", _logbook_add),
     "spool_add": _tool(
         "safe",
         "Add a spool to the filament shelf.",
@@ -960,21 +909,13 @@ TOOLS = {
         ),
     ),
     "nozzle_temp": _tool("ask", "Heat or cool one head.", "toolhead T0-T3, target in C", _nozzle),
-    "bed_temp": _tool(
-        "ask",
-        "Heat or cool the bed.",
-        "target in C",
-        lambda target: printer_control.set_bed_temperature(target),
-    ),
+    "bed_temp": _tool("ask", "Heat or cool the bed.", "target in C",
+                      lambda target: printer_control.set_bed_temperature(target)),
     "extrude": _tool(
         "ask", "Push filament (negative pulls back).", "length mm, speed mm/s (optional)", _extrude
     ),
-    "flow": _tool(
-        "ask",
-        "Set the flow factor.",
-        "percent 50-150",
-        lambda percent: printer_control.set_factor("flow", percent),
-    ),
+    "flow": _tool("ask", "Set the flow factor.", "percent 50-150",
+                  lambda percent: printer_control.set_factor("flow", percent)),
     "z_nudge": _tool(
         "ask",
         "Raise or lower the nozzle a little during a first layer.",
@@ -1046,11 +987,8 @@ TOOLS = {
     ),
     "printers": _tool("read", "Every printer and its state.", "", _printers),
     "automations": _tool(
-        "read",
-        "The automation rules, what fired lately, and the triggers and actions there are.",
-        "",
-        _automations,
-    ),
+        "read", "The automation rules, what fired lately, and the triggers and actions there are.",
+        "", _automations),
     "automation_add": _tool(
         "safe",
         "Add a rule. trigger types: temperature (sensor bed|chamber|active_nozzle|T0-T3, op "
@@ -1061,12 +999,8 @@ TOOLS = {
         "rule: {name, trigger, action, condition always|while_printing}",
         _automation_add,
     ),
-    "automation_toggle": _tool(
-        "safe",
-        "Switch an automation rule on or off.",
-        "rule_id, enabled true|false",
-        _automation_toggle,
-    ),
+    "automation_toggle": _tool("safe", "Switch an automation rule on or off.",
+                               "rule_id, enabled true|false", _automation_toggle),
     "automation_remove": _tool(
         "safe",
         "Delete an automation rule.",
@@ -1087,30 +1021,19 @@ TOOLS = {
     "timelapse_keep": _tool(
         "safe", "Keep a printer video here.", "root, path (from timelapses)", _timelapse_keep
     ),
-    "set_look": _tool(
-        "handoff",
-        "Switch the app's look to light, dark or the system's.",
-        "theme light|dark|system",
-        _set_look,
-    ),
+    "set_look": _tool("handoff", "Switch the app's look to light, dark or the system's.",
+                      "theme light|dark|system", _set_look),
     "show_tour": _tool(
         "handoff",
         "Run the app's short guided tour of a screen (or of the whole app).",
         "screen (optional: a place name)",
         _tour,
     ),
-    "start_print": _tool(
-        "handoff",
-        "Open Confirm Print for a file. Only the owner's tap starts it.",
-        "filename",
-        _start_print,
-    ),
-    "open_page": _tool(
-        "handoff",
-        "Take the owner to a screen or a card on it.",
-        "to: " + " | ".join(JUMPS),
-        _open_page,
-    ),
+    "start_print": _tool("handoff",
+                         "Open Confirm Print for a file. Only the owner's tap starts it.",
+                         "filename", _start_print),
+    "open_page": _tool("handoff", "Take the owner to a screen or a card on it.",
+                       "to: " + " | ".join(JUMPS), _open_page),
     "suggest_settings": _tool(
         "proposal",
         "Suggest slicing settings as a list the owner can apply with one press.",
@@ -1222,12 +1145,8 @@ def _label(name, args):
         ),
         "clear_error": lambda: "Restart the firmware to clear the error",
         "skip_object": lambda: f"Skip {g('name')} for the rest of this print",
-        "open_page": lambda: (
-            "Show you "
-            + JUMPS.get(_open_page(g("to"), g("place"))["target"], ("", "", "that screen"))[
-                2
-            ].split(":")[0]
-        ),
+        "open_page": lambda: "Show you " + JUMPS.get(
+            _open_page(g("to"), g("place"))["target"], ("", "", "that screen"))[2].split(":")[0],
         "set_look": lambda: f"Switch the look to {g('theme')}",
         "show_tour": lambda: "Show a short tour" + (f" of {g('screen')}" if g("screen") else ""),
         "automation_add": lambda: (
@@ -1448,13 +1367,8 @@ def _advance(thread, ctx):
         tool = TOOLS[name]
         row = action.get("row")
         if row is None:
-            row = action["row"] = _add(thread,
-                                       "action",
-                                       tool=name,
-                                       level=tool["level"],
-                                       label=_label(name, args),
-                                       args=args,
-                                       status="running")
+            row = action["row"] = _add(thread, "action", tool=name, level=tool["level"],
+                                       label=_label(name, args), args=args, status="running")
         decided = action.get("decided")
         if tool["level"] in ("safe", "ask") and mode == "advice" and name != "emergency_stop":
             ok, result = False, {
@@ -1684,8 +1598,8 @@ def chat(tid, text, printer_id, demo=False, context=None, picture=None, job=None
         # cache.
         try:
             with mock_moonraker.selection_only(printer_id):
-                sent = "[The printer right now]\n" + json.dumps(_brief_state(),
-                                                                default=str)[:1800] + "\n\n" + sent
+                sent = ("[The printer right now]\n" +
+                        json.dumps(_brief_state(), default=str)[:1800] + "\n\n" + sent)
         except Exception:
             sent = "[The printer's state couldn't be read just now]\n\n" + sent
     if photo:

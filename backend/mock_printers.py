@@ -271,14 +271,14 @@ def _demo_tuning():
         "speed_factor": 1.0, "extrude_factor": 1.0, "part_fan": 0.0, "max_velocity": 500,
         "max_accel": 20000, "config_velocity": 500, "config_accel": 20000, "z_offset": 0.0,
         "macros": list(DEMO_MACROS), "bed_mesh": True, "mesh_profile": None, "idle_state": "Ready",
-        "sensors": [], "fans": [{
-            "id": "cavity_fan", "name": "cavity fan", "speed": 0.0, "temperature": None,
-            "settable": True
-        }], "leds": [{"id": "cavity_led", "name": "cavity led",
-                      "color": [0.0, 0.0, 0.0, 1.0]}], "pins": [], "runout": [{
-                          "id": f"e{i}_filament", "name": f"e{i} filament", "detected": True,
-                          "enabled": True
-                      } for i in range(4)], "feeder": True
+        "sensors": [],
+        "fans": [{"id": "cavity_fan", "name": "cavity fan", "speed": 0.0, "temperature": None,
+                  "settable": True}],
+        "leds": [{"id": "cavity_led", "name": "cavity led", "color": [0.0, 0.0, 0.0, 1.0]}],
+        "pins": [],
+        "runout": [{"id": f"e{i}_filament", "name": f"e{i} filament", "detected": True,
+                    "enabled": True} for i in range(4)],
+        "feeder": True
     }
 
 
@@ -436,8 +436,8 @@ def _record_failed_job(printer, message, status="error"):
     total = printer.job["total_hours"] or 1.0
     printer.session_jobs.append({
         "job_id": f"live-{len(printer.session_jobs) + 1:03d}", "filename": live["current_file"],
-        "status": status, "start_time": (datetime.now()
-                                         - timedelta(hours=hours)).isoformat(timespec="seconds"),
+        "status": status,
+        "start_time": (datetime.now() - timedelta(hours=hours)).isoformat(timespec="seconds"),
         "end_time": datetime.now().isoformat(timespec="seconds"), "print_duration_hours": hours,
         "filament_used_grams": round(printer.job["filament_grams"] * min(1.0, hours / total),
                                      1), "filament_type": printer.job["material"],
@@ -455,8 +455,8 @@ def _attach_problem(live, state_name, level, ident, index, number, message=None)
     if found:
         shown = printer_problems.public(found[0])
         live["problem"], live["problems"] = shown, [shown]
-        live["state_message"] = ("Paused: "
-                                 if state_name == "paused" else "") + printer_problems.words(shown)
+        live["state_message"] = (("Paused: " if state_name == "paused" else "") +
+                                 printer_problems.words(shown))
 
 
 def _clear_problem(live):

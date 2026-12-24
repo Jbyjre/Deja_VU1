@@ -508,9 +508,8 @@ class More(SettingsPages):
             self.dot(cv, rx + 10 + i * 26, cy + 58, 9, col)
             if hd.get("active"):
                 cv.ring_outline(rx + 10 + i * 26, cy + 58, 13, self.c("accent"), 2)
-        cv.text_right(self.w - 10, self.h - 24, time.strftime("%H:%M",
-                                                              time.localtime(self.clock())),
-                      self.c("muted"), "body")
+        cv.text_right(self.w - 10, self.h - 24,
+                      time.strftime("%H:%M", time.localtime(self.clock())), self.c("muted"), "body")
         cv.text(10, self.h - 22, "Tap to wake", self.c("muted"), "small")
 
     def draw_hint(self, cv, x, y, w, fontname=None, lines=1, bottom=None):
@@ -558,12 +557,8 @@ class More(SettingsPages):
             cv.text(
                 rx, y + 32, duration_words(left) if left else "-", self.c("text"), "big", maxw=rw
             )
-            cv.text(rx,
-                    y + 72,
-                    "left" + ((" · " + layer) if layer else ""),
-                    self.c("muted"),
-                    f["s"],
-                    maxw=rw)
+            cv.text(rx, y + 72, "left" + ((" · " + layer) if layer else ""), self.c("muted"),
+                    f["s"], maxw=rw)
             self.draw_hint(cv, rx, y + 94, rw, lines=3)
             paused = s.get("state") == "paused"
             bw = (rw - 8) / 2
@@ -573,13 +568,9 @@ class More(SettingsPages):
             self.button(cv, rx + bw + 8, by, bw, 42, "Stop", "cancel_ask", None, "danger")
         else:
             last = nice_name(s.get("filename") or "")
-            cv.paragraph(rx,
-                         y + 10,
+            cv.paragraph(rx, y + 10,
                          ("Last: " + last) if last else "Pick a file from the printer's storage.",
-                         self.c("muted"),
-                         rw,
-                         f["b"],
-                         max_lines=2)
+                         self.c("muted"), rw, f["b"], max_lines=2)
             self.draw_hint(cv, rx, y + 60, rw, lines=3)
             by = y + h - strip - 50
             self.button(cv, rx, by, rw * 0.6, 42, "Print a file", "nav", "files", "accent")
@@ -611,13 +602,7 @@ class More(SettingsPages):
                     cv.disc(gx, gy, 1.1, dot)
         if layout == "timer":
             hero = ih * 0.58
-            cv.rrect(x0,
-                     y0,
-                     iw,
-                     hero,
-                     r,
-                     card,
-                     rim=rim,
+            cv.rrect(x0, y0, iw, hero, r, card, rim=rim,
                      border=rgb(lk["border"]) if lk.get("border") else None)
             win, ww_ = mix(card, top, 0.55), (iw - 12 - 9) / 4.0
             for k in range(4):
@@ -625,8 +610,8 @@ class More(SettingsPages):
                 cv.rrect(wx, y0 + 5, ww_, hero - 10, 2, win)
                 cv.fill(int(wx), int(y0 + hero / 2), int(ww_), 1, card)
             cv.rrect(x0, y0 + hero + 4, iw, ih - hero - 4, r, card)
-            cv.fill(int(x0 + 5), int(y0 + hero + 4 + (ih - hero - 4) / 2 - 1), int(
-                (iw - 10) * 0.42), 3, accent)
+            cv.fill(int(x0 + 5), int(y0 + hero + 4 + (ih - hero - 4) / 2 - 1),
+                    int((iw - 10) * 0.42), 3, accent)
         elif layout == "twin":
             vw = iw * 0.56
             cv.fill(int(x0), int(y0), int(vw), int(ih), mix(top, (0, 0, 0), 0.55))
@@ -732,8 +717,9 @@ class More(SettingsPages):
             font(f["s"]).width(t) for t in ("Screen off after", "Brightness", "At night",
                                             "While printing", "Live twin after", "Home lines"))
         cw = (w - label_w - 10 - 3 * 6) / 4
-        rows = [("Screen off after", "sleep", [("Never", 0), ("2 min", 2), ("5 min", 5),
-                                               ("10 min", 10)], self.settings.get("sleep_minutes")),
+        rows = [("Screen off after", "sleep",
+                 [("Never", 0), ("2 min", 2), ("5 min", 5), ("10 min", 10)],
+                 self.settings.get("sleep_minutes")),
                 ("Brightness", "bright", [("30%", 0.3), ("55%", 0.55), ("80%", 0.8), ("100%", 1.0)],
                  float(self.settings.get("brightness") or 0.8))]
         by = y + h - 42
@@ -755,14 +741,7 @@ class More(SettingsPages):
                     "selected" if night else "normal", "small")
         hours = "%02d:00 to %02d:00" % (int(self.settings.get("night_from") or 22),
                                         int(self.settings.get("night_to") or 7))
-        self.button(cv,
-                    label_w + 2 * (cw + 6),
-                    yy,
-                    2 * cw + 6,
-                    bh,
-                    hours,
-                    "night_hours",
-                    None,
+        self.button(cv, label_w + 2 * (cw + 6), yy, 2 * cw + 6, bh, hours, "night_hours", None,
                     fontname="small")
         yy += step
         cv.text(14, yy + 6, "While printing", self.c("muted"), f["s"])
@@ -808,8 +787,8 @@ class More(SettingsPages):
             rows.append(("Deja Vu1", self.version))
         if self.colours:
             rows.append(
-                ("Colour checker", "readings for %s" % ", ".join("head %d" % (i + 1)
-                                                                 for i in sorted(self.colours))))
+                ("Colour checker",
+                 "readings for %s" % ", ".join("head %d" % (i + 1) for i in sorted(self.colours))))
         else:
             rows.append(
                 ("Colour checker", "not heard from. Point it at this printer's phone page."))
@@ -864,8 +843,9 @@ class More(SettingsPages):
                 ("At night", "night_sound", [("Quiet", "quiet"), ("Same", "same"),
                                              ("Taps on", "tap_on"),
                                              ("Taps off", "tap_off")], night),
-                ("Moving parts", "animations", [("On", "on"), ("Light", "light"), ("Off", "off"),
-                                                ("Replay start", "boot")], self.motion())]
+                ("Moving parts", "animations",
+                 [("On", "on"), ("Light", "light"), ("Off", "off"), ("Replay start", "boot")],
+                 self.motion())]
         yy = y + 2
         for label, action, choices, cur in rows:
             cv.text(14, yy + 5, label, self.c("muted"), f["s"])
@@ -878,16 +858,8 @@ class More(SettingsPages):
                         (cur == "on_any" and i == 1)
                 bx = label_w + i * (cw + 6)
                 if v == "tone_next":
-                    self.button(cv,
-                                bx,
-                                yy,
-                                2 * cw + 6,
-                                28,
-                                text,
-                                "tone_next",
-                                None,
-                                enabled=style != "off",
-                                fontname="small")
+                    self.button(cv, bx, yy, 2 * cw + 6, 28, text, "tone_next", None,
+                                enabled=style != "off", fontname="small")
                     continue
                 self.button(cv, bx, yy, cw, 28, text, action, v, "selected" if on else "normal",
                             "small")
@@ -921,13 +893,8 @@ class More(SettingsPages):
         img = self.mix_preview(picks)
         cv.rrect(px - 3, y + 29, img[0] + 6, img[1] + 6, 6, self.c("border") or self.c("track"))
         cv.blit(img, px, y + 32)
-        cv.paragraph(px,
-                     y + 40 + img[1],
-                     "Mixed from the four looks on the left",
-                     self.c("muted"),
-                     x + w - px,
-                     "small",
-                     max_lines=2)
+        cv.paragraph(px, y + 40 + img[1], "Mixed from the four looks on the left", self.c("muted"),
+                     x + w - px, "small", max_lines=2)
         by = self.h - 62
         self.button(cv, x, by, 120, 40, "Back", "close")
         self.button(cv, self.w - 24 - 170, by, 170, 40, "Save and use", "mix_save", None, "accent")
@@ -1116,21 +1083,13 @@ class More(SettingsPages):
             "fault moved with the part or stayed." % (part, head), self.c("text"), w, f["s"])
         cv.paragraph(x, yy + 4, "Switch the printer off before you swap parts.", self.c("warn"), w,
                      f["s"])
-        others = ([i for i in range(1,
-                                    len(self.state.get("heads") or []) + 1) if i != head]
+        others = ([i for i in range(1, len(self.state.get("heads") or []) + 1) if i != head]
                   or [1, 2, 3, 4])
         bw = (w - 8 * (len(others) - 1)) / max(1, len(others))
         by = self.h - 112
         for i, other in enumerate(others[:3]):
-            self.button(cv,
-                        x + i * (bw + 8),
-                        by,
-                        bw,
-                        40,
-                        "Swapped with %d" % other,
-                        "swap_done",
-                        other,
-                        fontname="small")
+            self.button(cv, x + i * (bw + 8), by, bw, 40, "Swapped with %d" % other, "swap_done",
+                        other, fontname="small")
         self.button(cv, self.w - 24 - 120, self.h - 62, 120, 40, "Back", "error", self.overlay_arg)
 
     def overlay_fixed(self, cv):
@@ -1139,12 +1098,8 @@ class More(SettingsPages):
         info = errors.explain(code) or {}
         x, y, w = self.sheet(cv)
         cv.text(x, y, "What fixed it?", self.c("text"), f["t"])
-        cv.text(x,
-                y + 30,
-                "Next time this code shows, the screen puts your fix first.",
-                self.c("muted"),
-                f["s"],
-                maxw=w)
+        cv.text(x, y + 30, "Next time this code shows, the screen puts your fix first.",
+                self.c("muted"), f["s"], maxw=w)
         steps = info.get("steps") or []
         yy = y + 54
         for i, step in enumerate(steps[:4]):
@@ -1296,8 +1251,8 @@ class More(SettingsPages):
             self.settings.set("night_to", nxt[1])
         elif action == "head_off":
             name = "extruder" if arg == 0 else "extruder%d" % arg
-            self.gcode("SET_HEATER_TEMPERATURE HEATER=%s TARGET=0" % name, "Head %d's heater off" %
-                       (arg + 1))
+            self.gcode("SET_HEATER_TEMPERATURE HEATER=%s TARGET=0" % name,
+                       "Head %d's heater off" % (arg + 1))
         elif action == "new_file":
             self.new_file = None
             self.act("file", arg)

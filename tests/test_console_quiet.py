@@ -61,12 +61,8 @@ class FakePrinter:
 
 
 def run(args, env, timeout=60):
-    done = subprocess.run(args,
-                          env=env,
-                          timeout=timeout,
-                          stdout=subprocess.PIPE,
-                          stderr=subprocess.STDOUT,
-                          universal_newlines=True)
+    done = subprocess.run(args, env=env, timeout=timeout, stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, universal_newlines=True)
     return done.returncode, done.stdout
 
 
@@ -128,8 +124,8 @@ class WhatTheCheckLineSays(unittest.TestCase):
         return printer, out
 
     def test_a_console_drawing_with_an_address_in_it_says_both(self):
-        printer, (code,
-                  out) = self.check(text="udhcpc: lease of 192.168.1.50 obtained from 192.168.1.1")
+        printer, (code, out) = self.check(
+            text="udhcpc: lease of 192.168.1.50 obtained from 192.168.1.1")
         self.assertEqual(code, 0)
         self.assertIn("is drawing on the screen and holds a line with a network address", out)
         self.assertIn("bottom left of Snapmaker's screen", out)

@@ -222,8 +222,8 @@ def file_rows(listed, printing=None, limit=MAX_FILE_ROWS):
     for row in files_from(listed, limit):
         folder, _, name = row["path"].rpartition("/")
         rows.append({
-            **row, "name": name, "folder": folder, "printing": bool(printing)
-            and row["path"] == printing
+            **row, "name": name, "folder": folder,
+            "printing": bool(printing) and row["path"] == printing
         })
     return rows
 
@@ -329,14 +329,10 @@ def demo_mesh(profile, run=0):
     lean = 1 + 0.18 * run
     bump_x, bump_y = (2 * run) % size, (3 * run + 1) % size
     probed = [[
-        round(
-            0.06 * math.cos(math.pi * (x - 3) / 6) * math.cos(math.pi *
-                                                              (y - 3) / 6) - 0.03 + 0.012 *
-            (x - 3) * lean - 0.008 * (y - 3) * lean +
-            (0.025 * math.exp(-((x - bump_x)**2 + (y - bump_y)**2) / 2.0) if run else 0.0), 4)
-        for x in range(size)
-    ]
-              for y in range(size)]
+        round(0.06 * math.cos(math.pi * (x - 3) / 6) * math.cos(math.pi * (y - 3) / 6) - 0.03 +
+              0.012 * (x - 3) * lean - 0.008 * (y - 3) * lean +
+              (0.025 * math.exp(-((x - bump_x)**2 + (y - bump_y)**2) / 2.0) if run else 0.0), 4)
+        for x in range(size)] for y in range(size)]
     out = mesh_from_status({
         "profile_name": profile or "", "probed_matrix": probed if profile else None,
         "mesh_min": [3, 3], "mesh_max": [267, 267], "profiles": {"default": {}}

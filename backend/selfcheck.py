@@ -63,8 +63,8 @@ def _host_check():
     import app
     outside = app.host_is_local("my-dashboard.example.com")
     inside = app.host_is_local("192.168.1.20") and app.host_is_local("localhost")
-    return (not outside
-            ) and inside, "A public domain is refused; home-network addresses and localhost answer"
+    return ((not outside) and inside,
+            "A public domain is refused; home-network addresses and localhost answer")
 
 
 def _repair():

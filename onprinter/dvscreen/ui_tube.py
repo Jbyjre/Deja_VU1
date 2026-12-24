@@ -190,15 +190,7 @@ class TubePlayer(Plus):
                      f["b"],
                      max_lines=5)
         by = self.h - 62
-        self.button(cv,
-                    x,
-                    by,
-                    200,
-                    42,
-                    "Scan the code instead",
-                    "tube_phone",
-                    None,
-                    "accent",
+        self.button(cv, x, by, 200, 42, "Scan the code instead", "tube_phone", None, "accent",
                     fontname="small")
         self.button(cv, self.w - 24 - 120, by, 120, 42, "Close", "tube_close")
 

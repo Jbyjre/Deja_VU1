@@ -204,15 +204,10 @@ def _send_now(message, settings=None, picture=None):
         if picture:
             # A file is sent as the PUT body; the words go in the Message
             # header (ntfy docs, Attach local file).
-            results["ntfy"] = outbound.send(url,
-                                            "ntfy.sh",
-                                            raw=picture[0],
-                                            method="PUT",
-                                            headers={
-                                                "filename": filename, "content-type": picture[1],
-                                                "message": _header_text(outbound.clip(
-                                                    message, 1000))
-                                            })
+            results["ntfy"] = outbound.send(
+                url, "ntfy.sh", raw=picture[0], method="PUT",
+                headers={"filename": filename, "content-type": picture[1],
+                         "message": _header_text(outbound.clip(message, 1000))})
         else:
             results["ntfy"] = outbound.send(
                 url,
@@ -245,10 +240,7 @@ def _send_now(message, settings=None, picture=None):
             body, ctype = _multipart([("chat_id", settings["telegram_chat_id"]),
                                       ("caption", outbound.clip(message, TELEGRAM_CAPTION_MAX))],
                                      "photo", filename, *picture)
-            r = outbound.send(base + "sendPhoto",
-                              "Telegram",
-                              raw=body,
-                              method="POST",
+            r = outbound.send(base + "sendPhoto", "Telegram", raw=body, method="POST",
                               headers={"Content-Type": ctype})
         else:
             r = outbound.send(base + "sendMessage",

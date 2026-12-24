@@ -146,15 +146,14 @@ def make_engine(folder):
         ("0.28mm Draft", "0.28", "2", "10%", "250"),
     ):
         write(
-            "process-" + name, {
-                "type": "process", "name": name + " @Snapmaker U1 (0.4 nozzle)",
-                "instantiation": "true", "layer_height": height, "wall_loops": wall,
-                "sparse_infill_density": infill, "outer_wall_speed": speed,
-                "inner_wall_speed": str(int(speed)
-                                        + 50), "sparse_infill_speed": str(int(speed) + 80),
-                "travel_speed": "400", "enable_prime_tower": "1", "prime_tower_width": "30",
-                "wipe_tower_wall_type": "rib", "compatible_printers": ["Snapmaker U1 (0.4 nozzle)"]
-            })
+            "process-" + name, {"type": "process", "name": name + " @Snapmaker U1 (0.4 nozzle)",
+                                "instantiation": "true", "layer_height": height, "wall_loops": wall,
+                                "sparse_infill_density": infill, "outer_wall_speed": speed,
+                                "inner_wall_speed": str(int(speed) + 50),
+                                "sparse_infill_speed": str(int(speed) + 80), "travel_speed": "400",
+                                "enable_prime_tower": "1", "prime_tower_width": "30",
+                                "wipe_tower_wall_type": "rib",
+                                "compatible_printers": ["Snapmaker U1 (0.4 nozzle)"]})
     write(
         "pla", {
             "type": "filament", "name": "Generic PLA @U1", "instantiation": "true",

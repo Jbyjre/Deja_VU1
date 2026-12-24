@@ -69,16 +69,14 @@ def project(
     "z_lift", "printable", "parts"}]. With components=True each object is a
     component file with its parts (a part: {"id", "extruder", "slabs",
     "subtype"})."""
-    config = {
-        "printer_model": "Bambu Lab X1 Carbon",
-        "printer_settings_id": "Bambu Lab X1 Carbon 0.4 nozzle",
-        "print_settings_id": "0.20mm Standard @BBL X1C", "layer_height": "0.2",
-        "top_shell_layers": "4", "bottom_shell_layers": "3", "nozzle_diameter": ["0.4"],
-        "filament_colour": COLOURS[:n_colours], "filament_type": types or ["PLA"] * n_colours,
-        "filament_settings_id": [f"Generic PLA {i}" for i in range(n_colours)
-                                 ], "support_filament": "0", "wipe_tower_filament": "0",
-        "printable_area": ["0x0", "256x0", "256x256", "0x256"]
-    }
+    config = {"printer_model": "Bambu Lab X1 Carbon",
+              "printer_settings_id": "Bambu Lab X1 Carbon 0.4 nozzle",
+              "print_settings_id": "0.20mm Standard @BBL X1C", "layer_height": "0.2",
+              "top_shell_layers": "4", "bottom_shell_layers": "3", "nozzle_diameter": ["0.4"],
+              "filament_colour": COLOURS[:n_colours], "filament_type": types or ["PLA"] * n_colours,
+              "filament_settings_id": [f"Generic PLA {i}" for i in range(n_colours)],
+              "support_filament": "0", "wipe_tower_filament": "0",
+              "printable_area": ["0x0", "256x0", "256x256", "0x256"]}
     config.update(config_extra or {})
     resources, items, settings, parts_files = [], [], [], {}
     for o in objects:
@@ -279,8 +277,8 @@ class TestHandSwaps(unittest.TestCase):
         self.assertIn("Snapmaker U1", config["printer_settings_id"])
         # The heights are the same in the copy (the plate layout moves things
         # sideways only).
-        before = colour_split.read_layout(project([banded(states=(0, 2, 3, 4, 5, 6))],
-                                                  6))["objects"][0]["z"]
+        before = colour_split.read_layout(
+            project([banded(states=(0, 2, 3, 4, 5, 6))], 6))["objects"][0]["z"]
         self.assertEqual(colour_split.read_layout(data)["objects"][0]["z"], before)
 
     def test_the_sample_benchy_has_a_plan(self):

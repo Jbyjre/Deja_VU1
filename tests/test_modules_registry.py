@@ -6,8 +6,8 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from frontend_parts import read_frontend
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "backend"))
 
 import modules
 
@@ -87,8 +87,8 @@ class TestKinds(unittest.TestCase):
     def test_a_few_features_are_ordinary_settings_that_switch_in_their_own_card(self):
         # Tester mode is one too in a build that makes it optional; this tester
         # build keeps it on, with no switch (see test_tester_study.py).
-        expected = ["camera", "handoff", "timelapse"
-                    ] + ([] if modules.TESTER_ALWAYS_ON else ["tester"])
+        expected = (["camera", "handoff", "timelapse"] +
+                    ([] if modules.TESTER_ALWAYS_ON else ["tester"]))
         self.assertEqual(self.kinds("setting"), sorted(expected))
 
     def test_everything_else_is_part_of_deja_vu1(self):

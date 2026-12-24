@@ -346,8 +346,8 @@ class ShareRefusals(Served):
         made = self.share()
         real = modules.is_enabled
         with mock.patch.object(
-                modules, "is_enabled", lambda module_id: False
-                if module_id == "file_library" else real(module_id)):
+                modules, "is_enabled",
+                lambda module_id: False if module_id == "file_library" else real(module_id)):
             self.assertEqual(
                 self.call("/api/share", {"kind": "library", "name": "phone-copy.gcode"})[0], 403)
             status, page, _ = self.call(self.phone_path(made), host=OTHER)

@@ -340,15 +340,8 @@ def build(body):
                         last = z + 1
                         while last < len(layers) and layers[last] == t:
                             last += 1
-                        box(
-                            parts[t],
-                            x * cell,
-                            (h - 1 - y) * cell,
-                            base + z * height,
-                            (end - x) * cell,
-                            cell,
-                            (last - z) * height,
-                        )
+                        box(parts[t], x * cell, (h - 1 - y) * cell, base + z * height,
+                            (end - x) * cell, cell, (last - z) * height)
                         z = last
                     x = end
             preview = {

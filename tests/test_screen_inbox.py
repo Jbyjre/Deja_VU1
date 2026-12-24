@@ -31,10 +31,7 @@ class Inbox(unittest.TestCase):
         st = settings.Settings(None)
         st.set("look", look)
         st.set("welcomed", True)
-        app = ui.App(sim.FakeClient(),
-                     st,
-                     custom_looks=self.dir,
-                     clock=lambda: self.clock["t"],
+        app = ui.App(sim.FakeClient(), st, custom_looks=self.dir, clock=lambda: self.clock["t"],
                      run_async=False)
         app.anim_clock = lambda: 1.3
         app.transitions = False

@@ -80,9 +80,7 @@ def sync_real_printers():
     for pid, entry in wanted.items():
         if mock_moonraker.real_printer(pid) is None:
             try:
-                mock_moonraker.attach_real_printer(pid,
-                                                   entry["name"],
-                                                   entry["moonraker_url"],
+                mock_moonraker.attach_real_printer(pid, entry["name"], entry["moonraker_url"],
                                                    api_key=entry.get("api_key") or None,
                                                    on_change=_changed)
             except ValueError:
@@ -315,8 +313,8 @@ def summary_for(printer_id, state=None):
         health = print_gate.printer_health()
     progress = state.get("progress") or 0.0
     elapsed = state.get("print_duration_hours") or 0.0
-    remaining = ((elapsed / progress
-                  - elapsed) if 0 < progress < 1 and state["state"] == "printing" else None)
+    remaining = (elapsed / progress - elapsed
+                 if 0 < progress < 1 and state["state"] == "printing" else None)
     eta = state.get("eta") if isinstance(state.get("eta"), dict) else None
     if state["state"] == "printing" and eta and eta.get("remaining_hours") is not None:
         # print_eta.py: the file's estimate and the print's own pace together

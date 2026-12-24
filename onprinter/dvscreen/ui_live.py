@@ -272,8 +272,9 @@ class LiveTwin(Inbox):
         view = self.settings.get("live_view")
         style = self.settings.get("live_style")
         self.pill(cv, x, y, 72, names.get(view, "Corner"), "live_view")
-        self.pill(cv, x + 78, y, 80, {"open": "Open", "case": "Case",
-                                      "drawing": "Drawing"}.get(style, "Open"), "live_style")
+        self.pill(cv, x + 78, y, 80,
+                  {"open": "Open", "case": "Case", "drawing": "Drawing"}.get(style, "Open"),
+                  "live_style")
         self.pill(cv, x + 164, y, 52, "Spin", "live_spin", bool(self.settings.get("live_spin")))
 
     def live_side(self, cv, x0, w):
@@ -300,12 +301,8 @@ class LiveTwin(Inbox):
             cv.text(px, y, "Done at " + done_at, DIM, "small", maxw=pw)
             y += font("small").line + 4
         if self.scrub is not None and self.scrub_layers():
-            cv.text(px,
-                    y,
-                    "Layer %d of %d" % (self.scrub, self.scrub_layers()),
-                    self.scene_accent(),
-                    "small",
-                    maxw=pw)
+            cv.text(px, y, "Layer %d of %d" % (self.scrub, self.scrub_layers()),
+                    self.scene_accent(), "small", maxw=pw)
             y += font("small").line + 2
             cv.text(px, y, "Tap Live to follow", DIM, "small", maxw=pw)
             y += font("small").line + 4
@@ -404,16 +401,8 @@ class LiveTwin(Inbox):
             paused = s.get("state") == "paused"
             label = "Resume" if paused else "Pause"
             bw = (rw - 6) / 2.0
-            self.st_pill(cv,
-                         rx,
-                         by,
-                         bw,
-                         40,
-                         label,
-                         label.lower(),
-                         None,
-                         "accent" if paused else "normal",
-                         fontname="body")
+            self.st_pill(cv, rx, by, bw, 40, label, label.lower(), None,
+                         "accent" if paused else "normal", fontname="body")
             self.st_pill(
                 cv, rx + bw + 6, by, bw, 40, "Stop", "cancel_ask", None, "danger", fontname="body"
             )

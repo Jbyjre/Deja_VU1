@@ -565,8 +565,8 @@ class Canvas:
 
         def chunk(tag, data):
             body = tag + data
-            return struct.pack(">I", len(data)) + body + struct.pack(">I",
-                                                                     zlib.crc32(body) & 0xFFFFFFFF)
+            return (struct.pack(">I", len(data)) + body +
+                    struct.pack(">I", zlib.crc32(body) & 0xFFFFFFFF))
 
         png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR",
                                            struct.pack(">IIBBBBB", self.w, self.h, 8, 2, 0, 0, 0))

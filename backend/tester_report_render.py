@@ -195,8 +195,8 @@ def render_html(report, theme=None, sample=False):
         "content=\"width=device-width,initial-scale=1\"><meta name=\"color-scheme\" content=\"light "
         "dark\"><title>Deja Vu1 tester report</title><style>%s</style></head><body><main>" %
         (theme_attr, _CSS))
-    span = ("%s to %s" % (_h((s["first"] or "")[:10]), _h(
-        (s["last"] or "")[:10])) if s["first"] else "no use recorded yet")
+    span = ("%s to %s" % (_h((s["first"] or "")[:10]),
+                          _h((s["last"] or "")[:10])) if s["first"] else "no use recorded yet")
     if sample:
         add("<header class=\"top\"><div class=\"kicker\">Deja Vu1 tester report &middot; "
             "sample</div><h1>How Deja Vu1 behaved on this computer</h1><p class=\"note\"><b>"
@@ -224,8 +224,8 @@ def render_html(report, theme=None, sample=False):
     add("Buttons and controls were pressed %s across %s. " %
         (_plural(s["clicks"], "time"), _plural(s["screens_opened"], "screen visit")))
     add("%s started on a printer, %s finished, %s failed and %s were cancelled%s. " %
-        (_plural(s["prints_started"],
-                 "print"), s["prints_finished"], s["prints_failed"], s["prints_cancelled"],
+        (_plural(s["prints_started"], "print"), s["prints_finished"], s["prints_failed"],
+         s["prints_cancelled"],
          " (%s more on demo data)" % s["demo_prints_started"] if s["demo_prints_started"] else ""))
     add("<b>%d of %d</b> main features were tried, and <b>%d of %d</b> questions were answered." % (
         s["features_tried"], s["features_total"], study.get("answered", 0), study.get("total", 0)))
@@ -333,10 +333,9 @@ def render_html(report, theme=None, sample=False):
                " It opened by itself on the first run." if ob["first_run"] else ""))
         add(
             _table(["Step", "Name", "Visits", "Median time", "Left by"], [[
-                _cell(x["step"], "n"), x["name"],
-                _cell(x["visits"], "n"),
-                _cell("%s s" % x["median_seconds"], "n"), ", ".join(
-                    "%s %d" % (k, v) for k, v in x["left_by"].items())
+                _cell(x["step"], "n"), x["name"], _cell(x["visits"], "n"),
+                _cell("%s s" % x["median_seconds"], "n"),
+                ", ".join("%s %d" % (k, v) for k, v in x["left_by"].items())
             ] for x in wz["steps"]], "Setup steps"))
     else:
         add(_empty("The setup screens were not opened while this was recorded."))
@@ -396,13 +395,9 @@ def render_html(report, theme=None, sample=False):
     add("<details><summary>Where on the screen they pressed</summary><p class=\"small\">"
         "Percent of presses, in a 4 by 4 grid from the top left to the bottom right.</p>"
         )
-    add(
-        _table(["", "Left", "Centre left", "Centre right", "Right"],
-               [[
-                   "Top" if i == 0 else
-                   "Upper middle" if i == 1 else "Lower middle" if i == 2 else "Bottom"
-               ] + [_cell("%s%%" % v, "n")
-                    for v in row]
+    add(_table(["", "Left", "Centre left", "Centre right", "Right"],
+               [["Top" if i == 0 else "Upper middle" if i == 1 else
+                 "Lower middle" if i == 2 else "Bottom"] + [_cell("%s%%" % v, "n") for v in row]
                 for i, row in enumerate(clickmap["screen_map_percent"])]))
     add("</details>")
     paths = usage["paths"]
@@ -447,9 +442,8 @@ def render_html(report, theme=None, sample=False):
             (visit["visit"], _h((visit["start"] or "").replace("T", " "))))
         add(
             _table(["When", "Did", "What", "Detail"], [[
-                _when(a["t"]), a["did"], a["what"], ", ".join("%s %s" % (k, v)
-                                                              for k, v in a.items()
-                                                              if k not in ("t", "did", "what"))
+                _when(a["t"]), a["did"], a["what"],
+                ", ".join("%s %s" % (k, v) for k, v in a.items() if k not in ("t", "did", "what"))
             ]
                                                        for a in visit["actions"]]))
     if not usage["journey"]:
@@ -457,15 +451,14 @@ def render_html(report, theme=None, sample=False):
     add("</details></section>")
 
     add("<section aria-labelledby=\"setup\"><h2 id=\"setup\">Setup</h2><dl>")
-    for label, value in (("Deja Vu1", server.get("app_version")), ("Computer", server.get("os")),
-                         ("Python", server.get("python")), ("Printers added",
-                                                            server.get("printers_added")),
-                         ("Watch-only",
-                          {True: "on", False: "off"
-                           }.get(server.get("watch_only"))), ("Slicing engine", " ".join(
-                               str(x) for x in ((server.get("engine") or {}).get("app"),
-                                                (server.get("engine") or {}).get("version")) if x)
-                                                              or "none set up")):
+    for label, value in (
+            ("Deja Vu1", server.get("app_version")), ("Computer", server.get("os")),
+            ("Python", server.get("python")), ("Printers added", server.get("printers_added")),
+            ("Watch-only", {True: "on", False: "off"}.get(server.get("watch_only"))),
+            ("Slicing engine",
+             " ".join(str(x) for x in ((server.get("engine") or {}).get("app"),
+                                       (server.get("engine") or {}).get("version")) if x)
+             or "none set up")):
         add("<dt>%s</dt><dd>%s</dd>" %
             (_h(label), _h(value if value not in (None, "") else "not recorded")))
     for name, facts in sorted((report["printer"].get("firmware") or {}).items()):
@@ -614,8 +607,8 @@ def render_html(report, theme=None, sample=False):
     add("<h3>Timeline</h3>")
     add(
         _table(["When", "What happened", "Printer", "Detail"], [[
-            _when(r["t"]), (r["event"] or "").replace("_", " ") +
-            (" (demo)" if r["demo"] else ""), r["printer"], r["file"] or r["words"]
+            _when(r["t"]), (r["event"] or "").replace("_", " ") + (" (demo)" if r["demo"] else ""),
+            r["printer"], r["file"] or r["words"]
         ] for r in pr["timeline"][:200]]) or _empty("No printer events recorded."))
     add("</section>")
 
@@ -682,8 +675,8 @@ def render_html(report, theme=None, sample=False):
                      _cell("%s fps" % v["median_fps"], "n"),
                      _cell("%s fps" % v["lowest_fps"], "n"),
                      ("%s layers" % v["largest_layers"]) if v["largest_layers"] else
-                     (("%s triangles"
-                       % v["largest_triangles"]) if v["largest_triangles"] else "not recorded"),
+                     (("%s triangles" % v["largest_triangles"])
+                      if v["largest_triangles"] else "not recorded"),
                      ("%s layers" % v["lowest_at_size"]["layers"]
                       if v["lowest_at_size"] and v["lowest_at_size"]["layers"] else "")]
                     for k, v in sorted(sm.items())]))
@@ -742,8 +735,8 @@ def render_html(report, theme=None, sample=False):
     for f in report["features"]["detail"]:
         add("<li><span class=\"pill %s\">%s</span><span>%s<small>"
             "Questions, section %s: %s</small></span></li>"
-            % ("ok" if f["used"] else "off", "used" if f["used"] else "not used", _h(
-                f["name"]), f["questions_section"] or "none",
+            % ("ok" if f["used"] else "off", "used" if f["used"] else "not used", _h(f["name"]),
+               f["questions_section"] or "none",
                _h(f["questions_section_name"] or "no question asks about it")))
     add("</ul></section>")
 
@@ -803,8 +796,8 @@ def render_findings(report):
     lines = [
         "# Deja Vu1 tester findings", "",
         "Report written %s. Deja Vu1 %s on %s, Python %s." %
-        (report["generated"].replace("T", " "), server.get("app_version") or "?", server.get("os")
-         or "?", server.get("python") or "?"),
+        (report["generated"].replace("T", " "), server.get("app_version") or "?",
+         server.get("os") or "?", server.get("python") or "?"),
         headline_text(report), "",
         "Fix first holds at most ten of the app's own faults, worst first. Around the app lists "
         "conditions that are not the app's fault",

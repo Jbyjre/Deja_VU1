@@ -191,15 +191,9 @@ DEBIAN_PACKAGES = {"libwebkit2gtk-4.1.so.0": "libwebkit2gtk-4.1-0",
 
 
 def _cause(code, title, detail="", fixes=None, command=None, evidence=None, repairable=True):
-    return {
-        "code": code,
-        "title": title,
-        "detail": detail,
-        "fixes": list(fixes or []),
-        "command": command,
-        "evidence": redact(evidence) if evidence else None,
-        "repairable": repairable,
-    }
+    return {"code": code, "title": title, "detail": detail, "fixes": list(fixes or []),
+            "command": command, "evidence": redact(evidence) if evidence else None,
+            "repairable": repairable}
 
 
 def make(code, title, detail="", fixes=None, command=None, evidence=None, repairable=True):

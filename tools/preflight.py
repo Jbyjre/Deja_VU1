@@ -61,9 +61,7 @@ def python_38_grammar():
 
 def compile_step():
     done = subprocess.run([sys.executable, "-m", "compileall", "-q", "backend", "tests"],
-                          cwd=str(ROOT),
-                          capture_output=True,
-                          text=True)
+                          cwd=str(ROOT), capture_output=True, text=True)
     report(done.returncode == 0,
            "compileall of backend and tests (the Tests workflow's first step)",
            done.stdout + done.stderr)

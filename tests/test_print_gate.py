@@ -6,8 +6,8 @@ import sys
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "backend"))
 
 import file_library
 import maintenance
@@ -181,9 +181,7 @@ class TestFixes(GateCase):
     def test_wrong_colour_offers_what_is_loaded_and_the_slicer_when_the_model_is_here(self):
         with open(os.path.join(file_library.FILES_DIR, "3dbenchy_pla.gcode"), "rb") as fh:
             data = fh.read()
-        file_library.save("from_model.gcode",
-                          data,
-                          origin="slicer",
+        file_library.save("from_model.gcode", data, origin="slicer",
                           note='Sliced from 3dbenchy.stl with "Standard"')
         with mock_moonraker.use_printer("u1-garage"):
             mock_moonraker.load_filament("T0", 1)

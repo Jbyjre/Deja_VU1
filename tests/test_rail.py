@@ -70,8 +70,8 @@ class TestPlaces(unittest.TestCase):
         for dest_id, _label, _place, tab, part in DEST:
             self.assertIn('id="tab-%s"' % tab, INDEX, dest_id + ": no screen " + tab)
             if part != "null":
-                self.assertIn(part.strip("'"), parts.get(tab, []), "%s: %s has no part %s" %
-                              (dest_id, tab, part))
+                self.assertIn(part.strip("'"), parts.get(tab, []),
+                              "%s: %s has no part %s" % (dest_id, tab, part))
 
     def test_the_parts_of_printer_are_the_plans(self):
         printer = [d for d in DEST if d[2] == "printer"]
@@ -91,8 +91,8 @@ class TestPlaces(unittest.TestCase):
                      "jobs", "materials"):
             self.assertIn(name, old, name + " no longer resolves")
         for name, target in old.items():
-            self.assertIn(target, ids, "%s points at %s, which is not a destination" %
-                          (name, target))
+            self.assertIn(target, ids,
+                          "%s points at %s, which is not a destination" % (name, target))
 
     def test_every_go_to_key_names_a_real_place(self):
         ids = {d[0] for d in DEST}

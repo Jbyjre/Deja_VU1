@@ -199,10 +199,12 @@ def view(tid, since=0):
     except (TypeError, ValueError):
         since = 0
     return {
-        "id": thread["id"], "busy": thread["busy"], "seq": thread["seq"], "messages": [
-            m for m in thread["messages"] if m["n"] > since or m.get("changed", 0) > since
-        ], "pending": thread["pending"], "usage": thread["usage"], "title": thread.get("title")
-        or next((m["text"][:70] for m in thread["messages"] if m["role"] == "user"), "")
+        "id": thread["id"], "busy": thread["busy"], "seq": thread["seq"],
+        "messages": [m for m in thread["messages"]
+                     if m["n"] > since or m.get("changed", 0) > since],
+        "pending": thread["pending"], "usage": thread["usage"],
+        "title": thread.get("title") or next(
+            (m["text"][:70] for m in thread["messages"] if m["role"] == "user"), "")
     }
 
 
@@ -253,8 +255,8 @@ def _card(name, args, result):
             }
         if result.get("saved_as"):
             card = {
-                "kind": "model", "file": result["saved_as"], "size": result.get("size_mm")
-                or result.get("size")
+                "kind": "model", "file": result["saved_as"],
+                "size": result.get("size_mm") or result.get("size")
             }
             if result.get("part"):
                 card["part"] = result["part"].get("part")
@@ -308,10 +310,11 @@ def _card(name, args, result):
                 "kind": "error", "code": result["code"], "title": result.get("title") or "",
                 "level": result.get("level") or "",
                 "effect": result.get("what_happens_to_the_print") or "",
-                "details": result.get("details_word_for_word") or "", "known": bool(
-                    result.get("in_snapmakers_table")),
+                "details": result.get("details_word_for_word") or "",
+                "known": bool(result.get("in_snapmakers_table")),
                 "guide": {"title": guide.get("title"), "url": guide.get("url")}
-                if guide.get("url") else None, "video": {
+                    if guide.get("url") else None,
+                "video": {
                     "id": clip["id"], "title": clip.get("title"),
                     "start": clip.get("starts_at_second") or 0
                 } if clip else None

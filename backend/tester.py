@@ -414,9 +414,7 @@ def _append_lines(by_day):
                 day = today
             data = "".join(lines)
             try:
-                with open(os.path.join(folder(), "events-%s.jsonl" % day),
-                          "a",
-                          encoding="utf-8",
+                with open(os.path.join(folder(), "events-%s.jsonl" % day), "a", encoding="utf-8",
                           newline="\n") as f:
                     f.write(data)
             except OSError:
@@ -512,16 +510,8 @@ def record(_kind, **fields):
 # text can't get in. w: one short word-like token, n: a number, b: yes/no, t:
 # text (masked), l: a short list of text
 _BROWSER = {
-    "session": {
-        "ev": "w",
-        "device": "w",
-        "ms": "n",
-        "w": "n",
-        "h": "n",
-        "dpr": "n",
-        "first": "b",
-        "up": "n",
-    },
+    "session": {"ev": "w", "device": "w", "ms": "n", "w": "n", "h": "n", "dpr": "n", "first": "b",
+                "up": "n"},
     "setup": {
         "browser": "w",
         "bver": "w",
@@ -547,108 +537,29 @@ _BROWSER = {
         "secure": "b",
     },
     "screen": {"screen": "w", "ms": "n", "via": "t"},
-    "click": {
-        "ctl": "t",
-        "screen": "w",
-        "paint": "n",
-        "req": "n",
-        "route": "t",
-        "slow": "b",
-        "how": "w",
-        "btn": "n",
-        "mods": "w",
-        "dbl": "b",
-        "x": "n",
-        "y": "n",
-        "gap": "n",
-        "role": "w",
-    },
-    "change": {
-        "ctl": "t",
-        "screen": "w",
-        "role": "w",
-        "val": "w",
-        "num": "n",
-        "on": "b",
-        "idx": "n",
-        "of": "n",
-        "files": "n",
-        "ext": "w",
-    },
+    "click": {"ctl": "t", "screen": "w", "paint": "n", "req": "n", "route": "t", "slow": "b",
+              "how": "w", "btn": "n", "mods": "w", "dbl": "b", "x": "n", "y": "n", "gap": "n",
+              "role": "w"},
+    "change": {"ctl": "t", "screen": "w", "role": "w", "val": "w", "num": "n", "on": "b",
+               "idx": "n", "of": "n", "files": "n", "ext": "w"},
     "key": {"combo": "t", "screen": "w"},
     "long": {"ms": "n", "screen": "w", "ctl": "t"},
-    "req": {
-        "route": "t",
-        "method": "w",
-        "status": "n",
-        "ms": "n",
-        "err": "t",
-        "screen": "w",
-        "slow": "b",
-        "n": "n",
-        "ok": "n",
-        "fail": "n",
-        "p50": "n",
-        "max": "n",
-        "agg": "b",
-        "bucket": "n",
-    },
-    "err": {
-        "kind": "w",
-        "msg": "t",
-        "file": "w",
-        "line": "n",
-        "col": "n",
-        "screen": "w",
-        "last": "l",
-        "route": "t",
-        "stack": "l",
-        "ctl": "t",
-        "pstate": "w",
-        "online": "b",
-        "age": "n",
-    },
+    "req": {"route": "t", "method": "w", "status": "n", "ms": "n", "err": "t", "screen": "w",
+            "slow": "b", "n": "n", "ok": "n", "fail": "n", "p50": "n", "max": "n", "agg": "b",
+            "bucket": "n"},
+    "err": {"kind": "w", "msg": "t", "file": "w", "line": "n", "col": "n", "screen": "w",
+            "last": "l", "route": "t", "stack": "l", "ctl": "t", "pstate": "w", "online": "b",
+            "age": "n"},
     "printer": {"ev": "w", "what": "t", "ms": "n"},
-    "fps": {
-        "surface": "w",
-        "fps": "n",
-        "secs": "n",
-        "triangles": "n",
-        "layers": "n",
-        "screen": "w",
-    },
+    "fps": {"surface": "w", "fps": "n", "secs": "n", "triangles": "n", "layers": "n",
+            "screen": "w"},
     "feature": {"name": "w"},
-    "note": {
-        "text": "t",
-        "screen": "w",
-        "last": "l",
-        "tag": "w",
-        "after_err": "b",
-        "err": "t",
-        "pstate": "w",
-    },
-    "onboarding": {
-        "ev": "w",
-        "step": "n",
-        "of": "n",
-        "name": "t",
-        "ms": "n",
-        "how": "w",
-        "first": "b",
-    },
-    "perf": {
-        "fcp": "n",
-        "lcp": "n",
-        "cls": "n",
-        "dcl": "n",
-        "load": "n",
-        "ttfb": "n",
-        "heap": "n",
-        "nodes": "n",
-        "long": "n",
-        "up": "n",
-        "boot": "b",
-    },
+    "note": {"text": "t", "screen": "w", "last": "l", "tag": "w", "after_err": "b", "err": "t",
+             "pstate": "w"},
+    "onboarding": {"ev": "w", "step": "n", "of": "n", "name": "t", "ms": "n", "how": "w",
+                   "first": "b"},
+    "perf": {"fcp": "n", "lcp": "n", "cls": "n", "dcl": "n", "load": "n", "ttfb": "n", "heap": "n",
+             "nodes": "n", "long": "n", "up": "n", "boot": "b"},
     "net": {"ev": "w", "code": "n", "clean": "b", "ms": "n", "screen": "w"},
     "study": {"ev": "w", "n": "n", "days": "n", "ms": "n", "sec": "n", "of": "n"},
     "resize": {"w": "n", "h": "n", "bp": "w"},
@@ -738,13 +649,8 @@ def note_error(kind, exc, route=None, status=None):
         return
     try:
         words = "%s: %s" % (type(exc).__name__, exc) if str(exc) else type(exc).__name__
-        record("err",
-               kind=kind,
-               msg=words,
-               where=_where(exc),
-               route=route_of(route) if route else None,
-               status=status,
-               src="server")
+        record("err", kind=kind, msg=words, where=_where(exc),
+               route=route_of(route) if route else None, status=status, src="server")
     except Exception:
         pass
 
@@ -839,15 +745,10 @@ def note_problem(printer_id, problem, demo=False):
     if not enabled() or not isinstance(problem, dict) or not problem.get("code"):
         return
     try:
-        said = (("%s: %s" %
-                 (problem["code"], problem["title"])) if problem.get("title") else problem["code"])
-        record("printer",
-               ev="problem",
-               printer=printer_label(printer_id),
-               demo=bool(demo),
-               code=problem["code"],
-               level=problem.get("level"),
-               words=said,
+        said = ("%s: %s" % (problem["code"], problem["title"])
+                if problem.get("title") else problem["code"])
+        record("printer", ev="problem", printer=printer_label(printer_id), demo=bool(demo),
+               code=problem["code"], level=problem.get("level"), words=said,
                what=problem.get("level_name"))
     except Exception:
         pass
@@ -946,17 +847,15 @@ def note_convert(name, report=None, error=None):
         return
     try:
         report = report or {}
-        record("convert",
-               source=report.get("source_label") or report.get("source"),
+        record("convert", source=report.get("source_label") or report.get("source"),
                ok=error is None,
-               plates=report.get("plates") if isinstance(report.get("plates"), (int, float)) else
-               len(report.get("plates") or []) if isinstance(report.get("plates"), list) else None,
-               colours=report.get("filaments")
-               if isinstance(report.get("filaments"),
-                             (int, float)) else len(report.get("filaments") or []) if isinstance(
-                                 report.get("filaments"), list) else None,
-               warnings=report.get("warnings") or report.get("notes") or [],
-               error=error,
+               plates=report.get("plates") if isinstance(report.get("plates"), (int, float))
+               else len(report.get("plates") or []) if isinstance(report.get("plates"), list)
+               else None,
+               colours=report.get("filaments") if isinstance(report.get("filaments"), (int, float))
+               else len(report.get("filaments") or []) if isinstance(report.get("filaments"), list)
+               else None,
+               warnings=report.get("warnings") or report.get("notes") or [], error=error,
                file=file_label(name))
     except Exception:
         pass

@@ -98,8 +98,8 @@ def offer(name, printer_id, prefer_printer=False):
     ] for row in info["layers"]]
     return {
         "name": name, "source": source, "reason": reason, "heads": [f"T{h}" for h in heads],
-        "layers": rows, "metres": [round(max(0.0, info["used"][h]) / 1000, 2) for h in heads
-                                   ], "from": can_from, "small_cm2": finish_print.MIN_FOOTPRINT_CM2
+        "layers": rows, "metres": [round(max(0.0, info["used"][h]) / 1000, 2) for h in heads],
+        "from": can_from, "small_cm2": finish_print.MIN_FOOTPRINT_CM2
     }
 
 

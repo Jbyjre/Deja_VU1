@@ -77,13 +77,8 @@ class TestReadingWhatThePrinterSays(unittest.TestCase):
 
 class TestTheConfiguration(unittest.TestCase):
     SETTINGS = {
-        "extruder": {
-            "max_temp": 300.0,
-            "min_temp": 0.0,
-            "control": "pid",
-            "ignore_pid_json": False,
-            "allow_pid_calibrate": True,
-        },
+        "extruder": {"max_temp": 300.0, "min_temp": 0.0, "control": "pid", "ignore_pid_json": False,
+                     "allow_pid_calibrate": True},
         "extruder1": {"max_temp": 300.0, "control": "pid", "ignore_pid_json": True},
         "heater_bed": {"max_temp": 120.0, "control": "watermark"},
         "resonance_tester": {"accel_chip": "lis2dw"},
@@ -126,19 +121,10 @@ class TestTheConfiguration(unittest.TestCase):
 class TestTheCardsReading(unittest.TestCase):
     def reading(self, **over):
         status = {
-            "extruder": {
-                "temperature": 25.0,
-                "target": 0.0,
-                "extruder_offset": [0, 0, 0],
-                "pressure_advance": 0.04,
-                "smooth_time": 0.04,
-            },
-            "extruder1": {
-                "temperature": 26.0,
-                "target": 0.0,
-                "extruder_offset": [0.12, -0.34, 0.05],
-                "pressure_advance": None,
-            },
+            "extruder": {"temperature": 25.0, "target": 0.0, "extruder_offset": [0, 0, 0],
+                         "pressure_advance": 0.04, "smooth_time": 0.04},
+            "extruder1": {"temperature": 26.0, "target": 0.0,
+                          "extruder_offset": [0.12, -0.34, 0.05], "pressure_advance": None},
             "heater_bed": {"temperature": 23.0, "target": 0.0},
             "machine_state_manager": {"main_state": 0},
             "extruder_offset_calibration": {"calibration_step": "idle"},

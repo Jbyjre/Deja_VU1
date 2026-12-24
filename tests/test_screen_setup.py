@@ -183,8 +183,8 @@ class SetupStepCase(unittest.TestCase):
 
     def test_one_step_at_a_time_and_bad_input_is_refused_in_words(self):
         for address, mode, password in (("a;b", "try", "x"), ("192.168.1.60", "wipe", "x"),
-                                        ("192.168.1.60", "try", ""), ("192.168.1.60", "try",
-                                                                      "a\nb")):
+                                        ("192.168.1.60", "try", ""),
+                                        ("192.168.1.60", "try", "a\nb")):
             with self.assertRaises(ValueError):
                 screen_setup.start(address, mode, password)
         with mock.patch.object(screen_setup, "_run"):

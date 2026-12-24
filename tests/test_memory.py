@@ -97,8 +97,8 @@ class TestRepair(MemoryCase):
     def test_a_safety_copy_repairs_what_has_no_previous_copy(self):
         storage.save_json(self.path, {"spools": 3})
         memory.snapshot("automatic")
-        os.remove(storage.prev_path(self.path)) if os.path.exists(storage.prev_path(
-            self.path)) else None
+        (os.remove(storage.prev_path(self.path))
+         if os.path.exists(storage.prev_path(self.path)) else None)
         with open(self.path, "w") as fh:
             fh.write("{oops")
         self.assertEqual(storage.load_json(self.path, {}), {"spools": 3})

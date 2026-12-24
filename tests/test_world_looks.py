@@ -131,9 +131,8 @@ class TestSpoolAccent(unittest.TestCase):
         src = read("app-shell.js")
         start = src.index("function srgbToLinear")
         end = src.index("function followSpool")
-        script = src[
-            start:end] + "\nconsole.log(JSON.stringify(%s.map(accentFromSpool)));" % json.dumps(
-                colours)
+        script = src[start:end] + (
+            "\nconsole.log(JSON.stringify(%s.map(accentFromSpool)));" % json.dumps(colours))
         out = subprocess.run(["node", "-e", script], capture_output=True, text=True, timeout=60)
         self.assertEqual(out.returncode, 0, out.stderr)
         return json.loads(out.stdout)

@@ -179,12 +179,11 @@ def _incident(problem, state, before):
     keep["details"] = (problem.get("details") or "")[:300] or None
     keep["guide"] = (problem.get("guide") or {}).get("slug")
     keep["video"] = (problem.get("video") or {}).get("id")
-    keep.update({
-        "state": state.get("state"), "file": state.get("current_file"),
-        "progress": state.get("progress"), "layer": (state.get("layer") or {}).get("current"),
-        "layers": (state.get("layer")
-                   or {}).get("total"), "before": list(before)[-6:], "cleared_at": None
-    })
+    keep.update({"state": state.get("state"), "file": state.get("current_file"),
+                 "progress": state.get("progress"),
+                 "layer": (state.get("layer") or {}).get("current"),
+                 "layers": (state.get("layer") or {}).get("total"), "before": list(before)[-6:],
+                 "cleared_at": None})
     return keep
 
 
@@ -225,11 +224,7 @@ def record_problem(printer_id, state, problem, demo):
     ]
     try:
         with mock_moonraker.use_printer(printer_id):
-            return add(text[:MAX_TEXT],
-                       tags=tags,
-                       printer_id=printer_id,
-                       demo=demo,
-                       auto=True,
+            return add(text[:MAX_TEXT], tags=tags, printer_id=printer_id, demo=demo, auto=True,
                        incident=incident), True
     except (ValueError, OSError):
         return None, False

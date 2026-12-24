@@ -12,8 +12,8 @@ from unittest import mock
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import app as dv_app
@@ -148,8 +148,8 @@ class TestFleetCommandRoutes(FlagshipAPI):
 
     def test_route_and_queues(self):
         self.request("/api/files/samples", {})
-        status, body = self.request("/api/fleet/route?demo=1", {"filename": "3dbenchy_pla.gcode",
-                                                                 "to": "u1-studio"})
+        status, body = self.request("/api/fleet/route?demo=1",
+                                    {"filename": "3dbenchy_pla.gcode", "to": "u1-studio"})
         self.assertEqual(status, 200, body)
         status, body = self.request("/api/fleet/queues?demo=1")
         self.assertEqual(body["queues"]["u1-studio"]["items"][0]["filename"], "3dbenchy_pla.gcode")

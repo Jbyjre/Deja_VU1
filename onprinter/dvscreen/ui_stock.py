@@ -257,18 +257,14 @@ class Stock(LiveTwin):
             mid = x + cw * (i + 0.5)
             empty = hd is None or hd.get("loaded") is False or not hd.get("color")
             mat = (hd or {}).get("material") or ("-" if empty else "")
-            cv.text_center(mid,
-                           y + 8,
-                           mat,
-                           self.c("text") if not empty else self.c("muted"),
-                           "body",
-                           maxw=cw - 8)
+            cv.text_center(mid, y + 8, mat, self.c("text") if not empty else self.c("muted"),
+                           "body", maxw=cw - 8)
             cy, r = y + 54, 16
             if hd and hd.get("target") and (hd.get("temp") or 0) < hd["target"] - 3:
                 # heating: a ring fills clockwise with the reading as the head
                 # nears its temperature
-                frac = max(0.03, min(1.0,
-                                     ((hd.get("temp") or 0) - 25) / max(1.0, hd["target"] - 25)))
+                frac = max(0.03,
+                           min(1.0, ((hd.get("temp") or 0) - 25) / max(1.0, hd["target"] - 25)))
                 self.soft_ring(cv, mid, cy, r + 4, 2,
                                mix(self.surface_colour(), self.c("text"), 0.16))
                 self.soft_arc(cv, mid, cy, r + 4, 2.4, frac, self.c("warn"))
@@ -315,21 +311,11 @@ class Stock(LiveTwin):
             lines = len(font(f).wrap(a, inner)[:2])
             # a line sliding out stays inside the card
             cv.set_clip(x + 4, y + 4, w - 8, 2 * font(f).line + 20)
-            cv.paragraph(x + pad,
-                         y + 14 - int(fade * 14),
-                         a,
-                         mix(self.c("text"), card, fade),
-                         inner,
-                         f,
-                         max_lines=2)
+            cv.paragraph(x + pad, y + 14 - int(fade * 14), a, mix(self.c("text"), card, fade),
+                         inner, f, max_lines=2)
             if fade:
-                cv.paragraph(x + pad,
-                             y + 14 + int((1 - fade) * 14),
-                             b,
-                             mix(card, self.c("text"), fade),
-                             inner,
-                             f,
-                             max_lines=2)
+                cv.paragraph(x + pad, y + 14 + int((1 - fade) * 14), b,
+                             mix(card, self.c("text"), fade), inner, f, max_lines=2)
             cv.set_clip()
         else:
             lines = 1
@@ -357,15 +343,7 @@ class Stock(LiveTwin):
         self.round_small(cv, x + pad + 22, by + 24, 22, "bulb", "light", None, light_on)
         if self.phone_url:
             self.round_small(cv, x + pad + 22 + 54, by + 24, 22, "phone", "phone", None, False)
-        self.st_pill(cv,
-                     x + w - pad - 124,
-                     by,
-                     124,
-                     48,
-                     "Start",
-                     "nav",
-                     "files",
-                     "accent",
+        self.st_pill(cv, x + w - pad - 124, by, 124, 48, "Start", "nav", "files", "accent",
                      fontname=self.fonts()["t"])
         left_edge = x + pad + 22 + 54 + 22 + (54 if not self.phone_url else 0)
         mid = (left_edge + x + w - pad - 124) / 2.0
@@ -436,16 +414,8 @@ class Stock(LiveTwin):
                 cv.text(x + pad, by + 12, line, self.c("muted"), "small", maxw=inner)
         py = y + h - 6 - 36
         label = "Resume" if paused else "Pause"
-        self.st_pill(cv,
-                     x + pad,
-                     py,
-                     140,
-                     36,
-                     label,
-                     label.lower(),
-                     None,
-                     "accent" if paused else "normal",
-                     icon="play" if paused else "pause",
+        self.st_pill(cv, x + pad, py, 140, 36, label, label.lower(), None,
+                     "accent" if paused else "normal", icon="play" if paused else "pause",
                      fontname="body")
         self.st_pill(
             cv, x + pad + 148, py, 96, 36, "Stop", "cancel_ask", None, "danger", fontname="body"

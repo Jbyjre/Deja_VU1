@@ -84,8 +84,8 @@ class TestQueue(SlowPrinter):
         print_queue.add(CUBE, printer_id="u1-workshop")
         print_queue.add(CUBE, printer_id="u1-workshop")
         a, b = self.run_together(
-            lambda: print_queue.start_next("u1-workshop"), lambda:
-            (time.sleep(0.1), print_queue.start_next("u1-workshop"))[1])
+            lambda: print_queue.start_next("u1-workshop"),
+            lambda: (time.sleep(0.1), print_queue.start_next("u1-workshop"))[1])
         outcomes = sorted(k for r in (a, b) for k in ("started", "busy") if k in r)
         self.assertEqual(outcomes, ["busy", "started"])
         items = print_queue.get("u1-workshop")["items"]

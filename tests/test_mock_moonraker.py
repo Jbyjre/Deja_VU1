@@ -4,8 +4,8 @@ import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "backend"))
 
 import mock_moonraker
 
@@ -104,11 +104,9 @@ class TestSandboxHooks(unittest.TestCase):
         mock_moonraker.reset_all()
 
     def test_added_printers_join_and_leave_the_fleet(self):
-        spec = {
-            "state": "ready", "file": None, "progress": 0, "hours": 0, "total_hours": 0,
-            "active": None, "layers": 0, "loaded": {"T0": 2, "T1": 0, "T2": 3,
-                                                    "T3": 4}, "required": []
-        }
+        spec = {"state": "ready", "file": None, "progress": 0, "hours": 0, "total_hours": 0,
+                "active": None, "layers": 0, "loaded": {"T0": 2, "T1": 0, "T2": 3, "T3": 4},
+                "required": []}
         pid = mock_moonraker.add_printer("Sim", 1, spec)
         self.assertIn(pid, mock_moonraker.printer_ids())
         self.assertTrue(mock_moonraker.is_sandbox_printer(pid))

@@ -271,10 +271,7 @@ SAMPLE_TURNS = [
         "screen. Tell me what to change."
     ]),
     ("Make the arm longer, I want room for two headsets.", [
-        _action("build_model",
-                detail="draft",
-                parts=_hook(72),
-                name="Headphone hook",
+        _action("build_model", detail="draft", parts=_hook(72), name="Headphone hook",
                 part="Headphone hook"),
         "Done. The arm is 26 mm longer, so two headsets hang side by side. The first one is kept as "
         "version 1. Press Open in Slicer when it looks right."
@@ -353,8 +350,8 @@ def bench_spools():
         spool = bench[ident]
         read = spool["reads"][-1]["after"]
         out.append({
-            "id": ident, "name": spool["name"].split(" (")[0].replace("Hyper PLA ",
-                                                                      "").replace("Prusa ", ""),
+            "id": ident,
+            "name": spool["name"].split(" (")[0].replace("Hyper PLA ", "").replace("Prusa ", ""),
             "brand": spool["brand"], "material": spool["material"], "hex": spool["hex"],
             "read": read, "against": {
                 c["hex"]: [

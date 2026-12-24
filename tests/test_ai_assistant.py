@@ -256,8 +256,8 @@ class TestLimits(Base):
         self.assertEqual(len(done), ai_assistant.MAX_ACTIONS)
 
     def test_watch_only_holds_a_real_printer(self):
-        with patch.object(mock_moonraker, "is_real",
-                          return_value=True), patch.object(watch_only, "is_on", return_value=True):
+        with patch.object(mock_moonraker, "is_real", return_value=True), \
+                patch.object(watch_only, "is_on", return_value=True):
             with self.assertRaises(ai_assistant.Refused) as caught:
                 ai_assistant._check_allowed("fan",
                                             {"printer": PRINTER, "live": True, "demo": False})

@@ -96,10 +96,8 @@ class Solid:
 
     def lines(self):
         return [
-            sorted({round(box[axis], 4)
-                    for _, box in self.ops} | {round(box[axis + 3], 4)
-                                               for _, box in self.ops})
-            for axis in range(3)
+            sorted({round(box[axis], 4) for _, box in self.ops} |
+                   {round(box[axis + 3], 4) for _, box in self.ops}) for axis in range(3)
         ]
 
     def cells(self):
@@ -319,7 +317,7 @@ def preview_svg(path, p):
         coords = " ".join("%.1f,%.1f" % ((x - left) * scale, (y - top) * scale) for x, y in pts)
         rows.append(
             '<polygon points="%s" fill="rgb(%d,%d,%d)" stroke="rgb(%d,%d,%d)" stroke-width="0.6"/>'
-            % ((coords, ) + (grey, ) * 3 + (grey, ) * 3))
+            % ((coords,) + (grey,) * 3 + (grey,) * 3))
     rows.append("</svg>")
     with open(path, "w") as handle:
         handle.write("\n".join(rows))

@@ -287,9 +287,7 @@ def open_installer(
     cwd = os.path.dirname(os.path.dirname(INSTALLER))
     try:
         if platform.startswith("win"):
-            popen(argv,
-                  cwd=cwd,
-                  creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0x10),
+            popen(argv, cwd=cwd, creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0x10),
                   close_fds=True)
             return {"opened": True, "command": command}
         if platform == "darwin":

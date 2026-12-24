@@ -164,9 +164,9 @@ def reading(state):
     layer = state.get("layer") or {}
     return {
         "state": state.get("state"), "message": str(state.get("state_message") or "")[:160],
-        "head": state.get("active_toolhead"), "heads": heads, "bed": [
-            state.get("bed_temperature"), state.get("bed_target")
-        ], "chamber": state.get("chamber_temperature"), "at": state.get("toolhead_position"),
+        "head": state.get("active_toolhead"), "heads": heads,
+        "bed": [state.get("bed_temperature"), state.get("bed_target")],
+        "chamber": state.get("chamber_temperature"), "at": state.get("toolhead_position"),
         "layer": layer.get("current"), "layers": layer.get("total"),
         "progress": state.get("progress"), "link": not state.get("link_lost")
     }
@@ -238,9 +238,7 @@ def _want_picture(printer_id, box, now):
     if box.state == "paused" and box.stop is None:
         return                                  # a long pause needs no pictures
     box.asking, box.frame_at = True, now
-    threading.Thread(target=_take_picture,
-                     args=(printer_id, box),
-                     daemon=True,
+    threading.Thread(target=_take_picture, args=(printer_id, box), daemon=True,
                      name=f"black-box-eye-{printer_id}").start()
 
 
@@ -533,8 +531,8 @@ def example(printer_id):
         warm = max(0.0, (-second - 3) * 0.9) if second < -3 else 0.0
         now["toolheads"][new]["temperature"] = round(203.0 - warm, 1) if not stopped else 201.0
         if second >= -1:
-            now["toolheads"][new]["swap_retries"] = (now["toolheads"][new].get("swap_retries")
-                                                     or 0) + 1
+            now["toolheads"][new]["swap_retries"] = (
+                (now["toolheads"][new].get("swap_retries") or 0) + 1)
         readings.append((at + second, reading(now)))
         if second % int(FRAME_S) == 0:
             shown = dict(now, active_toolhead=head or new)

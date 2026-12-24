@@ -98,12 +98,8 @@ class PrinterFilesCase(RealPrinterAPI):
         self.fake.metadata["sliced/benchy.gcode"] = {
             "thumbnails": [
                 {"width": 32, "height": 32, "size": 9, "relative_path": ".thumbs/benchy-32x32.png"},
-                {
-                    "width": 300,
-                    "height": 300,
-                    "size": len(PNG),
-                    "relative_path": ".thumbs/benchy-300x300.png",
-                },
+                {"width": 300, "height": 300, "size": len(PNG),
+                 "relative_path": ".thumbs/benchy-300x300.png"},
             ]
         }
         self.printer = mock_moonraker.real_printer(self.pid)

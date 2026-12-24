@@ -371,8 +371,8 @@ def render(result):
         "",
     ]
     if not result["enough"]:
-        out += ["## Not enough data to quote a rate", ""
-                ] + [f"- Needs {m}." for m in result["missing"]] + [""]
+        out += (["## Not enough data to quote a rate", ""] +
+                [f"- Needs {m}." for m in result["missing"]] + [""])
     if result["flags"]:
         out += [
             "Readings the sensor refused to turn into a colour: "
@@ -453,8 +453,8 @@ def render(result):
         ]
         for label in labels:
             cells = result["confusion"]["matrix"].get(label, {})
-            out.append(f"| {label} | " + " | ".join(str(cells.get(other, 0))
-                                                    for other in labels) + " |")
+            out.append(
+                f"| {label} | " + " | ".join(str(cells.get(other, 0)) for other in labels) + " |")
         out.append("")
     out += [
         "## What this does not show", "",

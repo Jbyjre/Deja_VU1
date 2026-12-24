@@ -4,8 +4,8 @@ import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "backend"))
 
 
 import gcode_tools
@@ -65,8 +65,8 @@ class TestAnalysis(unittest.TestCase):
         self.assertGreater(len(result["toolpath"]["segments"]), 100)
 
     def test_toolpath_is_capped(self):
-        lines = ["PRINT_START", "G1 Z0.2"
-                 ] + [f"G1 X{i % 200} Y{i % 100} E0.01" for i in range(70000)]
+        lines = (["PRINT_START", "G1 Z0.2"] +
+                 [f"G1 X{i % 200} Y{i % 100} E0.01" for i in range(70000)])
         result = gcode_tools.analyze("\n".join(lines))
         self.assertTrue(result["toolpath"]["downsampled"])
         self.assertEqual(len(result["toolpath"]["segments"]), gcode_tools.MAX_SEGMENTS)

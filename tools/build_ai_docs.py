@@ -454,8 +454,8 @@ def switches_md():
         where = ("Settings, Advanced, Optional extras" if item.get("id") in extras
                  else "its own card in Settings" if item.get("id") in settings else "none")
         out.append("| `%s` | %s | `%s` | %s | %s | %s |" %
-                   (item.get("id"), clean(item.get("name", "")), item.get(
-                       "status", ""), "on" if item.get("default_enabled") else "off", where,
+                   (item.get("id"), clean(item.get("name", "")), item.get("status", ""),
+                    "on" if item.get("default_enabled") else "off", where,
                     sentence(item.get("description", ""), 150)))
     out += [
         "", "## Settings the code reads from the environment", "",
@@ -472,8 +472,8 @@ def switches_md():
         "machine translated and not yet read by a native speaker (`docs/translating.md`).", ""
     ]
     if names:
-        out += ["| Code | Name |", "|---|---|"
-                ] + ["| `%s` | %s |" % (c, clean(str(names.get(c, "")))) for c in codes]
+        out += (["| Code | Name |", "|---|---|"] +
+                ["| `%s` | %s |" % (c, clean(str(names.get(c, "")))) for c in codes])
     return "\n".join(out) + "\n"
 
 
@@ -487,8 +487,8 @@ def llms_full(overrides=None):
     written, so --check can compare without touching the disk."""
     parts = []
     index = []
-    sources = ["docs/ai/%s.md" % n
-               for n in AI_DOCS] + ["docs/ai/generated/%s.md" % n for n in GENERATED] + GUIDES
+    sources = (["docs/ai/%s.md" % n for n in AI_DOCS] +
+               ["docs/ai/generated/%s.md" % n for n in GENERATED] + GUIDES)
     for path in sources:
         body = (overrides[path] if overrides and path in overrides else read(path)).rstrip("\n")
         index.append((path, len(body.encode("utf-8"))))
@@ -591,8 +591,8 @@ def block_problems():
     docs/getting-started.md, character for character."""
     bad = []
     guide = fenced("docs/getting-started.md")
-    for path, kinds in (("docs/ai/install.md", ("install", )), ("docs/ai/run-and-update.md",
-                                                                ("update", "start"))):
+    for path, kinds in (("docs/ai/install.md", ("install",)),
+                        ("docs/ai/run-and-update.md", ("update", "start"))):
         have = fenced(path)
         for kind in kinds:
             for lang in ("powershell", "bash"):

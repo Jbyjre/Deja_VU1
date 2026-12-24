@@ -10,8 +10,8 @@ import unittest
 import zipfile
 from xml.etree import ElementTree
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "backend"))
 
 
 import converter_3mf
@@ -192,13 +192,13 @@ class TestPlates(unittest.TestCase):
         self.assertEqual(report["plates"]["count"], 0)
 
     def test_a_bigger_bed_is_warned_about(self):
-        data = _rebuild(
-            sample_files.bambu_multiplate_project(), {
-                "Metadata/project_settings.config": lambda s: s.replace('"256x0"', '"350x0"').
-                replace('"256x256"', '"350x320"').replace('"0x256"', '"0x320"'),
-                "3D/3dmodel.model": lambda s: s.replace(" 158.0000 128.0000 0",
-                                                        " 330.0000 128.0000 0")
-            })
+        data = _rebuild(sample_files.bambu_multiplate_project(), {
+            "Metadata/project_settings.config": lambda s: s.replace(
+                '"256x0"', '"350x0"').replace(
+                '"256x256"', '"350x320"').replace('"0x256"', '"0x320"'),
+            "3D/3dmodel.model": lambda s: s.replace(
+                " 158.0000 128.0000 0", " 330.0000 128.0000 0")
+        })
         _, report = converter_3mf.convert(data)
         self.assertTrue(any("outside the U1" in w for w in report["warnings"]), report["warnings"])
 

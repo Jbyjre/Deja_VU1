@@ -109,8 +109,8 @@ class TestLongJobs(RealPrinterAPI):
         )
 
     def test_a_wrong_press_is_refused_at_once(self):
-        for root, path in (("config", "printer.cfg"), ("camera", "../x.mp4"), ("camera",
-                                                                               "notes.txt")):
+        for root, path in (("config", "printer.cfg"), ("camera", "../x.mp4"),
+                           ("camera", "notes.txt")):
             status, body = self.keep(path, root)
             self.assertEqual(status, 400, (root, path, body))
         self.assertEqual(self.jobs()["jobs"], [])

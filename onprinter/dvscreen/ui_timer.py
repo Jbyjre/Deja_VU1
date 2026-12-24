@@ -21,14 +21,8 @@ class TimerHome(StockPages):
         r = int(self.look["radius"] * 0.8)
         cv.rrect(x, y, WIN_W, WIN_H, r, mix(self.surface_colour(), self.c("wall_top"), 0.65))
         f = "huge"
-        self.roll(cv,
-                  key,
-                  x + WIN_W / 2.0,
-                  y + (WIN_H - font(f).line) / 2.0,
-                  ch,
-                  self.c("muted") if dim else self.c("text"),
-                  f,
-                  "center",
+        self.roll(cv, key, x + WIN_W / 2.0, y + (WIN_H - font(f).line) / 2.0, ch,
+                  self.c("muted") if dim else self.c("text"), f, "center",
                   bleed=int((WIN_H - font(f).line) / 2))
         cv.fill(x + 2, y + WIN_H // 2, WIN_W - 4, 1,
                 mix(self.surface_colour(), self.c("wall_top"), 0.95))
@@ -129,16 +123,8 @@ class TimerHome(StockPages):
                 self.soft_ring(cv, mid, cy, 19, 2, self.c("accent"))
             mat = (hd or {}).get("material") or "-"
             cv.text_center(mid, cy + 22, mat, self.c("muted"), "small", maxw=54)
-        self.st_pill(cv,
-                     MARGIN,
-                     ly + lh + GAP,
-                     232,
-                     38,
-                     "Settings",
-                     "nav",
-                     "settings",
-                     icon="settings",
-                     fontname="body")
+        self.st_pill(cv, MARGIN, ly + lh + GAP, 232, 38, "Settings", "nav", "settings",
+                     icon="settings", fontname="body")
         lh = full
         rx = MARGIN + 232 + GAP
         rw = self.w - MARGIN - rx
@@ -150,12 +136,7 @@ class TimerHome(StockPages):
             ty = ly + 10 + font(self.fonts()["b"]).line + 2
             # wrap onto a second line above the buttons
             room = int((ly + lh - 12 - 38 - 4 - ty) // (font("small").line + 2))
-            cv.paragraph(rx + 14,
-                         ty,
-                         line or "",
-                         self.c("muted"),
-                         rw - 28,
-                         "small",
+            cv.paragraph(rx + 14, ty, line or "", self.c("muted"), rw - 28, "small",
                          max_lines=max(1, min(2, room)))
             paused = s.get("state") == "paused"
             label = "Resume" if paused else "Pause"
@@ -189,13 +170,5 @@ class TimerHome(StockPages):
             if self.phone_url:
                 self.round_small(cv, rx + 14 + 20 + 50, ly + lh - 12 - 22, 20, "phone", "phone",
                                  None, False)
-            self.st_pill(cv,
-                         rx + rw - 12 - 96,
-                         ly + lh - 12 - 44,
-                         96,
-                         44,
-                         "Start",
-                         "nav",
-                         "files",
-                         "accent",
-                         fontname=self.fonts()["t"])
+            self.st_pill(cv, rx + rw - 12 - 96, ly + lh - 12 - 44, 96, 44, "Start", "nav", "files",
+                         "accent", fontname=self.fonts()["t"])

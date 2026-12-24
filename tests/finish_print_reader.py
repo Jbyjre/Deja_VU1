@@ -39,10 +39,9 @@ def laid_down(text, from_layer=1):
             if not printing and layer >= from_layer:
                 blob[head] += max(0.0, step - back[head])
             if printing and layer >= from_layer:
-                rows.append((head, round(x, 3), round(y, 3), round(nx, 3), round(ny,
-                                                                                 3), round(nz, 3),
-                             round(step, 4), round(back[head], 3), temp[head], layer - from_layer,
-                             round(blob[head], 3), tower))
+                rows.append((head, round(x, 3), round(y, 3), round(nx, 3), round(ny, 3),
+                             round(nz, 3), round(step, 4), round(back[head], 3), temp[head],
+                             layer - from_layer, round(blob[head], 3), tower))
                 blob[head] = 0.0
             back[head] = max(0.0, back[head] - step)
             x, y, z = nx, ny, nz

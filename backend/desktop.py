@@ -35,10 +35,10 @@ def _mac_candidates():
 
 
 def _linux_candidates():
-    for name, command in (('Google Chrome', 'google-chrome'), ('Google Chrome',
-                                                               'google-chrome-stable'),
-                          ('Chromium', 'chromium'), ('Chromium', 'chromium-browser'),
-                          ('Microsoft Edge', 'microsoft-edge'), ('Brave', 'brave-browser')):
+    for name, command in (('Google Chrome', 'google-chrome'),
+                          ('Google Chrome', 'google-chrome-stable'), ('Chromium', 'chromium'),
+                          ('Chromium', 'chromium-browser'), ('Microsoft Edge', 'microsoft-edge'),
+                          ('Brave', 'brave-browser')):
         found = shutil.which(command)
         if found:
             yield name, found

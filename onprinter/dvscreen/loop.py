@@ -22,23 +22,8 @@ URL_EVERY_S = 30.0          # how often the phone page's address is looked up ag
 
 
 class Loop:
-    def __init__(self,
-                 app,
-                 st,
-                 fb,
-                 cv,
-                 touch,
-                 light,
-                 client,
-                 asks,
-                 heart,
-                 corner,
-                 trouble,
-                 stock_flag,
-                 gone=lambda: False,
-                 url_for=None,
-                 ask_stock=None,
-                 clock=None,
+    def __init__(self, app, st, fb, cv, touch, light, client, asks, heart, corner, trouble,
+                 stock_flag, gone=lambda: False, url_for=None, ask_stock=None, clock=None,
                  nap=None):
         # Look the clock and the nap up in `time` on each use, so a test can
         # swap them.
@@ -156,8 +141,8 @@ class Loop:
         if not self.touch:
             self.nap(wait)
             return []
-        ok, events = self.attempt("reading the touch panel", lambda: self.touch.events()
-                                  if self.touch.wait(wait) else [])
+        ok, events = self.attempt("reading the touch panel",
+                                  lambda: self.touch.events() if self.touch.wait(wait) else [])
         if ok:
             self.streaks["touch"].good()
             return events

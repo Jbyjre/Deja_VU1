@@ -15,8 +15,8 @@ def waited(seconds):
     if m < 60:
         return "%d minute%s" % (m, "" if m == 1 else "s")
     h, m = divmod(m, 60)
-    return "%d hour%s%s" % (h, "" if h == 1 else "s", (" %d minute%s" %
-                                                       (m, "" if m == 1 else "s")) if m else "")
+    return "%d hour%s%s" % (h, "" if h == 1 else "s",
+                            (" %d minute%s" % (m, "" if m == 1 else "s")) if m else "")
 
 
 def words(why=None, seconds=None, detail=""):

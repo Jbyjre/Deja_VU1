@@ -143,7 +143,7 @@ def start(clear, bed_c=None, settle_min=0, heat_off_after=True):
     # before the thread starts: a quick demo run could otherwise answer "done"
     # to its own start
     view = _view(job)
-    threading.Thread(target=_run, args=(job, ), name=f"mesh-measure-{printer_id}",
+    threading.Thread(target=_run, args=(job,), name=f"mesh-measure-{printer_id}",
                      daemon=True).start()
     return {"job": view}
 
@@ -290,10 +290,7 @@ def _run(job):
         for s in job["steps"]:
             if s["state"] == "waiting" and state != "done":
                 s["state"] = "skipped"
-        job.update(state=state,
-                   message=message,
-                   finished_at=int(time.time()),
-                   can_stop=False,
+        job.update(state=state, message=message, finished_at=int(time.time()), can_stop=False,
                    stopping=False)
 
 

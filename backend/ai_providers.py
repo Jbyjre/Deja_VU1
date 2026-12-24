@@ -54,15 +54,7 @@ class Reply(str):
     usage = None
 
 
-def _p(pid,
-       name,
-       base,
-       key_url="",
-       fmt="openai",
-       env="",
-       models="models",
-       prefer="",
-       note="",
+def _p(pid, name, base, key_url="", fmt="openai", env="", models="models", prefer="", note="",
        prices=False):
     return {"id": pid, "name": name, "kind": "key", "format": fmt, "base": base, "key_url": key_url,
             "env": env, "models": models, "prefer": prefer, "note": note, "prices": prices}
@@ -98,19 +90,11 @@ PROVIDERS = [
         "signed in to there. Most people should use ChatGPT plan above instead, which needs "
         "nothing installed."
     },
-    _p("anthropic",
-       "Anthropic (Claude API)",
-       "https://api.anthropic.com/v1",
-       "https://platform.claude.com/settings/keys",
-       fmt="anthropic",
-       env="ANTHROPIC_API_KEY",
+    _p("anthropic", "Anthropic (Claude API)", "https://api.anthropic.com/v1",
+       "https://platform.claude.com/settings/keys", fmt="anthropic", env="ANTHROPIC_API_KEY",
        prefer=r"claude-opus"),
-    _p("openai",
-       "OpenAI (ChatGPT API)",
-       "https://api.openai.com/v1",
-       "https://platform.openai.com/api-keys",
-       env="OPENAI_API_KEY",
-       prefer=r"^gpt-\d[\w.-]*$"),
+    _p("openai", "OpenAI (ChatGPT API)", "https://api.openai.com/v1",
+       "https://platform.openai.com/api-keys", env="OPENAI_API_KEY", prefer=r"^gpt-\d[\w.-]*$"),
     _p("google",
        "Google AI Studio (Gemini)",
        "https://generativelanguage.googleapis.com/v1beta/openai",
@@ -118,42 +102,19 @@ PROVIDERS = [
        env="GEMINI_API_KEY",
        prefer=r"^gemini-",
        models="https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000"),
-    _p("xai",
-       "xAI (Grok)",
-       "https://api.x.ai/v1",
-       "https://console.x.ai",
-       env="XAI_API_KEY",
+    _p("xai", "xAI (Grok)", "https://api.x.ai/v1", "https://console.x.ai", env="XAI_API_KEY",
        prefer=r"^grok-\d"),
-    _p("mistral",
-       "Mistral",
-       "https://api.mistral.ai/v1",
-       "https://console.mistral.ai/api-keys",
-       env="MISTRAL_API_KEY",
-       prefer=r"mistral-(large|medium)"),
-    _p("deepseek",
-       "DeepSeek",
-       "https://api.deepseek.com/v1",
-       "https://platform.deepseek.com/api_keys",
-       env="DEEPSEEK_API_KEY",
-       prefer=r"chat"),
-    _p("groq",
-       "Groq",
-       "https://api.groq.com/openai/v1",
-       "https://console.groq.com/keys",
+    _p("mistral", "Mistral", "https://api.mistral.ai/v1", "https://console.mistral.ai/api-keys",
+       env="MISTRAL_API_KEY", prefer=r"mistral-(large|medium)"),
+    _p("deepseek", "DeepSeek", "https://api.deepseek.com/v1",
+       "https://platform.deepseek.com/api_keys", env="DEEPSEEK_API_KEY", prefer=r"chat"),
+    _p("groq", "Groq", "https://api.groq.com/openai/v1", "https://console.groq.com/keys",
        env="GROQ_API_KEY"),
-    _p("openrouter",
-       "OpenRouter",
-       "https://openrouter.ai/api/v1",
-       "https://openrouter.ai/keys",
-       env="OPENROUTER_API_KEY",
-       prefer=_FLAGSHIPS,
-       prices=True,
+    _p("openrouter", "OpenRouter", "https://openrouter.ai/api/v1", "https://openrouter.ai/keys",
+       env="OPENROUTER_API_KEY", prefer=_FLAGSHIPS, prices=True,
        note="One key for models from many companies."),
-    _p("together",
-       "Together AI",
-       "https://api.together.xyz/v1",
-       "https://api.together.ai/settings/api-keys",
-       env="TOGETHER_API_KEY"),
+    _p("together", "Together AI", "https://api.together.xyz/v1",
+       "https://api.together.ai/settings/api-keys", env="TOGETHER_API_KEY"),
     _p("fireworks",
        "Fireworks AI",
        "https://api.fireworks.ai/inference/v1",
@@ -168,105 +129,50 @@ PROVIDERS = [
        note=
        "Perplexity has no list of chat models to read, so type the model's name from your account."
        ),
-    _p("cerebras",
-       "Cerebras",
-       "https://api.cerebras.ai/v1",
-       "https://cloud.cerebras.ai",
+    _p("cerebras", "Cerebras", "https://api.cerebras.ai/v1", "https://cloud.cerebras.ai",
        env="CEREBRAS_API_KEY"),
-    _p("sambanova",
-       "SambaNova",
-       "https://api.sambanova.ai/v1",
-       "https://cloud.sambanova.ai/apis",
+    _p("sambanova", "SambaNova", "https://api.sambanova.ai/v1", "https://cloud.sambanova.ai/apis",
        env="SAMBANOVA_API_KEY"),
-    _p("deepinfra",
-       "DeepInfra",
-       "https://api.deepinfra.com/v1/openai",
-       "https://deepinfra.com/dash/api_keys",
-       env="DEEPINFRA_API_KEY"),
+    _p("deepinfra", "DeepInfra", "https://api.deepinfra.com/v1/openai",
+       "https://deepinfra.com/dash/api_keys", env="DEEPINFRA_API_KEY"),
     _p("hyperbolic",
        "Hyperbolic",
        "https://api.hyperbolic.ai/inference/v1",
        "https://app.hyperbolic.ai/settings/api-keys",
        env="HYPERBOLIC_API_KEY"),
-    _p("novita",
-       "Novita AI",
-       "https://api.novita.ai/openai/v1",
-       "https://novita.ai/settings/key-management",
-       env="NOVITA_API_KEY"),
-    _p("nebius",
-       "Nebius",
-       "https://api.tokenfactory.nebius.com/v1",
-       "https://tokenfactory.nebius.com",
-       env="NEBIUS_API_KEY"),
-    _p("huggingface",
-       "Hugging Face",
-       "https://router.huggingface.co/v1",
-       "https://huggingface.co/settings/tokens",
-       env="HF_TOKEN"),
-    _p("moonshot",
-       "Moonshot (Kimi)",
-       "https://api.moonshot.ai/v1",
-       "https://platform.moonshot.ai/console/api-keys",
-       env="MOONSHOT_API_KEY",
-       prefer=r"kimi"),
+    _p("novita", "Novita AI", "https://api.novita.ai/openai/v1",
+       "https://novita.ai/settings/key-management", env="NOVITA_API_KEY"),
+    _p("nebius", "Nebius", "https://api.tokenfactory.nebius.com/v1",
+       "https://tokenfactory.nebius.com", env="NEBIUS_API_KEY"),
+    _p("huggingface", "Hugging Face", "https://router.huggingface.co/v1",
+       "https://huggingface.co/settings/tokens", env="HF_TOKEN"),
+    _p("moonshot", "Moonshot (Kimi)", "https://api.moonshot.ai/v1",
+       "https://platform.moonshot.ai/console/api-keys", env="MOONSHOT_API_KEY", prefer=r"kimi"),
     _p("alibaba",
        "Alibaba Cloud (Qwen)",
        "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
        "https://bailian.console.alibabacloud.com",
        env="DASHSCOPE_API_KEY",
        prefer=r"qwen.*max"),
-    _p("zai",
-       "Z.ai (GLM)",
-       "https://api.z.ai/api/paas/v4",
-       "https://z.ai/manage-apikey/apikey-list",
-       env="ZAI_API_KEY",
-       prefer=r"^glm-[\d.]+$"),
-    _p("cohere",
-       "Cohere",
-       "https://api.cohere.ai/compatibility/v1",
-       "https://dashboard.cohere.com/api-keys",
-       env="COHERE_API_KEY",
-       prefer=r"command"),
-    _p("ai21",
-       "AI21",
-       "https://api.ai21.com/studio/v1",
-       "https://studio.ai21.com/account/api-key",
-       env="AI21_API_KEY",
-       prefer=r"jamba"),
-    _p("nvidia",
-       "NVIDIA NIM",
-       "https://integrate.api.nvidia.com/v1",
-       "https://build.nvidia.com",
+    _p("zai", "Z.ai (GLM)", "https://api.z.ai/api/paas/v4",
+       "https://z.ai/manage-apikey/apikey-list", env="ZAI_API_KEY", prefer=r"^glm-[\d.]+$"),
+    _p("cohere", "Cohere", "https://api.cohere.ai/compatibility/v1",
+       "https://dashboard.cohere.com/api-keys", env="COHERE_API_KEY", prefer=r"command"),
+    _p("ai21", "AI21", "https://api.ai21.com/studio/v1", "https://studio.ai21.com/account/api-key",
+       env="AI21_API_KEY", prefer=r"jamba"),
+    _p("nvidia", "NVIDIA NIM", "https://integrate.api.nvidia.com/v1", "https://build.nvidia.com",
        env="NVIDIA_API_KEY"),
-    _p("vercel",
-       "Vercel AI Gateway",
-       "https://ai-gateway.vercel.sh/v1",
-       "https://vercel.com/dashboard/ai-gateway",
-       env="AI_GATEWAY_API_KEY",
-       prefer=_FLAGSHIPS,
-       prices=True,
-       note="One key for models from many companies."),
-    _p("minimax",
-       "MiniMax",
-       "https://api.minimax.io/v1",
-       "https://platform.minimax.io",
-       env="MINIMAX_API_KEY",
-       prefer=r"minimax"),
-    _p("venice",
-       "Venice",
-       "https://api.venice.ai/api/v1",
-       "https://venice.ai/settings/api",
+    _p("vercel", "Vercel AI Gateway", "https://ai-gateway.vercel.sh/v1",
+       "https://vercel.com/dashboard/ai-gateway", env="AI_GATEWAY_API_KEY", prefer=_FLAGSHIPS,
+       prices=True, note="One key for models from many companies."),
+    _p("minimax", "MiniMax", "https://api.minimax.io/v1", "https://platform.minimax.io",
+       env="MINIMAX_API_KEY", prefer=r"minimax"),
+    _p("venice", "Venice", "https://api.venice.ai/api/v1", "https://venice.ai/settings/api",
        env="VENICE_API_KEY"),
-    _p("chutes",
-       "Chutes",
-       "https://llm.chutes.ai/v1",
-       "https://chutes.ai/app/api",
+    _p("chutes", "Chutes", "https://llm.chutes.ai/v1", "https://chutes.ai/app/api",
        env="CHUTES_API_KEY"),
-    _p("featherless",
-       "Featherless",
-       "https://api.featherless.ai/v1",
-       "https://featherless.ai/account/api-keys",
-       env="FEATHERLESS_API_KEY"),
+    _p("featherless", "Featherless", "https://api.featherless.ai/v1",
+       "https://featherless.ai/account/api-keys", env="FEATHERLESS_API_KEY"),
     {
         **_p("ollama", "Ollama (on this computer)", "http://localhost:11434/v1"), "kind": "local",
         "note": "A model running on your own computer. Nothing leaves it, and there is no key."
@@ -406,8 +312,8 @@ def protect_saved_keys():
             _save(data)
             # the safety copy still holds the plain key: replace it too
             try:
-                with open(_KEYS_PATH, "rb") as now, open(storage.prev_path(_KEYS_PATH),
-                                                         "wb") as previous:
+                with open(_KEYS_PATH, "rb") as now, \
+                        open(storage.prev_path(_KEYS_PATH), "wb") as previous:
                     previous.write(now.read())
             except OSError:
                 pass
@@ -466,10 +372,8 @@ def check(pid, probe=False):
             found["version"] = re.sub(
                 r"\s+", " ", version.stdout.decode("utf-8", "replace")
             ).strip()[:60]
-            done = subprocess.run([program] + p["status"],
-                                  capture_output=True,
-                                  timeout=CHECK_TIMEOUT,
-                                  cwd=tempfile.gettempdir())
+            done = subprocess.run([program] + p["status"], capture_output=True,
+                                  timeout=CHECK_TIMEOUT, cwd=tempfile.gettempdir())
             out = done.stdout.decode("utf-8", "replace")
             if pid == "claude-code":
                 try:
@@ -505,15 +409,10 @@ def describe(pid):
     }
     if p["kind"] == "account":
         account = ai_signin.status_chatgpt()
-        row.update(installed=True,
-                   signed_in=account["signed_in"],
-                   plan_use=account["plan_use"],
-                   email=account["email"],
-                   waiting=account["waiting"],
+        row.update(installed=True, signed_in=account["signed_in"], plan_use=account["plan_use"],
+                   email=account["email"], waiting=account["waiting"],
                    signin_error=account["error"],
-                   ready=account["signed_in"] and account["plan_use"],
-                   pictures=True,
-                   online=True)
+                   ready=account["signed_in"] and account["plan_use"], pictures=True, online=True)
         return row
     if p["kind"] == "cli":
         seen = _checks.get(pid) or {}
@@ -765,10 +664,8 @@ def _codex_models(p):
     if not program:
         return []
     try:
-        done = subprocess.run([program, "debug", "models"],
-                              capture_output=True,
-                              timeout=CHECK_TIMEOUT,
-                              cwd=tempfile.gettempdir())
+        done = subprocess.run([program, "debug", "models"], capture_output=True,
+                              timeout=CHECK_TIMEOUT, cwd=tempfile.gettempdir())
         body = json.loads(done.stdout.decode("utf-8", "replace"))
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return []
@@ -781,8 +678,9 @@ def _codex_models(p):
         key=lambda r: r.get("priority") if isinstance(r.get("priority"), (int, float)) else 999)
     return [{
         "id": str(r["slug"]),
-        "label": re.sub(r"\s+", " ", str(r.get("description") or r.get("display_name")
-                                         or ""))[:90], "created": 0.0
+        "label": re.sub(r"\s+", " ",
+                        str(r.get("description") or r.get("display_name")
+                            or ""))[:90], "created": 0.0
     } for r in listed]
 
 
@@ -930,11 +828,8 @@ def _run(p, args, text, folder):
         raise AIError(
             f"{p['program']} isn't installed on this computer. Install it, sign in, then try again")
     try:
-        return subprocess.run([program] + args,
-                              input=text.encode(),
-                              capture_output=True,
-                              cwd=folder,
-                              timeout=CLI_TIMEOUT)
+        return subprocess.run([program] + args, input=text.encode(), capture_output=True,
+                              cwd=folder, timeout=CLI_TIMEOUT)
     except subprocess.TimeoutExpired:
         raise AIError(
             f"{p['name']} took longer than {CLI_TIMEOUT} seconds, so Deja Vu1 stopped waiting")

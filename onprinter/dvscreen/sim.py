@@ -13,9 +13,9 @@ DEMO = {
     "connected": True, "state": "printing", "klippy": "ready", "state_message": "",
     "filename": "Gridfinity bins 4 colour.gcode", "progress": 0.42, "duration": 5400.0,
     "left": 7400.0, "message": "", "layer": 118, "layers": 280, "file_position": 1000,
-    "file_size": 9000000, "speed": 1.0, "bed": {"temp": 60.2,
-                                                "target": 60.0}, "light": True, "homed": "xyz",
-    "chamber": {"temp": 38.4, "target": 0.0}, "fan": 0.35, "pos": [118.2, 142.6, 23.4], "heads": [{
+    "file_size": 9000000, "speed": 1.0, "bed": {"temp": 60.2, "target": 60.0}, "light": True,
+    "homed": "xyz", "chamber": {"temp": 38.4, "target": 0.0}, "fan": 0.35,
+    "pos": [118.2, 142.6, 23.4], "heads": [{
         "index": 0, "name": "T0", "label": "Head 1", "temp": 219.6, "target": 220.0, "active": True,
         "loaded": True, "material": "PLA", "color": "#1F6FEB", "nozzle": 0.4
     }, {
@@ -140,34 +140,14 @@ SETTINGS_STATUS = {
         "noodle": {"enable": True, "sensitivity": "medium"},
         "wraphead": {"enable": False},
     },
-    "extruder": {
-        "nozzle_diameter": 0.4,
-        "nozzle_volume_type": "standard",
-        "switch_count": 1284,
-        "retry_count": 3,
-        "error_count": 0,
-    },
-    "extruder1": {
-        "nozzle_diameter": 0.4,
-        "nozzle_volume_type": "standard",
-        "switch_count": 1190,
-        "retry_count": 1,
-        "error_count": 0,
-    },
-    "extruder2": {
-        "nozzle_diameter": 0.4,
-        "nozzle_volume_type": "high_flow",
-        "switch_count": 640,
-        "retry_count": 0,
-        "error_count": 0,
-    },
-    "extruder3": {
-        "nozzle_diameter": 0.6,
-        "nozzle_volume_type": "standard",
-        "switch_count": 212,
-        "retry_count": 2,
-        "error_count": 1,
-    },
+    "extruder": {"nozzle_diameter": 0.4, "nozzle_volume_type": "standard", "switch_count": 1284,
+                 "retry_count": 3, "error_count": 0},
+    "extruder1": {"nozzle_diameter": 0.4, "nozzle_volume_type": "standard", "switch_count": 1190,
+                  "retry_count": 1, "error_count": 0},
+    "extruder2": {"nozzle_diameter": 0.4, "nozzle_volume_type": "high_flow", "switch_count": 640,
+                  "retry_count": 0, "error_count": 0},
+    "extruder3": {"nozzle_diameter": 0.6, "nozzle_volume_type": "standard", "switch_count": 212,
+                  "retry_count": 2, "error_count": 1},
 }
 
 
@@ -247,9 +227,7 @@ def live_state(app, fraction):
         folder = tempfile.mkdtemp(prefix="dvlive")
         atexit.register(shutil.rmtree, folder, True)
         _LIVE.update(folder=folder,
-                     marks=fake_gcode(os.path.join(folder, DEMO["filename"]),
-                                      layers=300,
-                                      size=60,
+                     marks=fake_gcode(os.path.join(folder, DEMO["filename"]), layers=300, size=60,
                                       objects=2))
     marks = _LIVE["marks"]
     offset, x, y, z = marks[min(len(marks) - 1, int(len(marks) * fraction))]
@@ -266,12 +244,8 @@ def make(state=None, look="glass"):
     st = settings.Settings(None)
     st.set("look", look)
     st.set("welcomed", True)          # the welcome has scenes of its own
-    app = ui.App(FakeClient(),
-                 st,
-                 phone_url="http://192.168.1.50:8000/",
-                 clock=lambda: 1797350000.0,
-                 run_async=False,
-                 version="0.21.0 (simulator)")
+    app = ui.App(FakeClient(), st, phone_url="http://192.168.1.50:8000/",
+                 clock=lambda: 1797350000.0, run_async=False, version="0.21.0 (simulator)")
     app.anim_clock = lambda: 1.3          # every picture shows the same moment of each animation
     # a good Wi-Fi signal (the computer making pictures has none to read)
     app.read_wifi = lambda: 0.8
@@ -294,9 +268,7 @@ def make(state=None, look="glass"):
 def scenes():
     idle = dict(DEMO, state="standby", progress=0.0, left=None, layer=None)
     idle["heads"] = [dict(h, target=0.0, active=(h["index"] == 0)) for h in DEMO["heads"]]
-    idle.update(bed={"temp": 24.0, "target": 0.0},
-                chamber={"temp": 24.6, "target": 0.0},
-                fan=0.0,
+    idle.update(bed={"temp": 24.0, "target": 0.0}, chamber={"temp": 24.6, "target": 0.0}, fan=0.0,
                 light=False)
     for h in idle["heads"]:
         h["temp"] = 24.5
@@ -326,8 +298,8 @@ def scenes():
         ("settings", idle, ("nav", "settings"), None),
         ("settings-screen", idle, ("nav", "settings"), ("settings_tab", "screen")),
         ("settings-printer", idle, ("nav", "settings"), ("settings_tab", "printer")),
-        ("settings-wifi", idle, ("nav", "settings"), [("settings_tab", "wifi"), ("wifi_scan", None),
-                                                      ("toast_gone", None)]),
+        ("settings-wifi", idle, ("nav", "settings"),
+         [("settings_tab", "wifi"), ("wifi_scan", None), ("toast_gone", None)]),
         ("settings-wifi-net", idle, ("nav", "settings"), [("settings_tab", "wifi"),
                                                           ("wifi_scan", None), ("toast_gone", None),
                                                           ("wifi_pick", "Garage 5G")]),
@@ -335,20 +307,20 @@ def scenes():
                                                  ("toast_gone", None),
                                                  ("wifi_connect", "Neighbours"), ("kb_key", "g"),
                                                  ("kb_key", "a")]),
-        ("settings-calibrate", idle, ("nav", "settings"), [("settings_tab", "calibrate"),
-                                                           ("stock_sim", None)]),
-        ("settings-maintenance", idle, ("nav", "settings"), [("settings_tab", "maint"),
-                                                             ("stock_sim", None)]),
-        ("settings-prefs", idle, ("nav", "settings"), [("settings_tab", "prefs"),
-                                                       ("stock_sim", None)]),
-        ("settings-detection", idle, ("nav", "settings"), [("settings_tab", "detect"),
-                                                           ("stock_sim", None)]),
+        ("settings-calibrate", idle, ("nav", "settings"),
+         [("settings_tab", "calibrate"), ("stock_sim", None)]),
+        ("settings-maintenance", idle, ("nav", "settings"),
+         [("settings_tab", "maint"), ("stock_sim", None)]),
+        ("settings-prefs", idle, ("nav", "settings"),
+         [("settings_tab", "prefs"), ("stock_sim", None)]),
+        ("settings-detection", idle, ("nav", "settings"),
+         [("settings_tab", "detect"), ("stock_sim", None)]),
         ("settings-log", idle, ("nav", "settings"), [("settings_tab", "log"), ("log_sim", None)]),
         ("phone", idle, ("phone", None), None),
         ("help-video", problem, ("phone", errors.help_links(errors.explain("0001-0523-0000-0037"))),
          None),
-        ("help-search", feeder, ("phone",
-                                 errors.help_links(errors.explain(feeder["problems"][0]["code"]))),
+        ("help-search", feeder,
+         ("phone", errors.help_links(errors.explain(feeder["problems"][0]["code"]))),
          ("phone_pick", 1)),
         ("help-play", problem, ("offer_sim", None),
          ("phone", errors.help_links(errors.explain("0001-0523-0000-0037")))),
@@ -360,8 +332,8 @@ def scenes():
         ("settings-sound", idle, ("nav", "settings"), ("settings_tab", "sound")),
         ("mix", idle, ("nav", "settings"), ("mix_sim", None)),
         ("waiting", {"connected": False}, None, None),
-        ("waiting-firmware", {"connected": False, "why": "klipper",
-                              "detail": "HTTP 503"}, None, None),
+        ("waiting-firmware", {"connected": False, "why": "klipper", "detail": "HTTP 503"}, None,
+         None),
         ("waiting-key", {"connected": False, "why": "key", "detail": "HTTP 401"}, None, None),
         ("waiting-long", {
             "connected": False, "why": "unreachable",
@@ -390,8 +362,8 @@ def scenes():
         ("control-move", idle, ("nav", "controls"), ("tab", "move")),
         ("control-more", idle, ("nav", "controls"), ("tab", "more")),
         ("adjust-bed", warming, ("nav", "controls"), ("adjust_open", "bed")),
-        ("filament-load", idle, ("nav", "controls"), [("filament_open", None), ("fil_mode", "load"),
-                                                      ("fil_pick", 0), ("fil_pick", 2)]),
+        ("filament-load", idle, ("nav", "controls"),
+         [("filament_open", None), ("fil_mode", "load"), ("fil_pick", 0), ("fil_pick", 2)]),
         ("head-detail", idle, ("nav", "controls"), [("filament_open", None), ("head_open", 0)]),
         ("connections", idle, ("links_open", None), None),
         ("live", dict(DEMO), ("live_sim", 0.55), None),

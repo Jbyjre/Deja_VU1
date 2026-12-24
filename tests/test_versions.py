@@ -159,9 +159,8 @@ class EveryMergeIsARelease(unittest.TestCase):
             shutil.copy(ROOT / 'frontend/versions.json', root / 'frontend/versions.json')
             shutil.copy(ROOT / 'CHANGELOG.md', root / 'CHANGELOG.md')
             nr.write(root, nr.bump(app_updates.version(ROOT)), [long], datetime.date(2099, 1, 2))
-            name = json.loads(
-                (root
-                 / 'frontend/versions.json').read_text(encoding='utf-8'))['versions'][0]['name']
+            name = json.loads((root / 'frontend/versions.json').read_text(
+                encoding='utf-8'))['versions'][0]['name']
         self.assertLessEqual(len(name), 80)
         self.assertTrue(name.endswith('...'))
         stem = name[:-3]

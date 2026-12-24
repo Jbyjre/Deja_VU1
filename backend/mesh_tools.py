@@ -256,8 +256,8 @@ def iter_3mf(data, points=False):
         if points:
             for k in range(n_verts):
                 yield tuple(v * unit_scale
-                            for v in _apply(transform, (verts[3 * k], verts[3 * k + 1],
-                                                        verts[3 * k + 2])))
+                            for v in _apply(transform,
+                                            (verts[3 * k], verts[3 * k + 1], verts[3 * k + 2])))
         for i in range(0, 0 if points else len(tris) - 2, 3):
             count[0] += 1
             if count[0] > MAX_TRIANGLES:
@@ -266,9 +266,8 @@ def iter_3mf(data, points=False):
             for k in (tris[i], tris[i + 1], tris[i + 2]):
                 if not 0 <= k < n_verts:
                     raise MeshError(f"A 3MF triangle refers to vertex {k}, which doesn't exist")
-                corners.append(
-                    tuple(v * unit_scale for v in _apply(transform, (verts[3 * k], verts[3 * k + 1],
-                                                                     verts[3 * k + 2]))))
+                corners.append(tuple(v * unit_scale for v in _apply(
+                    transform, (verts[3 * k], verts[3 * k + 1], verts[3 * k + 2]))))
             yield tuple(corners)
         for path, child, child_transform in obj["components"]:
             yield from emit(path or part_path, child, _compose(_matrix(child_transform), transform),

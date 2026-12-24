@@ -418,8 +418,8 @@ def prepare(program, body, heads, capabilities=None, preset_folder=None):
         width = width[0] if isinstance(width, list) and width else width
         if width and not str(width).endswith('%'):
             width = float(width)
-            if not 0.5 * min(h['nozzle'] for h in heads) <= width <= 2 * min(h['nozzle']
-                                                                             for h in heads):
+            if not (0.5 * min(h['nozzle'] for h in heads) <= width <=
+                    2 * min(h['nozzle'] for h in heads)):
                 raise ValueError(
                     'Line width must fit the smallest fitted nozzle (50–200% of its bore). Use the '
                     'installed default or review the width'
@@ -487,8 +487,8 @@ def prepare(program, body, heads, capabilities=None, preset_folder=None):
             "The layer height is outside one or more nozzle limits. Choose a shared height or use a "
             "verified mixed-height engine")
     first = float(process.get('initial_layer_print_height') or height)
-    if any(not layer_planner.U1_LIMITS[h['nozzle']][0] <= first <= layer_planner.U1_LIMITS[
-            h['nozzle']][1] for h in heads):
+    if any(not (layer_planner.U1_LIMITS[h['nozzle']][0] <= first <=
+                layer_planner.U1_LIMITS[h['nozzle']][1]) for h in heads):
         raise ValueError('The first-layer height is outside one or more nozzle limits')
     overrides = body.get('material_options', [{}, {}, {}, {}])
     if not isinstance(overrides, list) or len(overrides) != 4:

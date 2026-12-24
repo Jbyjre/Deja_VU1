@@ -561,9 +561,10 @@ def _already(ready, raw, link):
     entry = file_library.describe(ready)
     file_library.touch(ready, "last_opened")
     return {
-        "name": ready, "file": entry, "original": raw if ready != raw else None, "converted": ready
-        != raw, "source": None, "source_label": link.get("app") or "", "words": [], "report": None,
-        "earlier": [], "unchanged": True, "problem": None, "heads": 0, "over_heads": False
+        "name": ready, "file": entry, "original": raw if ready != raw else None,
+        "converted": ready != raw, "source": None, "source_label": link.get("app") or "",
+        "words": [], "report": None, "earlier": [], "unchanged": True, "problem": None, "heads": 0,
+        "over_heads": False
     }
 
 

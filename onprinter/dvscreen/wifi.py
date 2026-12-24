@@ -35,11 +35,8 @@ def run_wpa_cli(args, timeout=8.0, tool=None):
     if not tool:
         return None
     try:
-        done = subprocess.run([tool, "-i", IFACE] + list(args),
-                              stdout=subprocess.PIPE,
-                              stderr=subprocess.PIPE,
-                              timeout=timeout,
-                              check=False)
+        done = subprocess.run([tool, "-i", IFACE] + list(args), stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, timeout=timeout, check=False)
     except (OSError, subprocess.SubprocessError):
         return None
     return done.stdout.decode("utf-8", "replace")
@@ -149,8 +146,8 @@ class Wifi:
                 continue
             flags = parts[3]
             row = {
-                "ssid": ssid, "signal": level, "secure": any(k in flags
-                                                             for k in ("WPA", "WEP", "SAE", "RSN")),
+                "ssid": ssid, "signal": level,
+                "secure": any(k in flags for k in ("WPA", "WEP", "SAE", "RSN")),
                 "sae_only": "SAE" in flags and "PSK" not in flags, "saved": ssid in saved,
                 "current": bool(saved.get(ssid, {}).get("current"))
             }

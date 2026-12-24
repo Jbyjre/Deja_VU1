@@ -293,8 +293,8 @@ def decode_png(data):
             out[o + 3:o + w * 4:4] = line[1::2]
         else:
             for x, idx in enumerate(line):
-                rgb = (palette[idx * 3:idx * 3
-                               + 3] if palette and idx * 3 + 3 <= len(palette) else b"\0\0\0")
+                rgb = (palette[idx * 3:idx * 3 + 3]
+                       if palette and idx * 3 + 3 <= len(palette) else b"\0\0\0")
                 a = trns[idx] if trns and idx < len(trns) else 255
                 out[o + x * 4:o + x * 4 + 4] = bytes(rgb) + bytes([a])
         prev = line

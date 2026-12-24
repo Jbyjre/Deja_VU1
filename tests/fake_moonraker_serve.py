@@ -87,8 +87,8 @@ def command(fake, cmd):
 def main():
     fake = FakeMoonraker()
     for number in range(1, 7):
-        fake.videos[("camera",
-                     "v%d.mp4" % number)] = b"\x00\x00\x00\x18ftypmp42" + bytes(4 * 1024 * 1024)
+        fake.videos[("camera", "v%d.mp4" % number)] = (
+            b"\x00\x00\x00\x18ftypmp42" + bytes(4 * 1024 * 1024))
     fake.video_chunk_delay = float(sys.argv[1]) if len(sys.argv) > 1 else 0.1
     print(fake.url, flush=True)
     try:

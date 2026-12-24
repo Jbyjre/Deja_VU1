@@ -62,12 +62,8 @@ def add_pid(printer_id, demo, heater, label, target_c, values, kept, seconds=Non
                for k in ("kp", "ki", "kd")} if isinstance(values, dict) else None)
     with _lock:
         data = _load(printer_id)
-        row = _entry(demo,
-                     now,
-                     heater=str(heater)[:40],
-                     label=str(label)[:20],
-                     target_c=_number(target_c, 1),
-                     values=values,
+        row = _entry(demo, now, heater=str(heater)[:40], label=str(label)[:20],
+                     target_c=_number(target_c, 1), values=values,
                      kept=kept if isinstance(kept, bool) else None,
                      seconds=int(seconds) if isinstance(seconds, (int, float)) else None)
         data["pid"].append(row)
@@ -124,10 +120,7 @@ def add_shaper(printer_id, demo, source, axes, seconds=None, now=None):
             mine[-1]["seen_at"] = now
             _save(printer_id, data, demo)
             return {"entry": mine[-1], "new": False}
-        row = _entry(demo,
-                     now,
-                     source=source,
-                     axes=axes,
+        row = _entry(demo, now, source=source, axes=axes,
                      seconds=int(seconds) if isinstance(seconds, (int, float)) else None)
         data["shaper"].append(row)
         _save(printer_id, data, demo)
@@ -193,8 +186,8 @@ def listing(printer_id=None, demo=False):
         for i, row in enumerate(rows):
             row = dict(row)
             if kind == "offsets":
-                row["change"] = (calibrate_read.compare_offsets(rows[i - 1].get("heads"),
-                                                                row.get("heads")) if i else None)
+                row["change"] = (calibrate_read.compare_offsets(
+                    rows[i - 1].get("heads"), row.get("heads")) if i else None)
             shown.append(row)
         shown.reverse()
         out[kind] = shown

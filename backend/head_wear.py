@@ -287,16 +287,8 @@ def status(printer_id, demo, state=None, history=None, today=None, said=None):
 
 # Recording
 
-def mark_done(printer_id,
-              demo,
-              head,
-              task_id,
-              on=None,
-              state=None,
-              history=None,
-              today=None,
-              now=None,
-              note=""):
+def mark_done(printer_id, demo, head, task_id, on=None, state=None, history=None, today=None,
+              now=None, note=""):
     """Record care for one head. `on` is the day it was done (YYYY-MM-DD, today by
     default, not in the future). The counters and hours are saved as they are
     now, and later tool changes count from here."""

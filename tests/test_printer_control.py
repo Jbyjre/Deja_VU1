@@ -5,8 +5,8 @@ import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "backend"))
 
 import mock_moonraker
 import printer_control
@@ -171,8 +171,8 @@ class TestSkipOneObject(unittest.TestCase):
 
     def test_refusals_are_in_words(self):
         for bad, words in (("", "Choose an object"), ("two words", "Choose an object"),
-                           ('x"; M112', "Choose an object"), ("NOT_ON_THE_PLATE",
-                                                              "no object called")):
+                           ('x"; M112', "Choose an object"),
+                           ("NOT_ON_THE_PLATE", "no object called")):
             with self.assertRaisesRegex(ValueError, words):
                 printer_control.exclude_object(bad)
         for name in self.names[:-1]:

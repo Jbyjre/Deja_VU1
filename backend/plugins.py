@@ -448,8 +448,9 @@ def pane(pid):
         script = f.read()
     return {
         "id": pid, "title": manifest["pane"]["title"], "script": script,
-        "network": granted(pid, "network"), "practice": not builtin
-        and (_load()["plugins"].get(pid) or {}).get("approved") != _folder_hash(folder)
+        "network": granted(pid, "network"),
+        "practice": not builtin
+            and (_load()["plugins"].get(pid) or {}).get("approved") != _folder_hash(folder)
     }
 
 
@@ -485,9 +486,9 @@ def pane_document(pid):
     code = re.sub(r"</script", r"<\/script", str(info["script"]), flags=re.I)
     policy = "; ".join([
         "default-src 'none'", "script-src 'unsafe-inline'", "style-src 'unsafe-inline'",
-        "img-src data: blob:", "font-src data:", "connect-src " +
-        ("https:" if info["network"] else "'none'"), "form-action 'none'", "base-uri 'none'",
-        "frame-ancestors 'self'"
+        "img-src data: blob:", "font-src data:",
+        "connect-src " + ("https:" if info["network"] else "'none'"), "form-action 'none'",
+        "base-uri 'none'", "frame-ancestors 'self'"
     ])
     html = (
         '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
@@ -697,8 +698,8 @@ def gate_checks(job):
             continue
         for check in manifest.get("checks", []):
             if _matches(check["when"], job):
-                (refuse if check["level"] == "refuse" else
-                 warn).append(f"{manifest['name']}: {check['say']}")
+                (refuse if check["level"] == "refuse" else warn).append(
+                    f"{manifest['name']}: {check['say']}")
     return refuse, warn
 
 

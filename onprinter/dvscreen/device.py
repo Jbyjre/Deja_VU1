@@ -150,13 +150,8 @@ def _absinfo(fd, code):
 class Touch:
     """Turns raw touch events into ("down"|"move"|"up", x, y) in screen pixels."""
 
-    def __init__(self,
-                 path="/dev/input/event0",
-                 width=480,
-                 height=320,
-                 swap_xy=False,
-                 invert_x=False,
-                 invert_y=False):
+    def __init__(self, path="/dev/input/event0", width=480, height=320, swap_xy=False,
+                 invert_x=False, invert_y=False):
         self.fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
         self.w, self.h = width, height
         self.swap, self.inv_x, self.inv_y = swap_xy, invert_x, invert_y

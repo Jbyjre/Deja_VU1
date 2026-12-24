@@ -82,8 +82,8 @@ def main():
         }]
     })
     profile = slicer_working.set_working({})
-    step("the working profile is accepted", True, "; ".join(profile.get("warnings") or [])
-         or "no notes")
+    step("the working profile is accepted", True,
+         "; ".join(profile.get("warnings") or []) or "no notes")
     started = time.monotonic()
     job = slicer_bridge.start_job(plate["name"], profile["profile_id"])
     done = slicer_bridge.wait(job["id"], 900)

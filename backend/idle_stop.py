@@ -139,9 +139,8 @@ def status(now=None):
         "armed": on, "minutes": minutes(),
         "started_by_launcher": os.environ.get("DEJAVU_BACKGROUND") == "1",
         "pages_open": pages_open(now), "quiet_seconds": round(quiet_for),
-        "stops_in_seconds": round(max(0.0,
-                                      minutes() * 60
-                                      - idle_for)) if on and not pages_open(now) else None,
+        "stops_in_seconds": round(
+            max(0.0, minutes() * 60 - idle_for)) if on and not pages_open(now) else None,
         "busy": busy() if on else []
     }
 

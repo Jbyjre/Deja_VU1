@@ -302,8 +302,8 @@ def head_status(printer_id, binding, latest_settings=False):
         had_dark = bool(entry and entry.get("dark"))
         return {
             "state": "needs_white" if had_dark else "none", "supported": True, "id": None,
-            "has_white": False, "has_dark": had_dark, "updated_at": entry
-            and entry.get("updated_at"),
+            "has_white": False, "has_dark": had_dark,
+            "updated_at": entry and entry.get("updated_at"),
             "message": "Put the white target in the housing, wait for a reading, then record the "
                        "white reference. For the optional dark reference, empty the housing and "
                        "record that."

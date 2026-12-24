@@ -230,8 +230,8 @@ class OnAStandInPrinter(unittest.TestCase):
         self.assertEqual(self.table(), [0, 1, 2, 3])
 
     def test_a_slot_the_printer_refuses_leaves_the_heads_as_they_were(self):
-        self.fake.gcode_errors[
-            "SET_PRINT_EXTRUDER_MAP CONFIG_EXTRUDER=2"] = "invalid extruder index"
+        self.fake.gcode_errors["SET_PRINT_EXTRUDER_MAP CONFIG_EXTRUDER=2"] = (
+            "invalid extruder index")
         with self.assertRaises(ValueError) as caught:
             self.printer.set_head_map({"colour": "T0", "head": "T2"})
         self.assertIn("The heads are as they were", str(caught.exception))

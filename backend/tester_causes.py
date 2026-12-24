@@ -241,8 +241,8 @@ def find_stalls(waits, busy, quiet, typical=None):
         out.append({
             "start": _iso(start), "end": _iso(end), "end_plus": _iso(end + 1500),
             "start_ms": int(start), "at": _hm(start),
-            "seconds": int(round(statistics.median(waits_ms)
-                                 / 1000.0)), "longest_seconds": int(round(waits_ms[-1] / 1000.0)),
+            "seconds": int(round(statistics.median(waits_ms) / 1000.0)),
+            "longest_seconds": int(round(waits_ms[-1] / 1000.0)),
             "waited": len(waiting), "routes": [
                 {"method": m, "route": route, "count": n, "slowest_ms": int(slowest[(m, route)])}
                 for (m, route), n in sorted(by_route.items(), key=lambda kv: (-kv[1], kv[0]))[:8]

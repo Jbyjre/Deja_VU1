@@ -273,19 +273,16 @@ class TestTheTowers(unittest.TestCase):
             self.assertAlmostEqual(min(zs), 0, places=3, msg=test_id)
             self.assertLessEqual(max(xs) - min(xs), 270)
             self.assertLessEqual(max(ys) - min(ys), 270)
-            self.assertAlmostEqual(max(zs) - min(zs),
-                                   calibration.plan(test_id, params)["height"],
-                                   delta=1.0,
-                                   msg=test_id)
+            self.assertAlmostEqual(max(zs) - min(zs), calibration.plan(test_id, params)["height"],
+                                   delta=1.0, msg=test_id)
 
     def test_the_same_values_make_the_same_file(self):
         self.assertEqual(calibration.model_stl("pressure_advance", {}),
                          calibration.model_stl("pressure_advance", {}))
         self.assertNotEqual(calibration.model_stl("pressure_advance", {}),
                             calibration.model_stl("pressure_advance", {"height": 30}))
-        self.assertTrue(
-            calibration.model_name("pressure_advance",
-                                   {}).startswith("calibration-pressure-advance-"))
+        self.assertTrue(calibration.model_name("pressure_advance", {}).startswith(
+            "calibration-pressure-advance-"))
 
     def test_the_catalog_is_what_the_panel_draws(self):
         rows = calibration.catalog()

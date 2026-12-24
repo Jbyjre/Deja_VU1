@@ -235,8 +235,8 @@ def clean_error(message):
             data = None
         if isinstance(data, dict) and (data.get("msg") or data.get("message")):
             code = data.get("coded") or data.get("code")
-            text = str(data.get("msg")
-                       or data.get("message")).strip() + (f" (code {code})" if code else "")
+            text = (str(data.get("msg") or data.get("message")).strip() +
+                    (f" (code {code})" if code else ""))
     # The same JSON inside longer text, as in the U1's shutdown message after a
     # Halt.
     text = _EMBEDDED_ERROR.sub(_spoken, text)
@@ -340,8 +340,8 @@ def translate_history_job(job):
     required = filament_from_metadata(meta)
     colour = next((r["expected_color_hex"] for r in required if r["expected_color_hex"]), None)
     out = {
-        "job_id": str(job.get("job_id")
-                      or ""), "filename": str(job.get("filename") or "(unknown file)"),
+        "job_id": str(job.get("job_id") or ""),
+        "filename": str(job.get("filename") or "(unknown file)"),
         # Anything else that didn't finish (error, klippy_shutdown,
         # klippy_disconnect, interrupted, ...) counts as failed.
         "status": status if status in ("completed", "cancelled") else "error",
@@ -405,8 +405,9 @@ def tuning_from(status, extras):
     for name in extras.get("runout") or []:
         r = _obj(status, name)
         runout.append({
-            "id": _short(name), "name": _pretty(name), "detected": r.get("filament_detected")
-            if isinstance(r.get("filament_detected"), bool) else None,
+            "id": _short(name), "name": _pretty(name),
+            "detected": r.get("filament_detected") if isinstance(r.get("filament_detected"), bool)
+                else None,
             "enabled": r.get("enabled") if isinstance(r.get("enabled"), bool) else None
         })
     sensors = [{"name": _pretty(name), "temperature": _num(_obj(status, name).get("temperature"))}
@@ -672,10 +673,8 @@ class HttpTransport:
         try:
             cls = http.client.HTTPSConnection if self.endpoint.tls else http.client.HTTPConnection
             kwargs = {"context": ssl.create_default_context()} if self.endpoint.tls else {}
-            conn = cls(self.endpoint.host,
-                       self.endpoint.port,
-                       timeout=min(CONNECT_TIMEOUT, timeout),
-                       **kwargs)
+            conn = cls(self.endpoint.host, self.endpoint.port,
+                       timeout=min(CONNECT_TIMEOUT, timeout), **kwargs)
             try:
                 conn.connect()
                 conn.sock.settimeout(max(0.5, min(timeout, deadline - time.monotonic())))
@@ -1076,7 +1075,7 @@ def extras_from(objects, chamber=None):
                if o.startswith("temperature_sensor ") and o != chamber][:EXTRA_LIMIT]
     return {
         "macros": macros, "fans": of(_EXTRA_FAN_TYPES), "sensors": sensors, "leds": of(_LED_TYPES),
-        "pins": of(("output_pin", )), "runout": of(_RUNOUT_TYPES),
+        "pins": of(("output_pin",)), "runout": of(_RUNOUT_TYPES),
         "feeder": "gcode_macro _FILAMENT_FEED_VARIABLE" in objects
         and "gcode_macro AUTO_FEEDING" in objects
     }

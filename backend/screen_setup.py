@@ -244,12 +244,8 @@ def ssh_name(program, run=subprocess.run):
         try:
             options = {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)} \
                 if sys.platform.startswith("win") else {}
-            done = run([program, "-V"],
-                       stdin=subprocess.DEVNULL,
-                       stdout=subprocess.PIPE,
-                       stderr=subprocess.PIPE,
-                       timeout=5,
-                       **options)
+            done = run([program, "-V"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                       stderr=subprocess.PIPE, timeout=5, **options)
             text = (done.stderr or b"") + (done.stdout or b"")
             first = text.decode("utf-8", "replace").strip().splitlines()[:1]
             if first and re.match(r"^(OpenSSH|Dropbear|PuTTY|plink)", first[0], re.I):
@@ -397,11 +393,8 @@ def _run(current, installer, program, password, phone, popen):
         else:
             payload = b""
         _set(current, total=len(payload), percent=2)
-        env = dict(os.environ,
-                   SSH_ASKPASS=_helper(folder),
-                   SSH_ASKPASS_REQUIRE="force",
-                   DISPLAY=os.environ.get("DISPLAY") or ":0",
-                   DEJAVU_SSH_PW=password,
+        env = dict(os.environ, SSH_ASKPASS=_helper(folder), SSH_ASKPASS_REQUIRE="force",
+                   DISPLAY=os.environ.get("DISPLAY") or ":0", DEJAVU_SSH_PW=password,
                    DEJAVU_ASK_MARK=mark)
         options = {"cwd": installer.ROOT}
         if sys.platform.startswith("win"):
@@ -443,9 +436,7 @@ def _run(current, installer, program, password, phone, popen):
                 proc.stdin.write(payload[at:at + CHUNK])
                 sent = min(total, at + CHUNK)
                 if sent > SLACK:
-                    _set(current,
-                         stage="sending",
-                         sent=sent,
+                    _set(current, stage="sending", sent=sent,
                          percent=5 + int(65 * (sent - SLACK) / (total - SLACK)))
                 else:
                     _set(current, sent=sent, percent=5)
@@ -501,14 +492,8 @@ def _finish(current, code, err, asked):
     ][-4:]
     asks = result != "ok" and reason in ("no_askpass", "wrong_password", "ssh_failed")
     version = ssh_name(_ssh_program()) if asks else ""
-    _set(current,
-         state="done",
-         result=result,
-         reason=reason,
-         message=message,
-         percent=100 if result == "ok" else current["percent"],
-         ssh_words=tail,
-         stage="done",
+    _set(current, state="done", result=result, reason=reason, message=message,
+         percent=100 if result == "ok" else current["percent"], ssh_words=tail, stage="done",
          ssh_version=version)
     forget_probes()
     if result == "ok" or mode == "check" or current["now"]:

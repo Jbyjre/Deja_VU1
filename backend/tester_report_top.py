@@ -141,8 +141,8 @@ def finding_html(report, f, number=None):
     out.append("<dt>Last presses before it</dt><dd>%s</dd>" %
                (("<ol>%s</ol>" % "".join("<li>%s</li>" % _h(x) for x in trail[-5:]))
                 if trail else "none recorded in the ten minutes before"))
-    places = ["<code>%s</code>" % _h(c) for c in code
-              ] + [_h(w) for w in (f.get("where") or []) if not str(w).startswith("Code: ")]
+    places = (["<code>%s</code>" % _h(c) for c in code] +
+              [_h(w) for w in (f.get("where") or []) if not str(w).startswith("Code: ")])
     out.append("<dt>Where to look</dt><dd>%s</dd>" %
                (" ".join(places) if places else "not enough was recorded to point at code"))
     text = _output_of(report, f)
@@ -196,8 +196,8 @@ def top_html(report):
         for area, rows in sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[0])):
             out.append(
                 "<details><summary>%s &middot; %s</summary><ul class=\"fixlist\">%s</ul></details>"
-                % (_h(area), _h(_plural(len(rows), "finding")), "".join(
-                    finding_html(report, f) for f in rows)))
+                % (_h(area), _h(_plural(len(rows), "finding")),
+                   "".join(finding_html(report, f) for f in rows)))
         out.append("</section>")
     return "".join(out)
 

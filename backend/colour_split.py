@@ -717,9 +717,10 @@ def make_swaps(data, heads=HEADS):
     stored = {
         "version": 1, "made_by": "Deja Vu1", "command": PAUSE_COMMAND,
         "pauses": [{
-            "z": p["z"], "swaps": [{k: s[k]
-                                    for k in ("head", "out", "in", "out_name", "in_name")}
-                                   for s in p["swaps"]]
+            "z": p["z"],
+            "swaps": [{k: s[k]
+                       for k in ("head", "out", "in", "out_name", "in_name")}
+                      for s in p["swaps"]]
         }
                    for p in plan["pauses"]]
     }

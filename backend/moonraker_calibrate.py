@@ -128,9 +128,7 @@ class PrinterCalibrate:
             )
         if facts is not None or not has_config:
             return facts
-        reply = self.http.request("GET",
-                                  "/printer/objects/query",
-                                  query={"configfile": "settings"},
+        reply = self.http.request("GET", "/printer/objects/query", query={"configfile": "settings"},
                                   max_bytes=SETTINGS_MAX_BYTES)
         facts = calibrate_read.settings_facts(
             _obj(_obj(reply, "status"), "configfile").get("settings"))
@@ -158,9 +156,7 @@ class PrinterCalibrate:
             return set(kept)
         try:
             self._require_link()
-            reply = self.http.request("GET",
-                                      "/printer/objects/query",
-                                      query={"gcode": "commands"},
+            reply = self.http.request("GET", "/printer/objects/query", query={"gcode": "commands"},
                                       max_bytes=COMMANDS_MAX_BYTES)
             names = firmware_commands.listed_names(_obj(_obj(reply, "status"), "gcode"))
         except Exception:  # no list

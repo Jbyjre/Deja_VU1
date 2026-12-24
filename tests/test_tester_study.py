@@ -326,9 +326,7 @@ class TestTheStudyRoutes(AlwaysOnBase):
     def call(self, method, path, payload=None, headers=None):
         data = (json.dumps(payload).encode() if payload is not None else
                 (b"{}" if method == "POST" else None))
-        request = Request(self.base + path,
-                          data=data,
-                          method=method,
+        request = Request(self.base + path, data=data, method=method,
                           headers={"Content-Type": "application/json", **(headers or {})})
         try:
             with urlopen(request, timeout=30) as response:

@@ -49,11 +49,8 @@ class InstallStayCase(unittest.TestCase):
                         DEJAVU_HEARTBEAT=os.path.join(self.tmp, "heart"))
 
     def run_install(self, *args):
-        done = subprocess.run(["sh", INSTALL_SH] + list(args),
-                              env=self.env,
-                              timeout=60,
-                              stdout=subprocess.PIPE,
-                              stderr=subprocess.STDOUT,
+        done = subprocess.run(["sh", INSTALL_SH] + list(args), env=self.env, timeout=60,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                               universal_newlines=True)
         return done.returncode, done.stdout
 

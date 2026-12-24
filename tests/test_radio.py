@@ -82,8 +82,8 @@ class Kept(unittest.TestCase):
                 radio.keep("x", bad)
 
     def test_the_list_has_an_end(self):
-        with mock.patch.object(radio, "MAX_KEPT",
-                               2), self.assertRaisesRegex(ValueError, "Remove one"):
+        with mock.patch.object(radio, "MAX_KEPT", 2), \
+                self.assertRaisesRegex(ValueError, "Remove one"):
             for n in range(3):
                 radio.keep("x", f"https://a.example/{n}")
 

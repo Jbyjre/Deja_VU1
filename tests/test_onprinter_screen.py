@@ -72,12 +72,8 @@ class ErrorWordsCase(unittest.TestCase):
         })
         # a code wins
         self.assertEqual([p["code"] for p in coded["problems"]], ["0003-0522-0000-0016"])
-        self.assertEqual(
-            moon.normalise({"print_stats": {"state": "printing", "message": "layer 3"}})[
-                "problems"
-            ],
-            [],
-        )
+        self.assertEqual(moon.normalise(
+            {"print_stats": {"state": "printing", "message": "layer 3"}})["problems"], [])
 
     def test_a_slicer_page_code_and_a_known_cause_on_the_screen(self):
         got = errors.explain("0003-0529-0000-0014")
@@ -299,30 +295,19 @@ class KeeperCase(unittest.TestCase):
         p = lambda name: os.path.join(self.tmp, name)
         self.flag, self.crashes, self.runs, self.plan, self.pid = p("flag"), p("crashes"), p(
             "runs"), p("plan"), p("pid")
-        self.env = dict(os.environ,
-                        DEJAVU_DIR=p("dir"),
-                        DEJAVU_FLAG=self.flag,
-                        DEJAVU_CRASHES=self.crashes,
-                        DEJAVU_SCREEN_LOG=p("log"),
-                        DEJAVU_SCREEN_CONFIG=p("cfg"),
-                        DEJAVU_HEARTBEAT=p("heart"),
-                        DEJAVU_KEEPER_PID=self.pid,
-                        DEJAVU_FIRST_WAIT_S="0",
-                        FAKE_PLAN=self.plan,
-                        FAKE_RUNS=self.runs,
-                        DEJAVU_CGROUP_ROOT=p("no-cgroups"),
-                        DEJAVU_TROUBLE_LOG=p("trouble"),
-                        DEJAVU_KEEPER_LOG=p("no-logs-folder/keeper.log"))
+        self.env = dict(
+            os.environ, DEJAVU_DIR=p("dir"), DEJAVU_FLAG=self.flag, DEJAVU_CRASHES=self.crashes,
+            DEJAVU_SCREEN_LOG=p("log"), DEJAVU_SCREEN_CONFIG=p("cfg"), DEJAVU_HEARTBEAT=p("heart"),
+            DEJAVU_KEEPER_PID=self.pid, DEJAVU_FIRST_WAIT_S="0", FAKE_PLAN=self.plan,
+            FAKE_RUNS=self.runs, DEJAVU_CGROUP_ROOT=p("no-cgroups"),
+            DEJAVU_TROUBLE_LOG=p("trouble"), DEJAVU_KEEPER_LOG=p("no-logs-folder/keeper.log"))
 
     def keep(self, *plan, **extra):
         with open(self.plan, "w") as fh:
             fh.write("\n".join(plan))
         started = time.time()
-        done = subprocess.run(["sh", KEEPER],
-                              env=dict(self.env, **extra),
-                              timeout=60,
-                              stdout=subprocess.PIPE,
-                              universal_newlines=True)
+        done = subprocess.run(["sh", KEEPER], env=dict(self.env, **extra), timeout=60,
+                              stdout=subprocess.PIPE, universal_newlines=True)
         return done.returncode, time.time() - started, done.stdout
 
     def read(self, path):
@@ -511,12 +496,8 @@ class StandInCase(unittest.TestCase):
         with open(self.stock, "w") as fh:
             fh.write("#!/bin/sh\necho stock > '%s'\n" % self.ran)
         os.chmod(self.stock, 0o755)
-        self.env = dict(os.environ,
-                        DEJAVU_STOCK=self.stock,
-                        DEJAVU_FLAG=self.flag,
-                        DEJAVU_KEEPER_PID=self.pid,
-                        DEJAVU_GUI=p("gui"),
-                        DEJAVU_POLL_S="1",
+        self.env = dict(os.environ, DEJAVU_STOCK=self.stock, DEJAVU_FLAG=self.flag,
+                        DEJAVU_KEEPER_PID=self.pid, DEJAVU_GUI=p("gui"), DEJAVU_POLL_S="1",
                         DEJAVU_KEEPER_GRACE_S="2")
 
     def stand_in(self, timeout=30):
@@ -870,8 +851,8 @@ class WatchCase(unittest.TestCase):
         self.assertIsNone(hold.state(20.0))
 
 
-@unittest.skipIf(os.name == "nt" or not shutil.which("sh"), "the installer is a printer shell "
-                                                            "script")
+@unittest.skipIf(os.name == "nt" or not shutil.which("sh"),
+                 "the installer is a printer shell " "script")
 class InstallScriptCase(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -891,11 +872,8 @@ class InstallScriptCase(unittest.TestCase):
                         DEJAVU_HEARTBEAT=os.path.join(self.tmp, "heart"))
 
     def run_install(self, *args):
-        done = subprocess.run(["sh", INSTALL_SH] + list(args),
-                              env=self.env,
-                              timeout=60,
-                              stdout=subprocess.PIPE,
-                              stderr=subprocess.STDOUT,
+        done = subprocess.run(["sh", INSTALL_SH] + list(args), env=self.env, timeout=60,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                               universal_newlines=True)
         return done.returncode, done.stdout
 
@@ -919,8 +897,8 @@ class InstallScriptCase(unittest.TestCase):
         self.assertIn("MB free", out)
         self.assertFalse(os.path.exists(os.path.join(self.tmp, "not")))
 
-    @unittest.skipIf(os.path.exists("/usr/bin/gui") and os.path.exists("/dev/fb0"), "this looks "
-                                                                                    "like a real U1")
+    @unittest.skipIf(os.path.exists("/usr/bin/gui") and os.path.exists("/dev/fb0"),
+                     "this looks " "like a real U1")
     def test_try_on_a_machine_that_fails_a_check_changes_nothing(self):
         code, out = self.run_install("keep")
         self.assertEqual(code, 1)
@@ -1059,9 +1037,9 @@ class PhoneOnlyInstallerCase(unittest.TestCase):
         self.assertTrue(
             os.access(os.path.join(self.target, "onprinter", "scripts", "install.sh"), os.X_OK))
         self.assertTrue(os.path.exists(os.path.join(self.target, "phone-page.on")))
-        for gone in ("stale.txt", os.path.join("frontend",
-                                               "media"), os.path.join("frontend", "demo"),
-                     os.path.join("backend", "data"), "README.md"):
+        for gone in ("stale.txt", os.path.join("frontend", "media"),
+                     os.path.join("frontend", "demo"), os.path.join("backend", "data"),
+                     "README.md"):
             self.assertFalse(os.path.exists(os.path.join(self.target, gone)), gone)
         self.assertFalse(os.path.exists(os.path.join(self.tmp, "outside.txt")))
         self.assertFalse(self.mod.wanted("onprinter/../../etc/passwd"))
@@ -1082,8 +1060,8 @@ class PhoneOnlyInstallerCase(unittest.TestCase):
         self.assertEqual(self.mod.main(["try"]), 2)                        # no download given
         self.assertEqual(self.mod.main(["--from", self.zip, "format"]), 2)
 
-    @unittest.skipIf(os.name == "nt" or not shutil.which("sh"), "install.sh is a printer shell "
-                                                                "script")
+    @unittest.skipIf(os.name == "nt" or not shutil.which("sh"),
+                     "install.sh is a printer shell " "script")
     def test_check_runs_from_the_download_and_unpacks_nothing(self):
         code = self.mod.main(["--from", self.zip, "check"])
         self.assertIn(code, (0, 1))

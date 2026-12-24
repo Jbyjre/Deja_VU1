@@ -47,8 +47,8 @@ def snapshot():
             path = os.path.join(folder, name)
             try:
                 info = os.stat(path)
-                out[os.path.relpath(path, DATA).replace(os.sep,
-                                                        "/")] = (info.st_size, info.st_mtime_ns)
+                out[os.path.relpath(path, DATA).replace(os.sep, "/")] = (
+                    info.st_size, info.st_mtime_ns)
             except OSError:
                 pass
     return out

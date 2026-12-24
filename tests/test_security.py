@@ -85,10 +85,8 @@ class Served(unittest.TestCase):
         head.update(headers or {})
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=15)
         try:
-            conn.request(method or ("GET" if data is None and body is None else "POST"),
-                         path,
-                         body=data,
-                         headers=head)
+            conn.request(method or ("GET" if data is None and body is None else "POST"), path,
+                         body=data, headers=head)
             reply = conn.getresponse()
             payload = reply.read()
             try:
@@ -378,10 +376,8 @@ class PageHeaders(Served):
             self.assertEqual(d["script-src"][0], "'self'", path)
             for word in d["script-src"]:
                 self.assertNotIn(
-                    word,
-                    ("'unsafe-inline'", "'unsafe-eval'", "*", "http:", "https:", "data:"),
-                    path,
-                )
+                    word, ("'unsafe-inline'", "'unsafe-eval'", "*", "http:", "https:", "data:"),
+                    path)
             self.assertEqual(d["object-src"], ["'none'"], path)
             self.assertEqual(d["base-uri"], ["'self'"], path)
             self.assertEqual(d["form-action"], ["'self'"], path)
@@ -462,12 +458,8 @@ class RefusedRequests(Served):
         )
         self.assertEqual(
             self.call("/api/pairing/lock", {"on": True}, headers={"Origin": "null"})[0], 403)
-        self.assertEqual(
-            self.call("/api/pairing/lock", {"on": True}, headers={"Sec-Fetch-Site": "cross-site"})[
-                0
-            ],
-            403,
-        )
+        self.assertEqual(self.call("/api/pairing/lock", {"on": True},
+                                   headers={"Sec-Fetch-Site": "cross-site"})[0], 403)
         self.assertEqual(
             self.call("/api/pairing/lock", {"on": True},
                       headers={
@@ -620,9 +612,7 @@ class Limits(Served):
             self.assertIn("error", body, value)
 
     def test_a_json_body_over_a_megabyte_is_refused(self):
-        status, body, _ = self.call("/api/pairing/lock",
-                                    method="POST",
-                                    raw=b"{}",
+        status, body, _ = self.call("/api/pairing/lock", method="POST", raw=b"{}",
                                     headers={"Content-Length": str(2 * 1024 * 1024)})
         self.assertEqual(status, 400)
         self.assertIn("too large", body["error"])
@@ -791,9 +781,7 @@ class PluginPaneDocument(Served):
     """A plugin's pane is a page of its own with its own policy; a frame built
     from text would inherit the page's."""
 
-    def install(self,
-                pid,
-                permissions=(),
+    def install(self, pid, permissions=(),
                 script="document.getElementById('root').textContent = 'hello';"):
         import plugins
         plugins.reset()

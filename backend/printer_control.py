@@ -88,8 +88,9 @@ def _start_locked(filename, confirmed, bed_clear=False, override=False):
         raise PrintBlocked(gate)
     if gate.get("bed_check") and not bed_clear and not (override and confirmed):
         raise PrintBlocked({
-            **gate, "blocking": [], "verdict": "confirm", "warnings": gate["warnings"]
-            + ["Tick that you looked at the bed and it is clear, then start"]
+            **gate, "blocking": [], "verdict": "confirm",
+            "warnings": gate["warnings"]
+                + ["Tick that you looked at the bed and it is clear, then start"]
         })
     if not confirmed:
         raise PrintBlocked({**gate, "blocking": [], "verdict": "confirm",
@@ -397,8 +398,8 @@ def set_pressure_advance(toolhead, value, smooth_time=None):
     if smooth_time not in (None, ""):
         smooth_time = _number(smooth_time, "Smooth time", 0, 0.2)
         script += f" SMOOTH_TIME={smooth_time:.3f}"
-    return mock_moonraker.tune("pressure_advance", script, {"head": toolhead, "value": value,
-                                                            "smooth_time": smooth_time})
+    return mock_moonraker.tune("pressure_advance", script,
+                               {"head": toolhead, "value": value, "smooth_time": smooth_time})
 
 
 def set_limits(velocity=None, accel=None):

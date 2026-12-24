@@ -94,8 +94,8 @@ class TestTheLightPath(unittest.TestCase):
     def test_the_strand_channel_runs_straight_through_the_whole_block(self):
         for y in steps(0.25, L["LY"] - 0.25, 0.5):
             for dx in (-0.85, 0.0, 0.85):  # a 1.75 mm strand is 0.875 mm either side of its middle
-                self.assertTrue(self.free(CX + dx, y, L["axis_z"]), "blocked at y=%.2f dx=%.2f" %
-                                (y, dx))
+                self.assertTrue(self.free(CX + dx, y, L["axis_z"]),
+                                "blocked at y=%.2f dx=%.2f" % (y, dx))
 
     def test_both_ends_take_a_tube_wider_than_the_channel_and_stop_at_its_depth(self):
         tube = P["tube_od"] / 2

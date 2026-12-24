@@ -207,10 +207,10 @@ class ReadingForgivingly(TempFolder):
 class Refusals(TempFolder):
     def test_each_refusal_is_one_sentence_a_person_can_act_on(self):
         for text, words in ((None, "Paste what your AI wrote"), ("", "Paste what your AI wrote"),
-                            ("   \n", "Paste what your AI wrote"), ("I made you a nice look!",
-                                                                    "couldn't find a look"),
-                            ("{ not json at all", "couldn't read"), ("[1, 2, 3]",
-                                                                     "couldn't find a look"),
+                            ("   \n", "Paste what your AI wrote"),
+                            ("I made you a nice look!", "couldn't find a look"),
+                            ("{ not json at all", "couldn't read"),
+                            ("[1, 2, 3]", "couldn't find a look"),
                             ("{" + "x" * screen_looks.MAX_PASTE + "}", "too long"), (42, "Paste")):
             with self.assertRaises(ValueError) as caught:
                 screen_looks.read_pasted(text)

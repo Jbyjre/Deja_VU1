@@ -5,8 +5,8 @@ import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "backend"))
 
 import automations
 import maintenance
@@ -206,14 +206,10 @@ class TestNewTriggersAndActions(AutomationCase):
                      {"type": "layer", "value": 3}):
             automations.add_rule(rule(trig, cooldown_s=0), demo=True)
         pid = "u1-workshop"
-        early = self.state(state="printing",
-                           progress=0.2,
-                           print_duration_hours=1.0,
+        early = self.state(state="printing", progress=0.2, print_duration_hours=1.0,
                            layer={"current": 1, "total": 100})
         self.assertEqual(automations.evaluate(pid, early, set(), True), [])
-        late = self.state(state="printing",
-                          progress=0.95,
-                          print_duration_hours=1.9,
+        late = self.state(state="printing", progress=0.95, print_duration_hours=1.9,
                           layer={"current": 95, "total": 100})
         # 50 %, 6 min left, layer 95
         self.assertEqual(len(automations.evaluate(pid, late, set(), True)), 3)

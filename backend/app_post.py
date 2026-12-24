@@ -406,10 +406,8 @@ class PostRoutes:
                 return None
             body = self._read_json_body()
             demo = bool(body.get("demo"))
-            result = project_index.open_project(body.get("key"),
-                                                body.get("plan"),
-                                                _loaded_heads(demo),
-                                                again=bool(body.get("again")),
+            result = project_index.open_project(body.get("key"), body.get("plan"),
+                                                _loaded_heads(demo), again=bool(body.get("again")),
                                                 convert=modules.is_enabled("converter"))
             if result["converted"]:
                 tester.note_convert(result["original"], result["report"])
@@ -620,12 +618,9 @@ class PostRoutes:
             mesh, why = _printer_mesh()
             if mesh is None:
                 raise ValueError(why or "The printer has no bed mesh loaded to keep")
-            done = mesh_history.keep(printer_id,
-                                     mesh,
-                                     "kept",
-                                     demo=demo,
-                                     bed_c=(mock_moonraker.get_printer_state()
-                                            or {}).get("bed_temperature"))
+            done = mesh_history.keep(
+                printer_id, mesh, "kept", demo=demo,
+                bed_c=(mock_moonraker.get_printer_state() or {}).get("bed_temperature"))
             return self._send_json({"new": done["new"], "id": done["entry"]["id"]})
 
         if route in _CONTROL_ACTIONS or route in _QUEUE_ACTIONS:
@@ -696,10 +691,8 @@ class PostRoutes:
                     if mock_moonraker.has_printer(row["printer"]):
                         live_feed.refresh(row["printer"])
             else:
-                result = fleet.route_file(body.get("filename"),
-                                          body.get("to"),
-                                          body.get("from_printer"),
-                                          body.get("item_id"),
+                result = fleet.route_file(body.get("filename"), body.get("to"),
+                                          body.get("from_printer"), body.get("item_id"),
                                           include_demo=demo)
             return self._send_json(self._tag(result, connected))
 
@@ -1004,9 +997,7 @@ class PostRoutes:
             demo = not mock_moonraker.is_connected()
             if route == "/api/logbook/add":
                 return self._send_json(
-                    logbook.add(body.get("problem"),
-                                body.get("fix") or "",
-                                body.get("tags"),
+                    logbook.add(body.get("problem"), body.get("fix") or "", body.get("tags"),
                                 demo=demo))
             parts = route.split("/")
             if len(parts) == 5 and parts[4] == "fix":
@@ -1027,8 +1018,7 @@ class PostRoutes:
                 rule_id, verb = parts[3], parts[4]
                 if verb == "update":
                     return self._send_json(
-                        automations.update_rule(rule_id,
-                                                body.get("changes") or {}))
+                        automations.update_rule(rule_id, body.get("changes") or {}))
                 if verb == "delete":
                     return self._send_json({"rules": automations.delete_rule(rule_id)})
                 if verb == "test":
@@ -1547,8 +1537,8 @@ class PostRoutes:
             body = self._read_json_body()
             act, pid = body.get("action"), str(body.get("id") or "")
             if act == "on":
-                return self._send_json(plugins.set_on(pid,
-                                                      body.get("on") in (True, 1, "1", "true")))
+                return self._send_json(
+                    plugins.set_on(pid, body.get("on") in (True, 1, "1", "true")))
             if act == "grant":
                 return self._send_json(
                     plugins.set_grant(pid, str(body.get("permission") or ""),

@@ -147,9 +147,8 @@ class Protocol(unittest.TestCase):
         )
 
     def test_a_refusal_and_a_picture(self):
-        got = self.send("tools/call", {"name": "pause"}, FakeLink({"ok": False, "answer": "no"}))[
-            "result"
-        ]
+        got = self.send("tools/call", {"name": "pause"},
+                        FakeLink({"ok": False, "answer": "no"}))["result"]
         self.assertEqual((got["isError"], got["content"]), (True, [{"type": "text", "text": "no"}]))
         got = self.send(
             "tools/call",
@@ -173,12 +172,8 @@ class Protocol(unittest.TestCase):
                 "terminal.Link.raw = lambda *a, **k: print('chatter')\n"
                 "sys.exit(mcp_server.main([]))")
         lines = b'not json\n\n{"jsonrpc":"2.0","id":"a","method":"ping"}\n'
-        run = subprocess.run([sys.executable, "-c", code],
-                             input=lines,
-                             stdout=subprocess.PIPE,
-                             stderr=subprocess.PIPE,
-                             cwd=ROOT,
-                             timeout=60)
+        run = subprocess.run([sys.executable, "-c", code], input=lines, stdout=subprocess.PIPE,
+                             stderr=subprocess.PIPE, cwd=ROOT, timeout=60)
         said = [json.loads(line) for line in io.BytesIO(run.stdout)]
         self.assertEqual([m["id"] for m in said], [None, "a"])
         self.assertEqual(run.returncode, 0)

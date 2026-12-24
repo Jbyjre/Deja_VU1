@@ -168,10 +168,9 @@ class Moonraker:
             names = (self._req("GET", "/printer/objects/list") or {}).get("objects", [])
             names = [n for n in names if isinstance(n, str) and n.startswith("gcode_macro ") and
                      not n.split(" ", 1)[1].startswith("_")]
-            conf = (self._req("POST",
-                              "/printer/objects/query",
-                              body={"objects": {"configfile": ["config"]}
-                                    }).get("status", {}).get("configfile", {}).get("config", {}))
+            conf = (self._req("POST", "/printer/objects/query",
+                              body={"objects": {"configfile": ["config"]}})
+                    .get("status", {}).get("configfile", {}).get("config", {}))
         except NET_ERRORS + (AttributeError,):
             return {}
         out = {}
@@ -327,10 +326,12 @@ def normalise(status):
         heads.append({
             "index": i, "name": "T%d" % i, "label": "Head %d" % (i + 1),
             "temp": _num(ex.get("temperature")), "target": _num(ex.get("target"), 0.0),
-            "active": name == active, "loaded": bool(_at(ptc.get("filament_exist"), i))
-            if ptc.get("filament_exist") is not None else None,
-            "material": _at(ptc.get("filament_type"), i) or "", "color": _hex(
-                _at(ptc.get("filament_color_rgba"), i)), "nozzle": _num(ex.get("nozzle_diameter")),
+            "active": name == active,
+            "loaded": bool(_at(ptc.get("filament_exist"), i))
+                if ptc.get("filament_exist") is not None else None,
+            "material": _at(ptc.get("filament_type"), i) or "",
+            "color": _hex(_at(ptc.get("filament_color_rgba"), i)),
+            "nozzle": _num(ex.get("nozzle_diameter"))
         })
     problems = []
     seen = set()

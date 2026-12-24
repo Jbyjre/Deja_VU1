@@ -629,8 +629,8 @@ def colours(name):
     got = for_library(str(name or ""), allow_sample=True)
     if got.get("reason") or not got.get("colour"):
         return {
-            "file": got.get("file", name), "reason": got.get("reason")
-            or "No colours could be read from this file"
+            "file": got.get("file", name),
+            "reason": got.get("reason") or "No colours could be read from this file"
         }
     return {"file": got["file"], "colour": got["colour"], "words": colour_runs.words(got["colour"])}
 

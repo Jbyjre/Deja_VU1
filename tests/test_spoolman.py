@@ -9,20 +9,14 @@ import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "backend"))
 
 import filament_inventory
 import spoolman_bridge
 
 
-def spool(sid,
-          name,
-          material,
-          color_hex=None,
-          remaining=None,
-          archived=False,
-          multi=None,
+def spool(sid, name, material, color_hex=None, remaining=None, archived=False, multi=None,
           vendor="Polymaker"):
     filament = {
         "id": 100 + sid, "registered": "2026-01-01T00:00:00Z", "name": name, "material": material,

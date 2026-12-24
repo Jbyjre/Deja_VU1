@@ -39,8 +39,8 @@ class Checker(unittest.TestCase):
 
     def run_main(self, *argv, **env):
         out, err = io.StringIO(), io.StringIO()
-        with mock.patch.dict(os.environ,
-                             env), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        with mock.patch.dict(os.environ, env), contextlib.redirect_stdout(out), \
+                contextlib.redirect_stderr(err):
             code = check_gcode.main(list(argv))
         return code, out.getvalue(), err.getvalue()
 

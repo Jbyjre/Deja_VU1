@@ -137,16 +137,16 @@ class Watching(unittest.TestCase):
 
     def test_the_module_switch_stops_it_too(self):
         real = modules.is_enabled
-        with mock.patch.object(modules, "is_enabled", lambda m: False
-                               if m == "black_box" else real(m)):
+        with mock.patch.object(modules, "is_enabled",
+                               lambda m: False if m == "black_box" else real(m)):
             self.run_for(60)
             self.run_for(25, "error")
         self.assertEqual(self.records(), [])
 
     def test_no_pictures_when_the_camera_is_switched_off(self):
         real = modules.is_enabled
-        with mock.patch.object(modules, "is_enabled", lambda m: False
-                               if m == "camera" else real(m)):
+        with mock.patch.object(modules, "is_enabled",
+                               lambda m: False if m == "camera" else real(m)):
             self.run_for(60)
             self.run_for(25, "error")
         self.assertEqual(self.records()[0]["pictures"], 0)
@@ -232,8 +232,8 @@ class Example(unittest.TestCase):
         json.dumps(full)
 
     def test_never_on_a_real_printer(self):
-        with mock.patch.object(mock_moonraker, "is_real",
-                               return_value=True), self.assertRaises(ValueError):
+        with mock.patch.object(mock_moonraker, "is_real", return_value=True), \
+                self.assertRaises(ValueError):
             black_box.example(PID)
 
     def test_the_page_to_share_needs_nothing_else_and_escapes(self):

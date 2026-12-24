@@ -213,11 +213,8 @@ class PrinterFiles:
         if not where:
             return None
         try:
-            return self.http.request("GET",
-                                     f"/server/files/{ROOT}/" + quote(where),
-                                     raw=True,
-                                     timeout=20.0,
-                                     max_bytes=MAX_PICTURE)
+            return self.http.request("GET", f"/server/files/{ROOT}/" + quote(where), raw=True,
+                                     timeout=20.0, max_bytes=MAX_PICTURE)
         except PrinterRefused:
             return None
 

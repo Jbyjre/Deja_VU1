@@ -112,8 +112,8 @@ def _file_facts(name):
     stops = []
     for p in ((preview.get("colour") or {}).get("pauses") or []):
         at = p.get("at_s")
-        why = (("a hand swap: "
-                + p["swap"]) if p.get("swap") else _WHY.get(p.get("command"), "a pause"))
+        why = ("a hand swap: " + p["swap"] if p.get("swap")
+               else _WHY.get(p.get("command"), "a pause"))
         stops.append({
             "at_s": round(at * scale) if (scale and isinstance(at, (int, float))) else None,
             "why": why, "after_layer": p.get("after_layer")

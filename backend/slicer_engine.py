@@ -291,8 +291,8 @@ def _search_places():
     if os.name == "nt":
         places = []
         for var, label in (("ProgramFiles", "Program Files"),
-                           ("ProgramFiles(x86)", "Program Files (x86)"), ("LOCALAPPDATA",
-                                                                          "your programs")):
+                           ("ProgramFiles(x86)", "Program Files (x86)"),
+                           ("LOCALAPPDATA", "your programs")):
             base = os.environ.get(var)
             if base:
                 places.append(

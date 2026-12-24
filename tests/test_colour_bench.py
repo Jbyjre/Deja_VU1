@@ -81,9 +81,8 @@ class TheSums(unittest.TestCase):
 
     def test_steadiness_and_re_insertion_spread_come_from_the_readings(self):
         steady = make("Steady", (100, 100, 100), [(100, 100, 100)], count=6)
-        moving = make("Moving", (100, 100, 100), [(100, 100, 100), (100, 100, 100), (140, 100, 100),
-                                                  (140, 100, 100)],
-                      count=4)
+        moving = make("Moving", (100, 100, 100),
+                      [(100, 100, 100), (100, 100, 100), (140, 100, 100), (140, 100, 100)], count=4)
         by = {r["name"]: r for r in bench.analyse(steady + moving)["spools"]}
         self.assertEqual((by["Steady"]["repeat_p95"], by["Steady"]["reinsert_spread"]), (0.0, 0.0))
         self.assertEqual(by["Moving"]["reinsert_spread"], 40.0)

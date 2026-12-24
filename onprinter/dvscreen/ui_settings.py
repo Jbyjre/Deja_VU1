@@ -142,18 +142,10 @@ class SettingsPages(TubePlayer):
             on = self.pressed_on("settings_tab", back)
             fg = self.c("accent") if on else self.c("text")
             icons.draw(cv, "back", 26, y + 19, 16, fg)
-            cv.text(38,
-                    y + 4 + (30 - font("small").line) / 2,
-                    "Settings" if back == "menu" else TITLES[back],
-                    fg,
-                    "small",
-                    maxw=bw - 32)
-            cv.text(bw + 22,
-                    y + 4 + (30 - font(self.fonts()["b"]).line) / 2,
-                    TITLES.get(tab, ""),
-                    self.c("text"),
-                    self.fonts()["b"],
-                    maxw=w - bw - 32)
+            cv.text(38, y + 4 + (30 - font("small").line) / 2,
+                    "Settings" if back == "menu" else TITLES[back], fg, "small", maxw=bw - 32)
+            cv.text(bw + 22, y + 4 + (30 - font(self.fonts()["b"]).line) / 2, TITLES.get(tab, ""),
+                    self.c("text"), self.fonts()["b"], maxw=w - bw - 32)
             top = y + 40
         getattr(self, "settings_" + tab)(cv, top, w, y + h - top)
 
@@ -212,23 +204,9 @@ class SettingsPages(TubePlayer):
                 14, y + 6,
                 "This printer's Wi-Fi tool (wpa_cli) didn't answer, so Wi-Fi can't be changed from "
                 "here. Snapmaker's screen can: Settings, Wi-Fi.", self.c("muted"), w - 28, f["b"])
-            self.button(cv,
-                        10,
-                        y + h - 44,
-                        200,
-                        38,
-                        "Snapmaker's screen",
-                        "snapmaker_ask",
-                        None,
+            self.button(cv, 10, y + h - 44, 200, 38, "Snapmaker's screen", "snapmaker_ask", None,
                         fontname="small")
-            self.button(cv,
-                        218,
-                        y + h - 44,
-                        150,
-                        38,
-                        "Connection log",
-                        "settings_tab",
-                        "log",
+            self.button(cv, 218, y + h - 44, 150, 38, "Connection log", "settings_tab", "log",
                         fontname="small")
             return
         # what the printer is on now
@@ -256,17 +234,8 @@ class SettingsPages(TubePlayer):
         if st and st.get("connected"):
             self.button(cv, w - 266, y + 8, 76, 34, "Hide" if shown else "Address",
                         "hide_net" if shown else "reveal_net", None, fontname="small")
-        self.button(cv,
-                    w - 186,
-                    y + 8,
-                    84,
-                    34,
-                    "Scan",
-                    "wifi_scan",
-                    None,
-                    "accent",
-                    fontname="small",
-                    enabled=not self.wifi_busy)
+        self.button(cv, w - 186, y + 8, 84, 34, "Scan", "wifi_scan", None, "accent",
+                    fontname="small", enabled=not self.wifi_busy)
         self.button(cv, w - 96, y + 8, 76, 34, "Log", "settings_tab", "log", fontname="small")
         # the networks in reach
         ly = y + card_h + 6
@@ -290,8 +259,8 @@ class SettingsPages(TubePlayer):
             by = y + h - rh
             self.button(cv, 10, by, 110, rh - 2, "Previous", "wifi_page", -1, fontname="small",
                         enabled=self.wifi_page > 0)
-            cv.text_center(w / 2, by + (rh - font("small").line) / 2, "%d of %d" %
-                           (self.wifi_page + 1, pages), self.c("muted"), "small")
+            cv.text_center(w / 2, by + (rh - font("small").line) / 2,
+                           "%d of %d" % (self.wifi_page + 1, pages), self.c("muted"), "small")
             self.button(cv, w - 120, by, 110, rh - 2, "Next", "wifi_page", 1, fontname="small",
                         enabled=self.wifi_page < pages - 1)
 
@@ -310,11 +279,7 @@ class SettingsPages(TubePlayer):
             tags.append("Open")
         tag = " · ".join(tags)
         tw = font("small").width(tag) + 14 if tag else 0
-        cv.text(x + 40,
-                y + (h - font("body").line) / 2,
-                net["ssid"],
-                self.c("text"),
-                "body",
+        cv.text(x + 40, y + (h - font("body").line) / 2, net["ssid"], self.c("text"), "body",
                 maxw=w - 50 - tw)
         if tag:
             cv.text(x + w - tw, y + (h - font("small").line) / 2, tag,
@@ -343,16 +308,9 @@ class SettingsPages(TubePlayer):
         by = self.h - 30 - 54
         bw = (w - 16) / 3
         if net.get("saved"):
-            self.button(cv,
-                        x,
-                        by,
-                        bw,
-                        44,
+            self.button(cv, x, by, bw, 44,
                         "Sure? Forget" if self._forget_sure == net["ssid"] else "Forget",
-                        "wifi_forget",
-                        net["ssid"],
-                        "danger",
-                        fontname="small")
+                        "wifi_forget", net["ssid"], "danger", fontname="small")
         if not net.get("current"):
             self.button(cv, x + bw + 8, by, bw, 44, "Connect", "wifi_connect", net["ssid"],
                         "accent")
@@ -371,12 +329,7 @@ class SettingsPages(TubePlayer):
         # the field: dots unless Show is on; the end shows when it is longer
         # than the field
         fy, fh = 30, 34
-        cv.rrect(10,
-                 fy,
-                 self.w - 20,
-                 fh,
-                 8,
-                 mix(self.c("panel"), (0, 0, 0), 0.2),
+        cv.rrect(10, fy, self.w - 20, fh, 8, mix(self.c("panel"), (0, 0, 0), 0.2),
                  border=self.c("accent"))
         text = kb.get("text", "")
         shown = text if kb.get("show") else "•" * len(text)
@@ -439,13 +392,9 @@ class SettingsPages(TubePlayer):
         th = int(max(46, min(64, h - 3 * 36 - 12 - 8 - font("small").line - 4)))
         if busy:
             cv.paragraph(
-                14,
-                y + 4,
+                14, y + 4,
                 "Calibration waits until the print has ended. The switches below still work.",
-                self.c("muted"),
-                w - 28,
-                f["s"],
-                max_lines=2)
+                self.c("muted"), w - 28, f["s"], max_lines=2)
         else:
             self.tile_grid(cv, 10, y, w - 20, th, tiles, 4, max_h=th, min_h=th)
         ty = y + (2 * font(f["s"]).line + 8 if busy else th + 8)
@@ -471,20 +420,12 @@ class SettingsPages(TubePlayer):
             if ry + rh > y + h + 1:
                 break
             pressed = self.pressed_on(action, (key, not on))
-            self.panel(cv,
-                       rx,
-                       ry,
-                       cw,
-                       rh,
+            self.panel(cv, rx, ry, cw, rh,
                        tint=mix(self.c("panel"), self.c("text"), 0.2) if pressed else None)
             tw = cw - 14 - 58
             if on is None:
                 cv.text(rx + 12, ry + 3, words, self.c("text"), f, maxw=tw)
-                cv.text(rx + 12,
-                        ry + 3 + font(f).line,
-                        "Not reported",
-                        self.c("muted"),
-                        "small",
+                cv.text(rx + 12, ry + 3 + font(f).line, "Not reported", self.c("muted"), "small",
                         maxw=tw)
             else:
                 cv.paragraph(rx + 12,
@@ -539,42 +480,20 @@ class SettingsPages(TubePlayer):
         lines = int((card_h - 8 - font(tf).line) // font("small").line)
         if lines >= 1:
             cv.text(22, ry + 4, "Root Access", self.c("text"), tf)
-            cv.paragraph(22,
-                         ry + 5 + font(tf).line,
-                         stock_settings.root_words(switch, listening),
-                         self.c("muted"),
-                         w - 44 - 110,
-                         "small",
-                         max_lines=min(2, lines))
+            cv.paragraph(22, ry + 5 + font(tf).line, stock_settings.root_words(switch, listening),
+                         self.c("muted"), w - 44 - 110, "small", max_lines=min(2, lines))
         else:
-            cv.text(22,
-                    ry + (card_h - font(tf).line) / 2,
-                    "Root Access: " + stock_settings.root_short(switch, listening),
-                    self.c("text"),
-                    tf,
-                    maxw=w - 44 - 110)
-        self.button(cv,
-                    w - 116,
-                    ry + (card_h - 34) / 2,
-                    96,
-                    34,
-                    "Change",
-                    "snapmaker_ask",
-                    None,
+            cv.text(22, ry + (card_h - font(tf).line) / 2,
+                    "Root Access: " + stock_settings.root_short(switch, listening), self.c("text"),
+                    tf, maxw=w - 44 - 110)
+        self.button(cv, w - 116, ry + (card_h - 34) / 2, 96, 34, "Change", "snapmaker_ask", None,
                     fontname="small")
         bw = (w - 20 - 12) / 3
         self.button(cv, 10, by, bw, 36, "Sensor test", "sensors", None, fontname="small")
         self.button(
             cv, 10 + bw + 6, by, bw, 36, "Restart firmware", "fw_ask", None, fontname="small"
         )
-        self.button(cv,
-                    10 + 2 * (bw + 6),
-                    by,
-                    bw,
-                    36,
-                    "Connection log",
-                    "settings_tab",
-                    "log",
+        self.button(cv, 10 + 2 * (bw + 6), by, bw, 36, "Connection log", "settings_tab", "log",
                     fontname="small")
 
     def overlay_fw_confirm(self, cv):
@@ -641,36 +560,13 @@ class SettingsPages(TubePlayer):
             ly = cv.paragraph(
                 14 + 70, ly, body, self.c("text"), w - 28 - 70, "small", gap=1, max_lines=2) + 3
         by = y + h - 36
-        self.button(cv,
-                    10,
-                    by,
-                    110,
-                    34,
-                    "Newer",
-                    "log_page",
-                    -1,
-                    fontname="small",
+        self.button(cv, 10, by, 110, 34, "Newer", "log_page", -1, fontname="small",
                     enabled=self.log_page > 0)
-        self.button(cv,
-                    128,
-                    by,
-                    110,
-                    34,
-                    "Older",
-                    "log_page",
-                    1,
-                    fontname="small",
+        self.button(cv, 128, by, 110, 34, "Older", "log_page", 1, fontname="small",
                     enabled=self.log_page < pages - 1)
         shown = self.net_shown()
-        self.button(cv,
-                    246,
-                    by,
-                    100,
-                    34,
-                    "Hide" if shown else "Address",
-                    "hide_net" if shown else "reveal_net",
-                    None,
-                    fontname="small")
+        self.button(cv, 246, by, 100, 34, "Hide" if shown else "Address",
+                    "hide_net" if shown else "reveal_net", None, fontname="small")
         self.button(cv, w - 120, by, 110, 34, "Read again", "log_read", None, fontname="small")
 
     # what each press does

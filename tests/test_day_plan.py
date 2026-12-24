@@ -202,8 +202,8 @@ class DayPlanRouteCase(APITestCase):
         status, body = self.get("/api/day-plan?file=3dbenchy_pla.gcode&tz=-300&demo=1")
         self.assertEqual(status, 200)
         self.assertIn("hours", body)
-        with mock.patch.object(day_plan, "_PATH", os.path.join(tempfile.mkdtemp(),
-                                                               "day_plan.json")):
+        with mock.patch.object(day_plan, "_PATH",
+                               os.path.join(tempfile.mkdtemp(), "day_plan.json")):
             status, body = self.post("/api/day-plan/hours", {"from": 9, "to": 21})
             self.assertEqual((status, body["from"], body["to"]), (200, 9, 21))
             status, body = self.post("/api/day-plan/hours", {"from": 9, "to": 9})

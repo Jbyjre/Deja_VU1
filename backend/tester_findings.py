@@ -43,50 +43,47 @@ SCREEN_NAMES = {
 # server noted), ctl (a control that was pressed), fps (a smoothness sample),
 # flag (a feature event).
 FEATURES = [
-    ("needs_you", "Needs you", 4, "Watching the printer", [("ctl", r"#attention\b"),
-                                                           ("flag", "needs_you")]),
+    ("needs_you", "Needs you", 4, "Watching the printer",
+     [("ctl", r"#attention\b"), ("flag", "needs_you")]),
     ("twin", "The 3D twin", 4, "Watching the printer", [("fps", "twin"), ("ctl", r"#twin-")]),
     ("camera", "Camera", 4, "Watching the printer", [("flag", "camera")]),
     ("timelapse", "Time-lapses", 4, "Watching the printer",
      [("flag", "timelapse"), ("route", "GET", r"^/api/timelapse/(frames|printer-video)")]),
     ("confirm_print", "Confirm Print", 5, "Printing", [("kind", "gate")]),
-    ("skip_object", "Skip object", 5, "Printing", [("route", "POST",
-                                                    r"^/api/printer/control/exclude$")]),
+    ("skip_object", "Skip object", 5, "Printing",
+     [("route", "POST", r"^/api/printer/control/exclude$")]),
     ("printer_controls", "Printer page controls", 5, "Printing",
      [("route", "POST",
        r"^/api/printer/control/(jog|move|z-nudge|extrude|home|temperature|bed-temperature|speed|flow|"
        r"fan|pressure-advance|limits|motors-off|gcode|filament|macro|tool|bed-mesh|light)")]),
-    ("slicing", "Slicing", 6, "Files, slicing and converting", [("kind", "slice"),
-                                                                ("route", "POST",
-                                                                 r"^/api/slicer/slice$")]),
+    ("slicing", "Slicing", 6, "Files, slicing and converting",
+     [("kind", "slice"), ("route", "POST", r"^/api/slicer/slice$")]),
     ("converter", "Converter", 6, "Files, slicing and converting", [("kind", "convert")]),
-    ("gcode_preview", "G-code preview", 6, "Files, slicing and converting", [("fps", "gcode"),
-                                                                             ("ctl", r"#gv-")]),
-    ("photo_studio", "Photo Studio", 6, "Files, slicing and converting", [("screen", "studio"),
-                                                                          ("route", "POST",
-                                                                           r"^/api/studio/")]),
-    ("spoolman", "Spoolman", 7, "Filament and care", [("route", "POST", r"^/api/filament/spoolman$")
-                                                      ]),
+    ("gcode_preview", "G-code preview", 6, "Files, slicing and converting",
+     [("fps", "gcode"), ("ctl", r"#gv-")]),
+    ("photo_studio", "Photo Studio", 6, "Files, slicing and converting",
+     [("screen", "studio"), ("route", "POST", r"^/api/studio/")]),
+    ("spoolman", "Spoolman", 7, "Filament and care",
+     [("route", "POST", r"^/api/filament/spoolman$")]),
     ("maintenance", "Maintenance", 7, "Filament and care",
      [("screen", "maintenance"), ("route", "POST", r"^/api/maintenance/(done|swap|snooze)$")]),
     ("queue", "Print queue", 7, "Filament and care",
      [("screen", "queue"),
       ("route", "POST", r"^/api/queue/(add|remove|move|auto|start-next|clear-done|bed-clear)$")]),
-    ("phone", "Phone", 8, "Phone and AI", [("route", "POST", r"^/api/pairing/(link|code)$"),
-                                           ("ctl", r"#phone-connect-btn")]),
+    ("phone", "Phone", 8, "Phone and AI",
+     [("route", "POST", r"^/api/pairing/(link|code)$"), ("ctl", r"#phone-connect-btn")]),
     ("away", "Away from home", None, None, [("route", "POST", r"^/api/remote/(share|stop|link)$")]),
-    ("notifications", "Notifications", None, None, [("route", "POST",
-                                                     r"^/api/notifications/(settings|test)$")]),
-    ("automations", "Automations", None, None, [("screen", "automations"),
-                                                ("route", "POST", r"^/api/automations")]),
-    ("ai_assistant", "AI assistant", 8, "Phone and AI", [("route", "POST", r"^/api/assistant/chat$")
-                                                         ]),
-    ("print_watch", "Print watch", 8, "Phone and AI", [("route", "POST", r"^/api/assistant/watch")
-                                                       ]),
+    ("notifications", "Notifications", None, None,
+     [("route", "POST", r"^/api/notifications/(settings|test)$")]),
+    ("automations", "Automations", None, None,
+     [("screen", "automations"), ("route", "POST", r"^/api/automations")]),
+    ("ai_assistant", "AI assistant", 8, "Phone and AI",
+     [("route", "POST", r"^/api/assistant/chat$")]),
+    ("print_watch", "Print watch", 8, "Phone and AI",
+     [("route", "POST", r"^/api/assistant/watch")]),
     ("print_doctor", "Print doctor", 8, "Phone and AI", [("ctl", r"(?i)print doctor|#ai-doctor")]),
-    ("updates", "Updates", None, None, [("kind", "update"),
-                                        ("route", "POST",
-                                         r"^/api/app/(updates/(install|check|git)|repair)$")]),
+    ("updates", "Updates", None, None,
+     [("kind", "update"), ("route", "POST", r"^/api/app/(updates/(install|check|git)|repair)$")]),
 ]
 
 
@@ -544,7 +541,7 @@ def _stall_findings(stalls, add):
     often and how long."""
     groups = {}
     for s in stalls:
-        groups.setdefault(tuple((x["method"], x["route"]) for x in s["running"]) or ("?", ),
+        groups.setdefault(tuple((x["method"], x["route"]) for x in s["running"]) or ("?",),
                           []).append(s)
     for rows in groups.values():
         worst = max(rows, key=lambda s: (s["seconds"] * s["waited"], s["seconds"]))
@@ -653,18 +650,8 @@ def _findings(r):
     base = {"high": 100.0, "medium": 50.0, "low": 10.0}
     stalls = r.get("stalls") or []
 
-    def add(kind,
-            severity,
-            area,
-            title,
-            detail,
-            score,
-            where=None,
-            origin="app",
-            route=None,
-            screens=None,
-            code=None,
-            **extra):
+    def add(kind, severity, area, title, detail, score, where=None, origin="app", route=None,
+            screens=None, code=None, **extra):
         item = {
             "kind": kind,
             "origin": origin,
@@ -693,8 +680,8 @@ def _findings(r):
         if category == "network" and g["count"] < 5:
             severity = "low"
         bits = [
-            "%s in %s." % (_times(g["count"]), "%d session%s" %
-                           (g["sessions"], "" if g["sessions"] == 1 else "s"))
+            "%s in %s." % (_times(g["count"]),
+                           "%d session%s" % (g["sessions"], "" if g["sessions"] == 1 else "s"))
         ]
         if g["screens"]:
             bits.append("On %s." % ", ".join(g["screens"]))
@@ -710,21 +697,11 @@ def _findings(r):
                   (g["where"] if isinstance(g["where"], str) else " / ".join(g["where"])))
                  if g["where"] else None,
                  "Request: %s" % ", ".join(g["routes"]) if g["routes"] else None]
-        add("error",
-            severity,
-            g["area"],
-            "%s: %s" % (g["category_label"], g["message"]),
-            " ".join(bits),
-            min(g["count"], 30) * 1.5 + g["sessions"] * 4,
-            where,
+        add("error", severity, g["area"], "%s: %s" % (g["category_label"], g["message"]),
+            " ".join(bits), min(g["count"], 30) * 1.5 + g["sessions"] * 4, where,
             origin="condition" if category == "network" else "app",
-            route=next(iter(g["routes"]), None),
-            screens=list(g["screens"]),
-            count=g["count"],
-            sessions=g["sessions"],
-            first=g["first"],
-            last=g["last"],
-            trail=g["last_actions"] or [])
+            route=next(iter(g["routes"]), None), screens=list(g["screens"]), count=g["count"],
+            sessions=g["sessions"], first=g["first"], last=g["last"], trail=g["last_actions"] or [])
 
     stalled_presses = Counter(row["control"]
                               for row in r["slow"]["slow_clicks"]
@@ -880,8 +857,8 @@ def _findings(r):
                 "high",
                 "Slicing",
                 "A slice failed (%s %s, stage %s)" %
-                (sl.get("engine") or "engine", sl.get("version") or "", sl.get("stage")
-                 or "unknown"),
+                (sl.get("engine") or "engine", sl.get("version") or "",
+                 sl.get("stage") or "unknown"),
                 "Cause: %s. %sThe engine's whole output is kept under Slicing in report.html." %
                 (said, code),
                 10, ["Time: %s" % sl["t"]],
@@ -900,14 +877,8 @@ def _findings(r):
     warned = Counter(w for cv in r["converter"] for w in (cv.get("warnings") or []))
     for text, n in warned.most_common(5):
         if n >= 2:
-            add("convert",
-                "low",
-                "Converter",
-                "The converter warned: %s" % text,
-                "Shown %s." % _times(n),
-                n,
-                code=["backend/converter_3mf.py"],
-                count=n)
+            add("convert", "low", "Converter", "The converter warned: %s" % text,
+                "Shown %s." % _times(n), n, code=["backend/converter_3mf.py"], count=n)
 
     for surface, v in r["smoothness"].items():
         if v["median_fps"] is not None and v["median_fps"] < 24:
@@ -951,25 +922,16 @@ def _findings(r):
             bits.append("The printer was %s." % n["printer_state"])
         if n.get("last_actions"):
             bits.append("Last actions: %s." % "; ".join(n["last_actions"][-5:]))
-        add("note",
-            severity,
-            n["screen"],
+        add("note", severity, n["screen"],
             "Tester note%s: %s" % (" (%s)" % n["tag"] if n.get("tag") else "", words),
-            " ".join(bits),
-            25,
-            tester_said=True,
-            screens=[n["screen"]] if n.get("screen") else [],
+            " ".join(bits), 25, tester_said=True, screens=[n["screen"]] if n.get("screen") else [],
             trail=n.get("last_actions") or [])
 
     for a in r["study"].get("answers", []):
         q = tester_questions.BY_ID.get(a["id"]) or {}
         if a["answered"] and q.get("finding") and a["answer"].strip():
-            add("answer",
-                q["sev"] or "medium",
-                a["section_name"],
-                "Question %d: %s" % (a["n"], a["answer"]),
-                "Asked: %s" % a["question"],
-                20,
+            add("answer", q["sev"] or "medium", a["section_name"],
+                "Question %d: %s" % (a["n"], a["answer"]), "Asked: %s" % a["question"], 20,
                 tester_said=True)
 
     health = r["server_health"]

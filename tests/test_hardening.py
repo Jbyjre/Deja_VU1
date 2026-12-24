@@ -19,8 +19,8 @@ import zipfile
 from http.server import HTTPServer
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "backend"))
 
 import app as dv_app
 import backup
@@ -183,8 +183,8 @@ class SettingsValidation(unittest.TestCase):
         self.assertEqual(notifications.get_settings()["telegram_bot_token"], "")
 
     def test_old_bad_quiet_hours_do_not_crash(self):
-        self.assertFalse(notifications.is_quiet_hours(settings={"quiet_hours_start": "x",
-                                                                 "quiet_hours_end": 7}))
+        self.assertFalse(notifications.is_quiet_hours(
+            settings={"quiet_hours_start": "x", "quiet_hours_end": 7}))
 
     def test_quiet_hours_queue_is_capped(self):
         settings = {**notifications.get_settings(), "quiet_hours_start": 0, "quiet_hours_end": 0}

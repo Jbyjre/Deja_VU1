@@ -117,18 +117,12 @@ class ThisVersionStartsWithoutTheNewFolders(unittest.TestCase):
             self.assertFalse((root / 'onprinter').exists())
             self.assertEqual(app_updates.missing_parts(root), ['the printer-screen files'])
             port = free_port()
-            env = dict(os.environ,
-                       PORT=str(port),
-                       DEJAVU_NO_BROWSER='1',
+            env = dict(os.environ, PORT=str(port), DEJAVU_NO_BROWSER='1',
                        DEJAVU_DATA_DIR=str(root / 'data'))
             env.pop('DEJAVU_LAUNCHER', None)
             with tempfile.TemporaryFile() as output:
-                proc = subprocess.Popen([sys.executable, 'backend/app.py'],
-                                        cwd=root,
-                                        env=env,
-                                        stdout=output,
-                                        stderr=output,
-                                        start_new_session=True)
+                proc = subprocess.Popen([sys.executable, 'backend/app.py'], cwd=root, env=env,
+                                        stdout=output, stderr=output, start_new_session=True)
                 try:
                     found, deadline = None, time.monotonic() + 60
                     while time.monotonic() < deadline and proc.poll() is None:
@@ -234,11 +228,8 @@ class TheFailureIsToldInWords(unittest.TestCase):
             env = dict(os.environ, PORT=str(port), DEJAVU_NO_BROWSER='1', DEJAVU_NO_REGISTER='1',
                        DEJAVU_DATA_DIR=str(root / 'backend/data'))
             with tempfile.TemporaryFile() as output:
-                proc = subprocess.Popen([sys.executable, 'start.py', '--foreground'],
-                                        cwd=root,
-                                        env=env,
-                                        stdout=output,
-                                        stderr=output,
+                proc = subprocess.Popen([sys.executable, 'start.py', '--foreground'], cwd=root,
+                                        env=env, stdout=output, stderr=output,
                                         start_new_session=True)
                 try:
                     note, deadline = None, time.monotonic() + 20
@@ -286,11 +277,8 @@ class TheLauncherNamesWhatWasLeftOut(unittest.TestCase):
             env = dict(os.environ, PORT=str(port), DEJAVU_NO_BROWSER='1', DEJAVU_NO_REGISTER='1',
                        DEJAVU_DATA_DIR=str(root / 'backend/data'))
             with tempfile.TemporaryFile() as output:
-                proc = subprocess.Popen([sys.executable, 'start.py', '--foreground'],
-                                        cwd=root,
-                                        env=env,
-                                        stdout=output,
-                                        stderr=output,
+                proc = subprocess.Popen([sys.executable, 'start.py', '--foreground'], cwd=root,
+                                        env=env, stdout=output, stderr=output,
                                         start_new_session=True)
                 try:
                     note, deadline = None, time.monotonic() + 20

@@ -327,9 +327,10 @@ def for_assistant(limit_parts=12, limit_versions=8):
             versions.append({
                 "version": v["n"], "file": v["file"], "how": v["how"],
                 "from_version": v.get("parent"), "state": v["state"], "size_mm": c.get("size_mm"),
-                "volume_cm3": c.get("volume_cm3"), "weight_g_if_solid_pla": c.get("weight_g")
-                if c.get("material") == "PLA" else None, "closed": c.get("watertight"),
-                "pieces": c.get("pieces"), "verdict": c.get("verdict")
+                "volume_cm3": c.get("volume_cm3"),
+                "weight_g_if_solid_pla": c.get("weight_g") if c.get("material") == "PLA" else None,
+                "closed": c.get("watertight"), "pieces": c.get("pieces"),
+                "verdict": c.get("verdict")
             })
         rows.append({"part": part["id"], "name": part["name"], "current_version": part["current"],
                      "versions_in_total": len(part["versions"]), "versions": versions})

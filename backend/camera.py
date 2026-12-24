@@ -121,8 +121,8 @@ def _grab_loop():
                     _grab["error"] = None
                     relay(upstream, lambda chunk: None, lambda: not wanted())
                 else:
-                    _grab[
-                        "error"] = f"The camera address answered with {ctype or 'no content type'}, not a picture"
+                    _grab["error"] = ("The camera address answered with "
+                                      f"{ctype or 'no content type'}, not a picture")
             finally:
                 upstream.close()
         except (ValueError, OSError) as exc:

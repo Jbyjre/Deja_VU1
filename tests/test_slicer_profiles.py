@@ -326,8 +326,8 @@ class StockU1Settings(unittest.TestCase):
     def rows(self):
         d = json.loads(self.FIXTURE.read_text(encoding='utf-8'))
         out = []
-        for kind, key in (('machine', 'machines'), ('process', 'processes'), ('filament',
-                                                                              'filaments')):
+        for kind, key in (('machine', 'machines'), ('process', 'processes'),
+                          ('filament', 'filaments')):
             for name, v in d[key].items():
                 kind_of = v.get('filament_type')
                 out.append({

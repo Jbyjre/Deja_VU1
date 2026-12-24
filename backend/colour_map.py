@@ -478,8 +478,8 @@ def match_heads(wanted, loaded):
         row = {}
         for h in known:
             same = not loaded[h].get("type") or _material(loaded[h]) == _material(f)
-            row[h] = distance(f.get("colour"),
-                              loaded[h]["colour"]) + (0 if same else OTHER_MATERIAL)
+            row[h] = (distance(f.get("colour"), loaded[h]["colour"]) +
+                      (0 if same else OTHER_MATERIAL))
         cost.append(row)
     apart = [[distance(a.get("colour"), b.get("colour")) for b in wanted] for a in wanted]
 
@@ -573,8 +573,8 @@ def head_fit(filaments, loaded, heads=HEADS):
             other = (bool(head.get("type")) and bool(f.get("type"))
                      and _material(head) != _material(f))
             row.append({
-                "head": h, "level": level, "distance": round(d, 3), "source": head.get("source")
-                or "printer", "other_material": other
+                "head": h, "level": level, "distance": round(d, 3),
+                "source": head.get("source") or "printer", "other_material": other
             })
         out[str(f["n"])] = row
     return out

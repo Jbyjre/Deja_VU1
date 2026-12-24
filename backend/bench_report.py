@@ -28,8 +28,8 @@ MIN_FOR_CORRECTION = 20
 # worse than nothing
 RIDGE = 0.01
 GROUPS = (("Material", "material"), ("Maker", "brand"), ("Finish", "finish"),
-          ("Brightness of the colour", "lightness"), ("Colour family", "hue"), ("See-through",
-                                                                                "see_through_word"))
+          ("Brightness of the colour", "lightness"), ("Colour family", "hue"),
+          ("See-through", "see_through_word"))
 
 
 def median(values):
@@ -78,11 +78,9 @@ def collect(data):
                 continue
             view = bench_test.measurement_view(data, entry, spool)
             if view["hex"]:
-                rows.append({
-                    "spool": spool, "view": view, "lab": bench_colour.lab(view["hex"]),
-                    "entry": entry, "vector": _vector(view["ratio"]
-                                                      or {}), "run": run_of[entry["id"]]
-                })
+                rows.append({"spool": spool, "view": view, "lab": bench_colour.lab(view["hex"]),
+                             "entry": entry, "vector": _vector(view["ratio"] or {}),
+                             "run": run_of[entry["id"]]})
     return spools, rows
 
 
@@ -161,9 +159,7 @@ def fit(rows):
     x_mean = [sum(x[i] for x in xs) / len(xs) for i in range(size)]
     y_mean = [sum(y[k] for y in ys) / len(ys) for k in range(3)]
     centred = [[x[i] - x_mean[i] for i in range(size)] for x in xs]
-    gram = [[sum(c[i] * c[j]
-                 for c in centred) + (RIDGE if i == j else 0.0)
-             for j in range(size)]
+    gram = [[sum(c[i] * c[j] for c in centred) + (RIDGE if i == j else 0.0) for j in range(size)]
             for i in range(size)]
     weights = [
         _solve(
@@ -223,8 +219,8 @@ def _method(name, about, rows, spools, labs):
     for row in rows:
         if _scored(row["spool"]) and row["entry"]["id"] in labs:
             want = bench_colour.lab(row["spool"]["hex"])
-            per_spool.setdefault(row["spool"]["id"],
-                                 []).append(bench_colour.de2000(want, labs[row["entry"]["id"]]))
+            per_spool.setdefault(row["spool"]["id"], []).append(
+                bench_colour.de2000(want, labs[row["entry"]["id"]]))
     found = [sum(v) / len(v) for v in per_spool.values()]
     ident, _ = _identification(rows, spools, lambda r: labs.get(r["entry"]["id"]))
     return {
@@ -246,18 +242,10 @@ def _spool_summary(spool, rows):
     }
     out.update(see_through=bool(spool.get("see_through")),
                lightness=bench_colour.lightness_band(spool["hex"]),
-               hue=bench_colour.hue_family(spool["hex"]),
-               scored=_scored(spool),
-               published=_published(spool),
-               measurements=len(mine),
-               readings=sum(r["view"]["n"] for r in mine),
-               measured_hex=None,
-               compare=None,
-               noise=None,
-               repeat=None,
-               ratio=None,
-               flags={},
-               run=run)
+               hue=bench_colour.hue_family(spool["hex"]), scored=_scored(spool),
+               published=_published(spool), measurements=len(mine),
+               readings=sum(r["view"]["n"] for r in mine), measured_hex=None, compare=None,
+               noise=None, repeat=None, ratio=None, flags={}, run=run)
     out["see_through_word"] = "see-through" if out["see_through"] else "solid"
     if not mine:
         return out
@@ -354,8 +342,8 @@ def _patterns(summaries, accuracy, groups, confused, rows, approx, named=None):
             (median(dark), median(bright)))
     for (truth, read), count in sorted(confused.items(), key=lambda item: -item[1])[:4]:
         out.append("%s was taken for %s (%d time%s)." %
-                   (_name(named or summaries, truth), _name(
-                       named or summaries, read), count, "" if count == 1 else "s"))
+                   (_name(named or summaries, truth), _name(named or summaries, read), count,
+                    "" if count == 1 else "s"))
     total = sum(r["view"]["n"] for r in rows)
     flagged = {}
     for row in rows:
@@ -438,13 +426,8 @@ def analyse(data=None):
         "groups": groups,
         "patterns": _patterns(main, accuracy, groups, confused, rows, approx, summaries),
         "confusions": [
-            {
-                "was": a,
-                "read_as": b,
-                "was_name": _name(summaries, a),
-                "read_name": _name(summaries, b),
-                "times": n,
-            }
+            {"was": a, "read_as": b, "was_name": _name(summaries, a),
+             "read_name": _name(summaries, b), "times": n}
             for (a, b), n in sorted(confused.items(), key=lambda item: -item[1])
         ],
         "counts": {
@@ -644,8 +627,8 @@ def _spectrum(ratio):
 
 def _table(head, rows):
     return '<div class="scroll"><table><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>' % (
-        "".join("<th>%s</th>" % _e(h) for h in head), "".join("<tr>%s</tr>" % "".join(cells)
-                                                              for cells in rows))
+        "".join("<th>%s</th>" % _e(h) for h in head),
+        "".join("<tr>%s</tr>" % "".join(cells) for cells in rows))
 
 
 def _td(text, cls=""):
@@ -661,13 +644,13 @@ def report_html(data=None, now=None):
     scores = [(_num(a["median_de"]),
                "Typical colour difference (CIEDE2000; 0 is identical, under 3 is very close), over "
                "the spools whose label names a published colour (%d)." % a["spools"]),
-              (share(a["within6"],
-                     a["spools"]), "Labelled spools read close or better (difference 6 or less)."),
+              (share(a["within6"], a["spools"]),
+               "Labelled spools read close or better (difference 6 or less)."),
               (share(ident["top1"], ident["tried"]),
                "Readings where the right spool was the closest colour on the list "
                "(%d of %d)." % (ident["top1"], ident["tried"])),
-              (share(ident["top3"],
-                     ident["tried"]), "Readings with the right spool among the closest three."),
+              (share(ident["top3"], ident["tried"]),
+               "Readings with the right spool among the closest three."),
               (share(again["right"], again["tried"]),
                "Readings recognised as the same spool after being taken out and put "
                "back (%d of %d)." % (again["right"], again["tried"])),
@@ -761,8 +744,8 @@ def report_html(data=None, now=None):
         parts.append(
             '<div class="card"><h3>%s. %s %s (%s)</h3><p class="sub">'
             '%d measurements, %d readings. %s</p>'
-            % (_e(spool["id"]), _e(spool["brand"]), _e(spool["name"]), _e(
-                spool["material"]), spool["measurements"], spool["readings"], _e(spool["note"])))
+            % (_e(spool["id"]), _e(spool["brand"]), _e(spool["name"]), _e(spool["material"]),
+               spool["measurements"], spool["readings"], _e(spool["note"])))
         parts.append('<p class="sub">%s</p>' % _e(_specs(spool)))
         if picture:
             parts.append('<img alt="Photo of this spool\'s filament" src="%s">' % picture)
@@ -801,11 +784,10 @@ def report_html(data=None, now=None):
             for k in ("spool", "measurement", "reading", "time", "gain", "led_ma") + FEATURES
             + ("flags", "hex", "difference")
         ])
-    parts.append("<details><summary>Show all %d readings</summary>%s</details>" %
-                 (len(rows),
-                  _table(("Spool", "Measurement", "Reading", "Time", "Gain", "LED mA")
-                         + tuple(n.upper()
-                                 for n in FEATURES) + ("Flags", "Colour", "Difference"), rows)))
+    parts.append("<details><summary>Show all %d readings</summary>%s</details>" % (
+        len(rows),
+        _table(("Spool", "Measurement", "Reading", "Time", "Gain", "LED mA") +
+               tuple(n.upper() for n in FEATURES) + ("Flags", "Colour", "Difference"), rows)))
     parts.append(
         "<h2>How the numbers are worked out</h2><ul><li>"
         "Each reading is compared with your white reference (and black one) band by band, giving "

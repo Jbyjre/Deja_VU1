@@ -510,12 +510,11 @@ class KeptSettings(unittest.TestCase):
         return zipfile.ZipFile(io.BytesIO(plate.build(body)))
 
     def test_the_settings_are_kept_and_only_their_own_fields(self):
-        z = self.build({
-            'format': 'deja-vu1-slicer-settings', 'version': 1, 'process': '0.20mm Standard',
-            'overrides': {'wall_loops': 4}, 'speed': 90, 'filaments': ['Generic PLA', '', '', ''],
-            'tune': [{'nozzle_temperature': 215}, {}, {},
-                     {}], 'post_process': 'run anything', 'name': 'x'
-        })
+        z = self.build({'format': 'deja-vu1-slicer-settings', 'version': 1,
+                        'process': '0.20mm Standard', 'overrides': {'wall_loops': 4}, 'speed': 90,
+                        'filaments': ['Generic PLA', '', '', ''],
+                        'tune': [{'nozzle_temperature': 215}, {}, {}, {}],
+                        'post_process': 'run anything', 'name': 'x'})
         kept = json.loads(z.read('DejaVu/settings.json'))
         self.assertEqual(kept['overrides'], {'wall_loops': 4})
         self.assertEqual(kept['speed'], 90)

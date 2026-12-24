@@ -176,7 +176,7 @@ class TheConsoleStaysOffThePicture(unittest.TestCase):
             len([c for c in self.calls if c == (device.KDSETMODE, device.KD_GRAPHICS)]), 2)
 
     def test_a_printer_with_no_console_is_left_alone(self):
-        console = device.Console(devices=(os.path.join(self.tmp, "none"), ),
+        console = device.Console(devices=(os.path.join(self.tmp, "none"),),
                                  blink=os.path.join(self.tmp, "nothing"))
         self.assertFalse(console.take())
         console.give_back()

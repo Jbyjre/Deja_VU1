@@ -23,8 +23,8 @@ def what_changed(entry):
     if len(changes) == 1:
         only = changes[0]
         return lines + [only if only[-1] in '.!?)' else only + '.', '']
-    if summary.rstrip('.') not in changes and not re.fullmatch(r'\d+ improvements, listed below\.',
-                                                               summary):
+    if summary.rstrip('.') not in changes and not re.fullmatch(
+            r'\d+ improvements, listed below\.', summary):
         lines += [summary, '']
     return lines + [f'- {change}' for change in changes] + ['']
 

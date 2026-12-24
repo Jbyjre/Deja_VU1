@@ -104,23 +104,12 @@ class Care(unittest.TestCase):
         self.addCleanup(logbook.reset) if hasattr(logbook, "reset") else None
 
     def report(self, st=None, history=(), today=TODAY, said=False, demo=True):
-        return head_wear.status("u1-test",
-                                demo,
-                                state=st or state(),
-                                history=list(history),
-                                today=today,
-                                said=None if said is False else said)
+        return head_wear.status("u1-test", demo, state=st or state(), history=list(history),
+                                today=today, said=None if said is False else said)
 
     def done(self, head, task, on=None, st=None, history=(), today=TODAY, demo=True):
-        return head_wear.mark_done("u1-test",
-                                   demo,
-                                   head,
-                                   task,
-                                   on=on,
-                                   state=st or state(),
-                                   history=list(history),
-                                   today=today,
-                                   now=1_700_000_000)
+        return head_wear.mark_done("u1-test", demo, head, task, on=on, state=st or state(),
+                                   history=list(history), today=today, now=1_700_000_000)
 
     def test_a_head_with_no_care_recorded_says_so_and_no_date_is_made_up(self):
         out = self.report()
@@ -140,8 +129,8 @@ class Care(unittest.TestCase):
             self.assertEqual(task_of(self.report(), "T0", "pogo")["status"], want, days)
 
     def test_the_steel_pins_and_balls_follow_a_quarter(self):
-        for days, want in ((0, "ok"), (71, "ok"), (72, "due_soon"), (89, "due_soon"), (90,
-                                                                                       "overdue")):
+        for days, want in ((0, "ok"), (71, "ok"), (72, "due_soon"), (89, "due_soon"),
+                           (90, "overdue")):
             head_wear.reset()
             self.done("T2", "steel", on=ago(days))
             self.assertEqual(task_of(self.report(), "T2", "steel")["status"], want, days)
@@ -281,14 +270,8 @@ class Care(unittest.TestCase):
         self.assertEqual(self.report(said=said)["printer_said"], said)
         for head in ("T0", "T1", "T2", "T3"):
             for task in ("pogo", "steel"):
-                head_wear.mark_done("u1-test",
-                                    True,
-                                    head,
-                                    task,
-                                    state=state(),
-                                    history=[],
-                                    today=TODAY,
-                                    now=1_764_800_000)
+                head_wear.mark_done("u1-test", True, head, task, state=state(), history=[],
+                                    today=TODAY, now=1_764_800_000)
         # 1_764_800_000 is 3 December 2025: before the message, so the message
         # still stands
         self.assertEqual(self.report(said=said)["printer_said"], said)
@@ -296,16 +279,10 @@ class Care(unittest.TestCase):
         self.assertIsNone(self.report(said=late)["printer_said"])
 
     def test_the_message_is_read_from_the_logbook_by_its_module_and_issue(self):
-        logbook.add("Printer error",
-                    printer_id="u1-test",
-                    demo=True,
-                    auto=True,
+        logbook.add("Printer error", printer_id="u1-test", demo=True, auto=True,
                     at="2026-12-02T09:30:00",
                     incident={"code": "0001-0523-0000-0037", "title": "Toolhead Maintenance"})
-        logbook.add("Something else",
-                    printer_id="u1-test",
-                    demo=True,
-                    auto=True,
+        logbook.add("Something else", printer_id="u1-test", demo=True, auto=True,
                     at="2026-12-05T09:30:00",
                     incident={"code": "0002-0523-0000-0010", "title": "Other"})
         self.addCleanup(lambda: logbook.forget("u1-test") if hasattr(logbook, "forget") else None)
@@ -430,10 +407,9 @@ class WhichHeadsAFileNames(unittest.TestCase):
             self.assertTrue(mc.heads_named(meta), meta)
 
     def test_one_type_one_colour_or_nothing_names_no_head(self):
-        for meta in ({}, None, "x", {"filament_type": "PLA"}, {"filament_colour": "#FF0000"}, {
-                "referenced_tools": []
-        }, {"referenced_tools": ["T0", None,
-                                 True]}, {"referenced_tools": [40]}, {"filament_weight": [6.0]},
+        for meta in ({}, None, "x", {"filament_type": "PLA"}, {"filament_colour": "#FF0000"},
+                     {"referenced_tools": []}, {"referenced_tools": ["T0", None, True]},
+                     {"referenced_tools": [40]}, {"filament_weight": [6.0]},
                      {"filament_weight": [0.0, 0.0]}, {"filament_weight": "6.0;0.0"},
                      {"referenced_tools": [], "filament_weight": [1.0, 2.0]}):
             self.assertFalse(mc.heads_named(meta), meta)
@@ -467,9 +443,7 @@ class OnARealPrinter(RealPrinterAPI):
     def prepare_fake(self):
         hist = self.fake.history
         week = time.time() - 86400 * 7
-        hist[0] = history_job(1,
-                              start=week,
-                              duration=7200.0,
+        hist[0] = history_job(1, start=week, duration=7200.0,
                               meta={"filament_type": "PLA;PLA", "referenced_tools": [0, 2]})
         hist[1] = history_job(
             2,

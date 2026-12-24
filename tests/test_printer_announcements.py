@@ -224,14 +224,14 @@ class TestFromAStandInPrinter(WireTest):
 
     def test_an_update_in_progress_keeps_one_line_that_ends_with_its_last_words(self):
         self.wait_connected()
-        for message, complete in (("Pulling", False), ("Building", False), ("Update finished",
-                                                                            True)):
+        for message, complete in (("Pulling", False), ("Building", False),
+                                  ("Update finished", True)):
             self.fake.notify("notify_update_response", [{
                 "application": "klipper", "proc_id": 7, "message": message, "complete": complete
             }])
-        self.assertTrue(
-            wait_for(lambda: said(self.printer, "update") and said(self.printer, "update")[0][
-                "detail"].startswith("Update of klipper ended")))
+        self.assertTrue(wait_for(
+            lambda: said(self.printer, "update") and
+            said(self.printer, "update")[0]["detail"].startswith("Update of klipper ended")))
         self.assertEqual(len(said(self.printer, "update")), 1)
         # an update's progress is only for the list
         self.assertEqual([n for n in self.printer.take_notices() if n["kind"] == "update"], [])
@@ -283,9 +283,9 @@ class TestFromAStandInPrinter(WireTest):
         self.fake.notify(
             "notify_power_changed",
             [{"device": "plug", "status": "off", "locked_while_printing": True, "type": "gpio"}])
-        self.assertTrue(
-            wait_for(lambda: said(self.printer, "power") and said(self.printer, "power")[0][
-                "detail"].endswith("is off.")))
+        self.assertTrue(wait_for(
+            lambda: said(self.printer, "power") and
+            said(self.printer, "power")[0]["detail"].endswith("is off.")))
         self.assertEqual(len(said(self.printer, "power")), 1)
 
     def test_nonsense_from_the_printer_changes_nothing_and_does_not_drop_the_link(self):

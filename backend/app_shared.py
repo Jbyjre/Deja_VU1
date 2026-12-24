@@ -427,12 +427,9 @@ _APP_ROUTES = {
     "/api/files": ("file_library", lambda q: file_library.list_files()),
     "/api/files/lines": (
         "file_library",
-        lambda q: file_library.gcode_tools.view_lines(
-            file_library.read_text(_q(q, "name")),
-            _q(q, "offset", "0"),
-            _q(q, "limit", "200"),
-            _q(q, "q", "") or None,
-        ),
+        lambda q: file_library.gcode_tools.view_lines(file_library.read_text(_q(q, "name")),
+                                                      _q(q, "offset", "0"), _q(q, "limit", "200"),
+                                                      _q(q, "q", "") or None),
     ),
     "/api/files/analysis": ("file_library", lambda q: file_library.analysis(_q(q, "name"))),
     "/api/files/plates": ("file_library", lambda q: project_plates.describe(_q(q, 'name'))),

@@ -109,8 +109,9 @@ def save_settings(body):
         before = settings()
         storage.save_json(
             _PATH, {
-                **before, **changes, 'checked_at': 0 if changes.get('channel', before['channel'])
-                != before['channel'] else before.get('checked_at', 0)
+                **before, **changes,
+                'checked_at': 0 if changes.get('channel', before['channel']) != before['channel']
+                    else before.get('checked_at', 0)
             })
         if changes.get('channel', before['channel']) != before['channel']:
             _last = None  # a check on the other channel no longer applies
@@ -198,8 +199,8 @@ def status():
         'version': version(), 'automatic': s['automatic'], 'channel': s['channel'],
         'auto_install': s['auto_install'], 'latest': _last, 'build': build(), 'origin': origin(),
         'install_kind': kind, 'git_checkout': kind == 'git', 'git_found': git_found,
-        'launcher': launcher, 'install_supported': launcher
-        and (git_found if kind == 'git' else True), 'busy': _busy,
+        'launcher': launcher,
+        'install_supported': launcher and (git_found if kind == 'git' else True), 'busy': _busy,
         'note': 'Checks contact GitHub with the app name only. No profile name, printer details or '
                 'settings are sent.'
     }
@@ -233,14 +234,9 @@ def _git(root, *args, timeout=60):
     if not git:
         raise ValueError(GIT_MISSING)
     flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
-    done = subprocess.run([git, '-C', str(root), *args],
-                          capture_output=True,
-                          text=True,
-                          timeout=timeout,
-                          encoding='utf-8',
-                          errors='replace',
-                          stdin=subprocess.DEVNULL,
-                          creationflags=flags,
+    done = subprocess.run([git, '-C', str(root), *args], capture_output=True, text=True,
+                          timeout=timeout, encoding='utf-8', errors='replace',
+                          stdin=subprocess.DEVNULL, creationflags=flags,
                           env={**os.environ, 'GIT_TERMINAL_PROMPT': '0', 'LC_ALL': 'C'})
     if done.returncode:
         raise RuntimeError(done.stderr.strip()[:300])
@@ -485,8 +481,9 @@ def release_info(data, repair=False):
     return {
         'version': tag.lstrip('v'), 'available': ready, 'installable': ready and verified,
         'url': (asset or {}).get('browser_download_url'), 'digest': digest,
-        'asset': (asset or {}).get('name') or '', 'checked_at': int(time.time()), 'message': message
-        + (' This release has no verified update package yet.' if ready and not verified else '')
+        'asset': (asset or {}).get('name') or '', 'checked_at': int(time.time()),
+        'message': message + (' This release has no verified update package yet.'
+                              if ready and not verified else '')
     }
 
 
@@ -544,8 +541,8 @@ _hash_cache = {}
 
 def git_blob_sha(data):
     """Git's own name for a file's content: sha1 of "blob <size>\0" + bytes."""
-    return hashlib.sha1(b'blob %d\x00' % len(data)
-                        + data).hexdigest()  # nosec B324: git's object id, not a security check
+    return hashlib.sha1(  # nosec B324: git's object id, not a security check
+        b'blob %d\x00' % len(data) + data).hexdigest()
 
 
 def _local_sha(path):
@@ -664,13 +661,8 @@ def git_update(root=ROOT):
     if dirty.returncode or dirty.stdout.strip():
         raise ValueError(
             'This copy has local code changes. Commit or set them aside first; nothing was changed')
-    pulled = subprocess.run([git, '-C', str(root), 'pull', '--ff-only'],
-                            capture_output=True,
-                            text=True,
-                            timeout=180,
-                            env=env,
-                            encoding='utf-8',
-                            errors='replace')
+    pulled = subprocess.run([git, '-C', str(root), 'pull', '--ff-only'], capture_output=True,
+                            text=True, timeout=180, env=env, encoding='utf-8', errors='replace')
     words = re.sub(r'://[^/\s@]+@', '://', (pulled.stderr or pulled.stdout or '').strip())
     if pulled.returncode:
         raise ValueError('Git could not bring this copy up to date: '
@@ -678,8 +670,8 @@ def git_update(root=ROOT):
     return {'updated': 'Already up to date' not in (pulled.stdout or ''), 'version': version(root)}
 
 
-_RESERVED = {'con', 'prn', 'aux', 'nul'
-             } | {f'{prefix}{i}' for prefix in ('com', 'lpt') for i in range(1, 10)}
+_RESERVED = {'con', 'prn', 'aux', 'nul'} | {
+    f'{prefix}{i}' for prefix in ('com', 'lpt') for i in range(1, 10)}
 
 
 def escapes(name):

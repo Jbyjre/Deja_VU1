@@ -94,11 +94,8 @@ class TestProbe(unittest.TestCase):
         fake.users = {"admin": "s3cret-pass"}
         self.assertEqual(discovery.key_from_login(fake.url, "admin", "s3cret-pass"), key)
         self.assertIn(("POST", "/access/login"), fake.requests)
-        self.assertTrue(
-            discovery.probe(fake.url, discovery.key_from_login(fake.url, "admin", "s3cret-pass"))[
-                "ok"
-            ]
-        )
+        self.assertTrue(discovery.probe(
+            fake.url, discovery.key_from_login(fake.url, "admin", "s3cret-pass"))["ok"])
 
     def test_a_wrong_printer_password_is_said_in_words(self):
         fake = FakeMoonraker(api_key="abcdef0123456789abcdef0123456789")

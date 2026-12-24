@@ -137,14 +137,9 @@ def push_ring_states(ring_states=None, settings=None):
     segments = []
     for i, ring in enumerate(ring_states["rings"]):
         r, g, b = ring["color_rgb"]
-        segments.append({
-            "id": i,
-            "start": i * per,
-            "stop": (i + 1) * per,
-            "on": ring["state"] != "off",
-            "col": [[r, g, b]],
-            "fx": _WLED_FX.get(ring.get("effect"), 0),
-        })
+        segments.append({"id": i, "start": i * per, "stop": (i + 1) * per,
+                         "on": ring["state"] != "off", "col": [[r, g, b]],
+                         "fx": _WLED_FX.get(ring.get("effect"), 0)})
 
     result = _confirmed(_request(f"http://{host}/json/state", payload={"on": True, "seg": segments},
                                  method="POST"))

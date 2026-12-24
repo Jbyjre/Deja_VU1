@@ -733,8 +733,8 @@ class TestPrintPreviewFromThePrinter(RealPrinterAPI):
         for velocity, expect in ((4.2, True), (0.0, False), (-3.0, False)):
             self.fake.set("motion_report", live_extruder_velocity=velocity)
             self.assertTrue(
-                wait_for(lambda: mock_moonraker.real_printer(self.pid).snapshot()["sync"][
-                    "extruding"] is expect),
+                wait_for(lambda: mock_moonraker.real_printer(
+                    self.pid).snapshot()["sync"]["extruding"] is expect),
                 (velocity, mock_moonraker.real_printer(self.pid).snapshot().get("sync")))
 
     def test_the_extruders_speed_is_in_every_reading_even_when_nothing_prints(self):
@@ -745,8 +745,8 @@ class TestPrintPreviewFromThePrinter(RealPrinterAPI):
             self.assertTrue(
                 wait_for(lambda: mock_moonraker.real_printer(self.pid).snapshot().get(
                     "extruder_velocity") == velocity),
-                (velocity, mock_moonraker.real_printer(
-                    self.pid).snapshot().get("extruder_velocity")))
+                (velocity,
+                 mock_moonraker.real_printer(self.pid).snapshot().get("extruder_velocity")))
         self.assertNotEqual(mock_moonraker.real_printer(self.pid).snapshot()["state"], "printing")
 
     def test_without_that_field_the_twin_is_told_nothing(self):

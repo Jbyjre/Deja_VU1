@@ -85,8 +85,8 @@ class ToolSetup(unittest.TestCase):
         }]
         rows = heads()
         rows[0]['spool_id'] = 'small'
-        with patch.object(inv, 'get_inventory',
-                          return_value=spools), patch.object(inv, '_load', return_value=spools):
+        with patch.object(inv, 'get_inventory', return_value=spools), \
+                patch.object(inv, '_load', return_value=spools):
             tool_setup.save({'heads':rows})
             checked = inv.estimate_for_job([{
                 'toolhead': 'T0', 'expected_material': 'PLA', 'expected_color_hex': '#123456',

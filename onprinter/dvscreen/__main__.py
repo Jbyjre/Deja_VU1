@@ -180,35 +180,18 @@ def run(config_dir):
     console.take()
     try:
         client = moon.Moonraker(st.get("moonraker"), api_key=st.get("moonraker_key") or None)
-        app = ui.App(client,
-                     st,
-                     fb.w,
-                     fb.h,
-                     phone_url(st.get("phone_port")),
-                     os.path.join(config_dir, "looks"),
-                     gcode_dir=st.get("gcode_dir"),
-                     backlight=light,
-                     version=version())
+        app = ui.App(client, st, fb.w, fb.h, phone_url(st.get("phone_port")),
+                     os.path.join(config_dir, "looks"), gcode_dir=st.get("gcode_dir"),
+                     backlight=light, version=version())
         app.trouble = trouble
         app.start_boot(time.time())
         asks = remote.Remote(config_dir, remote.logs_folder(config_dir, client.roots()))
         asks.trouble = trouble
         asks.attach(client, os.path.join(config_dir, "looks"))
-        loop = loop_mod.Loop(app,
-                             st,
-                             fb,
-                             cv,
-                             touch,
-                             light,
-                             client,
-                             asks,
-                             watch.Heartbeat(HEARTBEAT),
-                             watch.CornerHold(fb.w, fb.h),
-                             trouble,
-                             STOCK_FLAG,
-                             gone=lambda: parent_gone(parent),
-                             url_for=lambda: phone_url(st.get("phone_port")),
-                             ask_stock=ask_for_stock)
+        loop = loop_mod.Loop(
+            app, st, fb, cv, touch, light, client, asks, watch.Heartbeat(HEARTBEAT),
+            watch.CornerHold(fb.w, fb.h), trouble, STOCK_FLAG, gone=lambda: parent_gone(parent),
+            url_for=lambda: phone_url(st.get("phone_port")), ask_stock=ask_for_stock)
 
         def bye(_sig, _frm):
             loop.stop_code = 0

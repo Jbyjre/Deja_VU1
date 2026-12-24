@@ -356,8 +356,8 @@ def plate_offset(index, count, bed=U1_BED):
     """Where plate `index` (from 0) of `count` sits in a project file: its column
     times a bed and a fifth, and its row the same way down."""
     columns = plate_columns(count)
-    return ((index % columns) * bed[0] * (1 + PLATE_GAP), -(index // columns) * bed[1] *
-            (1 + PLATE_GAP))
+    return ((index % columns) * bed[0] * (1 + PLATE_GAP),
+            -(index // columns) * bed[1] * (1 + PLATE_GAP))
 
 
 def _plates(body, rows):
@@ -549,12 +549,12 @@ def build(body):
                         attrs = ' objectid=' + quoteattr(leaf) + ' p:path=' + quoteattr(
                             '/' + f"3D/sources/{source['index']}/" + member)
                         if matrix:
-                            attrs += ' transform=' + quoteattr(' '.join(
-                                format(v, '.9g') for v in matrix))
+                            attrs += ' transform=' + quoteattr(
+                                ' '.join(format(v, '.9g') for v in matrix))
                         comps.append('<component' + attrs + '/>')
                     continue
-                attrs = ' objectid=' + quoteattr(item.get(
-                    'objectid', '')) + ' p:path=' + quoteattr('/' + source['main'])
+                attrs = (' objectid=' + quoteattr(item.get('objectid', '')) +
+                         ' p:path=' + quoteattr('/' + source['main']))
                 if item.get('transform'):
                     attrs += ' transform=' + quoteattr(item.get('transform'))
                 comps.append('<component' + attrs + '/>')
@@ -735,9 +735,7 @@ def _settings_of(body):
 def save(body):
     data = build(body)
     name = 'plate-' + uuid.uuid4().hex[:10] + '.3mf'
-    return file_library.save(name,
-                             data,
-                             origin='prepared',
+    return file_library.save(name, data, origin='prepared',
                              note='Plate project; original source files included for recovery')
 
 

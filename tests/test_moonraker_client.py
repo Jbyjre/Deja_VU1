@@ -37,24 +37,12 @@ DOC_METADATA = {
 DOC_UPDATE_STATUS = {
     "busy": False,
     "version_info": {
-        "system": {
-            "name": "system",
-            "configured_type": "system",
-            "package_count": 4,
-            "package_list": ["libtiff5"],
-        },
-        "moonraker": {
-            "name": "moonraker",
-            "version": "v0.7.1-364",
-            "remote_version": "v0.7.1-364",
-            "is_valid": True,
-        },
-        "mainsail": {
-            "name": "mainsail",
-            "version": "v2.1.1",
-            "remote_version": "v2.2.0",
-            "is_valid": True,
-        },
+        "system": {"name": "system", "configured_type": "system", "package_count": 4,
+                   "package_list": ["libtiff5"]},
+        "moonraker": {"name": "moonraker", "version": "v0.7.1-364", "remote_version": "v0.7.1-364",
+                      "is_valid": True},
+        "mainsail": {"name": "mainsail", "version": "v2.1.1", "remote_version": "v2.2.0",
+                     "is_valid": True},
     },
 }
 
@@ -524,7 +512,7 @@ class TestCommands(WireTest):
         self.fake.define_objects("a", "b")
         self.printing()
         self.assertTrue(wait_for(lambda: self.printer.snapshot().get("objects")))
-        for name, words in (("NOT_THERE", "no object called"), ):
+        for name, words in (("NOT_THERE", "no object called"),):
             with self.assertRaisesRegex(ValueError, words):
                 self.printer.exclude_object(name)
         self.printer.exclude_object("A")

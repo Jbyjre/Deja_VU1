@@ -211,14 +211,9 @@ class GetRoutes:
             else:
                 message = ("No printer connected. Turn on demo data to "
                            "preview the dashboard with simulated values.")
-            return self._send_json({
-                "connected": connected,
-                "demo_available": True,
-                "source": "Moonraker" if connected else None,
-                "printer": printer_id,
-                "printers": real,
-                "message": message,
-            })
+            return self._send_json({"connected": connected, "demo_available": True,
+                                    "source": "Moonraker" if connected else None,
+                                    "printer": printer_id, "printers": real, "message": message})
 
         if route == "/api/modules":
             return self._send_json({"modules": modules.get_all(), "routes": module_routes()})
@@ -455,9 +450,7 @@ class GetRoutes:
                                         "image/jpeg" if data[:2] == b"\xff\xd8" else "image/png",
                                         cache=True)
             with mock_moonraker.printer_file_stream(path) as (status, headers, chunks):
-                return self._send_stream(status,
-                                         "application/octet-stream",
-                                         chunks,
+                return self._send_stream(status, "application/octet-stream", chunks,
                                          length=headers.get("content-length"),
                                          filename=printer_extras.download_name(path))
 
@@ -484,11 +477,8 @@ class GetRoutes:
             ) as (status, headers, chunks):
                 extra = ({"Content-Range": headers["content-range"]}
                          if headers.get("content-range") else None)
-                return self._send_stream(status,
-                                         ctype,
-                                         chunks,
-                                         length=headers.get("content-length"),
-                                         extra=extra,
+                return self._send_stream(status, ctype, chunks,
+                                         length=headers.get("content-length"), extra=extra,
                                          filename=name if download else None)
 
         if route == "/api/prints/picture":

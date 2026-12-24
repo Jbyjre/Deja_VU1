@@ -70,8 +70,9 @@ def events():
                 "k": "click", "s": sid, "ctl": ctl, "screen": screen,
                 "paint": rng.randrange(1100, 2600) if slow else rng.randrange(18, 140), "t": t,
                 "slow": True if slow else None, "how": how, "role": "button",
-                "gap": extra.randrange(400, 30000), "x": None if how == "key" else extra.randrange(
-                    2, 98), "y": None if how == "key" else extra.randrange(3, 97),
+                "gap": extra.randrange(400, 30000),
+                "x": None if how == "key" else extra.randrange(2, 98),
+                "y": None if how == "key" else extra.randrange(3, 97),
                 "dbl": True if extra.random() < 0.02 else None
             })
             if i % 9 == 0:
@@ -105,16 +106,8 @@ def events():
             "threads": 21 + n, "disk_free": 52000 - n * 300, "t": start + 7200000
         })
     out += [
-        {
-            "k": "req",
-            "s": "sample01",
-            "route": "/api/files/samples",
-            "method": "POST",
-            "status": 200,
-            "ms": 6400,
-            "slow": True,
-            "t": stamp(DAYS[1], 19, 5),
-        },
+        {"k": "req", "s": "sample01", "route": "/api/files/samples", "method": "POST",
+         "status": 200, "ms": 6400, "slow": True, "t": stamp(DAYS[1], 19, 5)},
         {
             "k": "err",
             "s": "sample02",
@@ -145,34 +138,14 @@ def events():
         },
         {"k": "printer", "ev": "drop", "printer": "printer 1", "t": stamp(DAYS[3], 21, 2)},
         {"k": "printer", "ev": "reconnect", "printer": "printer 1", "t": stamp(DAYS[3], 21, 3)},
-        {
-            "k": "printer",
-            "ev": "print_started",
-            "printer": "printer 1",
-            "file": "file 1, .gcode, 2.4 MB",
-            "t": stamp(DAYS[1], 19, 30),
-        },
-        {
-            "k": "printer",
-            "ev": "print_finished",
-            "printer": "printer 1",
-            "file": "file 1, .gcode, 2.4 MB",
-            "t": stamp(DAYS[1], 21, 5),
-        },
-        {
-            "k": "printer",
-            "ev": "print_started",
-            "printer": "printer 1",
-            "file": "file 2, .gcode, 5.1 MB",
-            "t": stamp(DAYS[4], 19, 10),
-        },
-        {
-            "k": "printer",
-            "ev": "print_failed",
-            "printer": "printer 1",
-            "file": "file 2, .gcode, 5.1 MB",
-            "t": stamp(DAYS[4], 20, 1),
-        },
+        {"k": "printer", "ev": "print_started", "printer": "printer 1",
+         "file": "file 1, .gcode, 2.4 MB", "t": stamp(DAYS[1], 19, 30)},
+        {"k": "printer", "ev": "print_finished", "printer": "printer 1",
+         "file": "file 1, .gcode, 2.4 MB", "t": stamp(DAYS[1], 21, 5)},
+        {"k": "printer", "ev": "print_started", "printer": "printer 1",
+         "file": "file 2, .gcode, 5.1 MB", "t": stamp(DAYS[4], 19, 10)},
+        {"k": "printer", "ev": "print_failed", "printer": "printer 1",
+         "file": "file 2, .gcode, 5.1 MB", "t": stamp(DAYS[4], 20, 1)},
         {
             "k": "printer",
             "ev": "refused",
@@ -181,35 +154,14 @@ def events():
             "words": "Moving the head is refused while a print is running",
             "t": stamp(DAYS[4], 19, 40),
         },
-        {
-            "k": "printer",
-            "ev": "confirmed",
-            "what": "Paused",
-            "ms": 410,
-            "t": stamp(DAYS[4], 19, 41),
-        },
-        {
-            "k": "printer",
-            "ev": "confirmed",
-            "what": "Resumed",
-            "ms": 530,
-            "t": stamp(DAYS[4], 19, 43),
-        },
-        {
-            "k": "gate",
-            "file": "file 1, .gcode, 2.4 MB",
-            "verdict": "clear",
-            "blocking": [],
-            "warnings": [],
-            "t": stamp(DAYS[1], 19, 28),
-        },
-        {
-            "k": "printer",
-            "ev": "start_requested",
-            "printer": "printer 1",
-            "file": "file 1, .gcode",
-            "t": stamp(DAYS[1], 19, 29),
-        },
+        {"k": "printer", "ev": "confirmed", "what": "Paused", "ms": 410,
+         "t": stamp(DAYS[4], 19, 41)},
+        {"k": "printer", "ev": "confirmed", "what": "Resumed", "ms": 530,
+         "t": stamp(DAYS[4], 19, 43)},
+        {"k": "gate", "file": "file 1, .gcode, 2.4 MB", "verdict": "clear", "blocking": [],
+         "warnings": [], "t": stamp(DAYS[1], 19, 28)},
+        {"k": "printer", "ev": "start_requested", "printer": "printer 1", "file": "file 1, .gcode",
+         "t": stamp(DAYS[1], 19, 29)},
         {
             "k": "gate",
             "file": "file 3, .gcode, 800 KB",
@@ -218,16 +170,8 @@ def events():
             "warnings": [],
             "t": stamp(DAYS[3], 20, 15),
         },
-        {
-            "k": "slice",
-            "engine": "OrcaSlicer",
-            "version": "2.4.2",
-            "ok": True,
-            "status": "done",
-            "secs": 48.5,
-            "model": "file 4, .3mf, 1.2 MB",
-            "t": stamp(DAYS[2], 19, 2),
-        },
+        {"k": "slice", "engine": "OrcaSlicer", "version": "2.4.2", "ok": True, "status": "done",
+         "secs": 48.5, "model": "file 4, .3mf, 1.2 MB", "t": stamp(DAYS[2], 19, 2)},
         {
             "k": "slice",
             "engine": "Snapmaker_Orca",
@@ -250,23 +194,10 @@ def events():
                       '(Orca\'s code -100)", "cause": "orca_-100"}, "stage": "slice"}',
             "t": stamp(DAYS[2], 19, 20),
         },
-        {
-            "k": "convert",
-            "source": "Bambu Studio",
-            "ok": True,
-            "plates": 2,
-            "colours": 3,
-            "warnings": ["Check the nozzle size"],
-            "t": stamp(DAYS[3], 19, 40),
-        },
-        {
-            "k": "update",
-            "from": "0.20.15",
-            "to": "0.20.16",
-            "ok": True,
-            "words": "",
-            "t": stamp(DAYS[3], 18, 5),
-        },
+        {"k": "convert", "source": "Bambu Studio", "ok": True, "plates": 2, "colours": 3,
+         "warnings": ["Check the nozzle size"], "t": stamp(DAYS[3], 19, 40)},
+        {"k": "update", "from": "0.20.15", "to": "0.20.16", "ok": True, "words": "",
+         "t": stamp(DAYS[3], 18, 5)},
         {"k": "feature", "s": "sample00", "name": "needs_you", "t": stamp(DAYS[0], 18, 20)},
         {"k": "feature", "s": "sample00", "name": "camera", "t": stamp(DAYS[0], 18, 21)},
     ]
@@ -322,12 +253,11 @@ def events():
         "status": 200, "ms": 310, "t": stamp(DAYS[0], 18, 1)
     })
     # What they changed, the keys they used, and the things around the app.
-    for number, (ctl, role,
-                 extra_fields) in enumerate([("#demo-toggle", "switch", {"on": True}),
-                                             ("#tester-setting-sample", "switch", {"on": False}),
-                                             ("[data-look-choice=glass]", "radio", {"on": True}),
-                                             ("#speed-slider", "range", {"num": 120}),
-                                             ("#queue-auto", "switch", {"on": True})]):
+    for number, (ctl, role, extra_fields) in enumerate([
+            ("#demo-toggle", "switch", {"on": True}),
+            ("#tester-setting-sample", "switch", {"on": False}),
+            ("[data-look-choice=glass]", "radio", {"on": True}),
+            ("#speed-slider", "range", {"num": 120}), ("#queue-auto", "switch", {"on": True})]):
         out.append(
             dict(
                 {
@@ -495,8 +425,8 @@ def main():
     print(
         "wrote %s (%d bytes); the card's sample figures are days %d, actions %d, errors %d, slow "
         "spots %d"
-        % (os.path.relpath(target, ROOT), len(
-            page.encode("utf-8")), s["days_used"], s["clicks"], s["errors_total"], s["slow_spots"]))
+        % (os.path.relpath(target, ROOT), len(page.encode("utf-8")), s["days_used"], s["clicks"],
+           s["errors_total"], s["slow_spots"]))
 
 
 if __name__ == "__main__":

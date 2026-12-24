@@ -345,10 +345,8 @@ def _record_print(printer_id, name, state, finish_event, payload, simulated):
     except Exception:
         return None
     if modules.is_enabled("camera"):
-        threading.Thread(target=_record_picture,
-                         args=(printer_id, entry["id"]),
-                         name="print-record-picture",
-                         daemon=True).start()
+        threading.Thread(target=_record_picture, args=(printer_id, entry["id"]),
+                         name="print-record-picture", daemon=True).start()
     return entry["id"]
 
 

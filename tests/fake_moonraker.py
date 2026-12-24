@@ -148,15 +148,9 @@ class FakeMoonraker:
         names = ["extruder"] + [f"extruder{i}" for i in range(1, extruders)]
         self.status = {
             "webhooks": {"state": "ready", "state_message": "Printer is ready"},
-            "print_stats": {
-                "filename": "",
-                "total_duration": 0.0,
-                "print_duration": 0.0,
-                "filament_used": 0.0,
-                "state": "standby",
-                "message": "",
-                "info": {"total_layer": None, "current_layer": None},
-            },
+            "print_stats": {"filename": "", "total_duration": 0.0, "print_duration": 0.0,
+                            "filament_used": 0.0, "state": "standby", "message": "",
+                            "info": {"total_layer": None, "current_layer": None}},
             "virtual_sdcard": {
                 "file_path": None,
                 "progress": 0.0,
@@ -185,12 +179,8 @@ class FakeMoonraker:
             },
             "heater_bed": {"temperature": 24.0, "target": 0.0, "power": 0.0},
             # extras/exclude_object.py get_status (Snapmaker's u1-klipper fork)
-            "exclude_object": {
-                "objects": [],
-                "excluded_objects": [],
-                "current_object": None,
-                "in_excluded_region": False,
-            },
+            "exclude_object": {"objects": [], "excluded_objects": [], "current_object": None,
+                               "in_excluded_region": False},
         }
         for i, name in enumerate(names):
             e = {"temperature": 25.0, "target": 0.0, "power": 0.0, "can_extrude": False}
@@ -317,9 +307,7 @@ class FakeMoonraker:
             "polygon": [[90.0 + 30 * i, 110.0], [110.0 + 30 * i, 110.0], [110.0 + 30 * i, 130.0]]
         } for i, n in enumerate(names)),
                          key=lambda o: o["name"])
-        self.set("exclude_object",
-                 objects=objects,
-                 excluded_objects=[],
+        self.set("exclude_object", objects=objects, excluded_objects=[],
                  current_object=objects[0]["name"])
 
     def raise_exception(self, level, ident, index, number, message, oneshot=True):
@@ -525,12 +513,8 @@ class FakeMoonraker:
                 0.02 * (x - 2) - 0.01 * (y - 2) + 0.005 * run * (x - 2) * (y - 2) / 4 + 0.03 *
                 ((x - 2)**2 + (y - 2)**2) / 8, 4) for x in range(size)
         ] for y in range(size)]
-        self.set("bed_mesh",
-                 profile_name="default",
-                 probed_matrix=matrix,
-                 mesh_min=[20.0, 20.0],
-                 mesh_max=[250.0, 250.0],
-                 profiles={"default": {}})
+        self.set("bed_mesh", profile_name="default", probed_matrix=matrix, mesh_min=[20.0, 20.0],
+                 mesh_max=[250.0, 250.0], profiles={"default": {}})
 
     # HTTP + WebSocket
 
@@ -640,9 +624,9 @@ class FakeMoonraker:
                                 "klippy_connected": fake.klippy_state != "disconnected",
                                 "klippy_state": fake.klippy_state, "components": [],
                                 "failed_components": [], "registered_directories": ["gcodes"],
-                                "warnings": [], "websocket_count": len(
-                                    fake._clients), "moonraker_version": "fake",
-                                "api_version": [1, 5, 0], "api_version_string": "1.5.0"
+                                "warnings": [], "websocket_count": len(fake._clients),
+                                "moonraker_version": "fake", "api_version": [1, 5, 0],
+                                "api_version_string": "1.5.0"
                             }
                         })
                 if parsed.path == "/printer/objects/list":
@@ -677,9 +661,8 @@ class FakeMoonraker:
                         first, last = (wanted.groups() if wanted else ("", ""))
                         start, end = 0, len(data) - 1
                         if wanted and (first or last):
-                            start, end = ((max(0,
-                                               len(data) - int(last)),
-                                           len(data) - 1) if first == "" else
+                            start, end = ((
+                                max(0, len(data) - int(last)), len(data) - 1) if first == "" else
                                           (int(first),
                                            min(len(data) - 1,
                                                int(last) if last else len(data) - 1)))
@@ -687,8 +670,8 @@ class FakeMoonraker:
                         self.send_header("Content-Type", "video/mp4")
                         self.send_header("Accept-Ranges", "bytes")
                         if wanted and (first or last):
-                            self.send_header("Content-Range", "bytes %d-%d/%d" %
-                                             (start, end, len(data)))
+                            self.send_header("Content-Range",
+                                             "bytes %d-%d/%d" % (start, end, len(data)))
                         self.send_header("Content-Length", str(end - start + 1))
                         self.end_headers()
                         step = 65536
@@ -861,8 +844,8 @@ class FakeMoonraker:
                     return self._reply(
                         200, {
                             "result": {
-                                "eventtime": time.monotonic(), "status": fake._query(
-                                    args.get("objects"))
+                                "eventtime": time.monotonic(),
+                                "status": fake._query(args.get("objects"))
                             }
                         })
                 if path == "/printer/print/pause":
@@ -1147,13 +1130,11 @@ class FakeMoonraker:
                 + copy.deepcopy(self.system_exceptions)
             })
         if method == "server.info":
-            return ok({
-                "klippy_connected": self.klippy_state != "disconnected",
-                "klippy_state": self.klippy_state, "components": [], "failed_components": [],
-                "registered_directories": ["gcodes"
-                                           ], "warnings": [], "websocket_count": len(self._clients),
-                "moonraker_version": "fake", "api_version": [1, 5, 0], "api_version_string": "1.5.0"
-            })
+            return ok({"klippy_connected": self.klippy_state != "disconnected",
+                       "klippy_state": self.klippy_state, "components": [], "failed_components": [],
+                       "registered_directories": ["gcodes"], "warnings": [],
+                       "websocket_count": len(self._clients), "moonraker_version": "fake",
+                       "api_version": [1, 5, 0], "api_version_string": "1.5.0"})
         if method == "printer.objects.list":
             if self.klippy_state != "ready":
                 return err(503, "Klippy Host not connected")

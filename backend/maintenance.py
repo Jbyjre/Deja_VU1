@@ -142,11 +142,7 @@ def _default_log():
         now = datetime.now().isoformat(timespec="seconds")
         return {
             "tasks": {
-                t["id"]: {
-                    "last_done_at": now,
-                    "hours_at_last_done": 0.0,
-                    "prints_at_last_done": 0,
-                }
+                t["id"]: {"last_done_at": now, "hours_at_last_done": 0.0, "prints_at_last_done": 0}
                 for t in TASKS
             },
             "history": [],

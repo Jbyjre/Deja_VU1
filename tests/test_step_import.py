@@ -119,8 +119,8 @@ class StepImport(unittest.TestCase):
 
     def test_no_engine_says_how_to_get_one(self):
         os.environ.pop(slicer_bridge.ENV_PATH, None)
-        with mock.patch.object(slicer_bridge, "slicer_path", lambda settings=None:
-                               ("", "settings")):
+        with mock.patch.object(slicer_bridge, "slicer_path",
+                               lambda settings=None: ("", "settings")):
             with self.assertRaises(step_import.StepError) as caught:
                 step_import.convert("part.step", b"ISO-10303-21;")
         self.assertIn("Engine button", str(caught.exception))

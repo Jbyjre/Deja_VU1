@@ -310,10 +310,8 @@ def read_pasted(text, source="paste"):
             try:
                 num = float(given[key])
             except (TypeError, ValueError):
-                _note(notes,
-                      "number",
-                      '"%s" must be a number, so I kept the starting look\'s.' % key,
-                      key=key)
+                _note(notes, "number",
+                      '"%s" must be a number, so I kept the starting look\'s.' % key, key=key)
                 continue
             if num < low or num > high:
                 _note(notes,

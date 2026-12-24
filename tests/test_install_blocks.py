@@ -114,7 +114,7 @@ class StartBlocks(unittest.TestCase):
         source = {'powershell': update_blocks.START_POWERSHELL, 'bash': update_blocks.START_BASH}
         self.assertEqual(markdown_blocks('docs/getting-started.md', start=True), source)
         self.assertEqual(
-            {k: v for k, (v, ) in html_blocks('frontend/index.html', 'data-start-block').items()},
+            {k: v for k, (v,) in html_blocks('frontend/index.html', 'data-start-block').items()},
             source)
         offline = html_blocks('frontend/offline.html', 'data-block')
         self.assertEqual(offline['powershell'],

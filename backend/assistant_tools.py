@@ -322,8 +322,8 @@ def _lib_name(name):
     except ValueError:
         exact = ""
     stem = (os.path.splitext(os.path.basename(text))[0].lower()
-            if os.path.splitext(text)[1].lower() in (".stl", ".3mf", ".obj",
-                                                     ".gcode") else os.path.basename(text).lower())
+            if os.path.splitext(text)[1].lower() in (".stl", ".3mf", ".obj", ".gcode")
+            else os.path.basename(text).lower())
     rows = file_library.list_files()
     rows = rows.get("files", rows) if isinstance(rows, dict) else rows
     for row in rows:
@@ -489,12 +489,8 @@ def _save_model(triangles, stem, what, parent=None, part=None, name=None, how=""
     }
     facts = part_check.check(triangles)
     try:
-        out["part"] = part_versions.record(saved_as,
-                                           how or what,
-                                           parent=parent,
-                                           part=part,
-                                           name=name,
-                                           facts=part_versions._compact(facts))
+        out["part"] = part_versions.record(saved_as, how or what, parent=parent, part=part,
+                                           name=name, facts=part_versions._compact(facts))
     except (OSError, ValueError):
         # the record is a convenience: the model is saved either way
         pass
@@ -510,13 +506,8 @@ def _save_model(triangles, stem, what, parent=None, part=None, name=None, how=""
     return out
 
 
-def _edit_model(name,
-                scale=None,
-                scale_xyz=None,
-                fit_mm=None,
-                rotate_axis=None,
-                rotate_degrees=None,
-                mirror=None):
+def _edit_model(name, scale=None, scale_xyz=None, fit_mm=None, rotate_axis=None,
+                rotate_degrees=None, mirror=None):
     name, triangles = _triangles(name)
     stem, done, how = os.path.splitext(name)[0], [], []
     number = printer_control._number
@@ -567,23 +558,9 @@ def _ring(n):
     return [(math.cos(2 * math.pi * i / n), math.sin(2 * math.pi * i / n)) for i in range(n)]
 
 
-def _shape(shape,
-           width=20,
-           depth=20,
-           height=20,
-           diameter=20,
-           inner_diameter=None,
-           segments=48,
-           sides=6,
-           thickness=None,
-           points=None,
-           holes=None,
-           profile=None,
-           corner_radius=None,
-           teeth=20,
-           module=2,
-           bore=None,
-           **_):
+def _shape(shape, width=20, depth=20, height=20, diameter=20, inner_diameter=None, segments=48,
+           sides=6, thickness=None, points=None, holes=None, profile=None, corner_radius=None,
+           teeth=20, module=2, bore=None, **_):
     """The triangles of one solid standing on Z = 0, faces outward. Sizes in mm."""
     number = printer_control._number
     shape = str(shape or "").lower()
@@ -711,12 +688,8 @@ def _make_shape(shape, name=None, part=None, **sizes):
     named = _stem(name, str(shape or "shape").lower())
     figures = ", ".join(f"{k} {v:g}" for k, v in sizes.items()
                         if isinstance(v, (int, float)) and not isinstance(v, bool))
-    return _save_model(_shape(shape, **sizes),
-                       named,
-                       "shape",
-                       part=part,
-                       name=named if name else None,
-                       how=f"{shape} {figures}".strip()[:150])
+    return _save_model(_shape(shape, **sizes), named, "shape", part=part,
+                       name=named if name else None, how=f"{shape} {figures}".strip()[:150])
 
 
 def _placed(triangles, at=None, rotate=None):
@@ -801,13 +774,8 @@ def _build(parts, name, detail, part, how, explicit):
     if (all(op == "add" for op, _ in solids) and not any(p.get("model") for p in parts)
             and detail in (None, "")):
         tris = [t for _, solid in solids for t in solid]
-        saved = _save_model(tris,
-                            _stem(name, "model"),
-                            "built",
-                            parent=parent,
-                            part=part,
-                            name=_stem(name, "model") if explicit else None,
-                            how=how)
+        saved = _save_model(tris, _stem(name, "model"), "built", parent=parent, part=part,
+                            name=_stem(name, "model") if explicit else None, how=how)
         saved["note"] = "Parts that overlap are merged by the slicer when it slices."
         return saved
     detail = str(detail or "normal").lower()
@@ -817,13 +785,8 @@ def _build(parts, name, detail, part, how, explicit):
         tris, report = carve.carve(solids, cell=_DETAIL[detail])
     except carve.CarveError as error:
         raise Refused(str(error))
-    saved = _save_model(tris,
-                        _stem(name, "model"),
-                        "built",
-                        parent=parent,
-                        part=part,
-                        name=_stem(name, "model") if explicit else None,
-                        how=how)
+    saved = _save_model(tris, _stem(name, "model"), "built", parent=parent, part=part,
+                        name=_stem(name, "model") if explicit else None, how=how)
     saved["accuracy_mm"] = report["cell_mm"]
     saved["note"] = (
         f"Joined and cut on a {report['cell_mm']:g} mm grid: flat faces are exact, edges are "
@@ -900,9 +863,8 @@ def _guide_text(blocks, limit=3600):
         elif kind == "note":
             lines.extend("Note: " + wiki_page.plain(p) for p in b.get("p", []))
         elif kind == "table":
-            lines.extend(" | ".join(wiki_page.plain(c)
-                                    for c in row)
-                         for row in b.get("rows", [])[:12])
+            lines.extend(
+                " | ".join(wiki_page.plain(c) for c in row) for row in b.get("rows", [])[:12])
     text = "\n".join(line for line in lines if line.strip())
     return (text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0]
             + " ... (the guide goes on; the owner can open it in full)")
@@ -1310,8 +1272,8 @@ def _printers():
                 st = mock_moonraker.get_printer_state() or {}
             rows.append({
                 "id": pid, "name": st.get("printer_name") or pid, "state": st.get("state"),
-                "file": st.get("current_file"), "progress_percent": round(
-                    (st.get("progress") or 0) * 100)
+                "file": st.get("current_file"),
+                "progress_percent": round((st.get("progress") or 0) * 100)
             })
         except Exception:
             rows.append({"id": pid, "state": "unknown"})

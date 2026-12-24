@@ -166,11 +166,11 @@ def ended(printer_id, how, state, job=None, cost=None, timelapse_session=None, d
         if entry is None:
             entry = {
                 "id": uuid.uuid4().hex[:12], "printer": printer_id,
-                "printer_name": state.get("printer_name"), "file": job.get("filename")
-                or state.get("current_file") or "(unknown file)", "demo": bool(demo),
-                "started_at": job.get("start_time"), "estimated_hours": None, "grams_in_file": None,
-                "material": job.get("filament_type"), "heads": [], "picture": None, "note": "",
-                "joined_late": True
+                "printer_name": state.get("printer_name"),
+                "file": job.get("filename") or state.get("current_file") or "(unknown file)",
+                "demo": bool(demo), "started_at": job.get("start_time"), "estimated_hours": None,
+                "grams_in_file": None, "material": job.get("filament_type"), "heads": [],
+                "picture": None, "note": "", "joined_late": True
             }
             data["prints"].append(entry)
         real = _num(job.get("print_duration_hours"))
@@ -382,24 +382,29 @@ def _from_printer(job, printer_id, printer_name, demo):
     }.get(job.get("status"), "unknown")
     return {
         "id": "printer-" + re.sub(r"[^A-Za-z0-9_-]", "", str(job.get("job_id") or ""))[:40],
-        "printer": printer_id, "printer_name": printer_name, "file": job.get("filename")
-        or "(unknown file)", "status": status, "demo": bool(demo),
+        "printer": printer_id, "printer_name": printer_name,
+        "file": job.get("filename") or "(unknown file)", "status": status, "demo": bool(demo),
         "started_at": job.get("start_time"), "ended_at": job.get("end_time"),
         "estimated_hours": None, "real_hours": _num(job.get("print_duration_hours")),
-        "grams": _num(job.get("filament_used_grams")), "grams_estimated": bool(
-            job.get("filament_grams_estimated")), "material": job.get("filament_type"), "heads": [{
-                "toolhead": t, "colour": job.get("filament_color_hex") if len(
-                    job.get("toolheads_used") or []) == 1 else None, "colour_name": None,
-                "material": job.get("filament_type"), "grams_in_file": None, "spool": None
-            } for t in job.get("toolheads_used") or []], "cost": None, "timelapse": None,
+        "grams": _num(job.get("filament_used_grams")),
+        "grams_estimated": bool(job.get("filament_grams_estimated")),
+        "material": job.get("filament_type"),
+        "heads": [{
+            "toolhead": t,
+            "colour": job.get("filament_color_hex")
+            if len(job.get("toolheads_used") or []) == 1 else None,
+            "colour_name": None, "material": job.get("filament_type"), "grams_in_file": None,
+            "spool": None
+        } for t in job.get("toolheads_used") or []],
+        "cost": None, "timelapse": None,
         "picture": None, "note": "", "from_printer": True
     }
 
 
 def _stamp(text):
     try:
-        return datetime.fromisoformat(str(text).replace("Z",
-                                                        "+00:00")).replace(tzinfo=None).timestamp()
+        return datetime.fromisoformat(
+            str(text).replace("Z", "+00:00")).replace(tzinfo=None).timestamp()
     except (TypeError, ValueError):
         return None
 
@@ -449,17 +454,14 @@ def seen_printing(printer_id, printer_name, state, job, demo):
     printing."""
     if (state or {}).get("state") not in ("printing", "paused"):
         return None
-    row = {
-        "id": "now-" + str(printer_id), "printer": printer_id, "printer_name": printer_name,
-        "file": state.get("current_file") or (job or {}).get("filename") or "(unknown file)",
-        "status": "running", "demo": bool(demo), "started_at": None, "ended_at": None,
-        "estimated_hours": _num(
-            (job
-             or {}).get("total_hours")), "real_hours": None, "grams": None, "grams_in_file": _num(
-                 (job or {}).get("filament_grams")), "material": (job or {}).get("material"),
-        "heads": _heads(state, job, printer_id), "cost": None, "timelapse": None, "picture": None,
-        "note": "", "joined_late": True, "from_printer": True
-    }
+    row = {"id": "now-" + str(printer_id), "printer": printer_id, "printer_name": printer_name,
+           "file": state.get("current_file") or (job or {}).get("filename") or "(unknown file)",
+           "status": "running", "demo": bool(demo), "started_at": None, "ended_at": None,
+           "estimated_hours": _num((job or {}).get("total_hours")), "real_hours": None,
+           "grams": None, "grams_in_file": _num((job or {}).get("filament_grams")),
+           "material": (job or {}).get("material"), "heads": _heads(state, job, printer_id),
+           "cost": None, "timelapse": None, "picture": None, "note": "", "joined_late": True,
+           "from_printer": True}
     return _with_files([row])[0]
 
 

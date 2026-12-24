@@ -202,11 +202,7 @@ class Aggregator:
             seq = self.visits.setdefault(session, [])
             if len(seq) < 400:
                 seq.append(name)
-        self._step(session,
-                   t,
-                   "opened",
-                   name,
-                   via=ev.get("via"),
+        self._step(session, t, "opened", name, via=ev.get("via"),
                    seconds=round((ev.get("ms") or 0) / 1000.0, 1))
 
     def _control(self, name):
@@ -255,13 +251,8 @@ class Aggregator:
                 spot = _rng.randrange(self.paint_seen)
                 if spot < 3000:
                     self.paint_all[spot] = paint
-        self._step(session,
-                   t,
-                   "pressed",
-                   ev.get("ctl"),
-                   how=ev.get("how"),
-                   screen=SCREEN_NAMES.get(ev.get("screen"), ev.get("screen")),
-                   ms=paint,
+        self._step(session, t, "pressed", ev.get("ctl"), how=ev.get("how"),
+                   screen=SCREEN_NAMES.get(ev.get("screen"), ev.get("screen")), ms=paint,
                    double=True if ev.get("dbl") else None,
                    button="right" if ev.get("btn") == 2 else None)
         if ev.get("ctl"):
@@ -554,10 +545,7 @@ class Aggregator:
     def _on_key(self, ev, t, session):
         if ev.get("combo"):
             self.keys[str(ev["combo"])] += 1
-            self._step(session,
-                       t,
-                       "pressed key",
-                       ev["combo"],
+            self._step(session, t, "pressed key", ev["combo"],
                        screen=SCREEN_NAMES.get(ev.get("screen"), ev.get("screen")))
 
     def _on_resize(self, ev, t, session):
@@ -696,13 +684,14 @@ class Aggregator:
                 "kind": g["kind"], "category": category, "category_label": CATEGORIES[category][0],
                 "meaning": CATEGORIES[category][1], "message": g["message"], "count": g["count"],
                 "sessions": len(g["sessions"]), "first": _iso(g["first"]), "last": _iso(g["last"]),
-                "screens": dict(g["screens"].most_common(4)), "area": _feature_of(
-                    g["screens"], g["routes"],
-                    g["controls"]), "controls": dict(g["controls"].most_common(3)), "routes": dict(
-                        g["routes"].most_common(3)), "statuses": dict(g["statuses"].most_common(3)),
-                "where": g["where"], "stack": g["stack"], "last_actions": g["last_actions"],
-                "samples": g["samples"], "printer_states": dict(g["pstates"].most_common(3)),
-                "while_offline": g["offline"], "source": g["source"]
+                "screens": dict(g["screens"].most_common(4)),
+                "area": _feature_of(g["screens"], g["routes"], g["controls"]),
+                "controls": dict(g["controls"].most_common(3)),
+                "routes": dict(g["routes"].most_common(3)),
+                "statuses": dict(g["statuses"].most_common(3)), "where": g["where"],
+                "stack": g["stack"], "last_actions": g["last_actions"], "samples": g["samples"],
+                "printer_states": dict(g["pstates"].most_common(3)), "while_offline": g["offline"],
+                "source": g["source"]
             })
         fps = {}
         for surface, rows in self.fps.items():
@@ -910,8 +899,8 @@ class Aggregator:
                 entry["secs"].append(r["ms"] / 1000.0)
             entry["left"][r.get("how") or "next"] += 1
         step_rows = sorted(({
-            "name": n, "step": e["step"], "visits": e["visits"], "median_seconds": _round(
-                _median(e["secs"])), "left_by": dict(e["left"])
+            "name": n, "step": e["step"], "visits": e["visits"],
+            "median_seconds": _round(_median(e["secs"])), "left_by": dict(e["left"])
         } for n, e in steps.items()),
                            key=lambda x: (x["step"] or 0, x["name"]))
         tour_ends = Counter(r["how"] for r in tour if r["event"] == "tour_end")

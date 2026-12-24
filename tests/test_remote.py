@@ -85,8 +85,8 @@ class Remote(unittest.TestCase):
         with patch.object(remote, "cli", return_value=None):
             r = remote.status(8000)
         self.assertEqual((r["installed"], r["running"], r["shared_url"]), (False, False, None))
-        with patch.object(remote, "cli",
-                          return_value=None), self.assertRaisesRegex(ValueError, "isn't installed"):
+        with patch.object(remote, "cli", return_value=None), \
+                self.assertRaisesRegex(ValueError, "isn't installed"):
             remote.share(8000)
 
     def test_connected_but_not_shared_offers_the_plain_tailnet_address(self):

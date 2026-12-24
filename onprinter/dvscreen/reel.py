@@ -22,13 +22,12 @@ T0 = 1797350000.0
 
 # (seconds, action, argument): a finger presses the button that has this action
 # and argument.
-SCRIPT = ((5.0, "nav", "controls"), (7.0, "adjust_open",
-                                     "bed"), (8.2, "adj", ("bed", 60)), (9.9, "close", None),
-          (10.7, "tab", "heads"), (12.1, "sel_head", 2), (13.5, "tab", "move"), (14.7, "step", 1),
-          (15.6, "jog", ("X", 1)), (16.3, "jog", ("Y", 1)), (17.4, "back", None),
-          (18.5, "filament_open", None), (20.0, "fil_mode", "load"), (21.0, "fil_pick", 0),
-          (21.6, "fil_pick", 2), (22.8, "fil_mode", None), (24.0, "back", None),
-          )
+SCRIPT = ((5.0, "nav", "controls"), (7.0, "adjust_open", "bed"), (8.2, "adj", ("bed", 60)),
+          (9.9, "close", None), (10.7, "tab", "heads"), (12.1, "sel_head", 2),
+          (13.5, "tab", "move"), (14.7, "step", 1), (15.6, "jog", ("X", 1)),
+          (16.3, "jog", ("Y", 1)), (17.4, "back", None), (18.5, "filament_open", None),
+          (20.0, "fil_mode", "load"), (21.0, "fil_pick", 0), (21.6, "fil_pick", 2),
+          (22.8, "fil_mode", None), (24.0, "back", None))
 HEAT_FROM, PRINT_FROM = 8.2, 25.5
 
 

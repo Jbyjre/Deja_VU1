@@ -251,8 +251,8 @@ class TestBoundedRead(unittest.TestCase):
 
     def test_a_kind_that_cannot_fit_even_every_64th_layer_is_left_out_whole(self):
         text = two_colour_file(64)
-        with patch.object(print_preview, "MAX_WALL_POINTS",
-                          1), patch.object(print_preview, "MAX_LAYER_STEP", 4):
+        with patch.object(print_preview, "MAX_WALL_POINTS", 1), \
+                patch.object(print_preview, "MAX_LAYER_STEP", 4):
             got = print_preview.build_lines(print_preview._lines_from_chunks(
                 pieces(as_bytes(text), 999)),
                                             bounded=True)
@@ -278,8 +278,8 @@ class TestBoundedRead(unittest.TestCase):
                 f"G1 X{10 + i % 50} Y{80 + (i // 50)} F600"
             ]
         text = "\n".join(lines) + "\n"
-        with patch.object(print_preview, "MAX_EXTRUSION_RUNS",
-                          40), patch.object(print_preview, "RUN_MERGE_FACTOR", 2):
+        with patch.object(print_preview, "MAX_EXTRUSION_RUNS", 40), \
+                patch.object(print_preview, "RUN_MERGE_FACTOR", 2):
             whole = print_preview.build(text)["timeline"]["extrusion"]
             bounded = print_preview.build_lines(print_preview._lines_from_chunks(
                 pieces(as_bytes(text), 500)),
@@ -405,9 +405,8 @@ class TestBigFileJob(RealPrinterAPI):
                 wait_for(lambda: list(preview_reader._jobs.values())[0].received >= 2 * 4096))
             got = self.ask("new.gcode", len(new), wait=5)
             self.assertEqual(len(got["layers"]), 3)
-            first = preview_reader._jobs[
-                (f"printer:{self.pid}", "old.gcode", (len(old), 1_700_000_000.0))
-            ]
+            first = preview_reader._jobs[(
+                f"printer:{self.pid}", "old.gcode", (len(old), 1_700_000_000.0))]
             self.assertTrue(first.stop)
             for _ in range(len(old) // 4096 + 5):
                 gate.release()

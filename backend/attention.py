@@ -48,8 +48,8 @@ def next_stop(state, printer_id, colour):
     left_h = print_eta.remaining_hours(state)
     if now_share is not None and stop_share is not None and left_h is not None and now_share < 1:
         minutes = max(0.0, left_h * 60.0 * (stop_share - now_share) / (1.0 - now_share))
-    why = (("a hand swap: "
-            + stop["swap"]) if stop.get("swap") else _WHY.get(stop.get("command"), "a pause"))
+    why = ("a hand swap: " + stop["swap"] if stop.get("swap")
+           else _WHY.get(stop.get("command"), "a pause"))
     out = {
         "command": stop.get("command"), "after_layer": stop.get("after_layer"),
         "byte": stop["byte"], "why": why, "swap": stop.get("swap"),

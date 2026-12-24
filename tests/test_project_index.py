@@ -488,8 +488,8 @@ class TestOpenInSnapmakerOrca(Fixture):
         orca = self.program("OrcaSlicer", "orca-slicer")
         snap = self.program("Snapmaker_Orca", "snapmaker-orca")
         a, b = self.found(orca, snap)
-        with a, b, patch.object(project_index.sys, "platform",
-                                "linux"), patch.object(project_index.subprocess, "Popen") as popen:
+        with a, b, patch.object(project_index.sys, "platform", "linux"), \
+                patch.object(project_index.subprocess, "Popen") as popen:
             self.assertEqual(project_index.slicer_app(), (snap, "Snapmaker Orca"))
             result = project_index.reveal(self.key, "orca")
         self.assertEqual(popen.call_args[0][0], [snap, str(self.dir / "a.3mf")])
@@ -500,8 +500,8 @@ class TestOpenInSnapmakerOrca(Fixture):
     def test_on_a_mac_the_app_bundle_is_opened_as_finder_would(self):
         snap = self.program("Snapmaker_Orca.app", "Contents", "MacOS", "Snapmaker_Orca")
         a, b = self.found(snap)
-        with a, b, patch.object(project_index.sys, "platform",
-                                "darwin"), patch.object(project_index.subprocess, "Popen") as popen:
+        with a, b, patch.object(project_index.sys, "platform", "darwin"), \
+                patch.object(project_index.subprocess, "Popen") as popen:
             project_index.reveal(self.key, "orca")
         bundle = os.path.join(self.programs, "Snapmaker_Orca.app")
         self.assertEqual(popen.call_args[0][0], ["open", "-a", bundle, str(self.dir / "a.3mf")])
@@ -509,8 +509,8 @@ class TestOpenInSnapmakerOrca(Fixture):
     def test_on_windows_it_starts_detached(self):
         snap = self.program("Snapmaker_Orca", "snapmaker-orca.exe")
         a, b = self.found(snap)
-        with a, b, patch.object(project_index.sys, "platform",
-                                "win32"), patch.object(project_index.subprocess, "Popen") as popen:
+        with a, b, patch.object(project_index.sys, "platform", "win32"), \
+                patch.object(project_index.subprocess, "Popen") as popen:
             project_index.reveal(self.key, "orca")
         self.assertEqual(popen.call_args[0][0], [snap, str(self.dir / "a.3mf")])
         self.assertTrue(popen.call_args[1]["creationflags"] & 0x8)

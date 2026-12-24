@@ -141,14 +141,8 @@ class InstallerTest(unittest.TestCase):
         slicer_bridge._DATA_DIR, slicer_bridge._PATH = self.old_bridge_dir
         inst.reset()
 
-    def publish(self,
-                version="9.9.9",
-                data=None,
-                name=None,
-                digest="auto",
-                prerelease=False,
-                draft=False,
-                extra_assets=()):
+    def publish(self, version="9.9.9", data=None, name=None, digest="auto", prerelease=False,
+                draft=False, extra_assets=()):
         data = zip_bytes(version) if data is None else data
         name = name or f"Snapmaker_Orca_Windows_V{version}_portable.zip"
         Release.files[name] = data
@@ -431,9 +425,8 @@ class TestInstalling(InstallerTest):
                          "falls back to what is found on the computer")
 
 
-@unittest.skipUnless(os.name == "posix" and sys.platform.startswith("linux"), "the Linux download "
-                                                                              "runs its own "
-                                                                              "unpacker")
+@unittest.skipUnless(os.name == "posix" and sys.platform.startswith("linux"),
+                     "the Linux download " "runs its own " "unpacker")
 class TestLinuxDownload(InstallerTest):
     key = "linux-x86_64"
 

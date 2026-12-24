@@ -373,8 +373,8 @@ class SignInWithChatGPT(unittest.TestCase):
         self.addCleanup(ai_signin._stop_listener)
         self.assertTrue(started["port_busy"])
         self.assertNotEqual(started["port"], held)
-        redirect = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(
-            started["url"]).query))["redirect_uri"]
+        redirect = dict(
+            urllib.parse.parse_qsl(urllib.parse.urlsplit(started["url"]).query))["redirect_uri"]
         self.assertEqual(redirect, f"http://127.0.0.1:{started['port']}/auth/callback")
 
 

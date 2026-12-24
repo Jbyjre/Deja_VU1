@@ -269,8 +269,8 @@ class DatabaseCase(unittest.TestCase):
         self.addCleanup(fake.close)
         client = moon.Moonraker(fake.url)
         self.assertEqual(client.db_get("dejavu1", "remote"), (False, None))
-        fake.database.setdefault("dejavu1",
-                                 {})["remote"] = {"id": "x", "look": "dots", "live_for": 30}
+        fake.database.setdefault("dejavu1", {})["remote"] = {
+            "id": "x", "look": "dots", "live_for": 30}
         self.assertEqual(client.db_get("dejavu1", "remote"),
                          (True, {"id": "x", "look": "dots", "live_for": 30}))
         self.assertEqual(
