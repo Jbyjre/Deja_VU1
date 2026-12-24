@@ -66,8 +66,8 @@ try it (see [security](../SECURITY.md)).
 Tell me what looked right and what looked wrong compared with the printer's screen, and send the pages you saved in step 9 along with
 `dejavu-log.txt` from step 2.
 
-**Please read them before you share them.** They contain the printer's address on your network and can contain the names of your print
-files. Your API key is never in there, only whether you've set one. Take out anything you'd rather keep to yourself.
+Please read them before you share them. They contain the printer's address on your network and can contain the names of your print
+files. Your API key isn't in there, only whether you've set one. Take out anything you'd rather keep to yourself.
 
 ## Sign up
 

@@ -31,12 +31,12 @@ def render(data):
             if item["scope"] != scope:
                 continue
             lines += [f"### {item['title']}", "",
-                      f"- **Where:** {', '.join(item['hosts'])}",
-                      f"- **When:** {item['when']}",
-                      f"- **What is sent:** {item['sends']}",
-                      f"- **How to stop it:** {item['stop']}"]
+                      f"- Where: {', '.join(item['hosts'])}",
+                      f"- When: {item['when']}",
+                      f"- What is sent: {item['sends']}",
+                      f"- How to stop it: {item['stop']}"]
             if item["code"]:
-                lines.append("- **Code:** "
+                lines.append("- Code: "
                              + ", ".join(f"`backend/{name}`" for name in item["code"]))
             lines.append("")
     while lines and lines[-1] == "":

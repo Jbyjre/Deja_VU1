@@ -36,14 +36,14 @@ Show on the printer, Undo and Redo. Press **?** for every key. They're the same 
 | Ctrl+S | Save the plate as a 3MF project |
 | Tab | Switch between Prepare and Preview |
 
-**Moving things.** Drag a model to move it. The selected one has handles: arrows to move along an axis, rings to turn (5° steps, or hold Alt to turn freely) and a corner to scale. The arrow keys move it 10 mm (Shift 1 mm, Alt 0.1 mm, and with Ctrl
+Moving things: drag a model to move it. The selected one has handles: arrows to move along an axis, rings to turn (5° steps, or hold Alt to turn freely) and a corner to scale. The arrow keys move it 10 mm (Shift 1 mm, Alt 0.1 mm, and with Ctrl
 it moves the way the camera sees it). The object panel has the exact position, size, turn and scale, which head prints it, the plate it's on, and walls, infill and supports for that object alone. It also has Drop to plate, Lay flat, Reset, Mirror, Duplicate and Set aside.
 
-**Looking around.** The left button turns the view around the selected model, 0.8° a pixel, and the model stays where it is on the screen. With Ctrl it turns around the middle of the screen. The right or middle button pans. The wheel zooms toward the
+Looking around: the left button turns the view around the selected model, 0.8° a pixel, and the model stays where it is on the screen. With Ctrl it turns around the middle of the screen. The right or middle button pans. The wheel zooms toward the
 pointer, a tenth at a time, I and O zoom too, and Z fits everything in. Ctrl+0 is the usual view (from the front, at 45°), and Ctrl+1 to 6 are top, bottom, front, rear, left and right without perspective. Shift and the left button draw a box that selects what it
 touches (Ctrl adds, Alt takes away). On a touchscreen you pinch and pan with two fingers. The camera button has Orca's four options: zoom to the pointer, swap the turn and pan buttons, reverse the wheel, and turning speed.
 
-**Plates.** There can be up to 16, with up to 32 models each, as tabs along the bottom. Double-click a tab to name it. If nothing is selected, Arrange does every plate and moves what doesn't fit onto the next, adding plates if it has to, and one Ctrl+Z takes it all
+Plates: there can be up to 16, with up to 32 models each, as tabs along the bottom. Double-click a tab to name it. If nothing is selected, Arrange does every plate and moves what doesn't fit onto the next, adding plates if it has to, and one Ctrl+Z takes it all
 back. Each plate is sliced by itself.
 
 **Problems** show up on the plate as they happen, and each one has its fix next to it. It looks for models that are over the edge, too big for the U1, floating, below the plate, overlapping or probably drawn in inches or metres. It also points out surfaces that hang out more than 45° with
@@ -60,7 +60,7 @@ if you like. You can also drag the plane by its arrow or border.
 For each part you choose Keep or Remove, and whether the flat cut face goes on the plate (**Cut face down**). The panel says how thick each part is and how large the cut face is. Each part you keep becomes its own object with the cut closed, even around a hollow inside. Ctrl+Z puts the
 whole model back. If the plane misses the model, Cut stays off and the panel says so.
 
-**Join with pins** (off at first) puts up to two pins on one part and matching sockets in the other, with a diameter, height and gap you set. The panel tells you when there's no room for one.
+Join with pins (off at first) puts up to two pins on one part and matching sockets in the other, with a diameter, height and gap you set. The panel tells you when there's no room for one.
 
 Deja Vu1 saves each part to Files as `cut-<code>.stl`, so the engine slices exactly what you see. Cut parts lose any colours painted in a 3MF, because an STL can't hold them, and each part prints with one head. Split into parts keeps the paint.
 
@@ -103,9 +103,9 @@ and it says how many. Colours and spools aren't part of a saved set.
 
 The **prime tower** shows as a see-through block as soon as you use two heads, and Arrange keeps objects away from it. It starts in the engine's usual corner (15, 220 mm), and you can move it from its card or from the settings.
 
-**Print order** (in the Tune group) prints one object at a time, so each one finishes before the next starts. The card lists the objects in the order they'll print, the arrows move one up or down, and **Tallest last** sorts them from lowest to tallest. Snapmaker Orca refuses the plate if
+Print order (in the Tune group) prints one object at a time, so each one finishes before the next starts. The card lists the objects in the order they'll print, the arrows move one up or down, and **Tallest last** sorts them from lowest to tallest. Snapmaker Orca refuses the plate if
 objects are too close together, or if a finished one is too tall for the print head to pass over, so the card checks both and names the object that's in the way. The three numbers it uses come from the engine's printer settings. If the engine has none, or you've measured your own printer, you can type them in, and
-they're only used for this slice and never saved into your presets. A warning here doesn't stop you from slicing, because the engine checks again anyway. If you reload the page, the order is forgotten.
+they're only used for this slice, not saved into your presets. A warning here doesn't stop you from slicing, because the engine checks again anyway. If you reload the page, the order is forgotten.
 
 ### Colours by height and blends
 
@@ -136,9 +136,9 @@ retractions. The shares by line type are rough, since they're only length divide
 
 It also checks a few things that matter with four heads, and each one takes you to the layer where it happens: a head printing where no object uses it, several heads without a prime tower, a tall and narrow tower (one press gives it a rib wall, internal ribs and a brim), and overhangs with supports off.
 
-**Print plate** opens Confirm Print, which compares the file with the printer and tells you if something's wrong. **More** saves the G-code or adds it to the queue. Adding something to the queue never starts a print or skips Confirm Print, and a file that's blocked can still be looked at but won't print by itself.
+**Print plate** opens Confirm Print, which compares the file with the printer and tells you if something's wrong. **More** saves the G-code or adds it to the queue. Adding something to the queue doesn't start a print or skip Confirm Print, and a file that's blocked can still be looked at but won't print by itself.
 
-**Save project** (the download button, or Ctrl+S) saves everything in one 3MF, laid out like Snapmaker Orca does it: every plate that has models, their names, and each model with its head and settings. Add that file to the Slicer and the plates come back.
+Save project (the download button, or Ctrl+S) saves everything in one 3MF, laid out like Snapmaker Orca does it: every plate that has models, their names, and each model with its head and settings. Add that file to the Slicer and the plates come back.
 
 Arrange is a quick packing that names what doesn't fit, and Auto-orient picks the way up with the least overhang. Both are Deja Vu1's own. The engine has its own versions, which I ran on 22 November 2026 ([engine support](engine-support.md)), but the Slicer doesn't use them yet.
 
@@ -146,7 +146,7 @@ Arrange is a quick packing that names what doesn't fit, and Auto-orient picks th
 
 Press **Install engine** in the Slicer's Printer block. Deja Vu1 downloads Snapmaker Orca's official release for your computer (about 137 MB on Linux, 175 MB on Windows, 274 MB on macOS), checks that it's the file Snapmaker published, and unpacks it into its own folder. Nothing is downloaded until you press it, and it only looks for a newer one when you press **Check for a newer one**.
 
-Snapmaker Orca is open source under the AGPL-3.0 and runs as a separate program. Deja Vu1 doesn't contain its code, and the card shows its source and licence. If you already have Snapmaker Orca or OrcaSlicer installed, that copy is never read or changed. How the file is checked, and what I've run, is in [engine support](engine-support.md).
+Snapmaker Orca is open source under the AGPL-3.0 and runs as a separate program. Deja Vu1 doesn't contain its code, and the card shows its source and licence. If you already have Snapmaker Orca or OrcaSlicer installed, that copy isn't read or changed. How the file is checked, and what I've run, is in [engine support](engine-support.md).
 
 You can also use a Snapmaker Orca you installed yourself (**Use my own Snapmaker Orca**). The Linux build I've tested for different layer heights per head calls itself **Snapmaker_Orca 02.08.01.55**. Stock OrcaSlicer 2.4.2 slices too, but only with one layer height for all heads.
 
@@ -181,12 +181,12 @@ Deja Vu1 recognises these from the text the engine or the system prints, or from
 | Help printed to a console window (Windows) | `--help` exits cleanly with only start-up log lines such as `sentry_init returned: 0` | Nothing to do. Deja Vu1 asks for the settings file instead and reads the version from it. If that file isn't Orca's, the check says it didn't answer like OrcaSlicer's command line. |
 | Orca's own errors | Its `result.json` return codes | What the code means and one fix (a model outside the plate, a preset that doesn't fit, and so on). |
 
-On Windows, Snapmaker Orca prints its `--help` in a console window of its own (its source calls `attach_console_on_demand` first), so a program that reads the engine's output never sees it. The check then runs `--export-settings` into a throw-away folder. A file with a version, `layer_height` and `nozzle_diameter` counts as Orca's answer, and that's the
+On Windows, Snapmaker Orca prints its `--help` in a console window of its own (its source calls `attach_console_on_demand` first), so a program that reads the engine's output doesn't see it. The check then runs `--export-settings` into a throw-away folder. A file with a version, `layer_height` and `nozzle_diameter` counts as Orca's answer, and that's the
 `version` you see. The program's name decides whether it's shown as Snapmaker_Orca or OrcaSlicer. The real 2.4.1 engine was read this way on Windows 11 on 22 November 2026.
 
 For anything else you get "Orca exited with code N" with the engine's last line, and the report still has the rest.
 
-**Copy report for help** (**Copy report** on a finished slice) makes one JSON report. It has the Deja Vu1 version, how it was running, your operating system, the engine's version and last check, the names of the profile and presets, the model's name, size and a short fingerprint, the stage it reached, the command, the exit code, the start and end of the engine's output, the G-code
+Copy report for help (**Copy report** on a finished slice) makes one JSON report. It has the Deja Vu1 version, how it was running, your operating system, the engine's version and last check, the names of the profile and presets, the model's name, size and a short fingerprint, the stage it reached, the command, the exit code, the start and end of the engine's output, the G-code
 files that came out, and the cause. Home folders show as `~`. It does name your files, so read it before you share it. Settings, **Copy a report for help**, has the slicing lines too. The last 20 slices are kept in `slice-receipts.json` in the data folder, so a report is still there after an update or a restart. If Deja Vu1 stopped during a slice, that one comes back as failed with
 the cause "interrupted", and nothing from it was queued.
 
@@ -195,11 +195,11 @@ single name, because Ubuntu 24.04 calls it `libmspack0t64`.
 
 ## Different heights per head
 
-You can print fine detail with one head and thick, fast layers with another. Choose **Different preferred heights per head** in a native profile, and it uses the height you saved for each head. The engine has to support this, and Deja Vu1 checks that first by reading the engine's own list of settings (it looks for `extruder_layer_height`). If the engine doesn't, the profile is refused, and it never
-switches to one shared height without telling you. In shared mode every head uses the same height. If you change the nozzles on the printer, an old profile is marked as out of date.
+You can print fine detail with one head and thick, fast layers with another. Choose **Different preferred heights per head** in a native profile, and it uses the height you saved for each head. The engine has to support this, and Deja Vu1 checks that first by reading the engine's own list of settings (it looks for `extruder_layer_height`). If the engine doesn't, the profile is refused. It won't switch
+to one shared height without telling you. In shared mode every head uses the same height. If you change the nozzles on the printer, an old profile is marked as out of date.
 
 Heights have to be multiples of 0.005 mm and fit the nozzle's limits, and so does the first layer. They also need a common step that isn't too fine for any of the nozzles, because purging can use that step. So 0.14 and 0.28 mm works on 0.4 and 0.6 mm nozzles. 0.2 and 0.3 mm doesn't, because it needs 0.1 mm steps and the 0.6 mm nozzle can't go under 0.12 mm. That's stricter than
-the engine's experimental fine-grid mode, on purpose.
+the engine's experimental fine-grid mode.
 
 I checked these pairs in the engine's G-code: 0.14/0.28 mm on 0.4/0.6 mm nozzles, 0.2/0.4 mm on 0.4/0.8 mm, and 0.1/0.2 mm on two 0.4 mm nozzles. These are preferred heights. First layers, shared walls and features that can't be combined may be finer. Bridges span a gap with round strands whose declared height follows the nozzle width, so look at the material in the Preview and
 don't only go by the layer comments. This also isn't the same as adaptive layers, which change the thickness as the model gets taller.
@@ -208,30 +208,30 @@ The U1's own start macros pass the check before a print without any limits being
 
 ## Finding models and bringing them in
 
-**Models, Find a model.** Type what you want and press Search, and a new tab opens with results from the sites you starred. MakerWorld, Printables and Thingiverse are starred to begin with, and Cults, MyMiniFactory, Thangs, Yeggi, GrabCAD and Snapmaker Space (Snapmaker's own model site at space.snapmaker.com) are one press away. Each site's tile searches only that site. If Printables is
+Models, Find a model: type what you want and press Search, and a new tab opens with results from the sites you starred. MakerWorld, Printables and Thingiverse are starred to begin with, and Cults, MyMiniFactory, Thangs, Yeggi, GrabCAD and Snapmaker Space (Snapmaker's own model site at space.snapmaker.com) are one press away. Each site's tile searches only that site. If Printables is
 your only star, you get its own search page. Otherwise it's one web search limited to your sites, because I couldn't check the other sites' search addresses. Model sites can't be shown inside another page, so they open in their own tab, signed in as you, and Deja Vu1 only sends them your search words. Your stars and last six searches stay in this browser. Snapmaker's wiki, forum, store and
 your Snapmaker Account (account.snapmaker.com) are listed under Snapmaker.
 
-**Models, Bring it in.** Download a model the way you usually do. With Watch my Downloads on, every new `.3mf`, `.stl`, `.obj` or `.zip` that arrives in your Downloads folder (or another folder you choose) is offered on any screen within about two seconds, with Open in Slicer, Keep in Files and Not this one.
+Models, Bring it in: download a model the way you usually do. With Watch my Downloads on, every new `.3mf`, `.stl`, `.obj` or `.zip` that arrives in your Downloads folder (or another folder you choose) is offered on any screen within about two seconds, with Open in Slicer, Keep in Files and Not this one.
 
-- It only offers files that arrive after you switch it on, and it never moves, changes or deletes anything in the folder.
+- It only offers files that arrive after you switch it on, and it doesn't move, change or delete anything in the folder.
 - The page does the asking while it's open and visible, so nothing watches the folder when Deja Vu1 is closed.
-- Only the computer that runs Deja Vu1 can switch this on, choose the folder or take a file from it. A phone can see whether it's on, but never the folder's path or the names in it.
+- Only the computer that runs Deja Vu1 can switch this on, choose the folder or take a file from it. A phone can see whether it's on, but not the folder's path or the names in it.
 - A `.zip` is unpacked with the same checks as a 3MF: 20 model files at most, up to 64 MB each, and everything else is left out.
-- **Or paste a link to a model file.** It takes `https://` links to public sites only (never this computer or your home network, not even after a redirect), up to 64 MB. If you paste the address of a model's web page, it tells you to use the page's download button.
+- Or paste a link to a model file: it takes `https://` links to public sites (not to this computer or your home network, also after a redirect), up to 64 MB. If you paste the address of a model's web page, it tells you to use the page's download button.
 
 Files shows where each model came from: the site and page (from the link, or from what Windows or Linux recorded with the download), and the designer, title and licence if the 3MF has them. I haven't run the Windows part of that yet (it reads the Zone.Identifier note). macOS doesn't record it in a way Deja Vu1 can read, so there you only see the 3MF's own credits.
 
-**Colours on the heads.** If you open a project with more than one colour in Files, the colours panel lists each filament with a head. **Match the printer's heads** gives each colour to the closest loaded spool. The line under it says whether that's close, a similar shade you should check, or a different colour, and whether that head holds another material. If the colour checker has a fresh, calibrated
+Colours on the heads: if you open a project with more than one colour in Files, the colours panel lists each filament with a head. **Match the printer's heads** gives each colour to the closest loaded spool. The line under it says whether that's close, a similar shade you should check, or a different colour, and whether that head holds another material. If the colour checker has a fresh, calibrated
 reading of a head, it uses that instead of what the printer reports, and says so. Where one word ends and the next begins is my own choice: another shade of the same colour counts as similar.
 
-**Searching and sorting.** Once you have two files, the library has a search box (name, material, or the designer and site a model came from) and a sort: newest, last used, by name, or longest print. It remembers your sort on that device. A model under 10 mm across gets a May be in inches tag, and you can fix that in the Slicer with Scale × 25.4. A 3MF with several plates says how many. The time and
+Searching and sorting: once you have two files, the library has a search box (name, material, or the designer and site a model came from) and a sort: newest, last used, by name, or longest print. It remembers your sort on that device. A model under 10 mm across gets a May be in inches tag, and you can fix that in the Slicer with Scale × 25.4. A 3MF with several plates says how many. The time and
 filament stored in a sliced 3MF show in the Projects list and not on the Library's cards.
 
 ### Projects from your slicers
 
 Files opens on Projects, one list of everything you can open, newest first. Press Show them once and it also lists the recent projects of Snapmaker Orca, OrcaSlicer, Bambu Studio, Creality Print, Elegoo Slicer, QIDI Studio, Flashforge Orca and PrusaSlicer on this computer. Stop showing my slicers' projects takes that back. Deja Vu1 only reads each slicer's own list of recent projects and the parts of the files it
-needs, it never changes a slicer's folder, and the browser gets names and details but no paths.
+needs, it doesn't change a slicer's folder, and the browser gets names and details but no paths.
 
 - Each row says which slicer made it, how many plates it has, its colours and how many heads they need. If it was sliced, you also see the time and weight stored in it. If not, there's nothing there, because I don't want it to guess.
 - You can search by name, slicer or material, sort by newest, last opened, name or longest print, filter by slicer, and switch between List and Grid.
@@ -246,7 +246,7 @@ I ran all of this in the test suite and in a browser (1366 and 390 px, light and
 
 ## Models and project fidelity
 
-Your original files are never changed. Edits are stored separately, and Save-as puts the originals in the project too. The usual 3MF colours and simple face paint show in the 3D view. OBJ materials and textures from outside files and very finely divided paint aren't fully read, so look over a complicated imported project in the engine's preview before you print it. An STL only holds a shape. The AR view uses the original
+Your original files stay as they are. Edits are stored separately, and Save-as puts the originals in the project too. The usual 3MF colours and simple face paint show in the 3D view. OBJ materials and textures from outside files and very finely divided paint aren't fully read, so look over a complicated imported project in the engine's preview before you print it. An STL only holds a shape. The AR view uses the original
 model.
 
 If a project has several plates, you pick the one you want. Its parts, paint, per-part settings and original data stay with it. A project with lists that contradict each other, an unknown bed origin or a text encoding Deja Vu1 can't read is refused. If a source has fewer material slots than the four-head profile, the copy that goes to the engine is filled up to match. That used to crash the engine with one three-plate test

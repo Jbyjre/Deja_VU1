@@ -42,7 +42,7 @@ Read this when: a person uses a word you need to be sure of, or you need a one-l
 
 **Moonraker.** The web API that every U1 already runs in front of Klipper, on port 7125 (HTTP and WebSocket). Deja Vu1 talks to the printer only through it.
 
-**Online demo.** A public web page with the app's own screens and three sample printers to run. Its slicer is a small one made for the page, and its files are not for printing. It never connects to a printer. The README links it.
+**Online demo.** A public web page with the app's own screens and three sample printers to run. Its slicer is a small one made for the page, and its files are not for printing. It does not connect to a printer. The README links it.
 
 **Origin check.** A check on every POST and on the live link: a request from another site (`Sec-Fetch-Site: cross-site`, or an Origin that differs from the Host) gets HTTP 403. A request with no Origin header is allowed.
 
@@ -56,11 +56,11 @@ Read this when: a person uses a word you need to be sure of, or you need a one-l
 
 **Print anyway.** The button that starts a print past Confirm Print's reasons, including a block. It exists because the printer's firmware decides what is impossible. The person presses it after reading the reasons. The print queue's automatic starts never use it.
 
-**Print watch.** An optional AI check that looks at the camera during a print and follows a rule the person sets. It can pause a print and never cancels or starts one.
+**Print watch.** An optional AI check that looks at the camera during a print and follows a rule the person sets. It can pause a print and does not cancel or start one.
 
 **Printer screen (on-printer).** Deja Vu1 as a screen app for the U1's 480 x 320 touchscreen, plus a phone page the printer serves. It needs Root Access and about 20 MB under `/userdata/dejavu1`. It runs on a real U1. **Back to Snapmaker's screen** undoes it. `docs/on-printer.md`.
 
-**Rate limit.** A cap on requests per second (HTTP 429). It never holds back Halt, Pause or Cancel. `DEJAVU_RATE_LIMIT` in `configuration.md`.
+**Rate limit.** A cap on requests per second (HTTP 429). It does not hold back Halt, Pause or Cancel. `DEJAVU_RATE_LIMIT` in `configuration.md`.
 
 **Restart firmware.** Brings the printer back from shutdown after Halt. It took 8 to 10 seconds on the real U1, twice.
 

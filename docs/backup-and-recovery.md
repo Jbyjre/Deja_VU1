@@ -18,7 +18,7 @@ that a file is damaged, but they can't tell you whether to trust whoever made it
 
 The backup stops if data changes while it's being made, if a file is over 64 MB, or if there are more than 10,000 files, more than 512 MB
 unpacked or a ZIP over 256 MB. Finish what's still being copied or recorded and try again. If you have more data than that, stop the app
-and copy the whole data folder yourself. It never leaves something out without saying so.
+and copy the whole data folder yourself. If it leaves something out, it says so.
 
 ## Restore without replacing existing data
 

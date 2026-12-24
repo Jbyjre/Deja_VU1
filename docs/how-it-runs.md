@@ -6,15 +6,15 @@ Deja Vu1 is a small program on your own computer. Your browser (or the installed
 
 You need **Python 3.8 or newer**. Deja Vu1 only uses what comes with Python, so there's nothing else to install.
 
-- **Windows:** double-click `start-windows.bat`. If you don't have Python, it offers to install it with winget, Windows' own installer, and you press Y. Without winget it gives you three short steps for python.org (tick "Add python.exe to PATH" when the installer asks).
-- **Mac:** double-click `start-mac.command`. If macOS offers to install its command line developer tools, press Install, because they include Python. Otherwise the window gives you the python.org steps.
-- **Linux:** most systems already have it. If yours doesn't, run `sudo apt install python3` (Ubuntu, Debian, Mint, Raspberry Pi OS).
+- Windows: double-click `start-windows.bat`. If you don't have Python, it offers to install it with winget, Windows' own installer, and you press Y. Without winget it gives you three short steps for python.org (tick "Add python.exe to PATH" when the installer asks).
+- Mac: double-click `start-mac.command`. If macOS offers to install its command line developer tools, press Install, because they include Python. Otherwise the window gives you the python.org steps.
+- Linux: most systems already have it. If yours doesn't, run `sudo apt install python3` (Ubuntu, Debian, Mint, Raspberry Pi OS).
 
 Any current **browser** shows the dashboard. For the app window you need Microsoft Edge or Google Chrome.
 
 You only need the **slicing engine** if you slice inside Deja Vu1. If Snapmaker Orca or OrcaSlicer is already on your computer, Deja Vu1 finds and uses it. If not, the Slicer offers to download Snapmaker's own copy.
 
-**It's light.** I built it for a computer with 8 GB of memory. On 24 November 2026 I measured it on a Linux cloud computer without a printer connected: the server used about 37 MB of memory and under 1% of one processor core, with or without a page open, and answered about a quarter of a second after it started (`tools/load-time.js` and a short memory check). Over a phone-like link (30 Mbit/s home Wi-Fi), the first visit downloads
+It's light: I built it for a computer with 8 GB of memory. On 24 November 2026 I measured it on a Linux cloud computer without a printer connected: the server used about 37 MB of memory and under 1% of one processor core, with or without a page open, and answered about a quarter of a second after it started (`tools/load-time.js` and a short memory check). Over a phone-like link (30 Mbit/s home Wi-Fi), the first visit downloads
 about 1.2 MB and works after about 1.4 seconds. In a browser on the same computer that's about half a second. With a printer connected it does more, depending on what the printer reports, and I didn't measure that there.
 
 ## What runs, and when
@@ -24,7 +24,7 @@ about 1.2 MB and works after about 1.4 seconds. In a browser on the same compute
 | The launcher | `start.py`, run by Python. Double-clicking `start-windows.bat`, `start-mac.command` or `start-linux.sh` runs it. | It starts the server, opens the dashboard and shows whether everything works. A small copy of it stays to restart the server after a crash and to install updates, and ends with the server. |
 | The server | `backend/app.py`, run by Python. It answers the pages at http://localhost:8000. | While you use Deja Vu1, and until 5 minutes after its last page closes. |
 | The slicing engine | Snapmaker Orca, either your own copy or the one Deja Vu1 downloaded into its own folder. | Only while it's slicing, at lower priority so the rest of the computer stays quick. |
-| The pages | Your browser tab, or the installed app window. | While you have them open. Closing them never harms a print. |
+| The pages | Your browser tab, or the installed app window. | While you have them open. Closing them doesn't harm a print. |
 
 On Windows, the launcher and the server show up in Task Manager as **Python** or **pythonw.exe** (Python without a window). On a Mac they're **Python** in Activity Monitor. There's no other program, service or background helper.
 
@@ -32,13 +32,13 @@ On Windows, the launcher and the server show up in Task Manager as **Python** or
 
 - The printer sends its changes to Deja Vu1 over one connection, so Deja Vu1 doesn't have to keep asking.
 - With a page open, it passes those changes on four times a second. If the printer stops answering, it also looks for it on your home network in case its address changed (every 10 minutes at most).
-- With no page open, it looks at the printer's state every 2 seconds, which is enough to notice that a print ended or paused. It never searches the network then.
+- With no page open, it looks at the printer's state every 2 seconds, which is enough to notice that a print ended or paused. It doesn't search the network then.
 - It only checks for updates if you switched that on. That's one small request to GitHub an hour (every 15 minutes if you follow the newest files).
 - It makes a safety copy of your settings when the newest one is 6 hours old. If you switched on Print watch with an AI, that looks at the camera during a print.
 
 ## When it stops
 
-If you close the tab or the window, Deja Vu1 doesn't stop right away, because a print, a slice or a download may still be going. It stops by itself **5 minutes after its last page closes**, once:
+If you close the tab or the window, Deja Vu1 doesn't stop right away, because a print, a slice or a download may still be going. It stops 5 minutes after its last page closes, once:
 
 - no Deja Vu1 page is open on any device (a phone counts too),
 - no print is running or paused on a real printer,
@@ -46,7 +46,7 @@ If you close the tab or the window, Deja Vu1 doesn't stop right away, because a 
 
 Then the server and its launcher both end, and no Python is left running. Settings › Updates › Desktop app shows how long is left, or what's keeping it on.
 
-During a print it stays on so it can record the time-lapse, the print and the filament it used. The print itself doesn't need Deja Vu1. The U1 runs its file by itself, so if you stop Deja Vu1 in the middle of a print, the print carries on.
+During a print it stays on so it can record the time-lapse, the print and the filament it used. The print itself doesn't need Deja Vu1. The U1 runs its file on its own, so if you stop Deja Vu1 in the middle of a print, the print carries on.
 
 **Settings › Updates › Stop Deja Vu1** stops it straight away.
 
@@ -54,7 +54,7 @@ During a print it stays on so it can record the time-lapse, the print and the fi
 
 Open http://localhost:8000 or the installed app. If Deja Vu1 isn't running, you get a short page with a **Start Deja Vu1** button. Double-clicking the launcher works too.
 
-## It never starts with the computer
+## It doesn't start with the computer
 
 Deja Vu1 doesn't start when you switch on or sign in to the computer, and there's no setting for it. Earlier versions could add an entry that did. The first time you start this version it removes that and tells you in the launcher window. If you'd rather do it by hand:
 

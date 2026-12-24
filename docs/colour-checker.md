@@ -4,7 +4,7 @@
 
 The colour checker is a small sensor you build yourself. It looks at the filament on its way into the printer, and Deja Vu1 compares that colour with the one your file wants and with what the printer says is on that head. A Raspberry Pi Pico W sends the readings to the app over your home Wi-Fi or a USB cable.
 
-Mine is on my U1 ([photos](evidence/README.md#the-colour-checker)). With four spools loaded it names the right one 97 times in 100, which I [measured on 22 real spools](colour-checker-benchmark.md). It only gives advice, so it never stops you from starting a print.
+Mine is on my U1 ([photos](evidence/README.md#the-colour-checker)). With four spools loaded it names the right one 97 times in 100, which I [measured on 22 real spools](colour-checker-benchmark.md). It only gives advice, so it won't stop you from starting a print.
 
 ## What you get once it is on
 
@@ -38,13 +38,13 @@ If the module is off, or demo data is on, you can still find the setup. The blue
 
 Press **Set up the colour checker** (Maintenance, Filament). The window has these same seven steps and ticks each one when it works. If the module is off, it offers to turn it on. This page has the detail behind each step.
 
-1. **Print the holder, load the program, wire the sensor.** [Step 1](#step-1-build-it).
+1. Print the holder, load the program, wire the sensor. [Step 1](#step-1-build-it).
 2. **Connect the Pico to Deja Vu1** by Wi-Fi or USB. [Step 2](#step-2-connect-the-pico).
-3. **Find the sensor and give it a head** (T0 to T3). [Step 3](#step-3-find-it-and-give-it-a-head).
-4. **Test the channels.** [Step 4](#step-4-test-the-channels).
-5. **Set the brightness.** [Step 5](#step-5-set-the-brightness).
-6. **Record the white and dark references.** [Step 6](#step-6-record-the-references).
-7. **Check a colour.** Put in a strand, and the colour appears in the window and on the card.
+3. Find the sensor and give it a head (T0 to T3). [Step 3](#step-3-find-it-and-give-it-a-head).
+4. Test the channels. [Step 4](#step-4-test-the-channels).
+5. Set the brightness. [Step 5](#step-5-set-the-brightness).
+6. Record the white and dark references. [Step 6](#step-6-record-the-references).
+7. Check a colour. Put in a strand, and the colour appears in the window and on the card.
 
 Before you start:
 
@@ -64,7 +64,7 @@ Never power the Pico from the printer, and don't connect anything to the printer
 
 There are three jobs, and you can do them in any order.
 
-**Print the holder.** `python3 tools/colour-holder.py --out holder` writes four STL files. You can also download the same ones from the setup window.
+Print the holder. `python3 tools/colour-holder.py --out holder` writes four STL files. You can also download the same ones from the setup window.
 
 | File | What it is |
 |---|---|
@@ -75,7 +75,7 @@ There are three jobs, and you can do them in any order.
 
 Print the block with the pocket facing up, in white PLA or PETG, with 0.2 mm layers and 3 walls. Look at the cable slot in the preview. It's the longest bridge at 10 mm, so add support there if it sags. Close the seam around the lid with black tape.
 
-**Measure your board before you print the block.** The makers' documents give the size of the sensor board (30.5 × 23 mm), the size of the Pico and how much room its antenna needs. In Waveshare's drawing, the sensor's see-through window is 3.2 mm in from the edge with the two mounting holes, halfway down the 23 mm side, with a white LED 3.5 mm on either side. I read those positions off the drawing to about 0.3 mm. It doesn't say how thick the board is or how tall its socket is, so those two are estimates. Measure yours with a ruler or calipers and pass the numbers in:
+Measure your board before you print the block. The makers' documents give the size of the sensor board (30.5 × 23 mm), the size of the Pico and how much room its antenna needs. In Waveshare's drawing, the sensor's see-through window is 3.2 mm in from the edge with the two mounting holes, halfway down the 23 mm side, with a white LED 3.5 mm on either side. I read those positions off the drawing to about 0.3 mm. It doesn't say how thick the board is or how tall its socket is, so those two are estimates. Measure yours with a ruler or calipers and pass the numbers in:
 
 ```bash
 python3 tools/colour-holder.py --out holder --chip-x 3.4 --board-t 1.5 --tube-od 4.1
@@ -85,7 +85,7 @@ python3 tools/colour-holder.py --out holder --chip-x 3.4 --board-t 1.5 --tube-od
 
 The Pico's antenna needs a free area of 14 × 9 mm (from Raspberry Pi's datasheet), which is why the cradle leaves the last 14 mm of the board free. Keep it away from metal. The grooves for the pins are 17.78 mm (0.7 inch) apart. That number is on Raspberry Pi's mechanical drawing without a label, so lay your Pico on the printed cradle and check.
 
-**Load the program.**
+Load the program.
 
 1. Download CircuitPython 10.3.2 for the Raspberry Pi Pico W from circuitpython.org/board/raspberry_pi_pico_w. Hold the white BOOTSEL button, plug the Pico into your computer, let go, and drag the `.uf2` file onto the `RPI-RP2` drive. A drive called `CIRCUITPY` appears.
 2. Download the library bundle for CircuitPython 10.x from circuitpython.org/libraries. Copy `adafruit_as7341.mpy` and the folders `adafruit_bus_device` and `adafruit_register` from its `lib` folder into `CIRCUITPY/lib`. (If you're a developer, `circup install adafruit_as7341` does the same.)
@@ -109,7 +109,7 @@ Use Wi-Fi if you can. USB is the second choice, and you can set up both.
 
 ### Wi-Fi
 
-Open the setup window and type your Wi-Fi name and password. The password stays in that window. It goes into a file you copy, or down the USB cable, and Deja Vu1's server never gets it. The window also lists this computer's addresses on your home network and fills in the printer.
+Open the setup window and type your Wi-Fi name and password. The password stays in that window. It goes into a file you copy, or down the USB cable, and Deja Vu1's server doesn't get it. The window also lists this computer's addresses on your home network and fills in the printer.
 
 There are four ways to give the details to the Pico:
 
@@ -129,7 +129,7 @@ DV1_SERVER = "192.168.1.23:8000"
 DV1_PRINTER = "<printer id from the window>"
 ```
 
-**You can do it without a computer.** If the printer runs Deja Vu1's custom UI with the phone page switched on ([On the printer's own screen](on-printer.md)), the printer is a Deja Vu1 server too. Put the printer's address in `DV1_SERVER`, for example `DV1_SERVER = "192.168.1.40:8000"`, and the Pico sends its readings there. The screen then lists which heads it has readings for under Settings, This printer, and its home page tells you when the checker sees another colour on a head than the printer reports.
+You can do it without a computer. If the printer runs Deja Vu1's custom UI with the phone page switched on ([On the printer's own screen](on-printer.md)), the printer is a Deja Vu1 server too. Put the printer's address in `DV1_SERVER`, for example `DV1_SERVER = "192.168.1.40:8000"`, and the Pico sends its readings there. The screen then lists which heads it has readings for under Settings, This printer, and its home page tells you when the checker sees another colour on a head than the printer reports.
 
 `DV1_SERVER` can hold several addresses with commas between them. The Pico tries them in turn and keeps the one that works. The window also offers this computer's `name.local` as a spare. CircuitPython documents `.local` names through `getaddrinfo`, but I haven't tried one on a Pico W with a Windows computer, so rely on the numbers. Settings the app sent over USB win over `settings.toml`, one by one. **Forget the Wi-Fi saved on the Pico** in the USB cable panel erases them, and the Pico goes back to `settings.toml`. That file is plain text on the `CIRCUITPY` drive, so anyone who has the Pico can read the password.
 
@@ -141,9 +141,9 @@ Your router can give this computer a new address after a restart. If the reading
 
 The Pico calls Deja Vu1 at this computer's address, so the firewall has to let that call in. Deja Vu1 checks the Host name, the Origin and the optional device lock on every request, the same as for the dashboard. It doesn't check which network a caller is on, so use a firewall rule that names your own network, like the `netsh` line below. That keeps the rest of the internet out.
 
-**Test it with a phone first.** Join the phone to the same Wi-Fi and open `http://` followed by this computer's address from the setup window, for example `http://192.168.1.23:8000`. If Deja Vu1 opens, the Pico can reach it too. With the device lock on, the phone has to pair first. If the page doesn't open, it's the firewall or the address.
+Test it with a phone first. Join the phone to the same Wi-Fi and open `http://` followed by this computer's address from the setup window, for example `http://192.168.1.23:8000`. If Deja Vu1 opens, the Pico can reach it too. With the device lock on, the phone has to pair first. If the page doesn't open, it's the firewall or the address.
 
-**Windows.** Microsoft's support page says that a network you first join in Windows 11 is set to Public, and recommends leaving it like that. If Windows asked whether Python may use your networks, allow it for the kind your Wi-Fi is set to. If the phone test still fails, there are two ways to fix it.
+Windows: Microsoft's support page says that a network you first join in Windows 11 is set to Public, and recommends leaving it like that. If Windows asked whether Python may use your networks, allow it for the kind your Wi-Fi is set to. If the phone test still fails, there are two ways to fix it.
 
 - You can add a rule for Deja Vu1's port and leave the network Public. Open Command Prompt as administrator and run this line, with your own port if you changed `PORT`. It only lets in devices on your own network:
 
@@ -155,9 +155,9 @@ netsh advfirewall firewall add rule name="Deja Vu1 colour checker" dir=in action
 
 To remove the rule later, run `netsh advfirewall firewall delete rule name="Deja Vu1 colour checker"`.
 
-**macOS.** The first start may ask whether Python may accept incoming connections. Choose Allow.
+macOS: the first start may ask whether Python may accept incoming connections. Choose Allow.
 
-**Linux.** With `ufw`, allow your own network to reach the port, with your network's range: `sudo ufw allow from 192.168.1.0/24 to any port 8000 proto tcp`.
+Linux: with `ufw`, allow your own network to reach the port, with your network's range: `sudo ufw allow from 192.168.1.0/24 to any port 8000 proto tcp`.
 
 The `netsh` line and the Windows setting come from Microsoft's documentation, which I read on 27 November 2026 (the `add rule` reference lists `localport`, `profile` and `remoteip=localsubnet`, and the support page on public and private networks has the Settings path). The macOS and Linux lines describe how those systems usually behave. I haven't tried any of these steps on the system they're for.
 
@@ -181,7 +181,7 @@ Point the sensor into open space, then hold white paper 5 mm from it. Every band
 
 Put something white (paper or filament) where the filament goes and press **Find the right brightness**. The Pico picks the strongest gain that keeps its brightest channel under half of the chip's range, and remembers it when you unplug it. Over Wi-Fi the answer comes with the next reading, a few seconds later.
 
-If the white is still too bright at the lowest gain, the window turns the sensor's light down by itself, one step at a time (20 mA or more to 10, then 6, then 4), tries again and tells you what it did. You can also set the gain and the light by hand.
+If the white is still too bright at the lowest gain, the window turns the sensor's light down, one step at a time (20 mA or more to 10, then 6, then 4), tries again and tells you what it did. You can also set the gain and the light by hand.
 
 ## Step 6: record the references
 
@@ -203,10 +203,10 @@ The line at the top also says what to do next ("Next, step 6") and has a button 
 
 The setup window ends with Options. They only change what the screens say, since a colour that doesn't match is always a note and you can still print.
 
-- **How close counts as the right colour:** Relaxed only notes colours that are clearly different, Normal is what it starts with, and Strict notes close shades too.
-- **How steady the colour shown is:** each head's colour comes from its last 5 good readings (Steady, which it starts with) or 9 (Very steady). It takes the middle value of each band, so one odd reading never flips the card. When you really change the spool, the card says the colour just changed and shows the new one from the next reading that agrees. "Each reading as it comes" turns this off.
-- **Show the sensor's colours on the printer's own screen:** this is on. If you turn it off, they stay on the computer.
-- **A name for each head's sensor:** up to 24 characters, such as "Left top". The cards show it next to the head.
+- How close counts as the right colour: Relaxed only notes colours that are clearly different, Normal is what it starts with, and Strict notes close shades too.
+- How steady the colour shown is: each head's colour comes from its last 5 good readings (Steady, which it starts with) or 9 (Very steady). It takes the middle value of each band, so one odd reading doesn't flip the card. When you really change the spool, the card says the colour just changed and shows the new one from the next reading that agrees. "Each reading as it comes" turns this off.
+- Show the sensor's colours on the printer's own screen: this is on. If you turn it off, they stay on the computer.
+- A name for each head's sensor: up to 24 characters, such as "Left top". The cards show it next to the head.
 
 They're saved on this computer in the data folder (`colour_checker_prefs.json`).
 
@@ -214,10 +214,10 @@ They're saved on this computer in the data folder (`colour_checker_prefs.json`).
 
 This page is for testing many spools in one sitting, and it's how I got [the benchmark](colour-checker-benchmark.md). You can open it with **Bench test** on the Filament screen, **Bench test your spools** on the Right colour loaded? card, "Colour bench test" in the search bar, or at `http://localhost:8000/bench.html`. If the colour checker is switched off, the page has a **Switch it on** button.
 
-1. **Connect the sensor.** Plug in its USB cable and press **Connect USB** (Chrome or Edge), or power it and let it use Wi-Fi. The rest of the app lets go of the cable while this page is open and takes it back afterwards.
-2. **Set the light and record the cards once.** Put a white card in front of the sensor, press **Set brightness**, then **Record white**. Then put your blackest filament there and press **Record black**. Those two count for every spool and are still there after a restart.
+1. Connect the sensor. Plug in its USB cable and press **Connect USB** (Chrome or Edge), or power it and let it use Wi-Fi. The rest of the app lets go of the cable while this page is open and takes it back afterwards.
+2. Set the light and record the cards once. Put a white card in front of the sensor, press **Set brightness**, then **Record white**. Then put your blackest filament there and press **Record black**. Those two count for every spool and are still there after a restart.
 3. **Pick the spool in your hand** in the photo of the stacks, in the list or with the arrows, and press **Measure this spool** (or the space bar). Enter goes to the next spool that has no reading.
-4. **Write what you noticed**, or tap a tag. Notes save by themselves. If Deja Vu1 isn't answering, the note waits in the browser and is saved when it does.
+4. Write what you noticed, or tap a tag. Notes save by themselves. If Deja Vu1 isn't answering, the note waits in the browser and is saved when it does.
 
 The page keeps every reading, even one that's too bright, too dim or moving, and shows the sensor's warning with it. If the light setting changes after the white card, the counts are scaled, the colour is marked as adjusted and a button sets the light back.
 
@@ -281,10 +281,10 @@ Open the setup window, go to step 3 (Find the sensor), **If nothing works: copy 
 
 ## Privacy and safety
 
-- The Wi-Fi password never reaches Deja Vu1's server, and no route sends it anywhere. The Pico never repeats it in a message.
+- The Wi-Fi password doesn't reach Deja Vu1's server, and no route sends it anywhere. The Pico doesn't repeat it in a message.
 - The Pico only talks to Deja Vu1 on your home network. Don't open Deja Vu1 to the internet. The Pico's requests go through the same checks as the dashboard's (Host name, Origin, optional device lock), and no header gets around them.
 - On a USB charger the Pico sends a reading every two seconds. That doesn't count as an open page, so it won't keep Deja Vu1 running after you close the last one.
-- The sensor board uses 20 mA with its light off and 70 mA with it on (Waveshare). The firmware never sets the light above 20 mA, because Waveshare doesn't publish the LEDs' limit.
+- The sensor board uses 20 mA with its light off and 70 mA with it on (Waveshare). The firmware doesn't set the light above 20 mA, because Waveshare doesn't publish the LEDs' limit.
 
 ## What has been tested
 
@@ -296,7 +296,7 @@ It runs on a real U1. On top of that, the automated tests cover the parts below,
 | Firmware | The real `code.py` runs on a computer with stand-in hardware modules and a model of the sensor: readings, commands, auto gain, saved settings, joining Wi-Fi, the clock, posting to the real server over real sockets, LED patterns, failures, a surprising reply from whatever answers on the port, and getting through an unexpected failure (it restarts after five in a row). | A real Pico W, a real router, a real AS7341, Windows. |
 | Firmware under MicroPython (27 November 2026) | The same file runs under MicroPython 1.22.1 with stand-in modules, posts to the real server over a real socket, and the app accepts the readings: every command, auto gain, saved Wi-Fi settings, and what happens when the app can't be reached. | CircuitPython itself (its floats are single precision, MicroPython's are double), a real chip. |
 | Calls into CircuitPython and the sensor library (27 November 2026) | `wifi.radio.connect(timeout=)`, `socketpool` (`getaddrinfo`, `connect`, `sendall`, `recv_into`, `settimeout`), `supervisor.serial_bytes_available` and `supervisor.reload`, `ConnectionError` and `gc.collect` exist in CircuitPython 10.3.2's source with the signatures the firmware uses. The firmware's gain names, status read (`<BHHHHHH`), bank helpers and LED calls match `adafruit_as7341` 1.2.27's source. | The compiled `.mpy` in the library bundle, the register traffic on a real chip. |
-| Network address and device lock (27 November 2026) | A stand-in Pico reaches the real server at this computer's network address (not loopback), with the lock off and on. It pairs with a code in its settings, keeps its key when it's unplugged, is refused in words with no code or a wrong one, and pairs again after being unpaired. | A real router and a real firewall. |
+| Network address and device lock (27 November 2026) | A stand-in Pico reaches the real server at this computer's network address (not loopback), with the lock off and on. It pairs with a code in its settings, keeps its key when it's unplugged, is refused with the reason with no code or a wrong one, and pairs again after being unpaired. | A real router and a real firewall. |
 | Setup window | Chromium on Linux at 1366 and 390 px: both routes, the settings file, the channel test, brightness, references, a colour, Confirm Print, the override record and the bench. | Chrome on Windows 11. A fake USB port stood in for Web Serial. |
 | Reading in the app | A stand-in Pico's reading shown in words on the Filament card next to a stand-in printer's report, the "Use this colour" button filling in the spool form without adding a spool, and the Printer screen's spool card making its Colour checker line from that reading. (The card's text was checked. A spool wasn't pressed with a real pointer.) | A real sensor on a real spool, and pressing a spool on the Printer screen. |
 | Holder | Closed meshes, a strand channel that runs straight through, a chimney between chip and LEDs, walls over 0.8 mm. | Printing it, fitting a real board, light leaks. |

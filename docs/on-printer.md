@@ -39,10 +39,10 @@ the printer reports them, and tells you when the printer refuses.
 **Files** lists what's on the printer, newest first, with the time, grams, colours and the slicer's picture if the file has them. It reads files from
 Snapmaker Orca, OrcaSlicer, Bambu Studio, PrusaSlicer, SuperSlicer and Cura. If a `.gcode.3mf` project has several plates, it asks which one to print and
 only takes that one out. When you open a file it says when it would finish if you started now, and points it out if that's between 11 PM and 7 AM. A
-note, such as a colour that isn't the loaded one or a file sliced for another printer, never stops the print.
+note, such as a colour that isn't the loaded one or a file sliced for another printer, doesn't stop the print.
 
 While the printer is busy you can press Print next on a file. Up to ten wait in Controls, Queue, where you can move one up or take it out. When a print
-ends, a card offers the next one. You take the print off and press Plate's clear, start, because nothing starts by itself.
+ends, a card offers the next one. You take the print off and press Plate's clear, start, because nothing starts until you do.
 
 **The live twin** comes up after two minutes without a touch during a print (Settings, Screen, Live twin after: 1 minute, 2, 5 or Never). It's a drawing
 of the printer in which the head is where the printer says it is. The screen reads the G-code file that's printing and adds the layers as the print moves
@@ -131,14 +131,14 @@ Words have at least 7:1 contrast against their card, and quieter words and statu
 
 You can also change one, or make your own:
 
-- **Make it yours** (Settings, Look) lets you pick a highlight colour from seven, and the panels, corners, text size, wall and icons, on top of whichever look is on.
+- Make it yours (Settings, Look) lets you pick a highlight colour from seven, and the panels, corners, text size, wall and icons, on top of whichever look is on.
   Undo all puts it back.
 - **Mix looks** takes the layout from one look, the colours from a second, the wall from a third and the icons, motion and sound from a fourth. You see a small picture
   before you save it.
-- **In the app** (Settings, The printer's screen) you can start from any look and change its 13 colours, the layout (eight to pick from), the wall, the icons, the text
+- In the app (Settings, The printer's screen) you can start from any look and change its 13 colours, the layout (eight to pick from), the wall, the icons, the text
   size, the motion and the sound, and watch a picture of the touchscreen change as you go. The screen's own code draws that picture, so it matches the printer. You can
   keep up to 12 looks, download one as a small file to share, or open one somebody shared. It tells you when text may be hard to read but doesn't stop you.
-- **Your own AI can make one.** **Copy instructions for my AI** puts a guide on the clipboard ([screen-look-ai-guide.md](../frontend/screen-look-ai-guide.md)). Paste what
+- Your own AI can make one. **Copy instructions for my AI** puts a guide on the clipboard ([screen-look-ai-guide.md](../frontend/screen-look-ai-guide.md)). Paste what
   the AI writes back into the box and press **Show it**. The app forgives small mistakes such as chat words around it, curly quotes, a comma too many or a colour written
   `abc`, checks every value and lists what it changed. **Copy a message back to my AI** makes a reply with those changes in it. Nothing is kept until you press Keep.
 
@@ -177,16 +177,16 @@ does. After a restart Deja Vu1 comes back or not, whichever you chose. Holding a
 Open **Printer screen** in the sidebar (on a phone, More › Printer screen). The Overview also offers it once when you connect a U1 for the first time. There are four steps, and each
 one ticks itself when it's right:
 
-1. **Find the printer.** The address of the first printer you added is already filled in.
-2. **Turn on Root Access on the printer.** The page shows the three taps on the printer's screen.
-3. **Screen files on this computer.** This copy of Deja Vu1 has them. If yours is too old, the step names the update to install first and has a button for it.
-4. **The printer's password.** Snapmaker's standard one, `snapmaker`, is filled in. Only change it if you changed it on the printer.
+1. Find the printer: the address of the first printer you added is already filled in.
+2. Turn on Root Access on the printer. The page shows the three taps on the printer's screen.
+3. Screen files on this computer: this copy of Deja Vu1 has them. If yours is too old, the step names the update to install first and has a button for it.
+4. The printer's password: Snapmaker's standard one, `snapmaker`, is filled in. Only change it if you changed it on the printer.
 
 Then press **Put it on my printer**. The bar follows the real work, and at the end it tells you what happened. It also says whether the printer will really keep the start-up file through a
 restart ("Checked") or only may ("Not sure"). **Only check the printer** runs the checks and changes nothing. The same page has **Back to Snapmaker's screen**, **Snapmaker's screen for
 good** and **Take Deja Vu1 off the printer**.
 
-Your password goes to this computer's own `ssh` for that one run. It's never saved, logged or sent back to the page. The buttons only work on the computer that runs Deja Vu1. If its `ssh`
+Your password goes to this computer's own `ssh` for that one run. It isn't saved, logged or sent back to the page. The buttons only work on the computer that runs Deja Vu1. If its `ssh`
 won't take the password that way, the page offers a terminal window that asks for it. Type `snapmaker` there and press Enter, and don't worry that nothing shows while you type. When a step
 fails, the page also names this computer's `ssh` program and version, which helps if you send a report.
 
@@ -240,17 +240,17 @@ The printer downloads the latest release once (about 90 MB, which it removes aft
 
 ## How it keeps the printer safe
 
-- **Nothing on the printer's system is replaced.** The screen program is swapped with two bind mounts, which only live in memory until the next restart. Snapmaker's own supervisor then starts a
+- Nothing on the printer's system is replaced. The screen program is swapped with two bind mounts, which only live in memory until the next restart. Snapmaker's own supervisor then starts a
   small stand-in instead of its screen program. The stand-in draws and starts nothing, and Deja Vu1's screen runs next to it under its own keeper (`scripts/screen-keeper.sh`).
-- **Only one copy ever draws.** The keeper runs one copy at a time, and the screen program takes a lock, so a new copy stops any older one first. Two copies would take turns drawing, which
+- Only one copy ever draws. The keeper runs one copy at a time, and the screen program takes a lock, so a new copy stops any older one first. Two copies would take turns drawing, which
   looks like the screen flicking between pages. Versions up to 0.20.98 could end up like that.
-- **Snapmaker's screen is the fallback.** If Python is missing, if Deja Vu1's screen stops three times within ten minutes, or if you ask for it, the printer runs Snapmaker's screen until the next
+- Snapmaker's screen is the fallback. If Python is missing, if Deja Vu1's screen stops three times within ten minutes, or if you ask for it, the printer runs Snapmaker's screen until the next
   restart.
-- **A frozen screen is stopped.** Deja Vu1's screen writes the time into `/tmp/dejavu1-heartbeat` every 5 seconds. If that stops for 90 seconds, the keeper stops the screen and counts it as a
+- A frozen screen is stopped. Deja Vu1's screen writes the time into `/tmp/dejavu1-heartbeat` every 5 seconds. If that stops for 90 seconds, the keeper stops the screen and counts it as a
   crash. If the keeper itself isn't running, the stand-in starts Snapmaker's screen within about 20 seconds.
-- **A printer that doesn't answer is asked less often**, after 2.5, then 5, then 10 seconds, so a busy printer isn't kept busier.
-- **Printing comes first.** The screen only draws when something on it changes, or every 20 seconds, at a lower priority than Klipper. The phone page runs at an even lower one.
-- **It sends the same commands Snapmaker's screen sends**, through Moonraker. The printer's own rules still apply, and Deja Vu1 adds none that could stop a print.
+- A printer that doesn't answer is asked less often, after 2.5, then 5, then 10 seconds, so a busy printer isn't kept busier.
+- Printing comes first. The screen only draws when something on it changes, or every 20 seconds, at a lower priority than Klipper. The phone page runs at an even lower one.
+- It sends the same commands Snapmaker's screen sends, through Moonraker. The printer's own rules still apply, and Deja Vu1 adds none that could stop a print.
 
 ## The printer's screen from your computer
 
@@ -267,26 +267,26 @@ your computer's clock is wrong. Nothing else on the network can write to Moonrak
 
 ## If something looks wrong
 
-- **Touch lands in the wrong place.** The settings file is `/home/lava/printer_data/config/dejavu1/screen.json` (Mainsail and Fluidd show this folder as `config`). Set `"swap_xy"`, `"invert_x"` or
+- Touch lands in the wrong place. The settings file is `/home/lava/printer_data/config/dejavu1/screen.json` (Mainsail and Fluidd show this folder as `config`). Set `"swap_xy"`, `"invert_x"` or
   `"invert_y"` to `true`, then restart the printer or run the `try` step again.
-- **The screen stays black or shows Snapmaker's screen.** Deja Vu1 handed over on purpose. The reason is the first line of `/tmp/dejavu1-use-stock` on the printer, and the printer's own Printer screen page
+- The screen stays black or shows Snapmaker's screen. Deja Vu1 handed the screen back. The reason is the first line of `/tmp/dejavu1-use-stock` on the printer, and the printer's own Printer screen page
   shows it. The log is `/tmp/dejavu1-screen.log` (in memory). A short copy that survives a restart is `dejavu1-screen-keeper.log` in Moonraker's `logs` folder, next to `dejavu1-network.log`, and the screen's own
   list of problems is `screen-trouble.log` in its config folder. A restart tries again.
-- **Deja Vu1's screen is gone after a restart.** If you updated the firmware, press **Put it on my printer** again. Otherwise it's the stock firmware, which undoes changes under `/etc` at every restart unless
+- Deja Vu1's screen is gone after a restart. If you updated the firmware, press **Put it on my printer** again. Otherwise it's the stock firmware, which undoes changes under `/etc` at every restart unless
   there's a marker file, `/oem/.debug`. The community's documentation of the U1's firmware describes it, and the install creates it. "Checked" in the result means the start-up file and the marker are both there.
-  With "Not sure", run the install again after one restart. Deja Vu1 never removes the marker itself.
-- **An address shows at the bottom left.** The custom UI never does that by itself. The Wi-Fi page and the phone sheet have a **Show address** button, which shows it for 30 seconds. It can come from two other
+  With "Not sure", run the install again after one restart. Deja Vu1 doesn't remove the marker itself.
+- An address shows at the bottom left. The custom UI doesn't do that. The Wi-Fi page and the phone sheet have a **Show address** button, which shows it for 30 seconds. It can come from two other
   places. If it's on a card with "IP :" in the middle of the page, that's Snapmaker's Network page (Settings, Wi-Fi), and Deja Vu1 can't change it. If it's small plain text on the bottom row, it's the printer's text console, which
   writes lines straight onto the screen. Deja Vu1 switches the console off when the printer starts and whenever the screens change over. **install.sh check** says whether the console is drawing and whether it holds an
   address (but not which one).
-- **The screen says the printer isn't answering.** It says why (the firmware isn't connected, the printer asks for a login key, there's no reply, or an answer it can't read) and keeps trying. **Try now** asks again,
+- The screen says the printer isn't answering. It says why (the firmware isn't connected, the printer asks for a login key, there's no reply, or an answer it can't read) and keeps trying. **Try now** asks again,
   and **Snapmaker's screen** gives the screen back.
-- **The install window says the screen didn't start.** Snapmaker's screen is already back. The window shows the reason and the log, and `check` shows which part of the printer is missing.
-- **The screen stops responding.** Hold any corner for 8 seconds, or wait 90 seconds and it's stopped by itself. Restarting the printer always works too.
-- **The screen flicks between pages or replays the start-up by itself.** That's more than one copy drawing, left by version 0.20.98 or older. Switch the printer off at its power switch, wait 10 seconds and switch it on.
+- The install window says the screen didn't start. Snapmaker's screen is already back. The window shows the reason and the log, and `check` shows which part of the printer is missing.
+- The screen stops responding. Hold any corner for 8 seconds, or wait 90 seconds and it's stopped for you. Restarting the printer always works too.
+- The screen flicks between pages or keeps replaying the start-up. That's more than one copy drawing, left by version 0.20.98 or older. Switch the printer off at its power switch, wait 10 seconds and switch it on.
   Then update the app and press **Put it on my printer** or **Snapmaker's screen for good**, and either one stops every old copy.
-- **Watch the screen says the screen isn't answering.** The printer is showing Snapmaker's screen, or a Deja Vu1 screen that's older than the app. Press **Put it on my printer** to update it, then try again.
-- **You want Snapmaker's screen back for good.** Press **Snapmaker's screen for good**, or run the installer with `off` (keeps the files) or `remove` (deletes them). By hand, delete `/etc/init.d/S99dejavu1` and restart.
+- Watch the screen says the screen isn't answering. The printer is showing Snapmaker's screen, or a Deja Vu1 screen that's older than the app. Press **Put it on my printer** to update it, then try again.
+- You want Snapmaker's screen back for good: press **Snapmaker's screen for good**, or run the installer with `off` (keeps the files) or `remove` (deletes them). By hand, delete `/etc/init.d/S99dejavu1` and restart.
 
 ## Check it on your U1
 
@@ -295,4 +295,4 @@ your computer's clock is wrong. Nothing else on the network can write to Moonrak
 ## Closest existing projects
 
 Two other open projects also replace the U1's screen program. I wrote this one from scratch in plain Python, without copying any code. What makes it different is that it belongs to the same app you use on your computer: it explains
-error codes in plain words on the printer, and the printer can serve the phone page without a computer.
+error codes on the printer, and the printer can serve the phone page without a computer.

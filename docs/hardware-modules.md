@@ -113,11 +113,11 @@ Each sensor would sit in a short printed block in the filament's path. The block
 
 Deja Vu1 divides each channel by a white reference, which is what the sensor counts with something white in the filament's place. An optional dark reference takes away the sensor's own offset. The AS7341's eight bands are joined into a spectrum and turned into a colour, and that is compared with the file's colour by CIEDE2000, a formula that follows how the eye sees differences. The limits come from real spools and are in [the benchmark](colour-checker-benchmark.md). The demo printers still use a simpler distance between two RGB colours (`color_distance()` in `backend/color_check.py`).
 
-A reading never blocks a print. If it's close you get a note, if it's different you get a warning, and if the sensor couldn't read the strand it says so.
+A reading doesn't block a print. If it's close you get a note, if it's different you get a warning, and if the sensor couldn't read the strand it says so.
 
 ### Ideas that aren't built
 
-- Checking by itself when you load filament, and all four inlets at once.
+- Checking when you load filament, and all four inlets at once.
 - Setting the head's colour on the printer with one tap, with the command Deja Vu1 already has (`MoonrakerPrinter.set_filament()` in `backend/moonraker_client.py`, which sends `SET_PRINT_FILAMENT_CONFIG` and reads the result back).
 - Measuring TD (transmission distance), which is how thick a layer has to be before it hides what's under it. You need that for layered colour pictures. A TD1s tester (AJAX 3D and BIQU) measures it, and you can type the value into Photo Studio, which otherwise starts from an estimate (`estimate_td()` in `backend/photo_studio.py`). It connects over USB, but its data format isn't public, so I don't know if Deja Vu1 could read it. Measuring TD with the checker itself would need light shone through the filament.
 

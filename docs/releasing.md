@@ -2,7 +2,7 @@
 
 This page is for whoever maintains the project. A release is a named version published on GitHub, and the app offers it to people as an update.
 
-The app looks at this project's fixed `/releases/latest` address, which gives the newest stable release and never a draft or prerelease ([GitHub release API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)). The root `VERSION` file says which version is installed. Only `major.minor.patch` releases are offered, and they're compared as numbers, so
+The app looks at this project's fixed `/releases/latest` address, which gives the newest stable release and not a draft or prerelease ([GitHub release API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)). The root `VERSION` file says which version is installed. Only `major.minor.patch` releases are offered, and they're compared as numbers, so
 `1.10.0` is newer than `1.9.0`.
 
 The launcher is a small Python program that needs Python 3.8 or newer. There's no bundled Python, native installer or signing service.
@@ -29,8 +29,8 @@ reads a running batch file again from its saved position after an update replace
 
 Settings › Updates also has:
 
-- **Restart** (`POST /api/app/restart`, only with the launcher: exit code 75, and the launcher starts it again).
-- **Repair files** (`POST /api/app/repair`). The newest release goes back over the app, even at the same version. For newest-files copies, it copies every file that differs from `main`. Your data isn't touched, and git copies are refused.
+- Restart (`POST /api/app/restart`, only with the launcher: exit code 75, and the launcher starts it again).
+- Repair files (`POST /api/app/repair`). The newest release goes back over the app, even at the same version. For newest-files copies, it copies every file that differs from `main`. Your data isn't touched, and git copies are refused.
 - **Safety copy now** and **Stop** (`POST /api/app/stop`, only from the computer it runs on).
 
 If you start a second launcher while one is running, it opens the running copy.
@@ -52,8 +52,8 @@ The app downloads over HTTPS from GitHub's own hosts, checks the SHA-256 and loo
 
 The launcher stops the old server, saves the earlier files, and writes down each replacement before making it. The new one has to answer with the expected version and its own process ID. If it doesn't, the old files come back, and if everything was interrupted halfway, the next launch recovers from that journal.
 
-- Your data (`backend/data/`, or your own `DEJAVU_DATA_DIR`) is never part of it. If a custom folder overlaps the app's files, the install refuses.
-- A `.git` checkout never gets the release package. It updates through git, fast-forward only, so your own code changes are safe.
+- Your data (`backend/data/`, or your own `DEJAVU_DATA_DIR`) isn't part of it. If a custom folder overlaps the app's files, the install refuses.
+- A `.git` checkout doesn't get the release package. It updates through git, fast-forward only, so your own code changes are safe.
 - Old app files that aren't in the new package stay where they are. Removing them would need a migration step that doesn't exist yet.
 
 This checks that the file is the one GitHub published. It isn't a signature, so someone who could replace both the release and its digest could publish different code. That's why the GitHub account that publishes has to be well protected. Passing the start-up check also doesn't prove that every feature of a new version works. Data migrations, a failing disk, permissions and the real delivery need their own release testing, and the updater doesn't migrate

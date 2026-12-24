@@ -389,58 +389,58 @@ Release, check and picture tools. The `*-check.js` files drive Chromium through 
 | `tools/translate.py` | Translates Deja Vu1's texts with the AI connected in Deja Vu1. tools/i18n.py makes the catalogue and runs a round (docs/translating.md); this is one way to fill a... |
 | `tools/update-error-codes.py` | Rebuild backend/reference/u1_error_codes.json from Snapmaker's public wiki. |
 | `tools/update_blocks.py` | The copy-and-paste blocks, under their old names for the tests and the docs. |
-| `tools/ai-settings-check.js` | usr/bin/env node The AI settings card in a real browser (assistant-view.js 'settingsCard', assistant-chat.js, backend/assistant_loop.py). |
+| `tools/ai-settings-check.js` | a temp folder |
 | `tools/announce-check.js` | (no description in the file) |
-| `tools/bake-screen-twin.js` | usr/bin/env node Photographs the app's 3D twin turning from side to side, for the start-up of the printer's screen, which has no WebGL. Starts the app on demo data... |
+| `tools/bake-screen-twin.js` | (no description in the file) |
 | `tools/bench-check.js` | The colour bench test page (frontend/bench.html) in Chromium against the real server, with the real sensor program running as a stand-in Pico (tools/colour_pico_sim.py)... |
 | `tools/browser-walk.js` | Opens every place and the main workflows in Chromium at 1366 and 390 px, light and dark, with and without demo data, and plants script text in names to check it shows as text. |
-| `tools/button-sweep.js` | usr/bin/env node Presses every button on every screen with demo data, and lists the ones that do nothing. |
+| `tools/button-sweep.js` | Presses every button on every screen with demo data, and lists the ones that do nothing. |
 | `tools/calibrate-check.js` | (no description in the file) |
-| `tools/calibration-check.js` | usr/bin/env node The Slicer's calibration prints in a real browser (frontend/slicer-calibrate.js, backend/calibration.py), with a stand-in engine... |
+| `tools/calibration-check.js` | (no description in the file) |
 | `tools/check-launch-ui.js` | Browser checks for development. DEJAVU_BROWSER=/usr/bin/chromium node tools/check-launch-ui.js URL OUTPUT_DIR |
 | `tools/check-static-demo.js` | Checks the recorded demo from disk, without an app server. |
-| `tools/colour-plan-check.js` | usr/bin/env node The "Colours on the U1's heads" panel in Files in a real browser (workshop-files.js renderColours). |
-| `tools/colour-setup-check.js` | usr/bin/env node The colour checker's setup window in a real browser, end to end on this computer. |
-| `tools/colour-split-check.js` | usr/bin/env node "Every colour, more than four heads" in Files in a real browser (frontend/colour-split.js), light, dark and at 390 px... |
+| `tools/colour-plan-check.js` | (no description in the file) |
+| `tools/colour-setup-check.js` | (no description in the file) |
+| `tools/colour-split-check.js` | (no description in the file) |
 | `tools/console-check.js` | (no description in the file) |
-| `tools/csp-check.js` | usr/bin/env node Does the real app run under its own Content-Security-Policy? Opens every place and every part of every screen in Chromium, at 1366 and 390 px, with the... |
-| `tools/errorhelp-check.js` | usr/bin/env node The error code window in a real browser (frontend/errorhelp.js), on demo data: Big Bertha, the second practice printer, is paused on 0002-0523-0000-0038. |
-| `tools/farm-cams-check.js` | usr/bin/env node The printers' pictures and the wall on Printer > All printers in a real browser (frontend/farm-cams.js), on demo data. |
-| `tools/folders-check.js` | usr/bin/env node Library folders in a real browser (frontend/file-folders.js, backend/file_library.py), with three library files: make, fill, rename and delete a folder... |
-| `tools/folders-demo-check.js` | usr/bin/env node Library folders on the online demo in a real browser (frontend/app-demo.js 'tourFolders'). |
-| `tools/freeze-profile.js` | usr/bin/env node Where the page freezes, by screen: the stretches the main thread was busy for over 200 ms, and the code that ran, from Chrome's CPU profile. |
+| `tools/csp-check.js` | (no description in the file) |
+| `tools/errorhelp-check.js` | no printer list yet |
+| `tools/farm-cams-check.js` | (no description in the file) |
+| `tools/folders-check.js` | (no description in the file) |
+| `tools/folders-demo-check.js` | (no description in the file) |
+| `tools/freeze-profile.js` | (no description in the file) |
 | `tools/head-swap-check.js` | (no description in the file) |
 | `tools/heads-check.js` | (no description in the file) |
-| `tools/i18n-check.js` | usr/bin/env node Opens every screen in Chromium in English and in the pseudo language (every catalogued text accented and about a third longer, frontend/i18n.js), and... |
+| `tools/i18n-check.js` | (no description in the file) |
 | `tools/linkorb-check.js` | (no description in the file) |
-| `tools/livefix-check.js` | usr/bin/env node The faults found on a real U1 on 22 November 2026, one scenario each, in a real browser with tests/fake_moonraker_serve.py as the printer... |
-| `tools/load-time.js` | usr/bin/env node How long Deja Vu1 takes to start and to open, and how much the page downloads. |
+| `tools/livefix-check.js` | (no description in the file) |
+| `tools/load-time.js` | How long Deja Vu1 takes to start and to open, and how much the page downloads. |
 | `tools/mesh-check.js` | start from nothing kept |
-| `tools/order-check.js` | usr/bin/env node The Slicer's print order card in a real browser (frontend/slicer-order.js, slicer-sequence.js), with a stand-in engine (tools/stand-in-engine.py) and... |
-| `tools/pagebar-walk.js` | usr/bin/env node The frame around the screens in a real browser: the sidebar, the toolbar, the dock and the docked panes, on an empty data folder with demo data on. |
+| `tools/order-check.js` | (no description in the file) |
+| `tools/pagebar-walk.js` | The other two looks and the dark theme wear the same frame. |
 | `tools/panes-check.js` | Docked side panes and floating, pinned panels in a real browser, on demo data. |
-| `tools/parts-check.js` | usr/bin/env node The Parts card on the AI screen in a real browser (frontend/parts.js, backend/part_versions.py). |
-| `tools/plan-check.js` | usr/bin/env node A Slicer plan from the assistant in a real browser (frontend/slicer-plan.js, backend/assistant_create.py), with a stand-in engine... |
-| `tools/plate-twin-check.js` | usr/bin/env node "Show on the printer" in a real browser: the Slicer's plate on the 3D printer's bed. |
+| `tools/parts-check.js` | (no description in the file) |
+| `tools/plan-check.js` | (no description in the file) |
+| `tools/plate-twin-check.js` | (no description in the file) |
 | `tools/print-care-check.js` | (no description in the file) |
-| `tools/printer-files-check.js` | usr/bin/env node On the printer, in Files, in a real browser (frontend/printer-files.js, backend/moonraker_files.py). |
-| `tools/privacy-check.js` | usr/bin/env node Settings, Help, "What leaves this computer" in a real browser (frontend/privacy.js, frontend/privacy.json). |
-| `tools/projects-check.js` | usr/bin/env node Projects, in Files, in a real browser (frontend/projects.js, backend/project_index.py). |
+| `tools/printer-files-check.js` | (no description in the file) |
+| `tools/privacy-check.js` | (no description in the file) |
+| `tools/projects-check.js` | (no description in the file) |
 | `tools/safe-controls-check.js` | (no description in the file) |
-| `tools/screen-looks-check.js` | usr/bin/env node Settings, Look, The printer's screen in a real browser (frontend/screen-looks.js, backend/screen_looks.py): the eight layouts, and the box for what your... |
+| `tools/screen-looks-check.js` | (no description in the file) |
 | `tools/screen-polish-check.js` | Several screens in a real browser, on demo data. |
 | `tools/security-check.js` | (no description in the file) |
-| `tools/settings-check.js` | usr/bin/env node Two checks of every screen with demo data: settings that stick after a reload, and typed text that survives the screen refreshing. |
-| `tools/setup-walk.js` | usr/bin/env node The setup screens a new user sees, in a real browser, on an empty data folder with a stand-in printer (tools/stand-in-printer.py). |
-| `tools/share-check.js` | usr/bin/env node Send to phone in a real browser (frontend/share.js, backend/share_links.py), with one library file and 192.168.1.20 as this computer's address. |
-| `tools/slicer-check.js` | usr/bin/env node The Slicer in a real browser (frontend/slicer*.js), with the stand-in engine (tools/stand-in-engine.py) and demo data. tests/test_slicer_browser.py runs... |
-| `tools/slicer-colours-check.js` | usr/bin/env node The Slicer's Colours by height and blends card in a real browser (frontend/slicer-colours.js), with demo data and a stand-in engine that writes a pause... |
-| `tools/slicer-paint-check.js` | usr/bin/env node The Slicer's painting, and projects with several plates, in a real browser with the stand-in engine (tools/stand-in-engine.py) and demo data... |
+| `tools/settings-check.js` | Two checks of every screen with demo data: settings that stick after a reload, and typed text that survives the screen refreshing. |
+| `tools/setup-walk.js` | (no description in the file) |
+| `tools/share-check.js` | browser closed below |
+| `tools/slicer-check.js` | (no description in the file) |
+| `tools/slicer-colours-check.js` | (no description in the file) |
+| `tools/slicer-paint-check.js` | (no description in the file) |
 | `tools/sweep-kit.js` | Shared by tools/button-sweep.js and tools/settings-check.js: a Chromium, a server on a scratch data folder, the places in the sidebar and a dashboard opened with demo... |
-| `tools/tester-walk.js` | usr/bin/env node Tester mode in a real browser. tests/test_tester_browser.py runs the walk and then reads the zip. |
-| `tools/testfix-check.js` | usr/bin/env node Page bugs from a tester's report on a real U1, one scenario each, in a real browser. |
-| `tools/text-audit.js` | usr/bin/env node Opens every screen at several widths, with very long names, and looks for text that is cut, hidden, colliding or unreadable. |
-| `tools/twin-layers-check.js` | usr/bin/env node The layer slider on the 3D twin in a real browser (frontend/twin-layers.js), on demo data with a sample file whose layers the server reads from its... |
+| `tools/tester-walk.js` | 4. A phone-sized touch browser: a tap is recorded as a touch. |
+| `tools/testfix-check.js` | (no description in the file) |
+| `tools/text-audit.js` | (no description in the file) |
+| `tools/twin-layers-check.js` | (no description in the file) |
 | `tools/twin-touch-check.js` | (no description in the file) |
 
 ## Folders

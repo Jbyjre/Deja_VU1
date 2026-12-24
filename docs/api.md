@@ -97,7 +97,7 @@ Everything the dashboard shows comes from a small JSON API on the same address (
 | GET | `/api/files/raw?name=` |  | The file itself (3D viewer, download) |
 | GET | `/api/files/lines?name=&offset=&limit=&q=` |  | |
 | GET | `/api/files/analysis?name=` |  | G-code analysis + toolpath |
-| POST | `/api/files/upload?name=` |  | Raw file bytes as the request body (&keep=1: never replaces a file, picks name-2.stl instead) |
+| POST | `/api/files/upload?name=` |  | Raw file bytes as the request body (&keep=1: doesn't replace a file, picks name-2.stl instead) |
 | POST | `/api/files/samples` |  | Add the sample files |
 | POST | `/api/files/delete` | `{"name"}` | Delete a file |
 | POST | `/api/files/edit` | `{"name", "edits": [...]}` |  |

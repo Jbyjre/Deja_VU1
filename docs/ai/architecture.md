@@ -22,8 +22,8 @@ Read this when: you are going to explain how Deja Vu1 works, find where a behavi
  frontend/                     plain HTML, CSS and JavaScript, served as files, no build step
 ```
 
-- **Server.** `http.server.ThreadingHTTPServer` from the standard library. `backend/app.py` holds the route tables, the security checks and `DejaVuHandler`. The GET answers are in `app_get.py`, the POST answers in `app_post.py` and shared helpers and the route tables in `app_shared.py`. `backend/websocket.py` is a hand-written RFC 6455 implementation.
-- **No dependencies.** Python 3.8 or newer, standard library only. Nothing is installed with pip. The frontend has no framework and no build.
+- Server: `http.server.ThreadingHTTPServer` from the standard library. `backend/app.py` holds the route tables, the security checks and `DejaVuHandler`. The GET answers are in `app_get.py`, the POST answers in `app_post.py` and shared helpers and the route tables in `app_shared.py`. `backend/websocket.py` is a hand-written RFC 6455 implementation.
+- No dependencies: Python 3.8 or newer, standard library only. Nothing is installed with pip. The frontend has no framework and no build.
 - **The browser** opens `/api/live`. If the WebSocket cannot open it falls back to asking `/api/live/snapshot` and `/api/live/events` once a second, and its status badge says "Polling 1 s".
 
 ## The one rule
@@ -110,9 +110,9 @@ Deja Vu1 does not slice. It prepares a plate (placing, turning, cutting, giving 
 ## Invariants to keep
 
 1. No invented figures: with no printer and demo data off, every data route answers exactly `{"connected": false, "demo": false}`.
-2. Demo data never reaches a real printer: demo and sandbox hooks start with `_sim()`.
+2. Demo data does not reach a real printer: demo and sandbox hooks start with `_sim()`.
 3. Switched-off modules answer 403 and their background work stops.
-4. A refused command is shown as refused, in words.
+4. A refused command is shown as refused, with the reason.
 5. Updates never wait for a print.
 6. Nothing leaves the computer unless the person set up a service that needs it. `docs/privacy.md` lists every outside address and a test checks the list against the code.
 7. A page has no inline handler and no inline script. Escape everything that reaches `innerHTML`.

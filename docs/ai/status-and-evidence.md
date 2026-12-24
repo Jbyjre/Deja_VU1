@@ -4,9 +4,9 @@ Read this when: a person asks whether Deja Vu1 works, whether it has been tested
 
 `docs/testing.md` is the dated record and the source for everything below. If this file and `docs/testing.md` disagree, `docs/testing.md` is right. It keeps three kinds of evidence apart, and these files use the same labels:
 
-- **Real U1**: run on a real Snapmaker U1.
-- **Stand-in**: automated runs against the automated test suite, a Moonraker stand-in, simulated printers, a stand-in program for an outside service, or a browser check against any of those.
-- **Not built**: planned or still being built.
+- Real U1: run on a real Snapmaker U1.
+- Stand-in: automated runs against the automated test suite, a Moonraker stand-in, simulated printers, a stand-in program for an outside service, or a browser check against any of those.
+- Not built: planned or still being built.
 
 A claim with no label here describes the design, read from the code or a guide.
 
@@ -14,23 +14,23 @@ A claim with no label here describes the design, read from the code or a guide.
 
 Snapmaker sponsored a U1 for the project through the Innovation Fund, and it arrived on 31 October 2026. It runs stock firmware, and Deja Vu1 ran on a Windows 11 computer on the same network.
 
-**The live run of 22 November 2026**, about 13:30 to 17:05. Snapmaker U1 on firmware 2.1.2 (software 2.1.2.159_20261110113009) with four 0.4 mm heads, all loaded with PLA. Deja Vu1 0.20.37, installed from the download ZIP (not a git checkout), with demo data off: `/api/health` answered `connected` true and `demo` false. A script drove Google Chrome at 1366 x 800 and 390 x 844. Each result was checked against two other witnesses: the printer's own Moonraker readings, polled about four times a second by a recorder, and the camera.
+The live run of 22 November 2026, about 13:30 to 17:05. Snapmaker U1 on firmware 2.1.2 (software 2.1.2.159_20261110113009) with four 0.4 mm heads, all loaded with PLA. Deja Vu1 0.20.37, installed from the download ZIP (not a git checkout), with demo data off: `/api/health` answered `connected` true and `demo` false. A script drove Google Chrome at 1366 x 800 and 390 x 844. Each result was checked against two other witnesses: the printer's own Moonraker readings, polled about four times a second by a recorder, and the camera.
 
 | Area | What was seen |
 |---|---|
 | Readings and motion | Live readings matched the printer's own. Home all (twice) and Home X, Y and Z one at a time, with the twin and the camera side by side: the twin read "homing", then "on carriage", while the camera showed the head move. Four corner moves and the centre landed within 0.1 mm. Tool changes T0 to T3 took about 6 s each. Fan, light, speed, flow, Z nudge, extrude and retract (10 mm accepted), the G-code console, the bed mesh read and motors off worked. The nozzle reached 200 °C in 23 s and the bed 60 °C in 2 min 18 s. |
-| Slicing on Windows | The Slicer's **Install engine** button installed Snapmaker Orca 2.4.1 in 4 min 3 s. It sliced 3DBenchy in 12.7 s and cubes. An unreadable file and a model bigger than the U1 were refused in words, with a **Scale to fit** button for the second. |
+| Slicing on Windows | The Slicer's **Install engine** button installed Snapmaker Orca 2.4.1 in 4 min 3 s. It sliced 3DBenchy in 12.7 s and cubes. An unreadable file and a model bigger than the U1 were refused with the reason, with a **Scale to fit** button for the second. |
 | Two prints to the end | A 20 mm cube, then a two-colour, two-object print (16 mm cubes on T0 and T1, 80 layers, 33 minutes estimated), each started through Confirm Print. The two-colour print finished 80 of 80 layers (1733 s of printing). The app showed Finished, the queue marked the bed as awaiting clearing, the maintenance count rose to 20 prints and Cost history recorded 9.6 g and $0.21. |
-| Print control | Pause (the printer paused 3 s after the click), Resume (13 to 26 s from click to printing), speed 80 and 100 (read back as 0.8 and 1.0 within 3 s), cancel with its two-step button (cancelled within 3 s, heaters off about 10 s later), and skipping one object mid-print (the printer's own list showed it excluded, the app said "confirmed by the printer in 1239 ms", the camera showed that cube was never printed). |
-| Halt and Watch-only | Halt put the printer in shutdown 0.13 s after the click and 0.15 s after the second H of H H. Restart firmware brought it back to Ready in 8 to 10 s, twice. Watch-only refused 11 kinds of command with HTTP 409 and the reason in words; the snapshot and the camera still answered and the printer did not change. |
+| Print control | Pause (the printer paused 3 s after the click), Resume (13 to 26 s from click to printing), speed 80 and 100 (read back as 0.8 and 1.0 within 3 s), cancel with its two-step button (cancelled within 3 s, heaters off about 10 s later), and skipping one object mid-print (the printer's own list showed it excluded, the app said "confirmed by the printer in 1239 ms", the camera showed that cube was not printed). |
+| Halt and Watch-only | Halt put the printer in shutdown 0.13 s after the click and 0.15 s after the second H of H H. Restart firmware brought it back to Ready in 8 to 10 s, twice. Watch-only refused 11 kinds of command with HTTP 409 and the reason; the snapshot and the camera still answered and the printer did not change. |
 | Refusals in words | Extruding more than 100 mm, speed 5 %, Home Z before X and Y ("Must home X and Y axes first"), skipping with nothing chosen, and a notification test with no channel set up. |
-| Camera, files, records | Live view and snapshots. A time-lapse of 12 frames played in the browser. Upload, library and the G-code queue (add, reorder, remove, an STL refused in words). The Logbook wrote fault entries by itself, including the printer's own pause for a dirty bed and both Halts. |
+| Camera, files, records | Live view and snapshots. A time-lapse of 12 frames played in the browser. Upload, library and the G-code queue (add, reorder, remove, an STL refused with the reason). The Logbook wrote fault entries by itself, including the printer's own pause for a dirty bed and both Halts. |
 | The assistant | With the Claude plan provider it read the printer correctly (about 21 s an answer, half a US cent to 2 cents), said so when it lacked data, refused to act in Advice mode and waited for approval in Ask mode. One Print watch picture check took 21 s. The saved Gemini provider answered "503 high demand" twice. The error guide explained the Halt code as not in Snapmaker's table. |
 | Screens | Alt+1 to 8, G plus a letter, ?, Ctrl+J and H H. Three looks in light and dark at 1366 and 390 px with no sideways scroll. 21 screens in four variants with no bad text. Pressing Home all twice, and reloading the page mid-homing, caused no crash. |
 
-**Earlier, 13 November 2026**, also on a real U1: adding the printer and connecting to it, live readings, the 3D twin, Confirm Print, pausing and cancelling, the camera and time-lapses, the Printer page controls, and the AI assistant, which also ran through a paid API key.
+Earlier, 13 November 2026, also on a real U1: adding the printer and connecting to it, live readings, the 3D twin, Confirm Print, pausing and cancelling, the camera and time-lapses, the Printer page controls, and the AI assistant, which also ran through a paid API key.
 
-**Since then, to 22 December 2026**, on the same U1: every part of the app that works with the printer has been run on it, including the First layer check through the printer's camera, Print only the rest and the black box, the printer's own screen, the colour checker, calibration, bed mesh and head care, files on the printer, head swap and the command check, safe controls and printer announcements. The one exception is WLED light strips, which are checked with a stand-in. The links to Home Assistant, go2rtc and Spoolman have been used with the real services. Play here played Snapmaker's error video on the printer's own screen, with Play, Pause, 10 seconds back and forward, and Close. A report from Tester mode on a Windows computer with this U1 came in on 16 December 2026. The printer's own history holds 21 print jobs from 31 October to 5 December 2026: 10 finished, 10 cancelled, 1 stopped by a shutdown. `docs/evidence/README.md` has photos from that printer.
+Since then, to 22 December 2026, on the same U1: every part of the app that works with the printer has been run on it, including the First layer check through the printer's camera, Print only the rest and the black box, the printer's own screen, the colour checker, calibration, bed mesh and head care, files on the printer, head swap and the command check, safe controls and printer announcements. The one exception is WLED light strips, which are checked with a stand-in. The links to Home Assistant, go2rtc and Spoolman have been used with the real services. Play here played Snapmaker's error video on the printer's own screen, with Play, Pause, 10 seconds back and forward, and Close. A report from Tester mode on a Windows computer with this U1 came in on 16 December 2026. The printer's own history holds 21 print jobs from 31 October to 5 December 2026: 10 finished, 10 cancelled, 1 stopped by a shutdown. `docs/evidence/README.md` has photos from that printer.
 
 ## Limits to say plainly
 
@@ -46,9 +46,9 @@ Snapmaker sponsored a U1 for the project through the Innovation Fund, and it arr
 
 ## Built hardware and hardware that is not built
 
-- **The colour checker** (a Raspberry Pi Pico W with an AS7341 sensor, checking that the loaded spool is the right colour). Status: **Real U1**. It runs in a printed holder that hangs on the printer and reports the colour it reads to the app. Its advice never blocks a print start. Benchmark, 22 December 2026 (`docs/colour-checker-benchmark.md`): 22 real spools, 244 readings. With four loaded it names one spool right 97.1% of the time and all four 94.3% (15 solid spools with a published colour, 1,365 loads); it would have warned about 0 of 16 right spools and 208 of 224 wrong ones. It is not a colour meter: a typical reading is 8.3 (CIEDE2000) from the published colour. Quote these with the sample size.
-- **LED dock rings.** Not built. A WLED strip the person already owns can show the same states.
-- **Spool scales.** Not built.
+- The colour checker (a Raspberry Pi Pico W with an AS7341 sensor, checking that the loaded spool is the right colour). Status: **Real U1**. It runs in a printed holder that hangs on the printer and reports the colour it reads to the app. Its advice does not block a print start. Benchmark, 22 December 2026 (`docs/colour-checker-benchmark.md`): 22 real spools, 244 readings. With four loaded it names one spool right 97.1% of the time and all four 94.3% (15 solid spools with a published colour, 1,365 loads); it would have warned about 0 of 16 right spools and 208 of 224 wrong ones. It is not a colour meter: a typical reading is 8.3 (CIEDE2000) from the published colour. Quote these with the sample size.
+- LED dock rings: not built. A WLED strip the person already owns can show the same states.
+- Spool scales: not built.
 
 ## Computers
 

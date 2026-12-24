@@ -13,14 +13,14 @@ connect to yours, so for real readings you need your own copy.
    **Deja_VU1** folder into Documents. Keep that folder, because your settings and files are saved inside it, in `backend/data/`.
    Then open it and double-click the file for your computer:
 
-   - **Windows:** `start-windows.bat`. If you don't have Python yet, it offers to install it with winget, which is Windows' own
+   - Windows: `start-windows.bat`. If you don't have Python yet, it offers to install it with winget, which is Windows' own
      installer. If a blue "Windows protected your PC" box comes up, press **More info**, then **Run anyway**.
-   - **Mac:** `start-mac.command`. The first time, macOS blocks it because it came from the internet. Open **System Settings ›
+   - Mac: `start-mac.command`. The first time, macOS blocks it because it came from the internet. Open **System Settings ›
      Privacy & Security**, scroll down, press **Open Anyway** and confirm. If it offers the command line developer tools, press
      **Install**, since Python comes with them. The Terminal block in step 2 lets you skip the Privacy & Security part.
-   - **Linux or Raspberry Pi:** `start-linux.sh`. If it opens as text, open a terminal in the folder and run `python3 start.py`.
+   - Linux or Raspberry Pi: `start-linux.sh`. If it opens as text, open a terminal in the folder and run `python3 start.py`.
 
-   You never need to turn off your computer's security for this.
+   You don't need to turn off your computer's security for this.
 
 2. You can also paste a few lines, which download the newest release into Documents and start it.
 
@@ -49,11 +49,11 @@ connect to yours, so for real readings you need your own copy.
 3. If you use GitHub Desktop, go to **File → Clone repository → URL**, paste `https://github.com/Jbyjre/Deja_VU1` and double-click
    the launcher in the folder. A copy like that can also be updated from Settings › Version & updates.
 4. Your browser opens [the app](http://localhost:8000). The black window tells you when it's ready, and then you can close it,
-   because Deja Vu1 keeps running without it. It stops by itself once no page has been open for 5 minutes and nothing is still going
-   on. It never starts with the computer, so to open it again you double-click the launcher. The window also shows a **From a phone**
+   because Deja Vu1 keeps running without it. It stops once no page has been open for 5 minutes and nothing is still going
+   on. It doesn't start with the computer, so to open it again you double-click the launcher. The window also shows a **From a phone**
    address and, if it can draw one, a QR code of it.
 5. Go through **Set up & help**, or skip it and run it later from **Settings**. If you type your name there, it stays in this
-   browser on this device. It's never sent to the server, it doesn't show up on your phone, and you can delete it in Settings.
+   browser on this device. It isn't sent to the server, it doesn't show up on your phone, and you can delete it in Settings.
 6. Choose **Connect my printer**, which turns demo data off. Press **Find printers**, pick yours and press **Test and connect**. It
    listens for printers announcing themselves and tries the usual Moonraker port (Moonraker is the part of the U1 that other programs
    talk to) on your own network. A printer on a different network won't show up.
@@ -69,7 +69,7 @@ connect to yours, so for real readings you need your own copy.
    connection that works doesn't prove every button does, so the [first connection](first-connection.md) guide starts with only
    watching.
 
-You can add or change printers later under **Printers → Add a printer**, and adding one never starts a print. If you'd rather explore
+You can add or change printers later under **Printers → Add a printer**, and adding one doesn't start a print. If you'd rather explore
 first, press **Try the demo**. Its numbers are labelled as simulated, and its buttons can't reach a real U1.
 
 ## On my phone at home
@@ -97,10 +97,10 @@ first, press **Try the demo**. Its numbers are labelled as simulated, and its bu
 
 ### Install it on your phone
 
-**iPhone:** in Safari, use **Share → Add to Home Screen**, and turn on **Open as Web App** if it offers that.
+iPhone: in Safari, use **Share → Add to Home Screen**, and turn on **Open as Web App** if it offers that.
 [Apple's instructions](https://support.apple.com/guide/iphone/iphea86e5236/ios).
 
-**Android:** Chrome only installs a website as an app from a secure address. That means `https://`, `localhost`, or an address you've
+Android: Chrome only installs a website as an app from a secure address. That means `https://`, `localhost`, or an address you've
 listed yourself in one of Chrome's settings. At home your phone opens Deja Vu1 at a plain address like `http://192.168.1.20:8000`, so
 **Add to Home screen** only makes a shortcut that opens in a browser tab. You can fix that once per phone:
 
@@ -130,7 +130,7 @@ it, whether or not they're paired.
 3. Point the phone's camera at the code. Deja Vu1 opens at a private `https://…ts.net` address that works on any network as long as
    Tailscale is connected. **More → Install app** puts it on the home screen.
 
-Tailscale is a separate app. Deja Vu1 runs its commands for you, and it never makes your dashboard public. The
+Tailscale is a separate app. Deja Vu1 runs its commands for you, and it doesn't make your dashboard public. The
 [remote access guide](remote-access.md) has the details and another way, through Cloudflare Access. Please don't forward the port on
 your router, because the app has no login.
 
@@ -149,12 +149,12 @@ your router, because the app has no login.
 
 ### Allow the app through the firewall
 
-- **Windows:** set your home connection to Private. In Windows Security → Firewall & network protection → Allow an app through
+- Windows: set your home connection to Private. In Windows Security → Firewall & network protection → Allow an app through
   firewall, allow the Python program that runs Deja Vu1 on **Private** networks, and leave Public unticked. Keep the firewall on.
   [Microsoft's guide](https://support.microsoft.com/en-us/windows/security/firewall/risks-of-allowing-apps-through-windows-firewall).
-- **Mac:** if the firewall is on, go to System Settings → Network → Firewall → Options and allow incoming connections for Python.
+- Mac: if the firewall is on, go to System Settings → Network → Firewall → Options and allow incoming connections for Python.
   "Block all incoming connections" can stop it from working. [Apple's guide](https://support.apple.com/en-ie/guide/mac-help/mh34041/mac).
-- **Linux:** it depends on your firewall. On Ubuntu with UFW, allow TCP port 8000 **only from your own home network**. For
+- Linux: it depends on your firewall. On Ubuntu with UFW, allow TCP port 8000 **only from your own home network**. For
   `192.168.1.0/24` that's `sudo ufw allow proto tcp from 192.168.1.0/24 to any port 8000`, but use your own network's numbers.
   [Ubuntu's guide](https://ubuntu.com/server/docs/firewalls/).
 
@@ -174,8 +174,8 @@ If you close that window, Deja Vu1 keeps running for your phone.
 
 ## Updating
 
-Every change becomes a new numbered release, so updates are small and come often. An update never touches your settings, printers or
-files. It makes a safety copy first, and if the new version won't start, the old one comes back.
+Every change becomes a new numbered release, so updates are small and come often. An update leaves your settings, printers and files
+alone. It makes a safety copy first, and if the new version won't start, the old one comes back.
 
 1. The easy way is **Settings › Updates › Check for updates**. If there's a newer version, press **Install update & restart**. Tick
    **Look for updates by itself** and it checks every hour, and the glass orb in the bottom right corner tells you. This works when
@@ -208,7 +208,7 @@ files. It makes a safety copy first, and if the new version won't start, the old
 
    You'll find the same blocks under **Settings › Updates › Update or repair with a command**.
 3. With GitHub Desktop, press **Fetch origin**, then **Pull origin**, and start the launcher again. If it says you changed files, look
-   at the list first. **Discard changes** is usually right, because your settings are in `backend/data/` and git never lists those. If
+   at the list first. **Discard changes** is usually right, because your settings are in `backend/data/` and git doesn't list those. If
    you cloned the project before 23 December 2026, when its history was rewritten, follow
    [these steps](#installed-with-git-or-github-desktop-before-the-history-rewrite) once instead.
 
@@ -255,7 +255,7 @@ don't do either, because it would bring the old history back into your copy.
 
 You only have to do one of these once, and your settings, printers and files in `backend/data/` stay where they are.
 
-**If git works in a terminal** (Mac, Linux, or Windows with Git installed), close Deja Vu1, open PowerShell or Terminal in your
+If git works in a terminal (Mac, Linux, or Windows with Git installed), close Deja Vu1, open PowerShell or Terminal in your
 `Deja_VU1` folder and run:
 
 ```text
@@ -266,7 +266,7 @@ git reset --keep origin/main
 The second command moves your copy onto the new history. It leaves `backend/data/` alone, and stops without changing anything if it
 would overwrite a file you edited. Then start the launcher again.
 
-**If you only have GitHub Desktop:**
+If you only have GitHub Desktop:
 
 1. Close Deja Vu1.
 2. Copy the `data` folder from `backend/` in your `Deja_VU1` folder to somewhere safe, like your desktop.

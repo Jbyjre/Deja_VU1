@@ -30,8 +30,8 @@ like the rest of Deja Vu1.
 
 ### How a plan works
 
-**ChatGPT.** Press **Continue with ChatGPT**. This is OpenAI's own Sign in with ChatGPT for open-source apps. The first time, your
-ChatGPT account registers Deja Vu1 as an app and you approve that in the browser, which then comes back to this computer by itself.
+ChatGPT: press **Continue with ChatGPT**. This is OpenAI's own Sign in with ChatGPT for open-source apps. The first time, your
+ChatGPT account registers Deja Vu1 as an app and you approve that in the browser, which then comes back to this computer.
 After that, requests count toward your plan's limits. In ChatGPT, under Settings, Usage, you can see them, set a weekly cap or
 disconnect Deja Vu1. If you're signing in from a phone or another computer, paste the address the browser ended on into the box under
 the button. Deja Vu1 renews the sign-in before it runs out, and cancels it at OpenAI when you press Sign out. Other apps can't use the
@@ -48,12 +48,12 @@ If the sign-in or your plan says no, Deja Vu1 tells you which of these it was:
 If another program is using port 1455, often another app's own ChatGPT sign-in, it comes back on a free port and the screen says which.
 OpenAI's pages don't say whether this works with a free ChatGPT plan, and I haven't tried it.
 
-**Claude.** The Claude desktop app keeps a sign-in that other programs can't use, so Claude Code has to sign in once by itself. Press
+Claude: the Claude desktop app keeps a sign-in that other programs can't use, so Claude Code has to sign in once on its own. Press
 **Sign in with Claude**. Deja Vu1 runs Claude Code's own sign-in (`claude auth login`), the page opens in your browser, and if it shows
 a code you paste that into Deja Vu1. Claude Code's "signed in?" check is sometimes wrong even though requests work, so **I'm already
 signed in** checks with one tiny request instead.
 
-Deja Vu1 runs Claude Code (and Codex) with their own tools switched off, gives them your message and reads the answer. It never sees
+Deja Vu1 runs Claude Code (and Codex) with their own tools switched off, gives them your message and reads the answer. It doesn't see
 your password.
 
 ### Choosing a model
@@ -76,14 +76,14 @@ cost less.
 
 The **AI settings** card on the AI screen has the choices about the AI itself.
 
-**Who does what.** The chat always uses the AI you've picked. Print watch (each look through the camera) and Making parts (a change you
+Who does what: the chat always uses the AI you've picked. Print watch (each look through the camera) and Making parts (a change you
 ask for from a part's card) can each use another AI you've connected, with its own model, such as a cheaper one for the camera. If you
 leave a job on **Same as chat**, it follows the chat. Type the model's exact name, or leave it empty for that AI's usual one. When you
 change the AI, the model name is cleared, since it belongs to the old one. If you disconnect the AI you chose, the job goes back to the
 chat's AI. The cost limit counts the price of the AI that will answer, and if you ask again with another AI after an error, that's the
 one it uses.
 
-**Where hints show.** **All of them** is what it starts with. That includes the Ask buttons on cards, help with warnings and Confirm
+Where hints show: **All of them** is what it starts with. That includes the Ask buttons on cards, help with warnings and Confirm
 Print checks, the rule writer in Automations, the first-answer glow and the suggestions in an empty chat. **Only when something is
 wrong** keeps the three that explain a problem (Explain these checks, What first? and Explain the replies, plus a suggestion to explain
 the last warning). With **None** the chat and the AI screen are still there, but nothing else in the app mentions the AI.
@@ -101,7 +101,7 @@ The 29 key services are Anthropic, OpenAI, Google AI Studio (Gemini), xAI (Grok)
 Fireworks AI, Perplexity, Cerebras, SambaNova, DeepInfra, Hyperbolic, Novita AI, Nebius, Hugging Face, Moonshot (Kimi), Alibaba Cloud
 (Qwen), Z.ai (GLM), Cohere, AI21, NVIDIA NIM, Vercel AI Gateway, MiniMax, Venice, Chutes and Featherless.
 
-**How a key is kept.** Deja Vu1 gives the key to your operating system to store, and tells you where it went:
+How a key is kept: Deja Vu1 gives the key to your operating system to store, and tells you where it went:
 
 | Computer | Where the key is | Encrypted |
 |---|---|---|
@@ -113,11 +113,11 @@ Fireworks AI, Perplexity, Cerebras, SambaNova, DeepInfra, Hyperbolic, Novita AI,
 It reads every key back after saving it. If the keyring is locked or missing, the key goes into the private file and the screen says why.
 You can also put the key in the computer's environment (each service's form shows the variable's name), and then Deja Vu1 stores nothing.
 
-**What protects it in use.**
+What protects it in use:
 
 - The key is only sent to its own service, over https. An address that isn't https, on this computer or on your home network is refused.
-- Deja Vu1 never follows a redirect, so a key can't be carried to another site.
-- It never reaches the browser, a log, an error message or a backup.
+- Deja Vu1 doesn't follow redirects, so a key can't be carried to another site.
+- It doesn't reach the browser, a log, an error message or a backup.
 - Deja Vu1 has no login, so anyone who can open it on your network can use the AI you connected. Nobody can read the key back, though.
 
 The service you choose gets what you type, the printer's readings and the results of the steps the assistant takes. It only gets a camera
@@ -125,20 +125,20 @@ picture when the assistant looks through the camera. If the model is on your own
 
 ## What it can do
 
-- **Read:** the printer's state, temperatures and position, your files and what each one needs, the queue, care tasks, spools, print
+- Read: the printer's state, temperatures and position, your files and what each one needs, the queue, care tasks, spools, print
   history, costs, the health score, the console, the logbook and a camera picture.
-- **Work the printer:** home, move, fans, speed, lights, heat and cool, push or pull filament, change heads, feed filament, flow,
+- Work the printer: home, move, fans, speed, lights, heat and cool, push or pull filament, change heads, feed filament, flow,
   pressure advance, speed limits, bed probing and saved meshes, runout sensors, the printer's own macros, pause and resume, and Halt
   (the emergency stop).
-- **Look after the rest:** add, move and remove queued jobs, record a care task as done or put it off, write a problem and its fix in the
+- Look after the rest: add, move and remove queued jobs, record a care task as done or put it off, write a problem and its fix in the
   logbook, add a spool or record its weight, or open a screen for you.
-- **Slice:** it slices a model from your library with a saved profile and tells you the time and filament the slicer worked out. To print
+- Slice: it slices a model from your library with a saved profile and tells you the time and filament the slicer worked out. To print
   it, it opens Confirm Print, which checks the file first. It can't start a print itself.
-- **Print settings:** it suggests settings as a list with the reason for each. One press puts them in the profile editor, and nothing
+- Print settings: it suggests settings as a list with the reason for each. One press puts them in the profile editor, and nothing
   changes until you save the profile.
-- **Explain:** while an AI is connected, cards such as Needs you, Confirm Print, the console and a file's details have an Ask shortcut that
+- Explain: while an AI is connected, cards such as Needs you, Confirm Print, the console and a file's details have an Ask shortcut that
   sends what's on the card along with your question.
-- **Your language:** write in any language and it answers in that one. The names of screens, buttons, settings and files, and G-code, stay
+- Your language: write in any language and it answers in that one. The names of screens, buttons, settings and files, and G-code, stay
   the way they are in the app.
 
 You see each step in the chat as it happens, with the printer's answer.
@@ -161,8 +161,8 @@ one grid step. If a model has gaps in its surface, you get a warning to check th
 
 ### Parts and versions
 
-Every model it makes, scales, turns, mirrors or drills is kept as a version of a part. It never replaces an earlier version, and if a file
-name is taken the new one gets a number.
+Every model it makes, scales, turns, mirrors or drills is kept as a version of a part. It keeps every earlier version, and if a file name
+is taken the new one gets a number.
 
 The **Parts** card on the AI screen shows each part with its versions, newest first. You get a 3D view of the one you pick, its size and
 volume, and its weight if it were solid (the volume times the density of the material you choose). A real print uses less, and the card says
@@ -202,7 +202,7 @@ it is: nothing wrong, a cosmetic flaw, a fixable problem, a failing print or a c
 Under **Customize**, **What it does about each kind of problem** has one rule per kind. It can note it, send an alert, pause and ask you, or
 let the AI decide, and then it says why it chose what it did. A pause goes through the same checks as the Pause button, so watch-only mode
 still blocks it, and it only happens while the printer prints. With **Look twice before pausing**, a second picture has to agree first. Print
-watch can pause a print, but it never cancels or starts one.
+watch can pause a print, but it can't cancel or start one.
 
 An alert carries the picture the AI looked at (on ntfy.sh, Discord and Telegram), unless you turn off **Add the picture to alerts**. ntfy.sh
 keeps a picture for 3 hours, and anyone who knows your topic name can open it. An alert that was held back for quiet hours goes out later,
@@ -212,8 +212,8 @@ If you have two or more AIs connected, you can let another one do the looking, s
 sets the same choice, and takes a model name for it too. If you remove that AI, the watch goes back to the one you chat with.
 
 **Recent looks** keeps the newest 30 on your computer with their pictures. You can mark one **Correct** or **Wrong**, or **Ignore things like
-this**. Your last ten marks go along with the next looks as examples, so it learns what's normal on your printer. They're only sent as examples
-and never as instructions.
+this**. Your last ten marks go along with the next looks as examples, so it learns what's normal on your printer. They're sent as examples and
+not as instructions.
 
 **Try it on a recorded time-lapse** lets you test it first. Pick a video, and your browser takes 6, 12 or 24 frames from it. Your AI judges each
 one by your rules, as if the print were running. Nothing is paused or sent, and the looks show up under Recent looks as rehearsals. Each frame
@@ -243,7 +243,7 @@ cost the service reported or, if it doesn't report one, the cost at the known pr
 
 ## The limits
 
-The assistant never talks to the printer itself. It asks Deja Vu1 for a named step, and Deja Vu1 checks that step with the same code as the
+The assistant doesn't talk to the printer itself. It asks Deja Vu1 for a named step, and Deja Vu1 checks that step with the same code as the
 buttons on the Printer page. These hold in every setting:
 
 - Nozzle targets stop at 300 °C and bed targets at 120 °C. A request for 500 °C is refused.
@@ -271,24 +271,24 @@ press makes each of them ask again.
 
 ## What has been tested
 
-- **On a real U1, and with a paid API key.** I've used the assistant with my U1 connected, and through a paid API key (13 November 2026).
-- **With a real Claude plan** (Claude Code 2.1.322, Linux, 12 November 2026, demo printer): finding the program and its sign-in, connecting, the
+- On a real U1, and with a paid API key: I've used the assistant with my U1 connected, and through a paid API key (13 November 2026).
+- With a real Claude plan (Claude Code 2.1.322, Linux, 12 November 2026, demo printer): finding the program and its sign-in, connecting, the
   one-minute glow, a conversation that cancelled a print after one Approve and then homed and heated with no approvals, a camera picture sent
   through the plan, a settings suggestion, an Ask shortcut and the token count.
-- **With the real Codex 0.167.2:** its options, its list of models and its "not signed in" answer were read from the program itself. The tests run
+- With the real Codex 0.167.2: its options, its list of models and its "not signed in" answer were read from the program itself. The tests run
   Sign in with ChatGPT against a stand-in for OpenAI's sign-in.
 - **The address of every key service** answered a request without a key on 12 November 2026 (`python3 tools/check-ai-services.py`), which shows the
   address is right. Hyperbolic had moved, and I corrected it. I took GitHub Models off the list that day, because GitHub's documentation says it was
   retired on 30 July 2026.
-- **Holes, cost and language, 12 November 2026:** a stand-in chat service on the test computer, set up as "Another address", drove the real app in
+- Holes, cost and language, 12 November 2026: a stand-in chat service on the test computer, set up as "Another address", drove the real app in
   Chromium. That covered the cost line before sending (about 2,100 tokens, counted from the text), a price and a limit typed on the AI screen, and a
   conversation that built a 60 x 40 x 5 mm plate with four 4 mm holes and a pocket. The saved STL was closed and within 0.2% of the exact volume.
   Through the Claude plan, the assistant answered a Spanish question in Spanish with the demo printer's bed reading, and `tools/translate.py`
   translated five strings into Simplified Chinese with the placeholder, link and `M112` unchanged.
-- **Key storage:** the tests run the Linux keyring and macOS Keychain paths against stand-in programs, and the fallback to the private file. Windows
+- Key storage: the tests run the Linux keyring and macOS Keychain paths against stand-in programs, and the fallback to the private file. Windows
   Data Protection and the macOS Keychain follow Microsoft's and Apple's documentation. If either one fails on your computer, the key goes to the
   private file and the screen says so.
-- **Parts and the Slicer plan, 10 December 2026:** a real browser (Chromium) used the Parts card against a real server, with a stand-in local AI marked
+- Parts and the Slicer plan, 10 December 2026: a real browser (Chromium) used the Parts card against a real server, with a stand-in local AI marked
   as connected. It covered three versions of a bracket made by the assistant's own shape, scale and hole functions, a box with a missing face, the 3D
   view drawing each version, the weight following the material, going back a version, the chat card's See it in 3D and Open in Slicer, rename, forget,
   start from the library, add a model from the computer under a free name, a file that isn't a model being refused, 390 px, and light and dark (53
@@ -298,7 +298,7 @@ press makes each of them ask again.
   scripted model that sends a plan through the real chat loop gives a card and changes nothing else, a bad step is refused with its number, and with
   slicing switched off the tool is refused (`tests/test_part_versions.py`). **Not run:** a real AI choosing these tools (the tests send the calls an AI
   would write), and the real slicing engine on a plan.
-- **AI settings, 11 December 2026:** a job's own AI and model, the three hint levels and a damaged saved value, against a scripted model and a second
+- AI settings, 11 December 2026: a job's own AI and model, the three hint levels and a damaged saved value, against a scripted model and a second
   stand-in connection. `tests/test_ai_settings.py` checks that the AI chosen for parts answers in the chat, that it doesn't answer an ordinary request,
   that asking again uses the AI you pick, and that the cost limit uses the answering AI's price. The card ran in Chromium with two stand-in local AIs at
   1366 light, 1366 dark and 390 px (`tools/ai-settings-check.js`, 27 checks). **Not run:** a real second AI answering for a job, or a real service's
@@ -318,7 +318,7 @@ python3 tools/translate.py doc docs/getting-started.md --to de --dry-run   # cou
 ```
 
 A catalogue run only sends the texts that don't have a translation yet. Code blocks, inline code, placeholders such as `{file}`, HTML tags and link
-addresses never reach the AI. Each one is swapped for a numbered mark and put back afterwards, and an answer that loses a mark is refused. Names under
+addresses don't reach the AI. Each one is swapped for a numbered mark and put back afterwards, and an answer that loses a mark is refused. Names under
 "keep" in `tools/translation-glossary.json` (Deja Vu1, Klipper, G-code, PLA and others) have to come back exactly as written. Screen names under
 "fixed" (Confirm Print, Needs you) are translated once, saved in the glossary and used again. A text that fails the checks twice stays in English, and
 the tool lists it.

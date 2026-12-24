@@ -5,14 +5,14 @@ Deja Vu1. It needs Node with Playwright and a Chromium, Python 3 and Pillow.
 
 The pictures are built in three steps, so a change in the app is one command away from a fresh set.
 
-1. **Shots.** `node tools/marketing-images/shots.js` starts the app in a temporary folder with the sample printers, opens
+1. Shots: `node tools/marketing-images/shots.js` starts the app in a temporary folder with the sample printers, opens
    each screen in a real browser at 1440 by 900 (and 390 by 844 for the phone), in light and dark, and saves
    2x PNGs to `out/shots/`. Pass `--only name,name`, `--theme light` or `--force` to take some again.
    `app_for_pictures.py` starts the app with its three practice printers (Lenny, Big Bertha, Walter), and `lib.js` hides what a picture should not carry: camera panels, connection chips and the labels that
    mark the sample printers. The app's own code is not changed. `lenny.js` does the same for the online demo's control bar.
-2. **Printer screen.** `python3 tools/marketing-images/printer_screens.py` draws the printer's 480 by 320 screen pages with the
+2. Printer screen: `python3 tools/marketing-images/printer_screens.py` draws the printer's 480 by 320 screen pages with the
    screen app's own code and saves them at 960 by 640 to `out/screens/`.
-3. **Pictures.** `node tools/marketing-images/compose/render.js` draws them (`compose/photos.js`, `compose/kit.js`, `compose/base.css`) and saves `out/img/<name>.png` at 1600 by 900 and `@1.2x` at 1920 by 1080. Before it
+3. Pictures: `node tools/marketing-images/compose/render.js` draws them (`compose/photos.js`, `compose/kit.js`, `compose/base.css`) and saves `out/img/<name>.png` at 1600 by 900 and `@1.2x` at 1920 by 1080. Before it
    draws a picture it checks the words and the layout: no em dashes, curly quotes or stock praise, nothing that says demo or
    simulated, no text outside the canvas or on top of other text. A picture that fails is not written; add `--draft` to see it in
    `out/draft/`.

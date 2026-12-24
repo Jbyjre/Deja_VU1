@@ -7,7 +7,7 @@ Read this when: a person asks you to install, start, repair or move Deja Vu1, or
 - Deja Vu1 runs on the person's computer. Python 3.8 or newer is the only requirement. It uses the standard library only, so there is no `pip install`, no Node and no build step.
 - The folder the person downloads is the whole installation. Their printers, settings and files live inside it, in `backend/data/`. They should keep the folder, normally in Documents.
 - The dashboard opens at `http://localhost:8000`.
-- It stops by itself 5 minutes after the last page closes, as long as nothing is printing, slicing, installing an engine or updating. It never starts with the computer. A person who says "it stopped" has usually seen this working as designed: starting it again means double-clicking the launcher or pasting the Start block in `run-and-update.md`.
+- It stops on its own 5 minutes after the last page closes, as long as nothing is printing, slicing, installing an engine or updating. It does not start with the computer. A person who says "it stopped" has usually seen this working as designed: starting it again means double-clicking the launcher or pasting the Start block in `run-and-update.md`.
 - Nothing is installed on the printer. Do not tell the person to install anything on it.
 
 ## Choose a method
@@ -77,7 +77,7 @@ A cloned copy updates from the app (Settings > Updates > Update with git) by fet
 
 ## First run in the browser
 
-1. The first page offers **Set up & help**; the person can skip it and replay it later from Settings. An optional name stays in that browser and is never sent to the server.
+1. The first page offers **Set up & help**; the person can skip it and replay it later from Settings. An optional name stays in that browser and is not sent to the server.
 2. **Connect my printer** turns demo data off. Continue in `connect-printer.md`.
 3. To look around first, **Try the demo** or Settings > Advanced > **Show demo printers** shows simulated printers. Simulated commands cannot reach a real printer.
 

@@ -8,7 +8,7 @@ How to use it: find the symptom, read the cause, give the person the fix. Each e
 
 | What the person sees | Cause | Fix |
 |---|---|---|
-| The browser says "Deja Vu1 isn't running right now", or the page stops answering | Deja Vu1 stops by itself 5 minutes after its last page closes, or the computer slept, or it was stopped | Double-click the launcher again, or paste the Start block from `run-and-update.md`. |
+| The browser says "Deja Vu1 isn't running right now", or the page stops answering | Deja Vu1 stops on its own 5 minutes after its last page closes, or the computer slept, or it was stopped | Double-click the launcher again, or paste the Start block from `run-and-update.md`. |
 | The Start window says "Nothing answers at http://localhost:8000: Deja Vu1 isn't running" | It is not running | "Start it with the block below or its double-click launcher." |
 | The Start window says "Something holds port 8000 but doesn't answer like Deja Vu1. It may be an older Deja Vu1 that is stuck, or another program" | A stuck older copy, or another program on the port | Paste the update block from `run-and-update.md`: it stops a stuck Deja Vu1 and starts a fresh one. If another program owns the port, start Deja Vu1 on a different port: `PORT=8791 python3 start.py`. The reason is in `backend/data/logs/background.log`. |
 | "Deja Vu1 needs Python 3.8 or newer: https://www.python.org/downloads/" | Python is missing or older | Windows: `winget install -e --id Python.Python.3.12`, then close and reopen PowerShell. Mac: accept the command line developer tools prompt, then paste the block again. Linux: `sudo apt install python3` (Ubuntu, Debian, Mint, Raspberry Pi OS). python.org installers: tick "Add python.exe to PATH". |
@@ -30,7 +30,7 @@ Put the phone, the computer and the printer on the same trusted home network. Gu
 | `localhost` does not work on the phone | `localhost` on a phone means the phone. Use the computer's home-network address, not the printer's. |
 | "Refused" or status 421 | The server does not recognise that host name. Use the computer's local IP address. For a custom domain, set `DEJAVU_ALLOWED_HOSTS` (see `docs/remote-access.md`). |
 | Buttons answer 403 | The server refuses a command (a POST) that a browser marks as coming from another website, or whose Origin differs from the Host the server saw. This stops a web page the person visits from sending "cancel print" to a dashboard that has no login. Open the dashboard directly at its own address. Through a tunnel, keep the original Host header (cloudflared does by default; its `httpHostHeader` option moves it to `X-Forwarded-Host`, which the check also reads). Scripts and curl send no Origin and pass. |
-| A command answers 429 and a number of seconds | The rate limit: one device cannot send commands faster than a person would. Wait that long. Emergency stop, Pause and Cancel are never held back. A script that is slowed down can start Deja Vu1 with `DEJAVU_RATE_LIMIT=0`. |
+| A command answers 429 and a number of seconds | The rate limit: one device cannot send commands faster than a person would. Wait that long. Emergency stop, Pause and Cancel are not held back. A script that is slowed down can start Deja Vu1 with `DEJAVU_RATE_LIMIT=0`. |
 | It stopped working after the router restarted | The computer's address changed. Use the new one; reserving an address in the router prevents it. |
 | The launcher cannot show an address | Windows: Settings > Network & internet > the active connection > Properties > IPv4 address. Mac: System Settings > Network > the active connection > Details > TCP/IP. Linux: `hostname -I` and pick the home-network one. A VPN can add more. |
 
@@ -46,13 +46,13 @@ Installing on a phone: Chrome on Android offers an app install only from a secur
 
 Use the table in `connect-printer.md` ("What the app says when something is wrong"). Short answers:
 
-- **Find printers finds nothing.** Wake the printer and type its address. A different subnet, blocked discovery traffic or a nonstandard port can hide it.
-- **Connection refused.** Check the IP and port. Moonraker may not be running there.
-- **Unauthorized, or an API key prompt.** Supply the printer's key, or sign in with the row the app shows. Do not disable authentication to remove the message.
-- **Empty readings.** Check that **Demo data** is off, which printer is selected, **Printer link** in Settings, and the connection error shown. With no connection there are no numbers, by design.
-- **Buttons are greyed out.** Check whether Watch-only mode is on (a **Watch-only** label shows in the corner), whether a print is running (controls that could harm it are held, each with its reason), and whether the link was lost.
-- **A print is refused at Start.** Confirm Print lists what is wrong and its line number. The person can read the list; **Print anyway** starts the job when they decide to. Do not press it for them.
-- **The U1 refuses a file name.** A name with `#`, `*` or `;` cannot start; rename the file.
+- Find printers finds nothing: wake the printer and type its address. A different subnet, blocked discovery traffic or a nonstandard port can hide it.
+- Connection refused. Check the IP and port. Moonraker may not be running there.
+- Unauthorized, or an API key prompt: supply the printer's key, or sign in with the row the app shows. Do not disable authentication to remove the message.
+- Empty readings: check that **Demo data** is off, which printer is selected, **Printer link** in Settings, and the connection error shown. With no connection there are no numbers, by design.
+- Buttons are greyed out. Check whether Watch-only mode is on (a **Watch-only** label shows in the corner), whether a print is running (controls that could harm it are held, each with its reason), and whether the link was lost.
+- A print is refused at Start. Confirm Print lists what is wrong and its line number. The person can read the list; **Print anyway** starts the job when they decide to. Do not press it for them.
+- The U1 refuses a file name. A name with `#`, `*` or `;` cannot start; rename the file.
 
 ## Slicing problems
 
@@ -60,7 +60,7 @@ See `slicing.md`. The common ones: the engine is not installed or not ready (the
 
 ## An update did not take
 
-- Safe to retry. A safety copy is made first, and the old version comes back by itself if the new one fails to start.
+- Safe to retry. A safety copy is made first, and the old version comes back on its own if the new one fails to start.
 - "This copy was started without the double-click launcher, so it can't restart itself" (or "...into an update") means the server was started with `python3 backend/app.py`. Close it and start Deja Vu1 with the launcher (`python3 start.py` or the double-click file), or paste the update block.
 - Paste the update block from `run-and-update.md`. It also repairs a copy and keeps settings, printers and files.
 - `backend/data/update-result.json` and `backend/data/logs/launcher.log` say what the last update did.
@@ -69,4 +69,4 @@ See `slicing.md`. The common ones: the engine is not installed or not ready (the
 
 ## Reporting a bug
 
-Ask the person to open an issue at https://github.com/Jbyjre/Deja_VU1/issues. They should read anything before attaching it: reports and diagnostics can name the printer's address on their network and their file names. They do not contain API keys. Tester mode is off unless the person switches it on in Settings; it keeps notes of errors and slow buttons on that computer only and never sends them, so a report reaches anyone only if the person attaches it to an issue themselves.
+Ask the person to open an issue at https://github.com/Jbyjre/Deja_VU1/issues. They should read anything before attaching it: reports and diagnostics can name the printer's address on their network and their file names. They do not contain API keys. Tester mode is off unless the person switches it on in Settings; it keeps notes of errors and slow buttons on that computer only and does not send them, so a report reaches anyone only if the person attaches it to an issue themselves.

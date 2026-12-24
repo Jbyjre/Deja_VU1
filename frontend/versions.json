@@ -8,7 +8,7 @@
     {
       "version": "0.23.13",
       "date": "2026-12-24",
-      "name": "The pages for your own AI are in one folder, and the code says plainly what...",
+      "name": "One folder for your own AI's pages",
       "published": true,
       "summary": "The pages for your own AI are in one folder, and the code says plainly what each file does.",
       "changes": [
@@ -44,11 +44,11 @@
     {
       "version": "0.23.11",
       "date": "2026-12-23",
-      "name": "Get help with Deja Vu1 from the AI you already use (#223)",
+      "name": "Get help from the AI you already use",
       "published": true,
-      "summary": "Get help with Deja Vu1 from the AI you already use (#223).",
+      "summary": "Get help with Deja Vu1 from the AI you already use.",
       "changes": [
-        "Get help with Deja Vu1 from the AI you already use (#223)"
+        "Get help with Deja Vu1 from the AI you already use"
       ],
       "highlights": [
         {
@@ -62,11 +62,11 @@
     {
       "version": "0.23.10",
       "date": "2026-12-23",
-      "name": "Clearer guides and README, and a product page where you can press the parts...",
+      "name": "Clearer guides and README, and a product page you can press",
       "published": true,
-      "summary": "Clearer guides and README, and a product page where you can press the parts (#222).",
+      "summary": "Clearer guides and README, and a product page where you can press the parts.",
       "changes": [
-        "Clearer guides and README, and a product page where you can press the parts (#222)"
+        "Clearer guides and README, and a product page where you can press the parts"
       ],
       "highlights": [
         {
@@ -80,12 +80,12 @@
     {
       "version": "0.23.9",
       "date": "2026-12-23",
-      "name": "Close shades keep their own head, and a failed print with a short prime...",
+      "name": "Two small improvements",
       "published": true,
       "summary": "2 improvements, listed below.",
       "changes": [
         "Close shades keep their own head, and a failed print with a short prime tower can be finished",
-        "A clearer film: the benchmark results, the fix video on the U1's own screen, and time to read each feature (#218)"
+        "A clearer film: the benchmark results, the fix video on the U1's own screen, and time to read each feature"
       ],
       "highlights": [
         {
@@ -99,11 +99,11 @@
     {
       "version": "0.23.8",
       "date": "2026-12-23",
-      "name": "Halt is easy to read in the demo, and a part's figures read properly in a...",
+      "name": "Halt is easier to read in the demo",
       "published": true,
-      "summary": "Halt is easy to read in the demo, and a part's figures read properly in a screen reader (#217).",
+      "summary": "Halt is easy to read in the demo, and a part's figures read properly in a screen reader.",
       "changes": [
-        "Halt is easy to read in the demo, and a part's figures read properly in a screen reader (#217)"
+        "Halt is easy to read in the demo, and a part's figures read properly in a screen reader"
       ],
       "highlights": [
         {
@@ -117,11 +117,11 @@
     {
       "version": "0.23.7",
       "date": "2026-12-23",
-      "name": "Smoother on a phone, every button stays on the screen, and a demo that says...",
+      "name": "Smoother on a phone",
       "published": true,
-      "summary": "Smoother on a phone, every button stays on the screen, and a demo that says what it can do (#216).",
+      "summary": "Smoother on a phone, every button stays on the screen, and a demo that says what it can do.",
       "changes": [
-        "Smoother on a phone, every button stays on the screen, and a demo that says what it can do (#216)"
+        "Smoother on a phone, every button stays on the screen, and a demo that says what it can do"
       ],
       "highlights": [
         {
@@ -135,7 +135,7 @@
     {
       "version": "0.23.6",
       "date": "2026-12-23",
-      "name": "Slice a model, press the printer's new screen and make a rule in the online...",
+      "name": "Slice a model and press the printer's screen in the online demo",
       "published": true,
       "summary": "Slice a model, press the printer's new screen and make a rule in the online demo, and see what Deja Vu1 adds to a U1.",
       "changes": [
@@ -458,7 +458,7 @@
     {
       "version": "0.20.104",
       "date": "2026-12-21",
-      "name": "The printer's own screen stays on the printer, hides its address and looks...",
+      "name": "The printer's screen looks back through the layers",
       "published": true,
       "summary": "The printer's own screen stays on the printer, hides its address and looks back through the layers.",
       "changes": [
@@ -494,7 +494,7 @@
     {
       "version": "0.20.102",
       "date": "2026-12-20",
-      "name": "Search opens full width, works on a phone, and the printer's root password...",
+      "name": "Search opens full width and works on a phone",
       "published": true,
       "summary": "Search opens full width, works on a phone, and the printer's root password is named where it is asked for.",
       "changes": [
@@ -512,7 +512,7 @@
     {
       "version": "0.20.101",
       "date": "2026-12-20",
-      "name": "Play an error's video on the U1 screen, use Snapmaker's settings from Deja...",
+      "name": "Play a repair video on the U1's own screen",
       "published": true,
       "summary": "Play an error's video on the U1 screen, use Snapmaker's settings from Deja Vu1's screen and keep the printer on the network.",
       "changes": [
@@ -530,11 +530,11 @@
     {
       "version": "0.20.100",
       "date": "2026-12-18",
-      "name": "Watch the printer's screen and pick its look from your computer (#192)",
+      "name": "Watch the printer's screen and pick its look from your computer",
       "published": true,
-      "summary": "Watch the printer's screen and pick its look from your computer (#192).",
+      "summary": "Watch the printer's screen and pick its look from your computer.",
       "changes": [
-        "Watch the printer's screen and pick its look from your computer (#192)"
+        "Watch the printer's screen and pick its look from your computer"
       ],
       "highlights": [
         {
@@ -548,11 +548,11 @@
     {
       "version": "0.20.99",
       "date": "2026-12-18",
-      "name": "The printer's screen runs one copy at a time, and Back to Snapmaker's screen...",
+      "name": "One copy of the printer's screen at a time",
       "published": true,
-      "summary": "The printer's screen runs one copy at a time, and Back to Snapmaker's screen works (#191).",
+      "summary": "The printer's screen runs one copy at a time, and Back to Snapmaker's screen works.",
       "changes": [
-        "The printer's screen runs one copy at a time, and Back to Snapmaker's screen works (#191)"
+        "The printer's screen runs one copy at a time, and Back to Snapmaker's screen works"
       ],
       "highlights": [
         {
@@ -566,11 +566,11 @@
     {
       "version": "0.20.98",
       "date": "2026-12-18",
-      "name": "Put Deja Vu1 on the printer's own screen from its own sidebar place, in four...",
+      "name": "Put Deja Vu1 on the printer's screen in four steps",
       "published": true,
-      "summary": "Put Deja Vu1 on the printer's own screen from its own sidebar place, in four steps that check themselves; Tester mode stays off until you switch it on (#190).",
+      "summary": "Put Deja Vu1 on the printer's own screen from its own sidebar place, in four steps that check themselves; Tester mode stays off until you switch it on.",
       "changes": [
-        "Put Deja Vu1 on the printer's own screen from its own sidebar place, in four steps that check themselves; Tester mode stays off until you switch it on (#190)"
+        "Put Deja Vu1 on the printer's own screen from its own sidebar place, in four steps that check themselves; Tester mode stays off until you switch it on"
       ],
       "highlights": [
         {
@@ -584,11 +584,11 @@
     {
       "version": "0.20.97",
       "date": "2026-12-18",
-      "name": "Printer screen: a flat stock-style layout, a live 3D twin of your print...",
+      "name": "Printer screen: a stock-style layout, a live 3D twin and three new looks",
       "published": true,
-      "summary": "Printer screen: a flat stock-style layout, a live 3D twin of your print, three new looks and looks from your own AI (#185).",
+      "summary": "Printer screen: a flat stock-style layout, a live 3D twin of your print, three new looks and looks from your own AI.",
       "changes": [
-        "Printer screen: a flat stock-style layout, a live 3D twin of your print, three new looks and looks from your own AI (#185)"
+        "Printer screen: a flat stock-style layout, a live 3D twin of your print, three new looks and looks from your own AI"
       ],
       "highlights": [
         {
@@ -602,11 +602,11 @@
     {
       "version": "0.20.96",
       "date": "2026-12-18",
-      "name": "Printer readings stay current when Deja Vu1 asks the printer directly (#189)",
+      "name": "Printer readings stay current when Deja Vu1 asks the printer directly",
       "published": true,
-      "summary": "Printer readings stay current when Deja Vu1 asks the printer directly (#189).",
+      "summary": "Printer readings stay current when Deja Vu1 asks the printer directly.",
       "changes": [
-        "Printer readings stay current when Deja Vu1 asks the printer directly (#189)"
+        "Printer readings stay current when Deja Vu1 asks the printer directly"
       ],
       "highlights": [
         {
@@ -620,11 +620,11 @@
     {
       "version": "0.20.95",
       "date": "2026-12-18",
-      "name": "A release with one odd file installs the rest and names what was left out (#188)",
+      "name": "A release with one odd file installs the rest",
       "published": true,
-      "summary": "A release with one odd file installs the rest and names what was left out (#188).",
+      "summary": "A release with one odd file installs the rest and names what was left out.",
       "changes": [
-        "A release with one odd file installs the rest and names what was left out (#188)"
+        "A release with one odd file installs the rest and names what was left out"
       ],
       "highlights": [
         {
@@ -638,11 +638,11 @@
     {
       "version": "0.20.94",
       "date": "2026-12-18",
-      "name": "Update from a copy older than 0.20.89, and see why an update didn't start (#187)",
+      "name": "Update from an old copy, and see why an update didn't start",
       "published": true,
-      "summary": "Update from a copy older than 0.20.89, and see why an update didn't start (#187).",
+      "summary": "Update from a copy older than 0.20.89, and see why an update didn't start.",
       "changes": [
-        "Update from a copy older than 0.20.89, and see why an update didn't start (#187)"
+        "Update from a copy older than 0.20.89, and see why an update didn't start"
       ],
       "highlights": [
         {
@@ -656,11 +656,11 @@
     {
       "version": "0.20.93",
       "date": "2026-12-18",
-      "name": "See what colour the colour checker reads, by name, everywhere it shows (#186)",
+      "name": "The colour checker's reading, by name, wherever it shows",
       "published": true,
-      "summary": "See what colour the colour checker reads, by name, everywhere it shows (#186).",
+      "summary": "See what colour the colour checker reads, by name, everywhere it shows.",
       "changes": [
-        "See what colour the colour checker reads, by name, everywhere it shows (#186)"
+        "See what colour the colour checker reads, by name, everywhere it shows"
       ],
       "highlights": [
         {
@@ -674,11 +674,11 @@
     {
       "version": "0.20.92",
       "date": "2026-12-16",
-      "name": "Printer screen: one colour set, a live top bar, working Filament...",
+      "name": "Printer screen: Filament, Temperatures, Calibrate and a 3D start-up",
       "published": true,
-      "summary": "Printer screen: one colour set, a live top bar, working Filament, Temperatures and Calibrate screens, and a 3D start-up (#184).",
+      "summary": "Printer screen: one colour set, a live top bar, working Filament, Temperatures and Calibrate screens, and a 3D start-up.",
       "changes": [
-        "Printer screen: one colour set, a live top bar, working Filament, Temperatures and Calibrate screens, and a 3D start-up (#184)"
+        "Printer screen: one colour set, a live top bar, working Filament, Temperatures and Calibrate screens, and a 3D start-up"
       ],
       "highlights": [
         {
@@ -710,11 +710,11 @@
     {
       "version": "0.20.90",
       "date": "2026-12-16",
-      "name": "Printer screen: glass that reads as glass, twelve looks, Make it yours, a...",
+      "name": "Printer screen: twelve looks, a print queue, notes and alerts",
       "published": true,
-      "summary": "Printer screen: glass that reads as glass, twelve looks, Make it yours, a print queue, notes and alerts (#182).",
+      "summary": "Printer screen: glass that reads as glass, twelve looks, Make it yours, a print queue, notes and alerts.",
       "changes": [
-        "Printer screen: glass that reads as glass, twelve looks, Make it yours, a print queue, notes and alerts (#182)"
+        "Printer screen: glass that reads as glass, twelve looks, Make it yours, a print queue, notes and alerts"
       ],
       "highlights": [
         {
@@ -728,11 +728,11 @@
     {
       "version": "0.20.89",
       "date": "2026-12-16",
-      "name": "Deja Vu1 on the U1 touchscreen: eleven looks you can mix, moving icons and...",
+      "name": "Deja Vu1 on the U1's touchscreen",
       "published": true,
-      "summary": "Deja Vu1 on the U1 touchscreen: eleven looks you can mix, moving icons and sound, plain-word errors, Print anyway and prints that fit your day (#181).",
+      "summary": "Deja Vu1 on the U1 touchscreen: eleven looks you can mix, moving icons and sound, plain-word errors, Print anyway and prints that fit your day.",
       "changes": [
-        "Deja Vu1 on the U1 touchscreen: eleven looks you can mix, moving icons and sound, plain-word errors, Print anyway and prints that fit your day (#181)"
+        "Deja Vu1 on the U1 touchscreen: eleven looks you can mix, moving icons and sound, plain-word errors, Print anyway and prints that fit your day"
       ],
       "highlights": [
         {
@@ -746,7 +746,7 @@
     {
       "version": "0.20.88",
       "date": "2026-12-16",
-      "name": "Try the online demo without the flicker, download one ZIP, and recover when...",
+      "name": "One ZIP to download, and an online demo without the flicker",
       "published": true,
       "summary": "Try the online demo without the flicker, download one ZIP, and recover when a removed printer is remembered.",
       "changes": [
@@ -764,11 +764,11 @@
     {
       "version": "0.20.87",
       "date": "2026-12-15",
-      "name": "Change Deja Vu1 with your own AI from Settings, Your changes, and see the...",
+      "name": "Change Deja Vu1 with your own AI",
       "published": true,
-      "summary": "Change Deja Vu1 with your own AI from Settings, Your changes, and see the connection pill and camera buttons clear on every screen (#179).",
+      "summary": "Change Deja Vu1 with your own AI from Settings, Your changes, and see the connection pill and camera buttons clear on every screen.",
       "changes": [
-        "Change Deja Vu1 with your own AI from Settings, Your changes, and see the connection pill and camera buttons clear on every screen (#179)"
+        "Change Deja Vu1 with your own AI from Settings, Your changes, and see the connection pill and camera buttons clear on every screen"
       ],
       "highlights": [
         {
@@ -782,11 +782,11 @@
     {
       "version": "0.20.86",
       "date": "2026-12-14",
-      "name": "Open STEP files in the Slicer, choose twenty material types, set a head's...",
+      "name": "STEP files, twenty materials and filament per head in the Slicer",
       "published": true,
-      "summary": "Open STEP files in the Slicer, choose twenty material types, set a head's filament from the Slicer, and open projects in Snapmaker Orca (#177).",
+      "summary": "Open STEP files in the Slicer, choose twenty material types, set a head's filament from the Slicer, and open projects in Snapmaker Orca.",
       "changes": [
-        "Open STEP files in the Slicer, choose twenty material types, set a head's filament from the Slicer, and open projects in Snapmaker Orca (#177)"
+        "Open STEP files in the Slicer, choose twenty material types, set a head's filament from the Slicer, and open projects in Snapmaker Orca"
       ],
       "highlights": [
         {
@@ -800,7 +800,7 @@
     {
       "version": "0.20.85",
       "date": "2026-12-14",
-      "name": "Get plate and glue advice for each printer, read spool tags, see the...",
+      "name": "Plate and glue advice, spool tags and files from OrcaSlicer",
       "published": true,
       "summary": "Get plate and glue advice for each printer, read spool tags, see the Slicer's plate on the 3D printer, give one object its own temperature, and send files from OrcaSlicer.",
       "changes": [
@@ -818,11 +818,11 @@
     {
       "version": "0.20.84",
       "date": "2026-12-14",
-      "name": "Choose colour changes, pauses and blends by height in the Slicer, place the...",
+      "name": "Colour changes, pauses and blends by height in the Slicer",
       "published": true,
-      "summary": "Choose colour changes, pauses and blends by height in the Slicer, place the prime tower, unload a head by name, and have the helper draft plugins (#175).",
+      "summary": "Choose colour changes, pauses and blends by height in the Slicer, place the prime tower, unload a head by name, and have the helper draft plugins.",
       "changes": [
-        "Choose colour changes, pauses and blends by height in the Slicer, place the prime tower, unload a head by name, and have the helper draft plugins (#175)"
+        "Choose colour changes, pauses and blends by height in the Slicer, place the prime tower, unload a head by name, and have the helper draft plugins"
       ],
       "highlights": [
         {
@@ -836,7 +836,7 @@
     {
       "version": "0.20.83",
       "date": "2026-12-13",
-      "name": "See each object's filament and cost in the Slicer Preview, check the first...",
+      "name": "Each object's filament and cost in the Slicer's Preview",
       "published": true,
       "summary": "See each object's filament and cost in the Slicer Preview, check the first layer from underneath, and use the Preview on a phone.",
       "changes": [
@@ -854,7 +854,7 @@
     {
       "version": "0.20.82",
       "date": "2026-12-13",
-      "name": "Dock side panels, float the console and object list, join cut parts with...",
+      "name": "Side panels that dock, and cut parts that join with pins",
       "published": true,
       "summary": "Dock side panels, float the console and object list, join cut parts with pins, and keep a project's settings.",
       "changes": [
@@ -872,7 +872,7 @@
     {
       "version": "0.20.81",
       "date": "2026-12-13",
-      "name": "Push and pull back filament on the Printer screen, move its camera, add...",
+      "name": "Push and pull back filament on the Printer screen",
       "published": true,
       "summary": "Push and pull back filament on the Printer screen, move its camera, add printers from Settings, and see the busiest screens without scrolling.",
       "changes": [
@@ -908,7 +908,7 @@
     {
       "version": "0.20.79",
       "date": "2026-12-12",
-      "name": "Continue on this computer is one message, the Automations builder fits one...",
+      "name": "A smaller Automations builder, and one message to continue elsewhere",
       "published": true,
       "summary": "Continue on this computer is one message, the Automations builder fits one screen, and the Slicer buttons and plate drawing read well in light and dark.",
       "changes": [
@@ -926,7 +926,7 @@
     {
       "version": "0.20.78",
       "date": "2026-12-12",
-      "name": "Paint colours and supports onto models in the Slicer, and keep several...",
+      "name": "Paint colours and supports in the Slicer, with several plates",
       "published": true,
       "summary": "Paint colours and supports onto models in the Slicer, and keep several plates in one project.",
       "changes": [
@@ -944,7 +944,7 @@
     {
       "version": "0.20.77",
       "date": "2026-12-12",
-      "name": "Typing in the Slicer's head heights survives a refresh, the demo speed shows...",
+      "name": "The Slicer's head heights survive a refresh",
       "published": true,
       "summary": "Typing in the Slicer's head heights survives a refresh, the demo speed shows on screen, and five more translated texts.",
       "changes": [
@@ -962,7 +962,7 @@
     {
       "version": "0.20.76",
       "date": "2026-12-12",
-      "name": "Files offers jobs of up to four colours, or one print that pauses for a...",
+      "name": "Print a project with more than four colours",
       "published": true,
       "summary": "Files offers jobs of up to four colours, or one print that pauses for a spool to be swapped by hand.",
       "changes": [
@@ -980,11 +980,11 @@
     {
       "version": "0.20.75",
       "date": "2026-12-12",
-      "name": "The twin's print and live scene move to twin3d-part2.js and its tags...",
+      "name": "The 3D twin's code is in smaller files",
       "published": true,
-      "summary": "The twin's print and live scene move to twin3d-part2.js and its tags, drawing and picking to twin3d-part3.js; put back together the files equal the old twin3d.js byte for byte, and the twin drew the s.",
+      "summary": "The code that draws the 3D twin is in smaller files now. The twin looks and works as before.",
       "changes": [
-        "The twin's print and live scene move to twin3d-part2.js and its tags, drawing and picking to twin3d-part3.js; put back together the files equal the old twin3d.js byte for byte, and the twin drew the s"
+        "The code that draws the 3D twin is in smaller files now. The twin looks and works as before"
       ],
       "highlights": [
         {
@@ -998,7 +998,7 @@
     {
       "version": "0.20.74",
       "date": "2026-12-12",
-      "name": "Status colours without red and green, colour matching in the Slicer, and...",
+      "name": "Status colours without red and green",
       "published": true,
       "summary": "Status colours without red and green, colour matching in the Slicer, and sliced project figures in the library.",
       "changes": [
@@ -1016,7 +1016,7 @@
     {
       "version": "0.20.73",
       "date": "2026-12-12",
-      "name": "Only this computer picks the program that slices, and the security scan's...",
+      "name": "Only this computer picks the program that slices",
       "published": true,
       "summary": "Only this computer picks the program that slices, and the security scan's low findings are read.",
       "changes": [
@@ -1034,7 +1034,7 @@
     {
       "version": "0.20.72",
       "date": "2026-12-12",
-      "name": "Head care, Calibrate and Bed mesh in four languages, and the Digital twin...",
+      "name": "Head care, Calibrate and Bed mesh in four languages",
       "published": true,
       "summary": "Head care, Calibrate and Bed mesh in four languages, and the Digital twin sheet on a phone.",
       "changes": [
@@ -1052,7 +1052,7 @@
     {
       "version": "0.20.71",
       "date": "2026-12-12",
-      "name": "Library folders, a sliced plate's cost and corrected time, Print on another...",
+      "name": "Library folders, a sliced plate's cost, and Print on another U1",
       "published": true,
       "summary": "Library folders, a sliced plate's cost and corrected time, Print on another U1, and a calmer colour checker setup.",
       "changes": [
@@ -1070,7 +1070,7 @@
     {
       "version": "0.20.70",
       "date": "2026-12-12",
-      "name": "Deja Vu1 in Spanish, German, French and Simplified Chinese, and a Printer...",
+      "name": "Spanish, German, French and Simplified Chinese",
       "published": true,
       "summary": "Deja Vu1 in Spanish, German, French and Simplified Chinese, and a Printer tool list that fits every language.",
       "changes": [
@@ -1088,11 +1088,11 @@
     {
       "version": "0.20.69",
       "date": "2026-12-11",
-      "name": "Set up the colour checker in seven short steps, see its reading across the...",
+      "name": "Set up the colour checker in seven steps, and send a file to your phone",
       "published": true,
-      "summary": "Set up the colour checker in seven short steps, see its reading across the app, and send a file to your phone with a QR code (#159).",
+      "summary": "Set up the colour checker in seven short steps, see its reading across the app, and send a file to your phone with a QR code.",
       "changes": [
-        "Set up the colour checker in seven short steps, see its reading across the app, and send a file to your phone with a QR code (#159)"
+        "Set up the colour checker in seven short steps, see its reading across the app, and send a file to your phone with a QR code"
       ],
       "highlights": [
         {
@@ -1106,11 +1106,11 @@
     {
       "version": "0.20.68",
       "date": "2026-12-11",
-      "name": "The 3D twin draws prints of any size, and the AI screen gets an AI settings...",
+      "name": "The 3D twin draws prints of any size",
       "published": true,
-      "summary": "The 3D twin draws prints of any size, and the AI screen gets an AI settings card (#158).",
+      "summary": "The 3D twin draws prints of any size, and the AI screen gets an AI settings card.",
       "changes": [
-        "The 3D twin draws prints of any size, and the AI screen gets an AI settings card (#158)"
+        "The 3D twin draws prints of any size, and the AI screen gets an AI settings card"
       ],
       "highlights": [
         {
@@ -1124,11 +1124,11 @@
     {
       "version": "0.20.67",
       "date": "2026-12-11",
-      "name": "Confirm Print can print a colour on another head, shows where a file changes...",
+      "name": "Confirm Print can print a colour on another head",
       "published": true,
-      "summary": "Confirm Print can print a colour on another head, shows where a file changes colour, names weak-bonding materials and warns about unknown commands (#157).",
+      "summary": "Confirm Print can print a colour on another head, shows where a file changes colour, names weak-bonding materials and warns about unknown commands.",
       "changes": [
-        "Confirm Print can print a colour on another head, shows where a file changes colour, names weak-bonding materials and warns about unknown commands (#157)"
+        "Confirm Print can print a colour on another head, shows where a file changes colour, names weak-bonding materials and warns about unknown commands"
       ],
       "highlights": [
         {
@@ -1142,11 +1142,11 @@
     {
       "version": "0.20.66",
       "date": "2026-12-11",
-      "name": "Calibrate from the Printer screen: tune a heater, run the vibration...",
+      "name": "Tune a heater and the vibration compensation",
       "published": true,
-      "summary": "Calibrate from the Printer screen: tune a heater, run the vibration compensation and keep a copy of your head offsets (#155).",
+      "summary": "Calibrate from the Printer screen: tune a heater, run the vibration compensation and keep a copy of your head offsets.",
       "changes": [
-        "Calibrate from the Printer screen: tune a heater, run the vibration compensation and keep a copy of your head offsets (#155)"
+        "Calibrate from the Printer screen: tune a heater, run the vibration compensation and keep a copy of your head offsets"
       ],
       "highlights": [
         {
@@ -1160,11 +1160,11 @@
     {
       "version": "0.20.65",
       "date": "2026-12-10",
-      "name": "Head care: see each head's tool changes and hours and keep track of cleaning...",
+      "name": "Head care: tool changes, hours and cleaning for each head",
       "published": true,
-      "summary": "Head care: see each head's tool changes and hours and keep track of cleaning (#154).",
+      "summary": "Head care: see each head's tool changes and hours and keep track of cleaning.",
       "changes": [
-        "Head care: see each head's tool changes and hours and keep track of cleaning (#154)"
+        "Head care: see each head's tool changes and hours and keep track of cleaning"
       ],
       "highlights": [
         {
@@ -1178,11 +1178,11 @@
     {
       "version": "0.20.64",
       "date": "2026-12-10",
-      "name": "Measure the bed mesh, keep it with its date and compare it with the last one...",
+      "name": "Measure the bed mesh and compare it with the last one",
       "published": true,
-      "summary": "Measure the bed mesh, keep it with its date and compare it with the last one (#153).",
+      "summary": "Measure the bed mesh, keep it with its date and compare it with the last one.",
       "changes": [
-        "Measure the bed mesh, keep it with its date and compare it with the last one (#153)"
+        "Measure the bed mesh, keep it with its date and compare it with the last one"
       ],
       "highlights": [
         {
@@ -1196,11 +1196,11 @@
     {
       "version": "0.20.63",
       "date": "2026-12-10",
-      "name": "Keep every version of the parts the assistant makes, and let it set up the...",
+      "name": "Every version of the parts the assistant makes",
       "published": true,
-      "summary": "Keep every version of the parts the assistant makes, and let it set up the Slicer's plate for you (#152).",
+      "summary": "Keep every version of the parts the assistant makes, and let it set up the Slicer's plate for you.",
       "changes": [
-        "Keep every version of the parts the assistant makes, and let it set up the Slicer's plate for you (#152)"
+        "Keep every version of the parts the assistant makes, and let it set up the Slicer's plate for you"
       ],
       "highlights": [
         {
@@ -1232,11 +1232,11 @@
     {
       "version": "0.20.61",
       "date": "2026-12-10",
-      "name": "Print one object at a time in an order you set, and make calibration towers...",
+      "name": "Print one object at a time, and calibration towers",
       "published": true,
-      "summary": "Print one object at a time in an order you set, and make calibration towers in the Slicer (#150).",
+      "summary": "Print one object at a time in an order you set, and make calibration towers in the Slicer.",
       "changes": [
-        "Print one object at a time in an order you set, and make calibration towers in the Slicer (#150)"
+        "Print one object at a time in an order you set, and make calibration towers in the Slicer"
       ],
       "highlights": [
         {
@@ -1250,11 +1250,11 @@
     {
       "version": "0.20.60",
       "date": "2026-12-10",
-      "name": "Touch the printer in 3D, look at any layer, and see every printer's camera...",
+      "name": "Touch the printer in 3D, and every camera on one wall",
       "published": true,
-      "summary": "Touch the printer in 3D, look at any layer, and see every printer's camera and spools on one wall (#149).",
+      "summary": "Touch the printer in 3D, look at any layer, and see every printer's camera and spools on one wall.",
       "changes": [
-        "Touch the printer in 3D, look at any layer, and see every printer's camera and spools on one wall (#149)"
+        "Touch the printer in 3D, look at any layer, and see every printer's camera and spools on one wall"
       ],
       "highlights": [
         {
@@ -1268,7 +1268,7 @@
     {
       "version": "0.20.59",
       "date": "2026-12-09",
-      "name": "Read what the printer said in the console, and find its own buttons by what...",
+      "name": "Read what the printer said in the console",
       "published": true,
       "summary": "Read what the printer said in the console, and find its own buttons by what they do.",
       "changes": [
@@ -1304,7 +1304,7 @@
     {
       "version": "0.20.57",
       "date": "2026-12-01",
-      "name": "Settings, Security: you choose who can use Deja Vu1, and pages run only their...",
+      "name": "Choose who can use Deja Vu1",
       "published": true,
       "summary": "Settings, Security: you choose who can use Deja Vu1, and pages run only their own scripts.",
       "changes": [
@@ -1322,7 +1322,7 @@
     {
       "version": "0.20.56",
       "date": "2026-11-29",
-      "name": "Settings lists everything that can leave your computer, and a test keeps the...",
+      "name": "See everything that can leave your computer",
       "published": true,
       "summary": "Settings lists everything that can leave your computer, and a test keeps the list true.",
       "changes": [
@@ -1376,7 +1376,7 @@
     {
       "version": "0.20.53",
       "date": "2026-11-29",
-      "name": "Colour checker setup window keeps refreshing after it is reopened, and Files...",
+      "name": "What it costs when colours share a head",
       "published": true,
       "summary": "Colour checker setup window keeps refreshing after it is reopened, and Files shows what it costs when colours share a head.",
       "changes": [
@@ -1394,7 +1394,7 @@
     {
       "version": "0.20.52",
       "date": "2026-11-27",
-      "name": "Find the colour checker's setup from the Filament toolbar, the search bar and...",
+      "name": "Find the colour checker's setup from anywhere",
       "published": true,
       "summary": "Find the colour checker's setup from the Filament toolbar, the search bar and Settings, with the module off or demo data on.",
       "changes": [
@@ -1430,7 +1430,7 @@
     {
       "version": "0.20.50",
       "date": "2026-11-27",
-      "name": "Set up the colour checker from one window, send a report when it does not wor...",
+      "name": "Set up the colour checker from one window",
       "published": true,
       "summary": "Set up the colour checker from one window, send a report when it does not work, and keep the Pico running after a fault.",
       "changes": [
@@ -1448,7 +1448,7 @@
     {
       "version": "0.20.49",
       "date": "2026-11-25",
-      "name": "Set up the colour checker over Wi-Fi, print its holder and bench-test your sp...",
+      "name": "The colour checker over Wi-Fi, with a holder to print",
       "published": true,
       "summary": "Set up the colour checker over Wi-Fi, print its holder and bench-test your spools.",
       "changes": [
@@ -1538,7 +1538,7 @@
     {
       "version": "0.20.44",
       "date": "2026-11-25",
-      "name": "Plugins: add your own house rules, buttons and panes, each allowed only what...",
+      "name": "Plugins, and a model straight onto a plate",
       "published": true,
       "summary": "Plugins: add your own house rules, buttons and panes, each allowed only what you tick; find a model and bring downloads straight onto a plate.",
       "changes": [
@@ -1556,7 +1556,7 @@
     {
       "version": "0.20.43",
       "date": "2026-11-25",
-      "name": "Print watch that follows your rules, shows its picture, and lets you choose i...",
+      "name": "Print watch that follows your rules",
       "published": true,
       "summary": "Print watch that follows your rules, shows its picture, and lets you choose its AI; a ChatGPT sign-in that says what happened.",
       "changes": [
@@ -1592,7 +1592,7 @@
     {
       "version": "0.20.41",
       "date": "2026-11-25",
-      "name": "Deja Vu1 remembers the files you printed: their history where you open them,...",
+      "name": "Deja Vu1 remembers the files you printed",
       "published": true,
       "summary": "Deja Vu1 remembers the files you printed: their history where you open them, Print it like the time it worked, and facts from your own prints.",
       "changes": [
@@ -1610,7 +1610,7 @@
     {
       "version": "0.20.40",
       "date": "2026-11-25",
-      "name": "One path from a model to a print and back, every print on record, a camera wi...",
+      "name": "One path from a model to a print, and every print on record",
       "published": true,
       "summary": "One path from a model to a print and back, every print on record, a camera window you control, and Deja Vu1 runs only while you use it.",
       "changes": [
@@ -1657,7 +1657,7 @@
     {
       "version": "0.20.39",
       "date": "2026-11-23",
-      "name": "Deja Vu1 on a real U1: a halted print it still holds, a bed-clear tick, and S...",
+      "name": "Deja Vu1 on a real U1",
       "published": true,
       "summary": "Deja Vu1 on a real U1: a halted print it still holds, a bed-clear tick, and Spanish with a language step.",
       "changes": [
@@ -1693,7 +1693,7 @@
     {
       "version": "0.20.37",
       "date": "2026-11-22",
-      "name": "3MF projects slice: stray points, projects from other slicers and the engine'...",
+      "name": "3MF projects from other slicers slice",
       "published": true,
       "summary": "3MF projects slice: stray points, projects from other slicers and the engine's version check.",
       "changes": [
@@ -1729,7 +1729,7 @@
     {
       "version": "0.20.35",
       "date": "2026-11-22",
-      "name": "The Slicer: models slice on the real engine, Orca's camera and keys, a filame...",
+      "name": "The Slicer: models slice on the real engine",
       "published": true,
       "summary": "The Slicer: models slice on the real engine, Orca's camera and keys, a filament picker per head, saved settings.",
       "changes": [
@@ -1747,7 +1747,7 @@
     {
       "version": "0.20.34",
       "date": "2026-11-22",
-      "name": "The Slicer: Snapmaker Orca's layout on the U1's own plate, with the engine in...",
+      "name": "The Slicer, with the engine installed for you",
       "published": true,
       "summary": "The Slicer: Snapmaker Orca's layout on the U1's own plate, with the engine installed for you.",
       "changes": [
@@ -1765,7 +1765,7 @@
     {
       "version": "0.20.33",
       "date": "2026-11-21",
-      "name": "Error codes: the printer's code, in Snapmaker's words, with their guides and...",
+      "name": "Error codes in Snapmaker's words, with their guides and videos",
       "published": true,
       "summary": "Error codes: the printer's code, in Snapmaker's words, with their guides and videos.",
       "changes": [
@@ -1783,7 +1783,7 @@
     {
       "version": "0.20.32",
       "date": "2026-11-21",
-      "name": "Dark mode readings you can read, Farm jobs labelled, and tidier panels and to...",
+      "name": "Dark mode you can read",
       "published": true,
       "summary": "Dark mode readings you can read, Farm jobs labelled, and tidier panels and toggles.",
       "changes": [
@@ -1801,7 +1801,7 @@
     {
       "version": "0.20.31",
       "date": "2026-11-21",
-      "name": "Cards that stack have their gap back, printer cards have their padding back,...",
+      "name": "Gaps and padding back where they belong",
       "published": true,
       "summary": "Cards that stack have their gap back, printer cards have their padding back, and the text audit finds both.",
       "changes": [
@@ -1819,7 +1819,7 @@
     {
       "version": "0.20.30",
       "date": "2026-11-21",
-      "name": "The Printer screen is one room, Overview shows the whole camera picture, and...",
+      "name": "The Printer screen is one room",
       "published": true,
       "summary": "The Printer screen is one room, Overview shows the whole camera picture, and every screen is glass with text that always fits.",
       "changes": [
@@ -1855,7 +1855,7 @@
     {
       "version": "0.20.28",
       "date": "2026-11-21",
-      "name": "The printer in the middle of the Printer screen, a calmer Overview, a sidebar...",
+      "name": "The printer in the middle, and a time left that follows your file",
       "published": true,
       "summary": "The printer in the middle of the Printer screen, a calmer Overview, a sidebar that opens on hover, and a time left that follows your file.",
       "changes": [
@@ -1873,7 +1873,7 @@
     {
       "version": "0.20.27",
       "date": "2026-11-20",
-      "name": "A calmer Printer screen you click into, Maintenance as a list you can filter,...",
+      "name": "A Printer screen you click into, and Files takes a dropped file anywhere",
       "published": true,
       "summary": "A calmer Printer screen you click into, Maintenance as a list you can filter, and Files takes a dropped file anywhere.",
       "changes": [
@@ -1891,7 +1891,7 @@
     {
       "version": "0.20.26",
       "date": "2026-11-20",
-      "name": "A new frame: one connected surface, a sidebar of eight places, and a strip al...",
+      "name": "A sidebar with eight places",
       "published": true,
       "summary": "A new frame: one connected surface, a sidebar of eight places, and a strip along the bottom with Halt.",
       "changes": [
@@ -1909,7 +1909,7 @@
     {
       "version": "0.20.25",
       "date": "2026-11-20",
-      "name": "Start over in the assistant stays started over, and a failed slice always say...",
+      "name": "Start over in the assistant stays started over",
       "published": true,
       "summary": "Start over in the assistant stays started over, and a failed slice always says where it stopped.",
       "changes": [
@@ -1927,7 +1927,7 @@
     {
       "version": "0.20.24",
       "date": "2026-11-20",
-      "name": "The tester report is checked against a replay of the first testers' run, and...",
+      "name": "The tester report, checked against the first testers' run",
       "published": true,
       "summary": "The tester report is checked against a replay of the first testers' run, and the Tester card and questions pass an accessibility scan.",
       "changes": [
@@ -1945,7 +1945,7 @@
     {
       "version": "0.20.23",
       "date": "2026-11-19",
-      "name": "Tester mode records from the first start, asks the same 22 questions any time...",
+      "name": "Tester mode asks the same 22 questions any time",
       "published": true,
       "summary": "Tester mode records from the first start, asks the same 22 questions any time, and its report opens with what to fix first.",
       "changes": [
@@ -1963,7 +1963,7 @@
     {
       "version": "0.20.22",
       "date": "2026-11-19",
-      "name": "The remaining large files are split into smaller parts; nothing changes on sc...",
+      "name": "The other large files are split up too",
       "published": true,
       "summary": "The remaining large files are split into smaller parts; nothing changes on screen.",
       "changes": [
@@ -1981,7 +1981,7 @@
     {
       "version": "0.20.21",
       "date": "2026-11-18",
-      "name": "The dashboard's largest files are split into smaller parts; nothing changes o...",
+      "name": "The dashboard's largest files are split up",
       "published": true,
       "summary": "The dashboard's largest files are split into smaller parts; nothing changes on screen.",
       "changes": [
@@ -2053,7 +2053,7 @@
     {
       "version": "0.20.17",
       "date": "2026-11-18",
-      "name": "Keep Tester mode on from the first start, ask the test questions in the app a...",
+      "name": "Tester mode ranks what to fix",
       "published": true,
       "summary": "Keep Tester mode on from the first start, ask the test questions in the app and rank what to fix.",
       "changes": [
@@ -2071,7 +2071,7 @@
     {
       "version": "0.20.16",
       "date": "2026-11-18",
-      "name": "Connect a printer with Continue in setup, set up from a phone, see start-up p...",
+      "name": "Set up from a phone, and see start-up problems right away",
       "published": true,
       "summary": "Connect a printer with Continue in setup, set up from a phone, see start-up problems at once, and keep files with non-English names.",
       "changes": [
@@ -2089,7 +2089,7 @@
     {
       "version": "0.20.15",
       "date": "2026-11-16",
-      "name": "Calibrate a colour sensor from a white reference, see it in Confirm Print, an...",
+      "name": "Calibrate a colour sensor from a white reference",
       "published": true,
       "summary": "Calibrate a colour sensor from a white reference, see it in Confirm Print, and check every screen in a real browser.",
       "changes": [
@@ -2107,11 +2107,11 @@
     {
       "version": "0.20.14",
       "date": "2026-11-16",
-      "name": "Follow the Extended Firmware links to its current home (#100)",
+      "name": "The Extended Firmware links lead to its new home",
       "published": true,
-      "summary": "Follow the Extended Firmware links to its current home (#100).",
+      "summary": "Follow the Extended Firmware links to its current home.",
       "changes": [
-        "Follow the Extended Firmware links to its current home (#100)"
+        "Follow the Extended Firmware links to its current home"
       ],
       "highlights": [
         {
@@ -2125,11 +2125,11 @@
     {
       "version": "0.20.13",
       "date": "2026-11-16",
-      "name": "Read each release's full notes under its own version in the changelog (#99)",
+      "name": "Each release's full notes in the changelog",
       "published": true,
-      "summary": "Read each release's full notes under its own version in the changelog (#99).",
+      "summary": "Read each release's full notes under its own version in the changelog.",
       "changes": [
-        "Read each release's full notes under its own version in the changelog (#99)"
+        "Read each release's full notes under its own version in the changelog"
       ],
       "highlights": [
         {
@@ -2143,11 +2143,11 @@
     {
       "version": "0.20.12",
       "date": "2026-11-16",
-      "name": "Open the online demo on the dashboard, see the camera as soon as demo data st...",
+      "name": "The online demo opens on the dashboard",
       "published": true,
-      "summary": "Open the online demo on the dashboard, see the camera as soon as demo data starts, and keep printer file rows inside a phone screen (#98).",
+      "summary": "Open the online demo on the dashboard, see the camera as soon as demo data starts, and keep printer file rows inside a phone screen.",
       "changes": [
-        "Open the online demo on the dashboard, see the camera as soon as demo data starts, and keep printer file rows inside a phone screen (#98)"
+        "Open the online demo on the dashboard, see the camera as soon as demo data starts, and keep printer file rows inside a phone screen"
       ],
       "highlights": [
         {
@@ -2161,11 +2161,11 @@
     {
       "version": "0.20.11",
       "date": "2026-11-13",
-      "name": "See how each part of Deja Vu1 is tested, including the AI assistant on a real...",
+      "name": "How each part of Deja Vu1 is tested",
       "published": true,
-      "summary": "See how each part of Deja Vu1 is tested, including the AI assistant on a real U1 (#97).",
+      "summary": "See how each part of Deja Vu1 is tested, including the AI assistant on a real U1.",
       "changes": [
-        "See how each part of Deja Vu1 is tested, including the AI assistant on a real U1 (#97)"
+        "See how each part of Deja Vu1 is tested, including the AI assistant on a real U1"
       ],
       "highlights": [
         {
@@ -2179,11 +2179,11 @@
     {
       "version": "0.20.10",
       "date": "2026-11-12",
-      "name": "Sign in to your Claude or ChatGPT plan from the app, set up print watch, reop...",
+      "name": "Sign in to your Claude or ChatGPT plan, and set up print watch",
       "published": true,
-      "summary": "Sign in to your Claude or ChatGPT plan from the app, set up print watch, reopen saved chats, and slice with the stock U1 settings in one press (#96).",
+      "summary": "Sign in to your Claude or ChatGPT plan from the app, set up print watch, reopen saved chats, and slice with the stock U1 settings in one press.",
       "changes": [
-        "Sign in to your Claude or ChatGPT plan from the app, set up print watch, reopen saved chats, and slice with the stock U1 settings in one press (#96)"
+        "Sign in to your Claude or ChatGPT plan from the app, set up print watch, reopen saved chats, and slice with the stock U1 settings in one press"
       ],
       "highlights": [
         {
@@ -2197,11 +2197,11 @@
     {
       "version": "0.20.9",
       "date": "2026-11-12",
-      "name": "Draw a part as an outline or profile, make gears, slice from the chat, and le...",
+      "name": "Parts from an outline, gears, and an AI that watches the print",
       "published": true,
-      "summary": "Draw a part as an outline or profile, make gears, slice from the chat, and let your AI watch a print through the camera (#95).",
+      "summary": "Draw a part as an outline or profile, make gears, slice from the chat, and let your AI watch a print through the camera.",
       "changes": [
-        "Draw a part as an outline or profile, make gears, slice from the chat, and let your AI watch a print through the camera (#95)"
+        "Draw a part as an outline or profile, make gears, slice from the chat, and let your AI watch a print through the camera"
       ],
       "highlights": [
         {
@@ -2215,11 +2215,11 @@
     {
       "version": "0.20.8",
       "date": "2026-11-11",
-      "name": "Ask an AI assistant to explain, plan and work the printer, using your own AI...",
+      "name": "An AI assistant that uses your own AI",
       "published": true,
-      "summary": "Ask an AI assistant to explain, plan and work the printer, using your own AI (#92).",
+      "summary": "Ask an AI assistant to explain, plan and work the printer, using your own AI.",
       "changes": [
-        "Ask an AI assistant to explain, plan and work the printer, using your own AI (#92)"
+        "Ask an AI assistant to explain, plan and work the printer, using your own AI"
       ],
       "highlights": [
         {
@@ -2251,7 +2251,7 @@
     {
       "version": "0.20.6",
       "date": "2026-11-09",
-      "name": "The 3D twin shows filament moving in its tubes, spools turning, belts running...",
+      "name": "The 3D twin shows filament, spools and belts moving",
       "published": true,
       "summary": "The 3D twin shows filament moving in its tubes, spools turning, belts running, the chamber light and heads docking, and the online demo accepts Feed and the lights.",
       "changes": [
@@ -2269,7 +2269,7 @@
     {
       "version": "0.20.5",
       "date": "2026-11-09",
-      "name": "The 3D twin draws prints from their own layers and shows where the head reall...",
+      "name": "The 3D twin draws prints from their own layers",
       "published": true,
       "summary": "The 3D twin draws prints from their own layers and shows where the head really is, the online demo's fleet bar works, and cards fill their screens without gaps.",
       "changes": [
@@ -2287,7 +2287,7 @@
     {
       "version": "0.20.4",
       "date": "2026-11-08",
-      "name": "A shorter README with fresh pictures, and a dated record of what was tested o...",
+      "name": "A shorter README, and a record of what ran on a real U1",
       "published": true,
       "summary": "A shorter README with fresh pictures, and a dated record of what was tested on a real U1.",
       "changes": [
@@ -2305,7 +2305,7 @@
     {
       "version": "0.20.3",
       "date": "2026-11-06",
-      "name": "Updates install while a print runs, connections recover faster, and Settings...",
+      "name": "Updates install while a print runs",
       "published": true,
       "summary": "Updates install while a print runs, connections recover faster, and Settings lists only the optional extras.",
       "changes": [
@@ -2324,7 +2324,7 @@
     {
       "version": "0.20.2",
       "date": "2026-11-06",
-      "name": "Check slicer says which engine builds have been run, and a changed engine wai...",
+      "name": "Check slicer says which engine builds have been run",
       "published": true,
       "summary": "Check slicer says which engine builds have been run, and a changed engine waits for a new check.",
       "changes": [
@@ -2640,7 +2640,7 @@
     {
       "version": "0.13.8",
       "date": "2026-11-01",
-      "name": "Give each printer its own page with full controls, and make Overview a page o...",
+      "name": "A page of its own for each printer",
       "published": true,
       "summary": "Give each printer its own page with full controls, and make Overview a page of cards.",
       "changes": [

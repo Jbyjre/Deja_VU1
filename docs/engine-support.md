@@ -58,7 +58,7 @@ macros pass as they are, a start like that one is refused, and every file is sti
 
 ## OrcaSlicer 2.4.2 on Linux
 
-Recorded in October 2026. The figures come from the engine, and these files were never printed.
+Recorded in October 2026. The figures come from the engine, and these files weren't printed.
 
 | Real-engine case | Reported output | Pre-flight |
 | --- | --- | --- |
@@ -86,17 +86,17 @@ blocked and shouldn't be printed.
 
 ## Slicer plugins and the hand-off script
 
-- **OrcaSlicer plugins (read on 11 December 2026).** OrcaSlicer 2.5 has a plugin system. OrcaSlicer's own wiki describes it
+- OrcaSlicer plugins (read on 11 December 2026): OrcaSlicer 2.5 has a plugin system. OrcaSlicer's own wiki describes it
   (the plugin system overview, the plugin development guide and the plugin pages for getting started, types and the cloud): a plugin is a Python
   program that runs inside an interpreter built into OrcaSlicer and sees OrcaSlicer only through a module called `orca`. A permission system
   asks before a plugin touches files outside its folder, goes online or starts another program, remembers the answer per plugin and asks again
   after each reinstall. The wiki says plainly that it is a permission system and not a sandbox. The release notes for 2.5.0 to 2.5.1 were read
   as news coverage, not from the release page itself.
-- **Snapmaker Orca and plugins.** The newest release notes on Snapmaker's wiki are V2.4.2 (the page for V2.4.3 does not exist). Neither V2.4.2 nor
+- Snapmaker Orca and plugins: the newest release notes on Snapmaker's wiki are V2.4.2 (the page for V2.4.3 does not exist). Neither V2.4.2 nor
   V2.4.1 mentions plugins, Python, extensions or scripts, so no plugin system was found in Snapmaker Orca. Not verified: Snapmaker's GitHub
   release list could not be opened from here (the sandbox refuses that host), so a release newer than V2.4.2 is not ruled out, and Snapmaker Orca's
   source was not searched for the plugin code.
-- **Which licence a plugin carries.** The licence file of OrcaSlicer and of Snapmaker Orca is the GNU Affero General Public License 3. None of
+- Which licence a plugin carries: the licence file of OrcaSlicer and of Snapmaker Orca is the GNU Affero General Public License 3. None of
   the OrcaSlicer plugin pages read states a licence a plugin must use. The Free Software Foundation's FAQ answers the general question this way
   (read as search-result text, because gnu.org itself could not be opened from here): when a program and its plug-in form one combined program,
   the plug-in must be under the GPL or a GPL-compatible free licence and come with its source; when they are separate programs, the main program
@@ -104,18 +104,18 @@ blocked and shouldn't be printed.
   limited to starting a program with options and waiting for it is a borderline case. An OrcaSlicer plugin runs inside OrcaSlicer's own interpreter
   and calls its `orca` module, which is the combined side of that description. That reading is Deja Vu1's, not a legal opinion, and it is why
   the plugin folder carries its own licence.
-- **The Deja Vu1 plugin for OrcaSlicer** (`orca-plugin/`, AGPL-3.0 for that folder alone, 14 December 2026): a panel docked beside the 3D view
+- The Deja Vu1 plugin for OrcaSlicer (`orca-plugin/`, AGPL-3.0 for that folder alone, 14 December 2026): a panel docked beside the 3D view
   with each printer's state, progress and heads from Deja Vu1, and a post-processing step that copies each export into Deja Vu1's Files and
-  shows Confirm Print's verdict in a message (the export is never changed and always finishes). Written against OrcaSlicer's plugin developer
+  shows Confirm Print's verdict in a message (the export isn't changed and always finishes). Written against OrcaSlicer's plugin developer
   pages (the `orca` module, `orca.host.ui.create_dock_panel`, a slicing-pipeline capability at `psGCodePostProcess`, `orca.request_permissions`).
   `tests/test_orca_plugin.py` runs it with a stand-in `orca` module and against a real Deja Vu1 server; it has not run inside a real OrcaSlicer.
-- **The hand-off script** (`slicer-handoff/`) works in any slicer with a post-processing field: it copies each
+- The hand-off script (`slicer-handoff/`) works in any slicer with a post-processing field: it copies each
   exported G-code file to Deja Vu1's Files for Confirm Print. Run by hand against Deja Vu1 on 25 November 2026;
   not yet run from inside Snapmaker Orca or OrcaSlicer.
 
 ## Reported, not yet explained
 
-- **Snapmaker Orca 2.4.1 on Windows 11** (a tester's computer, November 2026): a slice ended with exit
+- Snapmaker Orca 2.4.1 on Windows 11 (a tester's computer, November 2026): a slice ended with exit
   code 4294967196, which is Orca's own error number -100 (Windows reports a negative exit code as an
   unsigned 32-bit number; macOS and Linux report its low byte, 156). In Orca's command-line source -100
   is the slicing error, raised for example when a plate has empty layers or overlapping toolpaths, and
@@ -126,7 +126,7 @@ blocked and shouldn't be printed.
   report is probably the same fault, but no Windows run has confirmed it. Deja Vu1 now maps the exit code
   back to -100, shows the lines Orca printed before its closing line, and keeps the engine's whole
   output in the tester report. A Windows run with the fixed app slices (see below).
-- **Snapmaker Orca 2.4.1 on Windows 11, "Nothing to slice"** (a tester's computer, 22 November 2026): a plate with one model that sat inside
+- Snapmaker Orca 2.4.1 on Windows 11, "Nothing to slice" (a tester's computer, 22 November 2026): a plate with one model that sat inside
   the plate on screen ended with exit code 4294967246, which is Orca's number -50 (no model fully inside the print volume). The output held two
   `Unable to create exclude triangles` lines. The same release prints those on every Linux run, slices that work included, because the U1's
   printer preset lists one excluded area with a single point (`bed_exclude_area = 0x0`), so they are not the cause. The model from that report was
@@ -145,21 +145,21 @@ If a slice fails for you, the message names the cause and what to try
 
 The Slicer's **Install engine** button downloads Snapmaker's own release and nothing else. Here's exactly what it does, and what I've run:
 
-- **Which file.** The newest stable release of `Snapmaker/OrcaSlicer` for this computer, chosen by name from the release's own file list:
+- Which file: the newest stable release of `Snapmaker/OrcaSlicer` for this computer, chosen by name from the release's own file list:
   `Snapmaker_Orca_Linux_AppImage_Ubuntu2404_V<version>.AppImage` (64-bit Intel and AMD Linux only; Snapmaker publishes no ARM build),
   `Snapmaker_Orca_Windows_V<version>_portable.zip` or `Snapmaker_Orca_Mac_universal_V<version>.dmg`. Only https, and only github.com and
   the `githubusercontent.com` hosts its downloads redirect to.
-- **Is it the file Snapmaker published.** For v2.4.1 the files were downloaded and hashed on 21 November 2026 and their SHA-256 values are
+- Is it the file Snapmaker published? For v2.4.1 the files were downloaded and hashed on 21 November 2026 and their SHA-256 values are
   recorded in `backend/engine_installer.py` (`PINNED`): Linux 137,423,352 bytes `2b5117e2…cc06`, Windows 175,353,541 bytes `1f002e21…8c9d`,
   macOS 274,143,110 bytes `7a590830…815f`. A pinned release is always checked against the pin, even if a release list says otherwise. A newer
   release is checked against the `digest` GitHub lists for the file. With neither, the file is refused unless you press **Install anyway**, and
   it is recorded as unverified. Size is checked too.
-- **How it is installed.** Downloaded to a working folder, unpacked into a staging folder (the Windows zip with path, size and entry limits;
+- How it is installed: downloaded to a working folder, unpacked into a staging folder (the Windows zip with path, size and entry limits;
   the Linux AppImage with its own `--appimage-extract`, which needs no FUSE; the macOS disk image mounted read-only and the app copied out),
   started once to read its version, and only then renamed into place and made current. A failed or cancelled install leaves the engine that
-  worked. Under `<data>/engine/`; slicing with it uses `--datadir <data>/engine/engine-data`, so a Snapmaker Orca or OrcaSlicer you installed is
-  never read or changed.
-- **What was run.** `tests/test_engine_installer.py` runs the whole install (download, checksum, unpack, check, update, cancel, a bad
+  worked. Under `<data>/engine/`; slicing with it uses `--datadir <data>/engine/engine-data`, so a Snapmaker Orca or OrcaSlicer you installed
+  isn't read or changed.
+- What was run: `tests/test_engine_installer.py` runs the whole install (download, checksum, unpack, check, update, cancel, a bad
   archive, a bad engine, a wrong or missing checksum) against a local stand-in release server and a stand-in engine. The real files were
   downloaded and hashed, and the Windows zip's contents were listed (`snapmaker-orca.exe` at the top of `Snapmaker_Orca_Windows_V2.4.1_portable`,
   its `resources/profiles/Snapmaker` presets, 11,333 files, about 396 MB unpacked). **The real engine was first run on 22 November 2026**, on Ubuntu 24.04 (Linux, 64-bit Intel): the Linux AppImage
@@ -178,14 +178,14 @@ The Slicer's **Install engine** button downloads Snapmaker's own release and not
   the checksum pinned). The engine read as 2.4.1 through its settings file. It sliced the 3DBenchy in 12.7 s, a 20 mm cube (100 layers, 9 minutes,
   3.9 g) and two 16 mm cubes (80 layers, 33 minutes, 11.6 g); the first slice after the install said "engine not ready" until the page was reloaded
   (fixed in the version after 0.20.38). The two-cube plate printed to the end on a real U1. An unreadable file and a model bigger than the U1 were
-  refused in words. `python3 tools/engine-selftest.py` passed 7 of 9 steps: the engine's own arrange and orient crashed with exit code 3221225477.
+  refused with the reason. `python3 tools/engine-selftest.py` passed 7 of 9 steps: the engine's own arrange and orient crashed with exit code 3221225477.
   The app does not use them (it arranges and orients itself and slices plate projects with `--arrange 0 --orient 0`), so slicing is not affected.
   The cause of the crash is not known.
-- **The plate's drawing.** Snapmaker Orca ships the U1's plate model and texture under the AGPL-3.0, so Deja Vu1 does not copy them. It draws its
+- The plate's drawing: Snapmaker Orca ships the U1's plate model and texture under the AGPL-3.0, so Deja Vu1 does not copy them. It draws its
   own plate from measurements of the engine's bed model (a 0.5 mm sheet, 276 × 293 mm, a straight back edge, straight sides and a narrower front
   edge that widens through chamfers; the printable area is 270 × 270 mm from x 0.5, y 1; 270.05 mm tall) with its own lettering, ruler and
   brackets. The printer's name is shown because the real plate carries it; it says nothing about who made Deja Vu1.
-- **The prime tower's place.** The Slicer draws the tower with its left-front corner at the engine's default (x 15, y 220 mm), the convention
+- The prime tower's place: the Slicer draws the tower with its left-front corner at the engine's default (x 15, y 220 mm), the convention
   Orca inherited from PrusaSlicer. The Preview draws the tower the engine really printed; a difference between the two would be a bug to report.
 
 ## What the app does about it
@@ -199,12 +199,12 @@ The Slicer's **Install engine** button downloads Snapmaker's own release and not
   "Ready to slice. This build's recorded runs are on Linux and Windows; macOS is next", and a different version still reads as another version.
 - A 3MF reaches the engine as a temporary copy. Points no triangle uses are left out of it, a plate built from a project that nests its parts
   points at the parts themselves, and a project the engine refuses as too new (-24) is tried once more with `--allow-newer-file`. If the
-  engine does not know that option, the first message stays. The library file is never changed.
+  engine does not know that option, the first message stays. The library file isn't changed.
 - When the engine finds no model inside the plate (-50, -51 or -52) the message measures the plate itself: which object reaches past which
   edge and by how much, or how tall it is against the printer's limit. It no longer says to add a model to a plate that has one.
 - A slice waits for a new check when the engine program was updated, replaced or
-  swapped for another since the last check. Deja Vu1 never slices with a program
-  whose version it has not read since the file changed.
+  swapped for another since the last check. Deja Vu1 won't slice with a program
+  whose version it hasn't read since the file changed.
 - A profile with different heights per head is refused unless the engine's own
   exported options show it supports them. There is no fallback to one shared height.
 

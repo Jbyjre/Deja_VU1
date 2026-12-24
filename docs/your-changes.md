@@ -1,7 +1,7 @@
 # Your changes
 
 You can ask your own AI to change how Deja Vu1 looks and works. You keep the copy you installed, so there's no second project to make,
-update or merge. Your changes go in one folder on your computer. They survive every update and are never sent anywhere.
+update or merge. Your changes go in one folder on your computer. They survive every update and aren't sent anywhere.
 
 It works with any AI that can edit files on your computer, such as Claude Code, Codex, Cursor, VS Code with an assistant, or one you run
 yourself. You can write the changes by hand too.
@@ -27,7 +27,7 @@ the page has to reload, and Deja Vu1 offers to do that. Phones and other devices
 ## What is in the folder
 
 The folder is `your-changes` in your Deja Vu1 data folder. That's `backend/data/your-changes/`, unless you set `DEJAVU_DATA_DIR`. Updates
-never write there.
+don't write there.
 
 | File | What it is |
 |---|---|
@@ -36,7 +36,7 @@ never write there.
 | `files/` | Pictures and fonts for those two (png, jpg, webp, gif, woff, woff2, ttf, otf, up to 2 MB each). |
 | `AGENTS.md` | The guide your AI reads first. It says to write only in this folder, names the app's colours and screens, lists the calls `script.js` can use and says what never to do. Deja Vu1 writes it again each time it starts, so it always matches your version. |
 | `CLAUDE.md` | Sends Claude Code to `AGENTS.md`. |
-| `NOTES.md` | Your own notes, which Deja Vu1 never writes to. The guide asks your AI to add a line for each change. |
+| `NOTES.md` | Your own notes, which Deja Vu1 doesn't write to. The guide asks your AI to add a line for each change. |
 
 Nothing else in the folder is loaded. It has to be plain CSS and JavaScript, without a build step or packages, and the page's security
 policy blocks scripts, styles and fonts from other sites.
@@ -54,7 +54,7 @@ policy blocks scripts, styles and fonts from other sites.
 
 Only someone at the computer that runs Deja Vu1 can write in the folder, so that's you or an AI you started there. No page and no route of
 the app writes to it. Setting it up and switching your changes on or off also only works from a browser on that computer. A phone can see
-whether they're on, but never where the folder is.
+whether they're on, but not where the folder is.
 
 When they're on, every device that opens Deja Vu1 loads them, so don't put a key or a password in these files. If you restore a backup, the
 folder can come back with it, and it stays off until you switch it on again.

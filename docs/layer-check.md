@@ -25,7 +25,7 @@ The camera has to learn where the bed is in its picture, so you print four flat 
 1. Open **Printer** and press **First layer** in the tool list.
 2. Press **Set up the camera**, then **Add the setup shapes**. "Deja Vu1 camera setup.stl" appears in Files.
 3. Slice it and print it with any one head.
-4. Deja Vu1 takes a picture by itself once the first layer is down. If it didn't, for example because you renamed the sliced file, press
+4. Deja Vu1 takes a picture once the first layer is down. If it didn't, for example because you renamed the sliced file, press
    **Take the picture now** while it prints.
 5. In that picture, press the square, the circle, the triangle and the ring, in that order. Then press **Save the four shapes**.
 
@@ -44,16 +44,16 @@ them while the camera bridge is switched on in Settings.
 
 ## How it works
 
-1. **The file.** It reads the first layer from the print's own G-code (it knows the comments of OrcaSlicer, Snapmaker Orca, PrusaSlicer and
+1. The file: it reads the first layer from the print's own G-code (it knows the comments of OrcaSlicer, Snapmaker Orca, PrusaSlicer and
    Cura), and works out where each head puts plastic, one square millimetre at a time. It leaves out the skirt, the prime tower, supports and
    sparse infill.
-2. **The camera.** The four shapes you pressed tell it which spot on the bed is which pixel in the picture.
-3. **The pictures.** It takes three, two seconds apart. The printer says where its print head is, so the check leaves out every spot within
+2. The camera: the four shapes you pressed tell it which spot on the bed is which pixel in the picture.
+3. The pictures: it takes three, two seconds apart. The printer says where its print head is, so the check leaves out every spot within
    45 mm of it. If the head is over the parts, it waits for it to move away, which a tool change does. It doesn't use a picture where the head
    is lifted well above the print, as in a pause, because the bed isn't where the setup expects it then. For each spot it keeps the middle
    reading of the pictures that agree, so anything else that moves through the view is ignored. If a part stayed behind the head, the result
-   says it wasn't judged, and when it runs by itself it looks again after the next layer, up to layer 4.
-4. **The judgement.** It compares colours with CIEDE2000, the standard formula for how different two colours look
+   says it wasn't judged, and the automatic check looks again after the next layer, up to layer 4.
+4. The judgement: it compares colours with CIEDE2000, the standard formula for how different two colours look
    (`tests/test_layer_check.py` checks it against the published test values). A head's plastic is there when at least 80% of its spots differ
    from the bare plate. Under 25% means nothing printed, and in between means patchy. It only says missing or patchy when the file's colour
    would stand out from the plate in the light the other heads show. It only calls a colour wrong when it's far off: another hue (more than
@@ -82,7 +82,7 @@ and the bench run below shows what it does.
 ## What it cannot do
 
 - If a colour is close to the plate in that light, such as white on a light plate or black on a dark one, it says it can't tell.
-- It leaves out thin lines, gaps in sparse infill, supports, the skirt and the prime tower on purpose.
+- It leaves out thin lines, gaps in sparse infill, supports, the skirt and the prime tower.
 - It looks once, after the first layer. If a part comes loose at layer 40, that's for the AI print watch.
 - The camera has to see the print. If the head stays over a small part all through layers 2 to 4, that part isn't judged, and the check says
   so. A door or a hand in the way leaves those spots out.
@@ -102,7 +102,7 @@ six colour pairs, six lights and four plates, each as a good print and with thre
 Every "cannot tell" comes from a colour that's close to the plate in that light, such as white and grey on a grey plate or black on a
 near-black one. How often you'll see it depends on your plate, your chamber light and your filament.
 
-The setup, the check by itself, the pause and the Logbook entry are tested with a stand-in printer that serves camera pictures
+The setup, the automatic check, the pause and the Logbook entry are tested with a stand-in printer that serves camera pictures
 (`tests/test_layer_watch.py`), and the JPEG reader that opens those pictures is tested against reference pixels
 (`tests/test_jpeg_reader.py`).
 
