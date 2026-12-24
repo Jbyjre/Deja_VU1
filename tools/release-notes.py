@@ -36,7 +36,7 @@ def getting_it(package='Deja_VU1.zip', checksums=True, updates='Settings › Upd
         f'If you already have Deja Vu1, open {updates} and press Check for updates. If Install '
         "can't finish there (0.8.0's button has a bug), "
         f'[paste the update command]({GUIDE}#updating) once instead.', '',
-        f'New here? [Paste one block]({REPO}#install) into PowerShell on Windows, or into '
+        f'New here? [Paste one line]({REPO}#install) into PowerShell on Windows, or into '
         'Terminal on a Mac or Linux. If you would rather not, download '
         f'`{package}` below, extract it and double-click the launcher for your computer. '
         f'[Getting started]({GUIDE}) has every step, and the '

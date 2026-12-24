@@ -113,7 +113,8 @@ AI assistant, which also ran through a paid API key.
   an account name like Jürgen 山田, refuses a
   damaged download, and gets its own Python when there is none. It passed on Windows 11 for ARM, Windows Server 2022 and
   2025, macOS 15 (Intel and Apple chip), macOS 26 and Ubuntu 24.04 (PC and ARM). In containers without Python the line also
-  set the app up on Debian 12, Fedora, Alpine, Arch and openSUSE. No printer was connected in any of these.
+  set the app up on Debian 12, Fedora, Alpine, Arch and openSUSE. No printer was connected in any of these. The line hasn't been
+  tried on Windows 10 or on a Raspberry Pi itself yet.
 - On GitHub: the suite runs on Python 3.8, 3.10, 3.12, 3.13, 3.14 and 3.15 before every release is published.
 - Check by check: [the full record](evidence/record.md) lists what each feature's tests cover, with dates.
 
