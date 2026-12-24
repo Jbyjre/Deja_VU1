@@ -309,5 +309,5 @@ printer's size, and no moves before homing. Still, watch your first prints, like
 ## What has been tested
 
 It runs on my Snapmaker U1 with stock firmware 2.1.2, from a Windows computer, and that includes a two-colour print from start to end.
-For every release the automated tests also run on Linux. They try the launcher, updates, going back to an old version and git copies
-with real processes and real git repositories, and the Mac start-up with stand-ins. [testing.md](testing.md) has the dates.
+Before a change goes out, the install line runs on real Windows, Mac and Linux computers at GitHub, and the automated tests try
+the launcher, updates, going back to an old version and git copies on Linux. [testing.md](testing.md) has the dates.

@@ -79,7 +79,7 @@ As of 22 December 2026:
 
 - The colour checker mixes up near shades. Azure and cyan are the pair it gets wrong, and the rest is in [the benchmark](colour-checker-benchmark.md) (22 real spools, 22 December 2026).
 - **LED dock rings and spool scales** aren't built.
-- Some hardware and software I only tested with stand-ins: macOS, Android AR, a second printer, the Extended Firmware, WLED and Tailscale. Spoolman, Home Assistant and go2rtc have been used for real. The Windows engine ran for real on 22 November. Its own arrange and orient crash there, but the app doesn't use them.
+- Some hardware and software I only tested with stand-ins: Android AR, a second printer, the Extended Firmware, WLED and Tailscale. Spoolman, Home Assistant and go2rtc have been used for real. The Windows engine ran for real on 22 November. Its own arrange and orient crash there, but the app doesn't use them. On a Mac I've only installed and opened the app, on GitHub's computers and without a printer.
 - **The translations** haven't been read by a native speaker.
 
 If you find a claim here or in the README that doesn't hold up, please open an issue.

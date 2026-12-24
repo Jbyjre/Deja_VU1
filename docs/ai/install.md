@@ -98,7 +98,7 @@ Setup opens the first time: Welcome, Your printer, Make it yours, Your phone, Re
 
 ## No screen (Raspberry Pi, a spare computer)
 
-The launcher sees that there is no screen, opens no browser and prints the address to open from another device. The server stops itself 5 minutes after the last page closes; on a computer meant to stay available, stop it once and start it with `DEJAVU_IDLE_MINUTES=0 sh start-linux.sh` in its folder (0 means never stop). Setting names and meanings are in `configuration.md`. No real Raspberry Pi run is recorded.
+The launcher sees that there is no screen, opens no browser and prints the address to open from another device. The server stops itself 5 minutes after the last page closes; on a computer meant to stay available, stop it once and start it with `DEJAVU_IDLE_MINUTES=0 sh start-linux.sh` in its folder (0 means never stop). Setting names and meanings are in `configuration.md`. The install line ran on Ubuntu 24.04 for ARM; no run on a Raspberry Pi itself is recorded.
 
 ## Another port
 

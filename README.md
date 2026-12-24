@@ -152,8 +152,9 @@ colour-blind safe colours · radio · ten games · sounds
 Every part that works with the printer has run on my U1, with Snapmaker's own firmware on it, except WLED light strips. Snapmaker
 sponsored that printer through its Innovation Fund.
 
-There are 4632 automated tests too, run with stand-in printers. On 23 December 2026, 4623 passed and 9 were skipped. Starting the
-app on a Mac has only been tested that way so far, and so have the WLED strips.
+There are 4656 automated tests too, run with stand-in printers. On 24 December 2026, 4647 passed and 9 were skipped. The install line
+also runs on GitHub's own Windows, Mac and Linux computers before a change goes out. That's the only Mac the app has been on so far,
+and the WLED strips have only met a stand-in.
 
 The checker's numbers come from one sensor and 22 spools, so yours may do a bit better or worse. And the AI does miss things, so
 please don't leave a printer alone because of it. [Every test, what it ran on and when](docs/testing.md)

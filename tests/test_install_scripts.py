@@ -1,6 +1,7 @@
 """The scripts behind the install line, the double-click files, the icon and
 the start on a computer where something is in the way. tools/install-check.py
 plays the whole install on Windows, macOS and Linux."""
+import errno
 import json
 import os
 from pathlib import Path
@@ -9,6 +10,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 import zipfile
@@ -17,6 +19,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'backend'))
 import desktop
+import discovery
+import moonraker_transport
 import start
 import start_icon
 
@@ -191,6 +195,30 @@ class StartInTheWay(unittest.TestCase):
         env = {'SSL_CERT_FILE': '/mine.pem'}
         self.assertIsNone(start.find_certificates(env))
         self.assertEqual(env, {'SSL_CERT_FILE': '/mine.pem'})
+
+    def test_a_slow_lookup_of_the_computers_own_name_does_not_hold_up_the_start(self):
+        def slow(*_):
+            time.sleep(0.6)
+            return [(socket.AF_INET, socket.SOCK_STREAM, 6, '', ('192.168.7.7', 0))]
+
+        fresh = {'thread': None, 'found': [], 'took': 0}
+        with patch.dict(discovery._by_name, fresh), \
+                patch.object(discovery.socket, 'getaddrinfo', side_effect=slow):
+            began = time.monotonic()
+            self.assertEqual(discovery._addresses_of_this_name(wait=0.1), [])
+            self.assertLess(time.monotonic() - began, 0.5)
+            discovery._by_name['thread'].join()
+            self.assertEqual(discovery._addresses_of_this_name(wait=0.1), ['192.168.7.7'])
+            discovery._by_name['thread'].join()
+
+    def test_a_mac_that_blocks_the_network_is_told_which_switch_to_turn_on(self):
+        link = moonraker_transport.HttpTransport(
+            moonraker_transport.Endpoint('http://192.168.1.50:7125'))
+        blocked = OSError(errno.EHOSTUNREACH, 'No route to host')
+        with patch.object(moonraker_transport.sys, 'platform', 'darwin'):
+            self.assertIn('Local Network', link._explain(blocked, 5))
+        with patch.object(moonraker_transport.sys, 'platform', 'linux'):
+            self.assertIn('No route to host', link._explain(blocked, 5))
 
     def test_a_linux_computer_without_a_desktop_has_no_screen(self):
         self.assertTrue(desktop.no_screen('linux', {}))

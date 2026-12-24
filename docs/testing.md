@@ -14,7 +14,6 @@ Updated 23 December 2026. Deja Vu1 runs on my Snapmaker U1, and every part that 
 | First layer check, black box, printing only the rest | To 22 December 2026 | Yes |
 | Home Assistant, go2rtc and Spoolman | With the real services | Yes |
 | WLED light strips | No | Yes |
-| Starting it on a Mac | No | Partly |
 
 "Automated" means the test suite and checks in a real browser. They use stand-ins, small programs that answer the way Moonraker, Home Assistant and the others do.
 
@@ -101,13 +100,19 @@ AI assistant, which also ran through a paid API key.
 
 ## Automated
 
-- The test suite: 4632 tests on Python 3.13 (Linux, 23 December 2026, release 0.23.8 plus the new product page and guides): 4623 passed
+- The test suite: 4656 tests on Python 3.13 (Linux, 24 December 2026, release 0.23.14 plus the new install line and setup): 4647 passed
   and 9 were skipped, so none failed. Seven of the skipped ones need MicroPython and the sensor library's source, which weren't on
   that computer. It ran in three parallel parts with `tools/test-chunks.py`.
 - Colour checker benchmark (22 December 2026, real sensor, real spools): 22 spools, 244 readings, scored by the app's
   own code (`python3 tools/bench-score.py frontend/benchmark/bench-2026-12-22.json`). With four spools loaded it names one
   right 97.1 % of the time and all four 94.3 % (15 solid spools with a published colour, all 1,365 loads of four; 91.3 %
   and 67.0 % before the changes the readings led to). Limits and the raw counts: [the benchmark](colour-checker-benchmark.md).
+- Installing, on GitHub's own computers (24 December 2026, `tools/install-check.py`): the pasted line puts the app on a clean
+  computer and opens it, then repairs a copy with a broken file, keeps the saved data, starts from the icon and from the
+  double-click file, moves to another port when 8000 is taken, starts the copy that's there without a connection, refuses a
+  damaged download, and gets its own Python when there is none. It passed on Windows 11 for ARM, Windows Server 2022 and
+  2025, macOS 15 (Intel and Apple chip), macOS 26 and Ubuntu 24.04 (PC and ARM). In containers without Python the line also
+  set the app up on Debian 12, Fedora, Alpine, Arch and openSUSE. No printer was connected in any of these.
 - On GitHub: the suite runs on Python 3.8, 3.10, 3.12, 3.13, 3.14 and 3.15 before every release is published.
 - Check by check: [the full record](evidence/record.md) lists what each feature's tests cover, with dates.
 

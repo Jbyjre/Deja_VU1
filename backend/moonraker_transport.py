@@ -5,6 +5,7 @@ from datetime import datetime
 from urllib.parse import urlencode, urlparse
 import base64
 import contextlib
+import errno
 import gcode_tools
 import http.client
 import json
@@ -13,6 +14,7 @@ import re
 import socket
 import ssl
 import struct
+import sys
 import threading
 import time
 import uuid
@@ -631,6 +633,11 @@ class HttpTransport:
             return f"{ep} answered with something that isn't HTTP. Is that the right port?"
         if isinstance(exc, ssl.SSLError):
             return f"The secure connection to {ep} failed: {exc.reason or exc}"
+        if isinstance(exc, OSError) and exc.errno == errno.EHOSTUNREACH and sys.platform == "darwin":
+            # what macOS answers for an app without its Local Network permission
+            return (f"Can't reach {ep}. Either it's off, or macOS keeps Deja Vu1 off your network: "
+                    "in System Settings, Privacy & Security, Local Network, switch on Deja Vu1, "
+                    "Python or Terminal")
         if isinstance(exc, OSError) and exc.strerror:
             return f"Can't reach {ep}: {exc.strerror}"
         return f"Can't reach {ep}: {exc}"

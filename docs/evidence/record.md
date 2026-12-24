@@ -132,8 +132,8 @@ which day, and what stood in for the printer or the service.
   camera list, pictures and live stream, reconnects, a printer that moved to another address, and
   updates while a print runs.
 - **Install, start-up and updates** in the suite on Linux: staging, restart, rollback after a failed
-  start, git-copy updates against real git repositories, and the paste blocks kept identical
-  everywhere they appear. A real download, restart and health check with the real launcher took
+  start, git-copy updates against real git repositories, and the install line kept identical
+  everywhere it appears. A real download, restart and health check with the real launcher took
   7 seconds on Linux (6 November 2026).
 - **Screens** in Chromium at 1366 px and 390 px wide, checked after each change: each
   look in light and dark, text contrast measured against WCAG AA, and the online demo at both

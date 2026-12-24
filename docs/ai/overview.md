@@ -69,10 +69,10 @@ Labels follow `docs/testing.md`: Real U1, Stand-in, Not built. See `status-and-e
 
 ## Computers
 
-- Windows: the README says Windows 10 or 11. `docs/testing.md` records the real-U1 run and the engine install on Windows 11. Windows 10 has no record of its own.
-- macOS: start-up runs with stand-ins. No real Mac run is recorded.
+- Windows: the README says Windows 10 or 11. `docs/testing.md` records the real-U1 run and the engine install on Windows 11. Windows 10 has no record of its own. The install line is also run on Windows 11 for ARM and Windows Server 2022 and 2025 (`tools/install-check.py`).
+- macOS: installing, opening, repairing and updating run on GitHub's Macs (macOS 15 on Intel and Apple chips, macOS 26), without a printer. No run with a real printer from a Mac is recorded.
 - Linux: the automated suite runs on Linux on Python 3.8, 3.10, 3.12, 3.13, 3.14 and 3.15 before every merge and release.
-- Raspberry Pi: named in the README and `docs/getting-started.md`; no record of a real run. Snapmaker publishes no ARM build of its slicing engine (`slicing.md`).
+- Raspberry Pi: named in the README and `docs/getting-started.md`; no record of a real run. The install line runs on Ubuntu 24.04 for ARM, the same kind of processor. Snapmaker publishes no ARM build of its slicing engine (`slicing.md`).
 
 ## Who made it and how
 
