@@ -10,3 +10,6 @@ ea2545222a0641901a85eb5140514a77bb305de1
 
 # A blank line between the rules in every stylesheet
 48a45a48ba9648e90636ee2baeb9fd346e16335a
+
+# Keep short calls and records together instead of one value per line
+710a0cbdd096b7204e6834691301a369fa0bc11d
