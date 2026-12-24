@@ -536,7 +536,7 @@ button.sl-obj:focus-visible { outline: 2px solid var(--accent); outline-offset: 
 #sl-ord-body h3 { margin: 4px 0 0; font: 650 12px var(--font-sans); letter-spacing: .02em; color: var(--text-dim); }
 #sl-ord-fields { grid-template-columns: 1fr; }
 
-/* ---- a head per object by colour (COLOUR.1): the swatch of the colour an object should be, its row in the panel, Match colours ---- */
+/* ---- a head per object by colour: the swatch of the colour an object should be, its row in the panel, Match colours ---- */
 .sl-want { width: 10px; height: 10px; flex: none; border-radius: 3px; background: var(--w); box-shadow: 0 0 0 1px color-mix(in oklch, var(--text) 35%, transparent) inset; }
 .sl-mbtn { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding: 3px 8px; min-height: 24px; border: 1px solid var(--hair-strong, var(--hair));
   border-radius: 99px; background: transparent; color: var(--text-dim); font: 600 11px var(--font-sans); cursor: pointer; }

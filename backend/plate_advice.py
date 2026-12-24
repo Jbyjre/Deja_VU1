@@ -1,5 +1,5 @@
 """
-Which build plate suits which material on a Snapmaker U1, and when glue goes on it (COLOUR.7). Pure: no printer I/O.
+Which build plate suits which material on a Snapmaker U1, and when glue goes on it. Pure: no printer I/O.
 
 Every row comes from a page Snapmaker publishes, named in `SOURCES` with the day it was read:
 

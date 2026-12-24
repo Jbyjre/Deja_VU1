@@ -1,6 +1,4 @@
-// README pictures for the round that renamed the demo printers ("Demo printer 1/2/3"), shortened
-// the tour (nine stops, glass callouts) and added Connect your phone (a QR code). Retakes the
-// pictures that showed the old names or the old tour, and adds phone-connect.jpg.
+// README pictures of the tour, Connect your phone and the screens that show the demo printers' names.
 // Run with the app on PORT (default 8791):  PORT=8791 python3 backend/app.py  then  node this-file.js
 // Writes JPGs into docs/img/ (needs Playwright and ffmpeg). Simulated farm; no printer connected.
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');

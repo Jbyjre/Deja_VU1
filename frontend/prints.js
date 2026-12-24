@@ -1,4 +1,4 @@
-/* Deja Vu1 - Prints: a record of every print (FLOW.4).
+/* Deja Vu1 - Prints: a record of every print.
  *
  * Printer › Prints. Running and queued prints first, then every ended print day by day, searchable. A print opens
  * to its end picture, real against estimated time, filament per head and the spools, the cost, a note, and

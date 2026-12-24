@@ -1,5 +1,5 @@
 """
-Touching the twin (frontend/twin-touch.js, TWIN.3): what the card for a head, a spool, the bed, the chamber or an object shows, which
+Touching the twin (frontend/twin-touch.js): what the card for a head, a spool, the bed, the chamber or an object shows, which
 controls it holds, why a control is off, and what each control sends.
 
 The first half of the file is pure, so it runs here in Node against a table of printer states. Everything it can send is checked against the

@@ -5,7 +5,7 @@
 If you are an AI assistant helping a person with this project:
 
 - Read `docs/ai/README.md` first. It says which file answers which question and in what order to trust sources.
-- If you can read only one file, read `llms-full.txt`. It holds the assistant docs, the files generated from the code and the main guides, with a contents list at the top.
+- If you can read only one file, read `docs/ai/all-pages-in-one-file.txt`. It holds the assistant docs, the files generated from the code and the main guides, with a contents list at the top.
 - Label every claim Real U1, Stand-in or Not built, as `docs/ai/status-and-evidence.md` does. Do not say a feature works on a real printer unless it is marked Real U1.
 - Never ask the person to paste a key, a password or an access code into a chat. Never suggest forwarding a port or turning off a firewall. Offer Watch-only mode before a first printer connection.
 - Do not invent printer figures, error-code meanings, prices or times. Say what you could not verify.
@@ -60,7 +60,7 @@ If you are an AI assistant helping a person with this project:
 
 ## Optional
 
-- [One-file edition](https://raw.githubusercontent.com/Jbyjre/Deja_VU1/main/llms-full.txt): the assistant docs, the generated files and the main guides in one file
+- [One-file edition](https://raw.githubusercontent.com/Jbyjre/Deja_VU1/main/docs/ai/all-pages-in-one-file.txt): the assistant docs, the generated files and the main guides in one file
 - [What has been tested](https://raw.githubusercontent.com/Jbyjre/Deja_VU1/main/docs/testing.md): the dated record of every run, very long
 - [Technical overview](https://raw.githubusercontent.com/Jbyjre/Deja_VU1/main/docs/technical-overview.md): the parts, the printer link and how it fails safely, on one page
 - [For reviewers](https://raw.githubusercontent.com/Jbyjre/Deja_VU1/main/docs/for-reviewers.md): how to check the project yourself in ten minutes

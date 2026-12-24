@@ -1,11 +1,7 @@
 """
-ai_assistant_part3.py: part 3 of 3 split out of ai_assistant.py (the AI assistant: its tools, safety limits,
-prompts and answers) on 19 November 2026, one area to a file. ai_assistant.py imports
-every name here back, so `ai_assistant.<name>` works as before. Holds: TOOLS, _NEEDS_PRINTER, _WRITES_PRINTER,
-_advance, _carry_out, _check_allowed, _count_usage, _label, _needs_yes, _price_row, _print_watch, _run,
-_settings, _start, _system, _watch_ask, _watch_one, budget, chat, decide, estimate, forget, select, signin,
-status, test, watch_judge, watch_look_picture, watch_loop, watch_now, watch_once_for_rule, watch_rehearse,
-watch_settings, watch_tick, watch_view.
+ai_assistant_part3.py: the TOOLS table, the instructions the model gets, the loop that runs a chat, and print watch.
+
+_needs_yes() decides which steps wait for a yes. ai_assistant.py imports everything here, so callers only need that one.
 """
 
 import ai_providers
@@ -424,7 +420,7 @@ def watch_rehearse(data_url, label="", printer_name=""):
 
 
 def _watch_ai(st, w):
-    """The AI that looks: the owner's own pick for print watch (AI.3) while it is still set up, else the one in use."""
+    """The AI that looks: the owner's own pick for print watch while it is still set up, else the one in use."""
     pick = next((c for c in st["connections"] if c["id"] == w.get("ai")), None)
     return {**st, "provider": pick["id"], "model": w.get("model") or pick["model"]} if pick else st
 
@@ -448,7 +444,7 @@ def _watch_ask(st, w, text, pictures, more=None):
 def _watch_one(printer, w, st, reason, wait=None):
     """
     One check of one printer: a picture, the AI's verdict, severity and reasoning, and what the owner's policy says to
-    do about it (AI.1). A pause happens only while printing and, when "look twice" is on, once a second picture agrees.
+    do about it. A pause happens only while printing and, when "look twice" is on, once a second picture agrees.
     """
     with mock_moonraker.use_printer(printer):
         state = mock_moonraker.get_printer_state() or {}
@@ -1184,7 +1180,7 @@ def retry(tid, provider, printer_id, demo=False):
 
 
 def chat(tid, text, printer_id, demo=False, context=None, picture=None, job=None):
-    """The owner says something, perhaps with a photo. The answer arrives through view(). `job` names where it started (AI.3: "parts")."""
+    """The owner says something, perhaps with a photo. The answer arrives through view(). `job` names where it started ("parts")."""
     photo = _picture(picture)
     text = str(text or "").strip() or ("What do you see in this photo?" if photo else "")
     if not text:

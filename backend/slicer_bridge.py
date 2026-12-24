@@ -73,7 +73,7 @@ import project_plates
 import tool_setup
 import mock_moonraker
 import model_maker
-from slicer_bridge_part1 import (  # noqa: F401  (split out 19 November 2026; names kept here for callers)
+from slicer_bridge_part1 import (  # noqa: F401  (callers use these names from here)
     CHECK_TIMEOUT, DEFAULT_TIMEOUT, ENV_PATH, EngineStartFailed, MAX_FOUND, MAX_JOBS_KEPT, MAX_PRESET_BYTES,
     MAX_PROFILES, ORCA_ERRORS, STOCK_COLOURS, SliceCancelled, SliceFailed, _DATA_DIR, _MAX_LISTED, _PATH,
     _RECEIPTS, _TAIL, _app_facts, _app_from_name, _cancellations, _capabilities, _check_program,
@@ -524,9 +524,9 @@ def slice_model(name, profile_id=None, on_step=None, trace=None, calibration_spe
     model_maker.check_slice_contract(data,process_data,materials,preferred_heights=preferred_heights)
     trace["stage"] = "prepare"
     input_notes=[]
-    # COLOUR.6: a copy made for hand swaps carries its plan; read it from the library copy before the engine's input is made.
+    # A copy made for hand swaps carries its plan; read it from the library copy before the engine's input is made.
     swap_plan = colour_split.stored_plan(data) if kind == '3mf' else None
-    # COLOUR.3, COLOUR.4: changes by height and blends saved with a Slicer plate go to the engine beside the model.
+    # Changes by height and blends saved with a Slicer plate go to the engine beside the model.
     colour_plan = slicer_colours.read(data) if kind == '3mf' else None
     if kind == '3mf':
         data, input_notes = project_plates.engine_input(data, materials)

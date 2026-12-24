@@ -7,11 +7,11 @@ These files are for the ChatGPT, Claude, Gemini or other assistant that you alre
 Paste this into your assistant and put your question at the end:
 
 ```text
-Read https://raw.githubusercontent.com/Jbyjre/Deja_VU1/main/llms.txt and the pages it links to that fit my question. Then help me with Deja Vu1 using what they say.
+Read https://raw.githubusercontent.com/Jbyjre/Deja_VU1/main/docs/ai/page-list.md and the pages it links to that fit my question. Then help me with Deja Vu1 using what they say.
 My question:
 ```
 
-If your assistant can't open links, download [`llms-full.txt`](../../llms-full.txt) and attach it. It holds all of these files in one. To read about Deja Vu1 yourself, start with the [guides](../README.md), because these pages are long and written for a machine.
+If your assistant can't open links, download [`all-pages-in-one-file.txt`](all-pages-in-one-file.txt) and attach it. It holds all of these files in one. To read about Deja Vu1 yourself, start with the [guides](../README.md), because these pages are long and written for a machine.
 
 ## If you are the assistant
 
@@ -85,4 +85,4 @@ Say what you looked for and did not find. Then search the repository: `grep -rn 
 
 ## The one-file edition
 
-`llms-full.txt` in the repository root holds these files, the generated files and the main guides in one file, with a contents list at the top. `llms.txt` is the short index. Both are produced by `tools/build_ai_docs.py`.
+[`all-pages-in-one-file.txt`](all-pages-in-one-file.txt) holds these files, the generated files and the main guides in one file, with a contents list at the top. [`page-list.md`](page-list.md) is the short index, and the website serves the same list as `/llms.txt`. Both are produced by `tools/build_ai_docs.py`.

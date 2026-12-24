@@ -1,4 +1,4 @@
-"""The helper with its own name (AI.4): Vu drafts a plugin of Confirm Print checks from the owner's words, checked by the plugin
+"""The helper with its own name: Vu drafts a plugin of Confirm Print checks from the owner's words, checked by the plugin
 rules and installed only by the owner's press (it starts off); Esc stops a running answer; the panel carries the name."""
 
 import json

@@ -183,7 +183,7 @@
 
   SL.filament = { open, close, COLOURS, MATERIALS, current, repaint };
 
-  /* ---- a head per object, by colour (COLOUR.1) ------------------------------------------------------------------------------------
+  /* ---- a head per object, by colour ------------------------------------------------------------------------------------
    * An object can carry the colour it should be: set in its panel, or read from the model's own painted colours (the colour covering the most
    * of it). Each head's colour comes from the best source there is: the colour checker's fresh reading, then what the printer reports is
    * loaded, then the filament set for that head here. The closest head wins by OKLab distance, the same measure and the same bands the

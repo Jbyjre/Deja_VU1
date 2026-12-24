@@ -645,7 +645,7 @@ function create(host, { onPick } = {}) {
         if (how && how.pos) posKind = how.pos;
         queue();
       },
-      /* The bed's measured heights as colour on the plate (CARE.2): a mesh from /api/printer/mesh and the card's colour ramp, or nothing to take it off. */
+      /* The bed's measured heights as colour on the plate: a mesh from /api/printer/mesh and the card's colour ramp, or nothing to take it off. */
       setBedMesh(m, colour) {
         const on = Boolean(m && m.probed && colour);
         texture(plateArt(on ? m : null, on ? colour : null), tex.plate);
@@ -656,7 +656,7 @@ function create(host, { onPick } = {}) {
        * Drawn only while nothing prints. Returns how many objects are shown. */
       setSlicerPlate(list) { return setSlicerPlate(list); },
       slicerPlateShown() { return slicerMeshes.length; },
-      /* Heads whose care is due (CARE.1): { T0: 'overdue', T2: 'due_soon' } from the Head care card, or nothing to take the notes off. */
+      /* Heads whose care is due: { T0: 'overdue', T2: 'due_soon' } from the Head care card, or nothing to take the notes off. */
       setHeadCare(m) {
         headCare = m && typeof m === 'object' ? m : {};
         queue();

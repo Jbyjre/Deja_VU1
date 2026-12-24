@@ -1,5 +1,5 @@
 """
-moonraker_announce.py: keeping what a real printer announces (CARE.6).
+moonraker_announce.py: keeping what a real printer announces.
 
 A mixin for `MoonrakerPrinter` (moonraker_client.py), like `moonraker_files.py` and `moonraker_calibrate.py`. `printer_announcements.py` turns each
 notification into words; this keeps them in the printer's list of messages ("What the printer said lately") and queues a notice for the browser

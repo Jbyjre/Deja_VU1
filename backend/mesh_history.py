@@ -3,7 +3,7 @@ mesh_history.py
 ===============
 
 The printer's bed mesh, kept with dates, read in words and compared with the
-last one (CARE.2).
+last one.
 
 A mesh is the printer's own measurement of how flat the bed is: a grid of
 heights (Klipper's ``bed_mesh`` ``probed_matrix``). Higher number, higher bed.

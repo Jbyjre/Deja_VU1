@@ -1,4 +1,4 @@
-"""Library folders (FILES.1): labels on files, kept in the index; the files never move or change name."""
+"""Library folders: labels on files, kept in the index; the files never move or change name."""
 
 import json
 import os

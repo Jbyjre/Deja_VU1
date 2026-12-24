@@ -91,7 +91,6 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await page.locator('#twin-modes button').filter({hasText:'3D model'}).click();
     await tab('fleet');
     await shot('fleet','#tab-fleet > .card');
-    await shot('fleet-cards','#fleet-grid');
     await tab('control');
     await shot('control','#tab-control');
     await page.locator('[data-plate-pick]').last().click();

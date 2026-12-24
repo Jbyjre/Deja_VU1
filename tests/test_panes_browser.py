@@ -1,5 +1,5 @@
 """
-Docked side panes (SHELL.1) and floating, pinned panels (SHELL.7).
+Docked side panes and floating, pinned panels.
 
 All printers, Files › Projects and the AI screen are a main pane and a side pane with one named divider between them (Panes.side in
 panes.js, the .side-docked rules in shell-panes.css). The G-code console and the Slicer's object list float as windows

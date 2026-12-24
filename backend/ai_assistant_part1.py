@@ -1,18 +1,8 @@
 """
-ai_assistant_part1.py: part 1 of 3 split out of ai_assistant.py (the AI assistant: its tools, safety limits,
-prompts and answers) on 19 November 2026, one area to a file. ai_assistant.py imports
-every name here back, so `ai_assistant.<name>` works as before. Holds: CHARS_PER_TOKEN, DEFAULT_MODE,
-HIGH_STAKES, JUMPS, LIMITS, MAX_ACTIONS, MAX_MODEL_BYTES, MAX_RESULT, MAX_ROUNDS, MAX_SAVED_CHATS, MAX_TEXT,
-MAX_THREADS, MODES, OLD_PLACES, PLACES, Refused, SLICE_WAIT_S, STATE_CHARS, WATCH_CONFIRM_S,
-WATCH_DEFAULT_LOOKS, WATCH_LOOKS, WATCH_MINUTES, WATCH_SENSITIVITY, _CHATS_DIR, _DATA_DIR, _DETAIL, _FILE_TOOLS,
-_OFFLINE, _SAFE_GCODE, _SETTINGS_PATH, _automation_add, _automation_toggle, _automations, _brief_state,
-_build_model, _connections, _cool_down, _cut_holes, _demo_now, _edit_model, _extrude, _file_delete, _file_info,
-_files, _gcode, _explain_error, _job_words, _lib_name, _lock, _logbook_add, _logbook_read, _look, _make_shape, _model_info,
-_model_name, _money, _move, _move_by, _now, _now_ctx, _nozzle, _op, _open_page, _part_triangles, _placed,
-_position, _print_settings, _printers, _ring, _save_model, _set_look, _shape, _slice, _slice_status,
-_slicer_profiles, _snapshot, _start_print, _state, _stem, _suggest_settings, _threads, _timelapse_keep,
-_timelapses, _tokens, _tool, _tour, _triangles, _ui, _watch, _watch_due, _watch_log, _watch_settings,
-_watch_system, _watch_verdict, _z_floor, watch_picture.
+ai_assistant_part1.py: the limits the assistant works inside and the tools it can ask for.
+
+LIMITS, MODES and HIGH_STAKES say how far it may go. Below them is one small function per tool: read the printer's
+state, make or edit a part, slice, open a screen. ai_assistant.py imports everything here, so callers only need that one.
 """
 
 import ai_providers
@@ -96,18 +86,18 @@ MODES = {
 
 DEFAULT_MODE = "free"
 
-# How much it says in chat (AI.3), as the words that go into its instructions.
+# How much it says in chat, as the words that go into its instructions.
 TALK = {"short": "in one or two short lines unless asked for more",
         "normal": "in about five short lines unless asked for more",
         "detailed": "with the reasons and the readings behind them, in short paragraphs"}
 
-# Where the AI's hints show in the app (AI.3): the Ask buttons on cards, help with a warning, the rule writer in Automations
+# Where the AI's hints show in the app: the Ask buttons on cards, help with a warning, the rule writer in Automations
 # and the suggestions in the chat. Only the words here; the page decides which pieces each choice keeps.
 HINTS = {"all": "Every hint: an Ask button on cards, help with warnings and Confirm Print checks, the rule writer in Automations and suggestions in the chat",
          "few": "Only help when something is wrong: warnings, Confirm Print checks and the console's replies",
          "none": "No hints anywhere: only the Ask button and the AI screen"}
 
-# The jobs another connected AI can be given (AI.3). Chat is always the AI in use. A look through the camera is Print watch's own
+# The jobs another connected AI can be given. Chat is always the AI in use. A look through the camera is Print watch's own
 # setting; "parts" is a request that starts from the Parts card, where a stronger (or cheaper) AI may suit making and changing models.
 JOBS = {"watch": "Print watch: each look through the camera",
         "parts": "Making parts: changes asked for from the Parts card"}
@@ -874,7 +864,7 @@ def _watch_settings(s):
         minutes = 10
     looks = [k for k in w.get("looks") or WATCH_DEFAULT_LOOKS if k in WATCH_LOOKS] if isinstance(w.get("looks"), list) \
         else list(WATCH_DEFAULT_LOOKS)
-    # AI.1: what to do for each kind of problem. An owner who never set one keeps what the two older switches said.
+    # What to do for each kind of problem. An owner who never set one keeps what the two older switches said.
     fallback = ai_watch_policy.default_policy(bool(w.get("pause")), bool(w.get("notify")))
     policy = ai_watch_policy.clean_policy(w.get("policy"), fallback) if isinstance(w.get("policy"), dict) else fallback
     lessons = [x for x in w.get("lessons") or [] if isinstance(x, dict)][-ai_watch_policy.MAX_LESSONS:]
@@ -911,7 +901,7 @@ def _watch_system(w, compare):
 
 def _watch_verdict(answer, more=None):
     """The verdict, one-line why and confidence from the AI's answer. `more`, a dict, also gets the severity, reasoning
-    and decision (AI.1)."""
+    and decision."""
     text = str(answer or "")
     m = re.search(r"\{.*\}", text, re.S)
     try:

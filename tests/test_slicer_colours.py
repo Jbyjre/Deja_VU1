@@ -1,4 +1,4 @@
-"""A head per object by colour in the Slicer (COLOUR.1).
+"""A head per object by colour in the Slicer.
 
 Runs tests/slicer_colours_check.js in Node: the closest head by OKLab distance with the server's bands, where each head's colour comes
 from (the colour checker, the printer's report, the Slicer's own setting; the Heads block's grey is no colour), the sentences, an

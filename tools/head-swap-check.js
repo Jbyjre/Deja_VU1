@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * COLOUR.2 in a real browser: Confirm Print lets a colour print on another head, for one print.
+ * In a real browser: Confirm Print lets a colour print on another head, for one print.
  *
  * Runs on demo data (the practice printers), so nothing here reaches a printer. On the idle practice printer T0 holds white and T1 orange, and the
  * benchy wants orange on T0. It checks:

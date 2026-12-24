@@ -1,11 +1,6 @@
 """
-tester_report_part1.py: part 1 of 4 split out of tester_report.py (the tester report's numbers, findings and
-zip) on 19 November 2026, one area to a file. tester_report.py imports every name here
-back, so `tester_report.<name>` works as before. Holds: AREA_NAMES, CATEGORIES, FEATURES, NEVER, ROUTE_AREAS,
-ROUTINE_ORDER, SCREEN_NAMES, SEVERITY_RANK, SLOWEST, SLOW_CLICK_MS, SLOW_REQUEST_MS, _CLICK_BUCKETS, _DATA_DIR,
-_NETWORK_WORDS, _Stat, _Sums, _bucket, _count_into, _day, _feature_of, _file_key, _findings, _fresh_counts,
-_iso, _median, _norm_message, _percentile, _remask, _report_cache, _rng, _round, _routine, _short, _times,
-_totals_cache, _wmedian, categorize, forget, iter_events, totals.
+tester_report_part1.py: the names of screens and features, the counting helpers, and the findings (what went wrong, worst first).
+tester_report.py imports everything here.
 """
 
 from collections import Counter

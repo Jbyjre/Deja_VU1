@@ -1,5 +1,5 @@
 """
-SECURITY.7: the app's security, checked against the real server.
+The app's security, checked against the real server.
 
   AccessChoices        who may use the dashboard: any device, paired devices, only this computer
   AccessLog            what other devices asked, and what was turned away
@@ -632,7 +632,7 @@ class HostileFiles(unittest.TestCase):
 
 
 class SecretsStayPut(Served):
-    """SECURITY.4: a saved token is never handed back to the page and never travels in a backup."""
+    """A saved token is never handed back to the page and never travels in a backup."""
     HA_TOKEN = "DVSECRETha" + "a1b2c3d4e5f6a7b8c9d0" * 2
     TELEGRAM = "123456789:DVSECRETtelegram_abcdefghijklmnopqrstuv"
     DISCORD = "https://discord.com/api/webhooks/123456789012345678/DVSECRETdiscord_abcdefghijklmnopqrstuvwxyz0123456789"

@@ -634,7 +634,7 @@ def describe(filaments, plan, leads=None, handled=()):
     "merged" lists the used filaments that print in the head's colour instead of their own, each with how far
     apart the two colours look ("distance", and "level": close, near or far).
 
-    leads: {head: filament number} whose settings the head takes (COLOUR.6: the colour loaded at the start when a
+    leads: {head: filament number} whose settings the head takes (the colour loaded at the start when a
     spool is swapped by hand later), else the one painted most. handled: filament numbers that share a head without
     printing in its colour (swapped in by hand, or on an object a job leaves out), so no merge is reported for them.
     """

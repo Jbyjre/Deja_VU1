@@ -1,4 +1,4 @@
-/* Docked side panes (SHELL.1) and floating, pinned panels (SHELL.7) in a real browser, on demo data and a server of its own:
+/* Docked side panes and floating, pinned panels in a real browser, on demo data and a server of its own:
  *   - All printers, Files › Projects and the AI screen are a main pane and a side pane with a divider at 1366 by 900; the screen
  *     itself does not scroll, All printers does not grow with the printers, and the divider sizes, folds and remembers the side pane;
  *   - the G-code console floats as a window, shows only on the Printer screen until it is pinned, stays pinned over every screen and

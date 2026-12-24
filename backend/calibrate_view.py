@@ -2,7 +2,7 @@
 calibrate_view.py
 =================
 
-What the calibration card shows (CARE.3): the printer's own reading (`mock_moonraker.printer_reading("calibration")`), the records Deja Vu1 kept
+What the calibration card shows: the printer's own reading (`mock_moonraker.printer_reading("calibration")`), the records Deja Vu1 kept
 (`calibrate_records`), the run in progress (`calibrate_jobs`) and Snapmaker's own words on when each calibration is worth doing.
 
 Nothing here is a limit of our own. A head's offset moving is reported in millimetres against the copy kept before; whether a move matters is

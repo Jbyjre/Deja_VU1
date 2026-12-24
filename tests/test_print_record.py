@@ -1,4 +1,4 @@
-"""Tests for backend/print_record.py - the record of every print (FLOW.4) - and how the live feed fills it."""
+"""Tests for backend/print_record.py - the record of every print - and how the live feed fills it."""
 
 import json
 import os

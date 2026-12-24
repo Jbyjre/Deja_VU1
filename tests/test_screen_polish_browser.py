@@ -1,9 +1,9 @@
 """
-The last polish of the screens (SHELL.8): the "continue on this computer" offer is one message in the notification orb and has no
+The last polish of the screens: the "continue on this computer" offer is one message in the notification orb and has no
 row in the dock, the Automations builder fits a screen at 1366 px, the Photo studio's empty preview says what to do, and the
 text audit measures contrast (the Slicer's main buttons and the plate drawing's numbers were found by it).
 
-The source tests always run. The browser part runs tools/shell8-check.js and needs Node, Playwright for Node and a Chromium, so it
+The source tests always run. The browser part runs tools/screen-polish-check.js and needs Node, Playwright for Node and a Chromium, so it
 is skipped where they are missing.
 """
 
@@ -16,7 +16,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
 FRONT = os.path.join(ROOT, "frontend")
-TOOL = os.path.join(ROOT, "tools", "shell8-check.js")
+TOOL = os.path.join(ROOT, "tools", "screen-polish-check.js")
 
 
 def _read(*parts):
@@ -129,7 +129,7 @@ class TestInABrowser(unittest.TestCase):
     def test_every_check_passed(self):
         self.assertEqual([line for line in self.out.splitlines() if line.startswith("FAIL")], [])
         self.assertEqual(self.code, 0, self.out[-3000:])
-        self.assertIn("All SHELL.8 checks passed", self.out)
+        self.assertIn("All screen polish checks passed", self.out)
 
     def test_the_offer_was_checked_on_a_computer_and_a_phone(self):
         for width in (1366, 390):

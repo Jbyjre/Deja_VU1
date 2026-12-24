@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* The AI settings card (AI.3: frontend/assistant-part1.js `settingsCard`, assistant-part2.js, backend/ai_assistant_part3.py), run in a real browser.
+/* The AI settings card (frontend/assistant-part1.js `settingsCard`, assistant-part2.js, backend/ai_assistant_part3.py), run in a real browser.
  *
  *   node tools/ai-settings-check.js                   every check
  *   node tools/ai-settings-check.js --shots <folder>  also writes pictures at 1366 and 390 px, light and dark

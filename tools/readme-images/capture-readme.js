@@ -48,13 +48,6 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await tab('overview'); await wait(1500);
     await save('readme-overview.jpg');
 
-    // The three printer cards the link-preview card shows (tools/readme-images/img/fleet-cards.jpg).
-    await tab('fleet'); await wait(2500);
-    const hideOrb = await page.addStyleTag({content: '#orb-dock{visibility:hidden!important}'});
-    await page.locator('#fleet-grid').screenshot({path: path.join(out, 'fleet-cards.jpg'), type: 'jpeg', quality: 90});
-    await hideOrb.evaluate(node => node.remove());
-    console.log('saved fleet-cards.jpg');
-
     await tab('control'); await wait(2000);
     await page.evaluate(() => {
       const card = document.getElementById('twin-card');

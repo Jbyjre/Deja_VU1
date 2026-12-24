@@ -1,4 +1,4 @@
-/* console-view.js: the G-code console (COCKPIT.3).
+/* console-view.js: the G-code console.
  *
  * The log shows what the printer said, not only that a command ran: each line is one of
  *   command  a line typed here (the printer's G-code response log marks it `gcode`)

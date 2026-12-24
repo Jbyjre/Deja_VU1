@@ -1,4 +1,4 @@
-/* activity.js: one tray in the top bar for the long jobs (FLOW.1).
+/* activity.js: one tray in the top bar for the long jobs.
  *
  * Slicing, the slicing engine's install, uploads, a print starting and a printer's time-lapse being copied here all
  * take a while, and each used to be visible only on its own screen. The tray lists them in words while they run and

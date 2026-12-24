@@ -1,5 +1,5 @@
 """
-mock_calibrate.py: the practice printers' side of the calibration helpers (CARE.3).
+mock_calibrate.py: the practice printers' side of the calibration helpers.
 
 A simulated printer answers the same readings and the same three commands as a real U1 (`PID_CALIBRATE`, `SHAPER_CALIBRATE` and a bare
 `SET_INPUT_SHAPER`), in the same words, so the helpers run end to end on demo data. Everything it makes up is demo data: the figures follow no

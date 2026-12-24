@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * CARE.6 in a real browser: "What the printer said lately" showing what a printer announces.
+ * In a real browser: "What the printer said lately" showing what a printer announces.
  *
  * The page asks /api/printer/problems for the printer's messages; this check answers that one route itself (a printer's list with an update waiting,
  * a throttled processor, an announcement with a link, a power device, an update's progress and a problem), opens the Maintenance screen on demo

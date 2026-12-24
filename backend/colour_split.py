@@ -2,7 +2,7 @@
 colour_split.py
 ===============
 
-More colours than heads (COLOUR.6): two ways to print every colour of a project that uses more than the U1's four heads,
+More colours than heads: two ways to print every colour of a project that uses more than the U1's four heads,
 next to colour_map's third way (colours that look alike share a head).
 
 * **Jobs.** When the colours sit on separate objects, the objects are grouped into the fewest prints that each use at most

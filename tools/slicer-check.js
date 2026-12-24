@@ -388,7 +388,7 @@ async function main() {
     check(/open source/.test(card) && /AGPL-3\.0/.test(card) && /Source/.test(card), 'the engine card says what the engine is and links its source and licence');
     await page.keyboard.press('Escape');
 
-    /* ---- the bed temperature against Snapmaker's table (SLICER.7) ---- */
+    /* ---- the bed temperature against Snapmaker's table ---- */
     await page.evaluate(() => { const m = SL.state.model; m.remove(m.objects.slice(1).map(o => o.id)); m.setTool([m.objects[0].id], 0); });
     await page.evaluate(() => { SL.state.heads[0].material = 'PETG'; SL.state.preset.tune[0] = { textured_plate_temp: 40, textured_plate_temp_initial_layer: 70 }; SL.settings.headsChanged(); });
     await page.waitForTimeout(300);
@@ -424,7 +424,7 @@ async function main() {
     check(/Time by your history/.test(est) && /Workshop U1 takes 12 % longer than its estimates \(5 prints\)\./.test(est), 'and the time by the printer\'s own history, with the sentence that says why');
     if (shots) await page.screenshot({ path: path.join(shots, 'preview-1366-light.png') });
 
-    /* ---- print on another U1 (SLICER.5): the menu lists the other printers, choosing one makes it the printer on screen and opens Confirm Print ---- */
+    /* ---- print on another U1: the menu lists the other printers, choosing one makes it the printer on screen and opens Confirm Print ---- */
     check(await page.locator('#sl-m-other').count() === 0 && (await page.evaluate(() => (document.getElementById('sl-go') || {}).innerText || '')).includes('Print plate'), 'with one printer there is no Print on another U1 item');
     await page.evaluate(() => {
       window.__confirmed = []; window.__switched = [];
@@ -471,7 +471,7 @@ async function main() {
     await page.waitForTimeout(200);
 
     {
-      /* ---- by object (SLICER.3): the filament each object uses, adding up to the slicer's own total, and a press picks an object out ---- */
+      /* ---- by object: the filament each object uses, adding up to the slicer's own total, and a press picks an object out ---- */
       const byObj = await page.evaluate(() => ({
         rows: [...document.querySelectorAll('#sl-pv-objects .sl-obj')].map(r => ({ name: r.querySelector('.sl-obj-n').textContent, fig: r.querySelector('.sl-fig').textContent, share: r.querySelector('.sl-obj-s').textContent, sub: r.querySelector('.sl-obj-sub').textContent })),
         total: parseFloat(SL.pathState.data.meta['total filament used [g]']), button: document.querySelectorAll('#sl-pv-objects button.sl-obj').length
@@ -492,7 +492,7 @@ async function main() {
       if (shots) await page.screenshot({ path: path.join(shots, 'preview-objects-1366-light.png') });
       await page.selectOption('#sl-pv-mode', '0'); await page.waitForTimeout(150);
 
-      /* ---- from underneath (SLICER.4): the first layer in colour, what touches the bed, and the view goes back where it was ---- */
+      /* ---- from underneath: the first layer in colour, what touches the bed, and the view goes back where it was ---- */
       const before = await page.evaluate(() => ({ pitch: SL.state.view.pitch, yaw: SL.state.view.yaw, max: SL.pathState.max }));
       await page.click('label:has(#sl-pv-under)'); await page.waitForTimeout(600);
       const bed = await page.evaluate(() => ({ under: SL.state.view.pathView.under, pitch: SL.state.view.pitch, plate: SL.state.view.hidePlate,

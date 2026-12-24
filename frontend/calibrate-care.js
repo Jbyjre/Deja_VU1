@@ -1,4 +1,4 @@
-/* calibrate-care.js: the Calibrate sheet on the Printer screen (CARE.3).
+/* calibrate-care.js: the Calibrate sheet on the Printer screen.
  *
  * Four blocks, each drawn alone: heater tuning, vibration compensation, head offsets, flow and pressure advance. Every figure and sentence comes
  * from /api/printer/calibrate (backend/calibrate_view.py: what the printer reports, the records kept here, the run in progress, Snapmaker's own

@@ -1,6 +1,6 @@
 """
 The plain-language help (frontend/explain.js): every note belongs to a card that exists, every
-underlined word has a definition, and the wording keeps the house rules (no em dashes).
+underlined word has a definition, and the wording keeps the house rules.
 """
 
 import re

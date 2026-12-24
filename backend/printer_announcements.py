@@ -1,5 +1,5 @@
 """
-printer_announcements.py: what a printer's Moonraker announces, in words (CARE.6).
+printer_announcements.py: what a printer's Moonraker announces, in words.
 
 Moonraker pushes more than a printer's status. Read from its documentation on 11 December 2026 (the JSON-RPC notifications page, the update
 manager page, the devices page) and, for the one notification the pages do not list, from its source (`components/power.py`, which sends

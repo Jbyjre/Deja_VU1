@@ -245,7 +245,7 @@ html.has-shell #mk-calibration > summary::after { content: ""; flex: none; width
 html.has-shell #mk-calibration[open] > summary::after { transform: rotate(-135deg); }
 @media (prefers-reduced-motion: reduce) { html.has-shell #mk-calibration > summary::after { transition: none; } }
 
-/* ---- docked side panes (SHELL.1, 13 December 2026: All printers, Files › Projects, AI) ---------------------------------------
+/* ---- docked side panes (13 December 2026: All printers, Files › Projects, AI) ---------------------------------------
    A host marked .side-docked (Panes.side) is a main pane, a divider and a side pane --dock-side wide; each pane scrolls by itself.
    A .dock-fill host also fills the screen below the toolbar, so the screen itself never scrolls and never grows with what it lists
    (All printers with many printers). Under 1100 px wide or 560 px high the panes stack and the screen scrolls as before. The
@@ -290,7 +290,7 @@ html.has-shell #mk-calibration[open] > summary::after { transform: rotate(-135de
   html.has-shell #ai-page.side-docked > .dock-main, html.has-shell #ai-page.side-docked > .dock-side, html.has-shell #ai-page.side-docked .ai-setup { row-gap: 0; }
 }
 
-/* ---- a floating panel (SHELL.7, 13 December 2026; float-pane.js): the G-code console and the Slicer's object list ------------
+/* ---- a floating panel (13 December 2026; float-pane.js): the G-code console and the Slicer's object list ------------
    Tier 3 glass (a small window floating over the screen: the strongest shadow for its size). The bar drags it, the corner sizes it,
    the body scrolls. Over the whole window it is fixed; inside an area (the Slicer) it is placed in that area. */
 .fp-win { position: fixed; z-index: 60; display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: 16px;

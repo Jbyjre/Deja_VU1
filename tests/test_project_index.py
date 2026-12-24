@@ -109,7 +109,7 @@ class TestWhatAFileSaysAboutItself(Fixture):
         self.assertIsNone(project_index.read_details(sample_files.bambu_style_project())["sliced"])
 
     def test_the_library_reads_a_sliced_projects_time_and_weight_too(self):
-        # the queue, the desk and the cost read estimated_hours and filament_grams from the library summary (MODELS.3)
+        # the queue, the desk and the cost read estimated_hours and filament_grams from the library summary
         sliced = with_part(sample_files.bambu_style_project(), "Metadata/slice_info.config", SLICE_INFO)
         file_library.save("sliced-project.3mf", sliced)
         summary = file_library.describe("sliced-project.3mf")["summary"]

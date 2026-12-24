@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * CARE.5 in a real browser: the Printer screen's safe controls.
+ * In a real browser: the Printer screen's safe controls.
  *
  * Runs on demo data (the practice printers), so nothing here reaches a printer. It checks:
  *   - the bed suggestion on the idle practice printer (two spools, PLA and PETG, loaded through the app's own route first): the number, the

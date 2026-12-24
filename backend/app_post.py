@@ -1,7 +1,6 @@
 """
 app_post.py: the web server's answers to every POST request (/api/...): the actions a page or the assistant asks for.
-Split out of app.py's DejaVuHandler on 19 November 2026, one area to a file: DejaVuHandler
-takes these methods on as a mixin (class PostRoutes), so self.<anything> works exactly as before.
+DejaVuHandler in app.py takes these methods on through the mixin class PostRoutes.
 """
 
 import base64
@@ -456,7 +455,7 @@ class PostRoutes:
             return self._send_json({"modules": result})
 
         if route in ("/api/printer/heads/done", "/api/printer/heads/limit"):
-            # CARE.1: records of care done to a toolhead and your own tool change limit. Records only: the printer is read, never
+            # Records of care done to a toolhead and your own tool change limit. Records only: the printer is read, never
             # written to, so watch-only mode allows them.
             if self._module_blocked("maintenance"):
                 return None
@@ -514,14 +513,14 @@ class PostRoutes:
             return self._send_json(layer_watch.status(printer_id))
 
         if route == "/api/printer/safety/plate":
-            # CARE.5: which build plate the bed suggestion is for. A setting of this computer; nothing is sent to the printer.
+            # Which build plate the bed suggestion is for. A setting of this computer; nothing is sent to the printer.
             if self._module_blocked("printer_control"):
                 return None
             body = self._read_json_body()
             return self._send_json(control_view.set_plate(body.get("plate")))
 
         if route in ("/api/printer/calibrate/keep-offsets", "/api/printer/calibrate/forget"):
-            # CARE.3: the kept head offsets and calibration records. Records only: the printer is read, never written to, so watch-only
+            # The kept head offsets and calibration records. Records only: the printer is read, never written to, so watch-only
             # mode allows them.
             if self._module_blocked("printer_control"):
                 return None
@@ -533,7 +532,7 @@ class PostRoutes:
             return self._send_json(calibrate_view.keep_offsets())
 
         if route in ("/api/printer/mesh/keep", "/api/printer/mesh/forget"):
-            # CARE.2: the kept bed meshes. Records only: the printer is read, never written to, so watch-only mode allows it.
+            # The kept bed meshes. Records only: the printer is read, never written to, so watch-only mode allows it.
             if self._module_blocked("printer_control"):
                 return None
             if force_disconnected or (not connected and not self._wants_demo()):
@@ -571,12 +570,12 @@ class PostRoutes:
                     return self._send_json({"error": f"{why}. Send this from the computer Deja Vu1 runs on.",
                                             "this_computer_only": True}, status=403)
             if is_control:
-                # CARE.3: while a heater tuning or a vibration run is going, only Halt and the firmware restart are taken.
+                # While a heater tuning or a vibration run is going, only Halt and the firmware restart are taken.
                 calibrate_jobs.refuse_control(route, printer_id)
             started = time.perf_counter()
             action = _CONTROL_ACTIONS[route] if is_control else _QUEUE_ACTIONS[route]
             if is_control:
-                # CARE.5: one move, home, extrusion, head change, feed or macro at a time on a printer. Settings and stops pass.
+                # One move, home, extrusion, head change, feed or macro at a time on a printer. Settings and stops pass.
                 with control_safety.one_motion_at_a_time(printer_id, route):
                     result = action(body)
             else:

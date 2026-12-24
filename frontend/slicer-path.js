@@ -471,7 +471,7 @@
     return false;
   }
 
-  /* A head whose bed temperature falls outside Snapmaker's range for its material on the textured PEI plate (SLICER.7). It is a warning
+  /* A head whose bed temperature falls outside Snapmaker's range for its material on the textured PEI plate. It is a warning
    * for the plate's problem list, never a block: the range is a guide, and the person may have a reason. */
   function bedProblems() {
     const m = state.model, out = [];

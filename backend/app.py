@@ -234,10 +234,10 @@ API endpoints
   GET  /api/prints/item?id=          one print in the record
   GET  /api/prints/picture?id=       the camera picture from the end of a print
   GET  /api/prints/recall?file=      what the record knows about a file in Files: how often it printed, the last time,
-                                     the last time it worked and the last time it did not (RECALL.1)
+                                     the last time it worked and the last time it did not
   GET  /api/prints/repeat?file=      the print to repeat ("print it like the time it worked") and what differs now
-  GET  /api/prints/facts             plain facts from the ended prints, each with the prints behind it (RECALL.3)
-  GET  /api/prints/replay            one ended print to replay: its trace, its events, its time-lapse (RECALL.2); ?id=
+  GET  /api/prints/facts             plain facts from the ended prints, each with the prints behind it
+  GET  /api/prints/replay            one ended print to replay: its trace, its events, its time-lapse; ?id=
   GET  /api/prints/replay/layers     that print's G-code layers for the twin, from Files or a demo sample; ?id=
   POST /api/prints/note|forget       {"id", "note"} a note on a print; {"id"} remove it from the record
   POST /api/prints/settings          {"keep_days": 30|90|365|0} how long the record is kept
@@ -461,15 +461,15 @@ import tester_study
 import watch_only
 import websocket
 import wled_bridge
-from app_part1 import (  # noqa: F401  (split out 19 November 2026; names kept here for callers)
+from app_part1 import (  # noqa: F401  (callers use these names from here)
     DejaVuServer, DualStackServer, LIVE_FPS, LIVE_SECONDS, LISTENING, MAX_CONNECTIONS, MAX_UPLOAD, PORT, PORT_IN_USE, WRITE_GRACE, _APP_ROUTES,
     _CONTROL_ACTIONS, _DATA_ROUTES, _FARM_ROUTES, _Gone, _LOCAL_SUFFIXES, _QUEUE_ACTIONS, _chamber, _close_down,
     _colour_plan, _colour_split, _confirm_print, _demo, _fleet_rows, _host_name, _live_snapshot, _loaded_heads, _print_phone_qr,
     _q, _restart_soon, _tester_study, module_routes,
 )
 import app_post
-from app_get import GetRoutes  # GET routes, the WebSocket and the timed dispatch (split out)
-from app_post import PostRoutes  # POST routes (split out)
+from app_get import GetRoutes  # GET routes, the WebSocket and the timed dispatch
+from app_post import PostRoutes  # POST routes
 
 # The dashboard's HTML/CSS/JS lives here.
 _FRONTEND_DIR = os.path.join(os.path.dirname(_BACKEND_DIR), "frontend")

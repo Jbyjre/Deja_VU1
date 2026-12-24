@@ -13,9 +13,11 @@ What these prove:
   - the saved zip holds the answers next to what the app recorded.
 """
 
+import glob
 import io
 import json
 import os
+import re
 import sys
 import threading
 import time
@@ -117,10 +119,10 @@ class TestTheQuestions(unittest.TestCase):
             self.assertNotIn("\u2014", q["text"] + (q["help"] or ""))
 
     def test_the_words_are_the_questions_sheets_when_the_sheet_is_next_to_this_repository(self):
-        sheet = os.path.join(os.path.dirname(HERE), "..", "Deja-VU1-Studio", "outreach", "tester-feedback-questions.md")
-        if not os.path.isfile(sheet):
+        sheets = glob.glob(os.path.join(os.path.dirname(HERE), "..", "*", "outreach", "tester-feedback-questions.md"))
+        if not sheets:
             self.skipTest("the questions sheet is not next to this repository (CI)")
-        import re
+        sheet = sheets[0]
         names, questions, section = {}, {}, None
         for line in open(sheet, encoding="utf-8").read().split("---")[1].splitlines():
             heading = re.match(r"^#### (\d+)\. (.*?)(?: \(optional\))?$", line)

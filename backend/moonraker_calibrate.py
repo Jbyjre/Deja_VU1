@@ -1,5 +1,5 @@
 """
-moonraker_calibrate.py: what a real printer says about its calibration, seen from Deja Vu1 (CARE.3).
+moonraker_calibrate.py: what a real printer says about its calibration, seen from Deja Vu1.
 
 A mixin for `MoonrakerPrinter` (moonraker_client.py), like `moonraker_files.py`. Written from Moonraker's documentation (read 11 December 2026):
 

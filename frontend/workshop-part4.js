@@ -1,10 +1,5 @@
-/* workshop-part4.js: part 4 of 5 of workshop.js, the live connection, fleet, files, automations and Liquid Glass
- * 2.0. Split out of the one closure workshop.js was (18 November 2026), one area to a file.
- * Loaded before workshop.js, after workshop-part3.js; it hands its names on through WorkshopPart4. Holds: applyEdit,
- * applyState, convertFile, deleteFile, forgetLocal, gotoLine, loadFiles, loadLines, loadQueue, openConfirm,
- * openDialog, openDiff, openFile, openGcode, openLocalGcode, openModel, refreshPrinter, refreshSoon, renderColours,
- * renderCompare, renderGcodeSide, renderLocalFiles, selectLine, startNext
- */
+/* workshop-part4.js: the file library and its dialogs: open, compare, edit and convert a file, the queue, and Confirm Print.
+ * Loads after workshop-part3.js; workshop.js takes its functions from WorkshopPart4. */
 'use strict';
 const WorkshopPart4 = (() => {
   const { REDUCED, demoNeeded, empty, enc, fmtHours, live, printerName, qs, qsa, renderChip, tintRoom, wsState } = WorkshopPart1;
@@ -59,7 +54,7 @@ function renderLocalFiles() {
     qsa('[data-open-file]').forEach(b => b.onclick = () => openFile(b.dataset.openFile, b));
   }
 
-  /* Search and sort for the library (MODELS.3). The sort is remembered on this device. */
+  /* Search and sort for the library. The sort is remembered on this device. */
   const FILE_SORT_KEY = 'dejavu1.files.sort';
   const fileView = { q: '', sort: (() => { try { return localStorage.getItem(FILE_SORT_KEY) || 'new'; } catch (_) { return 'new'; } })() };
   const tinyModel = s => !!(s && s.size_mm && Math.max(...s.size_mm) > 0 && Math.max(...s.size_mm) < 10);
@@ -400,14 +395,14 @@ async function renderColours(entry) {
     files.colourPlan = null;
     const data = await getJSON(api(`/api/colours/plan?name=${enc(entry.name)}`)).catch(() => null);
     if (files.open !== entry || !data || !Array.isArray(data.filaments)) return;
-    if (window.ColourSplit) ColourSplit.show(entry, data, () => files.open === entry);         // more colours than heads, or a copy made for hand swaps (COLOUR.6)
+    if (window.ColourSplit) ColourSplit.show(entry, data, () => files.open === entry);         // more colours than heads, or a copy made for hand swaps
     const fil = data.filaments, used = fil.filter(f => f.used);
     // A single-colour project with nothing to decide gets no panel.
     if (fil.length <= 1 && used.length <= 1) return;
     let plan = (data.suggested || []).slice();
     files.colourPlan = fil.length > HEAD_COUNT ? plan : null;
     const swatch = (c, label) => `<span class="cm-swatch${c ? '' : ' is-empty'}" style="--sw:${esc(c || 'transparent')}" aria-hidden="true"></span><span class="sr-only">${esc(label || '')}</span>`;
-    // How well the chosen head's loaded spool fits this colour, in words (COLOUR.1). Each sentence is one string.
+    // How well the chosen head's loaded spool fits this colour, in words. Each sentence is one string.
     const fitNote = (f, h) => {
       const row = data.fit && data.fit[String(f.n)];
       const fit = row && h != null ? row[h] : null;
@@ -433,7 +428,7 @@ async function renderColours(entry) {
       }
       return heads;
     };
-    // What sharing a head costs (COLOUR.6): how far each colour is from the one its head prints, by the server's distances and bands.
+    // What sharing a head costs: how far each colour is from the one its head prints, by the server's distances and bands.
     const levelOf = d => (d <= data.bands.close ? 'close' : d <= data.bands.far ? 'near' : 'far');
     const mergeSays = {
       close: (f, lead) => `Filament ${f.n} (${f.name}) will print as filament ${lead.n} (${lead.name}): a barely visible difference.`,

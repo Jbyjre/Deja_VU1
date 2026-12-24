@@ -1,7 +1,6 @@
 """
 app_get.py: the web server's answers to GET requests (/api/...), the live WebSocket and the timed dispatch.
-Split out of app.py's DejaVuHandler on 19 November 2026, one area to a file: DejaVuHandler
-takes these methods on as a mixin (class GetRoutes), so self.<anything> works exactly as before.
+DejaVuHandler in app.py takes these methods on through the mixin class GetRoutes.
 """
 
 import json
@@ -139,7 +138,7 @@ class GetRoutes:
             self._note_refusal(409, str(exc))
             return self._send_json({"error": str(exc), "watch_only": True}, status=409)
         except control_safety.ControlBusy as exc:
-            # CARE.5: a second motion while the first is still running on this printer. Said in words; nothing was sent.
+            # A second motion while the first is still running on this printer. Said in words; nothing was sent.
             self._note_refusal(409, str(exc))
             return self._send_json({"error": str(exc), "busy": True}, status=409)
         except update_hold.UpdateHold as exc:

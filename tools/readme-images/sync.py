@@ -41,10 +41,10 @@ def copy(source, relative):
 
 
 for name, entry in sorted(records.items()):
-    if name in ['twin-model.jpg', 'fleet-cards.jpg']:
+    if name == 'twin-model.jpg':
         continue
     copy(entry['source'], 'docs/img/' + name)
-for source, name in [('twin-model', 'twin'), ('needs-you', 'needs-you'), ('fleet-cards', 'fleet-cards')]:
+for source, name in [('twin-model', 'twin'), ('needs-you', 'needs-you')]:
     copy(records[source + '.jpg']['source'], 'tools/readme-images/img/' + name + '.jpg')
 if '--sources' in sys.argv:
     print('Copied current source captures; render.js can now use them')

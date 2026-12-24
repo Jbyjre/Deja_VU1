@@ -43,5 +43,5 @@ Deja Vu1 for the Snapmaker U1's own touchscreen. The guide for people is [docs/o
   `sound.py` (tunes written as WAV, played only when a sound card and a player are there), `filemeta.py` (time,
   grams, colours and pictures from slicer files, one plate of a `.gcode.3mf`), `firmware.py`, `colourcheck.py`.
 
-Tests: `python3 -m unittest tests.test_onprinter_screen tests.test_screen_looks tests.test_screen_extras tests.test_screen_round4 tests.test_screen_colours tests.test_screen_motion tests.test_screen_tools tests.test_screen_startup tests.test_screen_stock tests.test_screen_clip tests.test_screen_live tests.test_screen_smooth tests.test_screen_truth tests.test_screen_new_looks tests.test_screen_inbox tests.test_screen_looks_paste`. Fonts: `tools/make-screen-fonts.py` bakes Inter (SIL Open
+Tests: `python3 -m unittest tests.test_onprinter_screen tests.test_screen_looks tests.test_screen_extras tests.test_screen_glass_and_notes tests.test_screen_colours tests.test_screen_motion tests.test_screen_tools tests.test_screen_startup tests.test_screen_stock tests.test_screen_clip tests.test_screen_live tests.test_screen_smooth tests.test_screen_truth tests.test_screen_new_looks tests.test_screen_inbox tests.test_screen_looks_paste`. Fonts: `tools/make-screen-fonts.py` bakes Inter (SIL Open
 Font License, `dvscreen/fonts/LICENSE-Inter.txt`).

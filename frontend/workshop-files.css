@@ -12,7 +12,7 @@
   padding: 26px; text-align: center; font-weight: 600; color: var(--accent-text); margin-bottom: 14px;
 }
 .file-recent { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
-/* Search and sort for the library (MODELS.3). */
+/* Search and sort for the library. */
 .file-tools { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
 .file-tools[hidden] { display: none; }
 .file-tools input[type=search] { flex: 1 1 220px; min-width: 0; min-height: 36px; }
@@ -25,7 +25,7 @@
 }
 .chip-btn:hover { background: #fff; }
 .chip-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-/* Library folders (FILES.1). */
+/* Library folders. */
 .file-folders { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
 .file-folders[hidden] { display: none; }
 .file-folders .chip-btn { display: inline-flex; gap: 6px; align-items: baseline; max-width: 100%; text-align: left; line-height: 1.25; overflow-wrap: anywhere; }
@@ -164,7 +164,7 @@
 .cm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .cm-status { margin: 0; font-size: 13px; min-height: 1em; }
 .cm-status:empty { display: none; }
-/* More colours than heads (colour-split.js, COLOUR.6): the two ways that keep every colour, each a hairline block with its cost first. */
+/* More colours than heads (colour-split.js): the two ways that keep every colour, each a hairline block with its cost first. */
 #fd-split-host:empty { display: none; }
 #fd-split-host { margin-top: 12px; }
 .cs-way { display: grid; gap: 8px; padding: 12px 0 0; border-top: 1px solid var(--hair, rgba(0, 0, 0, .08)); }

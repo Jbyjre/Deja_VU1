@@ -12,7 +12,7 @@ The fast checks cover what a pull request's own checks depend on and what is eas
   * `wrangler.jsonc` keeps its `previews` block (Cloudflare builds each pull request branch with `wrangler preview`, which
     reads it and fails in zero seconds without it),
   * VERSION and the top of frontend/versions.json agree,
-  * the AI docs are current: `tools/build_ai_docs.py --check` finds no stale generated file (docs/ai/generated, llms-full.txt,
+  * the AI docs are current: `tools/build_ai_docs.py --check` finds no stale generated file (docs/ai/generated, docs/ai/all-pages-in-one-file.txt,
     frontend/llms.txt) and no broken rule in the hand-written ones. Fix it with `python3 tools/build_ai_docs.py`.
 
 They do not replace the full suite (`python3 -m unittest discover tests`, run once before the push). `--after-push` reads the check

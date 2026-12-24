@@ -1,4 +1,4 @@
-"""COLOUR.7: plate advice from Snapmaker's plate tables, what each head's spool tag says, and the low-spool line."""
+"""Plate advice from Snapmaker's plate tables, what each head's spool tag says, and the low-spool line."""
 
 import os
 import sys

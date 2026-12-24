@@ -141,7 +141,7 @@
     floatConsoleWiring();
   }
 
-  /* SHELL.7: the G-code console floats as a small window (float-pane.js) that can be pinned over every screen. Unpinned it shows on the
+  /* The G-code console floats as a small window (float-pane.js) that can be pinned over every screen. Unpinned it shows on the
    * Printer screen only; Put back returns it to the holder its sheet takes it from. Floating is remembered, so a reload floats it again. */
   function floatConsole(focus) {
     const card = $('pp-console');

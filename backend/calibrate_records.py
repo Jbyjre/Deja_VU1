@@ -2,7 +2,7 @@
 calibrate_records.py
 ====================
 
-What the calibration helpers (CARE.3) keep, per printer, in `<data>/calibrate.<printer>.json`: the heater tunings that were run, the
+What the calibration helpers keep, per printer, in `<data>/calibrate.<printer>.json`: the heater tunings that were run, the
 vibration compensation read or calibrated, and copies of the head offsets the printer reported, each with its date. Real and demo records
 are kept apart (a `demo` flag, as in `mesh_history`), the newest are kept up to a limit and the oldest go first.
 

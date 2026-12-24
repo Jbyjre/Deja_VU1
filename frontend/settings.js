@@ -143,7 +143,7 @@
     else if (tab === 'fleet') lend(false);
   });
 
-  /* SHELL.7: what floats now, in whole sentences (float-pane.js and the camera window), refreshed when a window floats or goes back. */
+  /* What floats now, in whole sentences (float-pane.js and the camera window), refreshed when a window floats or goes back. */
   function floatWords() {
     const fl = window.FloatPane ? FloatPane.state() : {};
     const said = [];

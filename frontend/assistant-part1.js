@@ -1,13 +1,5 @@
-/* assistant-part1.js: part 1 of 2 of assistant.js, the AI assistant's panel, chat, cards, print watch and
- * settings. Split out of the one closure assistant.js was (18 November 2026), one area to a file. Loaded before assistant.js, after the scripts before it; it hands its names on through AssistantPart1.
- * Holds: BRIEF, FEATURES, GLOW_MS, I, ICON, IDEAS_FOR, KEY, KEY_NOTE, LOOK_NAME, OPENS, PHONE, PLACE, REDUCED,
- * SPOTS, SPOT_NAME, STATE_WORD, STATUS, aiState, brief, cardHTML, closePop, connectedPage, costCard, costSoon,
- * costText, count, deleteChat, demo, demoWatch, dollars, drawAttached, drawCost, drawPage, el, gauge, glow, greet,
- * head, hintsLevel, hours, ideas, introPage, isDemo, limitsText, lists, live_, mark, modelField, modelValue, modesHTML, newId,
- * now, num, paysPerMessage, pickPhoto, pluginAdded, planHTML, planRuns, planState, proposalHTML, proposals, provider, readModels, ready, rich,
- * rowHTML, rows, short, showHistory, showIdeas, shrink, stopPoll, svg, threadId, tile, watchCard, whoLabel,
- * settingsCard, wireModel, words
- */
+/* assistant-part1.js: what the AI assistant draws: the panel, the cards in a chat, the cost, the Connect and settings cards, and
+ * print watch's looks. Loads before assistant-part2.js and assistant.js, which take its functions from AssistantPart1. */
 const AssistantPart1 = (() => {
   /* State the parts of this file share (one object, so every file sees the same values). */
 const aiState = {
@@ -294,7 +286,7 @@ const STATUS = { running: 'Working', waiting: 'Needs your yes', done: 'Done', re
 const PLACE = { printers: 'All printers', printer: 'the Printer screen', files: 'the file Library', slice: 'the Slicer', queue: 'the queue', filament: 'Filament', maintenance: 'Maintenance', settings: 'Settings', automations: 'Automations', overview: 'Overview', ai: 'the AI screen', prefs: 'Settings › Preferences', look: 'Settings › Look', desk: 'the Farm screen', layers: 'Layer heights', studio: 'Photo studio', sandbox: 'the practice printers', games: 'Games', models: 'Models', readings: 'the printer\u2019s readings', camera: 'the camera and time-lapses', history: 'the printer\u2019s history' };
 const SPOT_NAME = { '#twin-card': 'the digital twin', '#pp-camera-card': 'the camera', '#pp-move': 'the move pad', '#pp-heaters': 'temperatures', '#pp-console': 'the console', '#timelapse-card': 'time-lapses', '#pp-mesh': 'the bed mesh', '#tab-filament': 'Filament', '#logbook': 'the logbook', '#tab-autoprint': 'Slice' };
 
-/* A Slicer plan (CREATE.2): what each step did so far is kept here by message number, so drawing the row again never loses it. */
+/* A Slicer plan: what each step did so far is kept here by message number, so drawing the row again never loses it. */
 const planRuns = new Map();
 const PLAN_MARK = { wait: '○', doing: '…', done: '✓', failed: '✕' };
 const PLAN_STATE = { wait: 'Waiting', doing: 'Working on it', done: 'Done', failed: 'Did not work' };
@@ -313,7 +305,7 @@ function planHTML(m) {
       <div class="ai-approve">${button}</div><p class="ai-step-detail" role="status">${esc(note)}</p></div>`;
   }
 
-/* A drafted plugin (AI.4): its checks in words and one button. Nothing is installed until it is pressed, and a new plugin starts off. */
+/* A drafted plugin: its checks in words and one button. Nothing is installed until it is pressed, and a new plugin starts off. */
 const pluginAdded = new Map();
 function pluginHTML(m) {
     const p = m.proposal, g = p.plugin || {}, done = pluginAdded.get(m.n);
@@ -492,7 +484,7 @@ const TALK_HINT = {
   detailed: 'The reasons and the readings behind each answer, in short paragraphs. Longer replies cost more on a paid key.'
 };
 
-/* How much it says in chat (AI.3). */
+/* How much it says in chat. */
 function talkCard() {
     const t = aiState.st.talk || 'normal';
     return `<details class="card liquid-glass ai-mini" id="ai-talk"><summary><h2>How much it says</h2><span>${esc(TALK_NAME[t])}</span></summary>
@@ -500,7 +492,7 @@ function talkCard() {
           <p class="ai-hint">${esc(TALK_HINT[t])}</p></details>`;
 }
 
-/* AI settings (AI.3): which AI and model does each job, and where the hints show. The other settings keep their own cards below; the
+/* AI settings: which AI and model does each job, and where the hints show. The other settings keep their own cards below; the
  * jump buttons open them, so every choice has one front door. */
 const HINT_NAME = { all: 'All of them', few: 'Only when something is wrong', none: 'None' };
 const JOB_ROWS = [['watch', 'Print watch', 'Each look through the camera'], ['parts', 'Making parts', 'Shapes, edits and plans you ask for in a chat']];
@@ -529,7 +521,7 @@ function settingsCard() {
           <div class="ai-actions ai-jumps"><button class="btn small" type="button" data-ai-jump="ai-may">How much it may do</button><button class="btn small" type="button" data-ai-jump="ai-talk">How much it says</button><button class="btn small" type="button" data-ai-jump="ai-watch-more">Print watch: how often and what to do</button></div></details>`;
   }
 
-/* Which connected AI does the looking (AI.3): a cheaper or quicker one can watch while another answers chat. */
+/* Which connected AI does the looking: a cheaper or quicker one can watch while another answers chat. */
 function watchAI(w) {
     const joined = aiState.st.connections || [];
     if (joined.length < 2) return '';
@@ -549,7 +541,7 @@ function drawPage() {
     const typed = [...host.querySelectorAll('textarea[id^="ai-fi-"]')].map(t => [t.id, t.value]);
     const scrolled = [...host.querySelectorAll(':scope > .pane')].map(p => [p.id, p.scrollTop]);
     host.innerHTML = ready() ? connectedPage() : introPage();
-    // SHELL.1: the features and the set-up are docked panes with a divider (panes.js); each keeps its scroll through a redraw
+    // The features and the set-up are docked panes with a divider (panes.js); each keeps its scroll through a redraw
     host.classList.toggle('dock-fill', ready());
     if (window.Panes && Panes.side) Panes.side(host, { name: 'dock-ai', label: 'Resize the set-up pane', def: 340, min: 280 });
     scrolled.forEach(([id, top]) => { const p = id && host.querySelector('#' + id); if (p) p.scrollTop = top; });

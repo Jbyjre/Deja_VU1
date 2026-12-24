@@ -1,4 +1,4 @@
-"""Tests for AI.1, what print watch does with what it sees: the owner's policy for each kind of problem, the AI's
+"""Tests for what print watch does with what it sees: the owner's policy for each kind of problem, the AI's
 severity and reasoning, the watch log with its pictures, the owner's right and wrong marks that the next looks learn
 from, the look at the last layers and a rehearsal on a time-lapse frame (backend/ai_watch_policy.py and the watch in
 backend/ai_assistant_part3.py). The watch may pause a print but never cancels or starts one."""

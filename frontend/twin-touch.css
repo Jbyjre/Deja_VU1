@@ -1,4 +1,4 @@
-/* twin-touch.css: the card that opens beside a part of the twin when it is touched (TWIN.3, twin-touch.js).
+/* twin-touch.css: the card that opens beside a part of the twin when it is touched (twin-touch.js).
  * One small floating glass panel (tier 3: it floats freely over the picture, so it carries the strongest shadow of the screen's glass).
  * Corners are concentric: the card is 16 px with 12 px of padding, its fields and buttons 8 px. Loaded after cockpit.css, before glass.css. */
 

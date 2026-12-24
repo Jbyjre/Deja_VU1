@@ -1,5 +1,5 @@
 """
-AI settings (AI.3): which connected AI and model does each job, and where the AI's hints show.
+AI settings: which connected AI and model does each job, and where the AI's hints show.
 
 No test here needs a real AI. The model is the scripted stand-in from test_ai_assistant, and a second
 connection is made the way that file makes the first (a stand-in program, a stand-in answer).

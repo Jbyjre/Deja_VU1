@@ -1,5 +1,5 @@
 """
-Sharing one file to a phone by QR code (FILES.4): backend/share_links.py and the routes that use it.
+Sharing one file to a phone by QR code: backend/share_links.py and the routes that use it.
 
   ShareModule       the keys, the ten minutes, the limit, stopping, names that could harm a header, a file that goes away
   ShareOverHttp     the real server: a link made on this computer opens on another device and nowhere else, as a download

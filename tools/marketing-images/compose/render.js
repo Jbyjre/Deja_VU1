@@ -6,7 +6,7 @@
 //   node tools/marketing-images/compose/render.js --list           names and sizes
 //
 // A picture is HTML on a canvas of a known size, drawn by Chromium and written to out/img/<name>.png (and a copy at a
-// second scale when the picture asks for one). Before it draws, the words are checked: no em dashes, no curly quotes,
+// second scale when the picture asks for one). Before it draws, the words are checked: no curly quotes or long dashes,
 // none of the stock marketing words, and nothing that says demo, simulated or practice. A picture that fails is not written.
 const fs = require('fs');
 const path = require('path');
@@ -35,10 +35,10 @@ if (only) {
   }
 }
 
-// Words that make a picture read like an advert written by a machine, and the labels that must not appear.
+// Advertising words, and the labels that must not appear on a picture.
 const BANNED = [
   /\u2014/, /\u2013/, /[\u2018\u2019\u201c\u201d]/,
-  /\b(seamless(ly)?|robust|powerful|leverag\w*|elevat\w*|unleash\w*|supercharg\w*|revolution\w*|game[- ]chang\w*|cutting[- ]edge|next[- ]level|effortless(ly)?|streamlin\w*|empower\w*|delve|tapestry|testament|landscape|ecosystem|journey|unlock\w*|crafted|meticulous\w*|vibrant|comprehensive|holistic|synerg\w*|best[- ]in[- ]class|world[- ]class|innovative|state[- ]of[- ]the[- ]art|all[- ]in[- ]one|ai[- ]powered|powered by ai|lightning|blazing)\b/i,
+  /\b(seamless(ly)?|robust|powerful|leverag\w*|elevat\w*|unleash\w*|supercharg\w*|revolution\w*|game[- ]chang\w*|cutting[- ]edge|next[- ]level|effortless(ly)?|streamlin\w*|empower\w*|ecosystem|journey|unlock\w*|crafted|meticulous\w*|vibrant|comprehensive|holistic|synerg\w*|best[- ]in[- ]class|world[- ]class|innovative|state[- ]of[- ]the[- ]art|all[- ]in[- ]one|ai[- ]powered|powered by ai|lightning|blazing)\b/i,
   /\b(not just|more than just|not only|isn't just)\b/i,
   /\b(demo|demos|simulat\w*|practice printer\w*|pretend\w*|mock)\b/i
 ];

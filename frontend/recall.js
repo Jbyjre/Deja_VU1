@@ -182,7 +182,7 @@ window.Recall = (() => {
     if (lines.length) say(lines.slice(0, 2).join(' '));
   }
 
-  /* ---- what the history says (RECALL.3), for Printer › Prints ---- */
+  /* ---- what the history says, for Printer › Prints ---- */
   function factSentence(f) {
     if (f.kind === 'time') {
       if (Math.abs(f.percent) < 2) return `${f.printer_name} finishes on its estimates (${f.count} prints).`;

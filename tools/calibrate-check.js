@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * CARE.3 in a real browser: the Calibrate sheet (heater tuning, vibration compensation, head offsets, flow and pressure advance).
+ * In a real browser: the Calibrate sheet (heater tuning, vibration compensation, head offsets, flow and pressure advance).
  *
  * Runs on demo data (simulated printers), so nothing here reaches a printer. It opens the Calibrate sheet on the idle practice printer and
  * checks: five heaters with their own readings, a heater tuning run from start to a kept record (its steps, the controls held while it runs,

@@ -1,12 +1,12 @@
-/* The final polish of the screens (SHELL.8) in a real browser, on demo data and a server of its own:
+/* The final polish of the screens in a real browser, on demo data and a server of its own:
  *   - the "continue on this computer" offer is one message in the notification orb, with an Open here button that works,
  *     and no row of its own in the dock (at 1366 and 390 px);
  *   - the Automations builder fits a screen without scrolling at 1366 px, an example fills it, Save adds a rule;
  *   - the Photo studio shows a dashed empty preview until an image is chosen;
  *   - the connection orb's Connection settings button opens Settings from any screen, on a group that finds, tests and adds a printer;
  *   - text on the Slicer's main buttons and the numbers on the plate drawing keep 4.5 to 1 in light and dark.
- * Run: node tools/shell8-check.js          all of it (about 2 minutes)
- *      node tools/shell8-check.js --probe  only says whether Playwright and a Chromium are available
+ * Run: node tools/screen-polish-check.js          all of it (about 2 minutes)
+ *      node tools/screen-polish-check.js --probe  only says whether Playwright and a Chromium are available
  * Needs Playwright for Node and a Chromium (DEJAVU_BROWSER names the file if it is somewhere unusual). */
 'use strict';
 const http = require('http');
@@ -270,7 +270,7 @@ async function main() {
   } finally {
     srv.child.kill();
   }
-  console.log(failed ? `${failed} check(s) failed` : 'All SHELL.8 checks passed');
+  console.log(failed ? `${failed} check(s) failed` : 'All screen polish checks passed');
   process.exit(failed ? 1 : 0);
 }
 

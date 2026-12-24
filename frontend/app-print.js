@@ -480,7 +480,7 @@ function spoolLabel(s) {
   return [s.brand, s.color_name, s.material].filter(Boolean).join(' ');
 }
 
-/* What each head's spool tag (or the printer's screen) says, matched to your spools (COLOUR.7). */
+/* What each head's spool tag (or the printer's screen) says, matched to your spools. */
 function nearSpool(spools, tag, material) {
   const type = (tag.type || material || '').toUpperCase();
   const hex = (tag.colours || [])[0];

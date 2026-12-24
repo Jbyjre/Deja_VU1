@@ -1,5 +1,5 @@
 """
-COCKPIT.4: how fast the printer answers, and "try again now".
+How fast the printer answers, and "try again now".
 
 The delay shown on the connection orb is measured, never guessed: the time a WebSocket ping takes to come back as a pong, and the time a
 quick question to the printer takes. A simulated printer has no network link and shows no delay. Nothing here reaches a real printer;

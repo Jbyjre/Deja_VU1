@@ -1,4 +1,4 @@
-/* colour-split.js: more colours than heads, in Files (COLOUR.6).
+/* colour-split.js: more colours than heads, in Files.
  *
  * A project with more colours than the U1's four heads gets three ways to print them under the colour panel: share heads (the panel above), the
  * fewest jobs of four colours (whole objects grouped, the others switched off in each copy), or one print that pauses so a spool can be swapped by

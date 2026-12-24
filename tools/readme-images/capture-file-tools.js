@@ -1,5 +1,4 @@
-// Screenshots for the README pictures added or changed in the October 2026
-// "technical tools" round. Run with the app on PORT (default 8791) and Demo
+// Screenshots for the README pictures of the file tools (October 2026). Run with the app on PORT (default 8791) and Demo
 // data available:  PORT=8791 python3 backend/app.py  then  node this-file.js
 // Writes JPGs into docs/img/ (needs Playwright and ffmpeg for JPG output).
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');

@@ -2,7 +2,7 @@
 calibrate_jobs.py
 =================
 
-The guided calibration runs (CARE.3): tune one heater (`PID_CALIBRATE`) or calibrate the vibration compensation (`SHAPER_CALIBRATE`), then read
+The guided calibration runs: tune one heater (`PID_CALIBRATE`) or calibrate the vibration compensation (`SHAPER_CALIBRATE`), then read
 back what the printer found and keep a record. A run lives here on the server, not in the page, so a phone that falls asleep cannot stall it.
 
 Every command is checked first by `printer_control` (the printer must be a U1 that lists the command, must not be printing, must not be in a

@@ -1,4 +1,4 @@
-/* replay.js: replay an ended print on the 3D twin (RECALL.2).
+/* replay.js: replay an ended print on the 3D twin.
  *
  * Printer › Prints and the history line in Files open a print here. The twin draws the print from its own G-code up to
  * the layer you pick, with the head where it was at the end of that layer. Beside it: the time-lapse frame taken nearest

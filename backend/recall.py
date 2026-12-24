@@ -190,7 +190,7 @@ def like_last_time(name, demo=False, history=None, printer_id=None, printer_name
             "printer": pid, "differences": differences(worked.get("heads"), now)}
 
 
-# ---- what the history says (RECALL.3) ------------------------------------------------------------------------------
+# ---- what the history says ------------------------------------------------------------------------------
 
 def facts(demo=False, history=None, printer_id=None, printer_name=None):
     """
@@ -261,7 +261,7 @@ def _pauses(track):
 
 def replay(entry_id, demo=False, history=None, printer_id=None, printer_name=None):
     """
-    What a replay of one ended print plays back (RECALL.2): the print, the trace kept while it ran (temperatures, layers,
+    What a replay of one ended print plays back: the print, the trace kept while it ran (temperatures, layers,
     time-lapse frames; None when none was kept), what happened along the way (the AI watch's notes, pauses, how it ended)
     and where its layers and frames come from. Everything is from the record; nothing is filled in.
     """

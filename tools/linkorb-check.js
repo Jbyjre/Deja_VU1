@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * The connection orb (COCKPIT.4) in a real browser, against a stand-in printer that speaks Moonraker (tests/fake_moonraker_serve.py).
+ * The connection orb in a real browser, against a stand-in printer that speaks Moonraker (tests/fake_moonraker_serve.py).
  *
  * It adds the stand-in as a printer and checks that the orb shows a measured delay and not a made-up one; that pressing it opens the
  * details with the printer's address, Halt and no Try again while the link is up; that it can be dragged, moved with the arrow keys, kept

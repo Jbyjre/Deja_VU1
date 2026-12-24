@@ -1,5 +1,5 @@
 """
-Which head prints which colour for one print (COLOUR.2): the pure rules, the practice printers, and a stand-in printer that follows the
+Which head prints which colour for one print: the pure rules, the practice printers, and a stand-in printer that follows the
 firmware's published behaviour (one slot per command, refused during a print, cleared when a print ends). The test uses a stand-in; the feature itself runs on a real U1 (docs/testing.md).
     python3 -m unittest tests.test_head_map
 """

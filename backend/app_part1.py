@@ -1,10 +1,6 @@
 """
-app_part1.py: part 1 of 1 split out of app.py (the web server: route helpers, security checks and shared
-answers) on 19 November 2026, one area to a file. app.py imports every name here back, so
-`app.<name>` works as before. Holds: DejaVuServer, LIVE_FPS, LIVE_SECONDS, MAX_UPLOAD, PORT, PORT_IN_USE,
-WRITE_GRACE, _APP_ROUTES, _CONTROL_ACTIONS, _DATA_ROUTES, _FARM_ROUTES, _Gone, _LOCAL_SUFFIXES, _QUEUE_ACTIONS,
-_chamber, _close_down, _colour_plan, _confirm_print, _demo, _fleet_rows, _host_name, _live_snapshot,
-_head_wear, _loaded_heads, _mesh_history, _print_phone_qr, _printer_mesh, _q, _restart_soon, _tester_study, module_routes.
+app_part1.py: what the GET and POST routes share: the server class, the tables that say which module a route belongs to,
+and helpers such as _printer_mesh and _confirm_print. app.py imports everything here.
 """
 
 from http.server import ThreadingHTTPServer
@@ -172,13 +168,13 @@ def _printer_mesh():
 
 
 def _head_wear():
-    """Each toolhead's counters, hours and care records for the selected printer (CARE.1)."""
+    """Each toolhead's counters, hours and care records for the selected printer."""
     printer_id = mock_moonraker.selected_printer_id()
     return head_wear.status(printer_id, not mock_moonraker.is_real(printer_id))
 
 
 def _mesh_history(layer):
-    """The kept meshes of the selected printer with how they compare and what to do (CARE.2)."""
+    """The kept meshes of the selected printer with how they compare and what to do."""
     printer_id = mock_moonraker.selected_printer_id()
     current, why = _printer_mesh()
     out = mesh_history.listing(printer_id, not mock_moonraker.is_real(printer_id), layer, current)
@@ -361,7 +357,7 @@ def _record_history(q):
 
 
 def _prints(q):
-    """The print record (FLOW.4): running, queued and ended prints for the selected printer's view, newest first."""
+    """The print record: running, queued and ended prints for the selected printer's view, newest first."""
     pid = mock_moonraker.selected_printer_id()
     out = print_record.listing(_demo(q), _q(q, "q", ""), _record_history(q), pid, mock_moonraker.printer_name(pid), _q(q, "status", ""))
     if _demo(q) != mock_moonraker.is_connected() and not _q(q, "q", "") and not any(
@@ -386,19 +382,19 @@ def _print_item(q):
 
 
 def _recall(q, ask):
-    """RECALL.1: what the record knows about a file in Files, or the print to repeat ("print it like the time it worked")."""
+    """What the record knows about a file in Files, or the print to repeat ("print it like the time it worked")."""
     pid = mock_moonraker.selected_printer_id()
     return ask(_q(q, "file"), _demo(q), _record_history(q), pid, mock_moonraker.printer_name(pid))
 
 
 def _recall_facts(q):
-    """RECALL.3: plain facts from the ended prints in the record, each with the prints behind it."""
+    """Plain facts from the ended prints in the record, each with the prints behind it."""
     pid = mock_moonraker.selected_printer_id()
     return recall.facts(_demo(q), _record_history(q), pid, mock_moonraker.printer_name(pid))
 
 
 def _replay(q, ask):
-    """RECALL.2: one ended print to play back on the twin, or its G-code's layers."""
+    """One ended print to play back on the twin, or its G-code's layers."""
     pid = mock_moonraker.selected_printer_id()
     return ask(_q(q, "id"), _demo(q), _record_history(q), pid, mock_moonraker.printer_name(pid))
 
@@ -463,7 +459,7 @@ def _colour_plan(name, demo=False):
     info["distances"] = colour_map.colour_distances(info["filaments"])
     info["bands"] = {"close": colour_map.CLOSE, "far": colour_map.FAR}
     info["over"] = colour_map.over_heads(info["filaments"])
-    # A copy made for hand swaps (COLOUR.6) says so, with its pauses, so Files can offer to slice it with them.
+    # A copy made for hand swaps says so, with its pauses, so Files can offer to slice it with them.
     try:
         info["hand_swaps"] = colour_split.stored_plan(data)
     except colour_split.SplitError as exc:
@@ -472,7 +468,7 @@ def _colour_plan(name, demo=False):
 
 
 def _colour_split(name):
-    """More colours than heads (COLOUR.6, GET /api/colours/split): the jobs and hand swaps a project allows, or why not."""
+    """More colours than heads (GET /api/colours/split): the jobs and hand swaps a project allows, or why not."""
     try:
         return colour_split.options(file_library.read_bytes(name))
     except (colour_split.SplitError, colour_map.ColourMapError, mesh_tools.MeshError) as exc:

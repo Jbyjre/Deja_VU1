@@ -1,5 +1,5 @@
 """
-What a U1 reports about the spool on each head: its RFID tag where the printer read one (COLOUR.7). Pure: no printer I/O.
+What a U1 reports about the spool on each head: its RFID tag where the printer read one. Pure: no printer I/O.
 
 Two printer objects carry it, with the field names of the U1 firmware's documented RFID contract:
 

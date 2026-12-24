@@ -1,4 +1,4 @@
-/* float-pane.js: a panel taken out of its place and floated as a small window you can move, size, pin and put back (SHELL.7).
+/* float-pane.js: a panel taken out of its place and floated as a small window you can move, size, pin and put back.
  *
  * FloatPane.float(name, el, opts) moves `el` (never a copy: its id, listeners and whatever draws into it stay) into a glass window with a
  * title bar. The bar drags it (pointer events, kept inside its area), the arrow keys move it 12 px (Shift 48) while the bar has the focus,
