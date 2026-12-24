@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.23.13",
+      "date": "2026-12-24",
+      "name": "The pages for your own AI are in one folder, and the code says plainly what...",
+      "published": true,
+      "summary": "The pages for your own AI are in one folder, and the code says plainly what each file does.",
+      "changes": [
+        "The pages for your own AI are in one folder, and the code says plainly what each file does"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.23.12",
       "date": "2026-12-24",
       "name": "The product page plays each feature, and you can use the slicer on it",
